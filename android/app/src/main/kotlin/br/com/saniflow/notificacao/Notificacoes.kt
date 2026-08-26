@@ -9,10 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import br.com.saniflow.MainActivity
 import br.com.saniflow.R
 import br.com.saniflow.core.modelo.Id
@@ -165,10 +165,16 @@ object Notificacoes {
     /**
      * Acompanhamento ao vivo do lote de etiquetas.
      *
-     * No Android 16 usa `ProgressStyle`, que promove a notificação ao formato de
-     * atualização ao vivo — ela sobe na gaveta e aparece na tela de bloqueio com
-     * a barra segmentada. Nas versões anteriores cai em uma notificação contínua
-     * com barra de progresso comum: perde o destaque, mantém a informação.
+     * `ProgressStyle` é a Live Update do Android 16: a notificação sobe na
+     * gaveta, aparece na tela de bloqueio com a barra segmentada e pede a
+     * promoção à pastilha da barra de status. Em versão anterior o AndroidX
+     * rebaixa sozinho para barra de progresso comum — perde o destaque, mantém
+     * a informação.
+     *
+     * Vale pela versão de compatibilidade, e não pela API de plataforma: o jar
+     * da API 36 não expõe `setRequestPromotedOngoing`, e reconstruir a
+     * notificação com `Notification.Builder` só para alcançá-lo obrigaria a
+     * manter duas montagens da mesma notificação em paralelo.
      */
     fun impressaoEmAndamento(contexto: Context, trabalho: TrabalhoDeImpressao): Notification {
         val titulo = if (trabalho.concluido) "Lote impresso" else "Imprimindo etiquetas"
@@ -184,7 +190,9 @@ object Notificacoes {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setContentIntent(abrir(contexto, "impressao/${trabalho.id.valor}"))
 
-        if (!trabalho.concluido) {
+        if (trabalho.concluido) {
+            construtor.setProgress(trabalho.totalDeEtiquetas, trabalho.emitidas, false)
+        } else {
             construtor.addAction(
                 R.drawable.ic_saniflow,
                 if (trabalho.pausado) "Retomar" else "Pausar",
@@ -195,55 +203,25 @@ object Notificacoes {
                 "Ver lote",
                 abrir(contexto, "impressao/${trabalho.id.valor}")
             )
-        }
-
-        val notificacao = construtor.build()
-        return if (Build.VERSION.SDK_INT >= 36 && !trabalho.concluido) {
-            comProgressoAoVivo(contexto, notificacao, trabalho)
-        } else {
             construtor
-                .setProgress(trabalho.totalDeEtiquetas, trabalho.emitidas, false)
-                .build()
+                .setStyle(
+                    NotificationCompat.ProgressStyle()
+                        .setProgress(trabalho.emitidas)
+                        .setProgressSegments(
+                            listOf(
+                                NotificationCompat.ProgressStyle.Segment(trabalho.totalDeEtiquetas)
+                            )
+                        )
+                        .setProgressTrackerIcon(
+                            IconCompat.createWithResource(contexto, R.drawable.ic_saniflow)
+                        )
+                )
+                // O texto da pastilha na barra de status. Cabe pouco: percentual.
+                .setShortCriticalText("${trabalho.percentual}%")
+                .setRequestPromotedOngoing(true)
         }
-    }
 
-    /**
-     * Promove a notificação a Live Update no Android 16.
-     *
-     * `ProgressStyle` é API de plataforma, sem equivalente no AndroidX até aqui,
-     * então a notificação é reconstruída com `Notification.Builder`. O
-     * `requestPromotedOngoing` é o que pede o destaque na tela de bloqueio; o
-     * sistema pode recusar, e nesse caso a notificação continua correta, só menos
-     * visível.
-     */
-    @RequiresApi(36)
-    private fun comProgressoAoVivo(
-        contexto: Context,
-        base: Notification,
-        trabalho: TrabalhoDeImpressao
-    ): Notification {
-        val estilo = Notification.ProgressStyle()
-            .setProgress(trabalho.emitidas)
-            .setProgressSegments(
-                listOf(Notification.ProgressStyle.Segment(trabalho.totalDeEtiquetas))
-            )
-            .setProgressTrackerIcon(
-                android.graphics.drawable.Icon.createWithResource(contexto, R.drawable.ic_saniflow)
-            )
-
-        return Notification.Builder(contexto, CANAL_IMPRESSAO)
-            .setSmallIcon(R.drawable.ic_saniflow)
-            .setContentTitle("Imprimindo etiquetas")
-            .setContentText("${trabalho.emitidas} de ${trabalho.totalDeEtiquetas} etiquetas")
-            .setSubText(trabalho.nome)
-            .setStyle(estilo)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setShortCriticalText("${trabalho.percentual}%")
-            .setRequestPromotedOngoing(true)
-            .setContentIntent(base.contentIntent)
-            .apply { base.actions?.forEach { addAction(it) } }
-            .build()
+        return construtor.build()
     }
 
     // ── Live Update: resfriamento ─────────────────────────────────────────
@@ -285,38 +263,18 @@ object Notificacoes {
                 abrir(contexto, "resfriamento/${resfriamentoId.valor}")
             )
 
-        return if (Build.VERSION.SDK_INT >= 36) {
-            resfriamentoAoVivo(contexto, construtor.build(), nomeDoProduto, estado)
-        } else {
-            construtor
-                .setProgress(100, (estado.progresso * 100).toInt(), false)
-                .build()
-        }
-    }
-
-    @RequiresApi(36)
-    private fun resfriamentoAoVivo(
-        contexto: Context,
-        base: Notification,
-        nomeDoProduto: String,
-        estado: AnaliseDeResfriamento.Estado
-    ): Notification {
-        val estilo = Notification.ProgressStyle()
-            .setProgress((estado.progresso * 100).toInt())
-            .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100)))
-
-        return Notification.Builder(contexto, CANAL_PROCESSOS)
-            .setSmallIcon(R.drawable.ic_saniflow)
-            .setContentTitle("Resfriamento em andamento")
-            .setContentText("%.0f°C".format(estado.temperaturaAtual))
-            .setSubText(nomeDoProduto)
-            .setStyle(estilo)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
+        return construtor
+            .setStyle(
+                NotificationCompat.ProgressStyle()
+                    .setProgress((estado.progresso * 100).toInt())
+                    .setProgressSegments(
+                        listOf(NotificationCompat.ProgressStyle.Segment(100))
+                    )
+            )
+            // Na pastilha cabe o que a cozinha precisa decidir sem abrir nada:
+            // quanto tempo resta antes de estourar a curva.
             .setShortCriticalText(estado.rotuloDoRestante())
             .setRequestPromotedOngoing(true)
-            .setContentIntent(base.contentIntent)
-            .apply { base.actions?.forEach { addAction(it) } }
             .build()
     }
 

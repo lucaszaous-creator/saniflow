@@ -30,6 +30,7 @@ import br.com.saniflow.dados.local.paraEntidade
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime

@@ -9,7 +9,10 @@ minSdk = "26"
 compileSdk = "36"
 targetSdk = "36"
 
-coreKtx = "1.15.0"
+# 1.17.0 é o piso: é a versão que trouxe NotificationCompat.ProgressStyle e
+# setRequestPromotedOngoing, a Live Update do Android 16 sem depender da API
+# de plataforma.
+coreKtx = "1.19.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2024.12.01"

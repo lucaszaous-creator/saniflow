@@ -29,6 +29,12 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+        Promoção da Live Update à pastilha da barra de status (Android 16).
+        Sem ela a notificação de resfriamento e a de impressão continuam
+        corretas na gaveta, só não ganham o destaque fora dela.
+    -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

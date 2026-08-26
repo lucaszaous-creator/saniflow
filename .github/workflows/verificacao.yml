@@ -81,9 +81,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Selecionar o Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app
-
       # Roda sem simulador: o pacote é Swift puro, sem UIKit e sem SwiftUI.
       # É o teste mais barato do repositório e o que espelha o do Kotlin.
       - name: Testar o SaniflowKit
@@ -97,15 +94,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Selecionar o Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app
-
+      # Sem fixar versão de Xcode: o runner só traz os runtimes de simulador que
+      # combinam com o Xcode padrão dele. Fixar o 16.2 deixava o SDK do iOS 18.2
+      # sem runtime correspondente, e o catálogo de assets não compilava.
+      #
       # O .xcodeproj não é versionado: é gerado, enorme e a origem mais comum de
       # conflito de merge inútil. A fonte da verdade é o project.yml.
       - name: Instalar o XcodeGen e o formatador de saída
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
+
+      - name: Registrar a versão do Xcode
+        run: xcodebuild -version
 
       - name: Gerar o projeto
         working-directory: ios

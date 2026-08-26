@@ -54,6 +54,7 @@ import br.com.saniflow.core.validade.RegraDeValidade
 import br.com.saniflow.core.validade.UnidadeDePrazo
 import br.com.saniflow.core.validade.ValidadeCalculada
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
