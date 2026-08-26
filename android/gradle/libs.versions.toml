@@ -72,7 +72,10 @@ ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.r
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
 
-saniflow-core = { group = "br.com.saniflow", name = "core", version = "0.1.0" }
+# O nome tem de ser igual ao `rootProject.name` de `core/settings.gradle.kts`:
+# é por `grupo:nome` que a build composta substitui a dependência pelo projeto
+# local. Divergir aqui faz o Gradle procurar o núcleo no Maven Central.
+saniflow-core = { group = "br.com.saniflow", name = "saniflow-core", version = "0.1.0" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestJunit" }

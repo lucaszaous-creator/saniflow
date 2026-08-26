@@ -138,9 +138,10 @@ schemes:
       config: Debug
     test:
       config: Debug
+      # Só os testes do alvo do aplicativo. Os do SaniflowKit rodam por
+      # `swift test`, sem simulador: XcodeGen leria "SaniflowKit/SaniflowKitTests"
+      # como referência a outro projeto, e não como alvo de teste do pacote.
       targets:
         - SaniflowTests
-        - name: SaniflowKit/SaniflowKitTests
-          parallelizable: true
     archive:
       config: Release
