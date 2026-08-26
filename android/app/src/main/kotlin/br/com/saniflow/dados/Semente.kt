@@ -1,0 +1,383 @@
+package br.com.saniflow.dados
+
+import br.com.saniflow.core.checklist.RoteiroRdc216
+import br.com.saniflow.core.ficha.Alergenico
+import br.com.saniflow.core.ficha.ComposicaoNutricional
+import br.com.saniflow.core.ficha.FichaTecnica
+import br.com.saniflow.core.ficha.IngredienteDaFicha
+import br.com.saniflow.core.ficha.Insumo
+import br.com.saniflow.core.ficha.OrigemDaComposicao
+import br.com.saniflow.core.ficha.PassoDePreparo
+import br.com.saniflow.core.modelo.Autoria
+import br.com.saniflow.core.modelo.Conservacao
+import br.com.saniflow.core.modelo.Dinheiro
+import br.com.saniflow.core.modelo.Documento
+import br.com.saniflow.core.modelo.Equipamento
+import br.com.saniflow.core.modelo.FaixaTemperatura
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Modulo
+import br.com.saniflow.core.modelo.Perfil
+import br.com.saniflow.core.modelo.Preco
+import br.com.saniflow.core.modelo.Produto
+import br.com.saniflow.core.modelo.Profissional
+import br.com.saniflow.core.modelo.Quantidade
+import br.com.saniflow.core.modelo.Segmento
+import br.com.saniflow.core.modelo.TipoDocumento
+import br.com.saniflow.core.modelo.Turno
+import br.com.saniflow.core.modelo.Unidade
+import br.com.saniflow.core.modelo.UnidadeDeMedida
+import br.com.saniflow.core.validade.CalculadoraDeValidade
+import br.com.saniflow.core.validade.RegraDeValidade
+import br.com.saniflow.core.validade.UnidadeDePrazo
+import br.com.saniflow.dados.local.BancoLocal
+import br.com.saniflow.dados.local.CompromissoEntidade
+import br.com.saniflow.dados.local.LocalEntidade
+import br.com.saniflow.dados.local.paraEntidade
+import br.com.saniflow.core.modelo.Lote
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * Dados de demonstração.
+ *
+ * Existem para que a implantação assistida possa mostrar o aplicativo funcionando
+ * antes de a carteira do cliente ser importada, e para que a revisão das lojas
+ * consiga avaliar o produto sem credencial de produção.
+ *
+ * São plantados uma única vez, marcados na sessão, e nada aqui vai para a fila de
+ * sincronização: dado de demonstração que sobe para o servidor vira dado de
+ * cliente no relatório do mês seguinte.
+ */
+object Semente {
+
+    val UNIDADE = Id("unidade-vila-nova")
+    val PROFISSIONAL = Id("prof-ana")
+
+    suspend fun plantar(banco: BancoLocal, agora: Instant = Instant.now()) {
+        val cadastro = banco.cadastroDao()
+        val hoje = LocalDate.now()
+
+        val unidade = Unidade(
+            id = UNIDADE,
+            nome = "Vila Nova",
+            segmento = Segmento.COZINHA_INDUSTRIAL,
+            municipio = "São Paulo",
+            uf = "SP",
+            responsavelLocal = "C. Nogueira"
+        )
+        val bomPrato = Unidade(
+            id = Id("unidade-bom-prato"),
+            nome = "Restaurante Bom Prato",
+            segmento = Segmento.RESTAURANTE,
+            municipio = "São Paulo",
+            uf = "SP"
+        )
+        val aurora = Unidade(
+            id = Id("unidade-aurora"),
+            nome = "E.M. Aurora",
+            segmento = Segmento.ALIMENTACAO_ESCOLAR,
+            municipio = "São Paulo",
+            uf = "SP"
+        )
+        cadastro.salvarUnidades(listOf(unidade, bomPrato, aurora).map { it.paraEntidade(agora) })
+
+        cadastro.salvarProfissionais(
+            listOf(
+                Profissional(
+                    id = PROFISSIONAL,
+                    nome = "Ana Paula Ribeiro",
+                    email = "ana@saniflow.com.br",
+                    perfil = Perfil.RESPONSAVEL_TECNICA,
+                    registroProfissional = "CRN-3 12345",
+                    unidades = setOf(UNIDADE, bomPrato.id, aurora.id)
+                ),
+                Profissional(
+                    id = Id("prof-cozinha"),
+                    nome = "Equipe da cozinha",
+                    email = "cozinha@vilanova.com.br",
+                    perfil = Perfil.EQUIPE_COZINHA,
+                    unidades = setOf(UNIDADE),
+                    modulos = setOf(Modulo.ETIQUETAGEM, Modulo.VALIDADES, Modulo.TEMPERATURAS)
+                )
+            ).map { it.paraEntidade(agora) }
+        )
+
+        // ── Regras de validade ────────────────────────────────────────────
+        val congeladoNoventa = RegraDeValidade(
+            90, UnidadeDePrazo.DIAS,
+            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
+        )
+        val resfriadoTres = RegraDeValidade(
+            3, UnidadeDePrazo.DIAS,
+            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
+        )
+        val ambienteQuatroHoras = RegraDeValidade(
+            4, UnidadeDePrazo.HORAS,
+            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
+        )
+
+        val produtos = listOf(
+            produto("prod-frango", "Frango grelhado desfiado", "Proteína", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-arroz", "Arroz cozido", "Acompanhamento", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-feijao", "Feijão carioca", "Acompanhamento", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-pure", "Purê de batata rústico", "Acompanhamento", congeladoNoventa, resfriadoTres, ambienteQuatroHoras)
+                .copy(fichaTecnicaId = Id("ficha-pure")),
+            produto("prod-bechamel", "Molho bechamel", "Molho", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-carne", "Carne moída refogada", "Proteína", congeladoNoventa, resfriadoTres, ambienteQuatroHoras)
+        )
+        cadastro.salvarProdutos(produtos.map { it.paraEntidade(agora) })
+
+        // ── Equipamentos ──────────────────────────────────────────────────
+        val equipamentos = listOf(
+            Equipamento(Id("eq-freezer-1"), UNIDADE, "Freezer 01", FaixaTemperatura.CONGELADOR),
+            Equipamento(Id("eq-freezer-2"), UNIDADE, "Freezer 02", FaixaTemperatura.CONGELADOR),
+            Equipamento(Id("eq-camara"), UNIDADE, "Câmara fria", FaixaTemperatura.CAMARA_FRIA),
+            Equipamento(Id("eq-geladeira-1"), UNIDADE, "Geladeira 01", FaixaTemperatura.GELADEIRA),
+            Equipamento(Id("eq-geladeira-2"), UNIDADE, "Geladeira 02", FaixaTemperatura.GELADEIRA),
+            Equipamento(
+                Id("eq-balcao"), UNIDADE, "Balcão quente", FaixaTemperatura.BALCAO_QUENTE,
+                turnosObrigatorios = setOf(Turno.MANHA, Turno.TARDE, Turno.NOITE)
+            )
+        )
+        cadastro.salvarEquipamentos(equipamentos.map { it.paraEntidade(agora) })
+
+        cadastro.salvarLocais(
+            listOf(
+                LocalEntidade(Id("local-freezer-1").valor, UNIDADE.valor, "Freezer 1", "eq-freezer-1", "A"),
+                LocalEntidade(Id("local-freezer-2").valor, UNIDADE.valor, "Freezer 2", "eq-freezer-2", "B"),
+                LocalEntidade(Id("local-camara").valor, UNIDADE.valor, "Câmara fria", "eq-camara", null),
+                LocalEntidade(Id("local-geladeira-1").valor, UNIDADE.valor, "Geladeira 1", "eq-geladeira-1", null),
+                LocalEntidade(Id("local-geladeira-2").valor, UNIDADE.valor, "Geladeira 2", "eq-geladeira-2", null)
+            )
+        )
+
+        // ── Roteiro ───────────────────────────────────────────────────────
+        cadastro.salvarRoteiros(listOf(RoteiroRdc216.roteiro().paraEntidade(agora)))
+
+        // ── Documentos ────────────────────────────────────────────────────
+        cadastro.salvarDocumentos(
+            listOf(
+                Documento(
+                    id = Id("doc-manual"), unidadeId = UNIDADE,
+                    titulo = "Manual de boas práticas", tipo = TipoDocumento.MANUAL_BOAS_PRATICAS,
+                    versao = 4, emitidoEm = hoje.minusMonths(8), venceEm = hoje.plusMonths(16),
+                    arquivo = null
+                ),
+                Documento(
+                    id = Id("doc-agua"), unidadeId = UNIDADE,
+                    titulo = "Laudo de potabilidade da água", tipo = TipoDocumento.LAUDO_AGUA,
+                    versao = 2, emitidoEm = hoje.minusMonths(5), venceEm = hoje.plusDays(21),
+                    arquivo = null
+                ),
+                Documento(
+                    id = Id("doc-pragas"), unidadeId = UNIDADE,
+                    titulo = "Controle integrado de pragas", tipo = TipoDocumento.LAUDO_PRAGAS,
+                    versao = 6, emitidoEm = hoje.minusMonths(2), venceEm = hoje.plusMonths(4),
+                    arquivo = null
+                )
+            ).map { it.paraEntidade(agora) }
+        )
+
+        // ── Agenda ────────────────────────────────────────────────────────
+        cadastro.salvarCompromissos(
+            listOf(
+                compromisso("comp-1", bomPrato.id, "Restaurante Bom Prato", hoje.atTime(8, 30), "VISITA_TECNICA", "CONCLUIDA"),
+                compromisso("comp-2", aurora.id, "E.M. Aurora", hoje.atTime(14, 0), "REINSPECAO", "AGENDADA"),
+                compromisso("comp-3", UNIDADE, "Vila Nova", hoje.plusDays(2).atTime(9, 0), "VISITA_TECNICA", "AGENDADA"),
+                compromisso("comp-4", bomPrato.id, "Restaurante Bom Prato", hoje.plusDays(7).atTime(10, 30), "VISITA_TECNICA", "AGENDADA")
+            )
+        )
+
+        // ── Insumos e ficha técnica ───────────────────────────────────────
+        val insumos = insumosDoPure()
+        cadastro.salvarInsumos(insumos.map { it.paraEntidade(UNIDADE, agora) })
+        cadastro.salvarFichas(listOf(fichaDoPure().paraEntidade(agora)))
+
+        // ── Lotes ─────────────────────────────────────────────────────────
+        val autoria = Autoria(PROFISSIONAL, "Ana Paula Ribeiro", "CRN-3 12345", agora)
+        val loteDao = banco.loteDao()
+
+        loteDao.salvarTodos(
+            listOf(
+                lote("lote-bechamel", "prod-bechamel", "Molho bechamel", "L-2408-02", -1, Conservacao.RESFRIADO, "Geladeira 2", autoria, 3),
+                lote("lote-carne", "prod-carne", "Carne moída refogada", "L-2508-11", 0, Conservacao.CONGELADO, "Freezer 1", autoria, 8),
+                lote("lote-pure", "prod-pure", "Purê de batata rústico", "L-2508-03", 1, Conservacao.RESFRIADO, "Geladeira 1", autoria, 12),
+                lote("lote-arroz", "prod-arroz", "Arroz cozido", "L-2608-01", 26, Conservacao.CONGELADO, "Freezer 2", autoria, 6),
+                lote("lote-feijao", "prod-feijao", "Feijão carioca", "L-2608-04", 31, Conservacao.CONGELADO, "Freezer 2", autoria, 7),
+                lote("lote-frango", "prod-frango", "Frango grelhado desfiado", "L-2608-07", 88, Conservacao.CONGELADO, "Freezer 1", autoria, 12)
+            ).map { it.paraEntidade(pendente = false) }
+        )
+    }
+
+    private fun produto(
+        id: String,
+        nome: String,
+        categoria: String,
+        congelado: RegraDeValidade,
+        resfriado: RegraDeValidade,
+        ambiente: RegraDeValidade
+    ) = Produto(
+        id = Id(id),
+        unidadeId = UNIDADE,
+        nome = nome,
+        categoria = categoria,
+        regras = mapOf(
+            Conservacao.CONGELADO to congelado,
+            Conservacao.RESFRIADO to resfriado,
+            Conservacao.AMBIENTE to ambiente
+        )
+    )
+
+    private fun compromisso(
+        id: String,
+        unidadeId: Id,
+        nomeDaUnidade: String,
+        quando: LocalDateTime,
+        tipo: String,
+        situacao: String
+    ) = CompromissoEntidade(
+        id = id,
+        unidadeId = unidadeId.valor,
+        nomeDaUnidade = nomeDaUnidade,
+        profissionalId = PROFISSIONAL.valor,
+        quando = quando,
+        duracaoEmMinutos = 90,
+        tipo = tipo,
+        situacao = situacao,
+        observacao = null,
+        atualizadoEm = Instant.now()
+    )
+
+    private fun lote(
+        id: String,
+        produtoId: String,
+        nome: String,
+        codigo: String,
+        venceEmDias: Long,
+        conservacao: Conservacao,
+        local: String,
+        autoria: Autoria,
+        quantidade: Int
+    ): Lote {
+        val vence = LocalDate.now().plusDays(venceEmDias)
+        val regra = RegraDeValidade(1, UnidadeDePrazo.DIAS)
+        val validade = CalculadoraDeValidade
+            .calcular(vence.minusDays(1).atTime(14, 20), conservacao, regra)
+
+        return Lote(
+            id = Id(id),
+            unidadeId = UNIDADE,
+            produtoId = Id(produtoId),
+            nomeDoProduto = nome,
+            codigo = codigo,
+            validade = validade,
+            quantidade = quantidade.toDouble(),
+            unidadeDeMedida = "un.",
+            nomeDoLocal = local,
+            autoria = autoria,
+            etiquetasImpressas = quantidade
+        )
+    }
+
+    /**
+     * Os insumos do purê que o site mostra.
+     *
+     * Preços e composição são de demonstração. A origem de cada composição fica
+     * marcada como estimada de propósito: rótulo emitido a partir de dado
+     * estimado precisa ser visivelmente estimado.
+     */
+    private fun insumosDoPure() = listOf(
+        Insumo(
+            id = Id("insumo-batata"),
+            nome = "Batata asterix",
+            preco = Preco(Dinheiro.deReais(4.50), Quantidade(1.0, UnidadeDeMedida.QUILO)),
+            composicaoPor100 = ComposicaoNutricional(
+                valorEnergeticoKcal = 77.0, carboidratosTotaisG = 17.5, acucaresTotaisG = 0.8,
+                proteinasG = 2.0, gordurasTotaisG = 0.1, fibraAlimentarG = 2.2, sodioMg = 6.0
+            ),
+            origemDaComposicao = OrigemDaComposicao.TABELA_PUBLICA,
+            referenciaDaComposicao = "Tabela de composição · a confirmar na implantação"
+        ),
+        Insumo(
+            id = Id("insumo-leite"),
+            nome = "Leite integral",
+            preco = Preco(Dinheiro.deReais(7.00), Quantidade(1.0, UnidadeDeMedida.LITRO)),
+            composicaoPor100 = ComposicaoNutricional(
+                valorEnergeticoKcal = 61.0, carboidratosTotaisG = 4.7, acucaresTotaisG = 4.7,
+                proteinasG = 3.2, gordurasTotaisG = 3.3, gordurasSaturadasG = 1.9, sodioMg = 43.0
+            ),
+            densidade = 1.03,
+            alergenicos = setOf(Alergenico.LEITE),
+            origemDaComposicao = OrigemDaComposicao.ROTULO_DO_FORNECEDOR
+        ),
+        Insumo(
+            id = Id("insumo-manteiga"),
+            nome = "Manteiga sem sal",
+            preco = Preco(Dinheiro.deReais(35.00), Quantidade(1.0, UnidadeDeMedida.QUILO)),
+            composicaoPor100 = ComposicaoNutricional(
+                valorEnergeticoKcal = 717.0, carboidratosTotaisG = 0.1, proteinasG = 0.9,
+                gordurasTotaisG = 81.0, gordurasSaturadasG = 51.0, gordurasTransG = 3.3, sodioMg = 11.0
+            ),
+            alergenicos = setOf(Alergenico.LEITE),
+            origemDaComposicao = OrigemDaComposicao.ROTULO_DO_FORNECEDOR
+        ),
+        Insumo(
+            id = Id("insumo-sal"),
+            nome = "Sal refinado",
+            preco = Preco(Dinheiro.deReais(2.00), Quantidade(1.0, UnidadeDeMedida.QUILO)),
+            composicaoPor100 = ComposicaoNutricional(sodioMg = 38_758.0),
+            origemDaComposicao = OrigemDaComposicao.TABELA_PUBLICA
+        )
+    )
+
+    private fun fichaDoPure() = FichaTecnica(
+        id = Id("ficha-pure"),
+        unidadeId = UNIDADE,
+        nome = "Purê de batata rústico",
+        tipo = "Acompanhamento",
+        versao = 3,
+        porcoes = 40,
+        rendimento = Quantidade(8000.0, UnidadeDeMedida.GRAMA),
+        tempoDePreparoEmMinutos = 45,
+        conservacao = Conservacao.RESFRIADO,
+        validadeEmDias = 3,
+        ingredientes = listOf(
+            IngredienteDaFicha(
+                Id("insumo-batata"), "Batata asterix",
+                Quantidade(6000.0, UnidadeDeMedida.GRAMA), fatorDeCorrecao = 1.18,
+                observacao = "Perda de casca e olhos"
+            ),
+            IngredienteDaFicha(
+                Id("insumo-leite"), "Leite integral",
+                Quantidade(1200.0, UnidadeDeMedida.MILILITRO)
+            ),
+            IngredienteDaFicha(
+                Id("insumo-manteiga"), "Manteiga sem sal",
+                Quantidade(400.0, UnidadeDeMedida.GRAMA)
+            ),
+            IngredienteDaFicha(
+                Id("insumo-sal"), "Sal refinado",
+                Quantidade(60.0, UnidadeDeMedida.GRAMA)
+            )
+        ),
+        modoDePreparo = listOf(
+            PassoDePreparo(1, "Higienizar as batatas conforme o POP de hortifrúti."),
+            PassoDePreparo(2, "Descascar e cortar em cubos regulares."),
+            PassoDePreparo(3, "Cozinhar em água até que cedam à ponta da faca."),
+            PassoDePreparo(
+                4,
+                "Escorrer e amassar ainda quente, incorporando o leite morno e a manteiga.",
+                pontoCritico = true
+            ),
+            PassoDePreparo(5, "Corrigir o sal e porcionar em cubas de 2 kg."),
+            PassoDePreparo(
+                6,
+                "Resfriar até 4°C em até 6 horas e registrar a curva no aplicativo.",
+                pontoCritico = true
+            )
+        ),
+        utensilios = listOf("Caldeirão 40 L", "Espremedor industrial", "Cubas 1/1 de 100 mm"),
+        atualizadaEm = Instant.now()
+    )
+}

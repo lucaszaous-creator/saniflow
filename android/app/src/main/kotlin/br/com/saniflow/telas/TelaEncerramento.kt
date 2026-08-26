@@ -1,0 +1,424 @@
+package br.com.saniflow.telas
+
+import android.content.Intent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.checklist.EncerramentoDaVisita
+import br.com.saniflow.core.checklist.ScoreDeConformidade
+import br.com.saniflow.core.modelo.Assinatura
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.dados.local.paraDominio
+import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.Regua
+import br.com.saniflow.design.RotuloMono
+import br.com.saniflow.design.Selo
+import br.com.saniflow.design.TomDeSelo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import java.time.Instant
+
+/**
+ * Encerramento — assinatura na tela e PDF enviado ao cliente.
+ *
+ * O botão de encerrar só liga quando não há pendência. É a última barreira antes
+ * de o documento sair assinado: item sem resposta, não conformidade sem foto ou
+ * assinatura faltando bloqueiam aqui, e não depois, na inspeção.
+ */
+class ModeloDeEncerramento(
+    private val aplicacao: SaniflowApp,
+    private val visitaId: Id
+) : ViewModel() {
+
+    data class Estado(
+        val nomeDaUnidade: String = "",
+        val score: ScoreDeConformidade? = null,
+        val scoreAnterior: Int? = null,
+        val naoConformidadesAbertas: Int = 0,
+        val pendencias: List<EncerramentoDaVisita.Pendencia> = emptyList(),
+        val nomeDeQuemRecebeu: String = "",
+        val cargo: String = "",
+        val gerando: Boolean = false,
+        val pdf: File? = null,
+        val erro: String? = null
+    ) {
+        /**
+         * A pendência da assinatura é a única que a própria tela resolve — ela
+         * some no instante em que o encerramento acontece. As demais precisam
+         * ser resolvidas no roteiro antes de o botão ligar.
+         */
+        val pendenciasDoRoteiro: List<EncerramentoDaVisita.Pendencia>
+            get() = pendencias.filterNot { it.descricao.startsWith("Assinatura") }
+
+        val podeEncerrar: Boolean
+            get() = pendenciasDoRoteiro.isEmpty() && nomeDeQuemRecebeu.isNotBlank() && !gerando
+    }
+
+    private val interno = MutableStateFlow(Estado())
+    val estado: StateFlow<Estado> = interno.asStateFlow()
+
+    init {
+        viewModelScope.launch { recarregar() }
+    }
+
+    private suspend fun recarregar() {
+        val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return
+        val roteiro = aplicacao.repositorioDeVisitas.roteiro(Id(cabecalho.roteiroId)) ?: return
+        val respostas = aplicacao.banco.visitaDao().respostasAgora(visitaId.valor)
+            .associate { Id(it.itemId) to it.paraDominio() }
+        val apontamentos = aplicacao.banco.visitaDao().naoConformidadesAgora(visitaId.valor)
+
+        val visita = cabecalho.paraDominio(
+            respostas = respostas,
+            naoConformidades = apontamentos.map { it.paraDominio() }
+        )
+
+        interno.value = interno.value.copy(
+            nomeDaUnidade = cabecalho.nomeDaUnidade,
+            score = ScoreDeConformidade.de(visita, roteiro),
+            scoreAnterior = cabecalho.scoreAnterior,
+            naoConformidadesAbertas = apontamentos.count { it.fechadaEm == null },
+            pendencias = EncerramentoDaVisita.pendenciasPara(visita, roteiro)
+        )
+    }
+
+    fun mudarNome(texto: String) { interno.value = interno.value.copy(nomeDeQuemRecebeu = texto) }
+    fun mudarCargo(texto: String) { interno.value = interno.value.copy(cargo = texto) }
+
+    /**
+     * Encerra, gera o PDF e devolve o arquivo pronto para envio.
+     *
+     * O PDF é gerado no aparelho: é o que permite entregar o relatório ao cliente
+     * ainda no estabelecimento, sem depender de sinal.
+     */
+    fun encerrar(tracado: ByteArray?) {
+        viewModelScope.launch {
+            interno.value = interno.value.copy(gerando = true, erro = null)
+            val sessao = aplicacao.estadoDaSessao()
+
+            val assinatura = Assinatura(
+                nomeDeQuemRecebeu = interno.value.nomeDeQuemRecebeu,
+                cargo = interno.value.cargo.takeIf { it.isNotBlank() },
+                tracadoPng = tracado,
+                coletadaEm = Instant.now()
+            )
+
+            val relatorio = aplicacao.repositorioDeVisitas.encerrar(
+                visitaId = visitaId,
+                assinatura = assinatura,
+                arquivoDaAssinatura = null,
+                autoria = sessao.autoria(),
+                profissional = sessao.nome,
+                registroProfissional = sessao.registroProfissional
+            )
+
+            if (relatorio == null) {
+                recarregar()
+                interno.value = interno.value.copy(
+                    gerando = false,
+                    erro = "Ainda há pendência no roteiro. Confira a lista acima."
+                )
+                return@launch
+            }
+
+            val arquivo = aplicacao.relatorioEmPdf.gerar(relatorio)
+            interno.value = interno.value.copy(gerando = false, pdf = arquivo)
+        }
+    }
+
+    fun uriDoPdf(arquivo: File) = aplicacao.relatorioEmPdf.uriDe(arquivo)
+}
+
+@Composable
+fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit) {
+    val modelo: ModeloDeEncerramento = lembrarModelo { ModeloDeEncerramento(it, visitaId) }
+    val estado by modelo.estado.collectAsStateWithLifecycle()
+    val cores = LocalCores.current
+    val contexto = LocalContext.current
+    val tracos = remember { mutableStateListOf<List<Offset>>() }
+
+    Column(Modifier.fillMaxSize()) {
+        CabecalhoDeTela(
+            titulo = "Encerrar visita",
+            subtitulo = estado.nomeDaUnidade,
+            aoVoltar = aoVoltar,
+            acessorio = {
+                estado.score?.let { Selo("${it.percentual}%", TomDeSelo.INFO) }
+            }
+        )
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            // ── Score ─────────────────────────────────────────────────────
+            Column(Modifier.padding(Medidas.margem)) {
+                RotuloMono("Score de conformidade")
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        "${estado.score?.percentual ?: 0}",
+                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = Monoespacada),
+                        color = if ((estado.score?.percentual ?: 0) >= 85) cores.ok else cores.critico
+                    )
+                    Text(
+                        " %",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = cores.tinta3
+                    )
+                }
+                estado.scoreAnterior?.let { anterior ->
+                    val delta = (estado.score?.percentual ?: 0) - anterior
+                    Text(
+                        when {
+                            delta > 0 -> "+$delta pontos contra a visita anterior"
+                            delta < 0 -> "−${-delta} pontos contra a visita anterior"
+                            else -> "estável contra a visita anterior"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (delta >= 0) cores.acento else cores.critico
+                    )
+                }
+                Text(
+                    "${estado.naoConformidadesAbertas} não conformidades abertas",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta3
+                )
+            }
+            Regua(forte = true)
+
+            // ── Pendências ────────────────────────────────────────────────
+            if (estado.pendenciasDoRoteiro.isNotEmpty()) {
+                Column(Modifier.padding(Medidas.margem)) {
+                    RotuloMono("Pendências", cor = cores.critico)
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    estado.pendenciasDoRoteiro.take(6).forEach {
+                        Text(
+                            "· ${it.descricao}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cores.tinta2
+                        )
+                    }
+                    if (estado.pendenciasDoRoteiro.size > 6) {
+                        Text(
+                            "e mais ${estado.pendenciasDoRoteiro.size - 6}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cores.tinta3
+                        )
+                    }
+                }
+                Regua()
+            }
+
+            // ── Assinatura ────────────────────────────────────────────────
+            Column(Modifier.padding(Medidas.margem)) {
+                RotuloMono("Assinatura do responsável")
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                AreaDeAssinatura(tracos)
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                    BotaoSecundario("Limpar", Modifier.weight(1f)) { tracos.clear() }
+                }
+
+                Spacer(Modifier.height(Medidas.espacoLongo))
+                RotuloMono("Recebido por")
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                CampoDeTextoSimples(
+                    valor = estado.nomeDeQuemRecebeu,
+                    aoMudar = modelo::mudarNome,
+                    dica = "Nome de quem recebe o relatório"
+                )
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                CampoDeTextoSimples(
+                    valor = estado.cargo,
+                    aoMudar = modelo::mudarCargo,
+                    dica = "Cargo, opcional"
+                )
+            }
+
+            Column(
+                Modifier.padding(horizontal = Medidas.margem),
+                verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+            ) {
+                estado.erro?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                }
+
+                val pdf = estado.pdf
+                if (pdf == null) {
+                    BotaoPrimario(
+                        texto = if (estado.gerando) "Gerando relatório" else "Gerar e enviar PDF",
+                        habilitado = estado.podeEncerrar
+                    ) {
+                        modelo.encerrar(tracos.paraPng())
+                    }
+                } else {
+                    Text(
+                        "Relatório gerado no aparelho. Envie agora ou compartilhe depois — ele " +
+                            "também sobe na próxima sincronização.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cores.tinta2
+                    )
+                    BotaoPrimario("Enviar ao cliente") {
+                        val envio = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/pdf"
+                            putExtra(Intent.EXTRA_STREAM, modelo.uriDoPdf(pdf))
+                            putExtra(
+                                Intent.EXTRA_SUBJECT,
+                                "Relatório de visita técnica · ${estado.nomeDaUnidade}"
+                            )
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        contexto.startActivity(Intent.createChooser(envio, "Enviar relatório"))
+                    }
+                    BotaoSecundario("Concluir", aoTocar = aoConcluir)
+                }
+            }
+            Spacer(Modifier.height(96.dp))
+        }
+    }
+}
+
+/**
+ * Área de assinatura.
+ *
+ * Traço simples com o dedo, sem suavização sofisticada: a assinatura serve para
+ * comprovar recebimento, e o que sustenta o documento é o nome digitado somado à
+ * data, à hora e à autoria na trilha — não a caligrafia.
+ */
+@Composable
+private fun AreaDeAssinatura(tracos: MutableList<List<Offset>>) {
+    val cores = LocalCores.current
+    var tracoAtual by remember { mutableStateOf<List<Offset>>(emptyList()) }
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel)
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { posicao -> tracoAtual = listOf(posicao) },
+                    onDrag = { mudanca, _ ->
+                        tracoAtual = tracoAtual + mudanca.position
+                        mudanca.consume()
+                    },
+                    onDragEnd = {
+                        if (tracoAtual.size > 1) tracos.add(tracoAtual)
+                        tracoAtual = emptyList()
+                    }
+                )
+            }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            (tracos + listOf(tracoAtual)).forEach { traco ->
+                if (traco.size < 2) return@forEach
+                val caminho = Path().apply {
+                    moveTo(traco.first().x, traco.first().y)
+                    traco.drop(1).forEach { lineTo(it.x, it.y) }
+                }
+                drawPath(
+                    path = caminho,
+                    color = cores.tinta,
+                    style = Stroke(width = 3.5f, cap = StrokeCap.Round)
+                )
+            }
+        }
+        if (tracos.isEmpty() && tracoAtual.isEmpty()) {
+            Text(
+                "Assine com o dedo",
+                Modifier.align(Alignment.Center),
+                style = MaterialTheme.typography.bodyMedium,
+                color = cores.tinta4
+            )
+        }
+    }
+}
+
+/**
+ * Converte os traços em PNG para o relatório.
+ *
+ * Sem traço, devolve `null` — e o encerramento continua possível, porque o nome
+ * de quem recebeu e a trilha já identificam o recebimento. Exigir desenho de
+ * quem está com a mão ocupada travaria a entrega do documento.
+ */
+private fun List<List<Offset>>.paraPng(): ByteArray? {
+    if (isEmpty()) return null
+
+    val pontos = flatten()
+    val minX = pontos.minOf { it.x }
+    val minY = pontos.minOf { it.y }
+    val largura = (pontos.maxOf { it.x } - minX).coerceAtLeast(1f).toInt() + 20
+    val altura = (pontos.maxOf { it.y } - minY).coerceAtLeast(1f).toInt() + 20
+
+    val bitmap = android.graphics.Bitmap.createBitmap(
+        largura, altura, android.graphics.Bitmap.Config.ARGB_8888
+    )
+    val tela = android.graphics.Canvas(bitmap)
+    val tinta = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.BLACK
+        strokeWidth = 3.5f
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+
+    forEach { traco ->
+        if (traco.size < 2) return@forEach
+        val caminho = android.graphics.Path()
+        caminho.moveTo(traco.first().x - minX + 10, traco.first().y - minY + 10)
+        traco.drop(1).forEach { caminho.lineTo(it.x - minX + 10, it.y - minY + 10) }
+        tela.drawPath(caminho, tinta)
+    }
+
+    val saida = java.io.ByteArrayOutputStream()
+    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, saida)
+    bitmap.recycle()
+    return saida.toByteArray()
+}

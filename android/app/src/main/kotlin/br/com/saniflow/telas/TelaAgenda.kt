@@ -1,0 +1,295 @@
+package br.com.saniflow.telas
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.item
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.modelo.Compromisso
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.SituacaoCompromisso
+import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.LinhaDeLista
+import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.Regua
+import br.com.saniflow.design.RotuloMono
+import br.com.saniflow.design.Selo
+import br.com.saniflow.design.TomDeSelo
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+import java.time.YearMonth
+
+/**
+ * Agenda — o roteiro do dia por profissional e por unidade.
+ *
+ * O calendário marca os dias que têm compromisso e o dia de hoje. Abaixo dele, a
+ * lista do dia escolhido. É a tela que a nutricionista abre no carro, antes de
+ * entrar no estabelecimento.
+ */
+class ModeloDeAgenda(private val aplicacao: SaniflowApp) : ViewModel() {
+
+    private val diaEscolhido = MutableStateFlow(LocalDate.now())
+    val dia: StateFlow<LocalDate> = diaEscolhido.asStateFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val doMes: StateFlow<List<Compromisso>> = combine(
+        aplicacao.sessao.estado,
+        diaEscolhido
+    ) { sessao, dia -> sessao.profissionalId to dia }
+        .flatMapLatest { (profissional, dia) ->
+            profissional
+                ?.let { aplicacao.repositorioDeCadastro.agendaDoMes(it, dia) }
+                ?: flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    data class Estado(
+        val mes: YearMonth = YearMonth.now(),
+        val dia: LocalDate = LocalDate.now(),
+        val diasComCompromisso: Set<Int> = emptySet(),
+        val doDia: List<Compromisso> = emptyList()
+    )
+
+    val estado: StateFlow<Estado> = combine(doMes, diaEscolhido) { compromissos, dia ->
+        Estado(
+            mes = YearMonth.from(dia),
+            dia = dia,
+            diasComCompromisso = compromissos.map { it.quando.dayOfMonth }.toSet(),
+            doDia = compromissos
+                .filter { it.quando.toLocalDate() == dia }
+                .sortedBy { it.quando }
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Estado())
+
+    fun escolher(dia: LocalDate) { diaEscolhido.value = dia }
+    fun mesAnterior() { diaEscolhido.value = diaEscolhido.value.minusMonths(1).withDayOfMonth(1) }
+    fun mesSeguinte() { diaEscolhido.value = diaEscolhido.value.plusMonths(1).withDayOfMonth(1) }
+}
+
+private val MESES = listOf(
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+)
+
+@Composable
+fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
+    val modelo: ModeloDeAgenda = lembrarModelo { ModeloDeAgenda(it) }
+    val estado by modelo.estado.collectAsStateWithLifecycle()
+    val cores = LocalCores.current
+    val hoje = LocalDate.now()
+
+    Column(Modifier.fillMaxSize()) {
+        CabecalhoDeTela(
+            titulo = "Agenda",
+            subtitulo = "${MESES[estado.mes.monthValue - 1]} ${estado.mes.year}",
+            aoVoltar = aoVoltar
+        )
+
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "‹ anterior",
+                        Modifier.clickable { modelo.mesAnterior() },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = cores.acento
+                    )
+                    Text(
+                        "seguinte ›",
+                        Modifier.clickable { modelo.mesSeguinte() },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = cores.acento
+                    )
+                }
+
+                Calendario(
+                    mes = estado.mes,
+                    diaEscolhido = estado.dia,
+                    hoje = hoje,
+                    diasComCompromisso = estado.diasComCompromisso,
+                    aoEscolher = modelo::escolher
+                )
+                Regua(forte = true)
+
+                RotuloMono(
+                    "%02d/%02d · %d compromisso(s)".format(
+                        estado.dia.dayOfMonth, estado.dia.monthValue, estado.doDia.size
+                    ),
+                    Modifier.padding(Medidas.margem, Medidas.espaco)
+                )
+            }
+
+            if (estado.doDia.isEmpty()) {
+                item {
+                    EstadoVazio(
+                        titulo = "Nenhum compromisso neste dia",
+                        detalhe = "Visitas recorrentes contratuais aparecem aqui automaticamente."
+                    )
+                }
+            } else {
+                items(estado.doDia, key = { it.id.valor }) { compromisso ->
+                    LinhaDeLista(
+                        titulo = "%02d:%02d · %s".format(
+                            compromisso.quando.hour,
+                            compromisso.quando.minute,
+                            compromisso.tipo.rotulo
+                        ),
+                        detalhe = compromisso.observacao,
+                        marcador = when (compromisso.situacao) {
+                            SituacaoCompromisso.CONCLUIDA -> cores.ok
+                            SituacaoCompromisso.CANCELADA -> cores.tinta4
+                            else -> cores.acento
+                        },
+                        selo = {
+                            Selo(
+                                texto = compromisso.situacao.rotulo.lowercase(),
+                                tom = when (compromisso.situacao) {
+                                    SituacaoCompromisso.CONCLUIDA -> TomDeSelo.OK
+                                    SituacaoCompromisso.CANCELADA -> TomDeSelo.NEUTRO
+                                    else -> TomDeSelo.INFO
+                                }
+                            )
+                        },
+                        aoTocar = { aoAbrirUnidade(compromisso.unidadeId) }
+                    )
+                    Regua()
+                }
+                item { Spacer(Modifier.height(96.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Calendario(
+    mes: YearMonth,
+    diaEscolhido: LocalDate,
+    hoje: LocalDate,
+    diasComCompromisso: Set<Int>,
+    aoEscolher: (LocalDate) -> Unit
+) {
+    val cores = LocalCores.current
+    val primeiroDia = mes.atDay(1)
+    // Domingo abre a semana, como no calendário brasileiro.
+    val deslocamento = primeiroDia.dayOfWeek.value % 7
+    val totalDeCelulas = deslocamento + mes.lengthOfMonth()
+    val semanas = (totalDeCelulas + 6) / 7
+
+    Column(Modifier.padding(horizontal = Medidas.margem)) {
+        Row(Modifier.fillMaxWidth()) {
+            listOf("D", "S", "T", "Q", "Q", "S", "S").forEach { letra ->
+                Text(
+                    letra,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cores.tinta3,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+
+        repeat(semanas) { semana ->
+            Row(Modifier.fillMaxWidth()) {
+                repeat(7) { coluna ->
+                    val numero = semana * 7 + coluna - deslocamento + 1
+                    if (numero in 1..mes.lengthOfMonth()) {
+                        val data = mes.atDay(numero)
+                        DiaDoCalendario(
+                            numero = numero,
+                            escolhido = data == diaEscolhido,
+                            hoje = data == hoje,
+                            temCompromisso = numero in diasComCompromisso,
+                            modifier = Modifier.weight(1f)
+                        ) { aoEscolher(data) }
+                    } else {
+                        Box(Modifier.weight(1f).aspectRatio(1f))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(Medidas.espaco))
+    }
+}
+
+@Composable
+private fun DiaDoCalendario(
+    numero: Int,
+    escolhido: Boolean,
+    hoje: Boolean,
+    temCompromisso: Boolean,
+    modifier: Modifier = Modifier,
+    aoTocar: () -> Unit
+) {
+    val cores = LocalCores.current
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .padding(2.dp)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(if (escolhido) cores.acento else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = aoTocar),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                numero.toString(),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+                color = when {
+                    escolhido -> androidx.compose.ui.graphics.Color.White
+                    hoje -> cores.acento
+                    else -> cores.tinta2
+                }
+            )
+            if (temCompromisso) {
+                Box(
+                    Modifier
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (escolhido) androidx.compose.ui.graphics.Color.White else cores.acento)
+                        .fillMaxWidth(0.35f)
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Fotos de vistoria e PDFs ficam no armazenamento privado do aplicativo
+         e só saem por compartilhamento explícito da pessoa. -->
+    <files-path name="relatorios" path="relatorios/" />
+    <files-path name="evidencias" path="evidencias/" />
+    <cache-path name="temporarios" path="compartilhar/" />
+</paths>

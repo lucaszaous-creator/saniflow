@@ -1,0 +1,405 @@
+package br.com.saniflow.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Peças reaproveitadas nas doze telas.
+ *
+ * O aplicativo inteiro é feito de superfície branca separada por régua de um
+ * pixel — sem sombra, sem cartão flutuante. Concentrar isso aqui é o que impede
+ * que cada tela invente a própria borda e o produto vire uma colcha.
+ */
+
+/** Cabeçalho de tela, com título à esquerda e um indicador opcional à direita. */
+@Composable
+fun CabecalhoDeTela(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    subtitulo: String? = null,
+    aoVoltar: (() -> Unit)? = null,
+    acessorio: @Composable (() -> Unit)? = null
+) {
+    val cores = LocalCores.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(cores.papel)
+            .windowInsetsPadding(WindowInsets.statusBars)
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Medidas.alvoDeToque)
+                .padding(horizontal = Medidas.margem),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (aoVoltar != null) {
+                Box(
+                    Modifier
+                        .size(Medidas.alvoDeToque)
+                        .clip(RoundedCornerShape(Medidas.raio2))
+                        .clickable(role = Role.Button, onClick = aoVoltar)
+                        .semantics { contentDescription = "Voltar" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = cores.tinta
+                    )
+                }
+                Spacer(Modifier.width(Medidas.espacoCurto))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = cores.tinta,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitulo != null) {
+                    Text(
+                        subtitulo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cores.tinta3,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            acessorio?.invoke()
+        }
+        Regua()
+    }
+}
+
+/** Régua de um pixel — o único separador do produto. */
+@Composable
+fun Regua(modifier: Modifier = Modifier, forte: Boolean = false) {
+    val cores = LocalCores.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(if (forte) cores.linha else cores.linha2)
+    )
+}
+
+/** Rótulo monoespaçado em caixa alta, como o `01 O PROBLEMA` do site. */
+@Composable
+fun RotuloMono(texto: String, modifier: Modifier = Modifier, cor: Color? = null) {
+    val cores = LocalCores.current
+    Text(
+        texto.uppercase(),
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium,
+        color = cor ?: cores.tinta3
+    )
+}
+
+/** Número grande com rótulo — os quatro cartões da tela inicial. */
+@Composable
+fun CartaoDeMetrica(
+    rotulo: String,
+    valor: String,
+    modifier: Modifier = Modifier,
+    corDoValor: Color? = null,
+    aoTocar: (() -> Unit)? = null
+) {
+    val cores = LocalCores.current
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }
+    ) {
+        Text(
+            rotulo,
+            style = MaterialTheme.typography.bodySmall,
+            color = cores.tinta3,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            valor,
+            style = MaterialTheme.typography.headlineMedium,
+            color = corDoValor ?: cores.tinta
+        )
+    }
+}
+
+/** Selo compacto de estado: `ok`, `desvio`, `−1d`, `92%`. */
+@Composable
+fun Selo(
+    texto: String,
+    tom: TomDeSelo = TomDeSelo.NEUTRO,
+    modifier: Modifier = Modifier
+) {
+    val cores = LocalCores.current
+    val (frente, fundo) = when (tom) {
+        TomDeSelo.NEUTRO -> cores.tinta2 to cores.papel3
+        TomDeSelo.OK -> cores.ok to cores.okFundo
+        TomDeSelo.ATENCAO -> cores.atencao to cores.atencaoFundo
+        TomDeSelo.CRITICO -> cores.critico to cores.criticoFundo
+        TomDeSelo.INFO -> cores.info to cores.infoFundo
+    }
+    Text(
+        texto,
+        modifier = modifier
+            .clip(RoundedCornerShape(Medidas.raio1))
+            .background(fundo)
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = frente,
+        fontWeight = FontWeight.Medium
+    )
+}
+
+enum class TomDeSelo { NEUTRO, OK, ATENCAO, CRITICO, INFO }
+
+/** Botão principal — largura cheia, altura de alvo grande. */
+@Composable
+fun BotaoPrimario(
+    texto: String,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+    aoTocar: () -> Unit
+) {
+    val cores = LocalCores.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(Medidas.alvoDeToque)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(if (habilitado) cores.acento else cores.papel3)
+            .clickable(enabled = habilitado, role = Role.Button, onClick = aoTocar),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            texto,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (habilitado) Color.White else cores.tinta4
+        )
+    }
+}
+
+/** Botão secundário — contorno fino, sem preenchimento. */
+@Composable
+fun BotaoSecundario(
+    texto: String,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+    aoTocar: () -> Unit
+) {
+    val cores = LocalCores.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(Medidas.alvoDeToque)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .clickable(enabled = habilitado, role = Role.Button, onClick = aoTocar),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            texto,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (habilitado) cores.tinta else cores.tinta4
+        )
+    }
+}
+
+/** Linha de lista com título, detalhe e um selo à direita. */
+@Composable
+fun LinhaDeLista(
+    titulo: String,
+    detalhe: String? = null,
+    modifier: Modifier = Modifier,
+    selo: (@Composable () -> Unit)? = null,
+    marcador: Color? = null,
+    aoTocar: (() -> Unit)? = null
+) {
+    val cores = LocalCores.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
+            .heightIn(min = Medidas.alvoDeToque)
+            .padding(horizontal = Medidas.margem, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (marcador != null) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(marcador)
+            )
+            Spacer(Modifier.width(Medidas.espaco))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleMedium,
+                color = cores.tinta,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (detalhe != null) {
+                Text(
+                    detalhe,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (selo != null) {
+            Spacer(Modifier.width(Medidas.espaco))
+            selo()
+        }
+    }
+}
+
+/** Par rótulo/valor empilhado, o formato de leitura de campo do produto. */
+@Composable
+fun CampoDeLeitura(
+    rotulo: String,
+    valor: String,
+    modifier: Modifier = Modifier,
+    mono: Boolean = false,
+    corDoValor: Color? = null
+) {
+    val cores = LocalCores.current
+    Column(modifier.padding(vertical = 10.dp)) {
+        Text(rotulo, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        Text(
+            valor,
+            style = if (mono) {
+                MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada)
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
+            color = corDoValor ?: cores.tinta
+        )
+    }
+}
+
+/** Barra de progresso fina, usada na fila de impressão e no resfriamento. */
+@Composable
+fun BarraDeProgresso(
+    progresso: Float,
+    modifier: Modifier = Modifier,
+    cor: Color? = null
+) {
+    val cores = LocalCores.current
+    LinearProgressIndicator(
+        progress = { progresso.coerceIn(0f, 1f) },
+        modifier = modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .clearAndSetSemantics { },
+        color = cor ?: cores.acento,
+        trackColor = cores.papel3,
+        strokeCap = androidx.compose.ui.graphics.StrokeCap.Butt,
+        gapSize = 0.dp,
+        drawStopIndicator = {}
+    )
+}
+
+/** Aviso de estado vazio, sempre com o que fazer a seguir. */
+@Composable
+fun EstadoVazio(
+    titulo: String,
+    detalhe: String,
+    modifier: Modifier = Modifier,
+    acao: (@Composable () -> Unit)? = null
+) {
+    val cores = LocalCores.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(Medidas.margem),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+    ) {
+        Text(titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+        Text(
+            detalhe,
+            style = MaterialTheme.typography.bodyMedium,
+            color = cores.tinta3
+        )
+        if (acao != null) {
+            Spacer(Modifier.height(Medidas.espacoCurto))
+            acao()
+        }
+    }
+}
+
+/** Faixa fixa no topo quando há trabalho represado esperando sinal. */
+@Composable
+fun FaixaDeSincronizacao(texto: String, modifier: Modifier = Modifier) {
+    val cores = LocalCores.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(cores.atencaoFundo)
+            .padding(horizontal = Medidas.margem, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(cores.atencao)
+        )
+        Spacer(Modifier.width(Medidas.espacoCurto))
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = cores.atencao
+        )
+    }
+}

@@ -1,0 +1,303 @@
+package br.com.saniflow.telas
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.item
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.relatorio.AcaoPendente
+import br.com.saniflow.core.relatorio.ResumoDaUnidade
+import br.com.saniflow.core.relatorio.SituacaoDaUnidade
+import br.com.saniflow.core.relatorio.TipoDeAcao
+import br.com.saniflow.dados.Sessao
+import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CartaoDeMetrica
+import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.FaixaDeSincronizacao
+import br.com.saniflow.design.LinhaDeLista
+import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Regua
+import br.com.saniflow.design.RotuloMono
+import br.com.saniflow.design.Selo
+import br.com.saniflow.design.TomDeSelo
+import br.com.saniflow.core.sync.FilaDeSaida
+import br.com.saniflow.sync.paraDominio
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDateTime
+
+/**
+ * Tela inicial — resumo da unidade e fila de ações.
+ *
+ * Não é um painel de indicadores: é uma lista do que fazer agora. Os quatro
+ * números existem para dizer se está tudo em ordem; abaixo deles vem o trabalho,
+ * ordenado por urgência. Quem abre o aplicativo às sete da manhã com o celular na
+ * mão precisa saber em dois segundos se pode começar a produção.
+ */
+class ModeloDeInicio(private val aplicacao: SaniflowApp) : ViewModel() {
+
+    data class Estado(
+        val carregando: Boolean = true,
+        val nomeDaUnidade: String = "",
+        val resumo: ResumoDaUnidade? = null,
+        val sincronizacao: String = "",
+        val temPendencia: Boolean = false
+    )
+
+    private val interno = MutableStateFlow(Estado())
+    val estado: StateFlow<Estado> = interno.asStateFlow()
+
+    val sessao: StateFlow<Sessao.Estado?> = aplicacao.sessao.estado
+        .map { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    init {
+        viewModelScope.launch {
+            combine(
+                aplicacao.sessao.estado,
+                aplicacao.banco.sincronizacaoDao().observarPendentes()
+            ) { sessao, pendentes -> sessao to pendentes }
+                .collect { (sessao, pendentes) ->
+                    val unidade = sessao.unidadeAtual
+                    val estadoDaFila = FilaDeSaida.estado(
+                        pendentes.map { it.paraDominio() },
+                        sessao.ultimaSincronizacao
+                    )
+
+                    interno.value = Estado(
+                        carregando = false,
+                        nomeDaUnidade = sessao.nomeDaUnidadeAtual,
+                        resumo = unidade?.let {
+                            aplicacao.repositorioDeCadastro.resumoDaUnidade(
+                                unidadeId = it,
+                                nomeDaUnidade = sessao.nomeDaUnidadeAtual,
+                                agora = LocalDateTime.now()
+                            )
+                        },
+                        sincronizacao = estadoDaFila.rotulo(Instant.now()),
+                        temPendencia = !estadoDaFila.emDia
+                    )
+                }
+        }
+    }
+
+    fun atualizar() {
+        viewModelScope.launch {
+            val sessao = aplicacao.estadoDaSessao()
+            val unidade = sessao.unidadeAtual ?: return@launch
+            interno.value = interno.value.copy(
+                resumo = aplicacao.repositorioDeCadastro.resumoDaUnidade(
+                    unidade, sessao.nomeDaUnidadeAtual, LocalDateTime.now()
+                )
+            )
+        }
+    }
+}
+
+@Composable
+fun TelaInicio(
+    aoAbrirValidades: () -> Unit,
+    aoAbrirTemperaturas: () -> Unit,
+    aoEtiquetar: () -> Unit,
+    aoAbrirAgenda: () -> Unit,
+    aoAbrirFichas: () -> Unit,
+    aoAbrirLote: (Id) -> Unit
+) {
+    val modelo: ModeloDeInicio = lembrarModelo { ModeloDeInicio(it) }
+    val estado by modelo.estado.collectAsStateWithLifecycle()
+    val cores = LocalCores.current
+
+    Column(Modifier.fillMaxSize()) {
+        CabecalhoDeTela(
+            titulo = estado.nomeDaUnidade.ifBlank { "Saniflow" },
+            subtitulo = estado.resumo?.let { resumo ->
+                when (resumo.situacao()) {
+                    SituacaoDaUnidade.NO_PRAZO -> "no prazo"
+                    SituacaoDaUnidade.ATENCAO -> "atenção"
+                    SituacaoDaUnidade.ATENCAO_IMEDIATA -> "ação imediata"
+                }
+            },
+            acessorio = {
+                estado.resumo?.let { resumo ->
+                    Selo(
+                        texto = when (resumo.situacao()) {
+                            SituacaoDaUnidade.NO_PRAZO -> "ok"
+                            SituacaoDaUnidade.ATENCAO -> "atenção"
+                            SituacaoDaUnidade.ATENCAO_IMEDIATA -> "urgente"
+                        },
+                        tom = when (resumo.situacao()) {
+                            SituacaoDaUnidade.NO_PRAZO -> TomDeSelo.OK
+                            SituacaoDaUnidade.ATENCAO -> TomDeSelo.ATENCAO
+                            SituacaoDaUnidade.ATENCAO_IMEDIATA -> TomDeSelo.CRITICO
+                        }
+                    )
+                }
+            }
+        )
+
+        if (estado.temPendencia) FaixaDeSincronizacao(estado.sincronizacao)
+
+        val resumo = estado.resumo
+        if (resumo == null) {
+            EstadoVazio(
+                titulo = if (estado.carregando) "Carregando" else "Nenhuma unidade selecionada",
+                detalhe = if (estado.carregando) {
+                    "Lendo os registros gravados no aparelho."
+                } else {
+                    "Escolha a unidade em que você está trabalhando para começar."
+                }
+            )
+            return@Column
+        }
+
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+                ) {
+                    CartaoDeMetrica(
+                        rotulo = "Validades",
+                        valor = resumo.lotesAtivos.toString(),
+                        modifier = Modifier.weight(1f),
+                        aoTocar = aoAbrirValidades
+                    )
+                    CartaoDeMetrica(
+                        rotulo = "Críticas",
+                        valor = resumo.criticas.toString(),
+                        modifier = Modifier.weight(1f),
+                        corDoValor = if (resumo.criticas > 0) cores.critico else null,
+                        aoTocar = aoAbrirValidades
+                    )
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Medidas.margem)
+                        .padding(bottom = Medidas.espaco),
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+                ) {
+                    CartaoDeMetrica(
+                        rotulo = "Checklist",
+                        valor = resumo.conformidade?.let { "$it%" } ?: "—",
+                        modifier = Modifier.weight(1f)
+                    )
+                    CartaoDeMetrica(
+                        rotulo = "Câmaras",
+                        valor = resumo.equipamentosAtivos.toString(),
+                        modifier = Modifier.weight(1f),
+                        aoTocar = aoAbrirTemperaturas
+                    )
+                }
+                Regua(forte = true)
+            }
+
+            item {
+                RotuloMono(
+                    "Próximas ações",
+                    Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
+                )
+            }
+
+            if (resumo.acoes.isEmpty()) {
+                item {
+                    EstadoVazio(
+                        titulo = "Nada pendente agora",
+                        detalhe = "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido.",
+                        acao = {
+                            BotaoPrimario("Etiquetar produção", aoTocar = aoEtiquetar)
+                        }
+                    )
+                }
+            } else {
+                items(resumo.acoes, key = { it.referencia.valor + it.tipo.name }) { acao ->
+                    LinhaDeAcao(acao) {
+                        when (acao.tipo) {
+                            TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
+                            TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
+                            TipoDeAcao.IMPRIMIR -> aoEtiquetar()
+                            TipoDeAcao.PLANO_DE_ACAO, TipoDeAcao.VISITA -> aoAbrirAgenda()
+                            TipoDeAcao.DOCUMENTO -> aoAbrirAgenda()
+                        }
+                    }
+                    Regua()
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(Medidas.espacoLongo))
+                Column(
+                    Modifier.padding(horizontal = Medidas.margem),
+                    verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+                ) {
+                    BotaoPrimario("Nova etiqueta", aoTocar = aoEtiquetar)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                        br.com.saniflow.design.BotaoSecundario(
+                            "Agenda",
+                            Modifier.weight(1f),
+                            aoTocar = aoAbrirAgenda
+                        )
+                        br.com.saniflow.design.BotaoSecundario(
+                            "Fichas técnicas",
+                            Modifier.weight(1f),
+                            aoTocar = aoAbrirFichas
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Medidas.espacoLongo))
+                Text(
+                    "Sincronização: ${estado.sincronizacao}",
+                    Modifier.padding(horizontal = Medidas.margem),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cores.tinta3
+                )
+                Spacer(Modifier.height(96.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinhaDeAcao(acao: AcaoPendente, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    LinhaDeLista(
+        titulo = acao.titulo,
+        detalhe = acao.detalhe,
+        marcador = if (acao.urgente) cores.critico else cores.atencao,
+        selo = {
+            Selo(
+                texto = acao.tipo.rotulo.lowercase(),
+                tom = if (acao.urgente) TomDeSelo.CRITICO else TomDeSelo.NEUTRO
+            )
+        },
+        aoTocar = aoTocar
+    )
+}

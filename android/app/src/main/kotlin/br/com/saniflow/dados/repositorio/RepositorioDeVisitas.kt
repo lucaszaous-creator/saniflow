@@ -1,0 +1,356 @@
+package br.com.saniflow.dados.repositorio
+
+import br.com.saniflow.core.checklist.EncerramentoDaVisita
+import br.com.saniflow.core.checklist.ScoreDeConformidade
+import br.com.saniflow.core.modelo.Anexo
+import br.com.saniflow.core.modelo.Assinatura
+import br.com.saniflow.core.modelo.Autoria
+import br.com.saniflow.core.modelo.Gravidade
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.NaoConformidade
+import br.com.saniflow.core.modelo.RespostaDeItem
+import br.com.saniflow.core.modelo.RespostaDeVisita
+import br.com.saniflow.core.modelo.Roteiro
+import br.com.saniflow.core.modelo.SituacaoDaVisita
+import br.com.saniflow.core.modelo.Visita
+import br.com.saniflow.core.relatorio.RelatorioDeVisita
+import br.com.saniflow.core.sync.AcaoDeTrilha
+import br.com.saniflow.core.sync.Entidade
+import br.com.saniflow.core.sync.TipoDeAlteracao
+import br.com.saniflow.dados.local.AnexoDao
+import br.com.saniflow.dados.local.CadastroDao
+import br.com.saniflow.dados.local.JsonDoAplicativo
+import br.com.saniflow.dados.local.VisitaDao
+import br.com.saniflow.dados.local.paraDominio
+import br.com.saniflow.dados.local.paraEntidade
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+
+/**
+ * Visita técnica.
+ *
+ * A visita é a operação mais longa do aplicativo: dura uma hora, é preenchida
+ * item a item, quase sempre sem sinal, e termina com um PDF assinado que vai
+ * para o cliente. Cada resposta é gravada assim que é dada — não há botão de
+ * salvar, porque um aplicativo que perde uma hora de vistoria por causa de uma
+ * bateria que acabou não é usado uma segunda vez.
+ */
+class RepositorioDeVisitas(
+    private val visitaDao: VisitaDao,
+    private val cadastroDao: CadastroDao,
+    private val anexoDao: AnexoDao,
+    private val auditoria: Auditoria
+) {
+
+    @Serializable
+    private data class VisitaParaEnvio(
+        val id: String,
+        val unidadeId: String,
+        val roteiroId: String,
+        val donoId: String,
+        val iniciadaEmMillis: Long,
+        val encerradaEmMillis: Long?,
+        val situacao: String,
+        val score: Int?
+    )
+
+    @Serializable
+    private data class RespostaParaEnvio(
+        val visitaId: String,
+        val itemId: String,
+        val resposta: String,
+        val comentario: String?,
+        val anexos: List<String>,
+        val respondidoEmMillis: Long
+    )
+
+    @Serializable
+    private data class ApontamentoParaEnvio(
+        val id: String,
+        val visitaId: String,
+        val itemId: String?,
+        val descricao: String,
+        val gravidade: String,
+        val prazoIso: String,
+        val responsavel: String,
+        val anexos: List<String>
+    )
+
+    fun emAndamento(): Flow<List<Visita>> =
+        visitaDao.emAndamento().map { linhas -> linhas.map { it.paraDominio() } }
+
+    fun daUnidade(unidadeId: Id): Flow<List<Visita>> =
+        visitaDao.daUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    fun abertasDaUnidade(unidadeId: Id): Flow<List<NaoConformidade>> =
+        visitaDao.abertasDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    /** Visita completa: cabeçalho, respostas e apontamentos, reunidos de três tabelas. */
+    fun observar(visitaId: Id): Flow<Visita?> = combine(
+        visitaDao.observar(visitaId.valor),
+        visitaDao.respostas(visitaId.valor),
+        visitaDao.naoConformidades(visitaId.valor)
+    ) { cabecalho, respostas, apontamentos ->
+        cabecalho?.paraDominio(
+            respostas = respostas.associate { Id(it.itemId) to it.paraDominio() },
+            naoConformidades = apontamentos.map { it.paraDominio() }
+        )
+    }
+
+    suspend fun roteiro(roteiroId: Id): Roteiro? = cadastroDao.roteiro(roteiroId.valor)?.paraDominio()
+
+    /**
+     * Abre a visita e trava por profissional.
+     *
+     * Quem abre é dono até encerrar. É a regra de conflito escolhida no projeto:
+     * o modelo offline permite que duas pessoas preencham a mesma vistoria sem
+     * saber uma da outra, e mesclar respostas de vistoria automaticamente
+     * significaria inventar um "conforme" que ninguém marcou.
+     */
+    suspend fun abrir(
+        unidadeId: Id,
+        nomeDaUnidade: String,
+        roteiro: Roteiro,
+        autoria: Autoria,
+        scoreAnterior: Int?
+    ): Visita {
+        val visita = Visita(
+            unidadeId = unidadeId,
+            nomeDaUnidade = nomeDaUnidade,
+            roteiroId = roteiro.id,
+            nomeDoRoteiro = roteiro.nome,
+            donoId = autoria.profissionalId,
+            iniciadaEm = autoria.em,
+            situacao = SituacaoDaVisita.EM_ANDAMENTO,
+            scoreAnterior = scoreAnterior
+        )
+        visitaDao.salvar(visita.paraEntidade())
+
+        auditoria.registrar(
+            entidade = Entidade.VISITA,
+            registroId = visita.id,
+            tipo = TipoDeAlteracao.CRIACAO,
+            acao = AcaoDeTrilha.CRIACAO,
+            descricao = "Visita aberta · $nomeDaUnidade",
+            corpo = JsonDoAplicativo.encodeToString(paraEnvio(visita, null)),
+            autoria = autoria,
+            unidadeId = unidadeId
+        )
+        return visita
+    }
+
+    /** Responde um item. Grava na hora — o preenchimento não tem botão de salvar. */
+    suspend fun responder(
+        visitaId: Id,
+        unidadeId: Id,
+        itemId: Id,
+        resposta: RespostaDeItem,
+        comentario: String?,
+        anexos: List<Anexo>,
+        autoria: Autoria
+    ) {
+        anexos.forEach { anexoDao.salvar(it.paraEntidade()) }
+
+        val registro = RespostaDeVisita(
+            itemId = itemId,
+            resposta = resposta,
+            comentario = comentario,
+            anexos = anexos,
+            respondidoEm = autoria.em
+        )
+        visitaDao.salvarResposta(registro.paraEntidade(visitaId))
+
+        auditoria.registrar(
+            entidade = Entidade.RESPOSTA_DE_VISITA,
+            registroId = itemId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.ALTERACAO,
+            descricao = "Item respondido · ${resposta.rotulo}",
+            corpo = JsonDoAplicativo.encodeToString(
+                RespostaParaEnvio(
+                    visitaId = visitaId.valor,
+                    itemId = itemId.valor,
+                    resposta = resposta.name,
+                    comentario = comentario,
+                    anexos = anexos.map { it.id.valor },
+                    respondidoEmMillis = autoria.em.toEpochMilli()
+                )
+            ),
+            autoria = autoria,
+            unidadeId = unidadeId,
+            valorNovo = resposta.name
+        )
+    }
+
+    /** Abre o apontamento de não conformidade, com prazo e responsável. */
+    suspend fun apontar(
+        visitaId: Id,
+        unidadeId: Id,
+        itemId: Id?,
+        descricao: String,
+        gravidade: Gravidade,
+        prazo: LocalDate,
+        responsavel: String,
+        anexos: List<Anexo>,
+        autoria: Autoria
+    ): NaoConformidade {
+        anexos.forEach { anexoDao.salvar(it.paraEntidade()) }
+
+        val apontamento = NaoConformidade(
+            visitaId = visitaId,
+            itemId = itemId,
+            descricao = descricao,
+            gravidade = gravidade,
+            prazo = prazo,
+            responsavel = responsavel,
+            anexos = anexos,
+            abertaEm = autoria.em
+        )
+        visitaDao.salvarNaoConformidade(apontamento.paraEntidade(unidadeId))
+
+        auditoria.registrar(
+            entidade = Entidade.NAO_CONFORMIDADE,
+            registroId = apontamento.id,
+            tipo = TipoDeAlteracao.CRIACAO,
+            acao = AcaoDeTrilha.CRIACAO,
+            descricao = "Não conformidade aberta · ${gravidade.rotulo}",
+            corpo = JsonDoAplicativo.encodeToString(
+                ApontamentoParaEnvio(
+                    id = apontamento.id.valor,
+                    visitaId = visitaId.valor,
+                    itemId = itemId?.valor,
+                    descricao = descricao,
+                    gravidade = gravidade.name,
+                    prazoIso = prazo.toString(),
+                    responsavel = responsavel,
+                    anexos = anexos.map { it.id.valor }
+                )
+            ),
+            autoria = autoria,
+            unidadeId = unidadeId,
+            valorNovo = descricao
+        )
+        return apontamento
+    }
+
+    suspend fun fecharApontamento(apontamentoId: Id, unidadeId: Id, autoria: Autoria) {
+        visitaDao.fechar(apontamentoId.valor, autoria.em)
+        auditoria.registrar(
+            entidade = Entidade.NAO_CONFORMIDADE,
+            registroId = apontamentoId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.ALTERACAO,
+            descricao = "Não conformidade fechada",
+            corpo = JsonDoAplicativo.encodeToString(mapOf("id" to apontamentoId.valor, "fechada" to "true")),
+            autoria = autoria,
+            unidadeId = unidadeId,
+            valorNovo = "fechada"
+        )
+    }
+
+    /** O que ainda falta para poder encerrar. Alimenta a tela de encerramento. */
+    suspend fun pendenciasDeEncerramento(visitaId: Id): List<EncerramentoDaVisita.Pendencia> {
+        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return emptyList()
+        val roteiro = cadastroDao.roteiro(cabecalho.roteiroId)?.paraDominio() ?: return emptyList()
+        val visita = montar(visitaId) ?: return emptyList()
+        return EncerramentoDaVisita.pendenciasPara(visita, roteiro)
+    }
+
+    /**
+     * Encerra a visita e devolve o relatório pronto para virar PDF.
+     *
+     * Devolve `null` quando ainda há pendência: item sem resposta, não
+     * conformidade sem foto ou assinatura não coletada. Encerrar assim mesmo
+     * produziria um documento assinado com lacuna, e é justamente esse documento
+     * que a fiscalização vai ler.
+     */
+    suspend fun encerrar(
+        visitaId: Id,
+        assinatura: Assinatura,
+        arquivoDaAssinatura: String?,
+        autoria: Autoria,
+        profissional: String,
+        registroProfissional: String?
+    ): RelatorioDeVisita? {
+        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return null
+        val roteiro = cadastroDao.roteiro(cabecalho.roteiroId)?.paraDominio() ?: return null
+        val emAndamento = montar(visitaId)?.copy(assinatura = assinatura) ?: return null
+
+        if (!EncerramentoDaVisita.podeEncerrar(emAndamento, roteiro)) return null
+
+        val encerrada = emAndamento.copy(
+            encerradaEm = autoria.em,
+            situacao = SituacaoDaVisita.ENCERRADA
+        )
+
+        visitaDao.encerrar(
+            visita = encerrada.paraEntidade(arquivoDaAssinatura),
+            respostas = encerrada.respostas.values.map { it.paraEntidade(visitaId) },
+            naoConformidades = encerrada.naoConformidades.map { it.paraEntidade(cabecalho.unidadeId.let(::Id)) }
+        )
+
+        val score = ScoreDeConformidade.de(encerrada, roteiro)
+        auditoria.registrar(
+            entidade = Entidade.VISITA,
+            registroId = visitaId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.ASSINATURA,
+            descricao = "Relatório assinado · ${cabecalho.nomeDaUnidade} · ${score.percentual}%",
+            corpo = JsonDoAplicativo.encodeToString(paraEnvio(encerrada, score.percentual)),
+            autoria = autoria,
+            unidadeId = Id(cabecalho.unidadeId),
+            valorAnterior = SituacaoDaVisita.EM_ANDAMENTO.name,
+            valorNovo = SituacaoDaVisita.ENCERRADA.name
+        )
+
+        return RelatorioDeVisita.montar(encerrada, roteiro, profissional, registroProfissional)
+    }
+
+    /**
+     * Score da última visita encerrada, usado como comparação da próxima.
+     *
+     * É recalculado das respostas em vez de lido de uma coluna: se o roteiro
+     * mudou entre as duas visitas, comparar percentuais de denominadores
+     * diferentes daria uma variação que não aconteceu.
+     */
+    suspend fun scoreDaUltimaVisita(unidadeId: Id): Int? {
+        val ultima = visitaDao.ultimaEncerrada(unidadeId.valor) ?: return null
+        val roteiro = cadastroDao.roteiro(ultima.roteiroId)?.paraDominio() ?: return null
+        val visita = montar(Id(ultima.id)) ?: return null
+        return ScoreDeConformidade.de(visita, roteiro).percentual
+    }
+
+    private suspend fun montar(visitaId: Id): Visita? {
+        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return null
+        val respostas = visitaDao.respostasAgora(visitaId.valor)
+        val apontamentos = visitaDao.naoConformidadesAgora(visitaId.valor)
+
+        val idsDeAnexo = (respostas.flatMap { it.anexos } + apontamentos.flatMap { it.anexos }).distinct()
+        val anexos = if (idsDeAnexo.isEmpty()) emptyMap() else {
+            anexoDao.buscar(idsDeAnexo).associate { it.id to it.paraDominio() }
+        }
+
+        return cabecalho.paraDominio(
+            respostas = respostas.associate { linha ->
+                Id(linha.itemId) to linha.paraDominio(linha.anexos.mapNotNull(anexos::get))
+            },
+            naoConformidades = apontamentos.map { linha ->
+                linha.paraDominio(linha.anexos.mapNotNull(anexos::get))
+            }
+        )
+    }
+
+    private fun paraEnvio(visita: Visita, score: Int?) = VisitaParaEnvio(
+        id = visita.id.valor,
+        unidadeId = visita.unidadeId.valor,
+        roteiroId = visita.roteiroId.valor,
+        donoId = visita.donoId.valor,
+        iniciadaEmMillis = visita.iniciadaEm.toEpochMilli(),
+        encerradaEmMillis = visita.encerradaEm?.toEpochMilli(),
+        situacao = visita.situacao.name,
+        score = score
+    )
+}

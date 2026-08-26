@@ -1,0 +1,109 @@
+package br.com.saniflow.dados.repositorio
+
+import br.com.saniflow.core.modelo.Autoria
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.sync.AcaoDeTrilha
+import br.com.saniflow.core.sync.Entidade
+import br.com.saniflow.core.sync.TipoDeAlteracao
+import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
+import br.com.saniflow.dados.local.EventoDeTrilhaEntidade
+import br.com.saniflow.dados.local.SincronizacaoDao
+import java.time.Instant
+
+/**
+ * Escrita de registro no aparelho.
+ *
+ * Todo repositório passa por aqui em vez de falar direto com a fila. Assim
+ * gravar um registro, enfileirar o envio e registrar a trilha viram um gesto só
+ * — e não há caminho no aplicativo que grave sem deixar rastro, que é justamente
+ * o que sustenta a promessa de trilha sem edição retroativa.
+ */
+class Auditoria(private val dao: SincronizacaoDao) {
+
+    suspend fun registrar(
+        entidade: Entidade,
+        registroId: Id,
+        tipo: TipoDeAlteracao,
+        acao: AcaoDeTrilha,
+        descricao: String,
+        corpo: String,
+        autoria: Autoria,
+        unidadeId: Id? = null,
+        valorAnterior: String? = null,
+        valorNovo: String? = null,
+        corrigeEvento: Id? = null,
+        versaoBase: Long? = null
+    ) {
+        dao.enfileirar(
+            AlteracaoPendenteEntidade(
+                id = Id.novo().valor,
+                entidade = entidade.name,
+                registroId = registroId.valor,
+                tipo = tipo.name,
+                corpo = corpo,
+                criadaEm = autoria.em,
+                autorId = autoria.profissionalId.valor,
+                autorNome = autoria.nome,
+                versaoBase = versaoBase
+            )
+        )
+        dao.registrarNaTrilha(
+            EventoDeTrilhaEntidade(
+                id = Id.novo().valor,
+                unidadeId = unidadeId?.valor,
+                entidade = entidade.name,
+                registroId = registroId.valor,
+                acao = acao.name,
+                descricao = descricao,
+                autorId = autoria.profissionalId.valor,
+                autorNome = autoria.nome,
+                autorRegistro = autoria.registroProfissional,
+                latitude = autoria.onde?.latitude,
+                longitude = autoria.onde?.longitude,
+                valorAnterior = valorAnterior,
+                valorNovo = valorNovo,
+                corrigeEvento = corrigeEvento?.valor,
+                registradoEm = autoria.em
+            )
+        )
+    }
+
+    /**
+     * Evento que não gera envio.
+     *
+     * Impressão e exportação de dossiê não alteram registro, mas precisam
+     * aparecer na trilha: saber quem imprimiu a etiqueta e quem exportou o
+     * dossiê é parte do que a LGPD cobra e do que o cliente pergunta.
+     */
+    suspend fun apenasTrilha(
+        entidade: Entidade,
+        registroId: Id,
+        acao: AcaoDeTrilha,
+        descricao: String,
+        autoria: Autoria,
+        unidadeId: Id? = null,
+        valorNovo: String? = null
+    ) {
+        dao.registrarNaTrilha(
+            EventoDeTrilhaEntidade(
+                id = Id.novo().valor,
+                unidadeId = unidadeId?.valor,
+                entidade = entidade.name,
+                registroId = registroId.valor,
+                acao = acao.name,
+                descricao = descricao,
+                autorId = autoria.profissionalId.valor,
+                autorNome = autoria.nome,
+                autorRegistro = autoria.registroProfissional,
+                latitude = autoria.onde?.latitude,
+                longitude = autoria.onde?.longitude,
+                valorAnterior = null,
+                valorNovo = valorNovo,
+                corrigeEvento = null,
+                registradoEm = autoria.em
+            )
+        )
+    }
+
+    fun agora(): Instant = Instant.now()
+}

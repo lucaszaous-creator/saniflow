@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+        Impressão térmica. Nas versões anteriores à 31 o Android exigia
+        localização para enxergar dispositivo Bluetooth; a partir dela existem
+        permissões próprias, e a de varredura é declarada como incapaz de
+        derivar localização física para não pedir mais do que o produto usa.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+
+    <!-- Carimbo de coordenada na foto de não conformidade. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <application
+        android:name=".SaniflowApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/regras_de_extracao"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_nome"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="false"
+        android:enableOnBackInvokedCallback="true"
+        android:theme="@style/Theme.Saniflow">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Saniflow">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+                Leitura do QR da etiqueta pela câmera do sistema: o link abre
+                direto na tela de rastreio do lote, sem passar pelo navegador.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.saniflow.com.br" android:pathPrefix="/l/" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            A fila de impressão fala com a impressora pareada e não pode ser
+            interrompida no meio de um lote de quarenta etiquetas: metade do
+            lote impresso sem registro é pior que nenhuma etiqueta.
+        -->
+        <service
+            android:name=".impressao.ServicoDeImpressao"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!--
+            O cronômetro de resfriamento precisa continuar contando com a tela
+            apagada — é o equivalente Android da Live Activity do iOS.
+        -->
+        <service
+            android:name=".notificacao.ServicoDeResfriamento"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Acompanhamento contínuo de curva de resfriamento de alimento, com registro de temperatura exigido por regulamento sanitário." />
+        </service>
+
+        <receiver
+            android:name=".notificacao.ReceptorDeAcaoDeNotificacao"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/caminhos_de_arquivo" />
+        </provider>
+    </application>
+</manifest>

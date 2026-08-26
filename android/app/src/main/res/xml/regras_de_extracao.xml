@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!--
+        Registro de conformidade não é copiado para nuvem de backup do aparelho:
+        o dado é do cliente, tem tratamento definido em contrato e a sua cópia
+        autorizada é a do servidor, na região brasileira. O que fica no aparelho
+        é cache de trabalho mais a fila do que ainda não subiu.
+    -->
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="file" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="file" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        O tema do sistema só existe para a tela de abertura e para a cor da
+        barra de status antes de o Compose assumir. A identidade visual do
+        aplicativo é definida em código, em design/Tema.kt.
+    -->
+    <style name="Theme.Saniflow" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/papel</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nome">Saniflow</string>
+    <string name="canal_validades">Validades</string>
+    <string name="canal_validades_descricao">Alerta escalonado de vencimento em D-7, D-3, D-1 e no dia</string>
+    <string name="canal_temperaturas">Temperaturas</string>
+    <string name="canal_temperaturas_descricao">Lembrete de medição por turno e aviso de desvio de faixa</string>
+    <string name="canal_impressao">Impressão</string>
+    <string name="canal_impressao_descricao">Acompanhamento ao vivo do lote de etiquetas</string>
+    <string name="canal_processos">Processos em andamento</string>
+    <string name="canal_processos_descricao">Resfriamento, descongelamento e sincronização de visita</string>
+</resources>

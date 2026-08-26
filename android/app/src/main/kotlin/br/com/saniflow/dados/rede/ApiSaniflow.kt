@@ -1,0 +1,166 @@
+package br.com.saniflow.dados.rede
+
+import br.com.saniflow.core.sync.AlteracaoPendente
+import br.com.saniflow.dados.local.EventoDeTrilhaEntidade
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Cliente do servidor de sincronização.
+ *
+ * A API é deliberadamente estreita: sobe um lote de alterações, sobe a trilha,
+ * baixa o cadastro. Não há endpoint de leitura de registro de campo, porque o
+ * aplicativo lê do banco local — buscar na rede o que já está no aparelho é o
+ * caminho mais curto para uma tela que fica girando na câmara fria.
+ */
+class ApiSaniflow(
+    private val base: String,
+    private val token: suspend () -> String?
+) {
+
+    @Serializable
+    data class AlteracaoParaEnvio(
+        val id: String,
+        val entidade: String,
+        val registroId: String,
+        val tipo: String,
+        val corpo: String,
+        val criadaEmMillis: Long,
+        val autorId: String,
+        val versaoBase: Long? = null
+    )
+
+    @Serializable
+    data class EventoParaEnvio(
+        val id: String,
+        val unidadeId: String?,
+        val entidade: String,
+        val registroId: String,
+        val acao: String,
+        val descricao: String,
+        val autorId: String,
+        val autorNome: String,
+        val latitude: Double? = null,
+        val longitude: Double? = null,
+        val valorAnterior: String? = null,
+        val valorNovo: String? = null,
+        val corrigeEvento: String? = null,
+        val registradoEmMillis: Long
+    )
+
+    @Serializable
+    data class RespostaDeEnvio(
+        val aceitos: List<String> = emptyList(),
+        val recusados: List<Recusa> = emptyList()
+    )
+
+    @Serializable
+    data class Recusa(val id: String, val motivo: String, val versaoNoServidor: Long? = null)
+
+    private val cliente = HttpClient(OkHttp) {
+        expectSuccess = false
+        install(ContentNegotiation) {
+            json(Json { ignoreUnknownKeys = true; encodeDefaults = true })
+        }
+        install(HttpTimeout) {
+            /*
+             * Trinta segundos de leitura.
+             *
+             * Sinal de cozinha industrial oscila entre uma barra e nenhuma. Um
+             * tempo limite curto transforma conexão ruim em falha e faz a fila
+             * queimar tentativas à toa.
+             */
+            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = 15_000
+            socketTimeoutMillis = 30_000
+        }
+        defaultRequest {
+            contentType(ContentType.Application.Json)
+            header("X-Saniflow-Cliente", "android")
+        }
+    }
+
+    /**
+     * Sobe um lote e devolve os ids aceitos.
+     *
+     * Aceite parcial é normal e esperado: o servidor pode recusar um registro por
+     * conflito de versão e aceitar os outros trinta. Remover da fila só o que foi
+     * aceito é o que evita perder registro de campo por causa de um vizinho
+     * problemático.
+     */
+    suspend fun enviar(lote: List<AlteracaoPendente>): Result<List<String>> = runCatching {
+        val resposta: HttpResponse = cliente.post("$base/v1/sincronizacao/alteracoes") {
+            autorizar()
+            setBody(
+                lote.map { alteracao ->
+                    AlteracaoParaEnvio(
+                        id = alteracao.id.valor,
+                        entidade = alteracao.entidade.name,
+                        registroId = alteracao.registroId.valor,
+                        tipo = alteracao.tipo.name,
+                        corpo = alteracao.corpo,
+                        criadaEmMillis = alteracao.criadaEm.toEpochMilli(),
+                        autorId = alteracao.autoria.profissionalId.valor,
+                        versaoBase = alteracao.versaoBase
+                    )
+                }
+            )
+        }
+
+        when (resposta.status) {
+            HttpStatusCode.OK, HttpStatusCode.Accepted -> resposta.body<RespostaDeEnvio>().aceitos
+            HttpStatusCode.Unauthorized ->
+                error("Sessão expirada. Entre novamente para retomar a sincronização.")
+            else -> error("O servidor respondeu ${resposta.status.value}")
+        }
+    }
+
+    suspend fun enviarTrilha(eventos: List<EventoDeTrilhaEntidade>): Result<Unit> = runCatching {
+        val resposta = cliente.post("$base/v1/sincronizacao/trilha") {
+            autorizar()
+            setBody(
+                eventos.map { evento ->
+                    EventoParaEnvio(
+                        id = evento.id,
+                        unidadeId = evento.unidadeId,
+                        entidade = evento.entidade,
+                        registroId = evento.registroId,
+                        acao = evento.acao,
+                        descricao = evento.descricao,
+                        autorId = evento.autorId,
+                        autorNome = evento.autorNome,
+                        latitude = evento.latitude,
+                        longitude = evento.longitude,
+                        valorAnterior = evento.valorAnterior,
+                        valorNovo = evento.valorNovo,
+                        corrigeEvento = evento.corrigeEvento,
+                        registradoEmMillis = evento.registradoEm.toEpochMilli()
+                    )
+                }
+            )
+        }
+        if (!resposta.status.isSuccess()) error("O servidor respondeu ${resposta.status.value}")
+    }
+
+    private suspend fun HttpRequestBuilder.autorizar() {
+        token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+    }
+
+    private fun HttpStatusCode.isSuccess() = value in 200..299
+}

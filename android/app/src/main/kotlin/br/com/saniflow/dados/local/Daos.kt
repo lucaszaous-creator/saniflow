@@ -1,0 +1,358 @@
+package br.com.saniflow.dados.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@Dao
+interface CadastroDao {
+
+    @Upsert suspend fun salvarUnidades(unidades: List<UnidadeEntidade>)
+    @Upsert suspend fun salvarProfissionais(profissionais: List<ProfissionalEntidade>)
+    @Upsert suspend fun salvarProdutos(produtos: List<ProdutoEntidade>)
+    @Upsert suspend fun salvarEquipamentos(equipamentos: List<EquipamentoEntidade>)
+    @Upsert suspend fun salvarLocais(locais: List<LocalEntidade>)
+    @Upsert suspend fun salvarRoteiros(roteiros: List<RoteiroEntidade>)
+    @Upsert suspend fun salvarDocumentos(documentos: List<DocumentoEntidade>)
+    @Upsert suspend fun salvarCompromissos(compromissos: List<CompromissoEntidade>)
+    @Upsert suspend fun salvarInsumos(insumos: List<InsumoEntidade>)
+    @Upsert suspend fun salvarFichas(fichas: List<FichaEntidade>)
+
+    @Query("SELECT * FROM unidade WHERE ativa = 1 ORDER BY nome")
+    fun unidades(): Flow<List<UnidadeEntidade>>
+
+    @Query("SELECT * FROM unidade WHERE id = :id")
+    suspend fun unidade(id: String): UnidadeEntidade?
+
+    @Query("SELECT * FROM profissional WHERE id = :id")
+    suspend fun profissional(id: String): ProfissionalEntidade?
+
+    @Query("SELECT * FROM profissional WHERE ativo = 1 ORDER BY nome")
+    fun profissionais(): Flow<List<ProfissionalEntidade>>
+
+    @Query("SELECT * FROM produto WHERE unidadeId = :unidadeId AND ativo = 1 ORDER BY nome")
+    fun produtosDaUnidade(unidadeId: String): Flow<List<ProdutoEntidade>>
+
+    @Query("SELECT * FROM produto WHERE id = :id")
+    suspend fun produto(id: String): ProdutoEntidade?
+
+    @Query("SELECT * FROM equipamento WHERE unidadeId = :unidadeId AND ativo = 1 ORDER BY nome")
+    fun equipamentosDaUnidade(unidadeId: String): Flow<List<EquipamentoEntidade>>
+
+    @Query("SELECT * FROM equipamento WHERE unidadeId = :unidadeId AND ativo = 1 ORDER BY nome")
+    suspend fun equipamentosAgora(unidadeId: String): List<EquipamentoEntidade>
+
+    @Query("SELECT * FROM local_armazenamento WHERE unidadeId = :unidadeId ORDER BY nome")
+    fun locaisDaUnidade(unidadeId: String): Flow<List<LocalEntidade>>
+
+    @Query("SELECT * FROM roteiro ORDER BY nome")
+    fun roteiros(): Flow<List<RoteiroEntidade>>
+
+    @Query("SELECT * FROM roteiro WHERE id = :id")
+    suspend fun roteiro(id: String): RoteiroEntidade?
+
+    @Query("SELECT * FROM documento WHERE unidadeId = :unidadeId ORDER BY venceEm IS NULL, venceEm")
+    fun documentosDaUnidade(unidadeId: String): Flow<List<DocumentoEntidade>>
+
+    @Query("SELECT * FROM documento WHERE unidadeId = :unidadeId")
+    suspend fun documentosAgora(unidadeId: String): List<DocumentoEntidade>
+
+    @Query(
+        """
+        SELECT * FROM compromisso
+        WHERE profissionalId = :profissionalId AND quando BETWEEN :de AND :ate
+        ORDER BY quando
+        """
+    )
+    fun agenda(profissionalId: String, de: LocalDateTime, ate: LocalDateTime): Flow<List<CompromissoEntidade>>
+
+    @Query("UPDATE compromisso SET situacao = :situacao WHERE id = :id")
+    suspend fun mudarSituacaoDoCompromisso(id: String, situacao: String)
+
+    @Query("SELECT * FROM ficha_tecnica WHERE unidadeId = :unidadeId ORDER BY nome")
+    fun fichasDaUnidade(unidadeId: String): Flow<List<FichaEntidade>>
+
+    @Query("SELECT * FROM ficha_tecnica WHERE id = :id")
+    fun ficha(id: String): Flow<FichaEntidade?>
+
+    @Query("SELECT * FROM ficha_tecnica WHERE id = :id")
+    suspend fun fichaAgora(id: String): FichaEntidade?
+
+    @Query("SELECT * FROM insumo WHERE unidadeId = :unidadeId")
+    fun insumosDaUnidade(unidadeId: String): Flow<List<InsumoEntidade>>
+
+    @Query("SELECT * FROM insumo WHERE unidadeId = :unidadeId")
+    suspend fun insumosAgora(unidadeId: String): List<InsumoEntidade>
+}
+
+@Dao
+interface LoteDao {
+
+    @Upsert suspend fun salvar(lote: LoteEntidade)
+    @Upsert suspend fun salvarTodos(lotes: List<LoteEntidade>)
+
+    @Query("SELECT * FROM lote WHERE id = :id")
+    fun observar(id: String): Flow<LoteEntidade?>
+
+    @Query("SELECT * FROM lote WHERE id = :id")
+    suspend fun buscar(id: String): LoteEntidade?
+
+    @Query("SELECT * FROM lote WHERE unidadeId = :unidadeId AND baixaEm IS NULL ORDER BY venceEm")
+    fun ativosDaUnidade(unidadeId: String): Flow<List<LoteEntidade>>
+
+    @Query("SELECT * FROM lote WHERE unidadeId = :unidadeId AND baixaEm IS NULL ORDER BY venceEm")
+    suspend fun ativosAgora(unidadeId: String): List<LoteEntidade>
+
+    @Query("SELECT * FROM lote WHERE unidadeId = :unidadeId ORDER BY criadoEm DESC LIMIT :limite")
+    fun recentes(unidadeId: String, limite: Int = 100): Flow<List<LoteEntidade>>
+
+    /** Lotes ativos de toda a carteira: base do alerta escalonado em segundo plano. */
+    @Query("SELECT * FROM lote WHERE baixaEm IS NULL")
+    suspend fun todosAtivos(): List<LoteEntidade>
+
+    @Query("SELECT codigo FROM lote WHERE unidadeId = :unidadeId AND manipuladoEm BETWEEN :de AND :ate")
+    suspend fun codigosDoDia(unidadeId: String, de: LocalDateTime, ate: LocalDateTime): List<String>
+
+    @Query("UPDATE lote SET alertasEnviados = :degraus WHERE id = :id")
+    suspend fun marcarAlertas(id: String, degraus: List<String>)
+
+    @Query("UPDATE lote SET etiquetasImpressas = etiquetasImpressas + :quantidade WHERE id = :id")
+    suspend fun somarEtiquetasImpressas(id: String, quantidade: Int)
+
+    @Upsert suspend fun salvarMovimento(movimento: MovimentoEntidade)
+
+    @Query("SELECT * FROM movimento_de_lote WHERE loteId = :loteId ORDER BY em")
+    fun movimentos(loteId: String): Flow<List<MovimentoEntidade>>
+}
+
+@Dao
+interface TemperaturaDao {
+
+    @Upsert suspend fun salvar(medicao: MedicaoEntidade)
+    @Upsert suspend fun salvarTodas(medicoes: List<MedicaoEntidade>)
+
+    @Query("SELECT * FROM medicao WHERE unidadeId = :unidadeId AND em BETWEEN :de AND :ate ORDER BY em DESC")
+    fun doPeriodo(unidadeId: String, de: Instant, ate: Instant): Flow<List<MedicaoEntidade>>
+
+    @Query("SELECT * FROM medicao WHERE unidadeId = :unidadeId AND em BETWEEN :de AND :ate")
+    suspend fun doPeriodoAgora(unidadeId: String, de: Instant, ate: Instant): List<MedicaoEntidade>
+
+    @Query("SELECT * FROM medicao WHERE equipamentoId = :equipamentoId ORDER BY em DESC LIMIT :limite")
+    fun doEquipamento(equipamentoId: String, limite: Int = 60): Flow<List<MedicaoEntidade>>
+
+    @Query("UPDATE medicao SET acaoCorretiva = :descricao, acaoCorretivaEm = :em, pendente = 1 WHERE id = :id")
+    suspend fun registrarAcaoCorretiva(id: String, descricao: String, em: Instant)
+
+    @Upsert suspend fun salvarResfriamento(resfriamento: ResfriamentoEntidade)
+
+    @Query("SELECT * FROM resfriamento WHERE unidadeId = :unidadeId AND concluidoEm IS NULL ORDER BY iniciadoEm")
+    fun resfriamentosAtivos(unidadeId: String): Flow<List<ResfriamentoEntidade>>
+
+    @Query("SELECT * FROM resfriamento WHERE concluidoEm IS NULL")
+    suspend fun todosResfriamentosAtivos(): List<ResfriamentoEntidade>
+
+    @Query("SELECT * FROM resfriamento WHERE id = :id")
+    fun resfriamento(id: String): Flow<ResfriamentoEntidade?>
+
+    @Query("SELECT * FROM resfriamento WHERE id = :id")
+    suspend fun resfriamentoAgora(id: String): ResfriamentoEntidade?
+}
+
+@Dao
+interface VisitaDao {
+
+    @Upsert suspend fun salvar(visita: VisitaEntidade)
+    @Upsert suspend fun salvarResposta(resposta: RespostaEntidade)
+    @Upsert suspend fun salvarRespostas(respostas: List<RespostaEntidade>)
+    @Upsert suspend fun salvarNaoConformidade(naoConformidade: NaoConformidadeEntidade)
+
+    @Query("SELECT * FROM visita WHERE id = :id")
+    fun observar(id: String): Flow<VisitaEntidade?>
+
+    @Query("SELECT * FROM visita WHERE id = :id")
+    suspend fun buscar(id: String): VisitaEntidade?
+
+    @Query(
+        """
+        SELECT * FROM visita
+        WHERE unidadeId = :unidadeId
+        ORDER BY iniciadaEm DESC
+        LIMIT :limite
+        """
+    )
+    fun daUnidade(unidadeId: String, limite: Int = 20): Flow<List<VisitaEntidade>>
+
+    @Query("SELECT * FROM visita WHERE situacao IN ('RASCUNHO', 'EM_ANDAMENTO') ORDER BY iniciadaEm DESC")
+    fun emAndamento(): Flow<List<VisitaEntidade>>
+
+    @Query(
+        """
+        SELECT * FROM visita
+        WHERE unidadeId = :unidadeId AND encerradaEm IS NOT NULL
+        ORDER BY encerradaEm DESC LIMIT 1
+        """
+    )
+    suspend fun ultimaEncerrada(unidadeId: String): VisitaEntidade?
+
+    @Query("SELECT * FROM resposta_de_visita WHERE visitaId = :visitaId")
+    fun respostas(visitaId: String): Flow<List<RespostaEntidade>>
+
+    @Query("SELECT * FROM resposta_de_visita WHERE visitaId = :visitaId")
+    suspend fun respostasAgora(visitaId: String): List<RespostaEntidade>
+
+    @Query("SELECT * FROM nao_conformidade WHERE visitaId = :visitaId ORDER BY abertaEm")
+    fun naoConformidades(visitaId: String): Flow<List<NaoConformidadeEntidade>>
+
+    @Query("SELECT * FROM nao_conformidade WHERE visitaId = :visitaId")
+    suspend fun naoConformidadesAgora(visitaId: String): List<NaoConformidadeEntidade>
+
+    @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId AND fechadaEm IS NULL ORDER BY prazo")
+    fun abertasDaUnidade(unidadeId: String): Flow<List<NaoConformidadeEntidade>>
+
+    @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId AND fechadaEm IS NULL")
+    suspend fun abertasAgora(unidadeId: String): List<NaoConformidadeEntidade>
+
+    @Query("UPDATE nao_conformidade SET fechadaEm = :em, pendente = 1 WHERE id = :id")
+    suspend fun fechar(id: String, em: Instant)
+
+    /**
+     * Encerramento em uma transação só.
+     *
+     * A assinatura, a situação e o horário precisam entrar juntos: um
+     * encerramento pela metade, com assinatura gravada e situação ainda aberta,
+     * produziria um relatório assinado que o aplicativo continua deixando editar.
+     */
+    @Transaction
+    suspend fun encerrar(
+        visita: VisitaEntidade,
+        respostas: List<RespostaEntidade>,
+        naoConformidades: List<NaoConformidadeEntidade>
+    ) {
+        salvarRespostas(respostas)
+        naoConformidades.forEach { salvarNaoConformidade(it) }
+        salvar(visita)
+    }
+}
+
+@Dao
+interface AnexoDao {
+    @Upsert suspend fun salvar(anexo: AnexoEntidade)
+
+    @Query("SELECT * FROM anexo WHERE id IN (:ids)")
+    suspend fun buscar(ids: List<String>): List<AnexoEntidade>
+
+    @Query("SELECT * FROM anexo WHERE enviado = 0 ORDER BY capturadoEm LIMIT :limite")
+    suspend fun naoEnviados(limite: Int = 20): List<AnexoEntidade>
+
+    @Query("UPDATE anexo SET enviado = 1, urlRemota = :url WHERE id = :id")
+    suspend fun marcarEnviado(id: String, url: String)
+}
+
+@Dao
+interface ImpressaoDao {
+
+    @Upsert suspend fun salvarImpressora(impressora: ImpressoraEntidade)
+
+    @Query("SELECT * FROM impressora ORDER BY padrao DESC, ultimoUsoEm DESC")
+    fun impressoras(): Flow<List<ImpressoraEntidade>>
+
+    @Query("SELECT * FROM impressora ORDER BY padrao DESC, ultimoUsoEm DESC LIMIT 1")
+    suspend fun impressoraPadrao(): ImpressoraEntidade?
+
+    @Query("UPDATE impressora SET padrao = (endereco = :endereco)")
+    suspend fun definirPadrao(endereco: String)
+
+    @Upsert suspend fun salvarTrabalho(trabalho: TrabalhoDeImpressaoEntidade)
+    @Upsert suspend fun salvarItens(itens: List<ItemDeImpressaoEntidade>)
+    @Update suspend fun atualizarItem(item: ItemDeImpressaoEntidade)
+
+    @Query("SELECT * FROM trabalho_de_impressao WHERE id = :id")
+    fun trabalho(id: String): Flow<TrabalhoDeImpressaoEntidade?>
+
+    @Query("SELECT * FROM trabalho_de_impressao WHERE id = :id")
+    suspend fun trabalhoAgora(id: String): TrabalhoDeImpressaoEntidade?
+
+    @Query("SELECT * FROM trabalho_de_impressao WHERE concluidoEm IS NULL ORDER BY criadoEm DESC")
+    fun trabalhosAbertos(): Flow<List<TrabalhoDeImpressaoEntidade>>
+
+    @Query("SELECT * FROM item_de_impressao WHERE trabalhoId = :trabalhoId ORDER BY ordem")
+    fun itens(trabalhoId: String): Flow<List<ItemDeImpressaoEntidade>>
+
+    @Query("SELECT * FROM item_de_impressao WHERE trabalhoId = :trabalhoId ORDER BY ordem")
+    suspend fun itensAgora(trabalhoId: String): List<ItemDeImpressaoEntidade>
+
+    @Query("UPDATE trabalho_de_impressao SET pausado = :pausado WHERE id = :id")
+    suspend fun pausar(id: String, pausado: Boolean)
+
+    @Query("UPDATE trabalho_de_impressao SET concluidoEm = :em WHERE id = :id")
+    suspend fun concluir(id: String, em: Instant)
+}
+
+@Dao
+interface SincronizacaoDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun enfileirar(alteracao: AlteracaoPendenteEntidade)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun enfileirarTodas(alteracoes: List<AlteracaoPendenteEntidade>)
+
+    @Query("SELECT * FROM alteracao_pendente ORDER BY criadaEm")
+    suspend fun pendentes(): List<AlteracaoPendenteEntidade>
+
+    @Query("SELECT * FROM alteracao_pendente ORDER BY criadaEm")
+    fun observarPendentes(): Flow<List<AlteracaoPendenteEntidade>>
+
+    @Query("SELECT COUNT(*) FROM alteracao_pendente")
+    fun contarPendentes(): Flow<Int>
+
+    @Query("DELETE FROM alteracao_pendente WHERE id IN (:ids)")
+    suspend fun remover(ids: List<String>)
+
+    @Query(
+        """
+        UPDATE alteracao_pendente
+        SET tentativas = tentativas + 1, ultimaTentativaEm = :em, ultimoErro = :erro
+        WHERE id IN (:ids)
+        """
+    )
+    suspend fun registrarFalha(ids: List<String>, em: Instant, erro: String)
+
+    /** A trilha só recebe inserção — não há atualização nem exclusão por desenho. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun registrarNaTrilha(evento: EventoDeTrilhaEntidade)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun registrarNaTrilha(eventos: List<EventoDeTrilhaEntidade>)
+
+    @Query(
+        """
+        SELECT * FROM evento_de_trilha
+        WHERE unidadeId = :unidadeId AND registradoEm BETWEEN :de AND :ate
+        ORDER BY registradoEm
+        """
+    )
+    fun trilhaDaUnidade(unidadeId: String, de: Instant, ate: Instant): Flow<List<EventoDeTrilhaEntidade>>
+
+    @Query("SELECT * FROM evento_de_trilha WHERE registroId = :registroId ORDER BY registradoEm")
+    fun trilhaDoRegistro(registroId: String): Flow<List<EventoDeTrilhaEntidade>>
+
+    @Query("SELECT * FROM evento_de_trilha WHERE pendente = 1 ORDER BY registradoEm LIMIT :limite")
+    suspend fun trilhaNaoEnviada(limite: Int = 200): List<EventoDeTrilhaEntidade>
+
+    @Query("UPDATE evento_de_trilha SET pendente = 0 WHERE id IN (:ids)")
+    suspend fun marcarTrilhaEnviada(ids: List<String>)
+
+    @Upsert suspend fun salvarFaixa(faixa: FaixaDeSequencialEntidade)
+
+    @Query("SELECT * FROM faixa_de_sequencial WHERE unidadeId = :unidadeId AND data = :data")
+    suspend fun faixa(unidadeId: String, data: LocalDate): FaixaDeSequencialEntidade?
+}

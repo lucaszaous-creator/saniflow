@@ -1,0 +1,134 @@
+package br.com.saniflow.notificacao
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.time.Instant
+
+/**
+ * Cronômetro de resfriamento com a tela apagada.
+ *
+ * O resfriamento dura horas e o celular fica no bolso. Um serviço em primeiro
+ * plano é a única forma de o Android manter a contagem viva e a notificação
+ * atualizada — e a notificação é o produto aqui: a pessoa não vai abrir o
+ * aplicativo a cada dez minutos para conferir a curva.
+ *
+ * O serviço se encerra sozinho quando não há mais processo ativo. Serviço em
+ * primeiro plano que fica de pé sem trabalho é a receita para o sistema matar o
+ * aplicativo e a pessoa desinstalar.
+ */
+class ServicoDeResfriamento : Service() {
+
+    private var escopo: CoroutineScope? = null
+    private var laco: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (laco == null) iniciarAcompanhamento()
+        return START_STICKY
+    }
+
+    private fun iniciarAcompanhamento() {
+        val aplicacao = application as SaniflowApp
+        val novoEscopo = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        escopo = novoEscopo
+
+        laco = novoEscopo.launch {
+            while (isActive) {
+                val ativos = aplicacao.repositorioDeTemperaturas.todosAtivos()
+                if (ativos.isEmpty()) {
+                    encerrar()
+                    return@launch
+                }
+
+                // O mais urgente é o que aparece na notificação: quem está mais
+                // perto de estourar o limite.
+                val agora = Instant.now()
+                val maisUrgente = ativos.minByOrNull { resfriamento ->
+                    AnaliseDeResfriamento.estado(resfriamento, agora).restante
+                } ?: ativos.first()
+
+                val estado = AnaliseDeResfriamento.estado(maisUrgente, agora)
+                val notificacao = Notificacoes.resfriamentoEmAndamento(
+                    contexto = this@ServicoDeResfriamento,
+                    nomeDoProduto = maisUrgente.nomeDoProduto,
+                    codigoDoLote = maisUrgente.codigoDoLote,
+                    estado = estado,
+                    resfriamentoId = maisUrgente.id
+                )
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceCompat.startForeground(
+                        this@ServicoDeResfriamento,
+                        Notificacoes.ID_RESFRIAMENTO,
+                        notificacao,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    startForeground(Notificacoes.ID_RESFRIAMENTO, notificacao)
+                }
+
+                delay(INTERVALO_DE_ATUALIZACAO)
+            }
+        }
+    }
+
+    private fun encerrar() {
+        NotificationManagerCompat.from(this).cancel(Notificacoes.ID_RESFRIAMENTO)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        laco?.cancel()
+        escopo?.cancel()
+        escopo = null
+        laco = null
+        super.onDestroy()
+    }
+
+    companion object {
+        /**
+         * Trinta segundos.
+         *
+         * A curva não muda em segundos e atualizar de minuto em minuto faria o
+         * contador da notificação parecer travado. Meio minuto mantém o número
+         * vivo sem custar bateria perceptível.
+         */
+        private const val INTERVALO_DE_ATUALIZACAO = 30_000L
+
+        fun iniciar(contexto: Context) {
+            val intencao = Intent(contexto, ServicoDeResfriamento::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                contexto.startForegroundService(intencao)
+            } else {
+                contexto.startService(intencao)
+            }
+        }
+
+        fun parar(contexto: Context) {
+            contexto.stopService(Intent(contexto, ServicoDeResfriamento::class.java))
+        }
+
+        @Suppress("unused")
+        fun rotaDe(id: Id) = "resfriamento/${id.valor}"
+    }
+}

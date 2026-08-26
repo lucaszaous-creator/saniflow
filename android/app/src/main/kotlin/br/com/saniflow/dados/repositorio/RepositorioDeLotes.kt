@@ -1,0 +1,344 @@
+package br.com.saniflow.dados.repositorio
+
+import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
+import br.com.saniflow.core.lote.FaixaDeSequencial
+import br.com.saniflow.core.lote.GeradorDeLote
+import br.com.saniflow.core.modelo.Autoria
+import br.com.saniflow.core.modelo.Conservacao
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Lote
+import br.com.saniflow.core.modelo.MovimentoDeLote
+import br.com.saniflow.core.modelo.TipoDeMovimento
+import br.com.saniflow.core.modelo.BaixaDeLote
+import br.com.saniflow.core.sync.AcaoDeTrilha
+import br.com.saniflow.core.sync.Entidade
+import br.com.saniflow.core.sync.TipoDeAlteracao
+import br.com.saniflow.core.validade.CalculadoraDeValidade
+import br.com.saniflow.core.validade.DegrauDeAlerta
+import br.com.saniflow.core.validade.MotivoDeBaixa
+import br.com.saniflow.core.validade.ResumoDeValidades
+import br.com.saniflow.core.validade.SituacaoDeValidade
+import br.com.saniflow.core.validade.ValidadeCalculada
+import br.com.saniflow.dados.local.CadastroDao
+import br.com.saniflow.dados.local.FaixaDeSequencialEntidade
+import br.com.saniflow.dados.local.JsonDoAplicativo
+import br.com.saniflow.dados.local.LoteDao
+import br.com.saniflow.dados.local.SincronizacaoDao
+import br.com.saniflow.dados.local.degrausJaEnviados
+import br.com.saniflow.dados.local.paraDominio
+import br.com.saniflow.dados.local.paraEntidade
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/**
+ * Etiquetagem, controle de validade e rastreio.
+ *
+ * Toda a operação acontece contra o banco local. A rede não é consultada em
+ * nenhum caminho desta classe: etiquetar é o gesto mais repetido do produto e
+ * acontece na câmara fria do subsolo, onde não há sinal.
+ */
+class RepositorioDeLotes(
+    private val loteDao: LoteDao,
+    private val cadastroDao: CadastroDao,
+    private val sincronizacaoDao: SincronizacaoDao,
+    private val auditoria: Auditoria
+) {
+
+    @Serializable
+    private data class LoteParaEnvio(
+        val id: String,
+        val unidadeId: String,
+        val produtoId: String,
+        val nomeDoProduto: String,
+        val codigo: String,
+        val manipuladoEmIso: String,
+        val venceEmIso: String,
+        val conservacao: String,
+        val quantidade: Double,
+        val unidadeDeMedida: String,
+        val localId: String?,
+        val regraSugerida: Boolean
+    )
+
+    fun ativosDaUnidade(unidadeId: Id): Flow<List<Lote>> =
+        loteDao.ativosDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    fun recentes(unidadeId: Id): Flow<List<Lote>> =
+        loteDao.recentes(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    fun observar(loteId: Id): Flow<Lote?> =
+        loteDao.observar(loteId.valor).map { it?.paraDominio() }
+
+    fun movimentos(loteId: Id): Flow<List<MovimentoDeLote>> =
+        loteDao.movimentos(loteId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    suspend fun buscar(loteId: Id): Lote? = loteDao.buscar(loteId.valor)?.paraDominio()
+
+    /** Semáforo da unidade, calculado do banco local. */
+    fun resumoDeValidades(unidadeId: Id, agora: () -> LocalDateTime = LocalDateTime::now): Flow<ResumoDeValidades> =
+        ativosDaUnidade(unidadeId).map { lotes ->
+            ResumoDeValidades.de(lotes.map { it.validade.venceEm }, agora())
+        }
+
+    /**
+     * Calcula a validade de um produto sem gravar nada.
+     *
+     * A tela de nova etiqueta mostra a validade enquanto a pessoa escolhe a
+     * conservação, antes de qualquer confirmação — é o que dá à cozinha a chance
+     * de perceber que a regra cadastrada está errada antes de imprimir quarenta
+     * etiquetas erradas.
+     */
+    suspend fun previsaoDeValidade(
+        produtoId: Id,
+        conservacao: Conservacao,
+        manipuladoEm: LocalDateTime
+    ): ValidadeCalculada {
+        val produto = cadastroDao.produto(produtoId.valor)?.paraDominio()
+        return CalculadoraDeValidade.calcular(
+            manipuladoEm = manipuladoEm,
+            conservacao = conservacao,
+            regraDoProduto = produto?.regraPara(conservacao)
+        )
+    }
+
+    /**
+     * Cria o lote e devolve a etiqueta pronta para impressão.
+     *
+     * O código de lote sai da faixa reservada para este aparelho no dia. Quando a
+     * faixa acaba — quarenta etiquetas por aparelho por dia é raro, mas acontece
+     * em produção de escola — o aparelho continua a partir do maior sequencial já
+     * usado na unidade, aceitando o risco de colisão em vez de travar a cozinha.
+     */
+    suspend fun etiquetar(
+        unidadeId: Id,
+        produtoId: Id,
+        nomeDoProduto: String,
+        conservacao: Conservacao,
+        manipuladoEm: LocalDateTime,
+        quantidade: Double,
+        unidadeDeMedida: String,
+        localId: Id?,
+        nomeDoLocal: String?,
+        autoria: Autoria,
+        nomeDaUnidade: String
+    ): Pair<Lote, EtiquetaDeManipulado> {
+        val validade = previsaoDeValidade(produtoId, conservacao, manipuladoEm)
+        val codigo = proximoCodigo(unidadeId, manipuladoEm.toLocalDate())
+
+        val lote = Lote(
+            unidadeId = unidadeId,
+            produtoId = produtoId,
+            nomeDoProduto = nomeDoProduto,
+            codigo = codigo,
+            validade = validade,
+            quantidade = quantidade,
+            unidadeDeMedida = unidadeDeMedida,
+            localId = localId,
+            nomeDoLocal = nomeDoLocal,
+            autoria = autoria
+        )
+
+        loteDao.salvar(lote.paraEntidade())
+        registrarMovimento(
+            lote.id,
+            TipoDeMovimento.ETIQUETA_EMITIDA,
+            detalhe = "${lote.codigo} · ${lote.nomeDoProduto}",
+            autoria = autoria
+        )
+
+        auditoria.registrar(
+            entidade = Entidade.LOTE,
+            registroId = lote.id,
+            tipo = TipoDeAlteracao.CRIACAO,
+            acao = AcaoDeTrilha.CRIACAO,
+            descricao = "Etiqueta emitida · ${lote.codigo}",
+            corpo = JsonDoAplicativo.encodeToString(paraEnvio(lote)),
+            autoria = autoria,
+            unidadeId = unidadeId,
+            valorNovo = lote.codigo
+        )
+
+        return lote to EtiquetaDeManipulado.de(lote, nomeDaUnidade, autoria)
+    }
+
+    /**
+     * Baixa do lote — sempre com motivo.
+     *
+     * Sem motivo obrigatório o relatório de perdas vira uma coluna de números sem
+     * causa, e é a causa que faz a cozinha mudar de comportamento.
+     */
+    suspend fun darBaixa(
+        loteId: Id,
+        motivo: MotivoDeBaixa,
+        quantidade: Double,
+        observacao: String?,
+        custoEstimado: Long?,
+        autoria: Autoria
+    ) {
+        val lote = loteDao.buscar(loteId.valor)?.paraDominio() ?: return
+        if (!lote.ativo) return
+
+        val comBaixa = lote.copy(
+            baixa = BaixaDeLote(
+                motivo = motivo,
+                quantidade = quantidade,
+                observacao = observacao,
+                autoria = autoria,
+                custoEstimado = custoEstimado
+            )
+        )
+        loteDao.salvar(comBaixa.paraEntidade())
+        registrarMovimento(loteId, TipoDeMovimento.BAIXA, motivo.rotulo, autoria)
+
+        auditoria.registrar(
+            entidade = Entidade.LOTE,
+            registroId = loteId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.BAIXA,
+            descricao = "Baixa · ${lote.nomeDoProduto} · ${motivo.rotulo}",
+            corpo = JsonDoAplicativo.encodeToString(paraEnvio(comBaixa)),
+            autoria = autoria,
+            unidadeId = lote.unidadeId,
+            valorAnterior = "ativo",
+            valorNovo = motivo.name
+        )
+    }
+
+    suspend fun registrarMovimento(
+        loteId: Id,
+        tipo: TipoDeMovimento,
+        detalhe: String?,
+        autoria: Autoria,
+        temperatura: Double? = null
+    ) {
+        val movimento = MovimentoDeLote(
+            loteId = loteId,
+            tipo = tipo,
+            detalhe = detalhe,
+            temperatura = temperatura,
+            autoria = autoria
+        )
+        loteDao.salvarMovimento(movimento.paraEntidade())
+    }
+
+    suspend fun contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) {
+        loteDao.somarEtiquetasImpressas(loteId.valor, quantidade)
+        auditoria.apenasTrilha(
+            entidade = Entidade.LOTE,
+            registroId = loteId,
+            acao = AcaoDeTrilha.IMPRESSAO,
+            descricao = "$quantidade etiqueta(s) impressa(s)",
+            autoria = autoria,
+            valorNovo = quantidade.toString()
+        )
+    }
+
+    /**
+     * Degraus de alerta ainda não disparados, em toda a carteira.
+     *
+     * Roda no worker de segundo plano. O aparelho guarda quais degraus já
+     * notificou por lote para que reabrir o aplicativo não faça o celular da
+     * cozinha vibrar de novo pelos mesmos sete produtos.
+     */
+    suspend fun alertasPendentes(agora: LocalDateTime): List<AlertaDeValidade> =
+        loteDao.todosAtivos().flatMap { entidade ->
+            val lote = entidade.paraDominio()
+            DegrauDeAlerta
+                .pendentes(lote.validade.venceEm, agora, entidade.degrausJaEnviados())
+                .map { AlertaDeValidade(lote, it) }
+        }
+
+    suspend fun marcarAlertaEnviado(loteId: Id, degraus: Set<DegrauDeAlerta>) {
+        val atual = loteDao.buscar(loteId.valor)?.degrausJaEnviados().orEmpty()
+        loteDao.marcarAlertas(loteId.valor, (atual + degraus).map { it.name })
+    }
+
+    data class AlertaDeValidade(val lote: Lote, val degrau: DegrauDeAlerta) {
+        val critico: Boolean get() = degrau == DegrauDeAlerta.D0 || degrau == DegrauDeAlerta.D1
+    }
+
+    /** Lotes que exigem ação agora, ordenados pelo mais urgente. */
+    fun criticosDaUnidade(unidadeId: Id, agora: () -> LocalDateTime = LocalDateTime::now): Flow<List<Lote>> =
+        ativosDaUnidade(unidadeId).map { lotes ->
+            lotes.filter { it.situacao(agora()).critico }.sortedBy { it.validade.venceEm }
+        }
+
+    fun porSituacao(
+        unidadeId: Id,
+        situacao: SituacaoDeValidade?,
+        agora: () -> LocalDateTime = LocalDateTime::now
+    ): Flow<List<Lote>> = ativosDaUnidade(unidadeId).map { lotes ->
+        val instante = agora()
+        lotes.filter { situacao == null || it.situacao(instante) == situacao }
+    }
+
+    // ── Sequencial ────────────────────────────────────────────────────────
+
+    private suspend fun proximoCodigo(unidadeId: Id, data: LocalDate): String {
+        val chave = "${unidadeId.valor}:$data"
+        val guardada = sincronizacaoDao.faixa(unidadeId.valor, data)
+
+        val faixa = guardada?.let {
+            FaixaDeSequencial(it.data, it.inicio, it.fim, it.proximo)
+        }
+
+        val consumida = faixa?.consumir()
+        if (consumida != null) {
+            val (codigo, restante) = consumida
+            sincronizacaoDao.salvarFaixa(
+                FaixaDeSequencialEntidade(
+                    chave = chave,
+                    unidadeId = unidadeId.valor,
+                    data = restante.data,
+                    inicio = restante.inicio,
+                    fim = restante.fim,
+                    proximo = restante.proximo
+                )
+            )
+            return codigo
+        }
+
+        // Sem faixa válida — primeira etiqueta do dia ou faixa esgotada. Continua
+        // do maior sequencial já emitido na unidade naquele dia.
+        val doDia = loteDao.codigosDoDia(
+            unidadeId.valor,
+            data.atStartOfDay(),
+            data.atTime(LocalTime.MAX)
+        )
+        val sequencial = GeradorDeLote.proximoSequencial(doDia)
+        val novaFaixa = FaixaDeSequencial(data, sequencial, minOf(sequencial + 98, 999), sequencial)
+        val (codigo, restante) = novaFaixa.consumir()
+            ?: return GeradorDeLote.gerar(data, sequencial.coerceAtMost(999))
+
+        sincronizacaoDao.salvarFaixa(
+            FaixaDeSequencialEntidade(
+                chave = chave,
+                unidadeId = unidadeId.valor,
+                data = restante.data,
+                inicio = restante.inicio,
+                fim = restante.fim,
+                proximo = restante.proximo
+            )
+        )
+        return codigo
+    }
+
+    private fun paraEnvio(lote: Lote) = LoteParaEnvio(
+        id = lote.id.valor,
+        unidadeId = lote.unidadeId.valor,
+        produtoId = lote.produtoId.valor,
+        nomeDoProduto = lote.nomeDoProduto,
+        codigo = lote.codigo,
+        manipuladoEmIso = lote.validade.manipuladoEm.toString(),
+        venceEmIso = lote.validade.venceEm.toString(),
+        conservacao = lote.validade.conservacao.name,
+        quantidade = lote.quantidade,
+        unidadeDeMedida = lote.unidadeDeMedida,
+        localId = lote.localId?.valor,
+        regraSugerida = lote.validade.regraSugerida
+    )
+}
