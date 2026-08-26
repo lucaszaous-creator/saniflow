@@ -1,0 +1,134 @@
+name: Verificação
+
+# O domínio roda nos dois aplicativos e é onde mora a regra que a vigilância
+# sanitária vai cobrar. Um prazo de validade calculado diferente no iPhone e no
+# Android faz a mesma cozinha imprimir duas etiquetas contraditórias para o
+# mesmo lote — por isso os dois lados são testados no mesmo fluxo, e não em
+# fluxos separados que ninguém compara.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verificacao-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nucleo:
+    name: Núcleo (Kotlin)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Testar o domínio
+        working-directory: core
+        run: ./gradlew test --no-daemon
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-nucleo
+          path: core/build/reports/tests/test
+          if-no-files-found: ignore
+
+  android:
+    name: Android (Kotlin e Compose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # `lint` antes de `assemble` porque erro de recurso e de manifesto aparece
+      # com mensagem legível no lint e como falha de empacotamento no assemble.
+      - name: Lint e testes de unidade
+        working-directory: android
+        run: ./gradlew lintDebug testDebugUnitTest --no-daemon
+
+      - name: Montar o aplicativo de depuração
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Guardar os relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorios-android
+          path: |
+            android/app/build/reports
+            android/app/build/outputs/apk/debug
+          if-no-files-found: ignore
+
+  dominio-ios:
+    name: Domínio iOS (Swift)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selecionar o Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app
+
+      # Roda sem simulador: o pacote é Swift puro, sem UIKit e sem SwiftUI.
+      # É o teste mais barato do repositório e o que espelha o do Kotlin.
+      - name: Testar o SaniflowKit
+        working-directory: ios/SaniflowKit
+        run: swift test
+
+  aplicativo-ios:
+    name: Aplicativo iOS (SwiftUI)
+    runs-on: macos-15
+    needs: dominio-ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selecionar o Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app
+
+      # O .xcodeproj não é versionado: é gerado, enorme e a origem mais comum de
+      # conflito de merge inútil. A fonte da verdade é o project.yml.
+      - name: Instalar o XcodeGen e o formatador de saída
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
+
+      - name: Gerar o projeto
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Compilar para o simulador
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Saniflow.xcodeproj \
+            -scheme Saniflow \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+
+      - name: Testar o alvo do aplicativo
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Saniflow.xcodeproj \
+            -scheme Saniflow \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions

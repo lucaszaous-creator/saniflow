@@ -32,6 +32,8 @@ ios/build/
 ios/*.xcodeproj/
 ios/*.xcworkspace/
 ios/DerivedData/
+ios/SaniflowKit/.build/
+ios/SaniflowKit/.swiftpm/
 android/.gradle/
 android/app/build/
 android/local.properties

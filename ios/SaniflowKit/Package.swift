@@ -14,7 +14,12 @@ import PackageDescription
  */
 let package = Package(
     name: "SaniflowKit",
-    platforms: [.iOS(.v17)],
+    /*
+     macOS entra na lista só para o `swift test` rodar sem simulador na
+     integração contínua. O produto é iOS; o pacote não usa nada específico de
+     Mac, e o alvo de Live Activity fica atrás de `canImport(ActivityKit)`.
+     */
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "SaniflowKit", targets: ["SaniflowKit"])
     ],
