@@ -1,0 +1,150 @@
+package br.com.saniflow.core.relatorio
+
+import br.com.saniflow.core.checklist.ScoreDeConformidade
+import br.com.saniflow.core.modelo.Assinatura
+import br.com.saniflow.core.modelo.Gravidade
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.NaoConformidade
+import br.com.saniflow.core.modelo.RespostaDeItem
+import br.com.saniflow.core.modelo.Roteiro
+import br.com.saniflow.core.modelo.Visita
+import br.com.saniflow.core.sync.EventoDeTrilha
+import java.time.Instant
+import java.time.LocalDate
+
+/**
+ * Relatório de visita, no formato que vai para o PDF.
+ *
+ * A montagem do relatório é domínio, não desenho: as duas plataformas geram o
+ * mesmo documento a partir daqui, e o desenho — PdfDocument no Android,
+ * UIGraphicsPDFRenderer no iOS — só escreve o que este objeto já decidiu.
+ */
+data class RelatorioDeVisita(
+    val visitaId: Id,
+    val nomeDaUnidade: String,
+    val nomeDoRoteiro: String,
+    val realizadaEm: Instant,
+    val profissional: String,
+    val registroProfissional: String?,
+    val score: ScoreDeConformidade,
+    val scoreAnterior: Int?,
+    val blocos: List<BlocoDoRelatorio>,
+    val naoConformidades: List<NaoConformidade>,
+    val assinatura: Assinatura?
+) {
+    /** `+14 pontos` / `−3 pontos` / `sem comparação` */
+    fun variacao(): String {
+        val delta = score.variacaoContra(scoreAnterior) ?: return "primeira visita"
+        return when {
+            delta > 0 -> "+$delta pontos"
+            delta < 0 -> "−${-delta} pontos"
+            else -> "estável"
+        }
+    }
+
+    val naoConformidadesAbertas: List<NaoConformidade> get() = naoConformidades.filter { it.aberta }
+
+    fun porGravidade(): Map<Gravidade, List<NaoConformidade>> =
+        naoConformidadesAbertas.groupBy { it.gravidade }
+            .toSortedMap(compareByDescending<Gravidade> { it.ordinal })
+
+    companion object {
+        fun montar(
+            visita: Visita,
+            roteiro: Roteiro,
+            profissional: String,
+            registroProfissional: String?
+        ): RelatorioDeVisita {
+            val blocos = roteiro.blocos.map { nome ->
+                val itens = roteiro.itensDoBloco(nome).map { item ->
+                    val resposta = visita.respostas[item.id]
+                    LinhaDoRelatorio(
+                        titulo = item.titulo,
+                        texto = item.texto,
+                        resposta = resposta?.resposta,
+                        comentario = resposta?.comentario,
+                        anexos = resposta?.anexos?.size ?: 0,
+                        normaReferencia = item.normaReferencia
+                    )
+                }
+                BlocoDoRelatorio(
+                    nome = nome,
+                    itens = itens,
+                    score = ScoreDeConformidade.de(itens.map { it.resposta })
+                )
+            }
+
+            return RelatorioDeVisita(
+                visitaId = visita.id,
+                nomeDaUnidade = visita.nomeDaUnidade,
+                nomeDoRoteiro = visita.nomeDoRoteiro,
+                realizadaEm = visita.encerradaEm ?: visita.iniciadaEm,
+                profissional = profissional,
+                registroProfissional = registroProfissional,
+                score = ScoreDeConformidade.de(visita, roteiro),
+                scoreAnterior = visita.scoreAnterior,
+                blocos = blocos,
+                naoConformidades = visita.naoConformidades,
+                assinatura = visita.assinatura
+            )
+        }
+    }
+}
+
+data class BlocoDoRelatorio(
+    val nome: String,
+    val itens: List<LinhaDoRelatorio>,
+    val score: ScoreDeConformidade
+)
+
+data class LinhaDoRelatorio(
+    val titulo: String,
+    val texto: String,
+    val resposta: RespostaDeItem?,
+    val comentario: String?,
+    val anexos: Int,
+    val normaReferencia: String?
+)
+
+/**
+ * Dossiê de inspeção — o documento que sai em um clique quando a vigilância
+ * chega sem aviso.
+ *
+ * Reúne, para um período e uma unidade, tudo o que a fiscalização costuma pedir:
+ * relatórios de visita, registros de temperatura, etiquetas emitidas, baixas com
+ * motivo, documentos vigentes e a trilha de auditoria completa.
+ */
+data class DossieDeInspecao(
+    val unidadeId: Id,
+    val nomeDaUnidade: String,
+    val de: LocalDate,
+    val ate: LocalDate,
+    val geradoEm: Instant,
+    val geradoPor: String,
+    val secoes: List<SecaoDoDossie>,
+    val trilha: List<EventoDeTrilha>
+) {
+    /** `Dossiê de conformidade · Vila Nova · 01/03/2026 a 26/08/2026` */
+    fun titulo(): String {
+        fun d(data: LocalDate) = "%02d/%02d/%04d".format(data.dayOfMonth, data.monthValue, data.year)
+        return "Dossiê de conformidade · $nomeDaUnidade · ${d(de)} a ${d(ate)}"
+    }
+
+    val totalDeRegistros: Int get() = secoes.sumOf { it.quantidade }
+
+    /**
+     * Aviso de cobertura.
+     *
+     * Um dossiê com lacuna é pior que um dossiê curto: a lacuna aparece na
+     * inspeção. Quando um mês do período não tem registro de temperatura ou de
+     * visita, o documento diz isso na capa em vez de deixar a fiscalização
+     * descobrir na página quarenta.
+     */
+    val lacunas: List<String> get() = secoes.filter { it.quantidade == 0 }.map { it.nome }
+}
+
+data class SecaoDoDossie(
+    val nome: String,
+    val quantidade: Int,
+    val observacao: String? = null
+)

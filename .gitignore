@@ -29,9 +29,15 @@ service-account*.json
 # Mobile nativo
 ios/Pods/
 ios/build/
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/DerivedData/
 android/.gradle/
 android/app/build/
 android/local.properties
+core/.gradle/
+core/build/
+.gradle/
 *.ipa
 *.apk
 *.aab
