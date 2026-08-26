@@ -1,0 +1,77 @@
+import XCTest
+@testable import Saniflow
+import SaniflowKit
+
+/// Rotas abertas por origem externa.
+///
+/// Três coisas fora do aplicativo abrem tela: o QR da etiqueta, a Live Activity e
+/// o widget. Se a conversão de URL quebrar, a etiqueta colada no pote deixa de
+/// levar a lugar nenhum — e é essa a promessa impressa nela.
+@MainActor
+final class RotaTests: XCTestCase {
+
+    func testQrDaEtiquetaAbreORastreio() {
+        let rota = Rota()
+        rota.abrir(URL(string: "https://app.saniflow.com.br/l/lote-1")!)
+
+        XCTAssertEqual(rota.aba, .validades)
+        XCTAssertEqual(rota.pilha, [.rastreio(Id("lote-1"))])
+    }
+
+    func testLiveActivityDeResfriamentoAbreATelaDoProcesso() {
+        let rota = Rota()
+        rota.abrir(URL(string: "saniflow://resfriamento/resf-1")!)
+
+        XCTAssertEqual(rota.aba, .temperaturas)
+        XCTAssertEqual(rota.pilha, [.resfriamento(Id("resf-1"))])
+    }
+
+    func testLiveActivityDeImpressaoAbreAFila() {
+        let rota = Rota()
+        rota.abrir(URL(string: "saniflow://impressao/trab-1")!)
+
+        XCTAssertEqual(rota.aba, .etiquetar)
+        XCTAssertEqual(rota.pilha, [.impressao(Id("trab-1"))])
+    }
+
+    func testWidgetDeValidadesAbreAAbaSemEmpilhar() {
+        let rota = Rota()
+        rota.pilha = [.rastreio(Id("antigo"))]
+        rota.abrir(URL(string: "saniflow://validades")!)
+
+        XCTAssertEqual(rota.aba, .validades)
+        XCTAssertTrue(rota.pilha.isEmpty)
+    }
+
+    func testUrlDesconhecidaNaoMexeNaNavegacao() {
+        let rota = Rota()
+        rota.aba = .visitas
+        rota.abrir(URL(string: "https://exemplo.com/l/lote-1")!)
+
+        XCTAssertEqual(rota.aba, .visitas)
+        XCTAssertTrue(rota.pilha.isEmpty)
+    }
+}
+
+/// Leitura do QR.
+final class QrTests: XCTestCase {
+
+    func testUrlCompletaDevolveOLote() {
+        XCTAssertEqual(
+            Qr.lote(de: "https://app.saniflow.com.br/l/lote-1"),
+            Id("lote-1")
+        )
+    }
+
+    func testIdCruTambemEAceito() {
+        XCTAssertEqual(Qr.lote(de: "lote-1"), Id("lote-1"))
+    }
+
+    func testTextoComEspacoNaoEUmLote() {
+        XCTAssertNil(Qr.lote(de: "etiqueta de outro sistema"))
+    }
+
+    func testGeraImagemDoQr() {
+        XCTAssertNotNil(Qr.imagem(de: "https://app.saniflow.com.br/l/lote-1", lado: 128))
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+        Grupo compartilhado entre o aplicativo e a extensão de widget: é por ele
+        que a Live Activity e os widgets leem o resumo da unidade sem precisar
+        abrir o aplicativo.
+    -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.br.com.saniflow</string>
+    </array>
+</dict>
+</plist>

@@ -1,0 +1,613 @@
+import Foundation
+
+// MARK: - Cadastro
+
+public struct Unidade: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let nome: String
+    public let segmento: Segmento
+    public let cnpj: String?
+    public let municipio: String?
+    public let uf: String?
+    public let responsavelLocal: String?
+    public let ativa: Bool
+
+    public init(
+        id: Id = .novo(), nome: String, segmento: Segmento, cnpj: String? = nil,
+        municipio: String? = nil, uf: String? = nil, responsavelLocal: String? = nil, ativa: Bool = true
+    ) {
+        self.id = id; self.nome = nome; self.segmento = segmento; self.cnpj = cnpj
+        self.municipio = municipio; self.uf = uf
+        self.responsavelLocal = responsavelLocal; self.ativa = ativa
+    }
+}
+
+public struct Profissional: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let nome: String
+    public let email: String
+    public let perfil: Perfil
+    public let registroProfissional: String?
+    public let unidades: Set<Id>
+    public let modulos: Set<Modulo>
+    public let ativo: Bool
+
+    public init(
+        id: Id = .novo(), nome: String, email: String, perfil: Perfil,
+        registroProfissional: String? = nil, unidades: Set<Id> = [],
+        modulos: Set<Modulo> = Set(Modulo.allCases), ativo: Bool = true
+    ) {
+        self.id = id; self.nome = nome; self.email = email; self.perfil = perfil
+        self.registroProfissional = registroProfissional
+        self.unidades = unidades; self.modulos = modulos; self.ativo = ativo
+    }
+
+    /// Responsável técnica enxerga a carteira inteira; as demais, só o que foi atribuído.
+    public func podeVer(_ unidade: Id) -> Bool {
+        perfil == .responsavelTecnica || unidades.contains(unidade)
+    }
+
+    public func podeUsar(_ modulo: Modulo) -> Bool { modulos.contains(modulo) }
+
+    public func podeEscrever(em unidade: Id, modulo: Modulo) -> Bool {
+        !perfil.somenteLeitura && podeVer(unidade) && podeUsar(modulo)
+    }
+}
+
+public struct Equipamento: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let nome: String
+    public let faixa: FaixaTemperatura
+    public let turnosObrigatorios: Set<Turno>
+    public let ativo: Bool
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, nome: String, faixa: FaixaTemperatura,
+        turnosObrigatorios: Set<Turno> = [.manha, .tarde], ativo: Bool = true
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.nome = nome; self.faixa = faixa
+        self.turnosObrigatorios = turnosObrigatorios; self.ativo = ativo
+    }
+}
+
+/// Produto do catálogo da unidade.
+///
+/// As regras de validade ficam no produto, não na etiqueta: a etiqueta apenas
+/// aplica a regra vigente no momento da manipulação e guarda o resultado.
+public struct Produto: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let nome: String
+    public let categoria: String?
+    public let regras: [Conservacao: RegraDeValidade]
+    public let fichaTecnicaId: Id?
+    public let ativo: Bool
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, nome: String, categoria: String? = nil,
+        regras: [Conservacao: RegraDeValidade] = [:], fichaTecnicaId: Id? = nil, ativo: Bool = true
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.nome = nome; self.categoria = categoria
+        self.regras = regras; self.fichaTecnicaId = fichaTecnicaId; self.ativo = ativo
+    }
+
+    public func regra(para conservacao: Conservacao) -> RegraDeValidade? { regras[conservacao] }
+
+    public var conservacoesDisponiveis: [Conservacao] {
+        Conservacao.allCases.filter { regras[$0] != nil }
+    }
+}
+
+public enum TipoDocumento: String, Codable, CaseIterable, Sendable {
+    case pop, manualBoasPraticas, laudoAgua, laudoPragas, laudoLimpezaCaixa
+    case alvara, treinamento, outro
+
+    public var rotulo: String {
+        switch self {
+        case .pop: "Procedimento operacional padronizado"
+        case .manualBoasPraticas: "Manual de boas práticas"
+        case .laudoAgua: "Laudo de potabilidade da água"
+        case .laudoPragas: "Controle de pragas"
+        case .laudoLimpezaCaixa: "Limpeza de caixa d'água e de gordura"
+        case .alvara: "Alvará sanitário"
+        case .treinamento: "Registro de treinamento"
+        case .outro: "Outro"
+        }
+    }
+}
+
+public struct Documento: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let titulo: String
+    public let tipo: TipoDocumento
+    public let versao: Int
+    public let emitidoEm: Date
+    public let venceEm: Date?
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, titulo: String, tipo: TipoDocumento,
+        versao: Int = 1, emitidoEm: Date, venceEm: Date? = nil
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.titulo = titulo; self.tipo = tipo
+        self.versao = versao; self.emitidoEm = emitidoEm; self.venceEm = venceEm
+    }
+
+    public func diasParaVencer(hoje: Date, calendario: Calendar = .brasileiro) -> Int? {
+        guard let venceEm else { return nil }
+        return calendario.dateComponents(
+            [.day],
+            from: calendario.startOfDay(for: hoje),
+            to: calendario.startOfDay(for: venceEm)
+        ).day
+    }
+
+    public func vencido(hoje: Date, calendario: Calendar = .brasileiro) -> Bool {
+        guard let dias = diasParaVencer(hoje: hoje, calendario: calendario) else { return false }
+        return dias < 0
+    }
+}
+
+public enum TipoCompromisso: String, Codable, CaseIterable, Sendable {
+    case visitaTecnica, reinspecao, treinamento, implantacao
+
+    public var rotulo: String {
+        switch self {
+        case .visitaTecnica: "Visita técnica"
+        case .reinspecao: "Reinspeção"
+        case .treinamento: "Treinamento"
+        case .implantacao: "Implantação"
+        }
+    }
+}
+
+public enum SituacaoCompromisso: String, Codable, CaseIterable, Sendable {
+    case agendada, confirmada, concluida, cancelada
+
+    public var rotulo: String {
+        switch self {
+        case .agendada: "Agendada"
+        case .confirmada: "Confirmada"
+        case .concluida: "Concluída"
+        case .cancelada: "Cancelada"
+        }
+    }
+}
+
+public struct Compromisso: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let nomeDaUnidade: String
+    public let profissionalId: Id
+    public let quando: Date
+    public let duracaoEmMinutos: Int
+    public let tipo: TipoCompromisso
+    public let situacao: SituacaoCompromisso
+    public let observacao: String?
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, nomeDaUnidade: String, profissionalId: Id,
+        quando: Date, duracaoEmMinutos: Int = 90, tipo: TipoCompromisso = .visitaTecnica,
+        situacao: SituacaoCompromisso = .agendada, observacao: String? = nil
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.nomeDaUnidade = nomeDaUnidade
+        self.profissionalId = profissionalId; self.quando = quando
+        self.duracaoEmMinutos = duracaoEmMinutos; self.tipo = tipo
+        self.situacao = situacao; self.observacao = observacao
+    }
+}
+
+// MARK: - Lote
+
+/// Baixa do lote. Sempre com motivo — é isso que alimenta o relatório de perdas.
+public struct BaixaDeLote: Hashable, Codable, Sendable {
+    public let motivo: MotivoDeBaixa
+    public let quantidade: Double
+    public let observacao: String?
+    public let autoria: Autoria
+    public let custoEstimado: Int?
+
+    public init(
+        motivo: MotivoDeBaixa, quantidade: Double, observacao: String? = nil,
+        autoria: Autoria, custoEstimado: Int? = nil
+    ) {
+        self.motivo = motivo; self.quantidade = quantidade; self.observacao = observacao
+        self.autoria = autoria; self.custoEstimado = custoEstimado
+    }
+}
+
+/// Lote etiquetado — o registro central do produto.
+///
+/// Nasce na impressão da etiqueta, entra sozinho no controle de validade e
+/// acumula movimentações até a baixa. O QR impresso aponta para o id deste
+/// registro.
+public struct Lote: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let produtoId: Id
+    public let nomeDoProduto: String
+    public let codigo: String
+    public let validade: ValidadeCalculada
+    public let quantidade: Double
+    public let unidadeDeMedida: String
+    public let localId: Id?
+    public let nomeDoLocal: String?
+    public let autoria: Autoria
+    public var baixa: BaixaDeLote?
+    public var etiquetasImpressas: Int
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, produtoId: Id, nomeDoProduto: String, codigo: String,
+        validade: ValidadeCalculada, quantidade: Double, unidadeDeMedida: String = "un.",
+        localId: Id? = nil, nomeDoLocal: String? = nil, autoria: Autoria,
+        baixa: BaixaDeLote? = nil, etiquetasImpressas: Int = 0
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.produtoId = produtoId
+        self.nomeDoProduto = nomeDoProduto; self.codigo = codigo; self.validade = validade
+        self.quantidade = quantidade; self.unidadeDeMedida = unidadeDeMedida
+        self.localId = localId; self.nomeDoLocal = nomeDoLocal; self.autoria = autoria
+        self.baixa = baixa; self.etiquetasImpressas = etiquetasImpressas
+    }
+
+    public var ativo: Bool { baixa == nil }
+
+    public func situacao(agora: Date) -> SituacaoDeValidade {
+        SituacaoDeValidade.de(venceEm: validade.venceEm, agora: agora)
+    }
+
+    /// `−1d`, `hoje`, `26d` — o texto do canto direito na lista de validades.
+    public func rotuloDePrazo(agora: Date, calendario: Calendar = .brasileiro) -> String {
+        let dias = calendario.dateComponents(
+            [.day],
+            from: calendario.startOfDay(for: agora),
+            to: calendario.startOfDay(for: validade.venceEm)
+        ).day ?? 0
+
+        switch dias {
+        case ..<0: return "−\(-dias)d"
+        case 0: return "hoje"
+        default: return "\(dias)d"
+        }
+    }
+}
+
+public enum TipoDeMovimento: String, Codable, CaseIterable, Sendable {
+    case etiquetaEmitida, armazenado, temperaturaConferida, transferido
+    case descongelamentoIniciado, descongelamentoConcluido
+    case resfriamentoIniciado, resfriamentoConcluido, reimpressao, baixa
+
+    public var rotulo: String {
+        switch self {
+        case .etiquetaEmitida: "Etiqueta emitida"
+        case .armazenado: "Armazenado"
+        case .temperaturaConferida: "Temperatura conferida"
+        case .transferido: "Transferido"
+        case .descongelamentoIniciado: "Descongelamento iniciado"
+        case .descongelamentoConcluido: "Descongelamento concluído"
+        case .resfriamentoIniciado: "Resfriamento iniciado"
+        case .resfriamentoConcluido: "Resfriamento concluído"
+        case .reimpressao: "Etiqueta reimpressa"
+        case .baixa: "Baixa"
+        }
+    }
+}
+
+public struct MovimentoDeLote: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let loteId: Id
+    public let tipo: TipoDeMovimento
+    public let detalhe: String?
+    public let temperatura: Double?
+    public let autoria: Autoria
+
+    public init(
+        id: Id = .novo(), loteId: Id, tipo: TipoDeMovimento,
+        detalhe: String? = nil, temperatura: Double? = nil, autoria: Autoria
+    ) {
+        self.id = id; self.loteId = loteId; self.tipo = tipo
+        self.detalhe = detalhe; self.temperatura = temperatura; self.autoria = autoria
+    }
+}
+
+// MARK: - Temperatura
+
+public struct AcaoCorretiva: Hashable, Codable, Sendable {
+    public let descricao: String
+    public let autoria: Autoria
+    public let anexos: [Anexo]
+
+    public init(descricao: String, autoria: Autoria, anexos: [Anexo] = []) {
+        self.descricao = descricao; self.autoria = autoria; self.anexos = anexos
+    }
+}
+
+public struct MedicaoDeTemperatura: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let equipamentoId: Id
+    public let nomeDoEquipamento: String
+    public let faixa: FaixaTemperatura
+    public let leitura: Double
+    public let turno: Turno
+    public let autoria: Autoria
+    public var acaoCorretiva: AcaoCorretiva?
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, equipamentoId: Id, nomeDoEquipamento: String,
+        faixa: FaixaTemperatura, leitura: Double, turno: Turno, autoria: Autoria,
+        acaoCorretiva: AcaoCorretiva? = nil
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.equipamentoId = equipamentoId
+        self.nomeDoEquipamento = nomeDoEquipamento; self.faixa = faixa; self.leitura = leitura
+        self.turno = turno; self.autoria = autoria; self.acaoCorretiva = acaoCorretiva
+    }
+
+    public var dentroDaFaixa: Bool { faixa.contem(leitura) }
+    public var desvio: Bool { !dentroDaFaixa }
+
+    /// Um desvio sem ação corretiva registrada é uma pendência aberta da unidade.
+    public var pendente: Bool { desvio && acaoCorretiva == nil }
+}
+
+public struct LeituraDeResfriamento: Hashable, Codable, Sendable {
+    public let em: Date
+    public let temperatura: Double
+
+    public init(em: Date, temperatura: Double) {
+        self.em = em; self.temperatura = temperatura
+    }
+}
+
+public struct Resfriamento: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let loteId: Id?
+    public let nomeDoProduto: String
+    public let codigoDoLote: String?
+    public let iniciadoEm: Date
+    public let temperaturaInicial: Double
+    public let temperaturaAlvo: Double
+    public let limiteEmHoras: Int
+    public var leituras: [LeituraDeResfriamento]
+    public var concluidoEm: Date?
+    public let autoria: Autoria
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, loteId: Id? = nil, nomeDoProduto: String,
+        codigoDoLote: String? = nil, iniciadoEm: Date, temperaturaInicial: Double,
+        temperaturaAlvo: Double = 4, limiteEmHoras: Int = 6,
+        leituras: [LeituraDeResfriamento] = [], concluidoEm: Date? = nil, autoria: Autoria
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.loteId = loteId
+        self.nomeDoProduto = nomeDoProduto; self.codigoDoLote = codigoDoLote
+        self.iniciadoEm = iniciadoEm; self.temperaturaInicial = temperaturaInicial
+        self.temperaturaAlvo = temperaturaAlvo; self.limiteEmHoras = limiteEmHoras
+        self.leituras = leituras; self.concluidoEm = concluidoEm; self.autoria = autoria
+    }
+}
+
+// MARK: - Visita
+
+public struct ItemDeRoteiro: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let ordem: Int
+    public let bloco: String
+    /// Rótulo curto, o que aparece na lista de itens do checklist.
+    public let titulo: String
+    /// Texto normativo completo, lido na tela de item do roteiro.
+    public let texto: String
+    public let exigeFotoQuandoNaoConforme: Bool
+    public let gravidadePadrao: Gravidade
+    public let normaReferencia: String?
+    public let permiteNaoSeAplica: Bool
+
+    public init(
+        id: Id = .novo(), ordem: Int, bloco: String, titulo: String, texto: String,
+        exigeFotoQuandoNaoConforme: Bool = true, gravidadePadrao: Gravidade = .media,
+        normaReferencia: String? = nil, permiteNaoSeAplica: Bool = true
+    ) {
+        self.id = id; self.ordem = ordem; self.bloco = bloco; self.titulo = titulo
+        self.texto = texto; self.exigeFotoQuandoNaoConforme = exigeFotoQuandoNaoConforme
+        self.gravidadePadrao = gravidadePadrao; self.normaReferencia = normaReferencia
+        self.permiteNaoSeAplica = permiteNaoSeAplica
+    }
+}
+
+public struct Roteiro: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let nome: String
+    public let segmento: Segmento?
+    public let versao: Int
+    public let itens: [ItemDeRoteiro]
+
+    public init(id: Id = .novo(), nome: String, segmento: Segmento? = nil, versao: Int = 1, itens: [ItemDeRoteiro]) {
+        self.id = id; self.nome = nome; self.segmento = segmento; self.versao = versao; self.itens = itens
+    }
+
+    public var blocos: [String] {
+        var vistos = Set<String>()
+        return itens.compactMap { vistos.insert($0.bloco).inserted ? $0.bloco : nil }
+    }
+
+    public func itens(doBloco bloco: String) -> [ItemDeRoteiro] {
+        itens.filter { $0.bloco == bloco }.sorted { $0.ordem < $1.ordem }
+    }
+}
+
+public struct RespostaDeVisita: Hashable, Codable, Sendable {
+    public let itemId: Id
+    public let resposta: RespostaDeItem
+    public let comentario: String?
+    public let anexos: [Anexo]
+    public let respondidoEm: Date
+
+    public init(
+        itemId: Id, resposta: RespostaDeItem, comentario: String? = nil,
+        anexos: [Anexo] = [], respondidoEm: Date
+    ) {
+        self.itemId = itemId; self.resposta = resposta; self.comentario = comentario
+        self.anexos = anexos; self.respondidoEm = respondidoEm
+    }
+}
+
+public struct NaoConformidade: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let visitaId: Id
+    public let itemId: Id?
+    public let descricao: String
+    public let gravidade: Gravidade
+    public let prazo: Date
+    public let responsavel: String
+    public let anexos: [Anexo]
+    public let abertaEm: Date
+    public var fechadaEm: Date?
+
+    public init(
+        id: Id = .novo(), visitaId: Id, itemId: Id? = nil, descricao: String,
+        gravidade: Gravidade, prazo: Date, responsavel: String, anexos: [Anexo] = [],
+        abertaEm: Date, fechadaEm: Date? = nil
+    ) {
+        self.id = id; self.visitaId = visitaId; self.itemId = itemId; self.descricao = descricao
+        self.gravidade = gravidade; self.prazo = prazo; self.responsavel = responsavel
+        self.anexos = anexos; self.abertaEm = abertaEm; self.fechadaEm = fechadaEm
+    }
+
+    public var aberta: Bool { fechadaEm == nil }
+
+    public func atrasada(hoje: Date, calendario: Calendar = .brasileiro) -> Bool {
+        aberta && calendario.startOfDay(for: prazo) < calendario.startOfDay(for: hoje)
+    }
+
+    public func idadeEmDias(hoje: Date, calendario: Calendar = .brasileiro) -> Int {
+        calendario.dateComponents(
+            [.day],
+            from: calendario.startOfDay(for: abertaEm),
+            to: calendario.startOfDay(for: hoje)
+        ).day ?? 0
+    }
+}
+
+public enum SituacaoDaVisita: String, Codable, CaseIterable, Sendable {
+    case rascunho, emAndamento, encerrada, sincronizada
+
+    public var rotulo: String {
+        switch self {
+        case .rascunho: "Rascunho"
+        case .emAndamento: "Em andamento"
+        case .encerrada: "Encerrada"
+        case .sincronizada: "Sincronizada"
+        }
+    }
+}
+
+/// Visita técnica.
+///
+/// A visita é travada por profissional: quem abre é dono até encerrar. Isso evita
+/// que duas pessoas sem sinal cheguem com versões diferentes da mesma vistoria —
+/// o modelo offline-first torna esse conflito possível, e a regra o elimina em
+/// vez de tentar mesclar depois.
+public struct Visita: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let nomeDaUnidade: String
+    public let roteiroId: Id
+    public let nomeDoRoteiro: String
+    public let donoId: Id
+    public let iniciadaEm: Date
+    public var encerradaEm: Date?
+    public var respostas: [Id: RespostaDeVisita]
+    public var naoConformidades: [NaoConformidade]
+    public var assinatura: Assinatura?
+    public var situacao: SituacaoDaVisita
+    public let scoreAnterior: Int?
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, nomeDaUnidade: String, roteiroId: Id,
+        nomeDoRoteiro: String, donoId: Id, iniciadaEm: Date, encerradaEm: Date? = nil,
+        respostas: [Id: RespostaDeVisita] = [:], naoConformidades: [NaoConformidade] = [],
+        assinatura: Assinatura? = nil, situacao: SituacaoDaVisita = .emAndamento,
+        scoreAnterior: Int? = nil
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.nomeDaUnidade = nomeDaUnidade
+        self.roteiroId = roteiroId; self.nomeDoRoteiro = nomeDoRoteiro; self.donoId = donoId
+        self.iniciadaEm = iniciadaEm; self.encerradaEm = encerradaEm; self.respostas = respostas
+        self.naoConformidades = naoConformidades; self.assinatura = assinatura
+        self.situacao = situacao; self.scoreAnterior = scoreAnterior
+    }
+
+    /// Só o dono escreve. As demais profissionais veem, mas não alteram.
+    public func podeEditar(_ profissionalId: Id) -> Bool {
+        situacao != .encerrada && situacao != .sincronizada && donoId == profissionalId
+    }
+}
+
+// MARK: - Impressão
+
+public enum SituacaoDeItemDeImpressao: String, Sendable {
+    case naFila, imprimindo, concluido, erro
+
+    public var rotulo: String {
+        switch self {
+        case .naFila: "na fila"
+        case .imprimindo: "imprimindo"
+        case .concluido: "concluído"
+        case .erro: "erro"
+        }
+    }
+}
+
+public struct ItemDeImpressao: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let loteId: Id
+    public let descricao: String
+    public let quantidade: Int
+    public var emitidas: Int
+    public var erro: String?
+
+    public init(
+        id: Id = .novo(), loteId: Id, descricao: String,
+        quantidade: Int, emitidas: Int = 0, erro: String? = nil
+    ) {
+        self.id = id; self.loteId = loteId; self.descricao = descricao
+        self.quantidade = quantidade; self.emitidas = emitidas; self.erro = erro
+    }
+
+    public var situacao: SituacaoDeItemDeImpressao {
+        if erro != nil { return .erro }
+        if emitidas >= quantidade { return .concluido }
+        if emitidas > 0 { return .imprimindo }
+        return .naFila
+    }
+}
+
+public struct TrabalhoDeImpressao: Hashable, Codable, Sendable, Identifiable {
+    public let id: Id
+    public let unidadeId: Id
+    public let nome: String
+    public let impressora: String
+    public var itens: [ItemDeImpressao]
+    public let criadoEm: Date
+    public var pausado: Bool
+    public var concluidoEm: Date?
+
+    public init(
+        id: Id = .novo(), unidadeId: Id, nome: String, impressora: String,
+        itens: [ItemDeImpressao], criadoEm: Date, pausado: Bool = false, concluidoEm: Date? = nil
+    ) {
+        self.id = id; self.unidadeId = unidadeId; self.nome = nome; self.impressora = impressora
+        self.itens = itens; self.criadoEm = criadoEm; self.pausado = pausado
+        self.concluidoEm = concluidoEm
+    }
+
+    public var totalDeEtiquetas: Int { itens.reduce(0) { $0 + $1.quantidade } }
+    public var emitidas: Int { itens.reduce(0) { $0 + $1.emitidas } }
+    public var progresso: Double {
+        totalDeEtiquetas == 0 ? 0 : Double(emitidas) / Double(totalDeEtiquetas)
+    }
+    public var percentual: Int { Int((progresso * 100).rounded()) }
+    public var concluido: Bool { emitidas >= totalDeEtiquetas }
+    public var emImpressao: ItemDeImpressao? {
+        itens.first { $0.emitidas > 0 && $0.emitidas < $0.quantidade }
+    }
+}

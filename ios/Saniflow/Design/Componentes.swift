@@ -1,0 +1,389 @@
+import SwiftUI
+
+/// Peças reaproveitadas nas doze telas.
+///
+/// O aplicativo inteiro é feito de superfície branca separada por régua de um
+/// ponto — sem sombra, sem cartão flutuante. Concentrar isso aqui é o que impede
+/// que cada tela invente a própria borda e o produto vire uma colcha.
+
+/// Régua de um ponto — o único separador do produto.
+struct Regua: View {
+    @Environment(\.cores) private var cores
+    var forte = false
+
+    var body: some View {
+        Rectangle()
+            .fill(forte ? cores.linha : cores.linha2)
+            .frame(height: 1)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// Rótulo monoespaçado em caixa alta, como o `01 O PROBLEMA` do site.
+struct RotuloMono: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    var cor: Color?
+
+    init(_ texto: String, cor: Color? = nil) {
+        self.texto = texto
+        self.cor = cor
+    }
+
+    var body: some View {
+        Text(texto.uppercased())
+            .font(Tipografia.rotuloMono)
+            .tracking(1.5)
+            .foregroundStyle(cor ?? cores.tinta3)
+    }
+}
+
+enum TomDeSelo { case neutro, ok, atencao, critico, info }
+
+/// Selo compacto de estado: `ok`, `desvio`, `−1d`, `92%`.
+struct Selo: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    var tom: TomDeSelo = .neutro
+
+    private var frente: Color {
+        switch tom {
+        case .neutro: cores.tinta2
+        case .ok: cores.ok
+        case .atencao: cores.atencao
+        case .critico: cores.critico
+        case .info: cores.info
+        }
+    }
+
+    private var fundo: Color {
+        switch tom {
+        case .neutro: cores.papel3
+        case .ok: cores.okFundo
+        case .atencao: cores.atencaoFundo
+        case .critico: cores.criticoFundo
+        case .info: cores.infoFundo
+        }
+    }
+
+    var body: some View {
+        Text(texto)
+            .font(Tipografia.monoMiudo)
+            .foregroundStyle(frente)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio1))
+    }
+}
+
+/// Número grande com rótulo — os quatro cartões da tela inicial.
+struct CartaoDeMetrica: View {
+    @Environment(\.cores) private var cores
+    let rotulo: String
+    let valor: String
+    var corDoValor: Color?
+    var aoTocar: (() -> Void)?
+
+    var body: some View {
+        let conteudo = VStack(alignment: .leading, spacing: 2) {
+            Text(rotulo)
+                .font(Tipografia.miudo)
+                .foregroundStyle(cores.tinta3)
+                .lineLimit(1)
+            Text(valor)
+                .font(Tipografia.titulo)
+                .foregroundStyle(corDoValor ?? cores.tinta)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .overlay(
+            RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(rotulo): \(valor)")
+
+        if let aoTocar {
+            Button(action: aoTocar) { conteudo }.buttonStyle(.plain)
+        } else {
+            conteudo
+        }
+    }
+}
+
+/// Botão principal — largura cheia, altura de alvo grande.
+struct BotaoPrimario: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    var habilitado = true
+    let aoTocar: () -> Void
+
+    var body: some View {
+        Button(action: aoTocar) {
+            Text(texto)
+                .font(Tipografia.botao)
+                .foregroundStyle(habilitado ? Color.white : cores.tinta4)
+                .frame(maxWidth: .infinity)
+                .frame(height: Medidas.alvoDeToque)
+                .background(
+                    habilitado ? cores.acento : cores.papel3,
+                    in: RoundedRectangle(cornerRadius: Medidas.raio2)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!habilitado)
+    }
+}
+
+/// Botão secundário — contorno fino, sem preenchimento.
+struct BotaoSecundario: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    var habilitado = true
+    let aoTocar: () -> Void
+
+    var body: some View {
+        Button(action: aoTocar) {
+            Text(texto)
+                .font(Tipografia.botao)
+                .foregroundStyle(habilitado ? cores.tinta : cores.tinta4)
+                .frame(maxWidth: .infinity)
+                .frame(height: Medidas.alvoDeToque)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!habilitado)
+    }
+}
+
+/// Linha de lista com título, detalhe e um selo à direita.
+struct LinhaDeLista<Acessorio: View>: View {
+    @Environment(\.cores) private var cores
+    let titulo: String
+    var detalhe: String?
+    var marcador: Color?
+    @ViewBuilder var acessorio: () -> Acessorio
+
+    var body: some View {
+        HStack(spacing: Medidas.espaco) {
+            if let marcador {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(marcador)
+                    .frame(width: 8, height: 8)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(Tipografia.cabecalhoDeLinha)
+                    .foregroundStyle(cores.tinta)
+                    .lineLimit(2)
+                if let detalhe {
+                    Text(detalhe)
+                        .font(Tipografia.miudo)
+                        .foregroundStyle(cores.tinta3)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: Medidas.espacoCurto)
+            acessorio()
+        }
+        .padding(.horizontal, Medidas.margem)
+        .padding(.vertical, 12)
+        .frame(minHeight: Medidas.alvoDeToque)
+        .contentShape(Rectangle())
+    }
+}
+
+extension LinhaDeLista where Acessorio == EmptyView {
+    init(titulo: String, detalhe: String? = nil, marcador: Color? = nil) {
+        self.init(titulo: titulo, detalhe: detalhe, marcador: marcador) { EmptyView() }
+    }
+}
+
+/// Par rótulo/valor empilhado, o formato de leitura de campo do produto.
+struct CampoDeLeitura: View {
+    @Environment(\.cores) private var cores
+    let rotulo: String
+    let valor: String
+    var mono = false
+    var corDoValor: Color?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(rotulo)
+                .font(Tipografia.miudo)
+                .foregroundStyle(cores.tinta3)
+            Text(valor)
+                .font(mono ? Tipografia.mono : Tipografia.cabecalhoDeLinha)
+                .foregroundStyle(corDoValor ?? cores.tinta)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
+    }
+}
+
+/// Barra de progresso fina, usada na fila de impressão e no resfriamento.
+struct BarraDeProgresso: View {
+    @Environment(\.cores) private var cores
+    let progresso: Double
+    var cor: Color?
+
+    var body: some View {
+        GeometryReader { medida in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(cores.papel3)
+                Rectangle()
+                    .fill(cor ?? cores.acento)
+                    .frame(width: medida.size.width * min(max(progresso, 0), 1))
+            }
+        }
+        .frame(height: 4)
+        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Aviso de estado vazio, sempre com o que fazer a seguir.
+struct EstadoVazio<Acao: View>: View {
+    @Environment(\.cores) private var cores
+    let titulo: String
+    let detalhe: String
+    @ViewBuilder var acao: () -> Acao
+
+    var body: some View {
+        VStack(spacing: Medidas.espacoCurto) {
+            Text(titulo).font(Tipografia.secao).foregroundStyle(cores.tinta)
+            Text(detalhe)
+                .font(Tipografia.corpoMenor)
+                .foregroundStyle(cores.tinta3)
+                .multilineTextAlignment(.center)
+            acao()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(Medidas.margem)
+    }
+}
+
+extension EstadoVazio where Acao == EmptyView {
+    init(titulo: String, detalhe: String) {
+        self.init(titulo: titulo, detalhe: detalhe) { EmptyView() }
+    }
+}
+
+/// Faixa fixa no topo quando há trabalho represado esperando sinal.
+struct FaixaDeSincronizacao: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+
+    var body: some View {
+        HStack(spacing: Medidas.espacoCurto) {
+            Circle().fill(cores.atencao).frame(width: 6, height: 6)
+            Text(texto).font(Tipografia.miudo).foregroundStyle(cores.atencao)
+            Spacer()
+        }
+        .padding(.horizontal, Medidas.margem)
+        .padding(.vertical, 8)
+        .background(cores.atencaoFundo)
+    }
+}
+
+/// Campo de texto sem Material — mantém a régua fina do resto do produto.
+struct CampoDeTextoSimples: View {
+    @Environment(\.cores) private var cores
+    @Binding var valor: String
+    let dica: String
+    var linhas: Int = 1
+    var numerico = false
+
+    var body: some View {
+        Group {
+            if linhas > 1 {
+                TextField(dica, text: $valor, axis: .vertical)
+                    .lineLimit(linhas...linhas)
+            } else {
+                TextField(dica, text: $valor)
+                    .keyboardType(numerico ? .numbersAndPunctuation : .default)
+            }
+        }
+        .font(numerico ? Tipografia.mono : Tipografia.corpo)
+        .foregroundStyle(cores.tinta)
+        .padding(12)
+        .frame(minHeight: linhas > 1 ? nil : Medidas.alvoDeToque)
+        .overlay(
+            RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+        )
+    }
+}
+
+/// Botão de escolha em faixa — conservação, quantidade, gravidade.
+struct BotaoDeEscolha: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    let escolhido: Bool
+    var habilitado = true
+    var cor: Color?
+    var fundo: Color?
+    let aoTocar: () -> Void
+
+    var body: some View {
+        Button(action: aoTocar) {
+            Text(texto)
+                .font(Tipografia.mono)
+                .foregroundStyle(
+                    habilitado ? (escolhido ? (cor ?? cores.acento) : cores.tinta) : cores.tinta4
+                )
+                .frame(maxWidth: .infinity)
+                .frame(height: Medidas.alvoDeToque)
+                .background(
+                    escolhido ? (fundo ?? cores.acentoFundo) : cores.papel,
+                    in: RoundedRectangle(cornerRadius: Medidas.raio2)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Medidas.raio2)
+                        .stroke(escolhido ? (cor ?? cores.acento) : cores.linha, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!habilitado)
+    }
+}
+
+/// Cabeçalho de tela, com título à esquerda e um indicador opcional à direita.
+struct CabecalhoDeTela<Acessorio: View>: View {
+    @Environment(\.cores) private var cores
+    let titulo: String
+    var subtitulo: String?
+    @ViewBuilder var acessorio: () -> Acessorio
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: Medidas.espaco) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(titulo)
+                        .font(Tipografia.secao)
+                        .foregroundStyle(cores.tinta)
+                        .lineLimit(1)
+                    if let subtitulo {
+                        Text(subtitulo)
+                            .font(Tipografia.miudo)
+                            .foregroundStyle(cores.tinta3)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                acessorio()
+            }
+            .padding(.horizontal, Medidas.margem)
+            .frame(minHeight: Medidas.alvoDeToque)
+            Regua()
+        }
+        .background(cores.papel)
+    }
+}
+
+extension CabecalhoDeTela where Acessorio == EmptyView {
+    init(titulo: String, subtitulo: String? = nil) {
+        self.init(titulo: titulo, subtitulo: subtitulo) { EmptyView() }
+    }
+}

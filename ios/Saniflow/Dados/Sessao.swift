@@ -1,0 +1,123 @@
+import Foundation
+import Observation
+import SaniflowKit
+
+/// Sessão do aparelho.
+///
+/// Guarda quem está usando, em qual unidade e quando foi a última sincronização.
+/// O token de acesso não fica aqui: credencial vai para o Keychain, porque
+/// `UserDefaults` é um arquivo em disco e um celular de cozinha é perdido,
+/// emprestado e roubado com frequência.
+///
+/// Os campos ficam no grupo compartilhado com a extensão, e não no domínio
+/// privado do aplicativo: é por ele que o widget sabe qual unidade mostrar sem
+/// abrir o aplicativo.
+@Observable
+@MainActor
+final class Sessao {
+
+    static let grupo = "group.br.com.saniflow"
+
+    private enum Chave {
+        static let profissionalId = "profissional_id"
+        static let profissionalNome = "profissional_nome"
+        static let profissionalRegistro = "profissional_registro"
+        static let perfil = "perfil"
+        static let unidadeAtual = "unidade_atual"
+        static let nomeDaUnidadeAtual = "unidade_atual_nome"
+        static let ultimaSincronizacao = "ultima_sincronizacao"
+        static let impressoraPadrao = "impressora_padrao"
+        static let dadosDeDemonstracao = "dados_de_demonstracao"
+    }
+
+    private let armazenamento: UserDefaults
+
+    private(set) var profissionalId: Id?
+    private(set) var nome: String = ""
+    private(set) var registroProfissional: String?
+    private(set) var perfil: Perfil = .equipeCozinha
+    private(set) var unidadeAtual: Id?
+    private(set) var nomeDaUnidadeAtual: String = ""
+    private(set) var ultimaSincronizacao: Date?
+    private(set) var impressoraPadrao: String?
+    private(set) var dadosDeDemonstracao = false
+
+    var autenticado: Bool { profissionalId != nil }
+    var temUnidade: Bool { unidadeAtual != nil }
+
+    init(armazenamento: UserDefaults = UserDefaults(suiteName: Sessao.grupo) ?? .standard) {
+        self.armazenamento = armazenamento
+        recarregar()
+    }
+
+    private func recarregar() {
+        profissionalId = armazenamento.string(forKey: Chave.profissionalId).map(Id.init)
+        nome = armazenamento.string(forKey: Chave.profissionalNome) ?? ""
+        registroProfissional = armazenamento.string(forKey: Chave.profissionalRegistro)
+        perfil = armazenamento.string(forKey: Chave.perfil)
+            .flatMap(Perfil.init(rawValue:)) ?? .equipeCozinha
+        unidadeAtual = armazenamento.string(forKey: Chave.unidadeAtual).map(Id.init)
+        nomeDaUnidadeAtual = armazenamento.string(forKey: Chave.nomeDaUnidadeAtual) ?? ""
+        let sincronizacao = armazenamento.double(forKey: Chave.ultimaSincronizacao)
+        ultimaSincronizacao = sincronizacao > 0 ? Date(timeIntervalSince1970: sincronizacao) : nil
+        impressoraPadrao = armazenamento.string(forKey: Chave.impressoraPadrao)
+        dadosDeDemonstracao = armazenamento.bool(forKey: Chave.dadosDeDemonstracao)
+    }
+
+    func entrar(profissionalId: Id, nome: String, registroProfissional: String?, perfil: Perfil) {
+        armazenamento.set(profissionalId.valor, forKey: Chave.profissionalId)
+        armazenamento.set(nome, forKey: Chave.profissionalNome)
+        armazenamento.set(registroProfissional, forKey: Chave.profissionalRegistro)
+        armazenamento.set(perfil.rawValue, forKey: Chave.perfil)
+        recarregar()
+    }
+
+    func escolherUnidade(_ unidadeId: Id, nome: String) {
+        armazenamento.set(unidadeId.valor, forKey: Chave.unidadeAtual)
+        armazenamento.set(nome, forKey: Chave.nomeDaUnidadeAtual)
+        recarregar()
+    }
+
+    func registrarSincronizacao(em data: Date) {
+        armazenamento.set(data.timeIntervalSince1970, forKey: Chave.ultimaSincronizacao)
+        recarregar()
+    }
+
+    func definirImpressoraPadrao(_ identificador: String?) {
+        armazenamento.set(identificador, forKey: Chave.impressoraPadrao)
+        recarregar()
+    }
+
+    func marcarDadosDeDemonstracao() {
+        armazenamento.set(true, forKey: Chave.dadosDeDemonstracao)
+        recarregar()
+    }
+
+    /// Sair não apaga o banco local.
+    ///
+    /// Se houver registro de campo ainda não sincronizado, apagar seria destruir
+    /// evidência que ninguém mais tem. A sessão é limpa, os dados ficam, e a
+    /// próxima entrada do mesmo profissional reencontra a fila onde parou.
+    func sair() {
+        [
+            Chave.profissionalId, Chave.profissionalNome, Chave.profissionalRegistro,
+            Chave.perfil, Chave.unidadeAtual, Chave.nomeDaUnidadeAtual
+        ].forEach(armazenamento.removeObject(forKey:))
+        recarregar()
+    }
+
+    /// Autoria do registro que está sendo feito agora.
+    ///
+    /// Todo registro do produto carrega autor, data, hora e — quando disponível —
+    /// localização. Montar isso em um lugar só evita que uma tela esqueça um dos
+    /// campos e produza um registro que não se sustenta na inspeção.
+    func autoria(onde: Coordenada? = nil, em: Date = .now) -> Autoria {
+        Autoria(
+            profissionalId: profissionalId ?? Id("nao-identificado"),
+            nome: nome.isEmpty ? "Equipe da cozinha" : nome,
+            registroProfissional: registroProfissional,
+            em: em,
+            onde: onde
+        )
+    }
+}

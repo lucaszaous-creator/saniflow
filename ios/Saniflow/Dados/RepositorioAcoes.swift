@@ -1,0 +1,686 @@
+import Foundation
+import SwiftData
+import SaniflowKit
+
+/// As operações que gravam registro.
+///
+/// Separadas da leitura de propósito: leitura é barata e acontece a cada
+/// recomposição de tela; escrita é o que precisa de trilha, fila de saída e
+/// regra de bloqueio, e é aqui que essas três coisas ficam.
+@MainActor
+extension Repositorio {
+
+    // MARK: - Etiquetagem
+
+    /// Calcula a validade de um produto sem gravar nada.
+    ///
+    /// A tela de nova etiqueta mostra a validade enquanto a pessoa escolhe a
+    /// conservação, antes de qualquer confirmação — é o que dá à cozinha a chance
+    /// de perceber que a regra cadastrada está errada antes de imprimir quarenta
+    /// etiquetas erradas.
+    func previsaoDeValidade(
+        produtoId: Id,
+        conservacao: Conservacao,
+        manipuladoEm: Date
+    ) -> ValidadeCalculada {
+        CalculadoraDeValidade.calcular(
+            manipuladoEm: manipuladoEm,
+            conservacao: conservacao,
+            regraDoProduto: produto(produtoId)?.regra(para: conservacao)
+        )
+    }
+
+    /// Cria o lote e devolve a etiqueta pronta para impressão.
+    ///
+    /// O lote nasce antes de a impressora receber qualquer byte. Se a impressão
+    /// falhar, o produto continua registrado e rastreável, e a etiqueta pode ser
+    /// reimpressa — o inverso, imprimir sem registrar, produz etiqueta que não
+    /// existe no sistema.
+    func etiquetar(
+        unidadeId: Id,
+        nomeDaUnidade: String,
+        produto: Produto,
+        conservacao: Conservacao,
+        manipuladoEm: Date,
+        quantidade: Double,
+        unidadeDeMedida: String = "un.",
+        nomeDoLocal: String? = nil,
+        autoria: Autoria
+    ) -> (lote: Lote, etiqueta: EtiquetaDeManipulado)? {
+        let validade = previsaoDeValidade(
+            produtoId: produto.id, conservacao: conservacao, manipuladoEm: manipuladoEm
+        )
+        guard let codigo = proximoCodigo(unidadeId: unidadeId, data: manipuladoEm) else { return nil }
+
+        let lote = Lote(
+            unidadeId: unidadeId,
+            produtoId: produto.id,
+            nomeDoProduto: produto.nome,
+            codigo: codigo,
+            validade: validade,
+            quantidade: quantidade,
+            unidadeDeMedida: unidadeDeMedida,
+            nomeDoLocal: nomeDoLocal,
+            autoria: autoria
+        )
+
+        contexto.insert(
+            LoteLocal(
+                identificador: lote.id.valor,
+                unidadeId: unidadeId.valor,
+                produtoId: produto.id.valor,
+                nomeDoProduto: produto.nome,
+                codigo: codigo,
+                manipuladoEm: manipuladoEm,
+                venceEm: validade.venceEm,
+                conservacao: conservacao.rawValue,
+                regraJson: Serializacao.texto(validade.regraAplicada),
+                regraSugerida: validade.regraSugerida,
+                quantidade: quantidade,
+                unidadeDeMedida: unidadeDeMedida,
+                nomeDoLocal: nomeDoLocal,
+                autorId: autoria.profissionalId.valor,
+                autorNome: autoria.nome,
+                autorRegistro: autoria.registroProfissional,
+                criadoEm: autoria.em
+            )
+        )
+
+        registrarMovimento(
+            loteId: lote.id,
+            tipo: .etiquetaEmitida,
+            detalhe: "\(codigo) · \(produto.nome)",
+            autoria: autoria
+        )
+
+        registrar(
+            entidade: .lote,
+            registroId: lote.id,
+            tipo: .criacao,
+            acao: .criacao,
+            descricao: "Etiqueta emitida · \(codigo)",
+            corpo: Serializacao.texto(lote),
+            autoria: autoria,
+            unidadeId: unidadeId,
+            valorNovo: codigo
+        )
+
+        return (lote, EtiquetaDeManipulado(lote: lote, nomeDaUnidade: nomeDaUnidade, autoria: autoria))
+    }
+
+    func registrarMovimento(
+        loteId: Id,
+        tipo: TipoDeMovimento,
+        detalhe: String?,
+        autoria: Autoria,
+        temperatura: Double? = nil
+    ) {
+        contexto.insert(
+            MovimentoLocal(
+                identificador: Id.novo().valor,
+                loteId: loteId.valor,
+                tipo: tipo.rawValue,
+                detalhe: detalhe,
+                temperatura: temperatura,
+                autorId: autoria.profissionalId.valor,
+                autorNome: autoria.nome,
+                em: autoria.em,
+                latitude: autoria.onde?.latitude,
+                longitude: autoria.onde?.longitude
+            )
+        )
+        salvar()
+    }
+
+    /// Baixa do lote — sempre com motivo.
+    ///
+    /// Sem motivo obrigatório o relatório de perdas vira uma coluna de números sem
+    /// causa, e é a causa que faz a cozinha mudar de comportamento.
+    func darBaixa(
+        loteId: Id,
+        motivo: MotivoDeBaixa,
+        observacao: String?,
+        autoria: Autoria
+    ) {
+        let chave = loteId.valor
+        guard let linha = primeiroModelo(
+            LoteLocal.self, onde: #Predicate { $0.identificador == chave }
+        ), linha.ativo else { return }
+
+        linha.baixaMotivo = motivo.rawValue
+        linha.baixaQuantidade = linha.quantidade
+        linha.baixaObservacao = observacao
+        linha.baixaCustoEstimado = custoEstimado(de: linha)
+        linha.baixaEm = autoria.em
+        linha.pendente = true
+
+        registrarMovimento(loteId: loteId, tipo: .baixa, detalhe: motivo.rotulo, autoria: autoria)
+
+        registrar(
+            entidade: .lote,
+            registroId: loteId,
+            tipo: .atualizacao,
+            acao: .baixa,
+            descricao: "Baixa · \(linha.nomeDoProduto) · \(motivo.rotulo)",
+            corpo: Serializacao.texto(linha.dominio),
+            autoria: autoria,
+            unidadeId: Id(linha.unidadeId),
+            valorAnterior: "ativo",
+            valorNovo: motivo.rawValue
+        )
+    }
+
+    /// Custo da perda.
+    ///
+    /// Sai da ficha técnica quando o produto tem uma. Sem ficha, o custo fica em
+    /// branco em vez de ser estimado: número inventado num relatório de perdas
+    /// contamina a única métrica que faz a cozinha mudar de comportamento.
+    private func custoEstimado(de linha: LoteLocal) -> Int? {
+        guard let fichaId = produto(Id(linha.produtoId))?.fichaTecnicaId,
+              let ficha = fichaCalculada(fichaId, unidadeId: Id(linha.unidadeId))
+        else { return nil }
+        return Int(Double(ficha.custoPorPorcao.centavos) * linha.quantidade)
+    }
+
+    func contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) {
+        let chave = loteId.valor
+        if let linha = primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == chave }) {
+            linha.etiquetasImpressas += quantidade
+        }
+        apenasTrilha(
+            entidade: .lote,
+            registroId: loteId,
+            acao: .impressao,
+            descricao: "\(quantidade) etiqueta(s) impressa(s)",
+            autoria: autoria,
+            valorNovo: String(quantidade)
+        )
+    }
+
+    /// Degraus de alerta ainda não disparados, em toda a carteira.
+    func alertasPendentes(agora: Date) -> [(lote: Lote, degrau: DegrauDeAlerta)] {
+        buscarModelos(LoteLocal.self, onde: #Predicate { $0.baixaEm == nil })
+            .flatMap { linha in
+                DegrauDeAlerta
+                    .pendentes(venceEm: linha.venceEm, agora: agora, jaEnviados: linha.degrausJaEnviados)
+                    .map { (linha.dominio, $0) }
+            }
+    }
+
+    func marcarAlertaEnviado(loteId: Id, degrau: DegrauDeAlerta) {
+        let chave = loteId.valor
+        guard let linha = primeiroModelo(
+            LoteLocal.self, onde: #Predicate { $0.identificador == chave }
+        ) else { return }
+
+        if !linha.alertasEnviados.contains(degrau.rawValue) {
+            linha.alertasEnviados.append(degrau.rawValue)
+            salvar()
+        }
+    }
+
+    // MARK: - Sequencial de lote
+
+    /// Próximo código de lote do dia para esta unidade.
+    ///
+    /// Consome a faixa reservada para este aparelho. Quando a faixa acaba — raro,
+    /// mas acontece em produção de escola — continua a partir do maior sequencial
+    /// já usado na unidade, aceitando o risco de colisão em vez de travar a
+    /// cozinha.
+    private func proximoCodigo(unidadeId: Id, data: Date) -> String? {
+        let calendario = Calendar.brasileiro
+        let dia = calendario.startOfDay(for: data)
+        let chave = "\(unidadeId.valor):\(dia.timeIntervalSince1970)"
+
+        if let guardada = primeiroModelo(
+            FaixaDeSequencialLocal.self, onde: #Predicate { $0.chave == chave }
+        ),
+           let faixa = FaixaDeSequencial(
+               data: guardada.data, inicio: guardada.inicio,
+               fim: guardada.fim, proximo: guardada.proximo
+           ),
+           let consumida = faixa.consumir() {
+            guardada.proximo = consumida.restante.proximo
+            salvar()
+            return consumida.codigo
+        }
+
+        let codigosDoDia = lotesAtivos(daUnidade: unidadeId)
+            .filter { calendario.isDate($0.validade.manipuladoEm, inSameDayAs: dia) }
+            .map(\.codigo)
+
+        let sequencial = GeradorDeLote.proximoSequencial(codigosDoDia: codigosDoDia)
+        guard let faixa = FaixaDeSequencial(
+            data: dia, inicio: sequencial, fim: min(sequencial + 98, 999), proximo: sequencial
+        ), let consumida = faixa.consumir() else {
+            return GeradorDeLote.gerar(data: dia, sequencial: min(sequencial, 999))
+        }
+
+        contexto.insert(
+            FaixaDeSequencialLocal(
+                chave: chave, unidadeId: unidadeId.valor, data: dia,
+                inicio: consumida.restante.inicio, fim: consumida.restante.fim,
+                proximo: consumida.restante.proximo
+            )
+        )
+        salvar()
+        return consumida.codigo
+    }
+
+    // MARK: - Temperatura
+
+    func registrarMedicao(
+        unidadeId: Id,
+        equipamento: Equipamento,
+        leitura: Double,
+        autoria: Autoria
+    ) -> MedicaoDeTemperatura {
+        let turno = Turno.de(hora: Calendar.brasileiro.component(.hour, from: autoria.em))
+        let medicao = MedicaoDeTemperatura(
+            unidadeId: unidadeId, equipamentoId: equipamento.id,
+            nomeDoEquipamento: equipamento.nome, faixa: equipamento.faixa,
+            leitura: leitura, turno: turno, autoria: autoria
+        )
+
+        contexto.insert(
+            MedicaoLocal(
+                identificador: medicao.id.valor,
+                unidadeId: unidadeId.valor,
+                equipamentoId: equipamento.id.valor,
+                nomeDoEquipamento: equipamento.nome,
+                minimo: equipamento.faixa.minimo,
+                maximo: equipamento.faixa.maximo,
+                leitura: leitura,
+                turno: turno.rawValue,
+                autorId: autoria.profissionalId.valor,
+                autorNome: autoria.nome,
+                autorRegistro: autoria.registroProfissional,
+                em: autoria.em
+            )
+        )
+
+        registrar(
+            entidade: .medicao,
+            registroId: medicao.id,
+            tipo: .criacao,
+            acao: .criacao,
+            descricao: "Temperatura · \(equipamento.nome) · \(FormatoBr.temperatura(leitura))",
+            corpo: Serializacao.texto(medicao),
+            autoria: autoria,
+            unidadeId: unidadeId,
+            valorNovo: String(leitura)
+        )
+        return medicao
+    }
+
+    func registrarAcaoCorretiva(
+        medicaoId: Id,
+        unidadeId: Id,
+        descricao: String,
+        autoria: Autoria
+    ) {
+        let chave = medicaoId.valor
+        guard let linha = primeiroModelo(
+            MedicaoLocal.self, onde: #Predicate { $0.identificador == chave }
+        ) else { return }
+
+        linha.acaoCorretiva = descricao
+        linha.acaoCorretivaEm = autoria.em
+
+        registrar(
+            entidade: .medicao,
+            registroId: medicaoId,
+            tipo: .atualizacao,
+            acao: .alteracao,
+            descricao: "Ação corretiva registrada",
+            corpo: Serializacao.texto(["medicaoId": medicaoId.valor, "acaoCorretiva": descricao]),
+            autoria: autoria,
+            unidadeId: unidadeId,
+            valorNovo: descricao
+        )
+    }
+
+    // MARK: - Resfriamento
+
+    func iniciarResfriamento(
+        unidadeId: Id,
+        loteId: Id?,
+        nomeDoProduto: String,
+        codigoDoLote: String?,
+        temperaturaInicial: Double,
+        temperaturaAlvo: Double = 4,
+        limiteEmHoras: Int = 6,
+        autoria: Autoria
+    ) -> Resfriamento {
+        let resfriamento = Resfriamento(
+            unidadeId: unidadeId, loteId: loteId, nomeDoProduto: nomeDoProduto,
+            codigoDoLote: codigoDoLote, iniciadoEm: autoria.em,
+            temperaturaInicial: temperaturaInicial, temperaturaAlvo: temperaturaAlvo,
+            limiteEmHoras: limiteEmHoras, autoria: autoria
+        )
+
+        contexto.insert(
+            ResfriamentoLocal(
+                identificador: resfriamento.id.valor,
+                unidadeId: unidadeId.valor,
+                loteId: loteId?.valor,
+                nomeDoProduto: nomeDoProduto,
+                codigoDoLote: codigoDoLote,
+                iniciadoEm: autoria.em,
+                temperaturaInicial: temperaturaInicial,
+                temperaturaAlvo: temperaturaAlvo,
+                limiteEmHoras: limiteEmHoras,
+                autorId: autoria.profissionalId.valor,
+                autorNome: autoria.nome
+            )
+        )
+
+        registrar(
+            entidade: .resfriamento,
+            registroId: resfriamento.id,
+            tipo: .criacao,
+            acao: .criacao,
+            descricao: "Resfriamento iniciado · \(nomeDoProduto)",
+            corpo: Serializacao.texto(resfriamento),
+            autoria: autoria,
+            unidadeId: unidadeId
+        )
+        return resfriamento
+    }
+
+    /// Anota uma medição na curva.
+    ///
+    /// A leitura é acrescentada, nunca substitui a anterior: a sequência inteira é
+    /// o registro, e é ela que prova que o alimento passou pela faixa de risco no
+    /// tempo previsto.
+    @discardableResult
+    func medirResfriamento(
+        resfriamentoId: Id,
+        temperatura: Double,
+        autoria: Autoria,
+        concluindo: Bool = false
+    ) -> Resfriamento? {
+        let chave = resfriamentoId.valor
+        guard let linha = primeiroModelo(
+            ResfriamentoLocal.self, onde: #Predicate { $0.identificador == chave }
+        ) else { return nil }
+
+        var leituras = Serializacao.leituras(de: linha.leiturasJson)
+        leituras.append(LeituraDeResfriamento(em: autoria.em, temperatura: temperatura))
+        linha.leiturasJson = Serializacao.texto(leituras)
+        if concluindo { linha.concluidoEm = autoria.em }
+
+        let atualizado = linha.dominio
+        registrar(
+            entidade: .resfriamento,
+            registroId: resfriamentoId,
+            tipo: .atualizacao,
+            acao: .alteracao,
+            descricao: concluindo
+                ? "Resfriamento concluído · \(FormatoBr.temperatura(temperatura))"
+                : "Leitura de resfriamento · \(FormatoBr.temperatura(temperatura))",
+            corpo: Serializacao.texto(atualizado),
+            autoria: autoria,
+            unidadeId: Id(linha.unidadeId),
+            valorNovo: String(temperatura)
+        )
+        return atualizado
+    }
+
+    func resfriamentoLocal(_ id: Id) -> ResfriamentoLocal? {
+        let chave = id.valor
+        return primeiroModelo(ResfriamentoLocal.self, onde: #Predicate { $0.identificador == chave })
+    }
+
+    func todosResfriamentosAtivos() -> [Resfriamento] {
+        buscarModelos(ResfriamentoLocal.self, onde: #Predicate { $0.concluidoEm == nil })
+            .map(\.dominio)
+    }
+
+    // MARK: - Visita
+
+    /// Abre a visita e trava por profissional.
+    ///
+    /// Quem abre é dono até encerrar. É a regra de conflito escolhida no projeto:
+    /// o modelo offline permite que duas pessoas preencham a mesma vistoria sem
+    /// saber uma da outra, e mesclar respostas de vistoria automaticamente
+    /// significaria inventar um "conforme" que ninguém marcou.
+    func abrirVisita(
+        unidadeId: Id,
+        nomeDaUnidade: String,
+        roteiro: Roteiro,
+        autoria: Autoria
+    ) -> Visita {
+        let visita = Visita(
+            unidadeId: unidadeId, nomeDaUnidade: nomeDaUnidade, roteiroId: roteiro.id,
+            nomeDoRoteiro: roteiro.nome, donoId: autoria.profissionalId,
+            iniciadaEm: autoria.em, situacao: .emAndamento,
+            scoreAnterior: scoreDaUltimaVisita(daUnidade: unidadeId)?.percentual
+        )
+
+        contexto.insert(
+            VisitaLocal(
+                identificador: visita.id.valor, unidadeId: unidadeId.valor,
+                nomeDaUnidade: nomeDaUnidade, roteiroId: roteiro.id.valor,
+                nomeDoRoteiro: roteiro.nome, donoId: autoria.profissionalId.valor,
+                iniciadaEm: autoria.em, situacao: SituacaoDaVisita.emAndamento.rawValue,
+                scoreAnterior: visita.scoreAnterior
+            )
+        )
+
+        registrar(
+            entidade: .visita,
+            registroId: visita.id,
+            tipo: .criacao,
+            acao: .criacao,
+            descricao: "Visita aberta · \(nomeDaUnidade)",
+            corpo: Serializacao.texto(visita),
+            autoria: autoria,
+            unidadeId: unidadeId
+        )
+        return visita
+    }
+
+    /// Responde um item. Grava na hora — o preenchimento não tem botão de salvar.
+    func responder(
+        visitaId: Id,
+        itemId: Id,
+        resposta: RespostaDeItem,
+        comentario: String?,
+        anexos: [Anexo],
+        autoria: Autoria
+    ) {
+        guard let visitaLocal = visita(visitaId) else { return }
+
+        let itemChave = itemId.valor
+        if let existente = visitaLocal.respostas.first(where: { $0.itemId == itemChave }) {
+            existente.resposta = resposta.rawValue
+            existente.comentario = comentario
+            existente.anexos = anexos.map(\.id.valor)
+            existente.respondidoEm = autoria.em
+        } else {
+            let nova = RespostaLocal(
+                itemId: itemChave, resposta: resposta.rawValue, comentario: comentario,
+                anexos: anexos.map(\.id.valor), respondidoEm: autoria.em, visita: visitaLocal
+            )
+            contexto.insert(nova)
+            visitaLocal.respostas.append(nova)
+        }
+
+        registrar(
+            entidade: .respostaDeVisita,
+            registroId: itemId,
+            tipo: .atualizacao,
+            acao: .alteracao,
+            descricao: "Item respondido · \(resposta.rotulo)",
+            corpo: Serializacao.texto(
+                RespostaDeVisita(
+                    itemId: itemId, resposta: resposta, comentario: comentario,
+                    anexos: anexos, respondidoEm: autoria.em
+                )
+            ),
+            autoria: autoria,
+            unidadeId: Id(visitaLocal.unidadeId),
+            valorNovo: resposta.rawValue
+        )
+    }
+
+    /// Abre o apontamento de não conformidade, com prazo e responsável.
+    @discardableResult
+    func apontar(
+        visitaId: Id,
+        itemId: Id?,
+        descricao: String,
+        gravidade: Gravidade,
+        prazo: Date,
+        responsavel: String,
+        anexos: [Anexo],
+        autoria: Autoria
+    ) -> NaoConformidade? {
+        guard let visitaLocal = visita(visitaId) else { return nil }
+
+        let apontamento = NaoConformidade(
+            visitaId: visitaId, itemId: itemId, descricao: descricao, gravidade: gravidade,
+            prazo: prazo, responsavel: responsavel, anexos: anexos, abertaEm: autoria.em
+        )
+
+        let linha = NaoConformidadeLocal(
+            identificador: apontamento.id.valor,
+            unidadeId: visitaLocal.unidadeId,
+            itemId: itemId?.valor,
+            descricao: descricao,
+            gravidade: gravidade.rawValue,
+            prazo: prazo,
+            responsavel: responsavel,
+            anexos: anexos.map(\.id.valor),
+            abertaEm: autoria.em,
+            visita: visitaLocal
+        )
+        contexto.insert(linha)
+        visitaLocal.naoConformidades.append(linha)
+
+        registrar(
+            entidade: .naoConformidade,
+            registroId: apontamento.id,
+            tipo: .criacao,
+            acao: .criacao,
+            descricao: "Não conformidade aberta · \(gravidade.rotulo)",
+            corpo: Serializacao.texto(apontamento),
+            autoria: autoria,
+            unidadeId: Id(visitaLocal.unidadeId),
+            valorNovo: descricao
+        )
+        return apontamento
+    }
+
+    /// Encerra a visita e devolve o relatório pronto para virar PDF.
+    ///
+    /// Devolve `nil` quando ainda há pendência: item sem resposta, não
+    /// conformidade sem foto ou assinatura não coletada. Encerrar assim mesmo
+    /// produziria um documento assinado com lacuna, e é justamente esse documento
+    /// que a fiscalização vai ler.
+    func encerrarVisita(
+        visitaId: Id,
+        assinatura: Assinatura,
+        arquivoDaAssinatura: String?,
+        autoria: Autoria,
+        profissional: String,
+        registroProfissional: String?
+    ) -> RelatorioDeVisita? {
+        guard let visitaLocal = visita(visitaId),
+              let roteiro = roteiro(Id(visitaLocal.roteiroId))
+        else { return nil }
+
+        var emAndamento = visitaLocal.dominio
+        emAndamento.assinatura = assinatura
+
+        guard EncerramentoDaVisita.podeEncerrar(visita: emAndamento, roteiro: roteiro) else {
+            return nil
+        }
+
+        visitaLocal.assinaturaNome = assinatura.nomeDeQuemRecebeu
+        visitaLocal.assinaturaCargo = assinatura.cargo
+        visitaLocal.assinaturaArquivo = arquivoDaAssinatura
+        visitaLocal.assinaturaEm = assinatura.coletadaEm
+        visitaLocal.encerradaEm = autoria.em
+        visitaLocal.situacao = SituacaoDaVisita.encerrada.rawValue
+
+        let encerrada = visitaLocal.dominio
+        let score = ScoreDeConformidade.de(visita: encerrada, roteiro: roteiro)
+
+        registrar(
+            entidade: .visita,
+            registroId: visitaId,
+            tipo: .atualizacao,
+            acao: .assinatura,
+            descricao: "Relatório assinado · \(visitaLocal.nomeDaUnidade) · \(score.percentual)%",
+            corpo: Serializacao.texto(encerrada),
+            autoria: autoria,
+            unidadeId: Id(visitaLocal.unidadeId),
+            valorAnterior: SituacaoDaVisita.emAndamento.rawValue,
+            valorNovo: SituacaoDaVisita.encerrada.rawValue
+        )
+
+        return RelatorioDeVisita.montar(
+            visita: encerrada, roteiro: roteiro,
+            profissional: profissional, registroProfissional: registroProfissional
+        )
+    }
+
+    func pendenciasDeEncerramento(visitaId: Id) -> [EncerramentoDaVisita.Pendencia] {
+        guard let visitaLocal = visita(visitaId),
+              let roteiro = roteiro(Id(visitaLocal.roteiroId))
+        else { return [] }
+        return EncerramentoDaVisita.pendencias(visita: visitaLocal.dominio, roteiro: roteiro)
+    }
+
+    // MARK: - Sincronização
+
+    func removerAlteracoes(_ ids: [String]) {
+        for identificador in ids {
+            if let linha = primeiroModelo(
+                AlteracaoPendenteLocal.self,
+                onde: #Predicate { $0.identificador == identificador }
+            ) {
+                contexto.delete(linha)
+            }
+        }
+        salvar()
+    }
+
+    func registrarFalhaDeEnvio(_ ids: [String], erro: String, em: Date) {
+        for identificador in ids {
+            if let linha = primeiroModelo(
+                AlteracaoPendenteLocal.self,
+                onde: #Predicate { $0.identificador == identificador }
+            ) {
+                linha.tentativas += 1
+                linha.ultimaTentativaEm = em
+                linha.ultimoErro = erro
+            }
+        }
+        salvar()
+    }
+
+    // MARK: - Apoio interno
+
+    func buscarModelos<T: PersistentModel>(
+        _ tipo: T.Type,
+        onde predicado: Predicate<T>? = nil,
+        ordenadoPor ordem: [SortDescriptor<T>] = []
+    ) -> [T] {
+        var descritor = FetchDescriptor<T>(predicate: predicado, sortBy: ordem)
+        descritor.includePendingChanges = true
+        return (try? contexto.fetch(descritor)) ?? []
+    }
+
+    func primeiroModelo<T: PersistentModel>(
+        _ tipo: T.Type,
+        onde predicado: Predicate<T>
+    ) -> T? {
+        var descritor = FetchDescriptor<T>(predicate: predicado)
+        descritor.fetchLimit = 1
+        descritor.includePendingChanges = true
+        return (try? contexto.fetch(descritor))?.first
+    }
+}
