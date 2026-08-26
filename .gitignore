@@ -1,0 +1,64 @@
+# Dependências
+node_modules/
+.pnp
+.pnp.js
+vendor/
+
+# Build
+dist/
+build/
+out/
+.next/
+.expo/
+.expo-shared/
+*.tsbuildinfo
+
+# Ambiente e segredos — nunca versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+
+# Mobile nativo
+ios/Pods/
+ios/build/
+android/.gradle/
+android/app/build/
+android/local.properties
+*.ipa
+*.apk
+*.aab
+
+# Log e temporário
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.cache/
+tmp/
+temp/
+
+# Banco e backup local
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+backups/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

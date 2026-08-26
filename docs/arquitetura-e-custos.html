@@ -1,0 +1,986 @@
+<title>Arquitetura e Custos Saniflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── TOKENS ─────────────────────────────────────────── */
+:root{
+  --paper:#FBFBF9;
+  --card:#FFFFFF;
+  --sunk:#F4F5F2;
+  --ink:#101614;
+  --ink2:#4C5754;
+  --ink3:#7A8480;
+  --rule:#E3E7E4;
+  --rule2:#EFF2EF;
+  --acc:#0B6B4C;
+  --acc-bg:#EBF3EF;
+  --hi:#A32017;  --hi-bg:#FAEDEB;
+  --md:#8A5A00;  --md-bg:#FBF4E6;
+  --lo:#1A4F8A;  --lo-bg:#EAF1F8;
+
+  --fs:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --fb:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --fm:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1211; --card:#161C1A; --sunk:#1B2220;
+    --ink:#E9EEEB; --ink2:#A3ADA9; --ink3:#7C8683;
+    --rule:#262E2B; --rule2:#1E2523;
+    --acc:#54C89C; --acc-bg:#14261F;
+    --hi:#F2857B; --hi-bg:#2A1917;
+    --md:#DFAF57; --md-bg:#261F12;
+    --lo:#77B2E8; --lo-bg:#152029;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1211; --card:#161C1A; --sunk:#1B2220;
+  --ink:#E9EEEB; --ink2:#A3ADA9; --ink3:#7C8683;
+  --rule:#262E2B; --rule2:#1E2523;
+  --acc:#54C89C; --acc-bg:#14261F;
+  --hi:#F2857B; --hi-bg:#2A1917;
+  --md:#DFAF57; --md-bg:#261F12;
+  --lo:#77B2E8; --lo-bg:#152029;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--ink2);
+  font-family:var(--fb);font-size:17px;line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--fs);color:var(--ink);margin:0;letter-spacing:-.022em;line-height:1.14;text-wrap:balance}
+p{margin:0}
+ul,ol{margin:0;padding:0}
+li{list-style:none}
+strong,b{font-weight:600;color:var(--ink)}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:2px}
+
+.page{max-width:1080px;margin-inline:auto;padding:0 clamp(1.1rem,4vw,2.4rem) 6rem}
+.measure{max-width:68ch}
+
+/* ── ETIQUETAS MONO ─────────────────────────────────── */
+.lbl{
+  font-family:var(--fm);font-size:.7rem;font-weight:500;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink3);
+}
+
+/* ── NAVEGAÇÃO ──────────────────────────────────────── */
+.nav{
+  position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 92%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);
+  padding:.7rem 0;margin-bottom:3rem;
+}
+.nav__in{max-width:1080px;margin-inline:auto;padding:0 clamp(1.1rem,4vw,2.4rem);
+  display:flex;gap:1.1rem;overflow-x:auto;scrollbar-width:none}
+.nav__in::-webkit-scrollbar{display:none}
+.nav a{
+  font-family:var(--fm);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink3);text-decoration:none;white-space:nowrap;padding:.2rem 0;
+  border-bottom:1.5px solid transparent;transition:color .15s,border-color .15s;
+}
+.nav a:hover{color:var(--ink);border-bottom-color:var(--acc)}
+
+/* ── CABEÇALHO ──────────────────────────────────────── */
+.hdr{padding:3.4rem 0 2.6rem;border-bottom:2px solid var(--ink)}
+.hdr h1{font-size:clamp(2.1rem,5vw,3.3rem);font-weight:600;letter-spacing:-.038em;margin:.9rem 0 1.1rem}
+.hdr p{font-size:1.12rem;max-width:60ch}
+.meta{display:flex;flex-wrap:wrap;gap:1.6rem;margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--rule)}
+.meta div{display:flex;flex-direction:column;gap:.15rem}
+.meta dt{font-family:var(--fm);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.meta dd{margin:0;font-family:var(--fs);font-size:.92rem;font-weight:500;color:var(--ink)}
+
+/* ── SEÇÕES ─────────────────────────────────────────── */
+section{padding:3.4rem 0;border-bottom:1px solid var(--rule)}
+section > .lbl{display:block;margin-bottom:.8rem}
+section h2{font-size:clamp(1.45rem,2.8vw,2rem);font-weight:600;margin-bottom:1.1rem}
+section h3{font-size:1.14rem;font-weight:600;margin:2.2rem 0 .7rem}
+section h4{font-family:var(--fs);font-size:.95rem;font-weight:600;margin:1.6rem 0 .5rem}
+section p + p{margin-top:.9rem}
+.lead{font-size:1.06rem;color:var(--ink2)}
+
+/* ── TABELAS ────────────────────────────────────────── */
+.tw{overflow-x:auto;margin:1.5rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-family:var(--fs);font-size:.88rem;min-width:520px}
+th{
+  text-align:left;font-family:var(--fm);font-size:.65rem;font-weight:500;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink3);padding:.75rem .9rem;border-bottom:1px solid var(--rule);
+  background:var(--sunk);white-space:nowrap;
+}
+td{padding:.72rem .9rem;border-bottom:1px solid var(--rule2);color:var(--ink2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td b{font-weight:600}
+.num{font-family:var(--fm);font-size:.82rem;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+th.num{text-align:right}
+tfoot td{background:var(--sunk);font-weight:600;color:var(--ink);border-top:1px solid var(--rule)}
+tfoot .num{font-size:.9rem;color:var(--acc)}
+
+/* ── CHIPS ──────────────────────────────────────────── */
+.chip{
+  display:inline-block;font-family:var(--fm);font-size:.63rem;font-weight:500;letter-spacing:.05em;
+  padding:.16rem .45rem;border-radius:3px;white-space:nowrap;text-transform:uppercase;
+}
+.chip--hi{background:var(--hi-bg);color:var(--hi)}
+.chip--md{background:var(--md-bg);color:var(--md)}
+.chip--lo{background:var(--lo-bg);color:var(--lo)}
+.chip--acc{background:var(--acc-bg);color:var(--acc)}
+
+/* ── CAIXA DE DESTAQUE ──────────────────────────────── */
+.box{
+  background:var(--card);border:1px solid var(--rule);border-radius:8px;
+  padding:1.4rem 1.5rem;margin:1.6rem 0;
+}
+.box--acc{border-left:3px solid var(--acc)}
+.box--hi{border-left:3px solid var(--hi)}
+.box .lbl{display:block;margin-bottom:.5rem}
+.box p{font-size:.97rem}
+
+/* ── CAMINHOS (3 opções) ────────────────────────────── */
+.paths{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:1.8rem 0}
+.path{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:1.3rem;display:flex;flex-direction:column;gap:.6rem}
+.path--pick{border-color:var(--acc);border-width:1.5px}
+.path h4{margin:0;font-size:1.02rem}
+.path__p{font-family:var(--fm);font-size:1.15rem;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.path__t{font-family:var(--fm);font-size:.72rem;color:var(--ink3)}
+.path ul{display:flex;flex-direction:column;gap:.35rem;margin-top:.4rem;padding-top:.8rem;border-top:1px solid var(--rule2)}
+.path li{font-family:var(--fs);font-size:.83rem;color:var(--ink2);padding-left:1rem;position:relative}
+.path li::before{content:"";position:absolute;left:0;top:.55em;width:5px;height:5px;border-radius:1px;background:var(--ink3)}
+.path li.no::before{background:var(--hi)}
+.path li.yes::before{background:var(--acc)}
+
+/* ── DIAGRAMA ───────────────────────────────────────── */
+.diag{margin:2rem 0;overflow-x:auto;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:1.4rem}
+.diag svg{display:block;min-width:600px;width:100%;height:auto}
+.dg-box{fill:var(--sunk);stroke:var(--rule)}
+.dg-band{fill:none;stroke:var(--rule);stroke-dasharray:3 3}
+.dg-t{font-family:var(--fs);font-size:12px;font-weight:600;fill:var(--ink)}
+.dg-s{font-family:var(--fm);font-size:9.5px;fill:var(--ink3)}
+.dg-l{font-family:var(--fm);font-size:9px;fill:var(--ink3);letter-spacing:.06em}
+.dg-a{stroke:var(--acc);stroke-width:1.4;fill:none;marker-end:url(#ah)}
+
+/* ── LISTA DE RISCOS ────────────────────────────────── */
+.risks{display:flex;flex-direction:column;gap:0;margin-top:1.4rem;
+  border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--card)}
+.risk{display:grid;grid-template-columns:6.5rem 1fr;gap:1.2rem;padding:1.2rem 1.4rem;border-bottom:1px solid var(--rule2)}
+.risk:last-child{border-bottom:0}
+.risk h4{margin:0 0 .35rem;font-size:1rem}
+.risk p{font-size:.92rem}
+.risk__s{padding-top:.15rem}
+
+/* ── LISTAS DE PROSA ────────────────────────────────── */
+.bul{display:flex;flex-direction:column;gap:.6rem;margin:1.1rem 0}
+.bul li{padding-left:1.35rem;position:relative;font-size:.98rem}
+.bul li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:1px;background:var(--acc)}
+
+/* ── CHECKLIST FINAL ────────────────────────────────── */
+.todo{display:flex;flex-direction:column;gap:0;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--card);margin-top:1.4rem}
+.todo li{display:grid;grid-template-columns:auto 1fr auto;gap:.9rem;align-items:start;
+  padding:.95rem 1.3rem;border-bottom:1px solid var(--rule2);font-size:.94rem}
+.todo li:last-child{border-bottom:0}
+.todo i{width:15px;height:15px;border:1.5px solid var(--ink3);border-radius:3px;margin-top:.28em;flex:none}
+.todo b{display:block;font-family:var(--fs);color:var(--ink);font-size:.97rem}
+.todo span{color:var(--ink2)}
+
+/* ── RODAPÉ ─────────────────────────────────────────── */
+.foot{padding-top:2.4rem;font-size:.86rem;color:var(--ink3)}
+.foot p + p{margin-top:.7rem}
+
+/* ── RESPONSIVO ─────────────────────────────────────── */
+@media (max-width:820px){
+  .paths{grid-template-columns:1fr}
+  .risk{grid-template-columns:1fr;gap:.5rem}
+  .meta{gap:1.1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+</style>
+
+<nav class="nav">
+  <div class="nav__in">
+    <a href="#decisao">Decisão</a>
+    <a href="#arq">Arquitetura</a>
+    <a href="#stack">Stack</a>
+    <a href="#servicos">Serviços</a>
+    <a href="#hosp">Hospedagem</a>
+    <a href="#custos">Custos</a>
+    <a href="#time">Time</a>
+    <a href="#armadilhas">Armadilhas</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#agora">Decidir agora</a>
+  </div>
+</nav>
+
+<div class="page">
+
+<header class="hdr">
+  <span class="lbl">Documento técnico interno · v1</span>
+  <h1>Arquitetura e custos do Saniflow</h1>
+  <p class="lead">O que precisa ser construído, o que precisa ser contratado, quanto custa em cada fase
+  e as vinte e três coisas que costumam aparecer só depois que o dinheiro já foi gasto.</p>
+  <dl class="meta">
+    <div><dt>Escopo</dt><dd>Site, painel web, apps iOS e Android</dd></div>
+    <div><dt>Horizonte</dt><dd>18 meses</dd></div>
+    <div><dt>Câmbio adotado</dt><dd>US$ 1 = R$ 5,50</dd></div>
+    <div><dt>Natureza dos valores</dt><dd>Estimativa a validar</dd></div>
+  </dl>
+</header>
+
+<!-- ═══════════ DECISÃO ═══════════ -->
+<section id="decisao">
+  <span class="lbl">A bifurcação</span>
+  <h2>Uma decisão define 80% do orçamento</h2>
+  <div class="measure">
+    <p>Tudo o mais é consequência de escolher entre aplicativo nativo, aplicativo web ou uma versão
+    enxuta que adia a parte cara. A diferença entre os extremos é de aproximadamente três vezes no
+    custo e quatro meses no prazo.</p>
+  </div>
+
+  <div class="paths">
+    <div class="path">
+      <span class="lbl">Caminho A</span>
+      <h4>Web-first (PWA)</h4>
+      <span class="path__p">R$ 90–160 mil</span>
+      <span class="path__t">3 a 4 meses</span>
+      <ul>
+        <li class="yes">Um só código, sem lojas</li>
+        <li class="yes">Publica quando quiser</li>
+        <li class="no">Impressão Bluetooth não funciona no iPhone</li>
+        <li class="no">Sem Live Activity</li>
+        <li class="no">Offline frágil e limitado</li>
+      </ul>
+    </div>
+    <div class="path path--pick">
+      <span class="lbl" style="color:var(--acc)">Caminho B · recomendado</span>
+      <h4>App nativo com Expo</h4>
+      <span class="path__p">R$ 280–450 mil</span>
+      <span class="path__t">6 a 9 meses</span>
+      <ul>
+        <li class="yes">Entrega o que os mockups prometem</li>
+        <li class="yes">Offline real com banco local</li>
+        <li class="yes">Impressão, câmera, Live Activity</li>
+        <li class="yes">Um código para iOS e Android</li>
+        <li class="no">Depende de revisão das lojas</li>
+      </ul>
+    </div>
+    <div class="path">
+      <span class="lbl">Caminho C</span>
+      <h4>Comprar pronto</h4>
+      <span class="path__p">Inviável</span>
+      <span class="path__t">—</span>
+      <ul>
+        <li class="no">Não existe white-label brasileiro com etiqueta, validade, checklist e rotulagem juntos</li>
+        <li class="no">Adaptar um ERP de cozinha sai mais caro que construir</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box box--hi">
+    <span class="lbl">Por que o caminho A quebra a promessa central</span>
+    <p>O Safari não implementa Web Bluetooth. Um aplicativo web no iPhone <b>não consegue</b> falar
+    com impressora térmica por Bluetooth, de nenhuma forma. Como imprimir etiqueta é o ato mais
+    repetido do produto e o iPhone é maioria entre nutricionistas, o PWA elimina o principal
+    diferencial no principal aparelho. Ele só faz sentido como painel de escritório.</p>
+  </div>
+</section>
+
+<!-- ═══════════ ARQUITETURA ═══════════ -->
+<section id="arq">
+  <span class="lbl">Desenho</span>
+  <h2>Como as peças se encaixam</h2>
+  <div class="measure">
+    <p>O eixo do sistema é a sincronização entre um banco local no aparelho e o banco na nuvem.
+    Tudo que a equipe registra em campo é gravado primeiro no celular e só depois sobe. Isso não é
+    um detalhe de implementação: é o requisito que determina a escolha de banco, de biblioteca de
+    sincronização e de como o histórico é gravado.</p>
+  </div>
+
+  <div class="diag">
+    <svg viewBox="0 0 720 400" role="img" aria-label="Diagrama: aparelho com banco local sincroniza com nuvem em São Paulo, que serve o painel web">
+      <defs>
+        <marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0 0.5 L6.5 3.5 L0 6.5 z" fill="var(--acc)"/>
+        </marker>
+      </defs>
+
+      <rect class="dg-band" x="8" y="8" width="704" height="112" rx="6"/>
+      <text class="dg-l" x="20" y="26">CAMPO · SEM GARANTIA DE SINAL</text>
+      <rect class="dg-box" x="28" y="38" width="164" height="66" rx="5"/>
+      <text class="dg-t" x="44" y="62">App Expo</text>
+      <text class="dg-s" x="44" y="80">iOS e Android</text>
+      <text class="dg-s" x="44" y="94">câmera · GPS · assinatura</text>
+
+      <rect class="dg-box" x="212" y="38" width="164" height="66" rx="5"/>
+      <text class="dg-t" x="228" y="62">SQLite local</text>
+      <text class="dg-s" x="228" y="80">fila de alterações</text>
+      <text class="dg-s" x="228" y="94">funciona 100% offline</text>
+
+      <rect class="dg-box" x="396" y="38" width="150" height="66" rx="5"/>
+      <text class="dg-t" x="412" y="62">Impressora</text>
+      <text class="dg-s" x="412" y="80">ZPL · ESC/POS</text>
+      <text class="dg-s" x="412" y="94">BLE ou Wi-Fi</text>
+
+      <rect class="dg-box" x="566" y="38" width="126" height="66" rx="5"/>
+      <text class="dg-t" x="582" y="62">Live Activity</text>
+      <text class="dg-s" x="582" y="80">resfriamento</text>
+      <text class="dg-s" x="582" y="94">lote em impressão</text>
+
+      <path class="dg-a" d="M110 108 L110 152"/>
+      <path class="dg-a" d="M294 152 L294 108"/>
+      <text class="dg-l" x="320" y="140">SINCRONIZAÇÃO BIDIRECIONAL · POWERSYNC</text>
+
+      <rect class="dg-band" x="8" y="160" width="704" height="140" rx="6"/>
+      <text class="dg-l" x="20" y="178">NUVEM · REGIÃO SÃO PAULO (EXIGÊNCIA LGPD)</text>
+
+      <rect class="dg-box" x="28" y="192" width="158" height="90" rx="5"/>
+      <text class="dg-t" x="44" y="216">Postgres</text>
+      <text class="dg-s" x="44" y="234">isolamento por RLS</text>
+      <text class="dg-s" x="44" y="248">trilha append-only</text>
+      <text class="dg-s" x="44" y="262">réplica de leitura</text>
+
+      <rect class="dg-box" x="206" y="192" width="158" height="90" rx="5"/>
+      <text class="dg-t" x="222" y="216">Storage</text>
+      <text class="dg-s" x="222" y="234">fotos de vistoria</text>
+      <text class="dg-s" x="222" y="248">PDF e dossiês</text>
+      <text class="dg-s" x="222" y="262">retenção definida</text>
+
+      <rect class="dg-box" x="384" y="192" width="158" height="90" rx="5"/>
+      <text class="dg-t" x="400" y="216">Workers</text>
+      <text class="dg-s" x="400" y="234">geração de PDF</text>
+      <text class="dg-s" x="400" y="248">alertas D-7 / D-3 / D-1</text>
+      <text class="dg-s" x="400" y="262">cálculo nutricional</text>
+
+      <rect class="dg-box" x="562" y="192" width="130" height="90" rx="5"/>
+      <text class="dg-t" x="578" y="216">Integrações</text>
+      <text class="dg-s" x="578" y="234">push APNs/FCM</text>
+      <text class="dg-s" x="578" y="248">cobrança e NFS-e</text>
+      <text class="dg-s" x="578" y="262">e-mail e WhatsApp</text>
+
+      <path class="dg-a" d="M200 300 L200 336"/>
+      <path class="dg-a" d="M520 336 L520 300"/>
+
+      <rect class="dg-band" x="8" y="340" width="704" height="52" rx="6"/>
+      <rect class="dg-box" x="28" y="350" width="300" height="34" rx="5"/>
+      <text class="dg-t" x="44" y="372">Painel web · Next.js</text>
+      <rect class="dg-box" x="348" y="350" width="344" height="34" rx="5"/>
+      <text class="dg-t" x="364" y="372">Site comercial · estático</text>
+      <text class="dg-s" x="560" y="372">já construído</text>
+    </svg>
+  </div>
+
+  <div class="box box--acc">
+    <span class="lbl">A consequência prática</span>
+    <p>Como o aparelho grava primeiro localmente, dois profissionais podem alterar a mesma vistoria
+    sem sinal e chegar com versões diferentes. Isso não é bug, é característica do modelo — e precisa
+    de uma regra de resolução decidida no projeto, não improvisada depois. A recomendação é
+    <b>travar a vistoria por profissional</b>: quem abre, é dono até encerrar. Simples, previsível e
+    suficiente para o caso real.</p>
+  </div>
+</section>
+
+<!-- ═══════════ STACK ═══════════ -->
+<section id="stack">
+  <span class="lbl">Tecnologia</span>
+  <h2>Stack recomendada</h2>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Camada</th><th>Escolha</th><th>Por quê</th><th>Alternativa</th></tr></thead>
+      <tbody>
+        <tr><td><b>App móvel</b></td><td>Expo (React Native)</td><td>Um código para as duas lojas, e ainda assim permite módulo nativo para impressão e Live Activity</td><td>Flutter; nativo puro dobra o custo</td></tr>
+        <tr><td><b>Banco local</b></td><td>SQLite via PowerSync</td><td>Sincronização bidirecional pronta com Postgres, que é o problema mais difícil do projeto</td><td>WatermelonDB com sync próprio; ElectricSQL</td></tr>
+        <tr><td><b>Banco na nuvem</b></td><td>Postgres gerenciado</td><td>Isolamento entre clientes por RLS nativo e trilha append-only</td><td>—</td></tr>
+        <tr><td><b>Plataforma</b></td><td>Supabase (região São Paulo)</td><td>Banco, autenticação, storage e funções em um só contrato, com dado no Brasil</td><td>AWS sa-east-1 montado à mão</td></tr>
+        <tr><td><b>Painel web</b></td><td>Next.js</td><td>Mesma linguagem do app, reaproveita tipos e regras</td><td>Remix; Vue</td></tr>
+        <tr><td><b>Geração de PDF</b></td><td>Worker com Playwright</td><td>Relatório e rótulo saem do mesmo HTML que você já sabe estilizar</td><td>React-PDF; serviço externo</td></tr>
+        <tr><td><b>Site comercial</b></td><td>HTML estático</td><td>Já pronto; sem servidor, sem custo, sem manutenção</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>O módulo de impressão merece atenção separada</h3>
+  <div class="measure">
+    <p>Não existe biblioteca única que fale com todas as impressoras térmicas. Zebra usa ZPL, a
+    maioria das demais usa ESC/POS, algumas usam CPCL e modelos antigos usam EPL. O caminho é
+    construir uma camada interna que receba o layout da etiqueta e traduza para o dialeto do
+    modelo pareado.</p>
+  </div>
+  <ul class="bul">
+    <li>Comece homologando <b>três modelos</b>, um de cada faixa de preço, e só cresça a lista com demanda real</li>
+    <li>Cada modelo homologado exige a impressora física em mãos para testes — orçamento de hardware, não só de código</li>
+    <li>Publique a lista de compatíveis no site; é argumento comercial e blindagem contra frustração</li>
+  </ul>
+</section>
+
+<!-- ═══════════ SERVIÇOS ═══════════ -->
+<section id="servicos">
+  <span class="lbl">Contratações</span>
+  <h2>Serviços que precisam existir</h2>
+  <div class="measure">
+    <p>Separados por natureza. A coluna de custo é para a fase de operação inicial, com cerca de
+    25 clientes pagantes.</p>
+  </div>
+
+  <h3>Infraestrutura</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Necessidade</th><th>Recomendado</th><th class="num">Custo/mês</th></tr></thead>
+      <tbody>
+        <tr><td>Banco, API e workers</td><td>VPS própria — ver seção Hospedagem</td><td class="num">R$ 130</td></tr>
+        <tr><td>Sincronização offline</td><td>PowerSync auto-hospedado na VPS</td><td class="num">R$ 0</td></tr>
+        <tr><td>Arquivos e CDN</td><td>S3 sa-east-1 + Cloudflare</td><td class="num">R$ 120</td></tr>
+        <tr><td>Filas e workers</td><td>Render ou Fly.io</td><td class="num">R$ 150</td></tr>
+        <tr><td>Monitoramento de erro</td><td>Sentry</td><td class="num">R$ 150</td></tr>
+        <tr><td>Uptime e página de status</td><td>Better Stack</td><td class="num">R$ 120</td></tr>
+        <tr><td>Hospedagem do site</td><td>Cloudflare Pages</td><td class="num">R$ 0</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Publicação nas lojas</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Necessidade</th><th>Observação</th><th class="num">Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Apple Developer Program</td><td>Conta de organização exige número D-U-N-S, que leva de 1 a 2 semanas para sair</td><td class="num">R$ 545/ano</td></tr>
+        <tr><td>Google Play Console</td><td>Pagamento único</td><td class="num">R$ 140</td></tr>
+        <tr><td>Compilação e envio</td><td>GitHub Actions — runner Linux para Android, macOS para iOS. A cota gratuita cobre cerca de 10 builds iOS por mês</td><td class="num">R$ 0–90/mês</td></tr>
+        <tr><td>Correção sem passar pela loja</td><td>EAS Update, faixa gratuita até 1.000 usuários ativos</td><td class="num">R$ 0</td></tr>
+        <tr><td>Notificações push</td><td>FCM e APNs</td><td class="num">R$ 0</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Cobrança e obrigações fiscais</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Necessidade</th><th>Recomendado</th><th class="num">Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Assinatura recorrente</td><td>Asaas ou Vindi — cartão, PIX e boleto</td><td class="num">~2,5% + taxa</td></tr>
+        <tr><td>Emissão de NFS-e</td><td>Asaas já emite; senão Enotas ou NFE.io</td><td class="num">R$ 0–150/mês</td></tr>
+        <tr><td>Contabilidade</td><td>Escritório com experiência em SaaS</td><td class="num">R$ 700/mês</td></tr>
+        <tr><td>Tributos</td><td>Simples Nacional, anexo III ou V conforme o fator R</td><td class="num">6% a 15,5%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Comercial e suporte</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Necessidade</th><th>Recomendado</th><th class="num">Custo/mês</th></tr></thead>
+      <tbody>
+        <tr><td>E-mail corporativo</td><td>Google Workspace</td><td class="num">R$ 35/pessoa</td></tr>
+        <tr><td>Atendimento e chat</td><td>Crisp, ou Chatwoot self-hosted</td><td class="num">R$ 200</td></tr>
+        <tr><td>WhatsApp oficial</td><td>Meta Cloud API</td><td class="num">R$ 150</td></tr>
+        <tr><td>CRM de vendas</td><td>Pipedrive</td><td class="num">R$ 120/pessoa</td></tr>
+        <tr><td>Produto e comportamento</td><td>PostHog</td><td class="num">R$ 100</td></tr>
+        <tr><td>E-mail transacional</td><td>Resend</td><td class="num">R$ 110</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Jurídico e conformidade</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Necessidade</th><th>Observação</th><th class="num">Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Contrato SaaS, termos e política</td><td>Advogado com prática em tecnologia; não use modelo genérico</td><td class="num">R$ 4–10 mil</td></tr>
+        <tr><td>Encarregado de dados</td><td>Exigência da LGPD; pode ser terceirizado</td><td class="num">R$ 500–2.500/mês</td></tr>
+        <tr><td>Registro de marca</td><td>INPI, por classe</td><td class="num">~R$ 1.000</td></tr>
+        <tr><td>Acordos com subprocessadores</td><td>Supabase, AWS e afins entram na sua cadeia de tratamento</td><td class="num">R$ 0</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════ HOSPEDAGEM ═══════════ -->
+<section id="hosp">
+  <span class="lbl">Onde rodar</span>
+  <h2>VPS própria ou plataforma gerenciada</h2>
+  <div class="measure">
+    <p>Antes de tudo, uma correção de vocabulário que muda o orçamento: <b>os aplicativos não rodam
+    em servidor.</b> Eles rodam no celular do usuário e são distribuídos pela App Store e pela Play
+    Store. O servidor hospeda o backend com que os apps conversam. Escolher VPS não elimina a conta
+    Apple, a compilação nem a revisão das lojas.</p>
+  </div>
+
+  <h3>A divisão que funciona</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Peça</th><th>Onde</th><th>Por quê</th></tr></thead>
+      <tbody>
+        <tr><td>Site comercial</td><td><b>Cloudflare Pages</b>, nunca na VPS</td><td>Estático, gratuito, CDN global e zero manutenção</td></tr>
+        <tr><td>Painel web e API</td><td>VPS</td><td>É onde a VPS rende bem</td></tr>
+        <tr><td>Postgres</td><td>VPS</td><td>Precisa de RLS, consultas complexas e a camada de sincronização</td></tr>
+        <tr><td>Filas e workers</td><td>VPS</td><td>Idem</td></tr>
+        <tr><td>Fotos e PDFs</td><td><b>Object storage</b>, não no disco</td><td>O disco enche e derruba o servidor</td></tr>
+        <tr><td>Backup</td><td><b>Fora da VPS</b></td><td>Backup na mesma máquina não é backup</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Cabe numa VPS de 2 núcleos e 8 GB?</h3>
+  <div class="measure">
+    <p>A memória cabe: Postgres 2 GB, API 0,7 GB, worker de PDF 1,5 GB, sincronização 0,8 GB, fila
+    0,3 GB e sistema 1 GB somam cerca de 6,3 GB. <b>O gargalo é o processador.</b></p>
+  </div>
+  <div class="box box--hi">
+    <span class="lbl">Armadilha do gerador de PDF</span>
+    <p>Gerar PDF com Playwright sobe um Chromium por vez, e cada um satura um núcleo. No fechamento
+    do mês, cem relatórios numa máquina de dois núcleos engasgam ou estouram a memória. Ou você
+    limita a fila a um por vez e aceita a demora, ou troca por uma biblioteca de PDF mais leve.
+    <b>Decida antes de escrever o worker.</b></p>
+  </div>
+
+  <h3>Cloudflare: borda não é residência de dado</h3>
+  <div class="measure">
+    <p>A Cloudflare tem vários pontos de presença no Brasil, mas eles servem cache e executam código
+    de borda. <b>Onde o dado fica gravado é outra coisa.</b> R2 e D1 não oferecem região sul-americana,
+    então gravar ali contradiz a promessa de dados no Brasil que está no site. Vale reconferir na
+    documentação, porque isso muda com o tempo.</p>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Serviço Cloudflare</th><th>Uso</th><th class="num">Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Pages</td><td>Site comercial</td><td class="num">R$ 0</td></tr>
+        <tr><td>DNS, CDN e WAF</td><td>Na frente da VPS: esconde o IP, absorve ataque, TLS gratuito</td><td class="num">R$ 0</td></tr>
+        <tr><td>Tunnel</td><td>Expor a VPS sem abrir porta para a internet</td><td class="num">R$ 0</td></tr>
+        <tr><td>Zero Trust</td><td>Acesso da equipe à administração</td><td class="num">R$ 0 até 50 pessoas</td></tr>
+        <tr><td>Turnstile</td><td>Anti-robô no formulário do site</td><td class="num">R$ 0</td></tr>
+        <tr><td><b>R2 e D1</b></td><td><b>Não usar</b> enquanto a promessa de dado no Brasil estiver no site</td><td class="num">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <span class="lbl">Uma troca que vale decidir conscientemente</span>
+    <p>O R2 não cobra egresso, o que para servir milhares de fotos economiza muito frente ao S3. A LGPD
+    <b>permite</b> transferência internacional com salvaguardas — o Art. 33 não exige dado em solo
+    brasileiro. O impedimento é comercial, não legal: para nutricionista comprando software de
+    conformidade, "dados no Brasil" vende. A recomendação é manter a promessa e usar armazenamento
+    brasileiro, mas a decisão é sua e deve ser tomada de propósito.</p>
+  </div>
+
+  <h3>O que você assume ao sair do gerenciado</h3>
+  <ul class="bul">
+    <li>Backup do Postgres <b>para fora da máquina</b>, testando o restore e não só a cópia</li>
+    <li>Atualização de sistema, banco e runtime</li>
+    <li>Firewall, acesso por chave, rotação de log — disco cheio derruba o Postgres</li>
+    <li>Monitoramento com alerta que chegue no seu celular de madrugada</li>
+    <li><b>Ponto único de falha</b>: uma máquina, sem substituta automática</li>
+  </ul>
+
+  <div class="box box--acc">
+    <span class="lbl">Veredito</span>
+    <p>Vá de VPS. Não pela economia no piloto, que é pequena, mas porque você e o time aprendem o
+    sistema por dentro — e isso vale muito quando algo quebra às onze da noite. A economia real
+    aparece na fase 1, na casa de mil reais por mês.</p>
+    <p>O momento de migrar para gerenciado não é uma contagem de clientes, é uma pergunta: <b>quando
+    perder o banco por uma noite deixar de ser um susto e virar o fim do negócio?</b> Para dados de
+    conformidade de dezenas de estabelecimentos, isso chega por volta de 30 a 40 clientes pagantes.</p>
+  </div>
+</section>
+
+<!-- ═══════════ CUSTOS ═══════════ -->
+<section id="custos">
+  <span class="lbl">Números</span>
+  <h2>Custo recorrente em três fases</h2>
+
+  <h3>Fase 0 — Piloto <span class="chip chip--acc">1 consultoria · 10 unidades</span></h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Item</th><th class="num">Mensal</th></tr></thead>
+      <tbody>
+        <tr><td>VPS (2 núcleos, 8 GB, região Brasil)</td><td class="num">60</td></tr>
+        <tr><td>Cloudflare — Pages, DNS, WAF, Tunnel</td><td class="num">0</td></tr>
+        <tr><td>Object storage brasileiro (~20 GB)</td><td class="num">8</td></tr>
+        <tr><td>Backup fora da máquina</td><td class="num">25</td></tr>
+        <tr><td>GitHub Actions — minutos de macOS</td><td class="num">0–90</td></tr>
+        <tr><td>EAS Update (faixa gratuita)</td><td class="num">0</td></tr>
+        <tr><td>Google Workspace (2 contas)</td><td class="num">70</td></tr>
+        <tr><td>Apple Developer (rateado)</td><td class="num">46</td></tr>
+        <tr><td>Domínio (rateado)</td><td class="num">4</td></tr>
+      </tbody>
+      <tfoot><tr><td>Total recorrente</td><td class="num">R$ 215–305</td></tr></tfoot>
+    </table>
+  </div>
+  <p style="font-size:.9rem;color:var(--ink3)">Desembolso único nesta fase: Google Play R$ 140, jurídico R$ 4–10 mil, marca R$ 1.000.</p>
+
+  <h3>Fase 1 — Operação inicial <span class="chip chip--acc">25 clientes · 250 unidades</span></h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Item</th><th class="num">Mensal</th></tr></thead>
+      <tbody>
+        <tr><td>VPS maior (4 núcleos, 16 GB)</td><td class="num">130</td></tr>
+        <tr><td>Object storage e backup (~200 GB)</td><td class="num">120</td></tr>
+        <tr><td>Cloudflare</td><td class="num">0</td></tr>
+        <tr><td>Observabilidade e status</td><td class="num">270</td></tr>
+        <tr><td>GitHub Actions</td><td class="num">150</td></tr>
+        <tr><td>Cobrança e NFS-e (sobre R$ 12 mil de receita)</td><td class="num">300</td></tr>
+        <tr><td>Suporte, WhatsApp e CRM</td><td class="num">470</td></tr>
+        <tr><td>Analytics e e-mail</td><td class="num">210</td></tr>
+        <tr><td>Google Workspace (5 contas)</td><td class="num">175</td></tr>
+        <tr><td>Contabilidade</td><td class="num">700</td></tr>
+      </tbody>
+      <tfoot><tr><td>Total recorrente · em VPS</td><td class="num">R$ 2.525</td></tr></tfoot>
+    </table>
+  </div>
+
+  <h3>Fase 2 — Escala <span class="chip chip--acc">100 clientes · 1.000+ unidades</span></h3>
+  <p style="font-size:.92rem;color:var(--ink3);margin-bottom:.4rem">As fases 0 e 1 rodam em VPS própria.
+  Esta fase pressupõe a migração para banco gerenciado, pelo motivo explicado na seção Hospedagem —
+  o custo sobe justamente porque você compra tolerância a falha.</p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Item</th><th class="num">Mensal</th></tr></thead>
+      <tbody>
+        <tr><td>Postgres dedicado com réplica</td><td class="num">2.200</td></tr>
+        <tr><td>Sincronização em escala</td><td class="num">1.600</td></tr>
+        <tr><td>Storage 1,5 TB e CDN</td><td class="num">900</td></tr>
+        <tr><td>Workers e filas</td><td class="num">800</td></tr>
+        <tr><td>Observabilidade e logs</td><td class="num">600</td></tr>
+        <tr><td>Cobrança e NFS-e (sobre R$ 50 mil de receita)</td><td class="num">1.250</td></tr>
+        <tr><td>Suporte e comunicação</td><td class="num">800</td></tr>
+        <tr><td>Backup externo e recuperação</td><td class="num">400</td></tr>
+        <tr><td>Ferramentas do time</td><td class="num">900</td></tr>
+        <tr><td>Contabilidade e encarregado de dados</td><td class="num">2.500</td></tr>
+      </tbody>
+      <tfoot><tr><td>Total recorrente</td><td class="num">R$ 11.950</td></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="box box--acc">
+    <span class="lbl">Leitura importante</span>
+    <p>Infraestrutura nunca é o problema. Mesmo com cem clientes, ela representa cerca de
+    <b>24% de uma folha de dois desenvolvedores</b>. O custo real do Saniflow é gente, e é para lá
+    que a atenção do orçamento deve ir.</p>
+  </div>
+</section>
+
+<!-- ═══════════ TIME ═══════════ -->
+<section id="time">
+  <span class="lbl">Pessoas</span>
+  <h2>Time e prazo até a primeira versão</h2>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Função</th><th>Dedicação</th><th class="num">Mensal (PJ)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Dev mobile sênior</b><br><span style="font-size:.85rem">Expo, módulo de impressão, offline</span></td><td>Integral</td><td class="num">15.000–22.000</td></tr>
+        <tr><td><b>Dev backend sênior</b><br><span style="font-size:.85rem">Postgres, sync, workers, painel</span></td><td>Integral</td><td class="num">15.000–22.000</td></tr>
+        <tr><td><b>Designer de produto</b><br><span style="font-size:.85rem">Fluxos, telas, sistema visual</span></td><td>Meio período</td><td class="num">6.000–9.000</td></tr>
+        <tr><td><b>Você</b><br><span style="font-size:.85rem">Produto, domínio técnico, validação com clientes</span></td><td>Integral</td><td class="num">—</td></tr>
+      </tbody>
+      <tfoot><tr><td>Folha mensal · 7 meses até a v1</td><td></td><td class="num">R$ 36–53 mil</td></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="measure">
+    <p>Isso coloca a primeira versão entre <b>R$ 250 mil e R$ 370 mil</b> com equipe própria. Uma
+    agência entrega o mesmo escopo por algo entre R$ 250 mil e R$ 500 mil, com a diferença de que
+    ao final você fica sem quem mantenha o código.</p>
+    <p>Depois do lançamento, a operação sustentada pede um desenvolvedor e meio mais atendimento,
+    algo entre <b>R$ 25 mil e R$ 40 mil por mês</b>.</p>
+  </div>
+
+  <div class="box">
+    <span class="lbl">Ponto de equilíbrio</span>
+    <p>Com ticket médio de R$ 400 por conta, cobrir uma operação de R$ 45 mil mensais exige cerca de
+    <b>115 contas pagantes</b>. Com o plano Profissional a R$ 497, cerca de 90. Esse é o número que
+    define se o negócio fecha, e vale colocá-lo na parede.</p>
+  </div>
+</section>
+
+<!-- ═══════════ ARMADILHAS ═══════════ -->
+<section id="armadilhas">
+  <span class="lbl">O que costuma passar batido</span>
+  <h2>Vinte e três armadilhas</h2>
+  <div class="measure">
+    <p>Nenhuma delas é hipotética. Todas custam caro quando descobertas tarde, e várias mudam
+    decisões de arquitetura que são difíceis de reverter depois.</p>
+  </div>
+
+  <h3>Técnicas</h3>
+  <div class="risks">
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--hi">Crítico</span></div>
+      <div>
+        <h4>Bluetooth clássico não existe no iPhone</h4>
+        <p>O iOS só permite Bluetooth clássico com certificação MFi da Apple, cara e demorada. A maioria
+        das impressoras térmicas baratas usa exatamente isso. Ou você homologa apenas modelos com BLE
+        ou Wi-Fi, ou a promessa de imprimir do iPhone não se cumpre. <b>Resolver antes de fechar a lista de impressoras.</b></p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--hi">Crítico</span></div>
+      <div>
+        <h4>Isolamento entre clientes precisa nascer pronto</h4>
+        <p>Row Level Security no Postgres desde a primeira tabela. Adaptar depois é reescrever o acesso
+        a dados inteiro, e um vazamento de dados de um cliente para outro encerra a reputação do produto
+        num mercado onde todo mundo se conhece.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--hi">Crítico</span></div>
+      <div>
+        <h4>Trilha imutável tem que ser real</h4>
+        <p>O site promete registro sem edição retroativa. Isso precisa ser tabela que só aceita inserção,
+        com encadeamento de hash entre registros. Se for apenas uma coluna marcando "editado", um perito
+        derruba a evidência em minutos e a promessa vira passivo.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Cada impressora fala um dialeto</h4>
+        <p>ZPL, ESC/POS, CPCL e EPL não são intercambiáveis. Exige camada de tradução e as impressoras
+        físicas em mãos para testar.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Conflito de sincronização</h4>
+        <p>Duas pessoas na mesma vistoria sem sinal geram versões divergentes. Precisa de regra explícita
+        decidida no projeto — travar a vistoria por profissional resolve com simplicidade.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>App antigo sincronizando dado novo</h4>
+        <p>Quem ficou um mês offline volta com uma versão velha. Sem porta de versão obrigando a
+        atualizar, dados incompatíveis entram no banco.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Fechamento de mês derruba servidor pequeno</h4>
+        <p>Cem relatórios em PDF pedidos ao mesmo tempo precisam de fila, não de processamento direto
+        na requisição.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Fuso horário</h4>
+        <p>Guardar tudo em UTC com o fuso da unidade à parte. O Acre é UTC−5 e um registro de temperatura
+        com hora errada perde valor probatório.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Produto e operação</h3>
+  <div class="risks">
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--hi">Crítico</span></div>
+      <div>
+        <h4>Etiqueta comum descola no freezer</h4>
+        <p>Adesivo convencional solta a −18 °C e com umidade de câmara fria. É preciso etiqueta com
+        adesivo próprio para congelados. Se o cliente comprar o rolo errado, a culpa percebida é do
+        Saniflow. Especifique o material, indique fornecedor, e considere vender o kit.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>O tablet da cozinha é compartilhado</h4>
+        <p>Ninguém digita e-mail e senha de luva molhada. A cozinha precisa de troca rápida de usuário
+        por PIN, com identificação de quem registrou cada ação.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Migrar planilha é hora humana</h4>
+        <p>O site promete migração assistida. Cada implantação consome horas reais de alguém. É custo
+        variável por cliente e precisa estar embutido no preço ou cobrado como setup.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>O armazenamento de fotos cresce sozinho</h4>
+        <p>Mil unidades tirando dez fotos por visita geram centenas de gigabytes por ano. Sem compressão
+        no aparelho, miniatura e política de retenção, essa linha vira a maior da fatura.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Instalação da impressora no cliente</h4>
+        <p>Alguém configura o pareamento na primeira vez. Defina se é remoto por vídeo ou presencial,
+        e quanto custa.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Cozinha opera fora do horário comercial</h4>
+        <p>Das cinco da manhã às onze da noite, sábado e domingo incluídos. Prometa um SLA que você
+        consiga cumprir com o time que tem.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Revisão da App Store</h4>
+        <p>Câmera, localização e Live Activity exigem justificativa escrita. Localização em segundo plano
+        é a causa mais comum de recusa. Reserve de duas a quatro semanas para a primeira aprovação.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Legal e regulatório</h3>
+  <div class="risks">
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--hi">Crítico</span></div>
+      <div>
+        <h4>De quem é a culpa se o rótulo sair errado</h4>
+        <p>Se o cálculo nutricional gerar um rótulo incorreto e o cliente for autuado, a responsabilidade
+        precisa estar definida em contrato. Sem isso, o Saniflow assume por omissão um risco que não
+        precifica.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--hi">Crítico</span></div>
+      <div>
+        <h4>A tabela de composição de alimentos tem licença</h4>
+        <p>TACO, IBGE e USDA têm condições distintas de uso comercial. Usar uma base sem verificar o
+        licenciamento é risco jurídico direto sobre a funcionalidade de rotulagem.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Assinatura desenhada não é ICP-Brasil</h4>
+        <p>Assinatura na tela mais trilha de auditoria funciona como evidência e atende à prática de
+        mercado. Certificação ICP-Brasil é outro produto, com custo por assinante. Escolha, e escreva
+        no material comercial exatamente o que é.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Exportação total dos dados foi prometida</h4>
+        <p>Está no FAQ do site. Precisa existir de verdade, incluindo fotos e PDFs, senão é promessa
+        falsa e descumprimento de direito do titular sob a LGPD.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Encarregado de dados é obrigatório</h4>
+        <p>A LGPD exige a figura, com nome e canal de contato públicos. Pode ser terceirizado, mas não
+        pode não existir.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Seus fornecedores entram na sua cadeia</h4>
+        <p>Supabase, AWS e qualquer serviço que toque dado pessoal são subprocessadores. Precisam de
+        acordo assinado e constar na sua política de privacidade.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Financeiras</h3>
+  <div class="risks">
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Inadimplência sem régua de cobrança</h4>
+        <p>Cartão recusado e boleto vencido são rotina em SaaS brasileiro. Sem tentativas automáticas,
+        aviso e bloqueio gradual, a receita vaza silenciosamente.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--md">Alto</span></div>
+      <div>
+        <h4>Nota fiscal manual não escala</h4>
+        <p>Cem notas por mês emitidas à mão consomem um dia útil inteiro. Escolha um gateway que emita
+        NFS-e automaticamente.</p>
+      </div>
+    </div>
+    <div class="risk">
+      <div class="risk__s"><span class="chip chip--lo">Médio</span></div>
+      <div>
+        <h4>Anexo III ou anexo V muda tudo</h4>
+        <p>No Simples Nacional, a diferença entre os anexos depende do fator R, a razão entre folha e
+        receita. A alíquota pode variar de 6% a 15,5%. Trate isso com o contador antes de precificar,
+        não depois.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ROADMAP ═══════════ -->
+<section id="roadmap">
+  <span class="lbl">Sequência</span>
+  <h2>Ordem de construção</h2>
+  <div class="measure">
+    <p>A sequência abaixo é deliberada: cada etapa produz algo que pode ser cobrado ou validado com
+    cliente real antes de gastar na seguinte.</p>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Etapa</th><th>Entrega</th><th>Prazo</th><th>Por que nessa ordem</th></tr></thead>
+      <tbody>
+        <tr><td><b>1</b></td><td>Site no ar, contrato, CNPJ, cobrança</td><td>Mês 1</td><td>Permite vender e assinar antes de existir produto</td></tr>
+        <tr><td><b>2</b></td><td>Painel web com unidades, produtos e validades</td><td>Meses 2–3</td><td>Já resolve dor real e pode ser cobrado como versão inicial</td></tr>
+        <tr><td><b>3</b></td><td>App com etiquetagem, impressão e validades</td><td>Meses 3–5</td><td>O núcleo do produto e o maior risco técnico, atacado cedo</td></tr>
+        <tr><td><b>4</b></td><td>Checklists de visita com foto e assinatura</td><td>Meses 5–6</td><td>Depende do offline já estar maduro</td></tr>
+        <tr><td><b>5</b></td><td>Temperaturas, Live Activity e agenda</td><td>Meses 6–7</td><td>Diferenciais visíveis, construídos sobre base pronta</td></tr>
+        <tr><td><b>6</b></td><td>Fichas técnicas e rotulagem nutricional</td><td>Meses 8–10</td><td>Módulo independente; pode virar plano à parte</td></tr>
+        <tr><td><b>7</b></td><td>Portal do cliente e marca branca</td><td>Meses 11–12</td><td>Só faz sentido com carteira grande</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box box--acc">
+    <span class="lbl">Recomendação</span>
+    <p>Venda a partir da etapa 2, com desconto de early adopter e a expectativa clara de que os módulos
+    chegam ao longo do ano. Dez clientes pagando na etapa 2 financiam parte da etapa 3 e, mais
+    importante, dizem se o produto está certo antes de você gastar trezentos mil reais descobrindo.</p>
+  </div>
+</section>
+
+<!-- ═══════════ AGORA ═══════════ -->
+<section id="agora">
+  <span class="lbl">Próximo passo</span>
+  <h2>Decisões desta semana</h2>
+  <div class="measure">
+    <p>Nada aqui depende de ter desenvolvedor contratado. São escolhas suas, e todas travam o resto
+    do projeto enquanto não forem tomadas.</p>
+  </div>
+
+  <ul class="todo">
+    <li><i></i><div><b>Escolher o caminho A, B ou C</b><span>Define orçamento, prazo e o que pode ser prometido comercialmente.</span></div><span class="chip chip--hi">Trava tudo</span></li>
+    <li><i></i><div><b>Definir a lista de impressoras homologadas</b><span>Verificando quais têm BLE ou Wi-Fi, por causa da limitação do iPhone.</span></div><span class="chip chip--hi">Trava o app</span></li>
+    <li><i></i><div><b>Abrir CNPJ e solicitar o D-U-N-S</b><span>O número da Apple leva até duas semanas e bloqueia a publicação.</span></div><span class="chip chip--md">Prazo longo</span></li>
+    <li><i></i><div><b>Contratar advogado para contrato e política</b><span>Precisa estar pronto antes do primeiro cliente pagante.</span></div><span class="chip chip--md">Prazo longo</span></li>
+    <li><i></i><div><b>Decidir sobre a base de composição de alimentos</b><span>Verificar licença de uso comercial antes de construir a rotulagem.</span></div><span class="chip chip--md">Trava a etapa 6</span></li>
+    <li><i></i><div><b>Validar os preços do site com dez clientes reais</b><span>Os valores atuais são estimativas minhas, não pesquisa de mercado.</span></div><span class="chip chip--lo">Direciona receita</span></li>
+    <li><i></i><div><b>Definir se assinatura é desenhada ou ICP-Brasil</b><span>Muda contrato, custo e material de venda.</span></div><span class="chip chip--lo">Ajuste de escopo</span></li>
+    <li><i></i><div><b>Escolher entre equipe própria e agência</b><span>Equipe custa mais no começo e menos depois; agência é o contrário.</span></div><span class="chip chip--lo">Financeiro</span></li>
+  </ul>
+</section>
+
+<div class="foot">
+  <p><b>Sobre os números.</b> Valores de serviços em dólar foram convertidos a R$ 5,50 e refletem
+  tabelas públicas dos fornecedores no momento em que este documento foi escrito. Preços de nuvem
+  mudam com frequência e faixas de uso variam conforme o padrão real de acesso — trate tudo como
+  ordem de grandeza para orçamento, e confirme antes de assinar contrato.</p>
+  <p><b>Sobre as normas citadas.</b> As referências regulatórias que aparecem aqui e no site
+  precisam de validação por profissional habilitado antes de virarem promessa comercial.</p>
+</div>
+
+</div>
