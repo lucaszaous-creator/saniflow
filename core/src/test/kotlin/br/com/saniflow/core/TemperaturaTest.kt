@@ -15,6 +15,7 @@ import br.com.saniflow.core.relatorio.RelatorioDePerdas
 import br.com.saniflow.core.relatorio.ResumoDaUnidade
 import br.com.saniflow.core.relatorio.SituacaoDaUnidade
 import br.com.saniflow.core.relatorio.TipoDeAcao
+import br.com.saniflow.core.relatorio.rotuloDeDias
 import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.core.temperatura.RotinaDeMedicao
 import br.com.saniflow.core.modelo.BaixaDeLote
@@ -27,6 +28,7 @@ import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TemperaturaTest {
@@ -254,6 +256,49 @@ class TemperaturaTest {
         val acao = resumo.acoes.single()
         assertEquals(TipoDeAcao.ACAO_CORRETIVA, acao.tipo)
         assertTrue(acao.urgente)
+        // A leitura vai para a coluna da direita, e a faixa esperada fica na
+        // linha: é a comparação que a pessoa precisa fazer.
+        assertEquals("58,0°C", acao.prazo)
+        assertEquals("faixa " + FaixaTemperatura.BALCAO_QUENTE.rotulo(), acao.detalhe)
+    }
+
+    // ── Coluna de prazo ───────────────────────────────────────────────────
+
+    @Test
+    fun `cada acao leva o numero que decide na coluna da direita`() {
+        val agora = LocalDateTime.of(2026, 8, 26, 9, 0)
+        val vencido = lote("Molho bechamel", venceEmDias = -1)
+        val freezer = Equipamento(
+            id = Id("eq-1"), unidadeId = unidade, nome = "Freezer 01",
+            faixa = FaixaTemperatura.CONGELADOR
+        )
+
+        val resumo = ResumoDaUnidade.montar(
+            unidadeId = unidade,
+            nomeDaUnidade = "Vila Nova",
+            lotes = listOf(vencido),
+            equipamentos = listOf(freezer),
+            medicoesDeHoje = emptyList(),
+            naoConformidadesAbertas = emptyList(),
+            documentos = emptyList(),
+            ultimoScore = null,
+            agora = agora
+        )
+
+        val descarte = resumo.acoes.single { it.tipo == TipoDeAcao.DESCARTAR }
+        assertEquals("−1d", descarte.prazo)
+        assertEquals(vencido.codigo, descarte.detalhe)
+
+        // Medir no turno da manhã é o turno inteiro: prazo nenhum é mais honesto
+        // que um número inventado.
+        assertNull(resumo.acoes.single { it.tipo == TipoDeAcao.MEDIR }.prazo)
+    }
+
+    @Test
+    fun `rotulo de dias fala a mesma lingua da lista de validades`() {
+        assertEquals("−1d", rotuloDeDias(-1))
+        assertEquals("hoje", rotuloDeDias(0))
+        assertEquals("21d", rotuloDeDias(21))
     }
 
     // ── Perdas ────────────────────────────────────────────────────────────

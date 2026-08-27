@@ -280,6 +280,9 @@ b,strong{font-weight:600;color:var(--ink)}
 .sc-li{display:flex;align-items:center;gap:.45rem;padding:.3rem 0;border-bottom:1px solid var(--ln2)}
 .sc-li b{display:block;font-size:.68rem;font-weight:500;line-height:1.2}
 .sc-li em{font-style:normal;font-size:.58rem;color:var(--ink3)}
+/* A coluna que decide: o prazo em mono, à direita, no lugar do selo do tipo. */
+.sc-li>span{margin-left:auto;flex:none;font-family:var(--fm);font-size:.62rem;font-weight:500;color:var(--ink2)}
+.sc-li>span.crit{color:var(--ct)}
 .d{width:6px;height:6px;border-radius:50%;background:var(--ink4);flex:none}
 .d--ok{background:var(--ok)} .d--warn{background:#C98A17} .d--crit{background:var(--ct)} .d--info{background:var(--if)}
 

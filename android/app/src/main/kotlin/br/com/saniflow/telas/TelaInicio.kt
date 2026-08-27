@@ -36,6 +36,7 @@ import br.com.saniflow.design.FaixaDeSincronizacao
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
 import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
@@ -311,11 +312,17 @@ private fun LinhaDeAcao(acao: AcaoPendente, aoTocar: () -> Unit) {
         titulo = acao.titulo,
         detalhe = acao.detalhe,
         marcador = if (acao.urgente) cores.critico else cores.atencao,
-        selo = {
-            Selo(
-                texto = acao.tipo.rotulo.lowercase(),
-                tom = if (acao.urgente) TomDeSelo.CRITICO else TomDeSelo.NEUTRO
-            )
+        // O prazo em mono no lugar do selo do tipo: é o número que decide se a
+        // pessoa levanta agora. O tipo continua legível pela cor do marcador.
+        selo = acao.prazo?.let { prazo ->
+            {
+                Text(
+                    prazo,
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
+                    color = if (acao.urgente) cores.critico else cores.tinta2,
+                    maxLines = 1
+                )
+            }
         },
         aoTocar = aoTocar
     )

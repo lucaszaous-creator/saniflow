@@ -8,6 +8,7 @@ import br.com.saniflow.core.modelo.MedicaoDeTemperatura
 import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.temperatura.RotinaDeMedicao
 import br.com.saniflow.core.modelo.Equipamento
+import br.com.saniflow.core.modelo.formatarTemperatura
 import br.com.saniflow.core.modelo.Turno
 import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.core.validade.SituacaoDeValidade
@@ -65,9 +66,15 @@ data class ResumoDaUnidade(
                             AcaoPendente(
                                 tipo = TipoDeAcao.DESCARTAR,
                                 titulo = "Descartar ${it.nomeDoProduto.lowercase()}",
-                                detalhe = "vencido " + it.rotuloDePrazo(agora).removePrefix("−") + " atrás",
+                                // Onde ele está, e não há quanto venceu: o
+                                // «há quanto» agora é a coluna da direita, e
+                                // repetir os dois gastava a linha inteira sem
+                                // dizer em que câmara procurar.
+                                detalhe = listOfNotNull(it.codigo, it.nomeDoLocal)
+                                    .joinToString(" · "),
                                 referencia = it.id,
-                                urgente = true
+                                urgente = true,
+                                prazo = it.rotuloDePrazo(agora)
                             )
                         )
                     }
@@ -88,10 +95,14 @@ data class ResumoDaUnidade(
                     add(
                         AcaoPendente(
                             tipo = TipoDeAcao.ACAO_CORRETIVA,
-                            titulo = "Registrar ação corretiva",
-                            detalhe = it.nomeDoEquipamento + " fora da faixa",
+                            titulo = "Ação corretiva em " + it.nomeDoEquipamento,
+                            // A faixa esperada, e não «fora da faixa»: quem lê
+                            // precisa comparar a leitura da direita com o limite,
+                            // e «fora da faixa» já está dito pela cor.
+                            detalhe = "faixa " + it.faixa.rotulo(),
                             referencia = it.id,
-                            urgente = true
+                            urgente = true,
+                            prazo = formatarTemperatura(it.leitura, casas = 1)
                         )
                     )
                 }
@@ -105,7 +116,8 @@ data class ResumoDaUnidade(
                                 titulo = "Plano de ação vencido",
                                 detalhe = it.descricao,
                                 referencia = it.id,
-                                urgente = true
+                                urgente = true,
+                                prazo = rotuloDeDias(it.diasParaOPrazo(agora.toLocalDate()))
                             )
                         )
                     }
@@ -117,9 +129,12 @@ data class ResumoDaUnidade(
                             AcaoPendente(
                                 tipo = TipoDeAcao.DOCUMENTO,
                                 titulo = "Renovar ${it.titulo.lowercase()}",
-                                detalhe = if (it.vencido(agora.toLocalDate())) "vencido" else "vence em breve",
+                                // «vence em breve» virou o número exato na
+                                // direita; aqui fica qual versão está no dossiê.
+                                detalhe = "${it.versao}ª versão · renovar",
                                 referencia = it.id,
-                                urgente = it.vencido(agora.toLocalDate())
+                                urgente = it.vencido(agora.toLocalDate()),
+                                prazo = rotuloDeDias(it.diasParaVencer(agora.toLocalDate()) ?: 0)
                             )
                         )
                     }
@@ -155,7 +170,19 @@ data class AcaoPendente(
     val titulo: String,
     val detalhe: String,
     val referencia: Id,
-    val urgente: Boolean
+    val urgente: Boolean,
+    /**
+     * O número que decide, em mono, na direita da linha.
+     *
+     * `−1d` para o lote vencido, `−17,1 °C` para o desvio, `21d` para o
+     * documento. É o que responde «preciso levantar agora?» sem ler a linha
+     * inteira, e por isso ocupa o lugar que era do selo do tipo de ação — o tipo
+     * continua legível pela cor da barra lateral.
+     *
+     * Nulo quando não existe número: medir no turno da manhã é o turno inteiro,
+     * e inventar um prazo ali seria precisão falsa.
+     */
+    val prazo: String? = null
 ) {
     val horizonte: HorizonteDaAcao
         get() = if (urgente) HorizonteDaAcao.AGORA else HorizonteDaAcao.ESTA_SEMANA
@@ -171,6 +198,20 @@ data class AcaoPendente(
 enum class HorizonteDaAcao(val rotulo: String) {
     AGORA("Agora"),
     ESTA_SEMANA("Esta semana")
+}
+
+/**
+ * `−1d`, `hoje`, `21d` — o prazo em dias, do jeito que a lista de validades já
+ * escreve.
+ *
+ * Mesmo vocabulário de `Lote.rotuloDePrazo`, de propósito: a fila de ações e a
+ * lista de validades ficam lado a lado no uso, e duas grafias para «venceu
+ * ontem» fariam a pessoa parar para traduzir.
+ */
+fun rotuloDeDias(dias: Long): String = when {
+    dias < 0 -> "−${-dias}d"
+    dias == 0L -> "hoje"
+    else -> "${dias}d"
 }
 
 enum class TipoDeAcao(val rotulo: String) {

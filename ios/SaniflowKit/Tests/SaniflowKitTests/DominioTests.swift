@@ -326,3 +326,52 @@ final class VisitaTests: XCTestCase {
         return visita
     }
 }
+
+/// A coluna de prazo da fila de ações — os mesmos casos do Kotlin.
+///
+/// `rotuloDeDias` é o vocabulário que a tela inicial e a lista de validades
+/// dividem: duas grafias para «venceu ontem» fariam a pessoa parar para
+/// traduzir. Os números escritos aqui são os mesmos do `TemperaturaTest.kt`, e é
+/// isso que faz deste um espelho e não um segundo teste.
+final class ColunaDePrazoTests: XCTestCase {
+
+    func testRotuloDeDiasFalaAMesmaLinguaDaListaDeValidades() {
+        XCTAssertEqual(rotuloDeDias(-1), "−1d")
+        XCTAssertEqual(rotuloDeDias(0), "hoje")
+        XCTAssertEqual(rotuloDeDias(21), "21d")
+    }
+
+    func testLeituraDoDesvioSaiFormatadaComoNaEtiqueta() {
+        XCTAssertEqual(FormatoBr.temperatura(58.0, casas: 1), "58,0°C")
+        XCTAssertEqual(FormatoBr.temperatura(-17.1, casas: 1), "−17,1°C")
+    }
+
+    /// Medir no turno da manhã é o turno inteiro: prazo nenhum é mais honesto
+    /// que um número inventado.
+    func testAcaoSemNumeroNaoInventaPrazo() {
+        let medir = AcaoPendente(
+            tipo: .medir,
+            titulo: "Medir geladeira 01",
+            detalhe: "turno da manhã",
+            referencia: Id("eq-1"),
+            urgente: false
+        )
+
+        XCTAssertNil(medir.prazo)
+        XCTAssertEqual(medir.horizonte, .estaSemana)
+    }
+
+    func testAcaoUrgenteEntraNoHorizonteDeAgora() {
+        let descartar = AcaoPendente(
+            tipo: .descartar,
+            titulo: "Descartar molho bechamel",
+            detalhe: "L-2408-02 · Geladeira 2",
+            referencia: Id("lote-1"),
+            urgente: true,
+            prazo: "−1d"
+        )
+
+        XCTAssertEqual(descartar.prazo, "−1d")
+        XCTAssertEqual(descartar.horizonte, .agora)
+    }
+}
