@@ -242,7 +242,7 @@ Ser explícito aqui é parte da regra:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou trinta e oito defeitos em dezenove rodadas, cinco
+primeiro compilador a tocar neste código — e achou quarenta e um defeitos em vinte rodadas, seis
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -292,6 +292,9 @@ seção.
 | 19 | A fila de ações repetia o prazo e escondia onde procurar | «Descartar molho bechamel · vencido há 1 dia» dizia duas vezes que venceu e nenhuma em que câmara está. O mockup refinado já mostrava o certo: o número na direita em mono, e a linha usada para o lote e o local | O número que decide virou campo do núcleo (`AcaoPendente.prazo`), e não formatação de tela: `−1d`, `−17,1 °C`, `21d`. Nulo quando não existe — medir no turno da manhã é o turno inteiro, e inventar um prazo ali seria precisão falsa. |
 | 19 | O núcleo Kotlin não sabia formatar temperatura, o Swift sabia | `FormatoBr.temperatura` mora no `SaniflowKit` desde sempre; no Kotlin a mesma formatação estava dentro do aplicativo, em `telas/Comum.kt` | Assimetria que nenhum conferidor pegava, porque os dois lados estavam certos — só não no mesmo lugar. Com a leitura do desvio indo para o núcleo, `formatarTemperatura` foi junto. |
 | 19 | A primeira versão da regra de símbolo do repositório acusou 20 arquivos limpos | Três defeitos meus: o índice tomava o receptor da extensão pelo nome declarado (`fun String.paraDominio` virava uma declaração de `String`), os genéricos cortavam o receptor no `<` (`fun Map<A, B>.serializar`), e a varredura de uso lia dentro de literal de texto — «Lote impresso» virava uso do tipo `Lote` | Verde nos 105 arquivos **antes** de aceitar a regra, e não depois: a versão que gritava teria sido desligada na primeira semana. Provada nos três erros reais — o `NormasDaEtiqueta` desta rodada, o `CampoDeTextoSimples` da 11 e o `TextosDaEtiqueta` da prévia. |
+| 20 | **Dez anotações de erro em toda execução verde do iOS** | `xcodebuild test` despeja a saída de execução do aplicativo no mesmo cano dos diagnósticos do compilador, e o `--renderer github-actions` transformava em erro cada linha do CoreData do simulador — «Failed to stat path .../default.store», que é o arquivo ainda não existir na primeira abertura | O renderizador de anotação fica no passo de compilação, onde a anotação aponta arquivo e linha de verdade; o de teste sai. **Anotação de erro contra a qual ninguém pode agir é o que ensina a próxima pessoa a ignorar a que importa** — e a execução continuava verde, o que é pior, porque normaliza o vermelho. |
+| 20 | Quatro avisos de concorrência no nosso código, não vistos por duas rodadas | `ImpressoraBluetooth.conectar` guardava `var retomado` capturada pelo `stateUpdateHandler`, que roda na fila da conexão: ler, decidir e só então escrever deixa uma janela entre a leitura e a escrita | O compilador estava certo, e não era formalidade: retomar uma `CheckedContinuation` duas vezes derruba o processo. Virou `RetomadaUnica`, com trava e teste-e-marca atômico. **`SWIFT_STRICT_CONCURRENCY: complete` está ligado de propósito — baixá-lo para calar aviso teria escondido uma corrida de verdade.** |
+| 20 | `#Predicate` capturando a struct em vez do valor, em sete lugares | `#Predicate { $0.identificador == id.valor }` faz o macro montar um `KeyPath<Id, String>`, que não é `Sendable`. Um dos sete já tinha o valor içado; os outros seis foram escritos por cópia do primeiro que não tinha | Içar o `let chave = id.valor` antes do predicado é melhor de qualquer forma: o predicado passa a capturar uma `String`. Corrigido nos sete, e não só nos três que apareciam — **consertar a ocorrência e não a classe já custou a rodada 5.** |
 | 18 | `Column(horizontalArrangement = …)` no pacote da barra de abas | O código entregue pelo pacote de desenho não passou por compilador nenhum — `Column` tem `verticalArrangement`; quem tem `horizontalArrangement` é `Row` | Código de pacote de design é ponto de partida, não verdade compilada. Foi lido linha a linha contra a API real antes de entrar, e mais três chamadas estavam trocadas: `descricaoEtiqueta()` era propriedade, `fillMaxWidth` dentro de `Row` cabia `weight`, e o cálculo do dpi multiplicava `Int` por `Double` no Swift. |
 | 18 | `conferir-telas.py` acusou Início nas duas plataformas | A densidade trocou os quatro `CartaoDeMetrica` por `FaixaDeContadores`, e o site continuava desenhando o `.sc-g` que o cliente assinou | **O verificador estava certo, e o conserto não era ele.** O site é contrato: as figuras de Início e Validades foram redesenhadas antes de a tela ser anunciada, e `.sc-cnt`/`.sc-rul` entraram no `styles.css` e no mapa de componentes. |
 
@@ -419,7 +422,12 @@ nada.
     `FONTES` para ver que varria desde sempre. O defeito era outro, e a lição registrada
     teria mandado a próxima pessoa para o lado errado. Antes de escrever a causa, abrir o
     arquivo.
-23. **Quando o verificador acusa uma mudança aprovada, o conserto não é o verificador.** A
+23. **Execução verde com anotação vermelha é pior que execução vermelha.** Dez erros de
+    anotação por rodada, nenhum acionável, e o fluxo passando: em duas rodadas isso ensina
+    a rolar a lista sem ler. Saída de execução do aplicativo não é diagnóstico de
+    compilador e não vira anotação — o renderizador fica onde a anotação aponta arquivo e
+    linha de verdade.
+24. **Quando o verificador acusa uma mudança aprovada, o conserto não é o verificador.** A
     densidade trocou os quatro cartões por uma faixa, e `conferir-telas.py` ficou vermelho
     porque o site ainda desenhava os cartões que o cliente assinou. Afrouxar o mapa teria
     sido apagar a única coisa que notou a divergência: as figuras do site foram redesenhadas

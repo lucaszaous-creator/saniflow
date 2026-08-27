@@ -116,7 +116,8 @@ final class Repositorio {
     }
 
     func unidade(_ id: Id) -> Unidade? {
-        primeiroModelo(UnidadeLocal.self, onde: #Predicate { $0.identificador == id.valor })?.dominio
+        let chave = id.valor
+        return primeiroModelo(UnidadeLocal.self, onde: #Predicate { $0.identificador == chave })?.dominio
     }
 
     func produtos(daUnidade unidadeId: Id) -> [Produto] {
@@ -129,7 +130,8 @@ final class Repositorio {
     }
 
     func produto(_ id: Id) -> Produto? {
-        primeiroModelo(ProdutoLocal.self, onde: #Predicate { $0.identificador == id.valor })?.dominio
+        let chave = id.valor
+        return primeiroModelo(ProdutoLocal.self, onde: #Predicate { $0.identificador == chave })?.dominio
     }
 
     func equipamentos(daUnidade unidadeId: Id) -> [Equipamento] {
@@ -151,7 +153,8 @@ final class Repositorio {
     }
 
     func lote(_ id: Id) -> Lote? {
-        primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == id.valor })?.dominio
+        let chave = id.valor
+        return primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == chave })?.dominio
     }
 
     func movimentos(doLote loteId: Id) -> [MovimentoDeLote] {
@@ -195,11 +198,13 @@ final class Repositorio {
     }
 
     func visita(_ id: Id) -> VisitaLocal? {
-        primeiroModelo(VisitaLocal.self, onde: #Predicate { $0.identificador == id.valor })
+        let chave = id.valor
+        return primeiroModelo(VisitaLocal.self, onde: #Predicate { $0.identificador == chave })
     }
 
     func roteiro(_ id: Id) -> Roteiro? {
-        primeiroModelo(RoteiroLocal.self, onde: #Predicate { $0.identificador == id.valor })?.dominio
+        let chave = id.valor
+        return primeiroModelo(RoteiroLocal.self, onde: #Predicate { $0.identificador == chave })?.dominio
     }
 
     func naoConformidadesAbertas(daUnidade unidadeId: Id) -> [NaoConformidade] {
@@ -248,8 +253,9 @@ final class Repositorio {
     /// preço do insumo muda, sem ninguém tocar na ficha. É a amarração que o site
     /// promete: mudou um ingrediente, o custo e o rótulo se atualizam.
     func fichaCalculada(_ fichaId: Id, unidadeId: Id) -> FichaCalculada? {
+        let chave = fichaId.valor
         guard let ficha = primeiroModelo(
-            FichaLocal.self, onde: #Predicate { $0.identificador == fichaId.valor }
+            FichaLocal.self, onde: #Predicate { $0.identificador == chave }
         )?.dominio else { return nil }
         return FichaCalculada(ficha: ficha, insumos: insumos(daUnidade: unidadeId))
     }
@@ -263,7 +269,8 @@ final class Repositorio {
     }
 
     func trabalho(_ id: Id) -> TrabalhoDeImpressaoLocal? {
-        primeiroModelo(TrabalhoDeImpressaoLocal.self, onde: #Predicate { $0.identificador == id.valor })
+        let chave = id.valor
+        return primeiroModelo(TrabalhoDeImpressaoLocal.self, onde: #Predicate { $0.identificador == chave })
     }
 
     func alteracoesPendentes() -> [AlteracaoPendente] {

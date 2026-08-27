@@ -305,19 +305,19 @@ final class ImpressoraDeRede: CanalDeImpressora {
         conexao = nova
 
         try await withCheckedThrowingContinuation { (continuacao: CheckedContinuation<Void, Error>) in
-            var retomado = false
+            let uma = RetomadaUnica()
             nova.stateUpdateHandler = { estado in
-                guard !retomado else { return }
                 switch estado {
                 case .ready:
-                    retomado = true
-                    continuacao.resume()
+                    if uma.primeira() { continuacao.resume() }
                 case let .failed(erro):
-                    retomado = true
-                    continuacao.resume(throwing: ErroDeImpressao.falhaNoEnvio(erro.localizedDescription))
+                    if uma.primeira() {
+                        continuacao.resume(
+                            throwing: ErroDeImpressao.falhaNoEnvio(erro.localizedDescription)
+                        )
+                    }
                 case .cancelled:
-                    retomado = true
-                    continuacao.resume(throwing: ErroDeImpressao.tempoEsgotado)
+                    if uma.primeira() { continuacao.resume(throwing: ErroDeImpressao.tempoEsgotado) }
                 default:
                     break
                 }
@@ -346,5 +346,29 @@ final class ImpressoraDeRede: CanalDeImpressora {
     func desconectar() {
         conexao?.cancel()
         conexao = nil
+    }
+}
+
+/// Deixa passar uma vez só, e é atômica ao fazê-lo.
+///
+/// `CheckedContinuation` derruba o processo se for retomada duas vezes, e o
+/// `stateUpdateHandler` da `NWConnection` roda na fila da conexão: ler uma
+/// `var` capturada, decidir, e só então escrevê-la deixa uma janela entre a
+/// leitura e a escrita. Era o que `SWIFT_STRICT_CONCURRENCY: complete` acusava,
+/// e o compilador estava certo — não era só formalidade.
+///
+/// `@unchecked Sendable` porque a segurança vem da trava, e não do tipo: é o
+/// caso em que a anotação diz a verdade.
+private final class RetomadaUnica: @unchecked Sendable {
+    private let trava = NSLock()
+    private var usada = false
+
+    /// `true` só para quem chegar primeiro.
+    func primeira() -> Bool {
+        trava.lock()
+        defer { trava.unlock() }
+        if usada { return false }
+        usada = true
+        return true
     }
 }

@@ -82,7 +82,7 @@ jobs:
 
       - name: Guardar o relatório
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: relatorio-nucleo
           path: core/build/reports/tests/test
@@ -125,7 +125,7 @@ jobs:
       # uma futura versão de loja no mesmo aparelho.
       - name: Guardar o aplicativo para instalar
         if: success()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: saniflow-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
@@ -133,7 +133,7 @@ jobs:
 
       - name: Guardar os relatórios
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: relatorios-android
           path: android/app/build/reports
@@ -166,6 +166,10 @@ jobs:
       # conflito de merge inútil. A fonte da verdade é o project.yml.
       - name: Instalar o XcodeGen e o formatador de saída
         run: |
+          # A imagem do runner traz `aws/tap` sem confiança declarada, e o brew
+          # avisa a cada invocação. Nada aqui vem desse tap; soltá-lo tira o
+          # aviso sem afrouxar a checagem de confiança do brew.
+          brew untap aws/tap >/dev/null 2>&1 || true
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
 
@@ -187,6 +191,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions
 
+      # Sem `--renderer github-actions` aqui, e de propósito.
+      #
+      # Em `xcodebuild test` a saída de **execução** do aplicativo entra no mesmo
+      # cano que os diagnósticos do compilador: o CoreData do simulador imprime
+      # `Failed to stat path .../default.store` na primeira abertura, porque o
+      # arquivo ainda não existe, e o renderizador transformava cada uma dessas
+      # linhas em anotação de erro. Dez erros vermelhos numa execução verde, toda
+      # vez — e anotação de erro contra a qual ninguém pode agir é o que ensina a
+      # próxima pessoa a ignorar a que importa.
+      #
+      # O passo de compilação acima continua com o renderizador: ali a anotação
+      # aponta arquivo e linha de verdade. Aqui a falha de teste continua
+      # derrubando a execução pelo `pipefail` e sai escrita no registro.
       - name: Testar o alvo do aplicativo
         working-directory: ios
         run: |
@@ -196,4 +213,4 @@ jobs:
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify --renderer github-actions
+            | xcbeautify
