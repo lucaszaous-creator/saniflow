@@ -36,6 +36,7 @@ class Sessao(private val contexto: Context) {
         val ultimaSincronizacao = longPreferencesKey("ultima_sincronizacao")
         val impressoraPadrao = stringPreferencesKey("impressora_padrao")
         val dadosDeDemonstracao = booleanPreferencesKey("dados_de_demonstracao")
+        val preparoConcluido = booleanPreferencesKey("preparo_concluido")
     }
 
     data class Estado(
@@ -47,7 +48,8 @@ class Sessao(private val contexto: Context) {
         val nomeDaUnidadeAtual: String,
         val ultimaSincronizacao: Instant?,
         val impressoraPadrao: String?,
-        val dadosDeDemonstracao: Boolean
+        val dadosDeDemonstracao: Boolean,
+        val preparoConcluido: Boolean
     ) {
         val autenticado: Boolean get() = profissionalId != null
         val temUnidade: Boolean get() = unidadeAtual != null
@@ -64,7 +66,8 @@ class Sessao(private val contexto: Context) {
             nomeDaUnidadeAtual = p[Chaves.nomeDaUnidadeAtual].orEmpty(),
             ultimaSincronizacao = p[Chaves.ultimaSincronizacao]?.let(Instant::ofEpochMilli),
             impressoraPadrao = p[Chaves.impressoraPadrao],
-            dadosDeDemonstracao = p[Chaves.dadosDeDemonstracao] ?: false
+            dadosDeDemonstracao = p[Chaves.dadosDeDemonstracao] ?: false,
+            preparoConcluido = p[Chaves.preparoConcluido] ?: false
         )
     }
 
@@ -80,6 +83,17 @@ class Sessao(private val contexto: Context) {
             registroProfissional?.let { p[Chaves.profissionalRegistro] = it }
             p[Chaves.perfil] = perfil.name
         }
+    }
+
+    /**
+     * Marca que a tela de preparo já foi mostrada.
+     *
+     * Fica em disco e não em memória: insistir na permissão a cada abertura é
+     * como um aplicativo ensina a pessoa a tocar em "negar" sem ler. Quem
+     * recusou revê o pedido nos ajustes, quando quiser.
+     */
+    suspend fun concluirPreparo() {
+        contexto.armazenamentoDeSessao.edit { it[Chaves.preparoConcluido] = true }
     }
 
     suspend fun escolherUnidade(unidadeId: Id, nome: String) {

@@ -38,6 +38,12 @@ interface CadastroDao {
     @Query("SELECT * FROM profissional WHERE ativo = 1 ORDER BY nome")
     fun profissionais(): Flow<List<ProfissionalEntidade>>
 
+    @Query("SELECT * FROM profissional WHERE ativo = 1 ORDER BY nome")
+    suspend fun profissionaisAgora(): List<ProfissionalEntidade>
+
+    @Query("SELECT * FROM unidade WHERE ativa = 1 ORDER BY nome")
+    suspend fun unidadesAgora(): List<UnidadeEntidade>
+
     @Query("SELECT * FROM produto WHERE unidadeId = :unidadeId AND ativo = 1 ORDER BY nome")
     fun produtosDaUnidade(unidadeId: String): Flow<List<ProdutoEntidade>>
 

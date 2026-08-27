@@ -1,0 +1,432 @@
+package br.com.saniflow.telas
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.cadastro.ErroDeProduto
+import br.com.saniflow.core.cadastro.RascunhoDeProduto
+import br.com.saniflow.core.cadastro.RascunhoDeRegra
+import br.com.saniflow.core.cadastro.ValidacaoDeProduto
+import br.com.saniflow.core.modelo.Conservacao
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Produto
+import br.com.saniflow.core.validade.UnidadeDePrazo
+import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
+import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.LinhaDeLista
+import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Regua
+import br.com.saniflow.design.Selo
+import br.com.saniflow.design.TomDeSelo
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+
+/**
+ * Produtos da unidade.
+ *
+ * É o catálogo que alimenta a tela de nova etiqueta: só existe etiqueta de
+ * produto cadastrado, porque é o cadastro que carrega a regra de validade.
+ *
+ * A criação fica aqui e não só no painel web porque o caso real é descobrir no
+ * meio da produção que vai etiquetar algo que ninguém cadastrou — e mandar a
+ * cozinha abrir um computador que ela não tem é como o manipulado acaba
+ * etiquetado à mão.
+ */
+@Composable
+fun TelaProdutos(
+    aoNovo: () -> Unit,
+    aoEditar: (Id) -> Unit,
+    aoVoltar: () -> Unit
+) {
+    val cores = LocalCores.current
+    val contexto = LocalContext.current
+    val app = contexto.applicationContext as SaniflowApp
+
+    val sessao by app.sessao.estado.collectAsState(initial = null)
+    val unidade = sessao?.unidadeAtual
+    val podeEditar = sessao?.perfil?.editaCadastro == true
+
+    val produtos by remember(unidade) {
+        unidade?.let { app.repositorioDeCadastro.produtos(it) }
+            ?: flowOf(emptyList())
+    }.collectAsState(initial = emptyList())
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(cores.papel)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+    ) {
+        CabecalhoDeTela(
+            titulo = "Produtos",
+            subtitulo = "O catálogo que alimenta a etiqueta",
+            aoVoltar = aoVoltar
+        )
+
+        if (produtos.isEmpty()) {
+            EstadoVazio(
+                titulo = "Nenhum produto cadastrado",
+                detalhe = if (podeEditar) {
+                    "Cadastre o primeiro produto para poder etiquetar. " +
+                        "É o cadastro que carrega a regra de validade."
+                } else {
+                    "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
+                },
+                acao = if (podeEditar) {
+                    { BotaoPrimario(texto = "Novo produto") { aoNovo() } }
+                } else {
+                    null
+                }
+            )
+            return@Column
+        }
+
+        LazyColumn(Modifier.weight(1f)) {
+            items(produtos, key = { it.id.valor }) { produto ->
+                LinhaDeProduto(produto, podeEditar) { aoEditar(produto.id) }
+            }
+            item { Spacer(Modifier.height(Medidas.espacoLongo)) }
+        }
+
+        if (podeEditar) {
+            Column(Modifier.padding(Medidas.margem)) {
+                BotaoPrimario(texto = "Novo produto") { aoNovo() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinhaDeProduto(produto: Produto, podeEditar: Boolean, aoTocar: () -> Unit) {
+    LinhaDeLista(
+        titulo = produto.nome,
+        detalhe = produto.conservacoesDisponiveis.joinToString(" · ") { conservacao ->
+            "${conservacao.rotulo} ${produto.regraPara(conservacao)?.rotulo().orEmpty()}"
+        }.ifBlank { produto.categoria.orEmpty() },
+        selo = { Selo(texto = "${produto.conservacoesDisponiveis.size} regras", tom = TomDeSelo.NEUTRO) },
+        aoTocar = if (podeEditar) aoTocar else null
+    )
+}
+
+/**
+ * Criação e edição de produto.
+ *
+ * A tela inteira é sobre uma coisa: o prazo. Nome e categoria são identificação;
+ * a regra de validade é o que sai impresso e o que a fiscalização lê.
+ *
+ * Cada conservação ligada abre o próprio prazo, e o erro aparece colado na linha
+ * daquela conservação — não numa faixa no topo, que obrigaria a pessoa a
+ * descobrir qual das três linhas o aplicativo não aceitou.
+ */
+@Composable
+fun TelaProduto(
+    produtoId: Id?,
+    aoSalvar: () -> Unit,
+    aoVoltar: () -> Unit
+) {
+    val cores = LocalCores.current
+    val contexto = LocalContext.current
+    val app = contexto.applicationContext as SaniflowApp
+    val escopo = rememberCoroutineScope()
+
+    val sessao by app.sessao.estado.collectAsState(initial = null)
+    var rascunho by remember { mutableStateOf<RascunhoDeProduto?>(null) }
+    var erros by remember { mutableStateOf(emptyList<ErroDeProduto>()) }
+    var salvando by remember { mutableStateOf(false) }
+    var recusado by remember { mutableStateOf<String?>(null) }
+
+    // Monta o rascunho quando a unidade e o produto estiverem disponíveis.
+    LaunchedEffect(produtoId, sessao?.unidadeAtual) {
+        val unidade = sessao?.unidadeAtual ?: return@LaunchedEffect
+        rascunho = if (produtoId == null) {
+            RascunhoDeProduto.novo(unidade)
+        } else {
+            app.repositorioDeCadastro.produtos(unidade).first()
+                .firstOrNull { it.id == produtoId }
+                ?.let(RascunhoDeProduto::de)
+                ?: RascunhoDeProduto.novo(unidade)
+        }
+    }
+
+    val atual = rascunho
+    val podeEditar = sessao?.perfil?.editaCadastro == true
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(cores.papel)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+    ) {
+        CabecalhoDeTela(
+            titulo = if (atual?.edicao == true) "Editar produto" else "Novo produto",
+            subtitulo = "O prazo daqui é o que sai impresso na etiqueta",
+            aoVoltar = aoVoltar
+        )
+
+        if (atual == null) {
+            EstadoVazio(titulo = "Carregando", detalhe = "Lendo o cadastro da unidade.")
+            return@Column
+        }
+
+        if (!podeEditar) {
+            EstadoVazio(
+                titulo = "Seu perfil não altera cadastro",
+                detalhe = "Mudar a regra de validade de um produto altera a etiqueta de " +
+                    "toda a produção seguinte. Peça à responsável técnica da unidade."
+            )
+            return@Column
+        }
+
+        LazyColumn(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = Medidas.margem),
+            verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
+        ) {
+            item {
+                CampoDeFormulario(
+                    rotulo = "Nome do produto",
+                    valor = atual.nome,
+                    aoMudar = { rascunho = atual.copy(nome = it); erros = emptyList() },
+                    dica = "Purê de batata rústico",
+                    apoio = "Como deve aparecer na etiqueta.",
+                    erro = erros.firstOrNull { it.conservacao == null && it.mensagem.contains("nome", true) }?.mensagem,
+                    acaoDoTeclado = ImeAction.Next
+                )
+            }
+
+            item {
+                CampoDeFormulario(
+                    rotulo = "Categoria",
+                    valor = atual.categoria,
+                    aoMudar = { rascunho = atual.copy(categoria = it) },
+                    dica = "Guarnição",
+                    apoio = "Opcional. Serve para agrupar a lista.",
+                    acaoDoTeclado = ImeAction.Next
+                )
+            }
+
+            item {
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                Regua(Modifier.fillMaxWidth())
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                Text(
+                    "Prazo por forma de conservação",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cores.tinta
+                )
+                Text(
+                    "O aplicativo sugere um valor de partida. Quem responde tecnicamente " +
+                        "pela unidade confere antes de salvar — a sugestão não é opinião técnica.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta3
+                )
+                erros.firstOrNull { it.conservacao == null && it.mensagem.contains("conservação") }
+                    ?.let {
+                        Spacer(Modifier.height(Medidas.espacoCurto))
+                        Text(it.mensagem, style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                    }
+            }
+
+            items(Conservacao.principais, key = { it.name }) { conservacao ->
+                BlocoDeConservacao(
+                    conservacao = conservacao,
+                    regra = atual.regras[conservacao],
+                    erro = erros.firstOrNull { it.conservacao == conservacao }?.mensagem,
+                    aoLigar = { ligada ->
+                        rascunho = atual.comConservacao(conservacao, ligada)
+                        erros = emptyList()
+                    },
+                    aoMudarRegra = { nova ->
+                        rascunho = atual.comRegra(conservacao, nova)
+                        erros = emptyList()
+                    }
+                )
+            }
+
+            recusado?.let {
+                item {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = cores.critico)
+                }
+            }
+
+            item { Spacer(Modifier.height(Medidas.espacoCurto)) }
+        }
+
+        Column(Modifier.padding(Medidas.margem)) {
+            BotaoPrimario(
+                texto = if (salvando) "Salvando…" else "Salvar produto",
+                habilitado = !salvando
+            ) {
+                val locais = ValidacaoDeProduto.validar(atual)
+                if (locais.isNotEmpty()) {
+                    erros = locais
+                    return@BotaoPrimario
+                }
+                val estado = sessao ?: return@BotaoPrimario
+                salvando = true
+                recusado = null
+                escopo.launch {
+                    val resultado = app.repositorioDeCadastro.salvarProduto(
+                        rascunho = atual,
+                        autoria = estado.autoria(),
+                        perfil = estado.perfil
+                    )
+                    salvando = false
+                    when (resultado) {
+                        is RepositorioDeCadastro.ResultadoDoProduto.Salvo -> aoSalvar()
+                        is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao ->
+                            recusado = "Seu perfil não altera cadastro."
+                        is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
+                            recusado = resultado.mensagens.joinToString(" ")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlocoDeConservacao(
+    conservacao: Conservacao,
+    regra: RascunhoDeRegra?,
+    erro: String?,
+    aoLigar: (Boolean) -> Unit,
+    aoMudarRegra: (RascunhoDeRegra) -> Unit
+) {
+    val cores = LocalCores.current
+    val ligada = regra != null
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(if (ligada) cores.acentoFundo else cores.papel2)
+            .clickable(role = Role.Switch) { aoLigar(!ligada) }
+            .padding(Medidas.espaco)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .width(18.dp)
+                    .height(18.dp)
+                    .clip(RoundedCornerShape(Medidas.raio1))
+                    .background(if (ligada) cores.acento else cores.papel3)
+            )
+            Spacer(Modifier.width(Medidas.espacoCurto))
+            Column(Modifier.weight(1f)) {
+                Text(conservacao.rotulo, style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                Text(
+                    conservacao.descricaoEtiqueta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta3
+                )
+            }
+        }
+
+        if (regra != null) {
+            Spacer(Modifier.height(Medidas.espaco))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto),
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(Modifier.weight(1f)) {
+                    CampoDeFormulario(
+                        rotulo = "Prazo",
+                        valor = regra.quantidade,
+                        aoMudar = { aoMudarRegra(regra.copy(quantidade = it.filter(Char::isDigit))) },
+                        dica = "5",
+                        teclado = KeyboardType.Number,
+                        erro = erro
+                    )
+                }
+                Box(Modifier.weight(1f)) {
+                    SeletorDeUnidade(regra.unidade) { aoMudarRegra(regra.copy(unidade = it)) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dias ou horas.
+ *
+ * Dois botões e não uma lista suspensa: são só duas opções, e trocar a unidade é
+ * justamente o erro que o teto de prazo do núcleo tenta pegar. Deixar a escolha
+ * visível o tempo todo é mais barato que a mensagem de erro depois.
+ */
+@Composable
+private fun SeletorDeUnidade(escolhida: UnidadeDePrazo, aoEscolher: (UnidadeDePrazo) -> Unit) {
+    val cores = LocalCores.current
+    Column {
+        Text("Unidade", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        Spacer(Modifier.height(6.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Medidas.alvoDeToque)
+                .clip(RoundedCornerShape(Medidas.raio2))
+                .background(cores.papel3)
+        ) {
+            UnidadeDePrazo.entries.forEach { unidade ->
+                val ativa = unidade == escolhida
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .background(if (ativa) cores.acento else cores.papel3)
+                        .clickable(role = Role.RadioButton) { aoEscolher(unidade) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        unidade.rotulo,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (ativa) Color.White else cores.tinta2
+                    )
+                }
+            }
+        }
+    }
+}

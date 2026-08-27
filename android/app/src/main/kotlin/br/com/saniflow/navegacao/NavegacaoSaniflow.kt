@@ -37,7 +37,10 @@ import br.com.saniflow.telas.TelaFichaTecnica
 import br.com.saniflow.telas.TelaFichas
 import br.com.saniflow.telas.TelaFilaDeImpressao
 import br.com.saniflow.telas.TelaImpressoras
+import br.com.saniflow.telas.TelaEscolhaDeUnidade
 import br.com.saniflow.telas.TelaInicio
+import br.com.saniflow.telas.TelaProduto
+import br.com.saniflow.telas.TelaProdutos
 import br.com.saniflow.telas.TelaNovaEtiqueta
 import br.com.saniflow.telas.TelaRastreio
 import br.com.saniflow.telas.TelaResfriamento
@@ -75,6 +78,8 @@ fun NavegacaoSaniflow(
                         aoEtiquetar = { controlador.trocarAba(Rotas.NOVA_ETIQUETA) },
                         aoAbrirAgenda = { controlador.navigate(Rotas.AGENDA) },
                         aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
+                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
+                        aoTrocarUnidade = { controlador.navigate(Rotas.ESCOLHA_DE_UNIDADE) },
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
                     )
                 }
@@ -110,6 +115,40 @@ fun NavegacaoSaniflow(
                 composable(Rotas.FICHAS) {
                     TelaFichas(
                         aoAbrirFicha = { controlador.navigate(Rotas.ficha(it)) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.ESCOLHA_DE_UNIDADE) {
+                    TelaEscolhaDeUnidade(
+                        aoEscolher = { controlador.popBackStack() },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.PRODUTOS) {
+                    TelaProdutos(
+                        aoNovo = { controlador.navigate(Rotas.NOVO_PRODUTO) },
+                        aoEditar = { controlador.navigate(Rotas.editarProduto(it)) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.NOVO_PRODUTO) {
+                    TelaProduto(
+                        produtoId = null,
+                        aoSalvar = { controlador.popBackStack() },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.EDITAR_PRODUTO,
+                    arguments = listOf(navArgument(Rotas.ARG_PRODUTO) { type = NavType.StringType })
+                ) { entrada ->
+                    TelaProduto(
+                        produtoId = entrada.id(Rotas.ARG_PRODUTO),
+                        aoSalvar = { controlador.popBackStack() },
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }

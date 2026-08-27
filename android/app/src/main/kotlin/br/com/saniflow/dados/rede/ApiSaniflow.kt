@@ -1,5 +1,8 @@
 package br.com.saniflow.dados.rede
 
+import br.com.saniflow.core.acesso.Credencial
+import br.com.saniflow.core.acesso.ErroDeEntrada
+import br.com.saniflow.core.acesso.PedidoDeEntrada
 import br.com.saniflow.core.sync.AlteracaoPendente
 import br.com.saniflow.dados.local.EventoDeTrilhaEntidade
 import io.ktor.client.HttpClient
@@ -20,6 +23,7 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.time.Instant
 
 /**
  * Cliente do servidor de sincronização.
@@ -65,6 +69,20 @@ class ApiSaniflow(
     )
 
     @Serializable
+    data class PedidoDeEntradaJson(val email: String, val senha: String)
+
+    @Serializable
+    data class RespostaDeEntrada(
+        val token: String,
+        val expiraEmMillis: Long,
+        val profissionalId: String,
+        val nome: String,
+        val registroProfissional: String? = null,
+        val perfil: String,
+        val renovacao: String? = null
+    )
+
+    @Serializable
     data class RespostaDeEnvio(
         val aceitos: List<String> = emptyList(),
         val recusados: List<Recusa> = emptyList()
@@ -95,6 +113,53 @@ class ApiSaniflow(
             header("X-Saniflow-Cliente", "android")
         }
     }
+
+    /**
+     * Entrada com e-mail e senha.
+     *
+     * É a única chamada do aplicativo que exige rede: sem credencial não há o
+     * que sincronizar depois. O erro devolvido é do vocabulário do núcleo, e não
+     * o código HTTP cru, porque é ele que a tela mostra — e a tela precisa dizer
+     * "e-mail ou senha não conferem", não "401".
+     */
+    suspend fun entrar(pedido: PedidoDeEntrada): Result<Entrada> = runCatching {
+        val limpo = pedido.normalizado()
+        val resposta: HttpResponse = cliente.post("$base/v1/acesso/entrar") {
+            setBody(PedidoDeEntradaJson(email = limpo.email, senha = limpo.senha))
+        }
+
+        when (resposta.status) {
+            HttpStatusCode.OK -> {
+                val corpo = resposta.body<RespostaDeEntrada>()
+                Entrada(
+                    credencial = Credencial(
+                        token = corpo.token,
+                        expiraEm = Instant.ofEpochMilli(corpo.expiraEmMillis),
+                        profissionalId = corpo.profissionalId,
+                        renovacao = corpo.renovacao
+                    ),
+                    nome = corpo.nome,
+                    registroProfissional = corpo.registroProfissional,
+                    perfilBruto = corpo.perfil
+                )
+            }
+            HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden ->
+                throw FalhaDeEntrada(ErroDeEntrada.CREDENCIAL_RECUSADA)
+            else ->
+                throw FalhaDeEntrada(ErroDeEntrada.SERVIDOR_INDISPONIVEL)
+        }
+    }
+
+    /** O que a entrada devolve: credencial para o cofre e perfil para a sessão. */
+    data class Entrada(
+        val credencial: Credencial,
+        val nome: String,
+        val registroProfissional: String?,
+        val perfilBruto: String
+    )
+
+    /** Falha com o vocabulário do núcleo, para a tela não traduzir código HTTP. */
+    class FalhaDeEntrada(val motivo: ErroDeEntrada) : Exception(motivo.mensagem)
 
     /**
      * Sobe um lote e devolve os ids aceitos.

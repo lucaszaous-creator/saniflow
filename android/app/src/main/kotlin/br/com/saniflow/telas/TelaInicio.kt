@@ -126,6 +126,8 @@ fun TelaInicio(
     aoEtiquetar: () -> Unit,
     aoAbrirAgenda: () -> Unit,
     aoAbrirFichas: () -> Unit,
+    aoAbrirProdutos: () -> Unit,
+    aoTrocarUnidade: () -> Unit,
     aoAbrirLote: (Id) -> Unit
 ) {
     val modelo: ModeloDeInicio = lembrarModelo { ModeloDeInicio(it) }
@@ -133,6 +135,7 @@ fun TelaInicio(
     val cores = LocalCores.current
 
     Column(Modifier.fillMaxSize()) {
+        FaixaDeUnidade(nome = estado.nomeDaUnidade, aoTrocar = aoTrocarUnidade)
         CabecalhoDeTela(
             titulo = estado.nomeDaUnidade.ifBlank { "Saniflow" },
             subtitulo = estado.resumo?.let { resumo ->
@@ -270,6 +273,10 @@ fun TelaInicio(
                             aoTocar = aoAbrirFichas
                         )
                     }
+                    br.com.saniflow.design.BotaoSecundario(
+                        "Produtos",
+                        aoTocar = aoAbrirProdutos
+                    )
                 }
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 Text(

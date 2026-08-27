@@ -4,11 +4,13 @@ import android.app.Application
 import android.util.Log
 import br.com.saniflow.captura.CapturaComCarimbo
 import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.dados.CofreDeCredencial
 import br.com.saniflow.dados.Semente
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.rede.ApiSaniflow
 import br.com.saniflow.dados.repositorio.Auditoria
+import br.com.saniflow.dados.repositorio.RepositorioDeAcesso
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.dados.repositorio.RepositorioDeLotes
 import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
@@ -48,6 +50,17 @@ class SaniflowApp : Application() {
 
     private val auditoria: Auditoria by lazy { Auditoria(banco.sincronizacaoDao()) }
 
+    val cofre: CofreDeCredencial by lazy { CofreDeCredencial(this) }
+
+    val repositorioDeAcesso: RepositorioDeAcesso by lazy {
+        RepositorioDeAcesso(
+            api = api,
+            cofre = cofre,
+            sessao = sessao,
+            cadastroDao = banco.cadastroDao()
+        )
+    }
+
     val repositorioDeLotes: RepositorioDeLotes by lazy {
         RepositorioDeLotes(
             loteDao = banco.loteDao(),
@@ -79,7 +92,8 @@ class SaniflowApp : Application() {
             cadastroDao = banco.cadastroDao(),
             loteDao = banco.loteDao(),
             temperaturaDao = banco.temperaturaDao(),
-            visitaDao = banco.visitaDao()
+            visitaDao = banco.visitaDao(),
+            auditoria = auditoria
         )
     }
 
@@ -143,11 +157,12 @@ class SaniflowApp : Application() {
     /**
      * Credencial de acesso.
      *
-     * Fica no armazenamento de chaves do sistema e não em DataStore. A entrada do
-     * aplicativo ainda é a de demonstração; quando a autenticação de produção
-     * existir, é este ponto que a fornece, e nada acima dele muda.
+     * Sai do cofre, que a guarda cifrada com uma chave do Keystore. Devolve nulo
+     * quando a sessão é de demonstração — e nulo aqui é correto, não uma falha: a
+     * sincronização não tenta subir nada, em vez de subir com um token de mentira
+     * e falhar em silêncio a cada quinze minutos.
      */
-    private fun credencial(): String? = null
+    private fun credencial(): String? = cofre.ler()?.takeIf { it.valida(Instant.now()) }?.token
 
     private companion object {
         const val ETIQUETA = "Saniflow"

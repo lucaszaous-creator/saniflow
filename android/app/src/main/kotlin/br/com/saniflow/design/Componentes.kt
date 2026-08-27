@@ -1,6 +1,13 @@
 package br.com.saniflow.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -401,5 +408,117 @@ fun FaixaDeSincronizacao(texto: String, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = cores.atencao
         )
+    }
+}
+
+/**
+ * Campo de texto sem Material — mantém a régua fina do resto do produto.
+ *
+ * Estava em `TelaItemDoRoteiro` e era usado por cinco telas. Componente mora
+ * aqui: é o que impede cada tela de inventar a própria borda.
+ */
+@Composable
+fun CampoDeTextoSimples(
+    valor: String,
+    aoMudar: (String) -> Unit,
+    dica: String,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+    linhas: Int = 1
+) {
+    val cores = LocalCores.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel)
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        if (valor.isEmpty()) {
+            Text(dica, style = MaterialTheme.typography.bodyMedium, color = cores.tinta4)
+        }
+        BasicTextField(
+            value = valor,
+            onValueChange = aoMudar,
+            enabled = habilitado,
+            minLines = linhas,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cores.tinta),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(cores.acento),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * Campo de formulário: rótulo em cima, erro embaixo.
+ *
+ * O erro fica colado no campo, e não numa faixa no topo da tela. Erro agrupado
+ * obriga a pessoa a procurar qual dos cinco campos ele descreve — e quem está
+ * preenchendo isso está com pressa.
+ *
+ * A borda muda de cor quando há erro, mas a cor não é o único sinal: o texto do
+ * erro aparece de qualquer forma. Cor sozinha não é acessível.
+ */
+@Composable
+fun CampoDeFormulario(
+    rotulo: String,
+    valor: String,
+    aoMudar: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    dica: String = "",
+    erro: String? = null,
+    apoio: String? = null,
+    segredo: Boolean = false,
+    teclado: KeyboardType = KeyboardType.Text,
+    acaoDoTeclado: ImeAction = ImeAction.Next,
+    habilitado: Boolean = true,
+    linhas: Int = 1
+) {
+    val cores = LocalCores.current
+    val borda = if (erro != null) cores.critico else cores.linha
+
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            rotulo,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (erro != null) cores.critico else cores.tinta3
+        )
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Medidas.alvoDeToque)
+                .clip(RoundedCornerShape(Medidas.raio2))
+                .border(1.dp, borda, RoundedCornerShape(Medidas.raio2))
+                .background(if (habilitado) cores.papel else cores.papel3)
+                .padding(horizontal = 12.dp, vertical = 14.dp)
+        ) {
+            if (valor.isEmpty() && dica.isNotEmpty()) {
+                Text(dica, style = MaterialTheme.typography.bodyMedium, color = cores.tinta4)
+            }
+            BasicTextField(
+                value = valor,
+                onValueChange = aoMudar,
+                enabled = habilitado,
+                singleLine = linhas == 1,
+                minLines = linhas,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = cores.tinta),
+                cursorBrush = SolidColor(cores.acento),
+                visualTransformation =
+                    if (segredo) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = KeyboardOptions(keyboardType = teclado, imeAction = acaoDoTeclado),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        val abaixo = erro ?: apoio
+        if (abaixo != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                abaixo,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (erro != null) cores.critico else cores.tinta3
+            )
+        }
     }
 }

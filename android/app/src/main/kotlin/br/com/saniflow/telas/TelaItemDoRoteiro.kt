@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -325,40 +324,6 @@ private fun BotaoDeResposta(
             texto,
             style = MaterialTheme.typography.bodySmall,
             color = if (escolhido) cor else cores.tinta2
-        )
-    }
-}
-
-/** Campo de texto sem Material — mantém a régua fina do resto do produto. */
-@Composable
-fun CampoDeTextoSimples(
-    valor: String,
-    aoMudar: (String) -> Unit,
-    dica: String,
-    modifier: Modifier = Modifier,
-    habilitado: Boolean = true,
-    linhas: Int = 1
-) {
-    val cores = LocalCores.current
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .background(cores.papel)
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-    ) {
-        if (valor.isEmpty()) {
-            Text(dica, style = MaterialTheme.typography.bodyMedium, color = cores.tinta4)
-        }
-        BasicTextField(
-            value = valor,
-            onValueChange = aoMudar,
-            enabled = habilitado,
-            minLines = linhas,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cores.tinta),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(cores.acento),
-            modifier = Modifier.fillMaxWidth()
         )
     }
 }

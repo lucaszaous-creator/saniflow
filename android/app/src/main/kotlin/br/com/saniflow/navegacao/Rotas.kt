@@ -21,12 +21,20 @@ object Rotas {
     const val FICHAS = "fichas"
     const val IMPRESSORAS = "impressoras"
 
+    // ── Acesso e cadastro ─────────────────────────────────────────────────
+    const val ENTRADA = "entrada"
+    const val PREPARO = "preparo"
+    const val ESCOLHA_DE_UNIDADE = "unidade"
+    const val PRODUTOS = "produtos"
+    const val NOVO_PRODUTO = "produto/novo"
+
     const val ARG_TRABALHO = "trabalhoId"
     const val ARG_LOTE = "loteId"
     const val ARG_VISITA = "visitaId"
     const val ARG_ITEM = "itemId"
     const val ARG_FICHA = "fichaId"
     const val ARG_RESFRIAMENTO = "resfriamentoId"
+    const val ARG_PRODUTO = "produtoId"
 
     const val FILA_DE_IMPRESSAO = "impressao/{$ARG_TRABALHO}"
     const val RASTREIO = "rastreio/{$ARG_LOTE}"
@@ -37,6 +45,12 @@ object Rotas {
     const val FICHA = "ficha/{$ARG_FICHA}"
     const val ROTULO = "rotulo/{$ARG_FICHA}"
     const val RESFRIAMENTO = "resfriamento/{$ARG_RESFRIAMENTO}"
+    /*
+     * `produto/editar/{id}` e não `produto/{id}`: o segundo casaria com
+     * `produto/novo`, tratando a palavra "novo" como identificador e abrindo a
+     * edição de um produto que não existe.
+     */
+    const val EDITAR_PRODUTO = "produto/editar/{$ARG_PRODUTO}"
 
     fun filaDeImpressao(trabalhoId: Id) = "impressao/${trabalhoId.valor}"
     fun rastreio(loteId: Id) = "rastreio/${loteId.valor}"
@@ -47,6 +61,7 @@ object Rotas {
     fun ficha(fichaId: Id) = "ficha/${fichaId.valor}"
     fun rotulo(fichaId: Id) = "rotulo/${fichaId.valor}"
     fun resfriamento(id: Id) = "resfriamento/${id.valor}"
+    fun editarProduto(id: Id) = "produto/editar/${id.valor}"
 
     /** Item "geral" quer dizer apontamento fora de item do roteiro. */
     fun itemDeApontamento(argumento: String?): Id? =
@@ -62,4 +77,13 @@ object Rotas {
     )
 
     data class Aba(val rota: String, val titulo: String)
+
+    /**
+     * Rotas que existem antes de haver sessão.
+     *
+     * A notificação de validade e o QR da etiqueta podem chegar com o aplicativo
+     * trancado. Abrir a tela de rastreio nesse estado mostraria uma lista vazia e
+     * pareceria defeito — a rota externa espera a entrada e é retomada depois.
+     */
+    val anterioresAEntrada = setOf(ENTRADA, PREPARO, ESCOLHA_DE_UNIDADE)
 }

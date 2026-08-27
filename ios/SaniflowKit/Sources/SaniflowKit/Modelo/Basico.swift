@@ -33,6 +33,16 @@ public enum Perfil: String, Codable, CaseIterable, Sendable {
     /// Quem enxerga custo de insumo e margem.
     public var veCusto: Bool { self == .responsavelTecnica || self == .nutricionista }
 
+    /// Quem cria e altera produto, e com ele a regra de validade.
+    ///
+    /// A regra de validade é o que sai impresso na etiqueta e o que a
+    /// fiscalização lê. Deixá-la ao alcance de quem está etiquetando durante o
+    /// turno é como uma cozinha inteira passa o dia imprimindo um prazo que
+    /// ninguém revisou — e o erro só aparece quando a etiqueta já está no pote.
+    public var editaCadastro: Bool {
+        self == .responsavelTecnica || self == .nutricionista
+    }
+
     /// O portal do cliente é somente leitura.
     public var somenteLeitura: Bool { self == .cliente }
 }

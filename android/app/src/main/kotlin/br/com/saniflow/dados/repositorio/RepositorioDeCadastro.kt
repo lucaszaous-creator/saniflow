@@ -1,26 +1,37 @@
 package br.com.saniflow.dados.repositorio
 
+import br.com.saniflow.core.cadastro.RascunhoDeProduto
+import br.com.saniflow.core.cadastro.ValidacaoDeProduto
 import br.com.saniflow.core.checklist.ScoreDeConformidade
 import br.com.saniflow.core.ficha.FichaCalculada
 import br.com.saniflow.core.ficha.FichaTecnica
 import br.com.saniflow.core.ficha.Insumo
+import br.com.saniflow.core.modelo.Autoria
 import br.com.saniflow.core.modelo.Compromisso
 import br.com.saniflow.core.modelo.Documento
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Produto
 import br.com.saniflow.core.modelo.Profissional
+import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.modelo.SituacaoCompromisso
 import br.com.saniflow.core.modelo.Unidade
 import br.com.saniflow.core.relatorio.ResumoDaUnidade
+import br.com.saniflow.core.sync.AcaoDeTrilha
+import br.com.saniflow.core.sync.Entidade
+import br.com.saniflow.core.sync.TipoDeAlteracao
 import br.com.saniflow.dados.local.CadastroDao
 import br.com.saniflow.dados.local.LoteDao
 import br.com.saniflow.dados.local.TemperaturaDao
 import br.com.saniflow.dados.local.VisitaDao
 import br.com.saniflow.dados.local.paraDominio
+import br.com.saniflow.dados.local.paraEntidade
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.time.Instant
 import java.time.LocalDate
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -28,17 +39,24 @@ import java.time.ZoneId
 /**
  * Cadastro, agenda e fichas técnicas.
  *
- * O cadastro chega pela sincronização e é lido, não escrito, pelo aplicativo de
- * campo — quem cria produto e equipamento é o painel web. O aplicativo escreve
- * registro, não regra: a separação evita que uma nutricionista sem sinal mude a
- * regra de validade de um produto e a cozinha inteira passe o dia etiquetando com
- * um prazo que ninguém revisou.
+ * O cadastro chega pela sincronização. O aplicativo lê quase tudo e escreve uma
+ * coisa: produto — porque criar um produto no meio da produção é o caso real de
+ * quem descobre que vai etiquetar algo que ninguém cadastrou, e mandar essa
+ * pessoa abrir o painel web em um computador que a cozinha não tem é como o
+ * manipulado acaba etiquetado à mão.
+ *
+ * O que a separação original protegia continua protegido, por outro meio: só
+ * perfil que responde tecnicamente edita (`Perfil.editaCadastro`), e toda
+ * alteração entra na trilha e na fila de saída com autoria. A regra de validade
+ * segue sendo o que sai impresso na etiqueta — o que mudou é que agora dá para
+ * saber quem a escreveu.
  */
 class RepositorioDeCadastro(
     private val cadastroDao: CadastroDao,
     private val loteDao: LoteDao,
     private val temperaturaDao: TemperaturaDao,
     private val visitaDao: VisitaDao,
+    private val auditoria: Auditoria,
     private val fuso: ZoneId = ZoneId.systemDefault()
 ) {
 
@@ -162,4 +180,111 @@ class RepositorioDeCadastro(
             agora = agora
         )
     }
+
+    // ── Escrita de cadastro ───────────────────────────────────────────────
+
+    /** O que a tela de produto recebe de volta. */
+    sealed interface ResultadoDoProduto {
+        data class Salvo(val produto: Produto) : ResultadoDoProduto
+        data object SemPermissao : ResultadoDoProduto
+        data class Invalido(val mensagens: List<String>) : ResultadoDoProduto
+    }
+
+    /**
+     * Cria ou altera um produto.
+     *
+     * A validação roda de novo aqui, mesmo a tela já tendo validado. A tela
+     * protege a pessoa de errar; o repositório protege o banco de receber o que
+     * outro caminho — um teste, uma tela futura, uma sincronização mal formada —
+     * mandaria sem passar por ela.
+     *
+     * O produto entra marcado como pendente: foi criado no aparelho e ainda não
+     * existe no servidor. É a fila de saída que o leva, na ordem certa, antes dos
+     * lotes que dependem dele.
+     */
+    suspend fun salvarProduto(
+        rascunho: RascunhoDeProduto,
+        autoria: Autoria,
+        perfil: Perfil,
+        em: Instant = Instant.now()
+    ): ResultadoDoProduto {
+        if (!perfil.editaCadastro) return ResultadoDoProduto.SemPermissao
+
+        val erros = ValidacaoDeProduto.validar(rascunho)
+        if (erros.isNotEmpty()) return ResultadoDoProduto.Invalido(erros.map { it.mensagem })
+
+        val produto = ValidacaoDeProduto.converter(rascunho)
+            ?: return ResultadoDoProduto.Invalido(listOf("Não foi possível montar o produto."))
+
+        val anterior = rascunho.id?.let { cadastroDao.produto(it.valor)?.paraDominio() }
+        cadastroDao.salvarProdutos(listOf(produto.paraEntidade(em = em, pendente = true)))
+
+        val corpo = Json.encodeToString(ProdutoParaEnvio.de(produto))
+        auditoria.registrar(
+            entidade = Entidade.PRODUTO,
+            registroId = produto.id,
+            tipo = if (anterior == null) TipoDeAlteracao.CRIACAO else TipoDeAlteracao.ATUALIZACAO,
+            acao = if (anterior == null) AcaoDeTrilha.CRIACAO else AcaoDeTrilha.ALTERACAO,
+            descricao = if (anterior == null) {
+                "Produto criado: ${produto.nome}"
+            } else {
+                "Produto alterado: ${produto.nome}"
+            },
+            corpo = corpo,
+            autoria = autoria,
+            unidadeId = produto.unidadeId,
+            valorAnterior = anterior?.let { descrever(it) },
+            valorNovo = descrever(produto)
+        )
+
+        return ResultadoDoProduto.Salvo(produto)
+    }
+
+    /**
+     * Como o produto aparece na trilha.
+     *
+     * Texto, e não JSON: quem lê a trilha numa inspeção precisa entender o que
+     * mudou sem abrir um editor. `Resfriado 5 dias · Congelado 90 dias` responde
+     * a pergunta; um objeto serializado não.
+     */
+    private fun descrever(produto: Produto): String =
+        produto.conservacoesDisponiveis.joinToString(" · ") { conservacao ->
+            "${conservacao.rotulo} ${produto.regraPara(conservacao)?.rotulo().orEmpty()}"
+        }.ifBlank { produto.nome }
+
+    @kotlinx.serialization.Serializable
+    private data class ProdutoParaEnvio(
+        val id: String,
+        val unidadeId: String,
+        val nome: String,
+        val categoria: String?,
+        val ativo: Boolean,
+        val regras: Map<String, RegraParaEnvio>
+    ) {
+        companion object {
+            fun de(produto: Produto) = ProdutoParaEnvio(
+                id = produto.id.valor,
+                unidadeId = produto.unidadeId.valor,
+                nome = produto.nome,
+                categoria = produto.categoria,
+                ativo = produto.ativo,
+                regras = produto.regras.entries.associate { (conservacao, regra) ->
+                    conservacao.name to RegraParaEnvio(
+                        quantidade = regra.quantidade,
+                        unidade = regra.unidade.name,
+                        base = regra.base.name,
+                        observacao = regra.observacao
+                    )
+                }
+            )
+        }
+    }
+
+    @kotlinx.serialization.Serializable
+    private data class RegraParaEnvio(
+        val quantidade: Int,
+        val unidade: String,
+        val base: String,
+        val observacao: String?
+    )
 }
