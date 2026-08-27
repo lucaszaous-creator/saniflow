@@ -23,31 +23,92 @@ value class Id(val valor: String) {
     }
 }
 
-/** Perfil de acesso. O mesmo aplicativo serve a nutricionista em campo e a equipe da cozinha. */
+/**
+ * Perfil de acesso.
+ *
+ * São dois perfis de trabalho e um de leitura. A nutricionista é quem vai à
+ * unidade: conduz a inspeção, cumpre a agenda, responde o checklist e abre
+ * unidade nova dentro do que o plano contratado permite. O estabelecimento é
+ * quem toca a cozinha todo dia: imprime etiqueta, cadastra produto e
+ * equipamento e recebe a não conformidade apontada na visita. O portal do
+ * cliente só lê.
+ *
+ * A divisão não é hierarquia, é responsabilidade. Quem aponta a não
+ * conformidade não é quem a encerra: encerrar é atestar que o problema saiu da
+ * cozinha, e atestar o próprio trabalho é como um apontamento vira "resolvido"
+ * sem ninguém ter voltado lá.
+ */
 enum class Perfil(val rotulo: String) {
-    RESPONSAVEL_TECNICA("Responsável técnica"),
     NUTRICIONISTA("Nutricionista"),
-    EQUIPE_COZINHA("Equipe da cozinha"),
+    ESTABELECIMENTO("Estabelecimento"),
     CLIENTE("Portal do cliente");
 
-    /** Quem pode conduzir visita técnica e assinar relatório. */
-    val conduzVisita: Boolean get() = this == RESPONSAVEL_TECNICA || this == NUTRICIONISTA
+    /** Quem conduz visita técnica, responde o roteiro e assina o relatório. */
+    val conduzVisita: Boolean get() = this == NUTRICIONISTA
 
     /** Quem enxerga custo de insumo e margem. */
-    val veCusto: Boolean get() = this == RESPONSAVEL_TECNICA || this == NUTRICIONISTA
+    val veCusto: Boolean get() = this == NUTRICIONISTA
+
+    /** Quem abre unidade nova — dentro do teto do plano, ver [br.com.saniflow.core.acesso.Plano]. */
+    val cadastraUnidade: Boolean get() = this == NUTRICIONISTA
 
     /**
-     * Quem cria e altera produto, e com ele a regra de validade.
+     * Quem cria e altera produto, equipamento e a regra de validade.
      *
-     * A regra de validade é o que sai impresso na etiqueta e o que a fiscalização
-     * lê. Deixá-la ao alcance de quem está etiquetando durante o turno é como
-     * uma cozinha inteira passa o dia imprimindo um prazo que ninguém revisou —
-     * e o erro só aparece quando a etiqueta já está no pote.
+     * A regra de validade é o que sai impresso na etiqueta e o que a
+     * fiscalização lê, e por muito tempo ela ficou só com a responsável
+     * técnica. O estabelecimento entra aqui porque é ele quem conhece o próprio
+     * cardápio: manter o cadastro trancado do lado de fora fazia a cozinha
+     * etiquetar no produto errado enquanto esperava a próxima visita — que é
+     * pior do que um prazo revisado tarde.
      */
-    val editaCadastro: Boolean get() = this == RESPONSAVEL_TECNICA || this == NUTRICIONISTA
+    val editaCadastro: Boolean get() = this == NUTRICIONISTA || this == ESTABELECIMENTO
+
+    /** Quem imprime e reimprime etiqueta na bancada. */
+    val imprimeEtiqueta: Boolean get() = this == NUTRICIONISTA || this == ESTABELECIMENTO
+
+    /** Quem recebe o apontamento, responde e anexa a evidência do que foi feito. */
+    val respondeNaoConformidade: Boolean get() = this == NUTRICIONISTA || this == ESTABELECIMENTO
+
+    /** Quem dá o apontamento por encerrado. */
+    val encerraNaoConformidade: Boolean get() = this == NUTRICIONISTA
 
     /** O portal do cliente é somente leitura. */
     val somenteLeitura: Boolean get() = this == CLIENTE
+
+    companion object {
+        /** Como os perfis se chamavam antes de virarem dois. */
+        private val HERANCA = mapOf(
+            "responsaveltecnica" to NUTRICIONISTA,
+            "equipecozinha" to ESTABELECIMENTO
+        )
+
+        /**
+         * Perfil vindo do servidor ou do disco, incluindo os nomes antigos.
+         *
+         * Nome desconhecido cai em [CLIENTE], que é somente leitura. Um perfil
+         * que o servidor passou a emitir e esta versão do aplicativo ainda não
+         * conhece não pode virar permissão de escrita por omissão — e a falha
+         * aparece na cara de quem entrou, com o rótulo trocado na tela, em vez
+         * de virar registro gravado por quem não devia. Os nomes antigos estão
+         * mapeados justamente para essa queda não atingir quem já usava o
+         * produto.
+         *
+         * A comparação ignora maiúsculas e sublinhados porque o Kotlin guarda
+         * `EQUIPE_COZINHA` e o Swift guarda `equipeCozinha` para o mesmo
+         * perfil: sem normalizar, a mesma resposta do servidor viraria acesso
+         * diferente conforme o aparelho.
+         */
+        fun de(bruto: String?): Perfil {
+            val chave = normalizar(bruto) ?: return CLIENTE
+            return entries.firstOrNull { normalizar(it.name) == chave }
+                ?: HERANCA[chave]
+                ?: CLIENTE
+        }
+
+        private fun normalizar(bruto: String?): String? =
+            bruto?.lowercase()?.filter { it.isLetterOrDigit() }?.takeIf { it.isNotEmpty() }
+    }
 }
 
 /** Módulos do produto, usados no controle de permissão por unidade. */

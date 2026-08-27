@@ -45,7 +45,7 @@ final class RepositorioDeAcesso {
                 profissionalId: Id(entrada.credencial.profissionalId),
                 nome: entrada.nome,
                 registroProfissional: entrada.registroProfissional,
-                perfil: perfil(de: entrada.perfilBruto)
+                perfil: Perfil.de(entrada.perfilBruto)
             )
             return .entrou
         } catch {
@@ -101,14 +101,5 @@ final class RepositorioDeAcesso {
             }
         }
         return .servidorIndisponivel
-    }
-
-    /// Perfil desconhecido cai no mais restrito.
-    ///
-    /// Um perfil novo no servidor não pode virar acesso amplo no aplicativo
-    /// antigo: quem vê custo de insumo e quem assina laudo é decisão que erra
-    /// para o lado seguro.
-    private func perfil(de bruto: String) -> Perfil {
-        Perfil(rawValue: bruto) ?? .equipeCozinha
     }
 }

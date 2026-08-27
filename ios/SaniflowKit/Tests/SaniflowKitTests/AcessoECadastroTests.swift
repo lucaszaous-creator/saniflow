@@ -264,3 +264,171 @@ final class CadastroDeProdutoTests: XCTestCase {
         return r
     }
 }
+
+/// Os mesmos casos verificados em `PerfilTest`, no `AcessoTest.kt`.
+///
+/// O que estes testes protegem não é a lista de permissões: é a separação entre
+/// quem aponta e quem encerra. Um único `||` a mais em `encerraNaoConformidade`
+/// faria a cozinha dar por resolvido o próprio apontamento, e o relatório sairia
+/// dizendo que a vigilância pode ficar tranquila.
+final class PerfilTests: XCTestCase {
+
+    func testSoANutricionistaConduzVisitaVeCustoEAbreUnidade() {
+        XCTAssertTrue(Perfil.nutricionista.conduzVisita)
+        XCTAssertTrue(Perfil.nutricionista.veCusto)
+        XCTAssertTrue(Perfil.nutricionista.cadastraUnidade)
+
+        XCTAssertFalse(Perfil.estabelecimento.conduzVisita)
+        XCTAssertFalse(Perfil.estabelecimento.veCusto)
+        XCTAssertFalse(Perfil.estabelecimento.cadastraUnidade)
+    }
+
+    func testOEstabelecimentoImprimeECadastraOProprioProduto() {
+        XCTAssertTrue(Perfil.estabelecimento.imprimeEtiqueta)
+        XCTAssertTrue(Perfil.estabelecimento.editaCadastro)
+    }
+
+    func testQuemRespondeANaoConformidadeNaoEQuemAEncerra() {
+        XCTAssertTrue(Perfil.estabelecimento.respondeNaoConformidade)
+        XCTAssertFalse(Perfil.estabelecimento.encerraNaoConformidade)
+        XCTAssertTrue(Perfil.nutricionista.encerraNaoConformidade)
+    }
+
+    func testOPortalDoClienteNaoEscreveNada() {
+        XCTAssertTrue(Perfil.cliente.somenteLeitura)
+        XCTAssertFalse(Perfil.cliente.editaCadastro)
+        XCTAssertFalse(Perfil.cliente.imprimeEtiqueta)
+        XCTAssertFalse(Perfil.cliente.respondeNaoConformidade)
+    }
+
+    func testOsNomesAntigosDoServidorContinuamEntrando() {
+        // Quem já usava o produto tem `equipeCozinha` gravado no aparelho e
+        // chegando do servidor. Cair para somente leitura ali seria tirar a
+        // impressora da cozinha na primeira abertura depois da atualização.
+        XCTAssertEqual(Perfil.de("RESPONSAVEL_TECNICA"), .nutricionista)
+        XCTAssertEqual(Perfil.de("responsavelTecnica"), .nutricionista)
+        XCTAssertEqual(Perfil.de("EQUIPE_COZINHA"), .estabelecimento)
+        XCTAssertEqual(Perfil.de("equipeCozinha"), .estabelecimento)
+    }
+
+    func testONomeDoKotlinEODoSwiftLevamAoMesmoPerfil() {
+        // O Kotlin grava `NUTRICIONISTA` e o Swift grava `nutricionista` para o
+        // mesmo perfil. Sem normalizar, a mesma resposta do servidor virava
+        // acesso diferente conforme o aparelho.
+        for perfil in Perfil.allCases {
+            XCTAssertEqual(Perfil.de(perfil.rawValue), perfil)
+            XCTAssertEqual(Perfil.de(perfil.rawValue.uppercased()), perfil)
+        }
+    }
+
+    func testPerfilDesconhecidoCaiEmSomenteLeitura() {
+        XCTAssertEqual(Perfil.de("auditor_externo"), .cliente)
+        XCTAssertEqual(Perfil.de(""), .cliente)
+        XCTAssertEqual(Perfil.de(nil), .cliente)
+        XCTAssertTrue(Perfil.de("perfil que ainda nao existe").somenteLeitura)
+    }
+
+    func testNinguemAlcancaACarteiraInteiraPorCausaDoPerfil() {
+        let vilaNova = Id("uni-1")
+        let bomPrato = Id("uni-2")
+        let ana = Profissional(
+            nome: "Ana Paula Ribeiro",
+            email: "ana@saniflow.com.br",
+            perfil: .nutricionista,
+            unidades: [vilaNova]
+        )
+
+        XCTAssertTrue(ana.podeVer(vilaNova))
+        XCTAssertFalse(ana.podeVer(bomPrato))
+        XCTAssertTrue(ana.podeEscrever(em: vilaNova, modulo: .visitas))
+        XCTAssertFalse(ana.podeEscrever(em: bomPrato, modulo: .visitas))
+    }
+
+    func testOPortalDoClienteVeAUnidadeENaoEscreveNela() {
+        let unidade = Id("uni-1")
+        let cliente = Profissional(
+            nome: "Diretoria Vila Nova",
+            email: "diretoria@vilanova.com.br",
+            perfil: .cliente,
+            unidades: [unidade]
+        )
+
+        XCTAssertTrue(cliente.podeVer(unidade))
+        XCTAssertFalse(cliente.podeEscrever(em: unidade, modulo: .visitas))
+    }
+}
+
+/// Os mesmos casos verificados em `PlanoTest`, no `AcessoTest.kt`.
+///
+/// Os números vêm da página de planos do site — `ferramentas/conferir-promessas.py`
+/// confere que continuam os mesmos nos dois lugares. Aqui o que se verifica é a
+/// conta e, principalmente, a frase: a recusa é lida por quem estava tentando
+/// contratar mais, e "limite atingido" não diz nem qual plano nem o que fazer.
+final class PlanoTests: XCTestCase {
+
+    func testOsTetosSaoOsQueOSiteVende() {
+        XCTAssertEqual(Plano.essencial.maximoDeUnidades, 10)
+        XCTAssertEqual(Plano.essencial.maximoDeProfissionais, 1)
+        XCTAssertEqual(Plano.profissional.maximoDeUnidades, 60)
+        XCTAssertEqual(Plano.profissional.maximoDeProfissionais, 5)
+        XCTAssertNil(Plano.rede.maximoDeUnidades)
+        XCTAssertNil(Plano.rede.maximoDeProfissionais)
+    }
+
+    func testPlanoDesconhecidoCaiNoMenor() {
+        // Errar para cima libera cadastro que a assinatura não cobre, e a
+        // conversa sobre isso acontece depois, na fatura.
+        XCTAssertEqual(Plano.de("plano_novo_do_comercial"), .essencial)
+        XCTAssertEqual(Plano.de(nil), .essencial)
+        XCTAssertEqual(Plano.de("PROFISSIONAL"), .profissional)
+        XCTAssertEqual(Plano.de("rede"), .rede)
+    }
+
+    func testDentroDoTetoNaoHaMotivoParaRecusar() {
+        let uso = UsoDoPlano(plano: .essencial, unidadesAtivas: 9, profissionaisAtivos: 0)
+        XCTAssertTrue(uso.podeCadastrarUnidade)
+        XCTAssertTrue(uso.podeCadastrarProfissional)
+        XCTAssertNil(uso.motivoParaNovaUnidade())
+    }
+
+    func testNoTetoARecusaDizOPlanoQuantoCabeEOQueFazer() {
+        let uso = UsoDoPlano(plano: .essencial, unidadesAtivas: 10, profissionaisAtivos: 1)
+
+        XCTAssertFalse(uso.podeCadastrarUnidade)
+        XCTAssertEqual(
+            uso.motivoParaNovaUnidade(),
+            "O plano Essencial vai até 10 unidades e você já tem 10. Mude de plano para incluir outra."
+        )
+        XCTAssertEqual(
+            uso.motivoParaNovoProfissional(),
+            "O plano Essencial vai até 1 profissional e você já tem 1. Mude de plano para incluir outro."
+        )
+    }
+
+    func testAcimaDoTetoTambemRecusa() {
+        // Unidade importada em lote ou plano rebaixado deixa a conta acima do
+        // teto. Comparar por igualdade deixaria o cadastro aberto justamente aí.
+        let uso = UsoDoPlano(plano: .profissional, unidadesAtivas: 61, profissionaisAtivos: 7)
+        XCTAssertFalse(uso.podeCadastrarUnidade)
+        XCTAssertFalse(uso.podeCadastrarProfissional)
+        XCTAssertNotNil(uso.motivoParaNovaUnidade())
+    }
+
+    func testOPlanoSemTetoNuncaRecusa() {
+        let uso = UsoDoPlano(plano: .rede, unidadesAtivas: 1040, profissionaisAtivos: 90)
+        XCTAssertTrue(uso.podeCadastrarUnidade)
+        XCTAssertTrue(uso.podeCadastrarProfissional)
+        XCTAssertNil(uso.motivoParaNovaUnidade())
+        XCTAssertNil(uso.motivoParaNovoProfissional())
+    }
+
+    func testORotuloDeUsoMostraOTetoESomeQuandoNaoHaTeto() {
+        let comTeto = UsoDoPlano(plano: .profissional, unidadesAtivas: 7, profissionaisAtivos: 1)
+        XCTAssertEqual(comTeto.rotuloDeUnidades(), "7 de 60 unidades")
+        XCTAssertEqual(comTeto.rotuloDeProfissionais(), "1 de 5 profissionais")
+
+        let semTeto = UsoDoPlano(plano: .rede, unidadesAtivas: 104, profissionaisAtivos: 1)
+        XCTAssertEqual(semTeto.rotuloDeUnidades(), "104 unidades")
+        XCTAssertEqual(semTeto.rotuloDeProfissionais(), "1 profissional")
+    }
+}

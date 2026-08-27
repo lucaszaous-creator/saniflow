@@ -56,7 +56,7 @@ class RepositorioDeAcesso(
             profissionalId = Id(entrada.credencial.profissionalId),
             nome = entrada.nome,
             registroProfissional = entrada.registroProfissional,
-            perfil = perfilDe(entrada.perfilBruto)
+            perfil = Perfil.de(entrada.perfilBruto)
         )
         return Resultado.Entrou
     }
@@ -109,15 +109,4 @@ class RepositorioDeAcesso(
         is IOException -> ErroDeEntrada.SEM_REDE
         else -> ErroDeEntrada.SERVIDOR_INDISPONIVEL
     }
-
-    /**
-     * Perfil desconhecido cai no mais restrito.
-     *
-     * Um perfil novo no servidor não pode virar acesso amplo no aplicativo
-     * antigo: quem vê custo de insumo e quem assina laudo é decisão que erra
-     * para o lado seguro.
-     */
-    private fun perfilDe(bruto: String): Perfil =
-        Perfil.entries.firstOrNull { it.name.equals(bruto, ignoreCase = true) }
-            ?: Perfil.EQUIPE_COZINHA
 }

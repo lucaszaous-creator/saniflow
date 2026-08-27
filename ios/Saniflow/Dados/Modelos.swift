@@ -75,7 +75,10 @@ final class ProfissionalLocal {
     var dominio: Profissional {
         Profissional(
             id: Id(identificador), nome: nome, email: email,
-            perfil: Perfil(rawValue: perfil) ?? .equipeCozinha,
+            // `Perfil.de` e não `init(rawValue:)`: o banco local guarda o nome
+            // gravado pela versão que escreveu a linha, e `equipeCozinha`
+            // continua em disco na primeira abertura depois da atualização.
+            perfil: Perfil.de(perfil),
             registroProfissional: registroProfissional,
             unidades: Set(unidades.map(Id.init)),
             modulos: Set(modulos.compactMap(Modulo.init(rawValue:))),

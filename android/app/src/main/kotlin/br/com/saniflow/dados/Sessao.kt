@@ -60,8 +60,7 @@ class Sessao(private val contexto: Context) {
             profissionalId = p[Chaves.profissionalId]?.let(::Id),
             nome = p[Chaves.profissionalNome].orEmpty(),
             registroProfissional = p[Chaves.profissionalRegistro],
-            perfil = p[Chaves.perfil]?.let { runCatching { Perfil.valueOf(it) }.getOrNull() }
-                ?: Perfil.EQUIPE_COZINHA,
+            perfil = Perfil.de(p[Chaves.perfil]),
             unidadeAtual = p[Chaves.unidadeAtual]?.let(::Id),
             nomeDaUnidadeAtual = p[Chaves.nomeDaUnidadeAtual].orEmpty(),
             ultimaSincronizacao = p[Chaves.ultimaSincronizacao]?.let(Instant::ofEpochMilli),

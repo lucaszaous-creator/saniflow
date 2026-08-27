@@ -36,7 +36,7 @@ final class Sessao {
     private(set) var profissionalId: Id?
     private(set) var nome: String = ""
     private(set) var registroProfissional: String?
-    private(set) var perfil: Perfil = .equipeCozinha
+    private(set) var perfil: Perfil = .cliente
     private(set) var unidadeAtual: Id?
     private(set) var nomeDaUnidadeAtual: String = ""
     private(set) var ultimaSincronizacao: Date?
@@ -56,8 +56,7 @@ final class Sessao {
         profissionalId = armazenamento.string(forKey: Chave.profissionalId).map(Id.init)
         nome = armazenamento.string(forKey: Chave.profissionalNome) ?? ""
         registroProfissional = armazenamento.string(forKey: Chave.profissionalRegistro)
-        perfil = armazenamento.string(forKey: Chave.perfil)
-            .flatMap(Perfil.init(rawValue:)) ?? .equipeCozinha
+        perfil = Perfil.de(armazenamento.string(forKey: Chave.perfil))
         unidadeAtual = armazenamento.string(forKey: Chave.unidadeAtual).map(Id.init)
         nomeDaUnidadeAtual = armazenamento.string(forKey: Chave.nomeDaUnidadeAtual) ?? ""
         let sincronizacao = armazenamento.double(forKey: Chave.ultimaSincronizacao)

@@ -145,7 +145,10 @@ fun ProfissionalEntidade.paraDominio() = Profissional(
     id = Id(id),
     nome = nome,
     email = email,
-    perfil = Perfil.valueOf(perfil),
+    // `Perfil.de` e não `valueOf`: o banco local guarda o nome gravado pela
+    // versão que escreveu a linha, e `EQUIPE_COZINHA` continua em disco na
+    // primeira abertura depois da atualização. `valueOf` lançaria exceção ali.
+    perfil = Perfil.de(perfil),
     registroProfissional = registroProfissional,
     unidades = unidades.map(::Id).toSet(),
     modulos = modulos.mapNotNull { runCatching { Modulo.valueOf(it) }.getOrNull() }.toSet(),

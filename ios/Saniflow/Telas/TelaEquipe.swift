@@ -34,8 +34,8 @@ struct TelaEquipe: View {
                             valor: "\(profissionais.filter(\.ativo).count)"
                         )
                         CartaoDeMetrica(
-                            rotulo: "Resp. técnicas",
-                            valor: "\(profissionais.filter { $0.perfil == .responsavelTecnica }.count)"
+                            rotulo: "Nutricionistas",
+                            valor: "\(profissionais.filter { $0.perfil == .nutricionista }.count)"
                         )
                         CartaoDeMetrica(
                             rotulo: "Unidades",
@@ -140,17 +140,19 @@ private struct CartaoDePessoa: View {
     private var tom: TomDeSelo {
         if !pessoa.ativo { return .neutro }
         switch pessoa.perfil {
-        case .responsavelTecnica: return .ok
+        case .nutricionista: return .ok
         case .cliente: return .info
         default: return .neutro
         }
     }
 
-    /// `Carteira inteira` ou `Vila Nova, Centro e mais 2`.
+    /// `Vila Nova, Centro e mais 2`.
+    ///
+    /// Não há mais atalho de carteira inteira: quem enxerga tudo enxerga porque
+    /// recebeu todas as unidades, e a tela mostra isso nome por nome. Um perfil
+    /// que alcançasse a carteira por definição esconderia justamente o que esta
+    /// tela existe para responder — quem vê o quê.
     private var alcance: String {
-        if pessoa.perfil == .responsavelTecnica {
-            return "Carteira inteira — responsabilidade técnica alcança todas as unidades."
-        }
         guard !pessoa.unidades.isEmpty else { return "Nenhuma unidade atribuída." }
 
         let nomes = pessoa.unidades

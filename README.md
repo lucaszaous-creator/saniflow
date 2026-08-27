@@ -16,7 +16,7 @@ saniflow/
 ├─ core/                    Domínio compartilhado (Kotlin/JVM puro, sem Android)
 │  └─ src/                  validade, lote, checklist, temperatura, ficha,
 │                           rotulagem, etiqueta, sync, relatório, agenda,
-│                           documento  ·  189 testes
+│                           documento  ·  211 testes
 ├─ android/                 Aplicativo nativo (Kotlin + Jetpack Compose)
 │  └─ app/                  Room, WorkManager, CameraX, Live Updates, impressão SPP
 ├─ ios/                     Aplicativo nativo (Swift + SwiftUI)
@@ -128,7 +128,7 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 
 | Item | Estado |
 |---|---|
-| Núcleo de domínio (Kotlin) | Pronto, 189 testes passando |
+| Núcleo de domínio (Kotlin) | Pronto, 211 testes passando |
 | Núcleo de domínio (Swift) | Pronto, espelha o Kotlin caso a caso |
 | Aplicativo Android | Compila; lint limpo e testes de unidade passando |
 | Aplicativo iOS | Compila; sobe no simulador e passa nos testes do alvo |
@@ -157,6 +157,17 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente
   para poderem ser corrigidos sem reescrever código — a lista está no fim de
   `docs/regras-de-dominio.md`.
+- **O perfil ainda não tranca porta nenhuma.** `Perfil` e `Profissional.podeEscreverEm`
+  dizem quem pode o quê, e há teste dos dois lados; o que falta é alguém perguntar. Hoje as
+  telas escondem o que o perfil não usa, e esconder não é impedir — o repositório aceita a
+  escrita do mesmo jeito. A checagem precisa descer para os repositórios, ao lado da trilha
+  de autoria, e sai junto com a autenticação de produção: sem servidor, o perfil vem da
+  semente de demonstração e trancar agora só atrapalharia quem está percorrendo o
+  aplicativo.
+- **O teto do plano não tem quem o consulte.** `UsoDoPlano` recusa a unidade que passa do
+  contratado, com a frase pronta e conferida contra os cartões do site pelo
+  `conferir-promessas.py`. Não existe ainda tela de cadastro de unidade para chamá-lo, nem
+  campo de plano na resposta de entrada do servidor. As duas coisas entram na mesma leva.
 - **Conta Apple Developer de organização.** Exige número D-U-N-S, que leva de uma a duas
   semanas.
 - **Ícones e capturas de tela** das duas lojas.
@@ -424,6 +435,24 @@ nada.
     porque o site ainda desenhava os cartões que o cliente assinou. Afrouxar o mapa teria
     sido apagar a única coisa que notou a divergência: as figuras do site foram redesenhadas
     antes de a tela ser anunciada. **O site é contrato — a figura entra primeiro.**
+24. **Curinga largo demais faz o conferidor concordar com a divergência.** O `conferir-espelho.py`
+    trocava `$dias.` inteiro por curinga, ponto final incluído, porque a expressão aceitava
+    ponto dentro do nome — coisa que o Kotlin não faz: a forma simples para no primeiro
+    caractere que não é de identificador. O efeito é que a frase terminada em ponto de um
+    lado batia com a frase sem ponto do outro, e os quatro pares já conferidos conviviam com
+    esse ponto cego desde a primeira versão. Normalizar é apagar diferença de propósito, e é
+    por isso que cada caractere admitido no curinga precisa ser um que a linguagem realmente
+    consome. Irmão do padrão 20: lá o conferidor ficava verde por não ter olhado, aqui por
+    ter olhado com a lente errada.
+25. **Renomear um valor de enumeração é migração de dado, não busca e substituição.** Os
+    perfis viraram dois, e `RESPONSAVEL_TECNICA` continuava gravado no DataStore, no Room, no
+    UserDefaults e no SwiftData de quem já usava o produto. `Perfil.valueOf` lançaria exceção
+    na primeira leitura depois da atualização, e `init(rawValue:)` devolveria `nil` em
+    silêncio — duas falhas diferentes para o mesmo dado, nos dois aparelhos. A conversão
+    virou uma função só, `Perfil.de`, que entende os nomes antigos e cai em somente leitura
+    quando não reconhece. De quebra fechou um espelho torto que estava lá desde o começo: o
+    Kotlin comparava por `name` (`EQUIPE_COZINHA`) e o Swift por `rawValue` (`equipeCozinha`),
+    então a mesma resposta do servidor já virava acesso diferente conforme o aparelho.
 
 ---
 

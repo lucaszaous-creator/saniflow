@@ -42,9 +42,15 @@ public struct Profissional: Hashable, Codable, Sendable, Identifiable {
         self.unidades = unidades; self.modulos = modulos; self.ativo = ativo
     }
 
-    /// Responsável técnica enxerga a carteira inteira; as demais, só o que foi atribuído.
+    /// Cada pessoa enxerga apenas as unidades sob sua responsabilidade.
+    ///
+    /// Não há perfil que alcance a carteira inteira por definição, nem a
+    /// nutricionista: é o que o site promete a quem assina — "cada profissional
+    /// enxerga apenas as unidades sob sua responsabilidade" — e é o que a
+    /// fiscalização espera de um produto que guarda dado de cliente ao lado de
+    /// dado de concorrente. Quem precisa ver tudo recebe tudo em ``unidades``.
     public func podeVer(_ unidade: Id) -> Bool {
-        perfil == .responsavelTecnica || unidades.contains(unidade)
+        unidades.contains(unidade)
     }
 
     public func podeUsar(_ modulo: Modulo) -> Bool { modulos.contains(modulo) }

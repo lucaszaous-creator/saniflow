@@ -27,9 +27,16 @@ data class Profissional(
     val modulos: Set<Modulo> = Modulo.entries.toSet(),
     val ativo: Boolean = true
 ) {
-    /** Responsável técnica enxerga a carteira inteira; as demais, só o que foi atribuído. */
-    fun podeVer(unidade: Id): Boolean =
-        perfil == Perfil.RESPONSAVEL_TECNICA || unidade in unidades
+    /**
+     * Cada pessoa enxerga apenas as unidades sob sua responsabilidade.
+     *
+     * Não há perfil que alcance a carteira inteira por definição, nem a
+     * nutricionista: é o que o site promete a quem assina — "cada profissional
+     * enxerga apenas as unidades sob sua responsabilidade" — e é o que a
+     * fiscalização espera de um produto que guarda dado de cliente ao lado de
+     * dado de concorrente. Quem precisa ver tudo recebe tudo em [unidades].
+     */
+    fun podeVer(unidade: Id): Boolean = unidade in unidades
 
     fun podeUsar(modulo: Modulo): Boolean = modulo in modulos
 

@@ -126,6 +126,107 @@ FORA_DO_APP = [
 ]
 
 
+# ── Os tetos dos planos ───────────────────────────────────────────────────
+# "Até 10 unidades" é cláusula, não texto de vitrine: é o número que a fatura
+# cobra e o número que o aplicativo recusa. Mexer num dos dois lados sozinho é
+# vender uma unidade que a tela não deixa cadastrar, ou o contrário.
+PLANO_KT = "core/src/main/kotlin/br/com/saniflow/core/acesso/Plano.kt"
+PLANO_SW = "ios/SaniflowKit/Sources/SaniflowKit/Acesso/Plano.swift"
+
+# `ESSENCIAL("Essencial", maximoDeUnidades = 10, maximoDeProfissionais = 1)`
+TETO_KT = re.compile(
+    r'\("([^"]+)",\s*maximoDeUnidades\s*=\s*(\d+|null),\s*maximoDeProfissionais\s*=\s*(\d+|null)\)'
+)
+# `(rotulo: "Essencial", maximoDeUnidades: 10, maximoDeProfissionais: 1)`
+TETO_SW = re.compile(
+    r'\(rotulo:\s*"([^"]+)",\s*maximoDeUnidades:\s*(\d+|nil),\s*maximoDeProfissionais:\s*(\d+|nil)\)'
+)
+
+# `Até 10 unidades`, `1 profissional`, `Unidades ilimitadas`.
+def _teto_do_item(itens: list[str], radical: str):
+    numero = re.compile(rf"^(?:até\s+)?(\d+)\s+{radical}\w*$", re.I)
+    aberto = re.compile(rf"^{radical}\w*\s+ilimitad", re.I)
+    for item in itens:
+        limpo = item.strip()
+        if aberto.match(limpo):
+            return None
+        achou = numero.match(limpo)
+        if achou:
+            return int(achou.group(1))
+    return "ausente"
+
+
+def tetos_do_site() -> dict:
+    texto = SITE.read_text(encoding="utf-8")
+    planos = {}
+    for cartao in re.findall(r'<article class="plan.*?</article>', texto, re.S):
+        nome = re.search(r"<h3>([^<]+)</h3>", cartao)
+        if not nome:
+            continue
+        itens = [html.unescape(i) for i in re.findall(r"<li>([^<]*)</li>", cartao)]
+        planos[nome.group(1).strip()] = (
+            _teto_do_item(itens, "unidade"),
+            _teto_do_item(itens, "profissiona"),
+        )
+    return planos
+
+
+def tetos_do_codigo(caminho: str, padrao: re.Pattern, nulo: str) -> dict:
+    arquivo = RAIZ / caminho
+    if not arquivo.exists():
+        return {}
+    def numero(bruto):
+        return None if bruto == nulo else int(bruto)
+    return {
+        rotulo: (numero(unidades), numero(profissionais))
+        for rotulo, unidades, profissionais in padrao.findall(arquivo.read_text(encoding="utf-8"))
+    }
+
+
+def conferir_planos() -> int:
+    titulo = "Os tetos dos planos"
+    print(f"\n{titulo}")
+    print("─" * len(titulo))
+
+    no_site = tetos_do_site()
+    if not no_site:
+        print("  ✗ não achei nenhum cartão de plano no site. Reveja este mapa.")
+        return 1
+
+    fontes = {
+        "núcleo Kotlin": tetos_do_codigo(PLANO_KT, TETO_KT, "null"),
+        "núcleo Swift": tetos_do_codigo(PLANO_SW, TETO_SW, "nil"),
+    }
+
+    pendentes = 0
+    for onde, declarados in fontes.items():
+        if not declarados:
+            print(f"  ✗ {onde}: nenhum teto declarado onde deveria haver três.")
+            pendentes += 1
+            continue
+        for plano, (unidades, profissionais) in sorted(no_site.items()):
+            if plano not in declarados:
+                print(f"  ✗ {onde}: o site vende o plano «{plano}» e o código não o conhece.")
+                pendentes += 1
+            elif declarados[plano] != (unidades, profissionais):
+                print(
+                    f"  ✗ {onde} · {plano}: site diz "
+                    f"{_legivel(unidades)} e {_legivel(profissionais)}, "
+                    f"código diz {_legivel(declarados[plano][0])} e "
+                    f"{_legivel(declarados[plano][1])}."
+                )
+                pendentes += 1
+            else:
+                print(f"  ✓ {onde} · {plano}")
+    return pendentes
+
+
+def _legivel(valor) -> str:
+    if valor is None:
+        return "ilimitado"
+    return str(valor)
+
+
 def promessas_do_site() -> set[str]:
     """Rótulos dos módulos que o site realmente anuncia."""
     texto = SITE.read_text(encoding="utf-8")
@@ -165,15 +266,22 @@ def main() -> int:
     pendentes += conferir("Módulos anunciados (R01–R09)", MODULOS)
     pendentes += conferir("As doze telas", TELAS)
     pendentes += conferir("Fora do aplicativo", FORA_DO_APP)
+    # Contado à parte: teto divergente não é promessa sem quem a cumpra, é
+    # número que não bate entre a fatura e a tela.
+    divergencias = conferir_planos()
 
     total = len(MODULOS) + len(TELAS) + len(FORA_DO_APP)
     print()
     if pendentes:
         print(f"{pendentes} de {total} promessas do site ainda sem quem as cumpra.")
+    if divergencias:
+        print(f"{divergencias} teto(s) de plano diferentes entre o site e o código.")
+    if pendentes or divergencias:
         print("O site é o contrato com quem assina. Ver a seção Estado atual do README.")
         return 1
 
     print(f"As {total} promessas do site têm quem as cumpra nos dois aplicativos.")
+    print("Os tetos dos três planos são os mesmos no site e nos dois núcleos.")
     return 0
 
 

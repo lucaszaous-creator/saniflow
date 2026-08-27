@@ -83,7 +83,7 @@ fun TelaEquipe(aoVoltar: () -> Unit) {
     val estado by modelo.estado.collectAsStateWithLifecycle()
 
     val ativos = estado.profissionais.count { it.ativo }
-    val responsaveis = estado.profissionais.count { it.perfil == Perfil.RESPONSAVEL_TECNICA }
+    val nutricionistas = estado.profissionais.count { it.perfil == Perfil.NUTRICIONISTA }
 
     Column(Modifier.fillMaxSize()) {
         CabecalhoDeTela(
@@ -106,8 +106,8 @@ fun TelaEquipe(aoVoltar: () -> Unit) {
                         modifier = Modifier.weight(1f)
                     )
                     CartaoDeMetrica(
-                        rotulo = "Resp. técnicas",
-                        valor = responsaveis.toString(),
+                        rotulo = "Nutricionistas",
+                        valor = nutricionistas.toString(),
                         modifier = Modifier.weight(1f)
                     )
                     CartaoDeMetrica(
@@ -165,7 +165,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
                 texto = if (pessoa.ativo) pessoa.perfil.rotulo.lowercase() else "inativa",
                 tom = when {
                     !pessoa.ativo -> TomDeSelo.NEUTRO
-                    pessoa.perfil == Perfil.RESPONSAVEL_TECNICA -> TomDeSelo.OK
+                    pessoa.perfil == Perfil.NUTRICIONISTA -> TomDeSelo.OK
                     pessoa.perfil == Perfil.CLIENTE -> TomDeSelo.INFO
                     else -> TomDeSelo.NEUTRO
                 }
@@ -213,11 +213,15 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
     }
 }
 
-/** `Carteira inteira` ou `Vila Nova, Centro e mais 2`. */
+/**
+ * `Vila Nova, Centro e mais 2`.
+ *
+ * Não há mais atalho de carteira inteira: quem enxerga tudo enxerga porque
+ * recebeu todas as unidades, e a tela mostra isso nome por nome. Um perfil que
+ * alcançasse a carteira por definição esconderia justamente o que esta tela
+ * existe para responder — quem vê o quê.
+ */
 private fun alcanceDe(pessoa: Profissional, estado: ModeloDeEquipe.Estado): String {
-    if (pessoa.perfil == Perfil.RESPONSAVEL_TECNICA) {
-        return "Carteira inteira — responsabilidade técnica alcança todas as unidades."
-    }
     if (pessoa.unidades.isEmpty()) return "Nenhuma unidade atribuída."
 
     val nomes = pessoa.unidades.map(estado::nomeDaUnidade).sorted()

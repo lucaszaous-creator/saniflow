@@ -90,15 +90,15 @@ object Semente {
                     id = PROFISSIONAL,
                     nome = "Ana Paula Ribeiro",
                     email = "ana@saniflow.com.br",
-                    perfil = Perfil.RESPONSAVEL_TECNICA,
+                    perfil = Perfil.NUTRICIONISTA,
                     registroProfissional = "CRN-3 12345",
                     unidades = setOf(UNIDADE, bomPrato.id, aurora.id)
                 ),
                 Profissional(
                     id = Id("prof-cozinha"),
-                    nome = "Equipe da cozinha",
+                    nome = "Cozinha Vila Nova",
                     email = "cozinha@vilanova.com.br",
-                    perfil = Perfil.EQUIPE_COZINHA,
+                    perfil = Perfil.ESTABELECIMENTO,
                     unidades = setOf(UNIDADE),
                     modulos = setOf(Modulo.ETIQUETAGEM, Modulo.VALIDADES, Modulo.TEMPERATURAS)
                 )

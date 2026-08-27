@@ -41,14 +41,14 @@ enum Semente {
         // ── Profissionais ─────────────────────────────────────────────────
         contexto.insert(ProfissionalLocal(
             identificador: profissional.valor, nome: "Ana Paula Ribeiro",
-            email: "ana@saniflow.com.br", perfil: Perfil.responsavelTecnica.rawValue,
+            email: "ana@saniflow.com.br", perfil: Perfil.nutricionista.rawValue,
             registroProfissional: "CRN-3 12345",
             unidades: [unidade.valor, "unidade-bom-prato", "unidade-aurora"],
             modulos: Modulo.allCases.map(\.rawValue)
         ))
         contexto.insert(ProfissionalLocal(
-            identificador: "prof-cozinha", nome: "Equipe da cozinha",
-            email: "cozinha@vilanova.com.br", perfil: Perfil.equipeCozinha.rawValue,
+            identificador: "prof-cozinha", nome: "Cozinha Vila Nova",
+            email: "cozinha@vilanova.com.br", perfil: Perfil.estabelecimento.rawValue,
             unidades: [unidade.valor],
             modulos: [Modulo.etiquetagem.rawValue, Modulo.validades.rawValue, Modulo.temperaturas.rawValue]
         ))

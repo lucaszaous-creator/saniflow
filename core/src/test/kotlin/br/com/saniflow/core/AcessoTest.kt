@@ -5,14 +5,22 @@ import br.com.saniflow.core.acesso.Credencial
 import br.com.saniflow.core.acesso.ErroDeEntrada
 import br.com.saniflow.core.acesso.PedidoDeEntrada
 import br.com.saniflow.core.acesso.PermissaoDoAparelho
+import br.com.saniflow.core.acesso.Plano
 import br.com.saniflow.core.acesso.ResumoDoPreparo
 import br.com.saniflow.core.acesso.SituacaoDaPermissao
+import br.com.saniflow.core.acesso.UsoDoPlano
 import br.com.saniflow.core.acesso.ValidacaoDeEntrada
+import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Modulo
+import br.com.saniflow.core.modelo.Perfil
+import br.com.saniflow.core.modelo.Profissional
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -145,5 +153,193 @@ class PermissaoTest {
         assertFalse(SituacaoDaPermissao.BLOQUEADA.podePedirDeNovo)
         assertTrue(SituacaoDaPermissao.RECUSADA.podePedirDeNovo)
         assertTrue(SituacaoDaPermissao.NAO_PEDIDA.podePedirDeNovo)
+    }
+}
+
+/**
+ * Os dois perfis de trabalho e o de leitura.
+ *
+ * O que estes testes protegem não é a lista de permissões: é a separação entre
+ * quem aponta e quem encerra. Um único `||` a mais em [Perfil.encerraNaoConformidade]
+ * faria a cozinha dar por resolvido o próprio apontamento, e o relatório sairia
+ * dizendo que a vigilância pode ficar tranquila.
+ */
+class PerfilTest {
+
+    @Test
+    fun `so a nutricionista conduz visita, ve custo e abre unidade`() {
+        assertTrue(Perfil.NUTRICIONISTA.conduzVisita)
+        assertTrue(Perfil.NUTRICIONISTA.veCusto)
+        assertTrue(Perfil.NUTRICIONISTA.cadastraUnidade)
+
+        assertFalse(Perfil.ESTABELECIMENTO.conduzVisita)
+        assertFalse(Perfil.ESTABELECIMENTO.veCusto)
+        assertFalse(Perfil.ESTABELECIMENTO.cadastraUnidade)
+    }
+
+    @Test
+    fun `o estabelecimento imprime etiqueta e cadastra o proprio produto`() {
+        assertTrue(Perfil.ESTABELECIMENTO.imprimeEtiqueta)
+        assertTrue(Perfil.ESTABELECIMENTO.editaCadastro)
+    }
+
+    @Test
+    fun `quem responde a nao conformidade nao e quem a encerra`() {
+        assertTrue(Perfil.ESTABELECIMENTO.respondeNaoConformidade)
+        assertFalse(Perfil.ESTABELECIMENTO.encerraNaoConformidade)
+        assertTrue(Perfil.NUTRICIONISTA.encerraNaoConformidade)
+    }
+
+    @Test
+    fun `o portal do cliente nao escreve nada`() {
+        assertTrue(Perfil.CLIENTE.somenteLeitura)
+        assertFalse(Perfil.CLIENTE.editaCadastro)
+        assertFalse(Perfil.CLIENTE.imprimeEtiqueta)
+        assertFalse(Perfil.CLIENTE.respondeNaoConformidade)
+    }
+
+    @Test
+    fun `os nomes antigos do servidor continuam entrando`() {
+        // Quem já usava o produto tem `EQUIPE_COZINHA` gravado no aparelho e
+        // chegando do servidor. Cair para somente leitura ali seria tirar a
+        // impressora da cozinha na primeira abertura depois da atualização.
+        assertEquals(Perfil.NUTRICIONISTA, Perfil.de("RESPONSAVEL_TECNICA"))
+        assertEquals(Perfil.NUTRICIONISTA, Perfil.de("responsavelTecnica"))
+        assertEquals(Perfil.ESTABELECIMENTO, Perfil.de("EQUIPE_COZINHA"))
+        assertEquals(Perfil.ESTABELECIMENTO, Perfil.de("equipeCozinha"))
+    }
+
+    @Test
+    fun `o nome do Kotlin e o do Swift levam ao mesmo perfil`() {
+        // O Kotlin grava `NUTRICIONISTA` e o Swift grava `nutricionista` para o
+        // mesmo perfil. Sem normalizar, a mesma resposta do servidor virava
+        // acesso diferente conforme o aparelho.
+        Perfil.entries.forEach { perfil ->
+            assertEquals(perfil, Perfil.de(perfil.name))
+            assertEquals(perfil, Perfil.de(perfil.name.lowercase().replace("_", "")))
+        }
+    }
+
+    @Test
+    fun `perfil desconhecido cai em somente leitura`() {
+        assertEquals(Perfil.CLIENTE, Perfil.de("auditor_externo"))
+        assertEquals(Perfil.CLIENTE, Perfil.de(""))
+        assertEquals(Perfil.CLIENTE, Perfil.de(null))
+        assertTrue(Perfil.de("perfil que ainda nao existe").somenteLeitura)
+    }
+
+    @Test
+    fun `ninguem alcanca a carteira inteira por causa do perfil`() {
+        val vilaNova = Id("uni-1")
+        val bomPrato = Id("uni-2")
+        val ana = Profissional(
+            nome = "Ana Paula Ribeiro",
+            email = "ana@saniflow.com.br",
+            perfil = Perfil.NUTRICIONISTA,
+            unidades = setOf(vilaNova)
+        )
+
+        assertTrue(ana.podeVer(vilaNova))
+        assertFalse(ana.podeVer(bomPrato))
+        assertTrue(ana.podeEscreverEm(vilaNova, Modulo.VISITAS))
+        assertFalse(ana.podeEscreverEm(bomPrato, Modulo.VISITAS))
+    }
+
+    @Test
+    fun `o portal do cliente ve a unidade e nao escreve nela`() {
+        val unidade = Id("uni-1")
+        val cliente = Profissional(
+            nome = "Diretoria Vila Nova",
+            email = "diretoria@vilanova.com.br",
+            perfil = Perfil.CLIENTE,
+            unidades = setOf(unidade)
+        )
+
+        assertTrue(cliente.podeVer(unidade))
+        assertFalse(cliente.podeEscreverEm(unidade, Modulo.VISITAS))
+    }
+}
+
+/**
+ * O teto do plano.
+ *
+ * Os números vêm da página de planos do site — `ferramentas/conferir-promessas.py`
+ * confere que continuam os mesmos nos dois lugares. Aqui o que se verifica é a
+ * conta e, principalmente, a frase: a recusa é lida por quem estava tentando
+ * contratar mais, e "limite atingido" não diz nem qual plano nem o que fazer.
+ */
+class PlanoTest {
+
+    @Test
+    fun `os tetos sao os que o site vende`() {
+        assertEquals(10, Plano.ESSENCIAL.maximoDeUnidades)
+        assertEquals(1, Plano.ESSENCIAL.maximoDeProfissionais)
+        assertEquals(60, Plano.PROFISSIONAL.maximoDeUnidades)
+        assertEquals(5, Plano.PROFISSIONAL.maximoDeProfissionais)
+        assertNull(Plano.REDE.maximoDeUnidades)
+        assertNull(Plano.REDE.maximoDeProfissionais)
+    }
+
+    @Test
+    fun `plano desconhecido cai no menor`() {
+        // Errar para cima libera cadastro que a assinatura não cobre, e a
+        // conversa sobre isso acontece depois, na fatura.
+        assertEquals(Plano.ESSENCIAL, Plano.de("plano_novo_do_comercial"))
+        assertEquals(Plano.ESSENCIAL, Plano.de(null))
+        assertEquals(Plano.PROFISSIONAL, Plano.de("PROFISSIONAL"))
+        assertEquals(Plano.REDE, Plano.de("rede"))
+    }
+
+    @Test
+    fun `dentro do teto nao ha motivo para recusar`() {
+        val uso = UsoDoPlano(Plano.ESSENCIAL, unidadesAtivas = 9, profissionaisAtivos = 0)
+        assertTrue(uso.podeCadastrarUnidade)
+        assertTrue(uso.podeCadastrarProfissional)
+        assertNull(uso.motivoParaNovaUnidade())
+    }
+
+    @Test
+    fun `no teto a recusa diz o plano, quanto cabe e o que fazer`() {
+        val uso = UsoDoPlano(Plano.ESSENCIAL, unidadesAtivas = 10, profissionaisAtivos = 1)
+
+        assertFalse(uso.podeCadastrarUnidade)
+        assertEquals(
+            "O plano Essencial vai até 10 unidades e você já tem 10. Mude de plano para incluir outra.",
+            uso.motivoParaNovaUnidade()
+        )
+        assertEquals(
+            "O plano Essencial vai até 1 profissional e você já tem 1. Mude de plano para incluir outro.",
+            uso.motivoParaNovoProfissional()
+        )
+    }
+
+    @Test
+    fun `acima do teto tambem recusa, e nao so exatamente nele`() {
+        // Unidade importada em lote ou plano rebaixado deixa a conta acima do
+        // teto. Comparar por igualdade deixaria o cadastro aberto justamente aí.
+        val uso = UsoDoPlano(Plano.PROFISSIONAL, unidadesAtivas = 61, profissionaisAtivos = 7)
+        assertFalse(uso.podeCadastrarUnidade)
+        assertFalse(uso.podeCadastrarProfissional)
+        assertNotNull(uso.motivoParaNovaUnidade())
+    }
+
+    @Test
+    fun `o plano sem teto nunca recusa`() {
+        val uso = UsoDoPlano(Plano.REDE, unidadesAtivas = 1040, profissionaisAtivos = 90)
+        assertTrue(uso.podeCadastrarUnidade)
+        assertTrue(uso.podeCadastrarProfissional)
+        assertNull(uso.motivoParaNovaUnidade())
+        assertNull(uso.motivoParaNovoProfissional())
+    }
+
+    @Test
+    fun `o rotulo de uso mostra o teto, e some quando nao ha teto`() {
+        val comTeto = UsoDoPlano(Plano.PROFISSIONAL, unidadesAtivas = 7, profissionaisAtivos = 1)
+        assertEquals("7 de 60 unidades", comTeto.rotuloDeUnidades())
+        assertEquals("1 de 5 profissionais", comTeto.rotuloDeProfissionais())
+
+        val semTeto = UsoDoPlano(Plano.REDE, unidadesAtivas = 104, profissionaisAtivos = 1)
+        assertEquals("104 unidades", semTeto.rotuloDeUnidades())
+        assertEquals("1 profissional", semTeto.rotuloDeProfissionais())
     }
 }

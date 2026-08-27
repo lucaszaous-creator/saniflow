@@ -34,6 +34,9 @@ PARES = [
     ("Textos da etiqueta",
      "core/src/main/kotlin/br/com/saniflow/core/etiqueta/TextosDaEtiqueta.kt",
      "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/TextosDaEtiqueta.swift"),
+    ("Plano e teto",
+     "core/src/main/kotlin/br/com/saniflow/core/acesso/Plano.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Acesso/Plano.swift"),
 ]
 
 # Frase voltada à pessoa: começa com maiúscula e termina em pontuação de frase.
@@ -41,7 +44,14 @@ FRASE = re.compile(r'^[A-ZÀ-Ú].*[.?!]$')
 
 # Interpolação: `$teto` e `${...}` no Kotlin, `\(...)` no Swift. Vira um curinga
 # para os dois lados poderem ser comparados como texto.
-INTERPOLACAO_KT = re.compile(r'\$\{[^}]*\}|\$[A-Za-zÀ-ú_][A-Za-z0-9À-ú_.]*')
+#
+# A forma simples para no primeiro caractere que não é de identificador, ponto
+# incluído — é o que o Kotlin faz: `"$dias. Mude"` interpola `dias` e escreve
+# ". Mude" literal. Deixar o ponto entrar no curinga engolia o ponto final da
+# frase, e a frase terminada em ponto de um lado passava a bater com a frase sem
+# ponto do outro. Acesso a membro se escreve `${a.b}`, e essa forma continua
+# valendo aqui.
+INTERPOLACAO_KT = re.compile(r'\$\{[^}]*\}|\$[A-Za-zÀ-ú_][A-Za-z0-9À-ú_]*')
 INTERPOLACAO_SW = re.compile(r'\\\([^)]*\)')
 
 

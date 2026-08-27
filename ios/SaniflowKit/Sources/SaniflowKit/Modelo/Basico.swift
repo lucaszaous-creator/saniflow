@@ -11,40 +11,95 @@ public struct Id: Hashable, Codable, Sendable, CustomStringConvertible {
     public var description: String { valor }
 }
 
-/// Perfil de acesso. O mesmo aplicativo serve à nutricionista em campo e à equipe da cozinha.
+/// Perfil de acesso.
+///
+/// São dois perfis de trabalho e um de leitura. A nutricionista é quem vai à
+/// unidade: conduz a inspeção, cumpre a agenda, responde o checklist e abre
+/// unidade nova dentro do que o plano contratado permite. O estabelecimento é
+/// quem toca a cozinha todo dia: imprime etiqueta, cadastra produto e
+/// equipamento e recebe a não conformidade apontada na visita. O portal do
+/// cliente só lê.
+///
+/// A divisão não é hierarquia, é responsabilidade. Quem aponta a não
+/// conformidade não é quem a encerra: encerrar é atestar que o problema saiu da
+/// cozinha, e atestar o próprio trabalho é como um apontamento vira "resolvido"
+/// sem ninguém ter voltado lá.
 public enum Perfil: String, Codable, CaseIterable, Sendable {
-    case responsavelTecnica
     case nutricionista
-    case equipeCozinha
+    case estabelecimento
     case cliente
 
     public var rotulo: String {
         switch self {
-        case .responsavelTecnica: "Responsável técnica"
         case .nutricionista: "Nutricionista"
-        case .equipeCozinha: "Equipe da cozinha"
+        case .estabelecimento: "Estabelecimento"
         case .cliente: "Portal do cliente"
         }
     }
 
-    /// Quem pode conduzir visita técnica e assinar relatório.
-    public var conduzVisita: Bool { self == .responsavelTecnica || self == .nutricionista }
+    /// Quem conduz visita técnica, responde o roteiro e assina o relatório.
+    public var conduzVisita: Bool { self == .nutricionista }
 
     /// Quem enxerga custo de insumo e margem.
-    public var veCusto: Bool { self == .responsavelTecnica || self == .nutricionista }
+    public var veCusto: Bool { self == .nutricionista }
 
-    /// Quem cria e altera produto, e com ele a regra de validade.
+    /// Quem abre unidade nova — dentro do teto do plano, ver ``Plano``.
+    public var cadastraUnidade: Bool { self == .nutricionista }
+
+    /// Quem cria e altera produto, equipamento e a regra de validade.
     ///
     /// A regra de validade é o que sai impresso na etiqueta e o que a
-    /// fiscalização lê. Deixá-la ao alcance de quem está etiquetando durante o
-    /// turno é como uma cozinha inteira passa o dia imprimindo um prazo que
-    /// ninguém revisou — e o erro só aparece quando a etiqueta já está no pote.
-    public var editaCadastro: Bool {
-        self == .responsavelTecnica || self == .nutricionista
-    }
+    /// fiscalização lê, e por muito tempo ela ficou só com a responsável
+    /// técnica. O estabelecimento entra aqui porque é ele quem conhece o
+    /// próprio cardápio: manter o cadastro trancado do lado de fora fazia a
+    /// cozinha etiquetar no produto errado enquanto esperava a próxima visita —
+    /// que é pior do que um prazo revisado tarde.
+    public var editaCadastro: Bool { self == .nutricionista || self == .estabelecimento }
+
+    /// Quem imprime e reimprime etiqueta na bancada.
+    public var imprimeEtiqueta: Bool { self == .nutricionista || self == .estabelecimento }
+
+    /// Quem recebe o apontamento, responde e anexa a evidência do que foi feito.
+    public var respondeNaoConformidade: Bool { self == .nutricionista || self == .estabelecimento }
+
+    /// Quem dá o apontamento por encerrado.
+    public var encerraNaoConformidade: Bool { self == .nutricionista }
 
     /// O portal do cliente é somente leitura.
     public var somenteLeitura: Bool { self == .cliente }
+
+    /// Como os perfis se chamavam antes de virarem dois.
+    private static let heranca: [String: Perfil] = [
+        "responsaveltecnica": .nutricionista,
+        "equipecozinha": .estabelecimento
+    ]
+
+    /// Perfil vindo do servidor ou do disco, incluindo os nomes antigos.
+    ///
+    /// Nome desconhecido cai em ``cliente``, que é somente leitura. Um perfil
+    /// que o servidor passou a emitir e esta versão do aplicativo ainda não
+    /// conhece não pode virar permissão de escrita por omissão — e a falha
+    /// aparece na cara de quem entrou, com o rótulo trocado na tela, em vez de
+    /// virar registro gravado por quem não devia. Os nomes antigos estão
+    /// mapeados justamente para essa queda não atingir quem já usava o produto.
+    ///
+    /// A comparação ignora maiúsculas e sublinhados porque o Kotlin guarda
+    /// `EQUIPE_COZINHA` e o Swift guarda `equipeCozinha` para o mesmo perfil:
+    /// sem normalizar, a mesma resposta do servidor viraria acesso diferente
+    /// conforme o aparelho.
+    public static func de(_ bruto: String?) -> Perfil {
+        guard let chave = normalizar(bruto) else { return .cliente }
+        if let conhecido = allCases.first(where: { normalizar($0.rawValue) == chave }) {
+            return conhecido
+        }
+        return heranca[chave] ?? .cliente
+    }
+
+    private static func normalizar(_ bruto: String?) -> String? {
+        guard let bruto else { return nil }
+        let limpo = bruto.lowercased().filter { $0.isLetter || $0.isNumber }
+        return limpo.isEmpty ? nil : limpo
+    }
 }
 
 /// Módulos do produto, usados no controle de permissão por unidade.
