@@ -31,7 +31,6 @@ import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -56,7 +55,16 @@ fun TelaEscolhaDeUnidade(
     val escopo = rememberCoroutineScope()
 
     val unidades by app.repositorioDeCadastro.unidades().collectAsState(initial = emptyList())
-    val atual by app.sessao.estado.map { it.unidadeAtual }.collectAsState(initial = null)
+
+    /*
+     * A sessão inteira, e não `estado.map { it.unidadeAtual }`.
+     *
+     * Operador de fluxo dentro da composição constrói um Flow novo a cada
+     * recomposição, e `collectAsState` reassina o novo a cada vez. Ler o campo
+     * do estado já coletado custa nada e não tem esse efeito.
+     */
+    val sessao by app.sessao.estado.collectAsState(initial = null)
+    val atual = sessao?.unidadeAtual
 
     Column(
         Modifier

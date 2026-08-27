@@ -22,6 +22,14 @@ FONTES = ["core/src", "android/app/src"]
 
 CHAMADA = re.compile(r'(?:(\w+)\s*\.\s*)?\bencodeToString\s*\(')
 
+# Operador de fluxo antes de `collectAsState` na mesma expressão: constrói um
+# Flow novo a cada recomposição, e o `collectAsState` reassina o novo a cada
+# vez. O lint do Android chama isso de `FlowOperatorInvokedInComposition`, e
+# custa uma rodada inteira descobrir lá.
+OPERADOR_NA_COMPOSICAO = re.compile(
+    r'\.\s*(map|filter|combine|distinctUntilChanged|flatMapLatest|onEach)\s*[({][\s\S]{0,200}?\.\s*collectAsState'
+)
+
 # `Base64.encodeToString(bytes, flags)` é do Android e não tem nada com
 # serialização. Distinguir pelo receptor evita o falso positivo que faria
 # alguém desligar esta ferramenta na primeira semana.
@@ -86,6 +94,14 @@ def conferir(caminho: Path) -> list[str]:
                 f"{relativo}: `{nome}` importado de {len(caminhos)} lugares — "
                 + ", ".join(sorted(caminhos))
             )
+
+    for m in OPERADOR_NA_COMPOSICAO.finditer(codigo):
+        linha = codigo[:m.start()].count("\n") + 1
+        problemas.append(
+            f"{relativo}:{linha}: `.{m.group(1)}` antes de `collectAsState` — o operador "
+            "constrói um Flow novo a cada recomposição. Colete o estado inteiro e leia o "
+            "campo, ou embrulhe em `remember`."
+        )
 
     if usaExtensaoDeTopo(codigo) and "kotlinx.serialization.encodeToString" not in imports:
         problemas.append(

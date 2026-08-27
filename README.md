@@ -22,6 +22,7 @@ saniflow/
 │  ├─ SaniflowKit/          Espelho do domínio em Swift puro (SPM)
 │  ├─ Saniflow/             SwiftData, CoreBluetooth, PencilKit, PDFKit
 │  └─ SaniflowWidgets/      Live Activities, Dynamic Island e widgets
+├─ ferramentas/             Verificações que rodam antes da compilação
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -60,6 +61,9 @@ RDC 216/2004 é o caso extremo — 48 itens em 12 blocos — e por isso o arquiv
 ```bash
 cd core && ./gradlew test              # domínio em Kotlin
 cd ios/SaniflowKit && swift test       # mesmo domínio em Swift, mesmos casos
+
+python3 ferramentas/conferir-espelho.py   # as frases são as mesmas nos dois lados?
+python3 ferramentas/conferir-kotlin.py    # imports que já custaram uma rodada
 ```
 
 Os dois conjuntos verificam inclusive os números da ficha técnica do purê que o site exibe:
@@ -134,8 +138,10 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 
 ### Pendências antes de publicar nas lojas
 
-- **Autenticação de produção.** O aplicativo entra com uma sessão semeada; não há login real,
-  nem servidor, nem `api.saniflow.com.br` no ar.
+- **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o
+  cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:
+  `api.saniflow.com.br` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
+  separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.
 - **Validação das normas por profissional habilitado.** Prazos de validade sugeridos, valores
   diários da IN 75/2020, regras de arredondamento, escopo da lupa da RDC 429/2020 e o texto
   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente
@@ -193,6 +199,9 @@ seção.
 | 5 | `MissingPermission` no trabalho de alertas | Mesma causa, outro ponto: guarda no começo do `doWork`, chamada 70 linhas abaixo | Corrigir a classe do problema, não a ocorrência. A segunda apareceu porque a primeira foi tratada como caso isolado. |
 | 5 | `textOutput = file("stdout")` | Não escreve no console: cria um arquivo chamado `stdout` na pasta do módulo | Configuração que "parece" fazer uma coisa merece uma execução de confirmação. |
 | 7 | **Permissão de notificação não funcionava** | `registerForActivityResult` exige `androidx.fragment` ≥ 1.3.0, e uma transitiva arrastava versão anterior | Lint pega defeito de comportamento, não só de estilo. Sem esse registro não há permissão, e sem permissão não há alerta de validade. |
+| 11 | `Instant` ambíguo, e `CampoDeTextoSimples` sem import em 5 telas | Import duplicado por engano de edição; e mover um componente de pacote sem atualizar quem o usa | Mover arquivo é refatoração, não edição. O que muda de pacote leva junto todos os `import` de quem chama. |
+| 11 | **`encodeToString` sem import — de novo** | A mesma causa da rodada 2, em outro arquivo, com a lição já escrita nesta tabela | **Prosa informa e não impede.** Lição que já se repetiu vira verificação executável, não parágrafo. |
+| 12 | `FlowOperatorInvokedInComposition` | `.map { }` antes de `collectAsState` constrói um Flow novo a cada recomposição, e o `collectAsState` reassina o novo a cada vez | Colete o estado inteiro e leia o campo. Operador de fluxo dentro da composição é sempre suspeito. |
 
 ### O que já estava certo
 
@@ -209,6 +218,28 @@ Nem tudo precisou de conserto, e o que passou de primeira também ensina:
   formatador de saída, e compilação quebrada passaria como verde. Foi escrito antes da
   primeira execução, e é a razão de as falhas do iOS terem aparecido em vez de passarem batido.
 
+### As lições que viraram ferramenta
+
+A rodada 11 ensinou algo sobre o próprio diário: uma lição escrita aqui não
+impediu a repetição do mesmo erro, nove commits depois. Diário serve para quem lê
+antes de começar; não serve para pegar quem repete no meio de mil linhas. As
+lições que já se repetiram, ou que custam uma rodada inteira para descobrir,
+viram verificação executável — e rodam em segundos, antes de as quatro máquinas
+subirem.
+
+| Ferramenta | O que impede | De qual erro nasceu |
+|---|---|---|
+| `ferramentas/conferir-espelho.py` | Frase voltada à pessoa divergindo entre Kotlin e Swift | O risco central do projeto: os testes cobriam as fórmulas, o texto passava sem rede |
+| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState` | Rodadas 2, 11 e 12 |
+
+Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
+primeira semana, e aí não verifica mais nada.** A primeira versão do
+`conferir-kotlin.py` acusava `Base64.encodeToString` do Android, que é outro
+método — distinguir pelo receptor e pela contagem de argumentos não foi
+preciosismo, foi o que o mantém ligado. E cada verificação foi provada com o erro
+real reintroduzido antes de ser aceita: verificador que nunca falha não vale
+nada.
+
 ### Padrões que valem para a próxima execução
 
 1. **Compilar cedo vale mais que escrever bonito.** Onze telas caíram por um import inexistente;
@@ -223,6 +254,12 @@ Nem tudo precisou de conserto, e o que passou de primeira também ensina:
    nova costuma estar acima dele.
 6. **Toda decisão que restringe o produto vira pendência declarada**, nunca escolha silenciosa
    dentro do código — como o piso iOS 17 e os índices do SwiftData.
+7. **Lição repetida vira verificação.** A primeira vez é aprendizado e vai para a tabela; a
+   segunda é sinal de que a tabela não bastava para esse erro.
+8. **Regra escrita que atrapalha o uso real merece ser revista, não burlada.** O cadastro de
+   produto contrariava uma regra deste repositório; o motivo dela foi preservado por outro
+   meio — perfil que edita, trilha com autoria — e o comentário que a declarava foi
+   reescrito para não mentir.
 
 ---
 
