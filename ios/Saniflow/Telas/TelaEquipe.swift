@@ -70,7 +70,7 @@ struct TelaEquipe: View {
     private func carregar() {
         let repositorio = Repositorio(contexto: contexto)
         unidades = repositorio.unidades()
-        profissionais = repositorio.profissionais().sorted { a, b in
+        profissionais = repositorio.carteira().sorted { a, b in
             a.ativo == b.ativo ? a.nome < b.nome : a.ativo
         }
     }

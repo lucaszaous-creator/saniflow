@@ -282,7 +282,13 @@ final class Repositorio {
         ).map(\.dominio)
     }
 
-    func profissionais() -> [Profissional] {
+    /// A carteira inteira, inclusive quem saiu.
+    ///
+    /// Diferente de `profissionais()`, que devolve só quem está ativo porque
+    /// serve para escolher com quem entrar. A tela de equipe precisa de quem
+    /// saiu: o relatório antigo continua assinado por essa pessoa, e sumir com
+    /// ela da lista faz a assinatura parecer de alguém que nunca existiu.
+    func carteira() -> [Profissional] {
         buscarModelos(ProfissionalLocal.self, ordenadoPor: [SortDescriptor(\.nome)])
             .map(\.dominio)
     }

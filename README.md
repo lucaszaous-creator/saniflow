@@ -23,8 +23,8 @@ saniflow/
 │  ├─ SaniflowKit/          Espelho do domínio em Swift puro (SPM)
 │  ├─ Saniflow/             SwiftData, CoreBluetooth, PencilKit, PDFKit
 │  └─ SaniflowWidgets/      Live Activities, Dynamic Island e widgets
-├─ ferramentas/             Verificações que rodam antes da compilação:
-│                           espelho, imports, promessas do site, layout
+├─ ferramentas/             Verificações que rodam antes da compilação: espelho,
+│                           imports, declarações, promessas do site, layout
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -177,7 +177,7 @@ Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou dezoito defeitos em catorze rodadas, quatro
+primeiro compilador a tocar neste código — e achou dezenove defeitos em quinze rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -211,6 +211,7 @@ seção.
 | 14 | **`Unresolved reference 'width'` em três telas** | Troquei `Spacer(Modifier.height(0.dp))` por `Modifier.width(…)` e não levei o import junto — modificador do Compose é extensão de topo, cada um tem o seu | Terceira vez que import faltando derruba a compilação (`item` na 2, `CampoDeTextoSimples` na 11). Virou verificação: o `conferir-kotlin.py` agora reproduz os três em dois segundos. |
 | 14 | Teste Swift da recorrência semanal | O teste Kotlin fixa `[5, 12, 19, 26]` em agosto de 2026; o espelho Swift usava março e só contava, esperando cinco quartas onde só há quatro | **Espelho com fixture diferente não é espelho.** A implementação estava certa nos dois lados; era a expectativa do teste que estava errada, e nada no Kotlin poderia acusar isso. |
 | 14 | `ModeloDeTabela.allCases` no Swift | O enum não declarava `CaseIterable`; o Kotlin ganha `entries` de graça e o Swift não | Assimetria de linguagem que o espelho de frases não pega: o que é gratuito num lado precisa ser declarado no outro. |
+| 15 | `invalid redeclaration of 'profissionais()'` | O repositório do iOS é dividido em várias `extension Repositorio`; acrescentei um método que já existia noutro arquivo, com filtro diferente | Arquivo dividido esconde o que já existe. Procurar antes de acrescentar virou verificação — e o conserto certo não foi apagar um dos dois: era nomear cada um pelo que faz (`profissionais()` traz quem está ativo, `carteira()` traz quem saiu também). |
 
 ### O que já estava certo
 
@@ -242,6 +243,7 @@ subirem.
 | `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState`, modificador do Compose usado sem o import da extensão | Rodadas 2, 11, 12 e 14 |
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
+| `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes | Rodada 15: `profissionais()` em duas `extension Repositorio` |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
 primeira semana, e aí não verifica mais nada.** A primeira versão do
@@ -290,6 +292,13 @@ nada.
 13. **O que é gratuito numa linguagem precisa ser declarado na outra.** `entries` vem de
     graça em todo `enum class` do Kotlin; `allCases` no Swift exige `CaseIterable` escrito.
     O espelho de frases não pega esse tipo de assimetria, e o compilador só pega no fim.
+14. **Tipo dividido em vários arquivos esconde o que já existe.** O repositório do iOS mora
+    em várias `extension Repositorio`, o que mantém os arquivos legíveis e cria um risco que
+    o Kotlin não tem. Procurar antes de acrescentar agora é verificação, não disciplina.
+15. **O conserto de uma duplicata raramente é apagar uma delas.** As duas versões de
+    `profissionais()` faziam coisas diferentes — uma filtrava quem está ativo, a outra
+    precisava de quem saiu, porque o relatório antigo continua assinado por essa pessoa.
+    Nomear cada uma pelo que faz preservou as duas intenções.
 
 ---
 
