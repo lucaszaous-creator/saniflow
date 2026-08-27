@@ -25,13 +25,14 @@ import br.com.saniflow.dados.local.TemperaturaDao
 import br.com.saniflow.dados.local.VisitaDao
 import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.dados.local.paraEntidade
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -252,7 +253,7 @@ class RepositorioDeCadastro(
             "${conservacao.rotulo} ${produto.regraPara(conservacao)?.rotulo().orEmpty()}"
         }.ifBlank { produto.nome }
 
-    @kotlinx.serialization.Serializable
+    @Serializable
     private data class ProdutoParaEnvio(
         val id: String,
         val unidadeId: String,
@@ -280,7 +281,7 @@ class RepositorioDeCadastro(
         }
     }
 
-    @kotlinx.serialization.Serializable
+    @Serializable
     private data class RegraParaEnvio(
         val quantidade: Int,
         val unidade: String,

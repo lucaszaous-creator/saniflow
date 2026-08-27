@@ -42,6 +42,7 @@ import br.com.saniflow.core.modelo.RespostaDeVisita
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua

@@ -20,12 +20,18 @@ jobs:
   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
   # não vale gastar quatro máquinas para descobrir isso depois.
   espelho:
-    name: Espelho Kotlin ↔ Swift
+    name: Conferências rápidas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Conferir as frases compartilhadas
         run: python3 ferramentas/conferir-espelho.py
+
+      # Erros de import que já custaram uma rodada inteira antes. Aqui custam
+      # dois segundos.
+      - name: Conferir os imports do Kotlin
+        run: python3 ferramentas/conferir-kotlin.py
 
   nucleo:
     name: Núcleo (Kotlin)

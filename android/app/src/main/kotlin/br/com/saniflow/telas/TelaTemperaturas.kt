@@ -40,6 +40,7 @@ import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Monoespacada
