@@ -83,6 +83,22 @@ android {
 }
 
 dependencies {
+    /*
+     * Piso de versão, e não dependência.
+     *
+     * O aplicativo não usa Fragment em lugar nenhum — é Compose do começo ao
+     * fim. Mas alguma biblioteca transitiva traz `androidx.fragment` anterior à
+     * 1.3.0, e abaixo dessa versão o `registerForActivityResult` da
+     * ComponentActivity não funciona: é por ele que a permissão de notificação é
+     * pedida, e sem notificação não existe alerta de validade.
+     *
+     * Restrição em vez de `implementation`: sobe a versão de quem já a arrasta,
+     * sem acrescentar ao aplicativo uma biblioteca que ele não usa.
+     */
+    constraints {
+        implementation(libs.androidx.fragment)
+    }
+
     implementation(libs.saniflow.core)
 
     implementation(libs.androidx.core.ktx)
