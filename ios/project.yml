@@ -39,6 +39,11 @@ targets:
     platform: iOS
     sources:
       - path: Saniflow
+      # As três famílias do site. Ficam fora de `Saniflow/` porque a extensão de
+      # widget precisa das mesmas: fonte registrada no aplicativo não alcança a
+      # extensão, e o widget sairia com a fonte do sistema ao lado de uma tela
+      # com Instrument Sans.
+      - path: Fontes
     dependencies:
       - package: SaniflowKit
       - target: SaniflowWidgets
@@ -56,6 +61,17 @@ targets:
         CFBundleDisplayName: Saniflow
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts:
+          - instrument_sans_regular.ttf
+          - instrument_sans_medium.ttf
+          - instrument_sans_semibold.ttf
+          - instrument_sans_bold.ttf
+          - inter_regular.ttf
+          - inter_medium.ttf
+          - inter_semibold.ttf
+          - ibm_plex_mono_regular.ttf
+          - ibm_plex_mono_medium.ttf
+          - ibm_plex_mono_semibold.ttf
         UILaunchScreen:
           UIColorName: FundoDeAbertura
         UISupportedInterfaceOrientations:
@@ -105,6 +121,7 @@ targets:
     platform: iOS
     sources:
       - path: SaniflowWidgets
+      - path: Fontes
     dependencies:
       - package: SaniflowKit
     settings:
@@ -120,6 +137,17 @@ targets:
         # Divergir aqui é recusa na validação do pacote, não aviso.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts:
+          - instrument_sans_regular.ttf
+          - instrument_sans_medium.ttf
+          - instrument_sans_semibold.ttf
+          - instrument_sans_bold.ttf
+          - inter_regular.ttf
+          - inter_medium.ttf
+          - inter_semibold.ttf
+          - ibm_plex_mono_regular.ttf
+          - ibm_plex_mono_medium.ttf
+          - ibm_plex_mono_semibold.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

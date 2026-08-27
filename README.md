@@ -23,8 +23,9 @@ saniflow/
 │  ├─ SaniflowKit/          Espelho do domínio em Swift puro (SPM)
 │  ├─ Saniflow/             SwiftData, CoreBluetooth, PencilKit, PDFKit
 │  └─ SaniflowWidgets/      Live Activities, Dynamic Island e widgets
-├─ ferramentas/             Verificações que rodam antes da compilação: espelho,
-│                           imports, declarações, promessas do site, layout
+├─ ferramentas/             Verificações que rodam antes da compilação: design
+│                           system, espelho, imports, declarações, promessas,
+│                           layout
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -132,6 +133,7 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 | Aplicativo Android | Compila; lint limpo e testes de unidade passando |
 | Aplicativo iOS | Compila; sobe no simulador e passa nos testes do alvo |
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
+| Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Site comercial | Pronto, pendente de conteúdo real |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
@@ -181,7 +183,7 @@ Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou dezenove defeitos em quinze rodadas, quatro
+primeiro compilador a tocar neste código — e achou vinte defeitos em dezesseis rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -216,6 +218,7 @@ seção.
 | 14 | Teste Swift da recorrência semanal | O teste Kotlin fixa `[5, 12, 19, 26]` em agosto de 2026; o espelho Swift usava março e só contava, esperando cinco quartas onde só há quatro | **Espelho com fixture diferente não é espelho.** A implementação estava certa nos dois lados; era a expectativa do teste que estava errada, e nada no Kotlin poderia acusar isso. |
 | 14 | `ModeloDeTabela.allCases` no Swift | O enum não declarava `CaseIterable`; o Kotlin ganha `entries` de graça e o Swift não | Assimetria de linguagem que o espelho de frases não pega: o que é gratuito num lado precisa ser declarado no outro. |
 | 15 | `invalid redeclaration of 'profissionais()'` | O repositório do iOS é dividido em várias `extension Repositorio`; acrescentei um método que já existia noutro arquivo, com filtro diferente | Arquivo dividido esconde o que já existe. Procurar antes de acrescentar virou verificação — e o conserto certo não foi apagar um dos dois: era nomear cada um pelo que faz (`profissionais()` traz quem está ativo, `carteira()` traz quem saiu também). |
+| 16 | **Os aplicativos não eram o produto do site** | Tratei `Tema.kt` como o design system. O design system é `site/styles.css`: as cores batiam, mas as três famílias tipográficas (`Instrument Sans`, `Inter`, `IBM Plex Mono`) nunca foram embarcadas, e componentes inteiros do mockup — barra lateral da validade, par rótulo/valor em linha, seletor em papel branco — não existiam | **Cor igual e letra diferente é outro produto.** Catorze rodadas verdes com a fonte do sistema: nenhuma verificação olhava para o site, porque eu tinha decidido sozinho onde ficava a fonte da verdade. |
 
 ### O que já estava certo
 
@@ -248,6 +251,7 @@ subirem.
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 | `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes | Rodada 15: `profissionais()` em duas `extension Repositorio` |
+| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; e fonte no pacote do iOS sem registro em `UIAppFonts` | Rodada 16: os dois aplicativos rodavam com a fonte do sistema no lugar da do site |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
 primeira semana, e aí não verifica mais nada.** A primeira versão do
@@ -303,6 +307,15 @@ nada.
     `profissionais()` faziam coisas diferentes — uma filtrava quem está ativo, a outra
     precisava de quem saiu, porque o relatório antigo continua assinado por essa pessoa.
     Nomear cada uma pelo que faz preservou as duas intenções.
+16. **A fonte da verdade do desenho é o material que o cliente viu, não o arquivo de tema
+    que eu escrevi.** `site/styles.css` é a especificação; `Tema.kt` e `Tema.swift` são
+    cópias dela e precisam ser conferidas como tal. Eu tinha invertido isso sem perceber, e
+    nenhuma das cinco verificações anteriores podia notar — todas comparavam o código com o
+    código.
+17. **Fonte que não carrega falha em silêncio.** `Font.custom` com um nome PostScript errado,
+    ou um arquivo fora do `UIAppFonts`, não dá erro: cai na fonte do sistema. Compila, roda,
+    e fica errado. É o pior modo de falha que existe, e por isso o registro é conferido
+    bloco a bloco — o aplicativo e a extensão de widget têm listas separadas.
 
 ---
 

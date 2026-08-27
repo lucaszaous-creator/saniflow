@@ -15,12 +15,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import br.com.saniflow.R
 
 /**
  * Identidade visual do aplicativo.
@@ -131,11 +133,38 @@ object Medidas {
     val alvoDeToqueGrande = 64.dp
 }
 
-private val Titulos = FontFamily.SansSerif
-private val Corpo = FontFamily.SansSerif
+/*
+ * As três famílias do site.
+ *
+ * `site/styles.css` declara `--fd: Instrument Sans`, `--fb: Inter` e
+ * `--fm: IBM Plex Mono`, e é o site que quem assina viu antes de assinar. Com a
+ * fonte do sistema o aplicativo fica parecido, não igual — e "parecido" é o que
+ * faz a pessoa desconfiar de que não é o mesmo produto.
+ *
+ * Os arquivos vão junto no APK, reduzidos ao latim e à pontuação que o produto
+ * usa: 468 KB para as dez variantes, contra 1,7 MB dos originais. Fonte baixada
+ * da rede não serve — a cozinha do subsolo não tem sinal, e a tela não pode
+ * mudar de cara quando ele volta.
+ */
+private val Titulos = FontFamily(
+    Font(R.font.instrument_sans_regular, FontWeight.Normal),
+    Font(R.font.instrument_sans_medium, FontWeight.Medium),
+    Font(R.font.instrument_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.instrument_sans_bold, FontWeight.Bold)
+)
+
+private val Corpo = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold)
+)
 
 /** Mono para código de lote, temperatura e qualquer número que se compara. */
-val Monoespacada = FontFamily.Monospace
+val Monoespacada = FontFamily(
+    Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_mono_semibold, FontWeight.SemiBold)
+)
 
 private val recorteDeLinha = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,

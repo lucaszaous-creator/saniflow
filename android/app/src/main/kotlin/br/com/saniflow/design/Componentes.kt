@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -278,10 +280,11 @@ fun LinhaDeLista(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (marcador != null) {
+            // `.d` do site é um círculo de 6px, não um quadrado arredondado.
             Box(
                 Modifier
                     .size(8.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(CircleShape)
                     .background(marcador)
             )
             Spacer(Modifier.width(Medidas.espaco))
@@ -545,12 +548,17 @@ fun <T> SeletorDeOpcoes(
     aoEscolher: (T) -> Unit
 ) {
     val cores = LocalCores.current
+    // `.sc-seg` do site: trilho em `--p3`, 2px de folga, e o escolhido em papel
+    // branco com sombra — não em acento sólido. A diferença importa: o acento
+    // sólido pesa como botão de ação, e isto é escolha de leitura.
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = Medidas.alvoDeToque)
             .clip(RoundedCornerShape(Medidas.raio2))
             .background(cores.papel3)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         opcoes.forEach { opcao ->
             val ativa = opcao == escolhida
@@ -558,20 +566,259 @@ fun <T> SeletorDeOpcoes(
                 Modifier
                     .weight(1f)
                     .fillMaxSize()
-                    .background(if (ativa) cores.acento else cores.papel3)
+                    .clip(RoundedCornerShape(Medidas.raio1))
+                    .then(
+                        if (ativa) {
+                            Modifier
+                                .shadow(1.dp, RoundedCornerShape(Medidas.raio1))
+                                .background(cores.papel)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .clickable(role = Role.RadioButton) { aoEscolher(opcao) },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     rotulo(opcao),
                     Modifier.padding(horizontal = 6.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (ativa) Color.White else cores.tinta2,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = if (ativa) FontWeight.Medium else FontWeight.Normal
+                    ),
+                    color = if (ativa) cores.tinta else cores.tinta3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
             }
+        }
+    }
+}
+
+/**
+ * Linha de validade — a `.sc-vl` do site.
+ *
+ * Barra lateral colorida e fundo tonal, com o prazo em mono à direita. A cor
+ * aparece três vezes na mesma linha — barra, fundo e prazo — porque esta é a
+ * lista que a cozinha varre com o canto do olho, de luva, com pressa. Um ponto
+ * de 6px não sobrevive a essa leitura.
+ */
+@Composable
+fun LinhaDeValidade(
+    titulo: String,
+    detalhe: String,
+    prazo: String,
+    tom: TomDeSelo,
+    modifier: Modifier = Modifier,
+    aoTocar: (() -> Unit)? = null
+) {
+    val cores = LocalCores.current
+    val (frente, fundo) = when (tom) {
+        TomDeSelo.CRITICO -> cores.critico to cores.criticoFundo
+        TomDeSelo.ATENCAO -> cores.atencao to cores.atencaoFundo
+        TomDeSelo.INFO -> cores.info to cores.infoFundo
+        TomDeSelo.OK -> cores.ok to Color.Transparent
+        TomDeSelo.NEUTRO -> cores.linha to Color.Transparent
+    }
+
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = Medidas.margem, vertical = 3.dp)
+            .clip(RoundedCornerShape(Medidas.raio1))
+            .background(fundo)
+            .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
+            .heightIn(min = Medidas.alvoDeToque),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .heightIn(min = Medidas.alvoDeToque)
+                .background(frente)
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = Medidas.espaco, vertical = 8.dp)
+        ) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleMedium,
+                color = cores.tinta,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                detalhe,
+                style = MaterialTheme.typography.labelSmall,
+                color = cores.tinta3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            prazo,
+            Modifier.padding(end = Medidas.espaco),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+            color = if (tom == TomDeSelo.NEUTRO) cores.tinta3 else frente,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * Par rótulo/valor em uma linha — a `.sc-kv` do site.
+ *
+ * Rótulo à esquerda em cinza, valor à direita em mono, com fio embaixo. É o
+ * formato de conferência: quem lê está comparando o valor com o que vê na
+ * bancada, e a coluna alinhada à direita torna a varredura vertical possível.
+ *
+ * Diferente de `CampoDeLeitura`, que empilha — aquele é para formulário, este é
+ * para leitura.
+ */
+@Composable
+fun LinhaDeValor(
+    rotulo: String,
+    valor: String,
+    modifier: Modifier = Modifier,
+    corDoValor: Color? = null
+) {
+    val cores = LocalCores.current
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                rotulo,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = cores.tinta3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(Medidas.espaco))
+            Text(
+                valor,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
+                color = corDoValor ?: cores.tinta,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                textAlign = TextAlign.End
+            )
+        }
+        Regua()
+    }
+}
+
+/**
+ * Aviso curto com marcador — a `.sc-note` do site.
+ *
+ * Fundo `--p2` e raio pequeno. Serve para estado de aparelho: impressora
+ * conectada, ação corretiva exigida. Não é erro nem sucesso — é situação.
+ */
+@Composable
+fun Nota(
+    texto: String,
+    modifier: Modifier = Modifier,
+    tom: TomDeSelo = TomDeSelo.NEUTRO
+) {
+    val cores = LocalCores.current
+    val marcador = when (tom) {
+        TomDeSelo.OK -> cores.ok
+        TomDeSelo.ATENCAO -> cores.atencao
+        TomDeSelo.CRITICO -> cores.critico
+        TomDeSelo.INFO -> cores.info
+        TomDeSelo.NEUTRO -> cores.tinta4
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Medidas.raio1))
+            .background(cores.papel2)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(marcador)
+        )
+        Spacer(Modifier.width(Medidas.espacoCurto))
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodySmall,
+            color = cores.tinta3,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Número grande centrado — a `.sc-hero` do site.
+ *
+ * Borda, fundo `--p2` e o número na família de títulos com entrelinha apertada.
+ * O complemento (`/40`) sai menor e mais claro: é denominador, não medida.
+ */
+@Composable
+fun Destaque(
+    rotulo: String,
+    valor: String,
+    modifier: Modifier = Modifier,
+    complemento: String? = null,
+    apoio: String? = null,
+    corDoValor: Color? = null
+) {
+    val cores = LocalCores.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel2)
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .padding(vertical = 14.dp, horizontal = Medidas.espaco),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            rotulo,
+            style = MaterialTheme.typography.bodySmall,
+            color = cores.tinta3,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                valor,
+                style = MaterialTheme.typography.displaySmall,
+                color = corDoValor ?: cores.tinta,
+                maxLines = 1
+            )
+            if (complemento != null) {
+                Text(
+                    complemento,
+                    Modifier.padding(bottom = 4.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = cores.tinta4,
+                    maxLines = 1
+                )
+            }
+        }
+        if (apoio != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                apoio,
+                style = MaterialTheme.typography.labelSmall,
+                color = cores.tinta3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

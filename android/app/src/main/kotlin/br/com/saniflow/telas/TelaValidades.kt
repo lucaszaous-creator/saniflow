@@ -27,7 +27,7 @@ import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
+import br.com.saniflow.design.LinhaDeValidade
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
@@ -176,29 +176,18 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
             } else {
                 items(estado.lotes, key = { it.id.valor }) { lote ->
                     val situacao = lote.situacao(estado.agora)
-                    LinhaDeLista(
+                    LinhaDeValidade(
                         titulo = lote.nomeDoProduto,
                         detalhe = listOfNotNull(lote.codigo, lote.nomeDoLocal).joinToString(" · "),
-                        marcador = when (situacao) {
-                            SituacaoDeValidade.VENCIDO -> cores.critico
-                            SituacaoDeValidade.VENCE_EM_48H -> cores.atencao
-                            SituacaoDeValidade.VENCE_EM_7_DIAS -> cores.info
-                            SituacaoDeValidade.NO_PRAZO -> cores.ok
-                        },
-                        selo = {
-                            Selo(
-                                texto = lote.rotuloDePrazo(estado.agora),
-                                tom = when (situacao) {
-                                    SituacaoDeValidade.VENCIDO -> TomDeSelo.CRITICO
-                                    SituacaoDeValidade.VENCE_EM_48H -> TomDeSelo.ATENCAO
-                                    SituacaoDeValidade.VENCE_EM_7_DIAS -> TomDeSelo.INFO
-                                    SituacaoDeValidade.NO_PRAZO -> TomDeSelo.NEUTRO
-                                }
-                            )
+                        prazo = lote.rotuloDePrazo(estado.agora),
+                        tom = when (situacao) {
+                            SituacaoDeValidade.VENCIDO -> TomDeSelo.CRITICO
+                            SituacaoDeValidade.VENCE_EM_48H -> TomDeSelo.ATENCAO
+                            SituacaoDeValidade.VENCE_EM_7_DIAS -> TomDeSelo.INFO
+                            SituacaoDeValidade.NO_PRAZO -> TomDeSelo.OK
                         },
                         aoTocar = { aoAbrirLote(lote.id) }
                     )
-                    Regua()
                 }
                 item { Spacer(Modifier.height(96.dp)) }
             }

@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""
+O site é o design system.
+
+`site/styles.css` não é decoração de marketing: é a especificação visual que
+quem assina viu antes de assinar. Cada token do `:root` de lá tem um par exato
+no `Tema.kt` e no `Tema.swift`, e cada família tipográfica declarada em
+`--fd`/`--fb`/`--fm` precisa estar embarcada nos dois aplicativos.
+
+Esta ferramenta compara os três, token a token. Foi escrita depois de os dois
+aplicativos passarem catorze rodadas com a fonte do sistema no lugar da
+Instrument Sans: as cores batiam, e mesmo assim o produto na mão não era o
+produto do site. Cor igual e letra diferente é outro produto.
+
+    python3 ferramentas/conferir-design.py
+"""
+import re
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+SITE = RAIZ / "site/styles.css"
+ANDROID_TEMA = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/design/Tema.kt"
+IOS_TEMA = RAIZ / "ios/Saniflow/Design/Tema.swift"
+ANDROID_FONTES = RAIZ / "android/app/src/main/res/font"
+IOS_FONTES = RAIZ / "ios/Fontes"
+PROJETO_IOS = RAIZ / "ios/project.yml"
+
+# ── Token do site → nome no tema dos dois aplicativos ─────────────────────
+#
+# Escrito à mão: casar por semelhança de nome daria falso verde no dia em que
+# alguém renomeasse `--wn` para `--warn` e esquecesse um dos lados.
+CORES = {
+    "pw": "papel", "p2": "papel2", "p3": "papel3",
+    "ink": "tinta", "ink2": "tinta2", "ink3": "tinta3", "ink4": "tinta4",
+    "ln": "linha", "ln2": "linha2",
+    "ac": "acento", "ac2": "acentoForte", "acbg": "acentoFundo",
+    "ok": "ok", "okbg": "okFundo",
+    "wn": "atencao", "wnbg": "atencaoFundo",
+    "ct": "critico", "ctbg": "criticoFundo",
+    "if": "info", "ifbg": "infoFundo",
+}
+
+# `--r1: 3px` etc. Os raios têm o mesmo nome nos três lugares.
+RAIOS = {"r1": "raio1", "r2": "raio2", "r3": "raio3"}
+
+# `--fd`, `--fb`, `--fm` → o prefixo dos arquivos embarcados e o nome
+# PostScript que o iOS usa para pedir a fonte.
+FAMILIAS = {
+    "fd": ("Instrument Sans", "instrument_sans", "InstrumentSans"),
+    "fb": ("Inter", "inter", "Inter"),
+    "fm": ("IBM Plex Mono", "ibm_plex_mono", "IBMPlexMono"),
+}
+
+
+def tokensDoSite() -> dict[str, str]:
+    css = SITE.read_text(encoding="utf-8")
+    raiz = re.search(r":root\{(.*?)\}", css, re.S)
+    if not raiz:
+        raise SystemExit("✗ não achei o bloco `:root` em site/styles.css")
+    return {
+        m.group(1): m.group(2).strip()
+        for m in re.finditer(r"--([\w-]+)\s*:\s*([^;]+);", raiz.group(1))
+    }
+
+
+def conferirCores(tokens: dict[str, str]) -> list[str]:
+    kotlin = ANDROID_TEMA.read_text(encoding="utf-8")
+    swift = IOS_TEMA.read_text(encoding="utf-8")
+
+    # Só o tema claro: o escuro é uma decisão própria do produto, e não uma
+    # cópia do site — a cozinha à noite e a câmara fria pedem outro papel.
+    claroKotlin = kotlin.split("private val CoresEscuras")[0]
+    claroSwift = swift.split("static let escuras")[0]
+
+    achados = []
+    for token, nome in CORES.items():
+        esperado = tokens.get(token, "").upper().lstrip("#")
+        if not esperado:
+            achados.append(f"o site não declara mais `--{token}` — reveja este mapa")
+            continue
+
+        kt = re.search(rf"{nome}\s*=\s*Color\(0xFF([0-9A-Fa-f]{{6}})\)", claroKotlin)
+        if not kt:
+            achados.append(f"Android: `{nome}` não encontrado no tema claro")
+        elif kt.group(1).upper() != esperado:
+            achados.append(
+                f"Android: `{nome}` é #{kt.group(1).upper()}, o site diz #{esperado} (--{token})"
+            )
+
+        sw = re.search(rf"{nome}:\s*Color\(hex:\s*0x([0-9A-Fa-f]{{6}})\)", claroSwift)
+        if not sw:
+            achados.append(f"iOS: `{nome}` não encontrado no tema claro")
+        elif sw.group(1).upper() != esperado:
+            achados.append(
+                f"iOS: `{nome}` é #{sw.group(1).upper()}, o site diz #{esperado} (--{token})"
+            )
+    return achados
+
+
+def conferirRaios(tokens: dict[str, str]) -> list[str]:
+    kotlin = ANDROID_TEMA.read_text(encoding="utf-8")
+    swift = IOS_TEMA.read_text(encoding="utf-8")
+    achados = []
+    for token, nome in RAIOS.items():
+        esperado = tokens.get(token, "").replace("px", "").strip()
+        kt = re.search(rf"val {nome}\s*=\s*([\d.]+)\.dp", kotlin)
+        sw = re.search(rf"let {nome}:\s*CGFloat\s*=\s*([\d.]+)", swift)
+        for plataforma, achado in (("Android", kt), ("iOS", sw)):
+            if not achado:
+                achados.append(f"{plataforma}: `{nome}` não encontrado")
+            elif achado.group(1).rstrip("0").rstrip(".") != esperado.rstrip("0").rstrip("."):
+                achados.append(
+                    f"{plataforma}: `{nome}` é {achado.group(1)}, o site diz {esperado} (--{token})"
+                )
+    return achados
+
+
+def conferirFontes(tokens: dict[str, str]) -> list[str]:
+    kotlin = ANDROID_TEMA.read_text(encoding="utf-8")
+    swift = IOS_TEMA.read_text(encoding="utf-8")
+    projeto = PROJETO_IOS.read_text(encoding="utf-8") if PROJETO_IOS.exists() else ""
+    achados = []
+
+    for token, (rotulo, prefixo, postscript) in FAMILIAS.items():
+        declarada = tokens.get(token, "")
+        if rotulo not in declarada:
+            achados.append(
+                f"o site não usa mais `{rotulo}` em `--{token}` — reveja este mapa"
+            )
+            continue
+
+        embarcadas = sorted(ANDROID_FONTES.glob(f"{prefixo}_*.ttf")) if ANDROID_FONTES.exists() else []
+        if not embarcadas:
+            achados.append(
+                f"Android: `{rotulo}` não está em res/font/ — a tela sai com a fonte do sistema"
+            )
+        elif f"R.font.{prefixo}_" not in kotlin:
+            achados.append(f"Android: os arquivos de `{rotulo}` existem mas o tema não os usa")
+
+        noPacote = sorted(IOS_FONTES.glob(f"{prefixo}_*.ttf")) if IOS_FONTES.exists() else []
+        if not noPacote:
+            achados.append(
+                f"iOS: `{rotulo}` não está em ios/Fontes/ — a tela sai com a fonte do sistema"
+            )
+        else:
+            if postscript not in swift:
+                achados.append(f"iOS: os arquivos de `{rotulo}` existem mas o tema não os usa")
+            # Fonte no pacote sem `UIAppFonts` não é registrada, e o
+            # `Font.custom` cai em silêncio na fonte do sistema — o pior modo de
+            # falha, porque compila, roda e fica errado.
+            #
+            # A conferência é por bloco, e não pelo arquivo inteiro: são dois
+            # alvos, o aplicativo e a extensão de widget, cada um com o seu
+            # `UIAppFonts`. Procurar o nome no texto todo deixaria passar a fonte
+            # faltando em um deles — que é justamente o caso do widget saindo com
+            # a fonte do sistema ao lado de uma tela com Instrument Sans.
+            for alvo, registradas in listasDeUIAppFonts(projeto).items():
+                for arquivo in noPacote:
+                    if arquivo.name not in registradas:
+                        achados.append(
+                            f"iOS: `{arquivo.name}` não está em `UIAppFonts` de `{alvo}` — "
+                            "o sistema não a registra e o `Font.custom` cai calado no padrão"
+                        )
+    return achados
+
+
+def listasDeUIAppFonts(projeto: str) -> dict[str, set[str]]:
+    """Cada bloco `UIAppFonts`, nomeado pelo alvo que o contém."""
+    blocos: dict[str, set[str]] = {}
+    alvo = "?"
+    dentro = False
+    for linha in projeto.split("\n"):
+        cabecalho = re.match(r"^  (\w+):\s*$", linha)
+        if cabecalho:
+            alvo = cabecalho.group(1)
+        if re.match(r"^\s*UIAppFonts:\s*$", linha):
+            dentro = True
+            blocos.setdefault(alvo, set())
+            continue
+        if dentro:
+            item = re.match(r"^\s*-\s*(\S+\.ttf)\s*$", linha)
+            if item:
+                blocos[alvo].add(item.group(1))
+            else:
+                dentro = False
+    return blocos
+
+
+def main() -> int:
+    if not SITE.exists():
+        print(f"✗ não achei {SITE.relative_to(RAIZ)}")
+        return 1
+
+    tokens = tokensDoSite()
+    achados = conferirCores(tokens) + conferirRaios(tokens) + conferirFontes(tokens)
+
+    if achados:
+        print(f"✗ {len(achados)} divergência(s) entre o site e os aplicativos:\n")
+        for a in achados:
+            print(f"  {a}")
+        print("\nO site é o que quem assina viu. Ele manda.")
+        return 1
+
+    print(
+        f"✓ {len(CORES)} cores, {len(RAIOS)} raios e {len(FAMILIAS)} famílias "
+        "iguais no site, no Android e no iOS."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

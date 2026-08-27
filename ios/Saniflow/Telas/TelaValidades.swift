@@ -83,20 +83,15 @@ struct TelaValidades: View {
                     } else {
                         ForEach(visiveis) { lote in
                             NavigationLink(value: Rota.Destino.rastreio(lote.id)) {
-                                LinhaDeLista(
+                                LinhaDeValidade(
                                     titulo: lote.nomeDoProduto,
                                     detalhe: [lote.codigo, lote.nomeDoLocal]
                                         .compactMap { $0 }.joined(separator: " · "),
-                                    marcador: cor(de: lote.situacao(agora: agora))
-                                ) {
-                                    Selo(
-                                        texto: lote.rotuloDePrazo(agora: agora),
-                                        tom: tom(de: lote.situacao(agora: agora))
-                                    )
-                                }
+                                    prazo: lote.rotuloDePrazo(agora: agora),
+                                    tom: tom(de: lote.situacao(agora: agora))
+                                )
                             }
                             .buttonStyle(.plain)
-                            Regua()
                         }
                     }
                 }
@@ -118,21 +113,12 @@ struct TelaValidades: View {
         filtro = filtro == faixa ? nil : faixa
     }
 
-    private func cor(de situacao: SituacaoDeValidade) -> Color {
-        switch situacao {
-        case .vencido: cores.critico
-        case .venceEm48h: cores.atencao
-        case .venceEm7Dias: cores.info
-        case .noPrazo: cores.ok
-        }
-    }
-
     private func tom(de situacao: SituacaoDeValidade) -> TomDeSelo {
         switch situacao {
         case .vencido: .critico
         case .venceEm48h: .atencao
         case .venceEm7Dias: .info
-        case .noPrazo: .neutro
+        case .noPrazo: .ok
         }
     }
 }

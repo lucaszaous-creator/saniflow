@@ -169,7 +169,8 @@ struct LinhaDeLista<Acessorio: View>: View {
     var body: some View {
         HStack(spacing: Medidas.espaco) {
             if let marcador {
-                RoundedRectangle(cornerRadius: 2)
+                // `.d` do site é um círculo de 6px, não um quadrado arredondado.
+                Circle()
                     .fill(marcador)
                     .frame(width: 8, height: 8)
             }
@@ -461,24 +462,223 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
     let aoEscolher: (Opcao) -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        // `.sc-seg` do site: trilho em `--p3`, 2pt de folga, e o escolhido em
+        // papel branco com sombra — não em acento sólido. A diferença importa: o
+        // acento sólido pesa como botão de ação, e isto é escolha de leitura.
+        HStack(spacing: 2) {
             ForEach(opcoes, id: \.self) { opcao in
                 let ativa = opcao == escolhida
                 Button { aoEscolher(opcao) } label: {
                     Text(rotulo(opcao))
                         .font(Tipografia.botao)
-                        .foregroundStyle(ativa ? Color.white : cores.tinta2)
+                        .foregroundStyle(ativa ? cores.tinta : cores.tinta3)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity)
-                        .frame(height: Medidas.alvoDeToque)
-                        .background(ativa ? cores.acento : cores.papel3)
+                        .frame(height: Medidas.alvoDeToque - 4)
+                        .background(
+                            ativa ? cores.papel : Color.clear,
+                            in: RoundedRectangle(cornerRadius: Medidas.raio1)
+                        )
+                        .shadow(
+                            color: ativa ? Color.black.opacity(0.05) : .clear,
+                            radius: 1, y: 1
+                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(ativa ? [.isSelected, .isButton] : .isButton)
             }
         }
+        .padding(2)
+        .background(cores.papel3)
+        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
+    }
+}
+
+/// Linha de validade — a `.sc-vl` do site.
+///
+/// Barra lateral colorida e fundo tonal, com o prazo em mono à direita. A cor
+/// aparece três vezes na mesma linha — barra, fundo e prazo — porque esta é a
+/// lista que a cozinha varre com o canto do olho, de luva, com pressa. Um ponto
+/// de 6px não sobrevive a essa leitura.
+struct LinhaDeValidade: View {
+    @Environment(\.cores) private var cores
+    let titulo: String
+    let detalhe: String
+    let prazo: String
+    let tom: TomDeSelo
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Rectangle()
+                .fill(frente)
+                .frame(width: 3)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titulo)
+                    .font(Tipografia.cabecalhoDeLinha)
+                    .foregroundStyle(cores.tinta)
+                    .lineLimit(2)
+                Text(detalhe)
+                    .font(Tipografia.monoMiudo)
+                    .foregroundStyle(cores.tinta3)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, Medidas.espaco)
+            .padding(.vertical, 8)
+
+            Spacer(minLength: 0)
+
+            Text(prazo)
+                .font(Tipografia.mono)
+                .foregroundStyle(tom == .neutro ? cores.tinta3 : frente)
+                .lineLimit(1)
+                .padding(.trailing, Medidas.espaco)
+        }
+        .frame(minHeight: Medidas.alvoDeToque)
+        .background(fundo)
+        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio1))
+        .padding(.horizontal, Medidas.margem)
+        .padding(.vertical, 3)
+    }
+
+    private var frente: Color {
+        switch tom {
+        case .critico: cores.critico
+        case .atencao: cores.atencao
+        case .info: cores.info
+        case .ok: cores.ok
+        case .neutro: cores.linha
+        }
+    }
+
+    private var fundo: Color {
+        switch tom {
+        case .critico: cores.criticoFundo
+        case .atencao: cores.atencaoFundo
+        case .info: cores.infoFundo
+        case .ok, .neutro: Color.clear
+        }
+    }
+}
+
+/// Par rótulo/valor em uma linha — a `.sc-kv` do site.
+///
+/// Rótulo à esquerda em cinza, valor à direita em mono, com fio embaixo. É o
+/// formato de conferência: quem lê está comparando o valor com o que vê na
+/// bancada, e a coluna alinhada à direita torna a varredura vertical possível.
+///
+/// Diferente de `CampoDeLeitura`, que empilha — aquele é para formulário, este é
+/// para leitura.
+struct LinhaDeValor: View {
+    @Environment(\.cores) private var cores
+    let rotulo: String
+    let valor: String
+    var corDoValor: Color?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: Medidas.espaco) {
+                Text(rotulo)
+                    .font(Tipografia.corpoMenor)
+                    .foregroundStyle(cores.tinta3)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(valor)
+                    .font(Tipografia.mono)
+                    .foregroundStyle(corDoValor ?? cores.tinta)
+                    .lineLimit(1)
+                    .multilineTextAlignment(.trailing)
+            }
+            .padding(.vertical, 7)
+            Regua()
+        }
+    }
+}
+
+/// Aviso curto com marcador — a `.sc-note` do site.
+///
+/// Fundo `--p2` e raio pequeno. Serve para estado de aparelho: impressora
+/// conectada, ação corretiva exigida. Não é erro nem sucesso — é situação.
+struct Nota: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    var tom: TomDeSelo = .neutro
+
+    var body: some View {
+        HStack(spacing: Medidas.espacoCurto) {
+            Circle()
+                .fill(marcador)
+                .frame(width: 6, height: 6)
+            Text(texto)
+                .font(Tipografia.corpoMenor)
+                .foregroundStyle(cores.tinta3)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(cores.papel2)
+        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio1))
+    }
+
+    private var marcador: Color {
+        switch tom {
+        case .ok: cores.ok
+        case .atencao: cores.atencao
+        case .critico: cores.critico
+        case .info: cores.info
+        case .neutro: cores.tinta4
+        }
+    }
+}
+
+/// Número grande centrado — a `.sc-hero` do site.
+///
+/// Borda, fundo `--p2` e o número na família de títulos com entrelinha apertada.
+/// O complemento (`/40`) sai menor e mais claro: é denominador, não medida.
+struct Destaque: View {
+    @Environment(\.cores) private var cores
+    let rotulo: String
+    let valor: String
+    var complemento: String?
+    var apoio: String?
+    var corDoValor: Color?
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(rotulo)
+                .font(Tipografia.corpoMenor)
+                .foregroundStyle(cores.tinta3)
+                .lineLimit(1)
+            HStack(alignment: .bottom, spacing: 0) {
+                Text(valor)
+                    .font(Tipografia.display)
+                    .foregroundStyle(corDoValor ?? cores.tinta)
+                    .lineLimit(1)
+                if let complemento {
+                    Text(complemento)
+                        .font(Tipografia.secao)
+                        .foregroundStyle(cores.tinta4)
+                        .lineLimit(1)
+                        .padding(.bottom, 4)
+                }
+            }
+            if let apoio {
+                Text(apoio)
+                    .font(Tipografia.monoMiudo)
+                    .foregroundStyle(cores.tinta3)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Medidas.espaco)
+        .padding(.vertical, 14)
+        .background(cores.papel2)
+        .overlay(
+            RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+        )
         .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
     }
 }

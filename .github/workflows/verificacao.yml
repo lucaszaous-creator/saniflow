@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # O site comercial é a especificação visual. Cor igual e letra diferente
+      # é outro produto na mão de quem assinou olhando para ele.
+      - name: Conferir o design system contra o site
+        run: python3 ferramentas/conferir-design.py
+
       - name: Conferir as frases compartilhadas
         run: python3 ferramentas/conferir-espelho.py
 

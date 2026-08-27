@@ -127,26 +127,46 @@ enum Medidas {
 
 /// Tipografia do produto.
 ///
-/// Usa as fontes do sistema com tamanhos fixos em vez de estilos dinâmicos nos
-/// números: a leitura de temperatura e o código de lote precisam caber na linha
-/// com qualquer ajuste de acessibilidade, porque quebrar `−18°C` em duas linhas
-/// muda o que a pessoa lê.
+/// As três famílias do site: `site/styles.css` declara `--fd: Instrument Sans`,
+/// `--fb: Inter` e `--fm: IBM Plex Mono`, e é o site que quem assina viu antes
+/// de assinar. Com a fonte do sistema o aplicativo fica parecido, não igual — e
+/// "parecido" é o que faz a pessoa desconfiar de que não é o mesmo produto.
+///
+/// Os arquivos vão dentro do pacote, reduzidos ao latim e à pontuação que o
+/// produto usa. Fonte baixada da rede não serve: a cozinha do subsolo não tem
+/// sinal, e a tela não pode mudar de cara quando ele volta.
+///
+/// Tamanhos fixos, e não estilos dinâmicos, nos números: a leitura de
+/// temperatura e o código de lote precisam caber na linha com qualquer ajuste de
+/// acessibilidade, porque quebrar `−18°C` em duas linhas muda o que a pessoa lê.
 enum Tipografia {
-    static let display = Font.system(size: 34, weight: .semibold, design: .default)
-    static let titulo = Font.system(size: 26, weight: .semibold)
-    static let secao = Font.system(size: 21, weight: .semibold)
-    static let cabecalhoDeLinha = Font.system(size: 16, weight: .medium)
-    static let corpo = Font.system(size: 16)
-    static let corpoMenor = Font.system(size: 14)
-    static let miudo = Font.system(size: 13)
-    static let botao = Font.system(size: 15, weight: .medium)
+
+    /// Nomes internos das famílias, como o sistema os registra.
+    private enum Familia {
+        static let displayRegular = "InstrumentSans-Regular"
+        static let displayMedio = "InstrumentSans-Medium"
+        static let displaySemibold = "InstrumentSans-SemiBold"
+        static let corpoRegular = "Inter-Regular"
+        static let corpoMedio = "Inter-Medium"
+        static let monoRegular = "IBMPlexMono-Regular"
+        static let monoMedio = "IBMPlexMono-Medium"
+    }
+
+    static let display = Font.custom(Familia.displaySemibold, fixedSize: 34)
+    static let titulo = Font.custom(Familia.displaySemibold, fixedSize: 26)
+    static let secao = Font.custom(Familia.displaySemibold, fixedSize: 21)
+    static let cabecalhoDeLinha = Font.custom(Familia.corpoMedio, fixedSize: 16)
+    static let corpo = Font.custom(Familia.corpoRegular, fixedSize: 16)
+    static let corpoMenor = Font.custom(Familia.corpoRegular, fixedSize: 14)
+    static let miudo = Font.custom(Familia.corpoRegular, fixedSize: 13)
+    static let botao = Font.custom(Familia.displayMedio, fixedSize: 15)
 
     /// Mono para código de lote, temperatura e qualquer número que se compara.
-    static let mono = Font.system(size: 16, weight: .medium, design: .monospaced)
-    static let monoGrande = Font.system(size: 34, weight: .medium, design: .monospaced)
-    static let monoMedio = Font.system(size: 21, weight: .medium, design: .monospaced)
-    static let monoMiudo = Font.system(size: 11, design: .monospaced)
-    static let rotuloMono = Font.system(size: 11, weight: .medium, design: .monospaced)
+    static let mono = Font.custom(Familia.monoMedio, fixedSize: 16)
+    static let monoGrande = Font.custom(Familia.monoMedio, fixedSize: 34)
+    static let monoMedio = Font.custom(Familia.monoMedio, fixedSize: 21)
+    static let monoMiudo = Font.custom(Familia.monoRegular, fixedSize: 11)
+    static let rotuloMono = Font.custom(Familia.monoMedio, fixedSize: 11)
 }
 
 extension Color {
