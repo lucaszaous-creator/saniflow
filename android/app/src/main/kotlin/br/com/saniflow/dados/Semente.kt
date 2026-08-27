@@ -32,6 +32,8 @@ import br.com.saniflow.core.validade.UnidadeDePrazo
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.local.CompromissoEntidade
 import br.com.saniflow.dados.local.LocalEntidade
+import br.com.saniflow.dados.local.RespostaEntidade
+import br.com.saniflow.dados.local.VisitaEntidade
 import br.com.saniflow.dados.local.paraEntidade
 import br.com.saniflow.core.modelo.Lote
 import java.time.Instant
@@ -208,6 +210,72 @@ object Semente {
                 lote("lote-frango", "prod-frango", "Frango grelhado desfiado", "L-2608-07", 88, Conservacao.CONGELADO, "Freezer 1", autoria, 12)
             ).map { it.paraEntidade(pendente = false) }
         )
+
+        // ── Duas visitas encerradas ───────────────────────────────────────
+        //
+        // Sem elas, o comparativo entre visitas — que é o que a consultoria
+        // mostra ao cliente — só apareceria depois de alguém responder dois
+        // roteiros de 48 itens à mão. A demonstração precisa mostrar o produto
+        // funcionando, e não a tela vazia esperando trabalho.
+        //
+        // A de março deixa cinco itens não conformes; a de abril resolve quatro
+        // e mantém um. Esse item mantido é a reincidência, que é o pior achado
+        // de uma inspeção e o motivo de o comparativo existir.
+        plantarVisitas(banco, agora)
+    }
+
+    private suspend fun plantarVisitas(banco: BancoLocal, agora: Instant) {
+        val visitaDao = banco.visitaDao()
+        val roteiro = RoteiroRdc216.roteiro()
+        val hoje = LocalDate.now()
+
+        val reincidente = roteiro.itens[9].id
+        val resolvidos = listOf(roteiro.itens[3], roteiro.itens[16], roteiro.itens[27], roteiro.itens[40])
+            .map { it.id }
+            .toSet()
+
+        suspend fun encerrada(
+            id: String,
+            quando: LocalDate,
+            naoConformes: Set<Id>,
+            scoreAnterior: Int?
+        ) {
+            val momento = quando.atTime(10, 30).atZone(java.time.ZoneId.systemDefault()).toInstant()
+            visitaDao.salvar(
+                VisitaEntidade(
+                    id = id,
+                    unidadeId = UNIDADE.valor,
+                    nomeDaUnidade = "Vila Nova",
+                    roteiroId = roteiro.id.valor,
+                    nomeDoRoteiro = roteiro.nome,
+                    donoId = PROFISSIONAL.valor,
+                    iniciadaEm = momento,
+                    encerradaEm = momento.plusSeconds(90 * 60),
+                    situacao = "ENCERRADA",
+                    scoreAnterior = scoreAnterior,
+                    assinaturaNome = "C. Nogueira",
+                    assinaturaCargo = "Gerente da unidade",
+                    assinaturaEm = momento.plusSeconds(90 * 60),
+                    pendente = false
+                )
+            )
+            visitaDao.salvarRespostas(
+                roteiro.itens.map { item ->
+                    RespostaEntidade(
+                        visitaId = id,
+                        itemId = item.id.valor,
+                        resposta = if (item.id in naoConformes) "NAO_CONFORME" else "CONFORME",
+                        comentario = null,
+                        anexos = emptyList(),
+                        respondidoEm = momento,
+                        pendente = false
+                    )
+                }
+            )
+        }
+
+        encerrada("visita-marco", hoje.minusMonths(2), resolvidos + reincidente, scoreAnterior = null)
+        encerrada("visita-abril", hoje.minusMonths(1), setOf(reincidente), scoreAnterior = 90)
     }
 
     private fun produto(

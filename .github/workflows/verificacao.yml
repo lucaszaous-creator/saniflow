@@ -103,14 +103,24 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
+      # O APK sai separado dos relatórios de propósito: quem vai instalar no
+      # celular para testar não precisa baixar vinte megabytes de relatório de
+      # lint junto. O identificador é `br.com.saniflow.debug`, então convive com
+      # uma futura versão de loja no mesmo aparelho.
+      - name: Guardar o aplicativo para instalar
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saniflow-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
       - name: Guardar os relatórios
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: relatorios-android
-          path: |
-            android/app/build/reports
-            android/app/build/outputs/apk/debug
+          path: android/app/build/reports
           if-no-files-found: ignore
 
   dominio-ios:

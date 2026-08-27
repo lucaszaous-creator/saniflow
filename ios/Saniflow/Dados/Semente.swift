@@ -180,7 +180,71 @@ enum Semente {
             ))
         }
 
+        plantarVisitas(em: contexto, unidade: unidade, calendario: calendario, hoje: hoje)
+
         try? contexto.save()
+    }
+
+    /// Duas visitas encerradas, para o comparativo existir na demonstração.
+    ///
+    /// Sem elas, o comparativo entre visitas — que é o que a consultoria mostra
+    /// ao cliente — só apareceria depois de alguém responder dois roteiros de 48
+    /// itens à mão. A demonstração precisa mostrar o produto funcionando, e não
+    /// a tela vazia esperando trabalho.
+    ///
+    /// A de março deixa cinco itens não conformes; a de abril resolve quatro e
+    /// mantém um. Esse item mantido é a reincidência, que é o pior achado de uma
+    /// inspeção e o motivo de o comparativo existir.
+    private static func plantarVisitas(
+        em contexto: ModelContext,
+        unidade: Id,
+        calendario: Calendar,
+        hoje: Date
+    ) {
+        let roteiro = RoteiroRdc216.roteiro()
+        let reincidente = roteiro.itens[9].id
+        let resolvidos = Set(
+            [roteiro.itens[3], roteiro.itens[16], roteiro.itens[27], roteiro.itens[40]].map(\.id)
+        )
+
+        func encerrada(_ identificador: String, mesesAtras: Int, naoConformes: Set<Id>, scoreAnterior: Int?) {
+            let dia = calendario.date(byAdding: .month, value: -mesesAtras, to: hoje) ?? hoje
+            let inicio = calendario.date(bySettingHour: 10, minute: 30, second: 0, of: dia) ?? dia
+            let fim = calendario.date(byAdding: .minute, value: 90, to: inicio) ?? inicio
+
+            let visita = VisitaLocal(
+                identificador: identificador,
+                unidadeId: unidade.valor,
+                nomeDaUnidade: "Vila Nova",
+                roteiroId: roteiro.id.valor,
+                nomeDoRoteiro: roteiro.nome,
+                donoId: profissional.valor,
+                iniciadaEm: inicio,
+                encerradaEm: fim,
+                situacao: SituacaoDaVisita.encerrada.rawValue,
+                scoreAnterior: scoreAnterior
+            )
+            visita.assinaturaNome = "C. Nogueira"
+            visita.assinaturaCargo = "Gerente da unidade"
+            visita.assinaturaEm = fim
+            contexto.insert(visita)
+
+            for item in roteiro.itens {
+                contexto.insert(
+                    RespostaLocal(
+                        itemId: item.id.valor,
+                        resposta: naoConformes.contains(item.id)
+                            ? RespostaDeItem.naoConforme.rawValue
+                            : RespostaDeItem.conforme.rawValue,
+                        respondidoEm: inicio,
+                        visita: visita
+                    )
+                )
+            }
+        }
+
+        encerrada("visita-marco", mesesAtras: 2, naoConformes: resolvidos.union([reincidente]), scoreAnterior: nil)
+        encerrada("visita-abril", mesesAtras: 1, naoConformes: [reincidente], scoreAnterior: 90)
     }
 
     /// Os insumos e a ficha do purê que o site mostra.

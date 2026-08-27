@@ -28,6 +28,7 @@ saniflow/
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
+│  ├─ como-testar.md               Roteiro de teste dos dois aplicativos
 │  └─ arquitetura-e-custos.html     Plano técnico e financeiro
 └─ .github/workflows/       Integração contínua
 ```
@@ -83,6 +84,9 @@ cd core && ./gradlew test
 
 Requer JDK 21. Não depende de Android SDK nem de Xcode: é Kotlin/JVM puro, e é por isso
 que ele roda em qualquer máquina e em qualquer runner.
+
+> Para **testar sem compilar nada**, o fluxo publica um APK a cada versão da
+> `main`: ver [`docs/como-testar.md`](docs/como-testar.md).
 
 ### Android
 
