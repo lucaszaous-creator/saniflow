@@ -17,6 +17,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
+  # não vale gastar quatro máquinas para descobrir isso depois.
+  espelho:
+    name: Espelho Kotlin ↔ Swift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir as frases compartilhadas
+        run: python3 ferramentas/conferir-espelho.py
+
   nucleo:
     name: Núcleo (Kotlin)
     runs-on: ubuntu-latest
