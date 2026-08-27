@@ -67,6 +67,20 @@ class ModeloDeValidades(private val aplicacao: SaniflowApp) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /**
+     * Filtro por onde o lote está guardado.
+     *
+     * O mockup mostra `Todos · Freezer · Câmara`, e é por família de
+     * equipamento, não por unidade de armazenagem: uma cozinha tem Freezer 1 e
+     * Freezer 2, e separar os dois numa barra de três posições não caberia nem
+     * ajudaria — quem confere o freezer confere os dois.
+     *
+     * Declarado antes de `estado` porque `estado` o lê no inicializador: em
+     * Kotlin, propriedade usada por outra precisa vir antes dela na classe.
+     */
+    private val local = MutableStateFlow(TODOS_OS_LOCAIS)
+    val localAtual: StateFlow<String> = local.asStateFlow()
+
     data class Estado(
         val resumo: ResumoDeValidades = ResumoDeValidades(),
         val lotes: List<Lote> = emptyList(),
@@ -93,17 +107,6 @@ class ModeloDeValidades(private val aplicacao: SaniflowApp) : ViewModel() {
     fun filtrar(faixa: SituacaoDeValidade?) {
         filtro.value = if (filtro.value == faixa) null else faixa
     }
-
-    /**
-     * Filtro por onde o lote está guardado.
-     *
-     * O mockup mostra `Todos · Freezer · Câmara`, e é por família de
-     * equipamento, não por unidade de armazenagem: uma cozinha tem Freezer 1 e
-     * Freezer 2, e separar os dois numa barra de três posições não caberia nem
-     * ajudaria — quem confere o freezer confere os dois.
-     */
-    private val local = MutableStateFlow(TODOS_OS_LOCAIS)
-    val localAtual: StateFlow<String> = local.asStateFlow()
 
     fun filtrarPorLocal(familia: String) {
         local.value = familia

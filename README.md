@@ -242,7 +242,7 @@ Ser explícito aqui é parte da regra:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou vinte e sete defeitos em dezessete rodadas, quatro
+primeiro compilador a tocar neste código — e achou vinte e oito defeitos em dezessete rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -281,6 +281,7 @@ seção.
 | 17 | **24 divergências entre o mockup e as telas** | Fui componente a componente pela primeira vez: validade sem barra lateral, par rótulo/valor empilhado onde o site mostra linha, seletor em acento sólido onde o site mostra papel branco, e o alerta dizendo "vencem em breve" onde o site promete "vencem em 48 horas" | Afirmação de conformidade sem verificação que falhe é achismo. Virou `conferir-telas.py`, e a regra virou seção própria neste arquivo. |
 | 17 | `LICENSE.txt` dentro de `res/font/` | O empacotador do Android só aceita `.ttf`, `.otf`, `.ttc` e `.xml` ali, e recusa a pasta inteira com uma mensagem que fala de "resource merger" | Pasta de recurso com regra própria não avisa antes. A licença foi para `docs/`, e o conferidor de design passou a cobrar a extensão. |
 | 17 | `Expecting ')'` no apontamento | Uma substituição em massa terminava com `Text(` e o trecho seguinte já começava com `Text(` — sobrou uma chamada aberta | Segunda vez que uma edição desbalanceada escapa: a primeira peguei à mão, esta chegou ao CI. Contar delimitadores é barato e pega a classe toda — entrou nos dois conferidores. |
+| 17 | `Variable 'local' must be initialized` | Declarei a propriedade do filtro **depois** de `estado`, que a lê no inicializador; em Kotlin a ordem de declaração vale dentro da classe | Fica na tabela e **não** vira ferramenta: escrevi a varredura, ela devolveu 25 casos e todos eram falso positivo — confundia propriedade de classe com `val` local dentro de composable. Conferidor que grita à toa é desligado na primeira semana, e essa regra vale também quando quem escreve está com pressa. |
 
 ### O que já estava certo
 
