@@ -164,11 +164,74 @@ Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
 
 ---
 
+## Diário de verificação
+
+Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
+ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
+primeiro compilador a tocar neste código — e achou doze defeitos em oito rodadas, quatro
+deles capazes de quebrar na cozinha do cliente.
+
+**Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
+e a lição. Não basta corrigir e seguir: o valor está em o próximo commit não recriar o
+mesmo problema. Quando a lição for genérica, ela sobe para a lista de padrões no fim da
+seção.
+
+### O que quebrou, por quê, e o que ficou aprendido
+
+| # | Falhou | Causa raiz | Lição |
+|---|---|---|---|
+| 1 | `Could not find br.com.saniflow:core` | A substituição da build composta casa por `grupo:nome`, e o nome vem do `rootProject.name` do build incluído (`saniflow-core`), não do nome da pasta | Coordenada de build composta não é o nome do diretório. Conferir contra `rootProject.name`. |
+| 1 | XcodeGen: `invalid project reference "SaniflowKit"` | `SaniflowKit/SaniflowKitTests` no esquema é lido como `projeto/alvo`, não como alvo de teste de pacote | XcodeGen não põe alvo de teste de SPM em esquema. Rodar esses testes por `swift test`. |
+| 2 | `Unresolved reference 'item'` em 11 telas | `item` é membro de `LazyListScope`, não função de topo — o import não existe | Import inventado compila na cabeça e não no compilador. Membro de escopo não se importa. |
+| 2 | `encodeToString` recusando o objeto | A forma com tipo reificado é extensão de topo de `kotlinx.serialization`; sem o import só a sobrecarga `(serializador, valor)` fica visível | `decodeFromString` é membro de `Json` e `encodeToString` não é — daí só metade dos usos quebrar. Assimetria conhecida da biblioteca. |
+| 2 | `setRequestPromotedOngoing` inexistente | O método existe, mas o AndroidX o expõe (desde a 1.17.0) e o jar da API 36 não | Antes de usar API nova de plataforma, verificar se o AndroidX já a cobre — costuma cobrir, e ainda rebaixa sozinho em aparelho antigo. |
+| 2 | Catálogo de assets do iOS não compilava | O fluxo fixava o Xcode 16.2, e o runner só traz runtime de simulador do Xcode padrão dele | Não fixar versão de Xcode sem fixar também o runtime. O padrão do runner é coerente consigo mesmo. |
+| 3 | `androidx.core 1.19.0` recusada | Exige AGP 9.1 e compileSdk 37; o projeto está em AGP 8.11.1 e compileSdk 36 | "Última versão estável" não é sinônimo de compatível. O piso útil foi a 1.17.0. |
+| 3 | `#Index` exige iOS 18 | A macro do SwiftData é iOS 18 e o piso do aplicativo é o iOS 17 | Otimização não justifica subir piso de sistema operacional. Índice saiu; a decisão virou pendência declarada. |
+| 4 | **iOS morria na abertura** | `ModelConfiguration(groupContainer:)` **aborta o processo** quando o App Group não está provisionado — não devolve erro | Verificar o contêiner do grupo antes de pedi-lo. Falha de grupo e falha de migração são coisas diferentes e merecem tratamento diferente. |
+| 4 | `MissingPermission` no `notify` | A guarda existia, mas atrás de `podeNotificar()`, e o lint não atravessa função auxiliar | Guarda de permissão precisa estar na mesma função da chamada. Centralizar num publicador único resolve as duas coisas. |
+| 5 | `MissingPermission` no trabalho de alertas | Mesma causa, outro ponto: guarda no começo do `doWork`, chamada 70 linhas abaixo | Corrigir a classe do problema, não a ocorrência. A segunda apareceu porque a primeira foi tratada como caso isolado. |
+| 5 | `textOutput = file("stdout")` | Não escreve no console: cria um arquivo chamado `stdout` na pasta do módulo | Configuração que "parece" fazer uma coisa merece uma execução de confirmação. |
+| 7 | **Permissão de notificação não funcionava** | `registerForActivityResult` exige `androidx.fragment` ≥ 1.3.0, e uma transitiva arrastava versão anterior | Lint pega defeito de comportamento, não só de estilo. Sem esse registro não há permissão, e sem permissão não há alerta de validade. |
+
+### O que já estava certo
+
+Nem tudo precisou de conserto, e o que passou de primeira também ensina:
+
+- **O núcleo em Kotlin compilou e passou nos 125 testes desde a primeira execução.** Ter posto
+  a regra de negócio em um módulo Kotlin/JVM puro, sem Android, foi o que permitiu testá-la
+  no ambiente onde ela foi escrita.
+- **O `SaniflowKit` passou de primeira**, com os mesmos casos do Kotlin — incluindo os números
+  da ficha do purê que o site mostra. O espelhamento resistiu ao compilador.
+- **O roteiro da RDC 216 é gerado a partir do Kotlin**, e não redigitado. Os 48 itens, os 12
+  blocos e as 20 gravidades altas bateram sem uma divergência.
+- **`set -o pipefail` nas etapas de Xcode.** Sem ele, o código de saída do cano seria o do
+  formatador de saída, e compilação quebrada passaria como verde. Foi escrito antes da
+  primeira execução, e é a razão de as falhas do iOS terem aparecido em vez de passarem batido.
+
+### Padrões que valem para a próxima execução
+
+1. **Compilar cedo vale mais que escrever bonito.** Onze telas caíram por um import inexistente;
+   uma única execução no início teria custado seis minutos e economizado três rodadas.
+2. **Erro de ambiente e erro de código se parecem no log e não são a mesma coisa.** App Group
+   ausente e migração quebrada dão o mesmo sintoma; tratá-los igual esconde perda de dado.
+3. **O lint do Android é um revisor, não um chato.** Dos quatro achados, dois eram defeitos de
+   comportamento em produção.
+4. **Fazer o log responder rápido é investimento, não desvio.** Trocar "primeira falha" por
+   "só os erros" cortou o ciclo de descoberta pela metade.
+5. **Versão de biblioteca tem piso e teto.** O teto vem do AGP e do compileSdk; a versão mais
+   nova costuma estar acima dele.
+6. **Toda decisão que restringe o produto vira pendência declarada**, nunca escolha silenciosa
+   dentro do código — como o piso iOS 17 e os índices do SwiftData.
+
+---
+
 ## Documentação
 
 | Arquivo | Conteúdo |
 |---|---|
 | `docs/regras-de-dominio.md` | Contrato de regra entre Kotlin e Swift, com as fórmulas e os casos de teste |
+| **Diário de verificação** (nesta página) | O que quebrou em cada rodada de integração, a causa e a lição — atualizado a cada rodada vermelha |
 | `docs/arquitetura-e-custos.html` | Stack, hospedagem, custos em três fases, time e armadilhas conhecidas |
 | `android/README.md` | Requisitos, permissões e decisões do aplicativo Android |
 | `ios/README.md` | Requisitos, Live Activity, impressão e paridade com o Android |
