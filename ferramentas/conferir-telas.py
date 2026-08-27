@@ -125,11 +125,35 @@ def telasDoSite() -> dict[str, set[str]]:
     return encontradas
 
 
-def texto(raiz: Path, arquivo: str | None) -> str:
-    if arquivo is None:
-        return ""
+def texto(raiz: Path, arquivo: str, tela: str) -> str:
+    """O trecho do arquivo que pertence a esta tela.
+
+    Vários arquivos guardam duas telas — `TelaValidades.swift` tem também o
+    rastreio, `TelaVisitas.swift` tem também o checklist. Conferir o arquivo
+    inteiro faria a tela do vizinho responder pela que está sendo conferida, e
+    um ✓ vindo do vizinho é achismo com cara de prova.
+
+    O recorte vai da declaração da tela até a próxima declaração de tela, o que
+    inclui os auxiliares privados que a acompanham — é assim que estes arquivos
+    são organizados.
+    """
     caminho = raiz / arquivo
-    return caminho.read_text(encoding="utf-8") if caminho.exists() else ""
+    if not caminho.exists():
+        return ""
+    corpo = caminho.read_text(encoding="utf-8")
+
+    simples = tela.replace(" ", "").replace("í", "i").replace("é", "e").replace("ç", "c")
+    aberturas = list(
+        re.finditer(r"^(?:@Composable\s*\n)?(?:private )?(?:fun|struct) (Tela\w+)", corpo, re.M)
+    )
+    if not aberturas:
+        return corpo
+
+    for i, m in enumerate(aberturas):
+        if m.group(1).lower().startswith(("tela" + simples.lower())[:14]):
+            fim = aberturas[i + 1].start() if i + 1 < len(aberturas) else len(corpo)
+            return corpo[m.start():fim]
+    return corpo
 
 
 def main() -> int:
@@ -152,8 +176,8 @@ def main() -> int:
     print("─" * 15)
     for tela, (arqAndroid, arqIos) in TELAS.items():
         usadas = doSite.get(tela, set())
-        kotlin = texto(ANDROID, arqAndroid)
-        swift = texto(IOS, arqIos)
+        kotlin = texto(ANDROID, arqAndroid, tela)
+        swift = texto(IOS, arqIos, tela)
         problemas = []
 
         for classe in sorted(usadas):

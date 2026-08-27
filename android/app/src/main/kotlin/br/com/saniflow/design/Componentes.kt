@@ -545,6 +545,7 @@ fun <T> SeletorDeOpcoes(
     escolhida: T,
     rotulo: (T) -> String,
     modifier: Modifier = Modifier,
+    habilitada: (T) -> Boolean = { true },
     aoEscolher: (T) -> Unit
 ) {
     val cores = LocalCores.current
@@ -562,6 +563,7 @@ fun <T> SeletorDeOpcoes(
     ) {
         opcoes.forEach { opcao ->
             val ativa = opcao == escolhida
+            val podeEscolher = habilitada(opcao)
             Box(
                 Modifier
                     .weight(1f)
@@ -576,7 +578,9 @@ fun <T> SeletorDeOpcoes(
                             Modifier
                         }
                     )
-                    .clickable(role = Role.RadioButton) { aoEscolher(opcao) },
+                    .clickable(role = Role.RadioButton, enabled = podeEscolher) {
+                        aoEscolher(opcao)
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -585,7 +589,13 @@ fun <T> SeletorDeOpcoes(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = if (ativa) FontWeight.Medium else FontWeight.Normal
                     ),
-                    color = if (ativa) cores.tinta else cores.tinta3,
+                    color = when {
+                        // Indisponível continua visível: sumir com a opção
+                        // esconde que ela existe, e a pessoa fica procurando.
+                        !podeEscolher -> cores.tinta4
+                        ativa -> cores.tinta
+                        else -> cores.tinta3
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center

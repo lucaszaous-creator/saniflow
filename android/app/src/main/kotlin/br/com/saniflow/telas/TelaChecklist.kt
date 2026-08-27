@@ -28,6 +28,7 @@ import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
@@ -128,6 +129,15 @@ fun TelaChecklist(
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Column(Modifier.padding(Medidas.margem)) {
+                    // O mockup traz o estabelecimento como campo, e não só como
+                    // subtítulo: quem preenche o roteiro atende três unidades no
+                    // mesmo dia, e responder pela unidade errada é retrabalho que
+                    // só aparece na revisão.
+                    CampoDeLeitura(
+                        rotulo = "Estabelecimento",
+                        valor = visitaAtual.nomeDaUnidade
+                    )
+                    Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(
                         "${scoreAtual?.respondidos ?: 0} de ${roteiroAtual.itens.size} itens · " +
                             roteiroAtual.nome,

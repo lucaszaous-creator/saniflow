@@ -165,9 +165,10 @@ struct TelaNovaEtiqueta: View {
 
     private var secaoDeImpressao: some View {
         VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-            Text(impressora.map { "\($0.nome) conectada" } ?? "Nenhuma impressora pareada")
-                .font(Tipografia.miudo)
-                .foregroundStyle(impressora != nil ? cores.acento : cores.atencao)
+            Nota(
+                texto: impressora.map { "\($0.nome) conectada" } ?? "Nenhuma impressora pareada",
+                tom: impressora != nil ? .ok : .atencao
+            )
 
             if let erro {
                 Text(erro).font(Tipografia.miudo).foregroundStyle(cores.critico)

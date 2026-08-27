@@ -31,6 +31,7 @@ import br.com.saniflow.design.LinhaDeValidade
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
+import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,22 +70,51 @@ class ModeloDeValidades(private val aplicacao: SaniflowApp) : ViewModel() {
     data class Estado(
         val resumo: ResumoDeValidades = ResumoDeValidades(),
         val lotes: List<Lote> = emptyList(),
+        val locais: List<String> = emptyList(),
         val agora: LocalDateTime = LocalDateTime.now()
     )
 
-    val estado: StateFlow<Estado> = combine(lotes, filtro) { todos, faixa ->
+    val estado: StateFlow<Estado> = combine(lotes, filtro, local) { todos, faixa, familia ->
         val agora = LocalDateTime.now()
         Estado(
             resumo = ResumoDeValidades.de(todos.map { it.validade.venceEm }, agora),
             lotes = todos
                 .filter { faixa == null || it.situacao(agora) == faixa }
+                .filter { familia == TODOS_OS_LOCAIS || familiaDe(it.nomeDoLocal) == familia }
                 .sortedBy { it.validade.venceEm },
+            // As famílias saem dos lotes que existem, e não de uma lista fixa:
+            // cozinha sem câmara não deve ver um botão de câmara vazio.
+            locais = listOf(TODOS_OS_LOCAIS) +
+                todos.mapNotNull { familiaDe(it.nomeDoLocal) }.distinct().sorted(),
             agora = agora
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Estado())
 
     fun filtrar(faixa: SituacaoDeValidade?) {
         filtro.value = if (filtro.value == faixa) null else faixa
+    }
+
+    /**
+     * Filtro por onde o lote está guardado.
+     *
+     * O mockup mostra `Todos · Freezer · Câmara`, e é por família de
+     * equipamento, não por unidade de armazenagem: uma cozinha tem Freezer 1 e
+     * Freezer 2, e separar os dois numa barra de três posições não caberia nem
+     * ajudaria — quem confere o freezer confere os dois.
+     */
+    private val local = MutableStateFlow(TODOS_OS_LOCAIS)
+    val localAtual: StateFlow<String> = local.asStateFlow()
+
+    fun filtrarPorLocal(familia: String) {
+        local.value = familia
+    }
+
+    companion object {
+        const val TODOS_OS_LOCAIS = "Todos"
+
+        /** `Freezer 1` e `Freezer 2` viram `Freezer`. */
+        fun familiaDe(nomeDoLocal: String?): String? =
+            nomeDoLocal?.trim()?.split(' ')?.firstOrNull()?.takeIf { it.isNotBlank() }
     }
 
     val locais: StateFlow<List<String>> = lotes
@@ -97,6 +127,7 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
     val modelo: ModeloDeValidades = lembrarModelo { ModeloDeValidades(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val filtro by modelo.filtroAtual.collectAsStateWithLifecycle()
+    val local by modelo.localAtual.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
     Column(Modifier.fillMaxSize()) {
@@ -163,6 +194,18 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
                     )
                 }
                 Regua(forte = true)
+            }
+
+            if (estado.locais.size > 1) {
+                item {
+                    SeletorDeOpcoes(
+                        opcoes = estado.locais,
+                        escolhida = local,
+                        rotulo = { it },
+                        modifier = Modifier.padding(Medidas.margem, Medidas.espaco),
+                        aoEscolher = modelo::filtrarPorLocal
+                    )
+                }
             }
 
             if (estado.lotes.isEmpty()) {

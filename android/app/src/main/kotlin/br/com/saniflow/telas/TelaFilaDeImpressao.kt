@@ -31,6 +31,7 @@ import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.Destaque
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
@@ -96,28 +97,11 @@ fun TelaFilaDeImpressao(trabalhoId: Id, aoVoltar: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Column(Modifier.padding(Medidas.margem)) {
-                    RotuloMono(atual.nome)
-                    Spacer(Modifier.height(Medidas.espaco))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            atual.emitidas.toString(),
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontFamily = Monoespacada
-                            ),
-                            color = cores.tinta
-                        )
-                        Text(
-                            " / ${atual.totalDeEtiquetas}",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = Monoespacada
-                            ),
-                            color = cores.tinta3
-                        )
-                    }
-                    Text(
-                        "etiquetas emitidas",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cores.tinta3
+                    Destaque(
+                        rotulo = atual.nome,
+                        valor = atual.emitidas.toString(),
+                        complemento = "/${atual.totalDeEtiquetas}",
+                        apoio = "etiquetas emitidas"
                     )
                     Spacer(Modifier.height(Medidas.espaco))
                     BarraDeProgresso(

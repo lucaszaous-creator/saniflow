@@ -86,7 +86,7 @@ struct TelaItemDoRoteiro: View {
 
                         VStack(spacing: Medidas.espacoCurto) {
                             if resposta?.resposta == .naoConforme {
-                                BotaoSecundario(texto: "Abrir apontamento com foto") {
+                                BotaoPrimario(texto: "Abrir apontamento com foto") {
                                     abrindoApontamento = true
                                 }
                             }
@@ -212,6 +212,14 @@ struct TelaApontamento: View {
     @State private var avisoDeLocalizacao: String?
     @State private var salvando = false
 
+    private var tomDaGravidade: TomDeSelo {
+        switch gravidade {
+        case .alta: .critico
+        case .media: .atencao
+        case .baixa: .neutro
+        }
+    }
+
     private var podeSalvar: Bool {
         !descricao.isEmpty && !responsavel.isEmpty && !salvando
     }
@@ -221,7 +229,12 @@ struct TelaApontamento: View {
             CabecalhoDeTela(
                 titulo: "Apontamento",
                 subtitulo: "Foto com data, hora e coordenada gravadas"
-            )
+            ) {
+                // A gravidade escolhida fica no cabeçalho, como no mockup: é ela
+                // que define o prazo, e quem revisa o apontamento depois lê
+                // primeiro o quanto isso é grave.
+                Selo(texto: gravidade.rotulo.lowercased(), tom: tomDaGravidade)
+            }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -292,24 +305,18 @@ struct TelaApontamento: View {
 
             VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
                 RotuloMono("Gravidade")
-                HStack(spacing: Medidas.espacoCurto) {
-                    ForEach(Gravidade.allCases, id: \.self) { opcao in
-                        BotaoDeEscolha(
-                            texto: opcao.rotulo,
-                            escolhido: gravidade == opcao,
-                            cor: cor(de: opcao),
-                            fundo: fundo(de: opcao)
-                        ) {
-                            gravidade = opcao
-                            prazo = EncerramentoDaVisita.prazoSugerido(gravidade: opcao, hoje: .now)
-                        }
-                    }
+                SeletorDeOpcoes(
+                    opcoes: Gravidade.allCases,
+                    escolhida: gravidade,
+                    rotulo: \.rotulo
+                ) { opcao in
+                    gravidade = opcao
+                    prazo = EncerramentoDaVisita.prazoSugerido(gravidade: opcao, hoje: .now)
                 }
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                RotuloMono("Prazo")
-                Text(FormatoBr.data(prazo)).font(Tipografia.mono).foregroundStyle(cores.tinta)
+                LinhaDeValor(rotulo: "Prazo", valor: FormatoBr.data(prazo))
                 Text("Sugerido pela gravidade escolhida")
                     .font(Tipografia.monoMiudo)
                     .foregroundStyle(cores.tinta3)

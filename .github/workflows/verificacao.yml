@@ -30,6 +30,11 @@ jobs:
       - name: Conferir o design system contra o site
         run: python3 ferramentas/conferir-design.py
 
+      # Cada tela do mockup, componente a componente, e cada notificação
+      # prometida. É o que separa "está de acordo" de "eu acho que está".
+      - name: Conferir as telas contra o mockup
+        run: python3 ferramentas/conferir-telas.py
+
       - name: Conferir as frases compartilhadas
         run: python3 ferramentas/conferir-espelho.py
 

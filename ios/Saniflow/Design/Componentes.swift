@@ -459,6 +459,7 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
     let opcoes: [Opcao]
     let escolhida: Opcao
     let rotulo: (Opcao) -> String
+    var habilitada: (Opcao) -> Bool = { _ in true }
     let aoEscolher: (Opcao) -> Void
 
     var body: some View {
@@ -468,10 +469,15 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
         HStack(spacing: 2) {
             ForEach(opcoes, id: \.self) { opcao in
                 let ativa = opcao == escolhida
+                let podeEscolher = habilitada(opcao)
                 Button { aoEscolher(opcao) } label: {
                     Text(rotulo(opcao))
                         .font(Tipografia.botao)
-                        .foregroundStyle(ativa ? cores.tinta : cores.tinta3)
+                        // Indisponível continua visível: sumir com a opção
+                        // esconde que ela existe, e a pessoa fica procurando.
+                        .foregroundStyle(
+                            !podeEscolher ? cores.tinta4 : (ativa ? cores.tinta : cores.tinta3)
+                        )
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 6)
@@ -487,6 +493,7 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .disabled(!podeEscolher)
                 .accessibilityAddTraits(ativa ? [.isSelected, .isButton] : .isButton)
             }
         }

@@ -83,8 +83,8 @@ struct TelaFichaTecnica: View {
     private func cabecalhoDaPreparacao(_ ficha: FichaCalculada) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: Medidas.espacoLongo) {
-                CampoDeLeitura(rotulo: "Porções", valor: "\(ficha.ficha.porcoes)", mono: true)
-                CampoDeLeitura(rotulo: "Rendimento", valor: ficha.ficha.rendimento.formatada(), mono: true)
+                CartaoDeMetrica(rotulo: "Porções", valor: "\(ficha.ficha.porcoes)")
+                CartaoDeMetrica(rotulo: "Rendimento", valor: ficha.ficha.rendimento.formatada())
                 if let tempo = ficha.ficha.tempoDePreparoEmMinutos {
                     CampoDeLeitura(rotulo: "Preparo", valor: "\(tempo)min", mono: true)
                 }

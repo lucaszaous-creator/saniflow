@@ -48,6 +48,8 @@ import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeTextoSimples
+import br.com.saniflow.design.Destaque
+import br.com.saniflow.design.LinhaDeValor
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Monoespacada
@@ -198,20 +200,16 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
         ) {
             // ── Score ─────────────────────────────────────────────────────
             Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Score de conformidade")
+                Destaque(
+                    rotulo = "Score de conformidade",
+                    valor = "${estado.score?.percentual ?: 0}",
+                    complemento = "%",
+                    apoio = estado.naoConformidadesAbertas
+                        .takeIf { it > 0 }
+                        ?.let { "$it não conformidades abertas" },
+                    corDoValor = if ((estado.score?.percentual ?: 0) >= 85) cores.ok else cores.critico
+                )
                 Spacer(Modifier.height(Medidas.espacoCurto))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        "${estado.score?.percentual ?: 0}",
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = Monoespacada),
-                        color = if ((estado.score?.percentual ?: 0) >= 85) cores.ok else cores.critico
-                    )
-                    Text(
-                        " %",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = cores.tinta3
-                    )
-                }
                 estado.scoreAnterior?.let { anterior ->
                     val delta = (estado.score?.percentual ?: 0) - anterior
                     Text(
@@ -279,6 +277,17 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                     aoMudar = modelo::mudarCargo,
                     dica = "Cargo, opcional"
                 )
+
+                // Confirmação do que vai para o documento. O relatório sai
+                // assinado com este nome e não volta atrás — ler uma vez antes
+                // custa menos que reemitir depois.
+                if (estado.nomeDeQuemRecebeu.isNotBlank()) {
+                    Spacer(Modifier.height(Medidas.espaco))
+                    LinhaDeValor("Recebido por", estado.nomeDeQuemRecebeu)
+                    if (estado.cargo.isNotBlank()) {
+                        LinhaDeValor("Cargo", estado.cargo)
+                    }
+                }
             }
 
             Column(

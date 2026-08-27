@@ -69,14 +69,15 @@ struct TelaEncerramento: View {
 
     private var secaoDeScore: some View {
         VStack(alignment: .leading, spacing: 2) {
-            RotuloMono("Score de conformidade")
-
-            HStack(alignment: .lastTextBaseline, spacing: 2) {
-                Text("\(score?.percentual ?? 0)")
-                    .font(Tipografia.monoGrande)
-                    .foregroundStyle((score?.percentual ?? 0) >= 85 ? cores.ok : cores.critico)
-                Text("%").font(Tipografia.secao).foregroundStyle(cores.tinta3)
-            }
+            Destaque(
+                rotulo: "Score de conformidade",
+                valor: "\(score?.percentual ?? 0)",
+                complemento: "%",
+                apoio: naoConformidadesAbertas > 0
+                    ? "\(naoConformidadesAbertas) não conformidades abertas"
+                    : nil,
+                corDoValor: (score?.percentual ?? 0) >= 85 ? cores.ok : cores.critico
+            )
 
             if let anterior = scoreAnterior, let atual = score?.percentual {
                 let delta = atual - anterior
@@ -129,6 +130,16 @@ struct TelaEncerramento: View {
             RotuloMono("Recebido por")
             CampoDeTextoSimples(valor: $nomeDeQuemRecebeu, dica: "Nome de quem recebe o relatório")
             CampoDeTextoSimples(valor: $cargo, dica: "Cargo, opcional")
+
+            // Confirmação do que vai para o documento. O relatório sai assinado
+            // com este nome e não volta atrás — ler uma vez antes custa menos
+            // que reemitir depois.
+            if !nomeDeQuemRecebeu.isEmpty {
+                LinhaDeValor(rotulo: "Recebido por", valor: nomeDeQuemRecebeu)
+                if !cargo.isEmpty {
+                    LinhaDeValor(rotulo: "Cargo", valor: cargo)
+                }
+            }
         }
         .padding(Medidas.margem)
     }

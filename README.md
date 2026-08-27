@@ -24,8 +24,8 @@ saniflow/
 │  ├─ Saniflow/             SwiftData, CoreBluetooth, PencilKit, PDFKit
 │  └─ SaniflowWidgets/      Live Activities, Dynamic Island e widgets
 ├─ ferramentas/             Verificações que rodam antes da compilação: design
-│                           system, espelho, imports, declarações, promessas,
-│                           layout
+│                           system, telas, espelho, imports, declarações,
+│                           promessas, layout
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -134,6 +134,7 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 | Aplicativo iOS | Compila; sobe no simulador e passa nos testes do alvo |
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
+| Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
 | Site comercial | Pronto, pendente de conteúdo real |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
@@ -179,11 +180,69 @@ Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
 
 ---
 
+## Não pode haver achismo
+
+> **Não dá para prometer X e vender Y.**
+
+`site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.
+Toda afirmação de conformidade com o site neste projeto precisa vir de uma
+verificação que **falha** quando a conformidade se quebra — não de uma frase
+escrita por quem fez o trabalho.
+
+A regra tem três partes:
+
+1. **A fonte da verdade é o material que o cliente viu.** Cores, raios,
+   tipografia, componentes de tela, texto de notificação. `Tema.kt` e
+   `Tema.swift` são cópias do site e são conferidos como tal, nunca o contrário.
+2. **Afirmação sem verificação não entra.** Se não existe ferramenta que prove,
+   ou a ferramenta é escrita, ou a afirmação não é feita. "Está de acordo com o
+   mockup" só pode ser dito depois de `conferir-telas.py` fechar verde.
+3. **O limite do que é provado fica escrito.** As ferramentas provam
+   **composição** — que a tela é montada com as peças do mockup, que o token é o
+   mesmo, que a notificação diz a frase prometida. Elas **não** provam
+   **renderização**: que aquilo desenha certo num Pixel 6a com a letra
+   aumentada só o aparelho responde, e isso é o roteiro de
+   [`docs/como-testar.md`](docs/como-testar.md). Confundir as duas metades é a
+   forma mais fácil de voltar ao achismo com cara de rigor.
+
+### O que hoje está provado
+
+| Verificação | O que ela garante | Falha quando |
+|---|---|---|
+| `conferir-design.py` | As 20 cores, os 3 raios e as 3 famílias tipográficas do `:root` do site são as mesmas nos dois temas | Um hex diverge, uma fonte sai do `UIAppFonts`, ou `res/font/` ganha um arquivo que não é fonte |
+| `conferir-telas.py` | As 12 telas do mockup montam com os componentes que o mockup desenha, e as 11 superfícies fora do app existem | Uma tela deixa de usar a peça que o site mostra, ou uma notificação perde a frase prometida |
+| `conferir-promessas.py` | As 46 promessas dos cartões R01–R09 e das doze telas têm quem as cumpra nos dois aplicativos | Um módulo anunciado fica sem código |
+| `conferir-espelho.py` | As frases voltadas à pessoa são idênticas em Kotlin e Swift | Um texto muda de um lado só |
+| `conferir-layout.py` | Nenhum texto em caixa de largura fixa, nenhuma coluna numérica sem limite de linha | Um número passa a poder quebrar em duas linhas |
+| `conferir-kotlin.py` · `conferir-swift.py` | Erros de compilação que custam uma rodada de CI | Import faltando, membro declarado duas vezes |
+
+As seis rodam em segundos, antes das cinco máquinas subirem, e estão no fluxo
+`Verificação`. Rodada vermelha nelas é publicação bloqueada.
+
+### O que ainda não está provado
+
+Ser explícito aqui é parte da regra:
+
+- **Renderização em aparelho real.** Nenhum dos dois aplicativos foi executado
+  em telefone físico, com impressora térmica de verdade e sinal de cozinha
+  industrial.
+- **Proporções tipográficas.** As famílias são as do site e os tamanhos seguem a
+  mesma escala, mas o mockup é um desenho de 250px de largura: os tamanhos
+  absolutos dele não são transponíveis, e o que foi conferido é a família, o
+  peso e o papel de cada estilo.
+- **Os componentes que o mockup desenha e o aplicativo resolve na própria
+  tela** — a caixa do checklist, a linha de temperatura, o calendário da agenda,
+  a linha do tempo do rastreio. Estão declarados em `conferir-telas.py`, na
+  tabela `SEM_COMPONENTE`, com o motivo de cada um.
+- **Validação das normas por profissional habilitado**, que segue nas pendências.
+
+---
+
 ## Diário de verificação
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou vinte defeitos em dezesseis rodadas, quatro
+primeiro compilador a tocar neste código — e achou vinte e seis defeitos em dezessete rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -219,6 +278,8 @@ seção.
 | 14 | `ModeloDeTabela.allCases` no Swift | O enum não declarava `CaseIterable`; o Kotlin ganha `entries` de graça e o Swift não | Assimetria de linguagem que o espelho de frases não pega: o que é gratuito num lado precisa ser declarado no outro. |
 | 15 | `invalid redeclaration of 'profissionais()'` | O repositório do iOS é dividido em várias `extension Repositorio`; acrescentei um método que já existia noutro arquivo, com filtro diferente | Arquivo dividido esconde o que já existe. Procurar antes de acrescentar virou verificação — e o conserto certo não foi apagar um dos dois: era nomear cada um pelo que faz (`profissionais()` traz quem está ativo, `carteira()` traz quem saiu também). |
 | 16 | **Os aplicativos não eram o produto do site** | Tratei `Tema.kt` como o design system. O design system é `site/styles.css`: as cores batiam, mas as três famílias tipográficas (`Instrument Sans`, `Inter`, `IBM Plex Mono`) nunca foram embarcadas, e componentes inteiros do mockup — barra lateral da validade, par rótulo/valor em linha, seletor em papel branco — não existiam | **Cor igual e letra diferente é outro produto.** Catorze rodadas verdes com a fonte do sistema: nenhuma verificação olhava para o site, porque eu tinha decidido sozinho onde ficava a fonte da verdade. |
+| 17 | **24 divergências entre o mockup e as telas** | Fui componente a componente pela primeira vez: validade sem barra lateral, par rótulo/valor empilhado onde o site mostra linha, seletor em acento sólido onde o site mostra papel branco, e o alerta dizendo "vencem em breve" onde o site promete "vencem em 48 horas" | Afirmação de conformidade sem verificação que falhe é achismo. Virou `conferir-telas.py`, e a regra virou seção própria neste arquivo. |
+| 17 | `LICENSE.txt` dentro de `res/font/` | O empacotador do Android só aceita `.ttf`, `.otf`, `.ttc` e `.xml` ali, e recusa a pasta inteira com uma mensagem que fala de "resource merger" | Pasta de recurso com regra própria não avisa antes. A licença foi para `docs/`, e o conferidor de design passou a cobrar a extensão. |
 
 ### O que já estava certo
 
@@ -252,6 +313,7 @@ subirem.
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 | `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes | Rodada 15: `profissionais()` em duas `extension Repositorio` |
 | `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; e fonte no pacote do iOS sem registro em `UIAppFonts` | Rodada 16: os dois aplicativos rodavam com a fonte do sistema no lugar da do site |
+| `ferramentas/conferir-telas.py` | Tela do mockup montada com peça diferente da que o site desenha, e superfície de notificação sem a frase prometida | Rodada 17: 24 divergências, entre elas a validade sem barra lateral e o alerta dizendo "vencem em breve" onde o site diz "vencem em 48 horas" |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
 primeira semana, e aí não verifica mais nada.** A primeira versão do

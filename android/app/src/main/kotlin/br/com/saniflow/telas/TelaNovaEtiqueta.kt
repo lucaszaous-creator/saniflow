@@ -42,8 +42,9 @@ import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.Nota
 import br.com.saniflow.design.Regua
+import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
@@ -236,24 +237,18 @@ fun TelaNovaEtiqueta(aoAbrirFila: (Id) -> Unit, aoConfigurarImpressora: () -> Un
                 Spacer(Modifier.height(Medidas.espaco))
                 RotuloMono("Conservação", Modifier.padding(horizontal = Medidas.margem))
                 Spacer(Modifier.height(Medidas.espacoCurto))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    Conservacao.principais.forEach { conservacao ->
-                        val disponivel = estado.produtoEscolhido
+                SeletorDeOpcoes(
+                    opcoes = Conservacao.principais,
+                    escolhida = estado.conservacao,
+                    rotulo = { it.rotulo },
+                    modifier = Modifier.padding(horizontal = Medidas.margem),
+                    habilitada = { conservacao ->
+                        estado.produtoEscolhido
                             ?.conservacoesDisponiveis
                             ?.contains(conservacao) != false
-                        BotaoDeConservacao(
-                            texto = conservacao.rotulo,
-                            escolhido = estado.conservacao == conservacao,
-                            habilitado = disponivel,
-                            modifier = Modifier.weight(1f)
-                        ) { modelo.mudarConservacao(conservacao) }
-                    }
-                }
+                    },
+                    aoEscolher = modelo::mudarConservacao
+                )
             }
 
             item {
@@ -292,16 +287,15 @@ fun TelaNovaEtiqueta(aoAbrirFila: (Id) -> Unit, aoConfigurarImpressora: () -> Un
                     }
                     Regua()
                     CampoDeLeitura(rotulo = "Quantidade", valor = "${estado.quantidade} un.", mono = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                        listOf(1, 6, 12, 24, 40).forEach { quantidade ->
-                            BotaoDeConservacao(
-                                texto = quantidade.toString(),
-                                escolhido = estado.quantidade == quantidade,
-                                habilitado = true,
-                                modifier = Modifier.weight(1f)
-                            ) { modelo.mudarQuantidade(quantidade) }
-                        }
-                    }
+                    // Atalhos de quantidade: a cozinha porciona em cuba de 6, 12
+                    // ou 40, e digitar o número a cada lote é o que faz alguém
+                    // imprimir 4 quando queria 40.
+                    SeletorDeOpcoes(
+                        opcoes = listOf(1, 6, 12, 24, 40),
+                        escolhida = estado.quantidade,
+                        rotulo = { it.toString() },
+                        aoEscolher = modelo::mudarQuantidade
+                    )
                 }
             }
 
@@ -311,10 +305,10 @@ fun TelaNovaEtiqueta(aoAbrirFila: (Id) -> Unit, aoConfigurarImpressora: () -> Un
                     Modifier.padding(horizontal = Medidas.margem),
                     verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
                 ) {
-                    Text(
-                        estado.impressora?.let { "$it conectada" } ?: "Nenhuma impressora pareada",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (estado.impressora != null) cores.acento else cores.atencao
+                    Nota(
+                        texto = estado.impressora?.let { "$it conectada" }
+                            ?: "Nenhuma impressora pareada",
+                        tom = if (estado.impressora != null) TomDeSelo.OK else TomDeSelo.ATENCAO
                     )
                     estado.erro?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
@@ -359,37 +353,3 @@ private fun AvisoDeRegraSugerida() {
     }
 }
 
-@Composable
-private fun BotaoDeConservacao(
-    texto: String,
-    escolhido: Boolean,
-    habilitado: Boolean,
-    modifier: Modifier = Modifier,
-    aoTocar: () -> Unit
-) {
-    val cores = LocalCores.current
-    Box(
-        modifier
-            .height(Medidas.alvoDeToque)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(if (escolhido) cores.acentoFundo else cores.papel)
-            .border(
-                1.dp,
-                if (escolhido) cores.acento else cores.linha,
-                RoundedCornerShape(Medidas.raio2)
-            )
-            .clickable(enabled = habilitado, onClick = aoTocar),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            texto,
-            style = MaterialTheme.typography.labelLarge.copy(fontFamily = Monoespacada),
-            textAlign = TextAlign.Center,
-            color = when {
-                !habilitado -> cores.tinta4
-                escolhido -> cores.acento
-                else -> cores.tinta
-            }
-        )
-    }
-}

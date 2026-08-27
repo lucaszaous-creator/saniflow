@@ -165,6 +165,10 @@ struct TelaTemperaturas: View {
 
             if let ultima, ultima.pendente {
                 VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                    Nota(
+                        texto: "Ação corretiva exigida em \(equipamento.nome)",
+                        tom: .atencao
+                    )
                     Text(
                         "Desvio de \(FormatoBr.temperatura(equipamento.faixa.desvioEmGraus(ultima.leitura), casas: 1)) "
                             + "fora da faixa. Registre a ação corretiva."

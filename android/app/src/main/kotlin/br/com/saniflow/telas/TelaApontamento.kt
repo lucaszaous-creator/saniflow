@@ -47,11 +47,15 @@ import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeTextoSimples
+import br.com.saniflow.design.LinhaDeValor
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
 import br.com.saniflow.design.RotuloMono
+import br.com.saniflow.design.SeletorDeOpcoes
+import br.com.saniflow.design.Selo
+import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -219,7 +223,20 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
         CabecalhoDeTela(
             titulo = "Apontamento",
             subtitulo = "Foto com data, hora e coordenada gravadas",
-            aoVoltar = aoVoltar
+            aoVoltar = aoVoltar,
+            // A gravidade escolhida fica no cabeçalho, como no mockup: é ela que
+            // define o prazo, e quem revisa o apontamento depois lê primeiro o
+            // quanto isso é grave.
+            acessorio = {
+                Selo(
+                    texto = estado.gravidade.rotulo.lowercase(),
+                    tom = when (estado.gravidade) {
+                        Gravidade.ALTA -> TomDeSelo.CRITICO
+                        Gravidade.MEDIA -> TomDeSelo.ATENCAO
+                        Gravidade.BAIXA -> TomDeSelo.NEUTRO
+                    }
+                )
+            }
         )
 
         Column(
@@ -313,26 +330,21 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 RotuloMono("Gravidade")
                 Spacer(Modifier.height(Medidas.espacoCurto))
-                Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                    Gravidade.entries.forEach { gravidade ->
-                        SeletorDeGravidade(
-                            gravidade = gravidade,
-                            escolhido = estado.gravidade == gravidade,
-                            modifier = Modifier.weight(1f)
-                        ) { modelo.mudarGravidade(gravidade) }
-                    }
-                }
+                SeletorDeOpcoes(
+                    opcoes = Gravidade.entries,
+                    escolhida = estado.gravidade,
+                    rotulo = { it.rotulo },
+                    aoEscolher = modelo::mudarGravidade
+                )
 
                 Spacer(Modifier.height(Medidas.espacoLongo))
-                RotuloMono("Prazo")
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "%02d/%02d/%04d".format(
+                LinhaDeValor(
+                    rotulo = "Prazo",
+                    valor = "%02d/%02d/%04d".format(
                         estado.prazo.dayOfMonth, estado.prazo.monthValue, estado.prazo.year
-                    ),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
-                    color = cores.tinta
+                    )
                 )
+                Text(
                 Text(
                     "Sugerido pela gravidade escolhida",
                     style = MaterialTheme.typography.labelSmall,

@@ -43,6 +43,7 @@ import br.com.saniflow.core.rotulagem.ModeloDeTabela
 import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeLeitura
+import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
@@ -177,8 +178,16 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
                         .padding(horizontal = Medidas.margem),
                     horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)
                 ) {
-                    CampoDeLeitura("Porções", ficha.ficha.porcoes.toString(), mono = true)
-                    CampoDeLeitura("Rendimento", ficha.ficha.rendimento.formatada(), mono = true)
+                    CartaoDeMetrica(
+                        rotulo = "Porções",
+                        valor = ficha.ficha.porcoes.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CartaoDeMetrica(
+                        rotulo = "Rendimento",
+                        valor = ficha.ficha.rendimento.formatada(),
+                        modifier = Modifier.weight(1f)
+                    )
                     ficha.ficha.tempoDePreparoEmMinutos?.let {
                         CampoDeLeitura("Preparo", "${it}min", mono = true)
                     }

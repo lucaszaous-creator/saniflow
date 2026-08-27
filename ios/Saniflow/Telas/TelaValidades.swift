@@ -14,7 +14,22 @@ struct TelaValidades: View {
 
     @State private var lotes: [Lote] = []
     @State private var filtro: SituacaoDeValidade?
+    /// `Freezer 1` e `Freezer 2` viram `Freezer`: quem confere o freezer
+    /// confere os dois, e três posições na barra não comportam a separação.
+    @State private var local = Self.todosOsLocais
     @State private var agora = Date.now
+
+    private static let todosOsLocais = "Todos"
+
+    private static func familia(de nomeDoLocal: String?) -> String? {
+        nomeDoLocal?.split(separator: " ").first.map(String.init)
+    }
+
+    /// As famílias saem dos lotes que existem, e não de uma lista fixa: cozinha
+    /// sem câmara não deve ver um botão de câmara vazio.
+    private var locais: [String] {
+        [Self.todosOsLocais] + Set(lotes.compactMap { Self.familia(de: $0.nomeDoLocal) }).sorted()
+    }
 
     private var resumo: ResumoDeValidades {
         ResumoDeValidades.de(vencimentos: lotes.map(\.validade.venceEm), agora: agora)
@@ -23,6 +38,7 @@ struct TelaValidades: View {
     private var visiveis: [Lote] {
         lotes
             .filter { filtro == nil || $0.situacao(agora: agora) == filtro }
+            .filter { local == Self.todosOsLocais || Self.familia(de: $0.nomeDoLocal) == local }
             .sorted { $0.validade.venceEm < $1.validade.venceEm }
     }
 
@@ -73,6 +89,16 @@ struct TelaValidades: View {
                     }
 
                     Regua(forte: true)
+
+                    if locais.count > 1 {
+                        SeletorDeOpcoes(
+                            opcoes: locais,
+                            escolhida: local,
+                            rotulo: { $0 }
+                        ) { local = $0 }
+                        .padding(.horizontal, Medidas.margem)
+                        .padding(.vertical, Medidas.espaco)
+                    }
 
                     if visiveis.isEmpty {
                         EstadoVazio(

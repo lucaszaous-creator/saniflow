@@ -32,19 +32,12 @@ struct TelaFilaDeImpressao: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: Medidas.espaco) {
-                            RotuloMono(trabalho.nome)
-
-                            HStack(alignment: .lastTextBaseline, spacing: 0) {
-                                Text("\(trabalho.emitidas)")
-                                    .font(Tipografia.monoGrande)
-                                    .foregroundStyle(cores.tinta)
-                                Text(" / \(trabalho.totalDeEtiquetas)")
-                                    .font(Tipografia.monoMedio)
-                                    .foregroundStyle(cores.tinta3)
-                            }
-                            Text("etiquetas emitidas")
-                                .font(Tipografia.miudo)
-                                .foregroundStyle(cores.tinta3)
+                            Destaque(
+                                rotulo: trabalho.nome,
+                                valor: "\(trabalho.emitidas)",
+                                complemento: "/\(trabalho.totalDeEtiquetas)",
+                                apoio: "etiquetas emitidas"
+                            )
 
                             BarraDeProgresso(
                                 progresso: trabalho.progresso,

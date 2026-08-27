@@ -43,6 +43,7 @@ import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Nota
 import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
 import br.com.saniflow.design.RotuloMono
@@ -302,6 +303,11 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                                     color = cores.critico
                                 )
                             }
+                            Spacer(Modifier.height(Medidas.espacoCurto))
+                            Nota(
+                                texto = "Ação corretiva exigida em ${linha.equipamento.nome}",
+                                tom = TomDeSelo.ATENCAO
+                            )
                             Spacer(Modifier.height(Medidas.espacoCurto))
                             if (corrigindo == medicao.id) {
                                 CampoDeTextoSimples(
