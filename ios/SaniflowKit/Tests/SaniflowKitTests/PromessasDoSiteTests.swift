@@ -195,18 +195,25 @@ final class RecorrenciaTests: XCTestCase {
 
     private let inicio = data(2026, 3, 2, 0, 0)
 
+    /// Mesma janela e mesmas datas do `RecorrenciaTest.kt`.
+    ///
+    /// Espelho com fixture diferente não é espelho: a primeira versão deste
+    /// teste usava março de 2026 e só contava as ocorrências, e passou a contar
+    /// errado sem que nada no Kotlin dissesse o contrário. Fixar os dias do mês
+    /// prova a mesma coisa nos dois lados.
     func testSemanalCaiSempreNoMesmoDia() throws {
+        let agosto = data(2026, 8, 1, 0, 0)
         let recorrencia = try XCTUnwrap(
             Recorrencia(
                 unidadeId: Id("u"), profissionalId: Id("p"),
-                periodicidade: .semanal, diaDaSemana: .quarta, inicio: inicio
+                periodicidade: .semanal, diaDaSemana: .quarta, inicio: agosto
             )
         )
         let datas = GeradorDeAgenda.ocorrencias(
-            recorrencia, de: inicio, ate: data(2026, 3, 31, 0, 0)
+            recorrencia, de: agosto, ate: data(2026, 8, 31, 0, 0)
         )
 
-        XCTAssertEqual(datas.count, 5)
+        XCTAssertEqual(datas.map { Calendar.brasileiro.component(.day, from: $0) }, [5, 12, 19, 26])
         for quando in datas {
             XCTAssertEqual(Calendar.brasileiro.component(.weekday, from: quando), DiaDaSemana.quarta.rawValue)
         }

@@ -80,7 +80,7 @@ public enum ArredondamentoDeRotulo {
     }
 }
 
-public enum ModeloDeTabela: String, Sendable {
+public enum ModeloDeTabela: String, CaseIterable, Sendable {
     case vertical, horizontal
 
     public var rotulo: String {

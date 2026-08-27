@@ -177,7 +177,7 @@ Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou quinze defeitos em treze rodadas, quatro
+primeiro compilador a tocar neste código — e achou dezoito defeitos em catorze rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -208,6 +208,9 @@ seção.
 | 13 | **Dez das 46 promessas do site não tinham quem as cumprisse** | Ninguém tinha comparado o material comercial com o código; o produto "estava pronto" porque as telas listadas existiam, e os módulos anunciados nos cartões R01–R09 não | O site é contrato, não folheto. Duas telas anunciadas (Documentos, Equipe) não existiam em nenhuma das plataformas. Conferência virou ferramenta. |
 | 13 | `conferir-promessas.py` acusou o que existia | Live Activity e Dynamic Island moram na extensão de widget, fora da pasta de telas que o verificador varria | Verificador novo mente nas duas direções. Antes de acreditar no vermelho, conferir onde o símbolo realmente mora. |
 | 13 | Comentário sobre o limite do `ViewBuilder` | Escrevi que o `ViewBuilder` aceita dez filhos; desde o `buildPartialBlock` do Swift 5.7 não aceita mais limite nenhum | Comentário errado é pior que comentário ausente: o próximo a ler refatora em cima de uma restrição que não existe. |
+| 14 | **`Unresolved reference 'width'` em três telas** | Troquei `Spacer(Modifier.height(0.dp))` por `Modifier.width(…)` e não levei o import junto — modificador do Compose é extensão de topo, cada um tem o seu | Terceira vez que import faltando derruba a compilação (`item` na 2, `CampoDeTextoSimples` na 11). Virou verificação: o `conferir-kotlin.py` agora reproduz os três em dois segundos. |
+| 14 | Teste Swift da recorrência semanal | O teste Kotlin fixa `[5, 12, 19, 26]` em agosto de 2026; o espelho Swift usava março e só contava, esperando cinco quartas onde só há quatro | **Espelho com fixture diferente não é espelho.** A implementação estava certa nos dois lados; era a expectativa do teste que estava errada, e nada no Kotlin poderia acusar isso. |
+| 14 | `ModeloDeTabela.allCases` no Swift | O enum não declarava `CaseIterable`; o Kotlin ganha `entries` de graça e o Swift não | Assimetria de linguagem que o espelho de frases não pega: o que é gratuito num lado precisa ser declarado no outro. |
 
 ### O que já estava certo
 
@@ -236,7 +239,7 @@ subirem.
 | Ferramenta | O que impede | De qual erro nasceu |
 |---|---|---|
 | `ferramentas/conferir-espelho.py` | Frase voltada à pessoa divergindo entre Kotlin e Swift | O risco central do projeto: os testes cobriam as fórmulas, o texto passava sem rede |
-| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState` | Rodadas 2, 11 e 12 |
+| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState`, modificador do Compose usado sem o import da extensão | Rodadas 2, 11, 12 e 14 |
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 
@@ -280,6 +283,13 @@ nada.
     nome cortado é o produto que ninguém identifica e o número quebrado é a linha que
     desalinha da vizinha. Caixa de largura fixa em volta de texto e coluna numérica sem
     limite de linha são as duas formas concretas de isso acontecer, e agora falham no fluxo.
+12. **Espelho com fixture diferente não é espelho.** Um teste Swift que verifica a mesma
+    regra com outra data, outro produto ou outra janela não prova que os dois lados
+    concordam — prova duas coisas diferentes, e o erro fica na expectativa em vez de ficar
+    na regra. Quando o caso é o mesmo, os números escritos no teste têm de ser os mesmos.
+13. **O que é gratuito numa linguagem precisa ser declarado na outra.** `entries` vem de
+    graça em todo `enum class` do Kotlin; `allCases` no Swift exige `CaseIterable` escrito.
+    O espelho de frases não pega esse tipo de assimetria, e o compilador só pega no fim.
 
 ---
 

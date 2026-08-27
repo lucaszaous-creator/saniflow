@@ -73,6 +73,59 @@ def sem_comentarios(texto: str) -> str:
     return re.sub(r'//[^\n]*', '', texto)
 
 
+# Modificadores do Compose que são extensão de topo: cada um precisa do próprio
+# import, e usar sem ele é `Unresolved reference` — não aviso.
+#
+# A lista é curta e escrita à mão de propósito. Varrer todo `.nome(` de um
+# arquivo Compose acusaria `linha.width` de um objeto qualquer, e um verificador
+# que grita à toa é desligado na primeira semana.
+MODIFICADORES = {
+    "width": "androidx.compose.foundation.layout.width",
+    "height": "androidx.compose.foundation.layout.height",
+    "size": "androidx.compose.foundation.layout.size",
+    "widthIn": "androidx.compose.foundation.layout.widthIn",
+    "heightIn": "androidx.compose.foundation.layout.heightIn",
+    "sizeIn": "androidx.compose.foundation.layout.sizeIn",
+    "padding": "androidx.compose.foundation.layout.padding",
+    "fillMaxWidth": "androidx.compose.foundation.layout.fillMaxWidth",
+    "fillMaxHeight": "androidx.compose.foundation.layout.fillMaxHeight",
+    "fillMaxSize": "androidx.compose.foundation.layout.fillMaxSize",
+    "offset": "androidx.compose.foundation.layout.offset",
+    "aspectRatio": "androidx.compose.foundation.layout.aspectRatio",
+    "wrapContentWidth": "androidx.compose.foundation.layout.wrapContentWidth",
+    "wrapContentHeight": "androidx.compose.foundation.layout.wrapContentHeight",
+    "navigationBarsPadding": "androidx.compose.foundation.layout.navigationBarsPadding",
+    "windowInsetsPadding": "androidx.compose.foundation.layout.windowInsetsPadding",
+    "imePadding": "androidx.compose.foundation.layout.imePadding",
+    "statusBarsPadding": "androidx.compose.foundation.layout.statusBarsPadding",
+    "background": "androidx.compose.foundation.background",
+    "border": "androidx.compose.foundation.border",
+    "clickable": "androidx.compose.foundation.clickable",
+    "verticalScroll": "androidx.compose.foundation.verticalScroll",
+    "horizontalScroll": "androidx.compose.foundation.horizontalScroll",
+    "clip": "androidx.compose.ui.draw.clip",
+    "alpha": "androidx.compose.ui.draw.alpha",
+    "rotate": "androidx.compose.ui.draw.rotate",
+    "semantics": "androidx.compose.ui.semantics.semantics",
+    "clearAndSetSemantics": "androidx.compose.ui.semantics.clearAndSetSemantics",
+    "testTag": "androidx.compose.ui.platform.testTag",
+}
+
+# `Modifier.width(` ou `.width(` logo depois de outro modificador encadeado.
+# Ancorar em `Modifier` evita confundir com propriedade de outro objeto.
+ENCADEAMENTO = re.compile(
+    r"Modifier(?:\s*\n\s*)?(?:\.\w+\([^\n]*\)?(?:\s*\n\s*)?)*\.(\w+)\(",
+)
+
+
+def modificadoresUsados(codigo: str) -> set[str]:
+    """Nomes de modificador encadeados a partir de `Modifier` neste arquivo."""
+    usados = set()
+    for trecho in re.finditer(r"Modifier\b((?:\s*\.\w+\([^;]{0,400}?\))+)", codigo, re.S):
+        usados.update(re.findall(r"\.(\w+)\(", trecho.group(1)))
+    return usados
+
+
 def conferir(caminho: Path) -> list[str]:
     bruto = caminho.read_text(encoding="utf-8")
     codigo = sem_comentarios(bruto)
@@ -102,6 +155,19 @@ def conferir(caminho: Path) -> list[str]:
             "constrói um Flow novo a cada recomposição. Colete o estado inteiro e leia o "
             "campo, ou embrulhe em `remember`."
         )
+
+    # Modificador do Compose usado sem o import da extensão.
+    #
+    # Terceira vez que import faltando derruba a compilação inteira numa rodada:
+    # `item` na rodada 2, `CampoDeTextoSimples` na 11, `width` na 14. Prosa
+    # informa e não impede.
+    if "androidx.compose" in codigo:
+        for nome in sorted(modificadoresUsados(codigo) & MODIFICADORES.keys()):
+            if MODIFICADORES[nome] not in imports:
+                problemas.append(
+                    f"{relativo}: usa `Modifier.{nome}(` sem "
+                    f"`import {MODIFICADORES[nome]}`"
+                )
 
     if usaExtensaoDeTopo(codigo) and "kotlinx.serialization.encodeToString" not in imports:
         problemas.append(
