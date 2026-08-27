@@ -387,3 +387,59 @@ extension CabecalhoDeTela where Acessorio == EmptyView {
         self.init(titulo: titulo, subtitulo: subtitulo) { EmptyView() }
     }
 }
+
+/// Campo de formulário: rótulo em cima, erro embaixo.
+///
+/// O erro fica colado no campo, e não numa faixa no topo da tela. Erro agrupado
+/// obriga a pessoa a procurar qual dos cinco campos ele descreve — e quem está
+/// preenchendo isso está com pressa.
+///
+/// A borda muda de cor quando há erro, mas a cor não é o único sinal: o texto do
+/// erro aparece de qualquer forma. Cor sozinha não é acessível.
+struct CampoDeFormulario: View {
+    @Environment(\.cores) private var cores
+    let rotulo: String
+    @Binding var valor: String
+    var dica: String = ""
+    var erro: String?
+    var apoio: String?
+    var segredo = false
+    var teclado: UIKeyboardType = .default
+    var capitalizacao: TextInputAutocapitalization = .sentences
+    var habilitado = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(rotulo)
+                .font(Tipografia.miudo)
+                .foregroundStyle(erro == nil ? cores.tinta3 : cores.critico)
+
+            Group {
+                if segredo {
+                    SecureField(dica, text: $valor)
+                } else {
+                    TextField(dica, text: $valor)
+                }
+            }
+            .font(Tipografia.corpo)
+            .foregroundStyle(cores.tinta)
+            .keyboardType(teclado)
+            .textInputAutocapitalization(capitalizacao)
+            .autocorrectionDisabled(teclado == .emailAddress || segredo)
+            .disabled(!habilitado)
+            .padding(12)
+            .frame(minHeight: Medidas.alvoDeToque)
+            .background(habilitado ? cores.papel : cores.papel3)
+            .overlay(
+                RoundedRectangle(cornerRadius: Medidas.raio2)
+                    .stroke(erro == nil ? cores.linha : cores.critico, lineWidth: 1)
+            )
+
+            if let abaixo = erro ?? apoio {
+                Text(abaixo)
+                    .font(Tipografia.miudo)
+                    .foregroundStyle(erro == nil ? cores.tinta3 : cores.critico)
+            }
+        }
+    }
+}

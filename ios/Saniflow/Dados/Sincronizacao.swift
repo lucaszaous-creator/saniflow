@@ -129,6 +129,80 @@ struct ApiSaniflow {
         let aceitos: [String]
     }
 
+    private struct PedidoDeEntradaJson: Encodable {
+        let email: String
+        let senha: String
+    }
+
+    private struct RespostaDeEntrada: Decodable {
+        let token: String
+        let expiraEmMillis: Double
+        let profissionalId: String
+        let nome: String
+        let registroProfissional: String?
+        let perfil: String
+        let renovacao: String?
+    }
+
+    /// O que a entrada devolve: credencial para o cofre e perfil para a sessão.
+    struct Entrada {
+        let credencial: Credencial
+        let nome: String
+        let registroProfissional: String?
+        let perfilBruto: String
+    }
+
+    /// Falha com o vocabulário do núcleo, para a tela não traduzir código HTTP.
+    struct FalhaDeEntrada: LocalizedError {
+        let motivo: ErroDeEntrada
+        var errorDescription: String? { motivo.mensagem }
+    }
+
+    /// Entrada com e-mail e senha.
+    ///
+    /// É a única chamada do aplicativo que exige rede: sem credencial não há o
+    /// que sincronizar depois. O erro devolvido é do vocabulário do núcleo, e não
+    /// o código HTTP cru, porque é ele que a tela mostra — e a tela precisa dizer
+    /// "e-mail ou senha não conferem", não "401".
+    func entrar(_ pedido: PedidoDeEntrada) async throws -> Entrada {
+        let limpo = pedido.normalizado()
+        var requisicao = URLRequest(url: base.appending(path: "v1/acesso/entrar"))
+        requisicao.httpMethod = "POST"
+        requisicao.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        requisicao.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
+        requisicao.timeoutInterval = 30
+        requisicao.httpBody = try JSONEncoder().encode(
+            PedidoDeEntradaJson(email: limpo.email, senha: limpo.senha)
+        )
+
+        let (dados, resposta) = try await URLSession.shared.data(for: requisicao)
+        guard let http = resposta as? HTTPURLResponse else {
+            throw FalhaDeEntrada(motivo: .servidorIndisponivel)
+        }
+
+        switch http.statusCode {
+        case 200:
+            guard let corpo = try? JSONDecoder().decode(RespostaDeEntrada.self, from: dados) else {
+                throw FalhaDeEntrada(motivo: .servidorIndisponivel)
+            }
+            return Entrada(
+                credencial: Credencial(
+                    token: corpo.token,
+                    expiraEm: Date(timeIntervalSince1970: corpo.expiraEmMillis / 1000),
+                    profissionalId: corpo.profissionalId,
+                    renovacao: corpo.renovacao
+                ),
+                nome: corpo.nome,
+                registroProfissional: corpo.registroProfissional,
+                perfilBruto: corpo.perfil
+            )
+        case 401, 403:
+            throw FalhaDeEntrada(motivo: .credencialRecusada)
+        default:
+            throw FalhaDeEntrada(motivo: .servidorIndisponivel)
+        }
+    }
+
     enum ErroDaApi: LocalizedError {
         case sessaoExpirada
         case respostaInesperada(Int)

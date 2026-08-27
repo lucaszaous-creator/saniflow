@@ -28,6 +28,7 @@ final class Sessao {
         static let ultimaSincronizacao = "ultima_sincronizacao"
         static let impressoraPadrao = "impressora_padrao"
         static let dadosDeDemonstracao = "dados_de_demonstracao"
+        static let preparoConcluido = "preparo_concluido"
     }
 
     private let armazenamento: UserDefaults
@@ -41,6 +42,7 @@ final class Sessao {
     private(set) var ultimaSincronizacao: Date?
     private(set) var impressoraPadrao: String?
     private(set) var dadosDeDemonstracao = false
+    private(set) var preparoConcluido = false
 
     var autenticado: Bool { profissionalId != nil }
     var temUnidade: Bool { unidadeAtual != nil }
@@ -62,6 +64,7 @@ final class Sessao {
         ultimaSincronizacao = sincronizacao > 0 ? Date(timeIntervalSince1970: sincronizacao) : nil
         impressoraPadrao = armazenamento.string(forKey: Chave.impressoraPadrao)
         dadosDeDemonstracao = armazenamento.bool(forKey: Chave.dadosDeDemonstracao)
+        preparoConcluido = armazenamento.bool(forKey: Chave.preparoConcluido)
     }
 
     func entrar(profissionalId: Id, nome: String, registroProfissional: String?, perfil: Perfil) {
@@ -90,6 +93,16 @@ final class Sessao {
 
     func marcarDadosDeDemonstracao() {
         armazenamento.set(true, forKey: Chave.dadosDeDemonstracao)
+        recarregar()
+    }
+
+    /// Marca que a tela de preparo já foi mostrada.
+    ///
+    /// Fica em disco e não em memória: insistir na permissão a cada abertura é
+    /// como um aplicativo ensina a pessoa a tocar em "negar" sem ler. Quem
+    /// recusou revê o pedido nos Ajustes, quando quiser.
+    func concluirPreparo() {
+        armazenamento.set(true, forKey: Chave.preparoConcluido)
         recarregar()
     }
 

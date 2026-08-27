@@ -66,7 +66,7 @@ struct SaniflowApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TelaRaiz()
+            PortaoDeAcesso()
                 .environment(sessao)
                 .environment(rota)
                 .temaSaniflow()
@@ -91,15 +91,6 @@ struct SaniflowApp: App {
             sessao.marcarDadosDeDemonstracao()
         }
 
-        if !sessao.autenticado || !sessao.temUnidade {
-            sessao.entrar(
-                profissionalId: Semente.profissional,
-                nome: "Ana Paula Ribeiro",
-                registroProfissional: "CRN-3 12345",
-                perfil: .responsavelTecnica
-            )
-            sessao.escolherUnidade(Semente.unidade, nome: "Vila Nova")
-        }
 
         publicarResumoParaWidget(repositorio: repositorio)
 

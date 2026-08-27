@@ -684,3 +684,101 @@ extension Repositorio {
         return (try? contexto.fetch(descritor))?.first
     }
 }
+
+// MARK: - Cadastro
+
+extension Repositorio {
+
+    /// Profissionais da carteira. Usado pela entrada de demonstração.
+    func profissionais() -> [Profissional] {
+        buscarModelos(ProfissionalLocal.self, ordenadoPor: [SortDescriptor(\.nome)])
+            .filter(\.ativo)
+            .map(\.dominio)
+    }
+
+    /// O que a tela de produto recebe de volta.
+    enum ResultadoDoProduto: Equatable {
+        case salvo(Produto)
+        case semPermissao
+        case invalido([String])
+    }
+
+    /// Cria ou altera um produto.
+    ///
+    /// Espelha `RepositorioDeCadastro.salvarProduto` no Android.
+    ///
+    /// A validação roda de novo aqui, mesmo a tela já tendo validado. A tela
+    /// protege a pessoa de errar; o repositório protege o banco de receber o que
+    /// outro caminho — um teste, uma tela futura, uma sincronização mal formada —
+    /// mandaria sem passar por ela.
+    @discardableResult
+    func salvarProduto(
+        _ rascunho: RascunhoDeProduto,
+        autoria: Autoria,
+        perfil: Perfil,
+        em agora: Date = .now
+    ) -> ResultadoDoProduto {
+        guard perfil.editaCadastro else { return .semPermissao }
+
+        let erros = ValidacaoDeProduto.validar(rascunho)
+        guard erros.isEmpty else { return .invalido(erros.map(\.mensagem)) }
+
+        guard let produto = ValidacaoDeProduto.converter(rascunho) else {
+            return .invalido(["Não foi possível montar o produto."])
+        }
+
+        let anterior = self.produto(produto.id)
+        let chave = produto.id.valor
+
+        if let modelo = primeiroModelo(
+            ProdutoLocal.self, onde: #Predicate { $0.identificador == chave }
+        ) {
+            modelo.nome = produto.nome
+            modelo.categoria = produto.categoria
+            modelo.regrasJson = Serializacao.texto(regras: produto.regras)
+            modelo.ativo = produto.ativo
+        } else {
+            contexto.insert(
+                ProdutoLocal(
+                    identificador: produto.id.valor,
+                    unidadeId: produto.unidadeId.valor,
+                    nome: produto.nome,
+                    categoria: produto.categoria,
+                    regrasJson: Serializacao.texto(regras: produto.regras),
+                    fichaTecnicaId: produto.fichaTecnicaId?.valor,
+                    ativo: produto.ativo
+                )
+            )
+        }
+
+        registrar(
+            entidade: .produto,
+            registroId: produto.id,
+            tipo: anterior == nil ? .criacao : .atualizacao,
+            acao: anterior == nil ? .criacao : .alteracao,
+            descricao: anterior == nil
+                ? "Produto criado: \(produto.nome)"
+                : "Produto alterado: \(produto.nome)",
+            corpo: Serializacao.texto(regras: produto.regras),
+            autoria: autoria,
+            unidadeId: produto.unidadeId,
+            valorAnterior: anterior.map(Repositorio.descrever),
+            valorNovo: Repositorio.descrever(produto)
+        )
+
+        salvar()
+        return .salvo(produto)
+    }
+
+    /// Como o produto aparece na trilha.
+    ///
+    /// Texto, e não JSON: quem lê a trilha numa inspeção precisa entender o que
+    /// mudou sem abrir um editor. `Resfriado 5 dias · Congelado 90 dias` responde
+    /// a pergunta; um objeto serializado não.
+    static func descrever(_ produto: Produto) -> String {
+        let partes = produto.conservacoesDisponiveis.map { conservacao in
+            "\(conservacao.rotulo) \(produto.regra(para: conservacao)?.rotulo ?? "")"
+        }
+        return partes.isEmpty ? produto.nome : partes.joined(separator: " · ")
+    }
+}
