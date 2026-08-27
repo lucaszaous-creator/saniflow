@@ -56,7 +56,10 @@ final class ImpressoraBluetooth: NSObject, CanalDeImpressora {
     ///
     /// Não são identificadores da Saniflow: `FFE0` e `FF00` são convenções de
     /// fabricante de módulo BLE, e `18F0` é o serviço da Zebra.
-    private static let servicosConhecidos: [CBUUID] = [
+    ///
+    /// `nonisolated(unsafe)` porque `CBUUID` não é declarado `Sendable`, e a
+    /// lista é constante: três identificadores criados uma vez e só lidos.
+    nonisolated(unsafe) private static let servicosConhecidos: [CBUUID] = [
         CBUUID(string: "FFE0"),
         CBUUID(string: "FF00"),
         CBUUID(string: "18F0")

@@ -31,7 +31,14 @@ struct QrDeRastreio: View {
 
 enum Qr {
 
-    private static let contexto = CIContext()
+    /// O contexto é criado uma vez e reusado.
+    ///
+    /// `nonisolated(unsafe)` porque `CIContext` não é declarado `Sendable`, e a
+    /// Apple documenta que ele é seguro entre threads — várias podem usar o
+    /// mesmo contexto. Criar um a cada QR seria caro de verdade: o contexto
+    /// carrega o pipeline de renderização, e a tela de prévia desenha um QR a
+    /// cada recomposição.
+    nonisolated(unsafe) private static let contexto = CIContext()
 
     static func imagem(de conteudo: String, lado: CGFloat = 512) -> UIImage? {
         let filtro = CIFilter.qrCodeGenerator()
