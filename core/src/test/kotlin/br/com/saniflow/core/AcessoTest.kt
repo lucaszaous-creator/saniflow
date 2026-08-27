@@ -333,6 +333,21 @@ class PlanoTest {
     }
 
     @Test
+    fun `o teto de profissionais conta assento de nutricionista, nao login`() {
+        // Uma nutricionista no Essencial com dez estabelecimentos: se cada
+        // acesso de bancada ocupasse assento, o plano estouraria no primeiro
+        // cliente que quisesse imprimir a própria etiqueta — a função pela qual
+        // ele assinou.
+        val equipe = listOf(Perfil.NUTRICIONISTA) + List(10) { Perfil.ESTABELECIMENTO } +
+            listOf(Perfil.CLIENTE, Perfil.CLIENTE)
+        val uso = UsoDoPlano.de(Plano.ESSENCIAL, equipe, unidadesAtivas = 10)
+
+        assertEquals(1, uso.profissionaisAtivos)
+        assertFalse(uso.podeCadastrarProfissional)
+        assertFalse(uso.podeCadastrarUnidade)
+    }
+
+    @Test
     fun `o rotulo de uso mostra o teto, e some quando nao ha teto`() {
         val comTeto = UsoDoPlano(Plano.PROFISSIONAL, unidadesAtivas = 7, profissionaisAtivos = 1)
         assertEquals("7 de 60 unidades", comTeto.rotuloDeUnidades())

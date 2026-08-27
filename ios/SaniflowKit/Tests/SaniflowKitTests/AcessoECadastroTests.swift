@@ -422,6 +422,21 @@ final class PlanoTests: XCTestCase {
         XCTAssertNil(uso.motivoParaNovoProfissional())
     }
 
+    func testOTetoDeProfissionaisContaAssentoNaoLogin() {
+        // Uma nutricionista no Essencial com dez estabelecimentos: se cada
+        // acesso de bancada ocupasse assento, o plano estouraria no primeiro
+        // cliente que quisesse imprimir a própria etiqueta — a função pela qual
+        // ele assinou.
+        let equipe: [Perfil] = [.nutricionista]
+            + Array(repeating: .estabelecimento, count: 10)
+            + [.cliente, .cliente]
+        let uso = UsoDoPlano.de(plano: .essencial, perfisAtivos: equipe, unidadesAtivas: 10)
+
+        XCTAssertEqual(uso.profissionaisAtivos, 1)
+        XCTAssertFalse(uso.podeCadastrarProfissional)
+        XCTAssertFalse(uso.podeCadastrarUnidade)
+    }
+
     func testORotuloDeUsoMostraOTetoESomeQuandoNaoHaTeto() {
         let comTeto = UsoDoPlano(plano: .profissional, unidadesAtivas: 7, profissionaisAtivos: 1)
         XCTAssertEqual(comTeto.rotuloDeUnidades(), "7 de 60 unidades")

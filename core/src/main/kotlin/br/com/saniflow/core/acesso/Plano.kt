@@ -1,5 +1,7 @@
 package br.com.saniflow.core.acesso
 
+import br.com.saniflow.core.modelo.Perfil
+
 /**
  * Plano contratado.
  *
@@ -52,6 +54,29 @@ data class UsoDoPlano(
     val unidadesAtivas: Int,
     val profissionaisAtivos: Int
 ) {
+    companion object {
+        /**
+         * Conta o uso a partir dos perfis da conta.
+         *
+         * O teto de profissionais conta **assento de nutricionista**, e não
+         * login. O site vende "1 profissional, até 10 unidades": o acesso do
+         * estabelecimento vem junto com a unidade, senão o plano Essencial
+         * estouraria no primeiro cliente que quisesse imprimir a própria
+         * etiqueta — que é exatamente a função pela qual ele assinou. O portal
+         * do cliente, pela mesma razão, também não ocupa assento: é leitura.
+         *
+         * A regra fica aqui e não em cada tela porque ela é a mesma conta que o
+         * servidor faz para cobrar. Duas contagens diferentes para o mesmo teto
+         * é como o aplicativo libera um cadastro que a fatura recusa.
+         */
+        fun de(plano: Plano, perfisAtivos: List<Perfil>, unidadesAtivas: Int): UsoDoPlano =
+            UsoDoPlano(
+                plano = plano,
+                unidadesAtivas = unidadesAtivas,
+                profissionaisAtivos = perfisAtivos.count { it.ocupaAssento }
+            )
+    }
+
     val podeCadastrarUnidade: Boolean get() = motivoParaNovaUnidade() == null
 
     val podeCadastrarProfissional: Boolean get() = motivoParaNovoProfissional() == null

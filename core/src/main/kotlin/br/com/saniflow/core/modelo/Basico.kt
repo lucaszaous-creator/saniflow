@@ -76,6 +76,16 @@ enum class Perfil(val rotulo: String) {
     /** O portal do cliente é somente leitura. */
     val somenteLeitura: Boolean get() = this == CLIENTE
 
+    /**
+     * Ocupa um dos assentos contados pelo plano.
+     *
+     * Só a nutricionista. O acesso do estabelecimento vem junto com a unidade e
+     * o portal do cliente é leitura — cobrar assento por eles faria o plano
+     * Essencial estourar no primeiro cliente que quisesse imprimir a própria
+     * etiqueta. Ver [br.com.saniflow.core.acesso.UsoDoPlano].
+     */
+    val ocupaAssento: Boolean get() = this == NUTRICIONISTA
+
     companion object {
         /** Como os perfis se chamavam antes de virarem dois. */
         private val HERANCA = mapOf(

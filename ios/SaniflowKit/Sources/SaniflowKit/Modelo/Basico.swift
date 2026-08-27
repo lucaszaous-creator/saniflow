@@ -68,6 +68,14 @@ public enum Perfil: String, Codable, CaseIterable, Sendable {
     /// O portal do cliente é somente leitura.
     public var somenteLeitura: Bool { self == .cliente }
 
+    /// Ocupa um dos assentos contados pelo plano.
+    ///
+    /// Só a nutricionista. O acesso do estabelecimento vem junto com a unidade e
+    /// o portal do cliente é leitura — cobrar assento por eles faria o plano
+    /// Essencial estourar no primeiro cliente que quisesse imprimir a própria
+    /// etiqueta. Ver ``UsoDoPlano``.
+    public var ocupaAssento: Bool { self == .nutricionista }
+
     /// Como os perfis se chamavam antes de virarem dois.
     private static let heranca: [String: Perfil] = [
         "responsaveltecnica": .nutricionista,

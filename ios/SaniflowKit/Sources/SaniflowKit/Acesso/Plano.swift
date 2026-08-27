@@ -68,6 +68,26 @@ public struct UsoDoPlano: Hashable, Codable, Sendable {
         self.profissionaisAtivos = profissionaisAtivos
     }
 
+    /// Conta o uso a partir dos perfis da conta.
+    ///
+    /// O teto de profissionais conta **assento de nutricionista**, e não login.
+    /// O site vende "1 profissional, até 10 unidades": o acesso do
+    /// estabelecimento vem junto com a unidade, senão o plano Essencial
+    /// estouraria no primeiro cliente que quisesse imprimir a própria etiqueta —
+    /// que é exatamente a função pela qual ele assinou. O portal do cliente,
+    /// pela mesma razão, também não ocupa assento: é leitura.
+    ///
+    /// A regra fica aqui e não em cada tela porque ela é a mesma conta que o
+    /// servidor faz para cobrar. Duas contagens diferentes para o mesmo teto é
+    /// como o aplicativo libera um cadastro que a fatura recusa.
+    public static func de(plano: Plano, perfisAtivos: [Perfil], unidadesAtivas: Int) -> UsoDoPlano {
+        UsoDoPlano(
+            plano: plano,
+            unidadesAtivas: unidadesAtivas,
+            profissionaisAtivos: perfisAtivos.filter(\.ocupaAssento).count
+        )
+    }
+
     public var podeCadastrarUnidade: Bool { motivoParaNovaUnidade() == nil }
 
     public var podeCadastrarProfissional: Bool { motivoParaNovoProfissional() == nil }

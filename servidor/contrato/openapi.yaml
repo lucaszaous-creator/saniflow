@@ -1,0 +1,596 @@
+openapi: 3.1.0
+
+# Contrato do servidor Saniflow.
+#
+# Escrito a partir do que os aplicativos já chamam, e não do contrário. Os três
+# primeiros caminhos existem em `ApiSaniflow.kt` e em `Sincronizacao.swift`
+# desde antes deste arquivo, com estes nomes de campo — mudar um deles aqui não
+# muda o cliente, quebra o cliente. `ferramentas/conferir-servidor.py` compara
+# os dois lados e falha quando divergem.
+#
+# Os demais caminhos são a parte que falta construir. Cada um existe porque
+# alguma coisa no aplicativo já depende dele e hoje não tem com quem falar:
+# `Credencial.renovacao` sem `/acesso/renovar`, `AnexoEntidade.urlRemota` sem
+# `/anexos`, `FaixaDeSequencial` sem `/lotes/faixa`, `UsoDoPlano` sem `/conta`.
+
+info:
+  title: API Saniflow
+  version: 1.0.0
+  description: >-
+    Sincronização offline-first entre os aplicativos de campo e o banco na
+    nuvem. A API é deliberadamente estreita: sobe um lote de alterações, sobe a
+    trilha, baixa o cadastro. Não há leitura de registro de campo porque o
+    aplicativo lê do banco do aparelho — buscar na rede o que já está no
+    aparelho é o caminho mais curto para uma tela girando na câmara fria.
+
+servers:
+  - url: https://api.saniflow.com.br
+    description: Produção
+  - url: https://api.homologacao.saniflow.com.br
+    description: Homologação
+
+tags:
+  - name: acesso
+  - name: sincronizacao
+  - name: anexos
+  - name: conta
+
+security:
+  - credencial: []
+
+paths:
+
+  # ── Acesso ─────────────────────────────────────────────────────────────
+
+  /v1/acesso/entrar:
+    post:
+      tags: [acesso]
+      summary: Entrada com e-mail e senha
+      description: >-
+        A única chamada que exige rede. Devolve 401 para credencial recusada e
+        403 para conta suspensa; o aplicativo traduz os dois para
+        `ErroDeEntrada.CREDENCIAL_RECUSADA`, e por isso a resposta não distingue
+        e-mail inexistente de senha errada — distinguir é entregar a lista de
+        clientes a quem tentar.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PedidoDeEntrada' }
+      responses:
+        '200':
+          description: Entrou
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaDeEntrada' }
+        '401': { $ref: '#/components/responses/Recusado' }
+        '403': { $ref: '#/components/responses/Recusado' }
+        '429': { $ref: '#/components/responses/DemasiadasTentativas' }
+
+  /v1/acesso/renovar:
+    post:
+      tags: [acesso]
+      summary: Renova a credencial antes de ela vencer
+      description: >-
+        `Credencial.precisaRenovar` avisa com dois dias de folga porque a
+        alternativa é a sessão cair no meio de uma vistoria — e a vistoria é
+        justamente o momento em que a unidade costuma não ter sinal para
+        reautenticar. O token de renovação é de uso único: cada renovação
+        devolve um novo e invalida o anterior, para um token copiado de um
+        aparelho perdido parar de valer na primeira renovação legítima.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [renovacao]
+              properties:
+                renovacao: { type: string }
+      responses:
+        '200':
+          description: Renovada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaDeEntrada' }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  /v1/acesso/sair:
+    post:
+      tags: [acesso]
+      summary: Revoga a sessão deste aparelho
+      description: >-
+        Só esta sessão. A nutricionista usa o iPhone dela e o tablet da cozinha,
+        e revogar o tablet perdido não pode derrubar o iPhone.
+      responses:
+        '204': { description: Revogada }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  # ── Sincronização ──────────────────────────────────────────────────────
+
+  /v1/sincronizacao/alteracoes:
+    post:
+      tags: [sincronizacao]
+      summary: Sobe um lote de alterações
+      description: >-
+        Aceite parcial é normal e esperado: o servidor pode recusar um registro
+        por conflito de versão e aceitar os outros trinta. O aplicativo remove
+        da fila só o que voltou em `aceitos`.
+
+
+        O envio é idempotente pelo `id` da alteração, que o aparelho gerou: a
+        fila reenvia o mesmo lote quando o sinal cai depois de o servidor gravar
+        e antes de a resposta chegar, e reenviar não pode duplicar medição nem
+        etiqueta.
+
+
+        A ordem do lote é a de `FilaDeSaida.ordenar` — pai antes de filho. O
+        servidor a respeita e não reordena: subir resposta de visita antes da
+        visita tem de falhar de forma visível, e não ser consertado em silêncio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/AlteracaoParaEnvio' }
+      responses:
+        '200':
+          description: Lote processado, com aceites e recusas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaDeEnvio' }
+        '401': { $ref: '#/components/responses/Recusado' }
+        '413': { $ref: '#/components/responses/LoteGrandeDemais' }
+
+  /v1/sincronizacao/trilha:
+    post:
+      tags: [sincronizacao]
+      summary: Sobe eventos da trilha de auditoria
+      description: >-
+        Somente inserção, dos dois lados. Não existe caminho de alteração nem de
+        exclusão de evento, nem na API nem no banco: uma trilha que pode ser
+        apagada não vale como evidência, e é evidência que o cliente está
+        comprando. Correção entra como evento novo com `corrigeEvento` apontando
+        para o anterior, e os dois continuam na consulta.
+
+
+        Idempotente pelo `id` do evento. Reenviar o mesmo lote não duplica.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 200
+              items: { $ref: '#/components/schemas/EventoParaEnvio' }
+      responses:
+        '204': { description: Trilha recebida }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  /v1/sincronizacao/cadastro:
+    get:
+      tags: [sincronizacao]
+      summary: Baixa o cadastro alterado desde a última sincronização
+      description: >-
+        A metade que falta. Hoje os dois aplicativos sobem e nenhum desce, então
+        uma unidade cadastrada no painel nunca chega ao celular e a equipe
+        atribuída pela nutricionista não aparece para a cozinha.
+
+
+        Devolve só o que mudou desde `desde`, e sempre com `ate` na resposta —
+        o aparelho guarda `ate` e manda de volta na próxima vez. Usar o relógio
+        do aparelho como marca d'água perderia registro quando ele estivesse
+        adiantado, que é o normal num celular de cozinha.
+      parameters:
+        - name: desde
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+          description: Marca d'água devolvida na chamada anterior. Ausente baixa tudo.
+        - name: unidade
+          in: query
+          required: false
+          schema: { type: string }
+          description: Recorta numa unidade. Ausente traz as unidades atribuídas a quem chamou.
+      responses:
+        '200':
+          description: Cadastro
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cadastro' }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  # ── Anexos ─────────────────────────────────────────────────────────────
+
+  /v1/anexos:
+    post:
+      tags: [anexos]
+      summary: Reserva o lugar de um arquivo e devolve a URL de envio
+      description: >-
+        Duas etapas de propósito. A linha do anexo nasce quando o aparelho
+        anuncia a foto; o arquivo sobe depois, direto para o armazenamento, por
+        URL assinada de curta duração. É o que permite a vistoria encerrar sem
+        sinal — o laudo referencia o anexo, e o anexo sobe quando der.
+
+
+        Passar o arquivo pelo servidor de aplicação em vez de assinar a URL
+        colocaria uma foto de dez megabytes numa conexão de trinta segundos de
+        tempo limite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PedidoDeAnexo' }
+      responses:
+        '201':
+          description: Reservado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaDeAnexo' }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  /v1/anexos/{id}/confirmar:
+    post:
+      tags: [anexos]
+      summary: Confirma que o arquivo chegou íntegro
+      description: >-
+        O servidor confere o `sha256` contra o que está no armazenamento. Foto
+        de não conformidade truncada é evidência que não sustenta o laudo, e
+        confiar no `200` do armazenamento não detecta truncamento.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256, bytes]
+              properties:
+                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+                bytes: { type: integer, format: int64 }
+      responses:
+        '204': { description: Confirmado }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  # ── Lote e conta ───────────────────────────────────────────────────────
+
+  /v1/lotes/faixa:
+    post:
+      tags: [sincronizacao]
+      summary: Reserva uma faixa de sequenciais de lote para este aparelho
+      description: >-
+        O sequencial de `L-2608-07` é atribuído pelo aparelho, porque etiquetar
+        precisa funcionar sem sinal. Para dois aparelhos da mesma cozinha não
+        imprimirem o mesmo código no mesmo dia, cada um reserva uma faixa
+        disjunta enquanto tem sinal e consome a sua até esgotar. A ausência de
+        sobreposição é garantida pelo banco, não pela aplicação.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unidadeId, aparelhoId, dia]
+              properties:
+                unidadeId:  { type: string }
+                aparelhoId: { type: string }
+                dia:        { type: string, format: date }
+                tamanho:    { type: integer, default: 99, minimum: 1, maximum: 999 }
+      responses:
+        '200':
+          description: Faixa reservada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dia, inicio, fim]
+                properties:
+                  dia:    { type: string, format: date }
+                  inicio: { type: integer, minimum: 1, maximum: 999 }
+                  fim:    { type: integer, minimum: 1, maximum: 999 }
+        '409':
+          description: Não há faixa livre no dia para esta unidade
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  /v1/conta:
+    get:
+      tags: [conta]
+      summary: Plano contratado e quanto dele já está gasto
+      description: >-
+        O aplicativo guarda a resposta e a usa offline. Os tetos vêm daqui e
+        nunca são deduzidos do nome do plano — uma negociação comercial fora da
+        tabela viraria recusa de cadastro na cozinha do cliente.
+
+
+        `profissionaisAtivos` conta assento de nutricionista, não login: o
+        acesso do estabelecimento vem junto com a unidade. É a mesma conta que
+        `UsoDoPlano.de` faz no núcleo, e as duas precisam bater — duas
+        contagens para o mesmo teto é o aplicativo liberando o cadastro que a
+        fatura recusa.
+      responses:
+        '200':
+          description: Conta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conta' }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+  /v1/aparelhos:
+    post:
+      tags: [conta]
+      summary: Registra o aparelho e o token de notificação
+      description: >-
+        Separado da sessão porque o token do APNs troca sem a sessão terminar, e
+        sair do aplicativo não deve calar o aviso de vencimento se a pessoa
+        entrar de novo no mesmo aparelho.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [aparelhoId, plataforma]
+              properties:
+                aparelhoId:  { type: string }
+                plataforma:  { type: string, enum: [android, ios] }
+                tokenDePush: { type: string }
+                versaoDoApp: { type: string }
+      responses:
+        '204': { description: Registrado }
+        '401': { $ref: '#/components/responses/Recusado' }
+
+# ── Componentes ──────────────────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    credencial:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Recusado:
+      description: Sem credencial válida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    Conflito:
+      description: O estado no servidor não permite a operação
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    LoteGrandeDemais:
+      description: Lote acima de 50 alterações
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    DemasiadasTentativas:
+      description: Tentativas de entrada em excesso para este e-mail
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+  schemas:
+
+    Erro:
+      type: object
+      required: [motivo]
+      properties:
+        motivo:
+          type: string
+          description: >-
+            Frase voltada à pessoa, em português, pronta para a tela. O
+            aplicativo não traduz código HTTP — a tela precisa dizer "e-mail ou
+            senha não conferem", não "401".
+        campo:
+          type: string
+          description: Campo do formulário a destacar, quando houver.
+
+    # ── Os que já existem nos dois clientes ──────────────────────────────
+
+    PedidoDeEntrada:
+      type: object
+      required: [email, senha]
+      properties:
+        email: { type: string, format: email }
+        senha: { type: string, minLength: 8 }
+
+    RespostaDeEntrada:
+      type: object
+      required: [token, expiraEmMillis, profissionalId, nome, perfil]
+      properties:
+        token:                 { type: string }
+        expiraEmMillis:        { type: integer, format: int64 }
+        profissionalId:        { type: string }
+        nome:                  { type: string }
+        registroProfissional:  { type: string, nullable: true }
+        perfil:
+          type: string
+          enum: [NUTRICIONISTA, ESTABELECIMENTO, CLIENTE]
+          description: >-
+            O servidor emite sempre a forma maiúscula. Quem normaliza no
+            aparelho é `Perfil.de`, que também entende `RESPONSAVEL_TECNICA` e
+            `EQUIPE_COZINHA` — os nomes de antes de os perfis virarem dois — e
+            cai em somente leitura no que não reconhece.
+        renovacao:             { type: string, nullable: true }
+
+    AlteracaoParaEnvio:
+      type: object
+      required: [id, entidade, registroId, tipo, corpo, criadaEmMillis, autorId]
+      properties:
+        id:              { type: string }
+        entidade:        { $ref: '#/components/schemas/Entidade' }
+        registroId:      { type: string }
+        tipo:            { type: string, enum: [CRIACAO, ATUALIZACAO, EXCLUSAO] }
+        corpo:
+          type: string
+          description: >-
+            O registro serializado, como texto. Vai serializado e não expandido
+            porque é o que permite subir a sequência real de edições feitas sem
+            sinal, e não só o estado final.
+        criadaEmMillis:  { type: integer, format: int64 }
+        autorId:         { type: string }
+        versaoBase:
+          type: integer
+          format: int64
+          nullable: true
+          description: >-
+            Versão do registro no servidor quando o aparelho o leu. O servidor
+            aceita quando é nula ou maior ou igual à versão atual, e recusa no
+            resto — a mesma comparação de `ResolucaoDeConflito.paraCadastro`.
+
+    RespostaDeEnvio:
+      type: object
+      required: [aceitos]
+      properties:
+        aceitos:
+          type: array
+          items: { type: string }
+          description: Ids das alterações gravadas. É o que sai da fila do aparelho.
+        recusados:
+          type: array
+          items: { $ref: '#/components/schemas/Recusa' }
+
+    Recusa:
+      type: object
+      required: [id, motivo]
+      properties:
+        id:                 { type: string }
+        motivo:             { type: string }
+        versaoNoServidor:   { type: integer, format: int64, nullable: true }
+
+    EventoParaEnvio:
+      type: object
+      required: [id, entidade, registroId, acao, descricao, autorId, autorNome, registradoEmMillis]
+      properties:
+        id:                 { type: string }
+        unidadeId:          { type: string, nullable: true }
+        entidade:           { type: string }
+        registroId:         { type: string }
+        acao:
+          type: string
+          enum: [CRIACAO, ALTERACAO, CORRECAO, BAIXA, ASSINATURA, IMPRESSAO, REIMPRESSAO, EXPORTACAO, ACESSO]
+        descricao:          { type: string }
+        autorId:            { type: string }
+        autorNome:          { type: string }
+        latitude:           { type: number, nullable: true }
+        longitude:          { type: number, nullable: true }
+        valorAnterior:      { type: string, nullable: true }
+        valorNovo:          { type: string, nullable: true }
+        corrigeEvento:      { type: string, nullable: true }
+        registradoEmMillis: { type: integer, format: int64 }
+
+    Entidade:
+      type: string
+      description: Espelho de `Entidade` em `core/sync/Outbox.kt`. A ordem de envio é pai antes de filho.
+      enum:
+        - UNIDADE
+        - PROFISSIONAL
+        - PRODUTO
+        - EQUIPAMENTO
+        - LOCAL
+        - FICHA_TECNICA
+        - LOTE
+        - MOVIMENTO_DE_LOTE
+        - MEDICAO
+        - RESFRIAMENTO
+        - VISITA
+        - RESPOSTA_DE_VISITA
+        - NAO_CONFORMIDADE
+        - DOCUMENTO
+        - ANEXO
+        - COMPROMISSO
+
+    # ── Os que faltam construir ──────────────────────────────────────────
+
+    Cadastro:
+      type: object
+      required: [ate, unidades, profissionais, produtos, equipamentos, locais, roteiros]
+      properties:
+        ate:
+          type: string
+          format: date-time
+          description: Marca d'água a devolver na próxima chamada.
+        unidades:      { type: array, items: { type: object } }
+        profissionais: { type: array, items: { type: object } }
+        produtos:      { type: array, items: { type: object } }
+        equipamentos:  { type: array, items: { type: object } }
+        locais:        { type: array, items: { type: object } }
+        fichas:        { type: array, items: { type: object } }
+        insumos:       { type: array, items: { type: object } }
+        documentos:    { type: array, items: { type: object } }
+        compromissos:  { type: array, items: { type: object } }
+        roteiros:      { type: array, items: { type: object } }
+        removidos:
+          type: array
+          items:
+            type: object
+            required: [entidade, registroId]
+            properties:
+              entidade:   { $ref: '#/components/schemas/Entidade' }
+              registroId: { type: string }
+          description: >-
+            Exclusão é lógica no servidor e precisa chegar como lista própria: um
+            registro que some da resposta é indistinguível de um registro que não
+            mudou, e o aparelho ficaria com produto desativado no catálogo para
+            sempre.
+
+    PedidoDeAnexo:
+      type: object
+      required: [id, tipo, capturadoEmMillis]
+      properties:
+        id:                 { type: string }
+        unidadeId:          { type: string, nullable: true }
+        tipo:               { type: string, default: image/jpeg }
+        bytes:              { type: integer, format: int64 }
+        capturadoEmMillis:  { type: integer, format: int64 }
+        latitude:           { type: number, nullable: true }
+        longitude:          { type: number, nullable: true }
+        precisao:           { type: number, nullable: true }
+
+    RespostaDeAnexo:
+      type: object
+      required: [id, urlDeEnvio, expiraEmMillis]
+      properties:
+        id:              { type: string }
+        urlDeEnvio:      { type: string, format: uri }
+        expiraEmMillis:  { type: integer, format: int64 }
+        urlRemota:
+          type: string
+          format: uri
+          description: Onde o arquivo fica depois de confirmado. Vai para `AnexoEntidade.urlRemota`.
+
+    Conta:
+      type: object
+      required: [contaId, nome, plano, unidadesAtivas, profissionaisAtivos]
+      properties:
+        contaId: { type: string }
+        nome:    { type: string }
+        plano:
+          type: string
+          enum: [ESSENCIAL, PROFISSIONAL, REDE]
+        situacao:
+          type: string
+          enum: [ATIVA, INADIMPLENTE, SUSPENSA, ENCERRADA]
+        unidadesAtivas:      { type: integer }
+        profissionaisAtivos: { type: integer }
+        tetoDeUnidades:
+          type: integer
+          nullable: true
+          description: Nulo é sem teto. Prevalece sobre o teto do plano quando preenchido.
+        tetoDeProfissionais:
+          type: integer
+          nullable: true

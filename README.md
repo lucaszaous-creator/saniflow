@@ -23,9 +23,12 @@ saniflow/
 │  ├─ SaniflowKit/          Espelho do domínio em Swift puro (SPM)
 │  ├─ Saniflow/             SwiftData, CoreBluetooth, PencilKit, PDFKit
 │  └─ SaniflowWidgets/      Live Activities, Dynamic Island e widgets
+├─ servidor/                Arquitetura do backend, ainda sem implementação
+│  ├─ esquema/              Migrações SQL, aplicadas num Postgres real no fluxo
+│  └─ contrato/             OpenAPI conferido contra os dois clientes
 ├─ ferramentas/             Verificações que rodam antes da compilação: design
 │                           system, telas, espelho, imports, declarações,
-│                           promessas, layout
+│                           promessas, layout, contrato do servidor, banco
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -44,9 +47,12 @@ Pastas previstas conforme o roadmap, ainda não criadas:
 
 | Pasta | Conteúdo | Etapa |
 |---|---|---|
-| `painel/` | Painel web (Next.js) | 2 |
-| `api/` | Backend, workers e filas | 2 |
-| `infra/` | Docker Compose, scripts de backup, configuração da VPS | 2 |
+| `servidor/src/` | Implementação do backend em Ktor, importando `core` | 2 |
+| `painel/` | Painel web | 3 |
+| `infra/` | Docker Compose, scripts de backup, configuração da hospedagem | 2 |
+
+`servidor/` já existe com o esquema do banco e o contrato da API, os dois
+conferidos no fluxo. O que falta é a implementação — ver `servidor/README.md`.
 
 ---
 
@@ -138,7 +144,9 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 | Site comercial | Pronto, pendente de conteúdo real |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
-| Backend | Não iniciado |
+| Esquema do banco | Aplica num Postgres 16, com 34 garantias postas à prova no fluxo |
+| Contrato da API | Escrito e conferido contra os dois clientes |
+| Backend | Arquitetado, sem uma linha de implementação |
 
 > **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
 > aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
@@ -157,10 +165,26 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente
   para poderem ser corrigidos sem reescrever código — a lista está no fim de
   `docs/regras-de-dominio.md`.
-- **O perfil ainda não tranca porta nenhuma.** `Perfil` e `Profissional.podeEscreverEm`
+- **A trilha nunca sai do iPhone.** `ApiSaniflow.kt` tem `enviarTrilha` e
+  `ios/Saniflow/Dados/Sincronizacao.swift` não tem nada equivalente: o aplicativo iOS grava
+  a trilha de auditoria no aparelho e não a envia. É a evidência que o cliente está
+  comprando ficando presa num celular até alguém trocar de aparelho, e é a lacuna mais
+  grave desta lista. `conferir-servidor.py` avisa a cada rodada enquanto ela existir.
+- **Nenhum dos dois aplicativos baixa cadastro.** O comentário no topo de `ApiSaniflow.kt`
+  diz "baixa o cadastro" e não há método que o faça. Sem isso, unidade criada no painel
+  nunca chega ao celular e a equipe atribuída pela nutricionista não aparece para a cozinha.
+  O contrato já prevê `/v1/sincronizacao/cadastro`.
+- **O insumo não sincroniza.** Os dois aparelhos têm tabela de insumo e não existe
+  `Entidade.INSUMO` em `core/sync/Outbox.kt`, então o preço digitado na cozinha não tem
+  como subir — e é dele que sai o custo por porção que o site anuncia.
+- **O perfil ainda não tranca porta nenhuma nos aplicativos.** `Perfil` e
+  `Profissional.podeEscreverEm`
   dizem quem pode o quê, e há teste dos dois lados; o que falta é alguém perguntar. Hoje as
   telas escondem o que o perfil não usa, e esconder não é impedir — o repositório aceita a
-  escrita do mesmo jeito. A checagem precisa descer para os repositórios, ao lado da trilha
+  escrita do mesmo jeito. No banco do servidor isso já é mecanismo: as políticas de
+  `servidor/esquema/005_isolamento.sql` recusam a escrita que o perfil não pode fazer, e
+  `conferir-banco.py` tenta violá-las a cada rodada. A checagem precisa descer para os
+  repositórios do aparelho também, ao lado da trilha
   de autoria, e sai junto com a autenticação de produção: sem servidor, o perfil vem da
   semente de demonstração e trancar agora só atrapalharia quem está percorrendo o
   aplicativo.
@@ -453,6 +477,22 @@ nada.
     quando não reconhece. De quebra fechou um espelho torto que estava lá desde o começo: o
     Kotlin comparava por `name` (`EQUIPE_COZINHA`) e o Swift por `rawValue` (`equipeCozinha`),
     então a mesma resposta do servidor já virava acesso diferente conforme o aparelho.
+26. **Documento de arquitetura envelhece calado.** `docs/arquitetura-e-custos.html` recomenda
+    Expo, PowerSync e Supabase, e é anterior ao código: o que foi construído é nativo nos
+    dois lados, com fila de saída e trilha escritas à mão. A recomendação caiu junto com a
+    premissa, e ninguém tinha notado porque documento não é compilado nem testado. Decisão
+    técnica escrita antes do código precisa de data e de uma releitura quando o código
+    contraria a premissa dela — a de agora está em `servidor/README.md`, com o que
+    permanece do documento antigo e o que caiu.
+27. **Esquema que nunca rodou é desenho, não banco, e política que ninguém tentou violar é
+    comentário.** As cinco migrações do servidor aplicam num Postgres 16 de verdade no
+    fluxo, e as 34 garantias são conferidas tentando quebrá-las: escrever na conta do
+    vizinho, alterar a trilha, abrir unidade com o perfil errado, reservar faixa de lote
+    sobreposta. A primeira versão da conferência usou `SET LOCAL ROLE` fora de transação —
+    o comando avisa e **não troca de papel**, então tudo rodou como superusuário, que
+    ignora RLS: quatro políticas apareceram como violadas e outras três "passaram" sem
+    nunca terem sido postas à prova. Aparato de teste também precisa de teste, e o teste
+    dele é ver o vermelho aparecer quando a garantia é removida de propósito.
 
 ---
 

@@ -217,8 +217,18 @@ tfoot .num{font-size:.9rem;color:var(--acc)}
 <div class="page">
 
 <header class="hdr">
-  <span class="lbl">Documento técnico interno · v1</span>
+  <span class="lbl">Documento técnico interno · v1 · anterior ao código</span>
   <h1>Arquitetura e custos do Saniflow</h1>
+  <p class="lead" style="border-left:3px solid currentColor;padding-left:1rem">
+    <b>Leia junto com <code>servidor/README.md</code>.</b> Este documento foi escrito antes
+    de o código existir e recomenda Expo, PowerSync e Supabase. O que foi construído são
+    aplicativos <b>nativos</b> — Kotlin/Compose e Swift/SwiftUI — com fila de saída e trilha
+    escritas à mão em <code>core/sync/</code>. A escolha de aplicativo, de banco local e de
+    biblioteca de sincronização caiu junto com a premissa; a decisão vigente é Ktor sobre
+    Postgres, com o módulo <code>core</code> compartilhado com o servidor. Continuam valendo
+    a região São Paulo, a trilha somente inserção, o armazenamento com retenção definida,
+    a análise de custos e as observações sobre impressão térmica.
+  </p>
   <p class="lead">O que precisa ser construído, o que precisa ser contratado, quanto custa em cada fase
   e as vinte e três coisas que costumam aparecer só depois que o dinheiro já foi gasto.</p>
   <dl class="meta">

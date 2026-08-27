@@ -63,6 +63,28 @@ jobs:
       - name: Conferir que nada estoura no layout
         run: python3 ferramentas/conferir-layout.py
 
+      # O servidor é escrito hoje e implementado depois, por alguém que vai ler
+      # o contrato e não o `ApiSaniflow.kt`. Campo renomeado no contrato não
+      # muda o cliente — quebra o cliente, na primeira sincronização.
+      - name: Conferir o contrato do servidor contra os dois clientes
+        run: python3 ferramentas/conferir-servidor.py
+
+  # Esquema que nunca rodou é desenho, não banco. Fica em trabalho próprio
+  # porque precisa de um Postgres, e as conferências rápidas não precisam.
+  banco:
+    name: Banco do servidor (Postgres)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # O runner do Ubuntu já traz o PostgreSQL instalado e parado. A ferramenta
+      # cria o aglomerado descartável dela, então não há serviço a subir aqui.
+      - name: Registrar a versão do PostgreSQL
+        run: /usr/lib/postgresql/*/bin/postgres --version
+
+      - name: Aplicar o esquema e pôr as garantias à prova
+        run: python3 ferramentas/conferir-banco.py
+
   nucleo:
     name: Núcleo (Kotlin)
     runs-on: ubuntu-latest
