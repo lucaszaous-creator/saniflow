@@ -111,6 +111,39 @@ MODIFICADORES = {
     "testTag": "androidx.compose.ui.platform.testTag",
 }
 
+# ── Composables de topo que exigem import ────────────────────────────────
+#
+# Quinta vez que import faltando derruba a compilação: `item` na rodada 2,
+# `CampoDeTextoSimples` na 11, `width` na 14, e na 18 um `Box` cujo import saiu
+# junto com uma limpeza — o símbolo continuou uma linha abaixo, e a varredura
+# acima só olhava para `Modifier.x(`, nunca para o composable em si.
+#
+# São só os do androidx: peça própria deste repositório mora em
+# `br.com.saniflow.design`, e conferi-la aqui exigiria resolver o pacote de cada
+# arquivo — trabalho que o compilador já faz melhor. O que se cobra é o que vem
+# de fora e não tem como ser encontrado sem `import`.
+COMPOSABLES = {
+    "Box": "androidx.compose.foundation.layout.Box",
+    "Row": "androidx.compose.foundation.layout.Row",
+    "Column": "androidx.compose.foundation.layout.Column",
+    "Spacer": "androidx.compose.foundation.layout.Spacer",
+    "LazyColumn": "androidx.compose.foundation.lazy.LazyColumn",
+    "LazyRow": "androidx.compose.foundation.lazy.LazyRow",
+    "Canvas": "androidx.compose.foundation.Canvas",
+    "Image": "androidx.compose.foundation.Image",
+    "Text": "androidx.compose.material3.Text",
+    "Icon": "androidx.compose.material3.Icon",
+}
+
+# `Box(` no começo de uma expressão. O ponto antes exclui `Foo.Box(` e o uso
+# escrito por extenso (`androidx.compose.foundation.layout.Box(`), que dispensa
+# import e não pode virar alarme falso.
+def composablesUsados(codigo: str) -> set[str]:
+    return {
+        m.group(1)
+        for m in re.finditer(r"(?<![\w.])([A-Z][A-Za-z0-9]*)\s*\(", codigo)
+    }
+
 # `Modifier.width(` ou `.width(` logo depois de outro modificador encadeado.
 # Ancorar em `Modifier` evita confundir com propriedade de outro objeto.
 ENCADEAMENTO = re.compile(
@@ -200,6 +233,14 @@ def conferir(caminho: Path) -> list[str]:
                 problemas.append(
                     f"{relativo}: usa `Modifier.{nome}(` sem "
                     f"`import {MODIFICADORES[nome]}`"
+                )
+
+        # O composable em si, e não só o modificador encadeado nele.
+        semTexto = semTextoNemComentario(codigo)
+        for nome in sorted(composablesUsados(semTexto) & COMPOSABLES.keys()):
+            if COMPOSABLES[nome] not in imports:
+                problemas.append(
+                    f"{relativo}: desenha `{nome}(` sem `import {COMPOSABLES[nome]}`"
                 )
 
     if usaExtensaoDeTopo(codigo) and "kotlinx.serialization.encodeToString" not in imports:
