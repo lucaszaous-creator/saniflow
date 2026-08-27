@@ -1,7 +1,6 @@
 package br.com.saniflow.notificacao
 
 import android.content.Context
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -34,7 +33,6 @@ class TrabalhoDeAlertas(
         val aplicacao = applicationContext as SaniflowApp
         if (!Notificacoes.podeNotificar(applicationContext)) return Result.success()
 
-        val gerente = NotificationManagerCompat.from(applicationContext)
         val agora = LocalDateTime.now()
 
         // ── Validades ─────────────────────────────────────────────────────
@@ -53,7 +51,7 @@ class TrabalhoDeAlertas(
                     append(alerta.lote.rotuloDePrazo(agora))
                 }
 
-                gerente.notificar(
+                notificar(
                     id = alerta.lote.id.valor.hashCode(),
                     notificacao = Notificacoes.alertaDeValidade(
                         applicationContext, titulo, detalhe, alerta.degrau, alerta.lote.id
@@ -69,7 +67,7 @@ class TrabalhoDeAlertas(
              * equipe fecha os sete sem ler. O resumo agrupa e abre a lista.
              */
             if (alertas.size > 1) {
-                gerente.notificar(
+                notificar(
                     id = RESUMO_DE_VALIDADES,
                     notificacao = Notificacoes.resumoDeValidades(applicationContext, alertas.size)
                 )
@@ -88,7 +86,7 @@ class TrabalhoDeAlertas(
 
             val pendentes = RotinaDeMedicao.pendencias(equipamentos, medicoes, turno)
             if (pendentes.isNotEmpty()) {
-                gerente.notificar(
+                notificar(
                     id = MEDICAO_PENDENTE + turno.ordinal,
                     notificacao = Notificacoes.medicaoPendente(
                         applicationContext, pendentes.size, turno.rotulo.lowercase()
@@ -100,8 +98,17 @@ class TrabalhoDeAlertas(
         return Result.success()
     }
 
-    private fun NotificationManagerCompat.notificar(id: Int, notificacao: android.app.Notification) {
-        runCatching { notify(id, notificacao) }
+    /*
+     * Uma notificação recusada não derruba as outras.
+     *
+     * O trabalho publica o resumo de validades, os vencimentos críticos e a
+     * cobrança de medição na mesma execução. Se o sistema recusar uma — canal
+     * silenciado, cota do aparelho estourada —, as demais precisam sair mesmo
+     * assim: a que falhou é a menos importante do lote com a mesma probabilidade
+     * da mais importante.
+     */
+    private fun notificar(id: Int, notificacao: android.app.Notification) {
+        runCatching { Notificacoes.publicar(applicationContext, id, notificacao) }
     }
 
     companion object {

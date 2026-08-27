@@ -61,6 +61,13 @@ jobs:
         working-directory: android
         run: ./gradlew lintDebug testDebugUnitTest --no-daemon
 
+      # O Gradle imprime só a primeira falha do lint. Um erro por rodada de
+      # integração é caro demais; aqui sai a lista inteira.
+      - name: Mostrar o relatório do lint
+        if: failure()
+        working-directory: android
+        run: find app/build -name 'lint-results-*.txt' -exec cat {} +
+
       - name: Montar o aplicativo de depuração
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon

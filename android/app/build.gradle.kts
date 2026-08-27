@@ -52,10 +52,12 @@ android {
     }
 
     lint {
-        // O relatório inteiro no console: a mensagem padrão do Gradle mostra só
-        // a primeira falha, e descobrir um erro por rodada de integração é caro.
+        // Relatório em texto para a integração contínua despejar no log inteiro:
+        // a mensagem padrão do Gradle mostra só a primeira falha, e descobrir um
+        // erro por rodada é caro. Sem `textOutput`, porque `file("stdout")` não
+        // escreve no console — cria um arquivo chamado `stdout` na pasta do
+        // módulo.
         textReport = true
-        textOutput = file("stdout")
         abortOnError = true
     }
 
