@@ -144,6 +144,9 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 - **Conta Apple Developer de organização.** Exige número D-U-N-S, que leva de uma a duas
   semanas.
 - **Ícones e capturas de tela** das duas lojas.
+- **Índices do SwiftData no iOS.** A macro `#Index` é iOS 18 e o piso do aplicativo é
+  o iOS 17. Decidir se o piso sobe — a mesma geração de iPhone roda as duas versões,
+  então o custo é só de quem não atualizou — ou se as consultas ficam sem índice.
 
 ### Pendências no site
 

@@ -14,10 +14,16 @@ import SaniflowKit
 /// vence nas próximas 48 horas" com o celular na mão de alguém de luva. O que não
 /// é consultado — regra de validade, leituras de curva, itens de roteiro — vai
 /// em JSON.
+///
+/// Sem `#Index`: a macro é iOS 18 e o piso do aplicativo é o iOS 17. Índice é
+/// otimização de consulta, não regra, e subir o piso só para tê-lo excluiria uma
+/// geração inteira de iPhone de um produto que ainda não foi publicado. No dia
+/// em que o piso subir, os índices voltam em `identificador`, `unidadeId` +
+/// `venceEm`, `loteId`, `unidadeId` + `em`, `unidadeId` + `iniciadaEm`,
+/// `quando`, `criadaEm` e `registroId` + `registradoEm`.
 
 @Model
 final class UnidadeLocal {
-    #Index<UnidadeLocal>([\.identificador])
     @Attribute(.unique) var identificador: String
     var nome: String
     var segmento: String
@@ -136,7 +142,6 @@ final class EquipamentoLocal {
 
 @Model
 final class LoteLocal {
-    #Index<LoteLocal>([\.unidadeId], [\.venceEm])
     @Attribute(.unique) var identificador: String
     var unidadeId: String
     var produtoId: String
@@ -231,7 +236,6 @@ final class LoteLocal {
 
 @Model
 final class MovimentoLocal {
-    #Index<MovimentoLocal>([\.loteId])
     @Attribute(.unique) var identificador: String
     var loteId: String
     var tipo: String
@@ -270,7 +274,6 @@ final class MovimentoLocal {
 
 @Model
 final class MedicaoLocal {
-    #Index<MedicaoLocal>([\.unidadeId], [\.em])
     @Attribute(.unique) var identificador: String
     var unidadeId: String
     var equipamentoId: String
@@ -391,7 +394,6 @@ final class RoteiroLocal {
 
 @Model
 final class VisitaLocal {
-    #Index<VisitaLocal>([\.unidadeId], [\.iniciadaEm])
     @Attribute(.unique) var identificador: String
     var unidadeId: String
     var nomeDaUnidade: String
@@ -553,7 +555,6 @@ final class DocumentoLocal {
 
 @Model
 final class CompromissoLocal {
-    #Index<CompromissoLocal>([\.quando])
     @Attribute(.unique) var identificador: String
     var unidadeId: String
     var nomeDaUnidade: String
@@ -764,7 +765,6 @@ final class TrabalhoDeImpressaoLocal {
 /// edições feitas sem sinal, e não só o estado final.
 @Model
 final class AlteracaoPendenteLocal {
-    #Index<AlteracaoPendenteLocal>([\.criadaEm])
     @Attribute(.unique) var identificador: String
     var entidade: String
     var registroId: String
@@ -812,7 +812,6 @@ final class AlteracaoPendenteLocal {
 /// evidência que o cliente está comprando.
 @Model
 final class EventoDeTrilhaLocal {
-    #Index<EventoDeTrilhaLocal>([\.registroId], [\.registradoEm])
     @Attribute(.unique) var identificador: String
     var unidadeId: String?
     var entidade: String
