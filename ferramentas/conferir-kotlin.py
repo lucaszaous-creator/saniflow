@@ -190,7 +190,100 @@ def conferirDelimitadores(caminho: Path, relativo) -> list:
     return problemas
 
 
-def conferir(caminho: Path) -> list[str]:
+# ── Símbolo do próprio repositório usado sem import ──────────────────────
+#
+# Rodada 18: `NormasDaEtiqueta` entrou em `Etiqueta.kt` e foi usado no teste sem
+# o import; a compilação do núcleo caiu. Este arquivo já varria `core/src`, então
+# não era cobertura que faltava — era regra. As varreduras anteriores conheciam
+# uma lista fixa de símbolos do androidx e nada do que o repositório declara.
+#
+# Só entram declarações de topo: tipo aninhado (`ModeloDeNovaEtiqueta.Estado`),
+# constante de enum (`SituacaoDaUnidade.NO_PRAZO`) e membro de companion são
+# alcançados pelo nome de fora e não precisam de import próprio.
+DECLARACAO_DE_TOPO = re.compile(
+    r"^(?:public |internal |private )?"
+    r"(?:data |value |sealed |enum |abstract |open |annotation )*"
+    r"(?:class|object|interface|fun|val|var)\s+(?:<[^>]*>\s+)?([^\n(={]+)",
+    re.M,
+)
+
+# Qualquer declaração, em qualquer profundidade: serve para saber o que o próprio
+# arquivo já define — tipo aninhado inclusive, que é alcançável sem import de
+# dentro dele.
+DECLARACAO_AQUI = re.compile(
+    r"\b(?:class|object|interface|fun|val|var)\s+(?:<[^>]*>\s+)?(\w+)"
+)
+
+
+def nomeDeclarado(bruto: str) -> str | None:
+    """O nome que a declaração cria, sem o receptor da extensão.
+
+    `fun String.paraDominio(` declara `paraDominio`, e não `String`, e
+    `fun Map<A, B>.serializar(` declara `serializar` — indexar o receptor faria o
+    conferidor exigir `import` de `Map` e de `String` em meio repositório.
+
+    Os genéricos saem antes do corte por ponto, senão `Map<A, B>.serializar`
+    seria cortado no `<` e o receptor voltaria a ser tomado pelo nome.
+    """
+    anterior = None
+    while anterior != bruto:                       # `List<Map<A, B>>` aninhado
+        anterior = bruto
+        bruto = re.sub(r"<[^<>]*>", "", bruto)
+    nome = bruto.split(":")[0].strip().rstrip(".").split(".")[-1].strip()
+    return nome if re.fullmatch(r"[A-Z]\w*", nome) else None
+
+
+def declaracoesDoRepositorio(arquivos: list[Path]) -> dict[str, set[str]]:
+    """Nome declarado no topo → pacotes que o declaram."""
+    indice: dict[str, set[str]] = {}
+    for f in arquivos:
+        texto = sem_comentarios(f.read_text(encoding="utf-8"))
+        pacote = re.search(r"^package\s+([\w.]+)", texto, re.M)
+        if not pacote:
+            continue
+        for bruto in DECLARACAO_DE_TOPO.findall(texto):
+            if nome := nomeDeclarado(bruto):
+                indice.setdefault(nome, set()).add(pacote.group(1))
+    return indice
+
+
+def usadosSemPonto(codigo: str) -> set[str]:
+    """Nomes em maiúscula usados sem qualificador antes.
+
+    O ponto exclui `Rotas.INICIO` e `RepositorioDeTemperaturas.LinhaDeEquipamento`:
+    quem qualifica já disse onde o símbolo mora.
+
+    O texto sai antes da varredura: `"Lote impresso"` é frase na tela, não uso do
+    tipo `Lote`, e cobrá-lo seria o conferidor gritando à toa.
+    """
+    corpo = re.sub(r"^import .*$", "", codigo, flags=re.M)
+    return {m.group(1) for m in re.finditer(r"(?<![\w.])([A-Z]\w*)", semTextoNemComentario(corpo))}
+
+
+def conferirSimbolosDoRepositorio(
+    codigo: str, relativo, imports: list[str], indice: dict[str, set[str]]
+) -> list[str]:
+    pacote = re.search(r"^package\s+([\w.]+)", codigo, re.M)
+    if not pacote or not indice:
+        return []
+    meu = pacote.group(1)
+
+    importados = {i.rsplit(".", 1)[-1] for i in imports}
+    # `import a.b.C as D` deixa o nome utilizável como D; os dois contam.
+    importados |= set(re.findall(r"^import\s+[\w.]+\s+as\s+(\w+)", codigo, re.M))
+    aqui = set(DECLARACAO_AQUI.findall(codigo))
+
+    problemas = []
+    for nome in sorted(usadosSemPonto(codigo)):
+        donos = indice.get(nome)
+        if not donos or nome in importados or nome in aqui or meu in donos:
+            continue
+        onde = ", ".join(f"{d}.{nome}" for d in sorted(donos))
+        problemas.append(f"{relativo}: usa `{nome}` sem import — mora em {onde}")
+    return problemas
+
+
+def conferir(caminho: Path, indice: dict[str, set[str]] | None = None) -> list[str]:
     bruto = caminho.read_text(encoding="utf-8")
     codigo = sem_comentarios(bruto)
     relativo = caminho.relative_to(RAIZ)
@@ -199,6 +292,8 @@ def conferir(caminho: Path) -> list[str]:
     problemas += conferirDelimitadores(caminho, relativo)
 
     imports = re.findall(r'^import\s+([\w.]+)', codigo, re.M)
+
+    problemas += conferirSimbolosDoRepositorio(codigo, relativo, imports, indice or {})
 
     for repetido in {i for i in imports if imports.count(i) > 1}:
         problemas.append(f"{relativo}: import repetido de `{repetido}`")
@@ -254,8 +349,9 @@ def conferir(caminho: Path) -> list[str]:
 
 
 def main() -> int:
-    arquivos = [f for base in FONTES for f in (RAIZ / base).rglob("*.kt")]
-    problemas = [p for f in sorted(arquivos) for p in conferir(f)]
+    arquivos = sorted(f for base in FONTES for f in (RAIZ / base).rglob("*.kt"))
+    indice = declaracoesDoRepositorio(arquivos)
+    problemas = [p for f in arquivos for p in conferir(f, indice)]
 
     if problemas:
         for p in problemas:
