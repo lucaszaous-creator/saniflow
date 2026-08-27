@@ -21,12 +21,17 @@ struct TelaInicio: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // A faixa vem acima do cabeçalho, como no Android: o nome da unidade
+            // é a única coisa que muda o significado de tudo o que está abaixo
+            // dela, e trocar de cozinha não podia depender de sair da sessão.
+            FaixaDeUnidade(nome: sessao.nomeDaUnidadeAtual) { sessao.trocarDeUnidade() }
+
             CabecalhoDeTela(
                 titulo: sessao.nomeDaUnidadeAtual.isEmpty ? "Saniflow" : sessao.nomeDaUnidadeAtual,
                 subtitulo: resumo?.situacao.rotulo
             ) {
                 if let resumo {
-                    Selo(texto: seloDe(resumo.situacao), tom: tomDe(resumo.situacao))
+                    Selo(texto: resumo.situacao.selo, tom: tomDe(resumo.situacao))
                 }
             }
 
@@ -54,40 +59,34 @@ struct TelaInicio: View {
     private func conteudo(_ resumo: ResumoDaUnidade) -> some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                HStack(spacing: Medidas.espacoCurto) {
-                    CartaoDeMetrica(rotulo: "Validades", valor: "\(resumo.lotesAtivos)") {
-                        rota.aba = .validades
-                    }
-                    CartaoDeMetrica(
+                // Os quatro números em faixa única, no lugar de dois pares de
+                // cartões: 96pt a menos antes da primeira linha de trabalho, e a
+                // tela existe para mostrar trabalho, não indicador.
+                FaixaDeContadores(contadores: [
+                    .init(rotulo: "Lotes", valor: "\(resumo.lotesAtivos)") { rota.aba = .validades },
+                    .init(
                         rotulo: "Críticas", valor: "\(resumo.criticas)",
-                        corDoValor: resumo.criticas > 0 ? cores.critico : nil
-                    ) { rota.aba = .validades }
-                }
-                .padding(.horizontal, Medidas.margem)
-                .padding(.vertical, Medidas.espaco)
-
-                HStack(spacing: Medidas.espacoCurto) {
-                    CartaoDeMetrica(
+                        cor: resumo.criticas > 0 ? cores.critico : nil
+                    ) { rota.aba = .validades },
+                    .init(
                         rotulo: "Checklist",
                         valor: resumo.conformidade.map { "\($0)%" } ?? "—"
-                    ) { rota.aba = .visitas }
-                    CartaoDeMetrica(
+                    ) { rota.aba = .visitas },
+                    .init(
                         rotulo: "Câmaras", valor: "\(resumo.equipamentosAtivos)"
                     ) { rota.aba = .temperaturas }
-                }
-                .padding(.horizontal, Medidas.margem)
-                .padding(.bottom, Medidas.espaco)
+                ])
 
                 Regua(forte: true)
 
-                HStack {
-                    RotuloMono("Próximas ações")
-                    Spacer()
-                }
-                .padding(.horizontal, Medidas.margem)
-                .padding(.vertical, Medidas.espaco)
-
                 if resumo.acoes.isEmpty {
+                    HStack {
+                        RotuloMono("Próximas ações")
+                        Spacer()
+                    }
+                    .padding(.horizontal, Medidas.margem)
+                    .padding(.vertical, Medidas.espaco)
+
                     EstadoVazio(
                         titulo: "Nada pendente agora",
                         detalhe: "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido."
@@ -96,21 +95,37 @@ struct TelaInicio: View {
                             .padding(.top, Medidas.espacoCurto)
                     }
                 } else {
-                    ForEach(resumo.acoes) { acao in
-                        Button { abrir(acao) } label: {
-                            LinhaDeLista(
-                                titulo: acao.titulo,
-                                detalhe: acao.detalhe,
-                                marcador: acao.urgente ? cores.critico : cores.atencao
-                            ) {
-                                Selo(
-                                    texto: acao.tipo.rotulo.lowercased(),
-                                    tom: acao.urgente ? .critico : .neutro
-                                )
+                    // A fila é cortada por horizonte: quem abre o aplicativo
+                    // precisa saber na primeira linha se algo exige levantar
+                    // agora, sem ler as dez pendências até o fim.
+                    ForEach(HorizonteDaAcao.allCases, id: \.self) { horizonte in
+                        let doGrupo = resumo.acoes.filter { $0.horizonte == horizonte }
+                        if !doGrupo.isEmpty {
+                            HStack {
+                                RotuloMono(horizonte.rotulo)
+                                Spacer()
+                                RotuloMono("\(doGrupo.count)")
+                            }
+                            .padding(.horizontal, Medidas.margem)
+                            .padding(.vertical, Medidas.espaco)
+
+                            ForEach(doGrupo) { acao in
+                                Button { abrir(acao) } label: {
+                                    LinhaDeLista(
+                                        titulo: acao.titulo,
+                                        detalhe: acao.detalhe,
+                                        marcador: acao.urgente ? cores.critico : cores.atencao
+                                    ) {
+                                        Selo(
+                                            texto: acao.tipo.rotulo.lowercased(),
+                                            tom: acao.urgente ? .critico : .neutro
+                                        )
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                Regua()
                             }
                         }
-                        .buttonStyle(.plain)
-                        Regua()
                     }
                 }
 
@@ -188,14 +203,6 @@ struct TelaInicio: View {
             repositorio.alteracoesPendentes(),
             ultimaSincronizacao: sessao.ultimaSincronizacao
         )
-    }
-
-    private func seloDe(_ situacao: SituacaoDaUnidade) -> String {
-        switch situacao {
-        case .noPrazo: "ok"
-        case .atencao: "atenção"
-        case .atencaoImediata: "urgente"
-        }
     }
 
     private func tomDe(_ situacao: SituacaoDaUnidade) -> TomDeSelo {

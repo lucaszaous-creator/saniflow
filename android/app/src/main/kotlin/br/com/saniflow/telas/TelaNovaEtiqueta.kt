@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,6 +31,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
+import br.com.saniflow.core.etiqueta.TextosDaEtiqueta
 import br.com.saniflow.core.modelo.Conservacao
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Produto
@@ -48,6 +52,7 @@ import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
+import br.com.saniflow.dados.local.ImpressoraEntidade
 import br.com.saniflow.impressao.RepositorioDeImpressao
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,8 +79,18 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
         val quantidade: Int = 12,
         val validade: ValidadeCalculada? = null,
         val impressora: String? = null,
+        val rodapeDaImpressora: String? = null,
         val erro: String? = null,
-        val trabalhoCriado: Id? = null
+        val trabalhoCriado: Id? = null,
+        /**
+         * A etiqueta do rascunho, quando a prévia está aberta.
+         *
+         * Fica no estado da tela, e não numa rota: a prévia precisa do rascunho
+         * inteiro — produto, conservação, prazo, quantidade e responsável — e
+         * remontá-lo a partir de argumentos de rota criaria uma segunda fonte da
+         * verdade para o mesmo rascunho.
+         */
+        val previa: EtiquetaDeManipulado? = null
     ) {
         val podeImprimir: Boolean get() = produtoEscolhido != null && validade != null && quantidade > 0
     }
@@ -92,7 +107,8 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
             aplicacao.repositorioDeCadastro.produtos(unidade).collect { produtos ->
                 interno.value = interno.value.copy(
                     produtos = produtos,
-                    impressora = impressora?.nome
+                    impressora = impressora?.nome,
+                    rodapeDaImpressora = impressora?.let(::rodapeDe)
                 )
                 if (interno.value.produtoEscolhido == null && produtos.isNotEmpty()) {
                     escolher(produtos.first())
@@ -133,6 +149,54 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
             )
             interno.value = interno.value.copy(validade = validade)
         }
+    }
+
+    /** `50 mm · Elgin L42 Pro · ZPL · 203 dpi` */
+    private fun rodapeDe(impressora: ImpressoraEntidade): String {
+        val dpi = Math.round(impressora.pontosPorMilimetro * 25.4)
+        return "${impressora.larguraMaximaEmMm} mm · ${impressora.fabricante} " +
+            "${impressora.modelo} · ${impressora.dialeto.uppercase()} · $dpi dpi"
+    }
+
+    /**
+     * Abre a prévia com a etiqueta do rascunho — sem criar lote.
+     *
+     * O código e o QR ficam vazios de propósito: os dois nascem em `etiquetar`, e
+     * reservar a sequência só para exibi-la obrigaria a devolvê-la quando a
+     * pessoa desistisse. `ConferenciaDeEtiqueta.faltasAntesDoLote` sabe disso e
+     * não cobra o que ainda não existe.
+     */
+    fun conferirAntesDeImprimir() {
+        val atual = interno.value
+        val produto = atual.produtoEscolhido ?: return
+        val validade = atual.validade ?: return
+
+        viewModelScope.launch {
+            val sessao = aplicacao.estadoDaSessao()
+            val unidade = sessao.unidadeAtual ?: return@launch
+
+            interno.value = interno.value.copy(
+                previa = EtiquetaDeManipulado(
+                    // Sem lote ainda: o registro nasce no botão da prévia.
+                    loteId = Id(""),
+                    nomeDaUnidade = sessao.nomeDaUnidadeAtual,
+                    nomeDoProduto = produto.nome,
+                    manipuladoEm = atual.manipuladoEm,
+                    venceEm = validade.venceEm,
+                    conservacao = atual.conservacao,
+                    codigoDoLote = "",
+                    responsavel = sessao.autoria().rotuloEtiqueta(),
+                    // A norma estadual vem da unidade, e não do padrão do modelo.
+                    normas = aplicacao.repositorioDeLotes.normasDaUnidade(unidade),
+                    quantidade = "${atual.quantidade} un.",
+                    urlDoQr = ""
+                )
+            )
+        }
+    }
+
+    fun fecharPrevia() {
+        interno.value = interno.value.copy(previa = null)
     }
 
     /**
@@ -180,8 +244,8 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
             )
 
             interno.value = resultado.fold(
-                onSuccess = { atual.copy(trabalhoCriado = it, erro = null) },
-                onFailure = { atual.copy(erro = it.message) }
+                onSuccess = { atual.copy(trabalhoCriado = it, erro = null, previa = null) },
+                onFailure = { atual.copy(erro = it.message, previa = null) }
             )
         }
     }
@@ -194,7 +258,19 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaNovaEtiqueta(aoAbrirFila: (Id) -> Unit, aoConfigurarImpressora: () -> Unit) {
+fun TelaNovaEtiqueta(
+    aoAbrirFila: (Id) -> Unit,
+    aoConfigurarImpressora: () -> Unit,
+    /**
+     * Avisa a navegação quando a prévia abre.
+     *
+     * A prévia é um passo empilhado — no mockup, como toda tela empilhada, ela
+     * não tem barra de abas. Como aqui ela é estado desta tela e não rota
+     * própria (o rascunho inteiro mora neste modelo), quem desenha a barra
+     * precisa ser avisado.
+     */
+    aoMudarPrevia: (Boolean) -> Unit = {}
+) {
     val modelo: ModeloDeNovaEtiqueta = lembrarModelo { ModeloDeNovaEtiqueta(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val cores = LocalCores.current
@@ -206,6 +282,28 @@ fun TelaNovaEtiqueta(aoAbrirFila: (Id) -> Unit, aoConfigurarImpressora: () -> Un
             modelo.limparNavegacao()
             aoAbrirFila(trabalho)
         }
+    }
+
+    // `onDispose` junto: sair da tela com a prévia aberta precisa devolver a
+    // barra de abas, senão ela some para o resto da sessão.
+    DisposableEffect(estado.previa != null) {
+        aoMudarPrevia(estado.previa != null)
+        onDispose { aoMudarPrevia(false) }
+    }
+
+    // A prévia é a mesma tela em outro estado, e não outra rota: ela precisa do
+    // rascunho inteiro, que mora aqui. Voltar do aparelho fecha a prévia antes de
+    // sair da tela — é o que a pessoa espera de «Voltar e editar».
+    estado.previa?.let { previa ->
+        BackHandler { modelo.fecharPrevia() }
+        TelaPreviaDaEtiqueta(
+            etiqueta = previa,
+            quantidade = estado.quantidade,
+            rodapeDaImpressora = estado.rodapeDaImpressora,
+            aoImprimir = { modelo.etiquetarEImprimir() },
+            aoVoltar = { modelo.fecharPrevia() }
+        )
+        return
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -313,10 +411,14 @@ fun TelaNovaEtiqueta(aoAbrirFila: (Id) -> Unit, aoConfigurarImpressora: () -> Un
                     estado.erro?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
                     }
+                    // A prévia entra ANTES de `etiquetarEImprimir`: é o botão dela
+                    // que cria o lote. Assim a pessoa confere o prazo e o
+                    // responsável antes de gastar quarenta etiquetas, e o lote
+                    // continua nascendo antes de a impressora receber byte.
                     BotaoPrimario(
-                        texto = "Imprimir ${estado.quantidade} etiquetas",
+                        texto = TextosDaEtiqueta.botaoImprimir(estado.quantidade),
                         habilitado = estado.podeImprimir,
-                        aoTocar = { modelo.etiquetarEImprimir() }
+                        aoTocar = { modelo.conferirAntesDeImprimir() }
                     )
                     BotaoSecundario("Impressoras", aoTocar = aoConfigurarImpressora)
                 }

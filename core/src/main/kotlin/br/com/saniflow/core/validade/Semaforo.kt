@@ -8,11 +8,20 @@ import java.time.LocalDateTime
  *
  * A ordem da enumeração é a ordem de urgência: `entries.first()` é o mais grave.
  */
-enum class SituacaoDeValidade(val rotulo: String) {
-    VENCIDO("Vencidos"),
-    VENCE_EM_48H("Vencem em 48h"),
-    VENCE_EM_7_DIAS("Vencem em 7 dias"),
-    NO_PRAZO("Dentro do prazo");
+enum class SituacaoDeValidade(val rotulo: String, val rotuloCurto: String) {
+    VENCIDO("Vencidos", "Vencido"),
+    VENCE_EM_48H("Vencem em 48h", "48h"),
+    VENCE_EM_7_DIAS("Vencem em 7 dias", "7 dias"),
+    NO_PRAZO("Dentro do prazo", "No prazo");
+
+    /*
+     * `rotuloCurto` é o que cabe em quatro colunas de aparelho estreito — a régua
+     * de faixas da tela de validades. `rotulo` continua no painel e no relatório,
+     * onde há largura para a frase inteira.
+     *
+     * Os dois moram aqui, e não na tela, porque são frase voltada à pessoa: se um
+     * dia «48h» virar «2 dias», vira nos dois aplicativos no mesmo commit.
+     */
 
     val critico: Boolean get() = this == VENCIDO || this == VENCE_EM_48H
 

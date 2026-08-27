@@ -57,6 +57,58 @@ final class EtiquetaTests: XCTestCase {
         XCTAssertEqual(etiqueta.linhaDeValidade, "22/11/2026")
     }
 
+    /// Espelho de `previa cobra tudo menos o que nasce com o lote` no Kotlin.
+    func testPreviaCobraTudoMenosOQueNasceComOLote() {
+        // Antes de confirmar não há código nem destino de QR: os dois derivam do
+        // registro que o botão da prévia ainda vai criar.
+        let semLote = semLoteGerado()
+
+        // A impressão de verdade continua barrada: o lote precisa existir antes
+        // de a impressora receber byte.
+        XCTAssertFalse(ConferenciaDeEtiqueta.podeImprimir(semLote))
+        XCTAssertEqual(ConferenciaDeEtiqueta.faltas(semLote).map(\.campo), ["lote", "qr"])
+
+        // A prévia, não: é o botão dela que gera o lote.
+        XCTAssertTrue(ConferenciaDeEtiqueta.podeConfirmar(semLote))
+        XCTAssertTrue(ConferenciaDeEtiqueta.faltasAntesDoLote(semLote).isEmpty)
+    }
+
+    func testPreviaSemResponsavelContinuaBarradaMesmoSemLote() {
+        let incompleta = semLoteGerado(responsavel: "")
+
+        XCTAssertFalse(ConferenciaDeEtiqueta.podeConfirmar(incompleta))
+        XCTAssertEqual(
+            ConferenciaDeEtiqueta.faltasAntesDoLote(incompleta).map(\.campo), ["responsável"]
+        )
+    }
+
+    // MARK: Normas do rodapé
+
+    func testNormaEstadualVemDaUfDaUnidade() {
+        XCTAssertEqual(NormasDaEtiqueta.para(uf: "SP"), "RDC 216/2004 · CVS 5/2013")
+        XCTAssertEqual(NormasDaEtiqueta.para(uf: " sp "), "RDC 216/2004 · CVS 5/2013")
+        XCTAssertEqual(NormasDaEtiqueta.para(uf: "MG"), "RDC 216/2004")
+        XCTAssertEqual(NormasDaEtiqueta.para(uf: nil), "RDC 216/2004")
+    }
+
+    func testPadraoDoModeloContinuaSoANormaFederal() {
+        // A CVS não entra por padrão: o construtor usa `NormasDaEtiqueta.federal`,
+        // e quem acrescenta a estadual é a unidade.
+        XCTAssertEqual(NormasDaEtiqueta.federal, "RDC 216/2004")
+        XCTAssertEqual(NormasDaEtiqueta.para(uf: nil), NormasDaEtiqueta.federal)
+    }
+
+    /// A etiqueta como a prévia a monta: sem código de lote e sem destino de QR.
+    private func semLoteGerado(responsavel: String? = nil) -> EtiquetaDeManipulado {
+        EtiquetaDeManipulado(
+            loteId: etiqueta.loteId, nomeDaUnidade: etiqueta.nomeDaUnidade,
+            nomeDoProduto: etiqueta.nomeDoProduto, manipuladoEm: etiqueta.manipuladoEm,
+            venceEm: etiqueta.venceEm, conservacao: etiqueta.conservacao,
+            codigoDoLote: "", responsavel: responsavel ?? etiqueta.responsavel,
+            normas: etiqueta.normas, quantidade: etiqueta.quantidade, urlDoQr: ""
+        )
+    }
+
     // MARK: ZPL
 
     func testZplAbreEFechaOFormatoEDeclaraUtf8() throws {

@@ -116,6 +116,65 @@ def conferirRaios(tokens: dict[str, str]) -> list[str]:
     return achados
 
 
+# Arquivos que pedem a fonte pelo nome PostScript escrito à mão, em vez de
+# passar pelas constantes de `Tipografia`. Fonte que não carrega **falha em
+# silêncio**: o `custom` cai na fonte do sistema, compila e roda errado.
+#
+# `Tema.swift` não entra: lá os nomes são constantes, e quem os confere é
+# `conferirFontes`. Aqui só entra arquivo com literal, e cada um precisa ter
+# pelo menos um — arquivo listado que não rende nome nenhum quer dizer que a
+# forma de pedir a fonte mudou e esta conferência parou de olhar sem avisar.
+ARQUIVOS_COM_FONTE_DIRETA = [
+    "ios/Saniflow/Design/Etiqueta+Desenho.swift",
+]
+
+# Casa `Font.custom("…"` e a forma abreviada `.font(.custom("…"`.
+NOME_POSTSCRIPT = re.compile(r'(?:Font)?\.custom\(\s*"([^"]+)"')
+
+
+def conferirFonteDireta() -> list[str]:
+    """Todo nome pedido por literal precisa existir em `ios/Fontes/`.
+
+    O desenho da etiqueta pede a fonte pelo nome PostScript porque os tamanhos
+    dela são fixos por decisão — a etiqueta é documento de largura conhecida. O
+    preço disso é que um nome errado não quebra o build: só sai com outra letra,
+    que é exatamente o modo de falha que esta ferramenta existe para pegar.
+    """
+    achados = []
+    # `InstrumentSans-SemiBold` → prefixo `instrument_sans`, variante `semibold`.
+    prefixos = {postscript: prefixo for _, prefixo, postscript in FAMILIAS.values()}
+
+    for relativo in ARQUIVOS_COM_FONTE_DIRETA:
+        caminho = RAIZ / relativo
+        if not caminho.exists():
+            achados.append(f"iOS: `{relativo}` não existe — reveja esta lista")
+            continue
+
+        nomes = sorted(set(NOME_POSTSCRIPT.findall(caminho.read_text(encoding="utf-8"))))
+        if not nomes:
+            achados.append(
+                f"iOS: `{relativo}` não pede nenhuma fonte por nome — "
+                "ou saiu desta lista, ou esta conferência deixou de enxergá-lo"
+            )
+            continue
+
+        for nome in nomes:
+            familia, _, variante = nome.partition("-")
+            prefixo = prefixos.get(familia)
+            if not prefixo:
+                achados.append(
+                    f"iOS: `{relativo}` pede `{nome}`, de uma família que o site não declara"
+                )
+                continue
+            arquivo = f"{prefixo}_{variante.lower()}.ttf"
+            if not (IOS_FONTES / arquivo).exists():
+                achados.append(
+                    f"iOS: `{relativo}` pede `{nome}`, e `ios/Fontes/{arquivo}` não existe — "
+                    "o `custom` cai calado na fonte do sistema"
+                )
+    return achados
+
+
 def conferirPastaDeFontes() -> list[str]:
     """`res/font/` do Android só aceita fonte.
 
@@ -214,6 +273,7 @@ def main() -> int:
         conferirCores(tokens)
         + conferirRaios(tokens)
         + conferirFontes(tokens)
+        + conferirFonteDireta()
         + conferirPastaDeFontes()
     )
 

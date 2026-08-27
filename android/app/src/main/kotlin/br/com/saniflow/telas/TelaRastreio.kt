@@ -113,7 +113,12 @@ class ModeloDeRastreio(
     suspend fun etiqueta(): EtiquetaDeManipulado? {
         val atual = lote.value ?: return null
         val sessao = aplicacao.estadoDaSessao()
-        return EtiquetaDeManipulado.de(atual, sessao.nomeDaUnidadeAtual)
+        // Reimpressão sai igual à primeira: a norma estadual vem da unidade.
+        return EtiquetaDeManipulado.de(
+            atual,
+            sessao.nomeDaUnidadeAtual,
+            normas = aplicacao.repositorioDeLotes.normasDaUnidade(atual.unidadeId)
+        )
     }
 }
 

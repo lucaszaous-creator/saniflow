@@ -22,14 +22,16 @@ import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.relatorio.AcaoPendente
+import br.com.saniflow.core.relatorio.HorizonteDaAcao
 import br.com.saniflow.core.relatorio.ResumoDaUnidade
 import br.com.saniflow.core.relatorio.SituacaoDaUnidade
 import br.com.saniflow.core.relatorio.TipoDeAcao
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CartaoDeMetrica
+import br.com.saniflow.design.Contador
 import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.FaixaDeContadores
 import br.com.saniflow.design.FaixaDeSincronizacao
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
@@ -141,21 +143,14 @@ fun TelaInicio(
         FaixaDeUnidade(nome = estado.nomeDaUnidade, aoTrocar = aoTrocarUnidade)
         CabecalhoDeTela(
             titulo = estado.nomeDaUnidade.ifBlank { "Saniflow" },
-            subtitulo = estado.resumo?.let { resumo ->
-                when (resumo.situacao()) {
-                    SituacaoDaUnidade.NO_PRAZO -> "no prazo"
-                    SituacaoDaUnidade.ATENCAO -> "atenção"
-                    SituacaoDaUnidade.ATENCAO_IMEDIATA -> "ação imediata"
-                }
-            },
+            // A frase vem do núcleo, e não da tela: `SituacaoDaUnidade.rotulo` já
+            // dizia exatamente isto, e o iOS já o lia. Repetir os três textos
+            // aqui era o que fazia `conferir-espelho.py` não ter o que comparar.
+            subtitulo = estado.resumo?.situacao()?.rotulo,
             acessorio = {
                 estado.resumo?.let { resumo ->
                     Selo(
-                        texto = when (resumo.situacao()) {
-                            SituacaoDaUnidade.NO_PRAZO -> "ok"
-                            SituacaoDaUnidade.ATENCAO -> "atenção"
-                            SituacaoDaUnidade.ATENCAO_IMEDIATA -> "urgente"
-                        },
+                        texto = resumo.situacao().selo,
                         tom = when (resumo.situacao()) {
                             SituacaoDaUnidade.NO_PRAZO -> TomDeSelo.OK
                             SituacaoDaUnidade.ATENCAO -> TomDeSelo.ATENCAO
@@ -183,57 +178,35 @@ fun TelaInicio(
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Validades",
-                        valor = resumo.lotesAtivos.toString(),
-                        modifier = Modifier.weight(1f),
-                        aoTocar = aoAbrirValidades
+                // Os quatro números em faixa única, no lugar de dois pares de
+                // cartões: 96dp a menos antes da primeira linha de trabalho, e a
+                // tela existe para mostrar trabalho, não indicador.
+                FaixaDeContadores(
+                    listOf(
+                        Contador("Lotes", resumo.lotesAtivos.toString(), aoTocar = aoAbrirValidades),
+                        Contador(
+                            "Críticas",
+                            resumo.criticas.toString(),
+                            cor = if (resumo.criticas > 0) cores.critico else null,
+                            aoTocar = aoAbrirValidades
+                        ),
+                        Contador("Checklist", resumo.conformidade?.let { "$it%" } ?: "—"),
+                        Contador(
+                            "Câmaras",
+                            resumo.equipamentosAtivos.toString(),
+                            aoTocar = aoAbrirTemperaturas
+                        )
                     )
-                    CartaoDeMetrica(
-                        rotulo = "Críticas",
-                        valor = resumo.criticas.toString(),
-                        modifier = Modifier.weight(1f),
-                        corDoValor = if (resumo.criticas > 0) cores.critico else null,
-                        aoTocar = aoAbrirValidades
-                    )
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem)
-                        .padding(bottom = Medidas.espaco),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Checklist",
-                        valor = resumo.conformidade?.let { "$it%" } ?: "—",
-                        modifier = Modifier.weight(1f)
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Câmaras",
-                        valor = resumo.equipamentosAtivos.toString(),
-                        modifier = Modifier.weight(1f),
-                        aoTocar = aoAbrirTemperaturas
-                    )
-                }
-                Regua(forte = true)
-            }
-
-            item {
-                RotuloMono(
-                    "Próximas ações",
-                    Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
                 )
+                Regua(forte = true)
             }
 
             if (resumo.acoes.isEmpty()) {
                 item {
+                    RotuloMono(
+                        "Próximas ações",
+                        Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
+                    )
                     EstadoVazio(
                         titulo = "Nada pendente agora",
                         detalhe = "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido.",
@@ -243,17 +216,40 @@ fun TelaInicio(
                     )
                 }
             } else {
-                items(resumo.acoes, key = { it.referencia.valor + it.tipo.name }) { acao ->
-                    LinhaDeAcao(acao) {
-                        when (acao.tipo) {
-                            TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
-                            TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
-                            TipoDeAcao.IMPRIMIR -> aoEtiquetar()
-                            TipoDeAcao.PLANO_DE_ACAO, TipoDeAcao.VISITA -> aoAbrirAgenda()
-                            TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
+                // A fila é cortada por horizonte: quem abre o aplicativo precisa
+                // saber na primeira linha se algo exige levantar agora, sem ler
+                // as dez pendências até o fim.
+                HorizonteDaAcao.entries.forEach { horizonte ->
+                    val doGrupo = resumo.acoes.filter { it.horizonte == horizonte }
+                    if (doGrupo.isEmpty()) return@forEach
+
+                    item(key = "horizonte-${horizonte.name}") {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = Medidas.margem,
+                                    vertical = Medidas.espaco
+                                ),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            RotuloMono(horizonte.rotulo)
+                            RotuloMono(doGrupo.size.toString())
                         }
                     }
-                    Regua()
+
+                    items(doGrupo, key = { it.referencia.valor + it.tipo.name }) { acao ->
+                        LinhaDeAcao(acao) {
+                            when (acao.tipo) {
+                                TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
+                                TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
+                                TipoDeAcao.IMPRIMIR -> aoEtiquetar()
+                                TipoDeAcao.PLANO_DE_ACAO, TipoDeAcao.VISITA -> aoAbrirAgenda()
+                                TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
+                            }
+                        }
+                        Regua()
+                    }
                 }
             }
 

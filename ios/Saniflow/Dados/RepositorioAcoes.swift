@@ -105,7 +105,18 @@ extension Repositorio {
             valorNovo: codigo
         )
 
-        return (lote, EtiquetaDeManipulado(lote: lote, nomeDaUnidade: nomeDaUnidade, autoria: autoria))
+        // A norma estadual do rodapé vem da unidade — é a vigilância do estado
+        // que a cobra. Sem isso a etiqueta impressa citaria só a federal e
+        // divergiria da prévia que a pessoa acabou de conferir.
+        return (
+            lote,
+            EtiquetaDeManipulado(
+                lote: lote,
+                nomeDaUnidade: nomeDaUnidade,
+                autoria: autoria,
+                normas: NormasDaEtiqueta.para(uf: unidade(unidadeId)?.uf)
+            )
+        )
     }
 
     func registrarMovimento(

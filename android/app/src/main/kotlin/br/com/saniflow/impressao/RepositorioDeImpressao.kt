@@ -211,6 +211,10 @@ class RepositorioDeImpressao(
 
     suspend fun etiquetaDoLote(loteId: Id, nomeDaUnidade: String): EtiquetaDeManipulado? {
         val lote: Lote = lotes.buscar(loteId) ?: return null
-        return EtiquetaDeManipulado.de(lote, nomeDaUnidade)
+        // A norma estadual vem da unidade do lote: é esta etiqueta que chega à
+        // impressora, e ela precisa dizer o mesmo que a prévia conferida.
+        return EtiquetaDeManipulado.de(
+            lote, nomeDaUnidade, normas = lotes.normasDaUnidade(lote.unidadeId)
+        )
     }
 }

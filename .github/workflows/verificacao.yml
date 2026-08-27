@@ -38,6 +38,12 @@ jobs:
       - name: Conferir as frases compartilhadas
         run: python3 ferramentas/conferir-espelho.py
 
+      # A etiqueta é composta rótulo por rótulo em dois arquivos diferentes.
+      # Mexer no Swift e esquecer o Kotlin faria a mesma cozinha imprimir duas
+      # etiquetas diferentes conforme o aparelho.
+      - name: Conferir a etiqueta
+        run: python3 ferramentas/conferir-etiqueta.py
+
       # Erros de import que já custaram uma rodada inteira antes. Aqui custam
       # dois segundos.
       - name: Conferir os imports do Kotlin

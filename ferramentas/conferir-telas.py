@@ -40,6 +40,8 @@ COMPONENTES = {
     "sc-top": (["CabecalhoDeTela"], ["CabecalhoDeTela"]),
     "sc-g": (["CartaoDeMetrica"], ["CartaoDeMetrica"]),
     "sc-t": (["CartaoDeMetrica"], ["CartaoDeMetrica"]),
+    "sc-cnt": (["FaixaDeContadores"], ["FaixaDeContadores"]),
+    "sc-rul": (["ReguaDeFaixas"], ["ReguaDeFaixas"]),
     "sc-li": (["LinhaDeLista"], ["LinhaDeLista"]),
     "sc-vl": (["LinhaDeValidade"], ["LinhaDeValidade"]),
     "sc-kv": (["LinhaDeValor", "CampoDeLeitura"], ["LinhaDeValor", "CampoDeLeitura"]),
@@ -52,12 +54,17 @@ COMPONENTES = {
     "prog": (["BarraDeProgresso"], ["BarraDeProgresso"]),
     "sc-btn": (["BotaoPrimario"], ["BotaoPrimario"]),
     "st": (["Selo"], ["Selo"]),
+    "lbl-print": (["EtiquetaDesenhada"], ["EtiquetaDesenhada"]),
 }
 
 # ── Tela do site → arquivo que a desenha em cada plataforma ───────────────
 TELAS = {
     "Início": ("telas/TelaInicio.kt", "Telas/TelaInicio.swift"),
     "Nova etiqueta": ("telas/TelaNovaEtiqueta.kt", "Telas/TelaNovaEtiqueta.swift"),
+    "Prévia da etiqueta": (
+        "telas/TelaPreviaDaEtiqueta.kt",
+        "Telas/TelaPreviaDaEtiqueta.swift",
+    ),
     "Fila de impressão": ("telas/TelaFilaDeImpressao.kt", "Telas/TelaImpressaoEImpressoras.swift"),
     "Validades": ("telas/TelaValidades.kt", "Telas/TelaValidades.swift"),
     "Rastreio": ("telas/TelaRastreio.kt", "Telas/TelaValidades.swift"),
@@ -89,6 +96,8 @@ SEM_COMPONENTE = {
     "sc-sub": "complemento de barra de progresso",
     "tl": "linha do tempo do rastreio",
     "d": "marcador de estado — parte de LinhaDeLista e de Nota",
+    "qr": "QR de rastreio — QrDeRastreio",
+    "bcode": "código de barras da etiqueta — desenhado em Canvas, não é código legível",
 }
 
 # ── Superfícies fora do aplicativo, com o texto que o site promete ────────

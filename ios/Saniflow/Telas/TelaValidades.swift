@@ -55,29 +55,40 @@ struct TelaValidades: View {
 
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    HStack(spacing: Medidas.espacoCurto) {
-                        CartaoDeMetrica(
-                            rotulo: "Vencidos", valor: "\(resumo.vencidos)",
-                            corDoValor: resumo.vencidos > 0 ? cores.critico : nil
-                        ) { alternar(.vencido) }
-                        CartaoDeMetrica(
-                            rotulo: "Vencem em 48h", valor: "\(resumo.vencemEm48h)",
-                            corDoValor: resumo.vencemEm48h > 0 ? cores.atencao : nil
-                        ) { alternar(.venceEm48h) }
-                    }
-                    .padding(.horizontal, Medidas.margem)
-                    .padding(.vertical, Medidas.espaco)
-
-                    HStack(spacing: Medidas.espacoCurto) {
-                        CartaoDeMetrica(rotulo: "Vencem em 7 dias", valor: "\(resumo.vencemEm7Dias)") {
-                            alternar(.venceEm7Dias)
+                    // A régua é filtro e contador ao mesmo tempo, no lugar dos
+                    // quatro cartões em 2×2: 96pt a menos no topo, e a lista
+                    // começa acima da dobra em vez de logo abaixo dela.
+                    ReguaDeFaixas(
+                        faixas: [
+                            .init(
+                                rotulo: SituacaoDeValidade.vencido.rotuloCurto,
+                                valor: "\(resumo.vencidos)",
+                                cor: resumo.vencidos > 0 ? cores.critico : cores.tinta4
+                            ),
+                            .init(
+                                rotulo: SituacaoDeValidade.venceEm48h.rotuloCurto,
+                                valor: "\(resumo.vencemEm48h)",
+                                cor: resumo.vencemEm48h > 0 ? cores.atencao : cores.tinta4
+                            ),
+                            .init(
+                                rotulo: SituacaoDeValidade.venceEm7Dias.rotuloCurto,
+                                valor: "\(resumo.vencemEm7Dias)",
+                                cor: cores.tinta2
+                            ),
+                            .init(
+                                rotulo: SituacaoDeValidade.noPrazo.rotuloCurto,
+                                valor: "\(resumo.noPrazo)",
+                                cor: cores.tinta2
+                            )
+                        ],
+                        escolhida: filtro?.rotuloCurto
+                    ) { curto in
+                        if let faixa = SituacaoDeValidade.allCases.first(where: {
+                            $0.rotuloCurto == curto
+                        }) {
+                            alternar(faixa)
                         }
-                        CartaoDeMetrica(rotulo: "Dentro do prazo", valor: "\(resumo.noPrazo)") {
-                            alternar(.noPrazo)
-                        }
                     }
-                    .padding(.horizontal, Medidas.margem)
-                    .padding(.bottom, Medidas.espaco)
 
                     if let filtro {
                         Text("Filtrando por \(filtro.rotulo.lowercased()) · toque de novo para ver tudo")
@@ -85,10 +96,8 @@ struct TelaValidades: View {
                             .foregroundStyle(cores.acento)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, Medidas.margem)
-                            .padding(.bottom, 4)
+                            .padding(.top, Medidas.espacoCurto)
                     }
-
-                    Regua(forte: true)
 
                     if locais.count > 1 {
                         SeletorDeOpcoes(

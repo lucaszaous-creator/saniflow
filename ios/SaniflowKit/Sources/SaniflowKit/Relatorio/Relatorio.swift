@@ -12,6 +12,19 @@ public enum SituacaoDaUnidade: String, Sendable {
         case .atencaoImediata: "ação imediata"
         }
     }
+
+    /// O texto do selo do cabeçalho — curto, porque cabe num canto.
+    ///
+    /// Mora aqui pelo mesmo motivo que `rotulo`: as duas telas o escreviam
+    /// palavra por palavra, e frase repetida em dois arquivos é frase que
+    /// diverge na primeira correção de português.
+    public var selo: String {
+        switch self {
+        case .noPrazo: "ok"
+        case .atencao: "atenção"
+        case .atencaoImediata: "urgente"
+        }
+    }
 }
 
 public enum TipoDeAcao: String, Sendable {
@@ -42,6 +55,24 @@ public struct AcaoPendente: Hashable, Sendable, Identifiable {
     public init(tipo: TipoDeAcao, titulo: String, detalhe: String, referencia: Id, urgente: Bool) {
         self.tipo = tipo; self.titulo = titulo; self.detalhe = detalhe
         self.referencia = referencia; self.urgente = urgente
+    }
+
+    public var horizonte: HorizonteDaAcao { urgente ? .agora : .estaSemana }
+}
+
+/// O corte da fila de ações.
+///
+/// Uma lista de dez pendências sem corte lê-se de cima a baixo antes de a pessoa
+/// saber se alguma exige levantar da cadeira agora. O corte responde isso na
+/// primeira linha; a ordem dentro de cada grupo continua sendo a de urgência.
+public enum HorizonteDaAcao: String, CaseIterable, Sendable {
+    case agora, estaSemana
+
+    public var rotulo: String {
+        switch self {
+        case .agora: "Agora"
+        case .estaSemana: "Esta semana"
+        }
     }
 }
 

@@ -12,7 +12,11 @@ struct QrDeRastreio: View {
     let conteudo: String
 
     var body: some View {
-        if let imagem = Qr.imagem(de: conteudo) {
+        // Sem destino — o caso da prévia, antes de o lote existir — o espaço fica
+        // em branco em vez de mostrar um código que não leva a lugar nenhum.
+        if conteudo.isEmpty {
+            Color.clear
+        } else if let imagem = Qr.imagem(de: conteudo) {
             Image(uiImage: imagem)
                 .interpolation(.none)
                 .resizable()

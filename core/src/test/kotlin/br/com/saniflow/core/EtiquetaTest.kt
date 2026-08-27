@@ -5,6 +5,7 @@ import br.com.saniflow.core.etiqueta.Dialeto
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
 import br.com.saniflow.core.etiqueta.LayoutPadrao
 import br.com.saniflow.core.etiqueta.ModeloDeImpressora
+import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
 import br.com.saniflow.core.etiqueta.Renderizador
 import br.com.saniflow.core.etiqueta.TextoDeImpressora
 import br.com.saniflow.core.lote.FaixaDeSequencial
@@ -105,6 +106,54 @@ class EtiquetaTest {
         val invertida = etiqueta.copy(venceEm = etiqueta.manipuladoEm.minusDays(1))
 
         assertEquals(listOf("validade"), ConferenciaDeEtiqueta.faltas(invertida).map { it.campo })
+    }
+
+    @Test
+    fun `previa cobra tudo menos o que nasce com o lote`() {
+        // Antes de confirmar não há código nem destino de QR: os dois derivam do
+        // registro que o botão da prévia ainda vai criar.
+        val semLote = etiqueta.copy(codigoDoLote = "", urlDoQr = "")
+
+        // A impressão de verdade continua barrada: o lote precisa existir antes
+        // de a impressora receber byte.
+        assertFalse(ConferenciaDeEtiqueta.podeImprimir(semLote))
+        assertEquals(
+            listOf("lote", "qr"),
+            ConferenciaDeEtiqueta.faltas(semLote).map { it.campo }
+        )
+
+        // A prévia, não: é o botão dela que gera o lote.
+        assertTrue(ConferenciaDeEtiqueta.podeConfirmar(semLote))
+        assertEquals(emptyList(), ConferenciaDeEtiqueta.faltasAntesDoLote(semLote))
+    }
+
+    @Test
+    fun `previa sem responsavel continua barrada mesmo sem lote`() {
+        val incompleta = etiqueta.copy(codigoDoLote = "", urlDoQr = "", responsavel = "")
+
+        assertFalse(ConferenciaDeEtiqueta.podeConfirmar(incompleta))
+        assertEquals(
+            listOf("responsável"),
+            ConferenciaDeEtiqueta.faltasAntesDoLote(incompleta).map { it.campo }
+        )
+    }
+
+    // ── Normas do rodapé ──────────────────────────────────────────────────
+
+    @Test
+    fun `norma estadual vem da uf da unidade`() {
+        assertEquals("RDC 216/2004 · CVS 5/2013", NormasDaEtiqueta.para("SP"))
+        assertEquals("RDC 216/2004 · CVS 5/2013", NormasDaEtiqueta.para(" sp "))
+        assertEquals("RDC 216/2004", NormasDaEtiqueta.para("MG"))
+        assertEquals("RDC 216/2004", NormasDaEtiqueta.para(null))
+    }
+
+    @Test
+    fun `padrao do modelo continua so a norma federal`() {
+        // A CVS não entra por padrão: `EtiquetaDeManipulado.de` usa
+        // `NormasDaEtiqueta.FEDERAL`, e quem acrescenta a estadual é a unidade.
+        assertEquals("RDC 216/2004", NormasDaEtiqueta.FEDERAL)
+        assertEquals(NormasDaEtiqueta.FEDERAL, NormasDaEtiqueta.para(uf = null))
     }
 
     @Test

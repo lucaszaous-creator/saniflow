@@ -41,6 +41,7 @@ import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeTextoSimples
+import br.com.saniflow.design.LinhaDeEquipamento
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Nota
@@ -156,6 +157,23 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
 
     val desvios = linhas.count { it.exigeAcaoCorretiva }
 
+    /*
+     * A ordem é a da urgência, e não a do cadastro.
+     *
+     * Quem abre a tela quer saber o que está fora da faixa e o que falta medir
+     * neste turno; ordem de cadastro põe isso no meio de uma lista de doze
+     * equipamentos em dia. Desvio primeiro, pendente depois, o resto por nome.
+     */
+    val porUrgencia = remember(linhas) {
+        linhas.sortedWith(
+            // O tipo é o do repositório; o `LinhaDeEquipamento` importado de
+            // `design` é a peça que desenha a linha, e não o dado dela.
+            compareByDescending<RepositorioDeTemperaturas.LinhaDeEquipamento> { it.exigeAcaoCorretiva }
+                .thenByDescending { it.pendenteNoTurno }
+                .thenBy { it.equipamento.nome }
+        )
+    }
+
     Column(Modifier.fillMaxSize()) {
         CabecalhoDeTela(
             titulo = "Temperaturas",
@@ -176,6 +194,10 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            // Resfriamento é processo, não desvio. Em branco, no
+                            // meio das linhas brancas dos equipamentos, a pessoa
+                            // o procurava duas vezes.
+                            .background(cores.infoFundo)
                             .clickable { aoAbrirResfriamento(resfriamento.id) }
                             .padding(Medidas.margem, 12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -195,7 +217,7 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                         }
                         Text(
                             estado.rotuloDoRestante(),
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = Monoespacada),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Monoespacada),
                             color = if (estado.situacao == AnaliseDeResfriamento.Situacao.ESTOURADO) {
                                 cores.critico
                             } else {
@@ -211,54 +233,26 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                 RotuloMono("Equipamentos", Modifier.padding(Medidas.margem, Medidas.espaco))
             }
 
-            items(linhas, key = { it.equipamento.id.valor }) { linha ->
+            items(porUrgencia, key = { it.equipamento.id.valor }) { linha ->
                 Column {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                medindo = if (medindo == linha.equipamento.id) null else linha.equipamento.id
-                                leitura = ""
-                            }
-                            .padding(Medidas.margem, 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                linha.equipamento.nome,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = cores.tinta
-                            )
-                            Text(
-                                linha.equipamento.faixa.rotulo(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = cores.tinta3
-                            )
+                    // Três colunas alinhadas, sem selo: o estado sai pela barra
+                    // lateral e pelo fundo tonal, o que libera a direita para a
+                    // leitura em mono — a coluna que a cozinha varre na vertical.
+                    LinhaDeEquipamento(
+                        nome = linha.equipamento.nome,
+                        faixa = linha.equipamento.faixa.rotulo(),
+                        leitura = linha.ultimaLeitura?.let { formatarTemperatura(it.leitura) } ?: "—",
+                        tom = when {
+                            linha.desvio -> TomDeSelo.CRITICO
+                            linha.pendenteNoTurno -> TomDeSelo.ATENCAO
+                            linha.ultimaLeitura != null -> TomDeSelo.OK
+                            else -> TomDeSelo.NEUTRO
+                        },
+                        aoTocar = {
+                            medindo = if (medindo == linha.equipamento.id) null else linha.equipamento.id
+                            leitura = ""
                         }
-                        Spacer(Modifier.width(Medidas.espaco))
-                        Text(
-                            linha.ultimaLeitura?.let { formatarTemperatura(it.leitura) } ?: "—",
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = Monoespacada),
-                            color = when {
-                                linha.desvio -> cores.critico
-                                linha.ultimaLeitura != null -> cores.tinta
-                                else -> cores.tinta4
-                            }
-                        )
-                        Spacer(Modifier.width(Medidas.espacoCurto))
-                        Selo(
-                            texto = when {
-                                linha.pendenteNoTurno -> "medir"
-                                linha.desvio -> "desvio"
-                                else -> "ok"
-                            },
-                            tom = when {
-                                linha.pendenteNoTurno -> TomDeSelo.ATENCAO
-                                linha.desvio -> TomDeSelo.CRITICO
-                                else -> TomDeSelo.OK
-                            }
-                        )
-                    }
+                    )
 
                     if (medindo == linha.equipamento.id) {
                         Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)) {
@@ -391,7 +385,10 @@ internal fun CampoNumerico(
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                 keyboardType = KeyboardType.Number
             ),
-            textStyle = MaterialTheme.typography.titleLarge.copy(
+            // 21sp, como a leitura registrada logo acima: o número digitado
+            // tem o tamanho do número lido, senão a conferência muda de corpo
+            // no meio do gesto.
+            textStyle = MaterialTheme.typography.headlineSmall.copy(
                 color = cores.tinta,
                 fontFamily = Monoespacada
             ),
