@@ -282,6 +282,151 @@ final class Repositorio {
         ).map(\.dominio)
     }
 
+    func profissionais() -> [Profissional] {
+        buscarModelos(ProfissionalLocal.self, ordenadoPor: [SortDescriptor(\.nome)])
+            .map(\.dominio)
+    }
+
+    // MARK: - Documentos
+
+    /// Pasta da unidade, ordenada por urgência.
+    ///
+    /// A ordenação e o filtro de versões substituídas ficam no núcleo, não aqui:
+    /// a mesma pasta é montada no Android, e uma ordem diferente entre os dois
+    /// aplicativos faria a mesma unidade parecer duas.
+    func pastaDeDocumentos(daUnidade unidadeId: Id, hoje: Date = .now) -> [DocumentoNaLista] {
+        PastaDaUnidade.montar(documentos(daUnidade: unidadeId), hoje: hoje)
+    }
+
+    /// Dossiê de inspeção do período.
+    ///
+    /// É o documento que o site promete entregar "em um clique" quando a
+    /// fiscalização chega. Conta registros por seção e devolve o que faltou:
+    /// dossiê com lacuna é pior que dossiê curto, porque a lacuna aparece na
+    /// inspeção de qualquer forma.
+    func dossie(
+        daUnidade unidadeId: Id,
+        nome: String,
+        de inicio: Date,
+        ate fim: Date,
+        geradoPor: String,
+        calendario: Calendar = .brasileiro
+    ) -> DossieDeInspecao {
+        let comeco = calendario.startOfDay(for: inicio)
+        let termino = calendario.date(byAdding: .day, value: 1, to: calendario.startOfDay(for: fim)) ?? fim
+        let chave = unidadeId.valor
+
+        let lotes = buscarModelos(
+            LoteLocal.self,
+            onde: #Predicate { $0.unidadeId == chave && $0.manipuladoEm >= comeco && $0.manipuladoEm < termino }
+        )
+        let medicoes = buscarModelos(
+            MedicaoLocal.self,
+            onde: #Predicate { $0.unidadeId == chave && $0.em >= comeco && $0.em < termino }
+        )
+        let visitas = buscarModelos(
+            VisitaLocal.self,
+            onde: #Predicate { $0.unidadeId == chave && $0.encerradaEm != nil }
+        ).filter { ($0.encerradaEm ?? .distantPast) >= comeco }
+        let apontamentos = naoConformidadesAbertas(daUnidade: unidadeId)
+        let vigentes = pastaDeDocumentos(daUnidade: unidadeId, hoje: fim)
+        let aRenovar = vigentes.filter(\.situacao.exigeAcao).count
+
+        return DossieDeInspecao(
+            unidadeId: unidadeId,
+            nomeDaUnidade: nome,
+            de: inicio,
+            ate: fim,
+            geradoEm: .now,
+            geradoPor: geradoPor,
+            secoes: [
+                SecaoDoDossie(nome: "Etiquetas de manipulado", quantidade: lotes.count),
+                SecaoDoDossie(
+                    nome: "Baixas registradas",
+                    quantidade: lotes.filter { $0.baixaEm != nil }.count,
+                    observacao: "Toda baixa carrega motivo, quantidade e autoria."
+                ),
+                SecaoDoDossie(nome: "Medições de temperatura", quantidade: medicoes.count),
+                SecaoDoDossie(nome: "Visitas técnicas encerradas", quantidade: visitas.count),
+                SecaoDoDossie(
+                    nome: "Não conformidades em aberto",
+                    quantidade: apontamentos.count,
+                    observacao: "Cada uma com prazo e responsável."
+                ),
+                SecaoDoDossie(
+                    nome: "Documentos vigentes",
+                    quantidade: vigentes.count,
+                    observacao: aRenovar > 0 ? "\(aRenovar) exigem renovação." : nil
+                )
+            ],
+            // A trilha completa é grande e não cabe na tela: o documento é
+            // montado com o resumo, e a trilha inteira acompanha a exportação.
+            trilha: []
+        )
+    }
+
+    // MARK: - Perdas e comparativo
+
+    /// Relatório de perdas do período.
+    ///
+    /// O recorte é por manipulação e não por baixa: a perda pertence ao mês em
+    /// que o alimento foi produzido, senão um lote produzido em março e
+    /// descartado em abril tornaria abril pior do que foi.
+    func relatorioDePerdas(
+        daUnidade unidadeId: Id,
+        de inicio: Date,
+        ate fim: Date,
+        calendario: Calendar = .brasileiro
+    ) -> RelatorioDePerdas {
+        let comeco = calendario.startOfDay(for: inicio)
+        let termino = calendario.date(byAdding: .day, value: 1, to: calendario.startOfDay(for: fim)) ?? fim
+        let chave = unidadeId.valor
+        let lotes = buscarModelos(
+            LoteLocal.self,
+            onde: #Predicate { $0.unidadeId == chave && $0.manipuladoEm >= comeco && $0.manipuladoEm < termino }
+        ).map(\.dominio)
+
+        let partes = { (data: Date) -> String in
+            let c = calendario.dateComponents([.day, .month], from: data)
+            return String(format: "%02d/%02d", c.day ?? 0, c.month ?? 0)
+        }
+        return RelatorioDePerdas.de(lotes: lotes, periodo: "\(partes(inicio)) a \(partes(fim))")
+    }
+
+    /// As duas últimas visitas encerradas, comparadas.
+    ///
+    /// Devolve `nil` quando não há nenhuma visita encerrada — e não um
+    /// comparativo vazio, que a tela teria de tratar como se fosse resultado.
+    func comparativoDeVisitas(daUnidade unidadeId: Id) -> ComparativoDeVisitas? {
+        let encerradas = visitasEncerradas(daUnidade: unidadeId, limite: 2)
+        guard let ultima = encerradas.first,
+              let roteiro = roteiro(ultima.roteiroId)
+        else { return nil }
+
+        return Comparativo.entre(
+            anterior: encerradas.count > 1 ? encerradas[1] : nil,
+            atual: ultima,
+            roteiro: roteiro
+        )
+    }
+
+    /// Série de conformidade das últimas visitas encerradas.
+    func serieDeConformidade(daUnidade unidadeId: Id) -> [PontoDeConformidade] {
+        let encerradas = visitasEncerradas(daUnidade: unidadeId, limite: Comparativo.pontosNoGrafico)
+        guard let roteiro = encerradas.first.flatMap({ roteiro($0.roteiroId) }) else { return [] }
+        return Comparativo.serie(encerradas, roteiro: roteiro)
+    }
+
+    /// Encerradas da unidade, da mais recente para a mais antiga.
+    private func visitasEncerradas(daUnidade unidadeId: Id, limite: Int) -> [Visita] {
+        let chave = unidadeId.valor
+        return buscarModelos(
+            VisitaLocal.self,
+            onde: #Predicate { $0.unidadeId == chave && $0.encerradaEm != nil },
+            ordenadoPor: [SortDescriptor(\.encerradaEm, order: .reverse)]
+        ).prefix(limite).map(\.dominio)
+    }
+
     // MARK: - Resumo
 
     /// O resumo que abre o aplicativo.

@@ -150,6 +150,7 @@ final class Rota {
         case checklist(Id)
         case validades
         case agenda
+        case documentos
     }
 
     var aba: Aba = .inicio
@@ -167,6 +168,9 @@ final class Rota {
         case .agenda:
             aba = .inicio
             pilha = [.agenda]
+        case .documentos:
+            aba = .inicio
+            pilha = [.documentos]
         case .rastreio:
             aba = .validades
             pilha = [destino]

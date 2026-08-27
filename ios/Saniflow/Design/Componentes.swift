@@ -443,3 +443,42 @@ struct CampoDeFormulario: View {
         }
     }
 }
+
+/// Escolha entre poucas opções, todas visíveis.
+///
+/// Botões lado a lado e não `Picker`: quando as opções são duas ou três e a
+/// escolha muda o que a tela mostra — dias ou horas, tabela vertical ou
+/// horizontal, ficha ou folha — esconder as alternativas atrás de um toque faz
+/// quem usa esquecer que elas existem.
+///
+/// Acima de quatro opções o rótulo começa a ser cortado no aparelho estreito;
+/// nesse caso a lista suspensa é o componente certo, e este não deve ser usado.
+struct SeletorDeOpcoes<Opcao: Hashable>: View {
+    @Environment(\.cores) private var cores
+    let opcoes: [Opcao]
+    let escolhida: Opcao
+    let rotulo: (Opcao) -> String
+    let aoEscolher: (Opcao) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(opcoes, id: \.self) { opcao in
+                let ativa = opcao == escolhida
+                Button { aoEscolher(opcao) } label: {
+                    Text(rotulo(opcao))
+                        .font(Tipografia.botao)
+                        .foregroundStyle(ativa ? Color.white : cores.tinta2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Medidas.alvoDeToque)
+                        .background(ativa ? cores.acento : cores.papel3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(ativa ? [.isSelected, .isButton] : .isButton)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
+    }
+}

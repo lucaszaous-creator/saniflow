@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +35,12 @@ import br.com.saniflow.core.rotulagem.DeclaracaoDeAlergenicos
 import br.com.saniflow.core.rotulagem.DeclaracaoFrontal
 import br.com.saniflow.core.rotulagem.LinhaNutricional
 import br.com.saniflow.core.rotulagem.TabelaNutricional
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import br.com.saniflow.core.ficha.FolhaDeProducao
+import br.com.saniflow.core.rotulagem.ModeloDeTabela
+import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.EstadoVazio
@@ -136,7 +144,17 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
     val cores = LocalCores.current
 
     val ficha = calculada ?: return
-    val tabela = TabelaNutricional.de(ficha)
+
+    /*
+     * Duas escolhas de leitura, e nenhuma delas muda o dado: a ficha e a folha
+     * saem do mesmo cálculo, a tabela vertical e a horizontal trazem os mesmos
+     * números. Guardar em `remember` e não no modelo é de propósito — é
+     * preferência de quem está olhando agora, não estado da preparação.
+     */
+    var modeloDaTabela by remember { mutableStateOf(ModeloDeTabela.VERTICAL) }
+    var mostrandoFolha by remember { mutableStateOf(false) }
+
+    val tabela = TabelaNutricional.de(ficha, modelo = modeloDaTabela)
     val frontal = DeclaracaoFrontal.avaliar(ficha)
     val alergenicos = DeclaracaoDeAlergenicos.de(ficha)
 
@@ -183,6 +201,22 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
                     }
                 }
                 Regua(forte = true)
+            }
+
+            item {
+                Column(Modifier.padding(Medidas.margem, Medidas.espaco)) {
+                    SeletorDeOpcoes(
+                        opcoes = listOf(false, true),
+                        escolhida = mostrandoFolha,
+                        rotulo = { if (it) "Folha de produção" else "Ficha técnica" },
+                        aoEscolher = { mostrandoFolha = it }
+                    )
+                }
+            }
+
+            if (mostrandoFolha) {
+                item { FolhaDaCozinha(FolhaDeProducao.de(ficha)) }
+                return@LazyColumn
             }
 
             // ── Ingredientes ──────────────────────────────────────────────
@@ -294,6 +328,13 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
             item {
                 RotuloMono("Informação nutricional", Modifier.padding(Medidas.margem, Medidas.espaco))
                 Column(Modifier.padding(horizontal = Medidas.margem)) {
+                    SeletorDeOpcoes(
+                        opcoes = ModeloDeTabela.entries.toList(),
+                        escolhida = modeloDaTabela,
+                        rotulo = { it.rotulo },
+                        aoEscolher = { modeloDaTabela = it }
+                    )
+                    Spacer(Modifier.height(Medidas.espaco))
                     Text(
                         tabela.cabecalhoDasPorcoes(),
                         style = MaterialTheme.typography.bodySmall,
@@ -305,10 +346,15 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
                         color = cores.tinta2
                     )
                     Spacer(Modifier.height(Medidas.espacoCurto))
-                    CabecalhoDaTabela()
-                    Regua()
-                    tabela.linhas.forEach { linha ->
-                        LinhaDaTabela(linha)
+                    when (modeloDaTabela) {
+                        ModeloDeTabela.VERTICAL -> {
+                            CabecalhoDaTabela()
+                            Regua()
+                            tabela.linhas.forEach { linha ->
+                                LinhaDaTabela(linha)
+                            }
+                        }
+                        ModeloDeTabela.HORIZONTAL -> TabelaHorizontal(tabela.linhas)
                     }
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(
@@ -438,6 +484,7 @@ private fun CabecalhoDaTabela() {
         Text(
             "100 g",
             Modifier.weight(1f),
+            maxLines = 1,
             style = MaterialTheme.typography.labelSmall,
             color = cores.tinta3,
             textAlign = TextAlign.End
@@ -445,6 +492,7 @@ private fun CabecalhoDaTabela() {
         Text(
             "Porção",
             Modifier.weight(1f),
+            maxLines = 1,
             style = MaterialTheme.typography.labelSmall,
             color = cores.tinta3,
             textAlign = TextAlign.End
@@ -452,6 +500,7 @@ private fun CabecalhoDaTabela() {
         Text(
             "%VD*",
             Modifier.weight(0.8f),
+            maxLines = 1,
             style = MaterialTheme.typography.labelSmall,
             color = cores.tinta3,
             textAlign = TextAlign.End
@@ -478,6 +527,7 @@ private fun LinhaDaTabela(linha: LinhaNutricional) {
         Text(
             linha.textoPor100(),
             Modifier.weight(1f),
+            maxLines = 1,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
             color = cores.tinta2,
             textAlign = TextAlign.End
@@ -485,6 +535,7 @@ private fun LinhaDaTabela(linha: LinhaNutricional) {
         Text(
             linha.textoPorPorcao(),
             Modifier.weight(1f),
+            maxLines = 1,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
             color = cores.tinta,
             textAlign = TextAlign.End
@@ -492,9 +543,158 @@ private fun LinhaDaTabela(linha: LinhaNutricional) {
         Text(
             linha.textoPercentual(),
             Modifier.weight(0.8f),
+            maxLines = 1,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
             color = cores.tinta3,
             textAlign = TextAlign.End
         )
+    }
+}
+
+/**
+ * Tabela nutricional no modelo horizontal.
+ *
+ * A IN 75/2020 admite o modelo linear para embalagem pequena, onde a grade de
+ * quatro colunas não cabe. É a mesma informação em texto corrido, com os
+ * nutrientes separados por ponto e vírgula — e é exatamente por caber em pouca
+ * largura que ela existe.
+ */
+@Composable
+private fun TabelaHorizontal(linhas: List<LinhaNutricional>) {
+    val cores = LocalCores.current
+    val texto = linhas.joinToString("; ") { linha ->
+        buildString {
+            append(linha.nutriente.lowercase())
+            append(' ')
+            append(linha.textoPorPorcao())
+            linha.percentualDiario?.let { append(" (").append(it).append("% VD)") }
+        }
+    }
+    Column {
+        Regua()
+        Spacer(Modifier.height(Medidas.espacoCurto))
+        Text(
+            texto.replaceFirstChar { it.uppercase() } + ".",
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
+            color = cores.tinta
+        )
+        Spacer(Modifier.height(Medidas.espacoCurto))
+        Text(
+            "Valores por porção. O modelo horizontal é permitido em embalagem cuja " +
+                "área de rotulagem não comporta a tabela em grade.",
+            style = MaterialTheme.typography.labelSmall,
+            color = cores.tinta3
+        )
+    }
+}
+
+/**
+ * A ficha como a cozinha usa.
+ *
+ * Sem custo, com peso bruto e com ponto crítico em destaque. A folha impressa
+ * fica na bancada, onde qualquer pessoa lê — preço de insumo não é informação de
+ * quem cozinha, e peso líquido não é o que se separa do estoque.
+ */
+@Composable
+private fun FolhaDaCozinha(folha: FolhaDeProducao) {
+    val cores = LocalCores.current
+
+    Column(Modifier.padding(horizontal = Medidas.margem)) {
+        Text(
+            folha.cabecalho(),
+            style = MaterialTheme.typography.titleMedium,
+            color = cores.tinta
+        )
+        folha.tempoDePreparoEmMinutos?.let {
+            Text(
+                "Tempo de preparo: ${it} min",
+                style = MaterialTheme.typography.bodySmall,
+                color = cores.tinta3
+            )
+        }
+
+        Spacer(Modifier.height(Medidas.espacoLongo))
+        RotuloMono("Separar do estoque")
+        Spacer(Modifier.height(Medidas.espacoCurto))
+        folha.itens.forEach { item ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 7.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.nome,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cores.tinta,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    item.observacao?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cores.tinta3,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(Medidas.espaco))
+                Text(
+                    item.rotuloDeQuantidade(),
+                    maxLines = 2,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+                    color = if (item.temPerdaNaLimpeza) cores.atencao else cores.tinta,
+                    textAlign = TextAlign.End
+                )
+            }
+            Regua()
+        }
+
+        Spacer(Modifier.height(Medidas.espacoLongo))
+        RotuloMono("Preparo")
+        Spacer(Modifier.height(Medidas.espacoCurto))
+        folha.passos.forEach { passo ->
+            Row(Modifier.padding(vertical = 8.dp)) {
+                Text(
+                    "${passo.ordem}.",
+                    Modifier.padding(end = Medidas.espacoCurto),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+                    color = cores.tinta3
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        passo.descricao,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cores.tinta
+                    )
+                    if (passo.pontoCritico) {
+                        Spacer(Modifier.height(4.dp))
+                        Selo("ponto crítico", TomDeSelo.ATENCAO)
+                    }
+                }
+            }
+        }
+
+        if (folha.alergenicos.isNotEmpty()) {
+            Spacer(Modifier.height(Medidas.espacoLongo))
+            RotuloMono("Alergênicos na preparação")
+            Spacer(Modifier.height(Medidas.espacoCurto))
+            Text(
+                folha.alergenicos.joinToString(", "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = cores.tinta
+            )
+        }
+
+        Spacer(Modifier.height(Medidas.espacoLongo))
+        Text(
+            "Folha de produção — sem custo de insumo, com peso bruto. " +
+                "Para custo e fator de correção, volte para a ficha técnica.",
+            style = MaterialTheme.typography.labelSmall,
+            color = cores.tinta3
+        )
+        Spacer(Modifier.height(96.dp))
     }
 }

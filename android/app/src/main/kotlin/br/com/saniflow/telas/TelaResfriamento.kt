@@ -143,9 +143,9 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                         style = MaterialTheme.typography.displaySmall.copy(fontFamily = Monoespacada),
                         color = if (estado.alcancouAlvo) cores.ok else cores.tinta
                     )
-                    Spacer(Modifier.height(0.dp))
+                    Spacer(Modifier.width(Medidas.espacoCurto))
                     Text(
-                        "  alvo ${formatarTemperatura(estado.temperaturaAlvo)}",
+                        "alvo ${formatarTemperatura(estado.temperaturaAlvo)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.tinta3
                     )

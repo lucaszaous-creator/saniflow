@@ -32,7 +32,10 @@ import br.com.saniflow.design.Regua
 import br.com.saniflow.telas.TelaAgenda
 import br.com.saniflow.telas.TelaApontamento
 import br.com.saniflow.telas.TelaChecklist
+import br.com.saniflow.telas.TelaDocumentos
 import br.com.saniflow.telas.TelaEncerramento
+import br.com.saniflow.telas.TelaEquipe
+import br.com.saniflow.telas.TelaPerdas
 import br.com.saniflow.telas.TelaFichaTecnica
 import br.com.saniflow.telas.TelaFichas
 import br.com.saniflow.telas.TelaFilaDeImpressao
@@ -79,6 +82,9 @@ fun NavegacaoSaniflow(
                         aoAbrirAgenda = { controlador.navigate(Rotas.AGENDA) },
                         aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
                         aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
+                        aoAbrirDocumentos = { controlador.navigate(Rotas.DOCUMENTOS) },
+                        aoAbrirEquipe = { controlador.navigate(Rotas.EQUIPE) },
+                        aoAbrirPerdas = { controlador.navigate(Rotas.PERDAS) },
                         aoTrocarUnidade = { controlador.navigate(Rotas.ESCOLHA_DE_UNIDADE) },
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
                     )
@@ -155,6 +161,18 @@ fun NavegacaoSaniflow(
 
                 composable(Rotas.IMPRESSORAS) {
                     TelaImpressoras(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.DOCUMENTOS) {
+                    TelaDocumentos(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.EQUIPE) {
+                    TelaEquipe(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.PERDAS) {
+                    TelaPerdas(aoVoltar = { controlador.popBackStack() })
                 }
 
                 composable(

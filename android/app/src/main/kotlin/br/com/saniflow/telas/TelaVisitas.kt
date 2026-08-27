@@ -1,20 +1,36 @@
 package br.com.saniflow.telas
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.checklist.ComparativoDeVisitas
+import br.com.saniflow.core.checklist.PontoDeConformidade
+import br.com.saniflow.core.checklist.Tendencia
+import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.core.checklist.RoteiroRdc216
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.SituacaoDaVisita
@@ -61,6 +77,31 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
     private val abertura = MutableStateFlow<Id?>(null)
     val visitaAberta: StateFlow<Id?> = abertura.asStateFlow()
 
+    /**
+     * Comparativo das duas últimas visitas encerradas.
+     *
+     * Recalculado sempre que a lista muda, porque encerrar uma visita muda o
+     * comparativo inteiro — inclusive o que era reincidência e deixou de ser.
+     */
+    private val comparativoInterno = MutableStateFlow<ComparativoDeVisitas?>(null)
+    val comparativo: StateFlow<ComparativoDeVisitas?> = comparativoInterno.asStateFlow()
+
+    private val serieInterna = MutableStateFlow<List<PontoDeConformidade>>(emptyList())
+    val serie: StateFlow<List<PontoDeConformidade>> = serieInterna.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            visitas.collect {
+                val unidade = aplicacao.estadoDaSessao().unidadeAtual
+                comparativoInterno.value = unidade
+                    ?.let { id -> aplicacao.repositorioDeCadastro.comparativoDaUnidade(id) }
+                serieInterna.value = unidade
+                    ?.let { id -> aplicacao.repositorioDeCadastro.serieDeConformidade(id) }
+                    .orEmpty()
+            }
+        }
+    }
+
     fun abrirNovaVisita() {
         viewModelScope.launch {
             val sessao = aplicacao.estadoDaSessao()
@@ -89,6 +130,8 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
     val modelo: ModeloDeVisitas = lembrarModelo { ModeloDeVisitas(it) }
     val visitas by modelo.visitas.collectAsStateWithLifecycle()
     val aberta by modelo.visitaAberta.collectAsStateWithLifecycle()
+    val comparativo by modelo.comparativo.collectAsStateWithLifecycle()
+    val serie by modelo.serie.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
     androidx.compose.runtime.LaunchedEffect(aberta) {
@@ -110,6 +153,11 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
                     BotaoPrimario("Iniciar visita técnica") { modelo.abrirNovaVisita() }
                 }
                 Regua(forte = true)
+            }
+
+            comparativo?.let { item { BlocoDeComparativo(it, serie) } }
+
+            item {
                 RotuloMono("Histórico", Modifier.padding(Medidas.margem, Medidas.espaco))
             }
 
@@ -150,3 +198,147 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
         }
     }
 }
+
+/**
+ * Comparativo entre as duas últimas visitas.
+ *
+ * A linha que importa é a da reincidência: item não conforme em duas visitas
+ * seguidas significa que houve apontamento, houve prazo, e nada mudou. É o pior
+ * achado de uma inspeção e o que ninguém encontra folheando dois PDFs de
+ * quarenta e oito itens.
+ */
+@Composable
+private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<PontoDeConformidade>) {
+    val cores = LocalCores.current
+
+    Column(Modifier.padding(Medidas.margem)) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            RotuloMono("Comparativo entre visitas", Modifier.weight(1f))
+            Selo(
+                texto = comparativo.tendencia.rotulo.lowercase(),
+                tom = when (comparativo.tendencia) {
+                    Tendencia.MELHOROU -> TomDeSelo.OK
+                    Tendencia.PIOROU -> TomDeSelo.CRITICO
+                    Tendencia.ESTAVEL -> TomDeSelo.NEUTRO
+                    Tendencia.SEM_BASE -> TomDeSelo.INFO
+                }
+            )
+        }
+
+        Spacer(Modifier.height(Medidas.espacoCurto))
+        Text(
+            comparativo.resumo(),
+            style = MaterialTheme.typography.titleMedium,
+            color = when (comparativo.tendencia) {
+                Tendencia.MELHOROU -> cores.ok
+                Tendencia.PIOROU -> cores.critico
+                else -> cores.tinta
+            },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        if (serie.size > 1) {
+            Spacer(Modifier.height(Medidas.espaco))
+            SerieDeConformidade(serie)
+        }
+
+        Spacer(Modifier.height(Medidas.espaco))
+        Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)) {
+            CampoDeLeitura("Reincidentes", comparativo.reincidentes.size.toString(), mono = true)
+            CampoDeLeitura("Resolvidos", comparativo.resolvidos.size.toString(), mono = true)
+            CampoDeLeitura("Novos", comparativo.novos.size.toString(), mono = true)
+        }
+
+        if (comparativo.reincidentes.isNotEmpty()) {
+            Spacer(Modifier.height(Medidas.espaco))
+            Text(
+                "Continua não conforme:",
+                style = MaterialTheme.typography.bodySmall,
+                color = cores.critico
+            )
+            comparativo.reincidentes.take(LIMITE_DE_REINCIDENTES).forEach { item ->
+                Text(
+                    "· ${item.bloco} — ${item.titulo}",
+                    Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (comparativo.reincidentes.size > LIMITE_DE_REINCIDENTES) {
+                Text(
+                    "e mais ${comparativo.reincidentes.size - LIMITE_DE_REINCIDENTES} no relatório da visita",
+                    Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cores.tinta3
+                )
+            }
+        }
+
+        comparativo.blocosQuePioraram.firstOrNull()?.let { bloco ->
+            Spacer(Modifier.height(Medidas.espaco))
+            Text(
+                "Maior queda: ${bloco.rotulo()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = cores.atencao,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+    Regua(forte = true)
+}
+
+/** Cinco linhas cabem sem empurrar o histórico para fora da primeira dobra. */
+private const val LIMITE_DE_REINCIDENTES = 5
+
+/**
+ * As últimas visitas encerradas, em barras.
+ *
+ * Seis pontos no máximo, porque é a série que cabe na largura de um celular sem
+ * virar traço. A altura é proporcional ao score e nunca zero: uma barra ausente
+ * pareceria visita sem registro, e não visita com score baixo.
+ */
+@Composable
+private fun SerieDeConformidade(serie: List<PontoDeConformidade>) {
+    val cores = LocalCores.current
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        serie.forEach { ponto ->
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "${ponto.percentual}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cores.tinta3,
+                    maxLines = 1
+                )
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height((ALTURA_MINIMA + ponto.percentual * ALTURA_POR_PONTO).dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(
+                            when (ponto.faixa) {
+                                br.com.saniflow.core.checklist.FaixaDeConformidade.CRITICA -> cores.critico
+                                br.com.saniflow.core.checklist.FaixaDeConformidade.ATENCAO -> cores.atencao
+                                else -> cores.ok
+                            }
+                        )
+                )
+            }
+        }
+    }
+}
+
+/** Barra de 6dp no score zero até 56dp no score cheio. */
+private const val ALTURA_MINIMA = 6
+private const val ALTURA_POR_PONTO = 0.5

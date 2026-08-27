@@ -33,6 +33,15 @@ jobs:
       - name: Conferir os imports do Kotlin
         run: python3 ferramentas/conferir-kotlin.py
 
+      # O site é o contrato com quem assina. Promessa sem quem a cumpra é a
+      # nutricionista descobrindo na frente do fiscal que o dossiê não existe.
+      - name: Conferir as promessas do site
+        run: python3 ferramentas/conferir-promessas.py
+
+      # Texto cortado numa tela de conformidade é dado perdido na inspeção.
+      - name: Conferir que nada estoura no layout
+        run: python3 ferramentas/conferir-layout.py
+
   nucleo:
     name: Núcleo (Kotlin)
     runs-on: ubuntu-latest

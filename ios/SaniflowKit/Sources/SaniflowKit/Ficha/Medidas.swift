@@ -111,6 +111,27 @@ public struct Quantidade: Hashable, Codable, Sendable {
 
     public var naBase: Double { unidade.paraBase(valor) }
 
+    /// `6,300 kg`, `1,2 L`, `40 un.`
+    ///
+    /// A formatação fica no domínio porque a mesma quantidade aparece na folha
+    /// de produção, na etiqueta impressa e nas duas telas — e número com vírgula
+    /// decimal escrito em quatro lugares vira quatro formatos na terceira
+    /// revisão. Três casas no máximo: grama é a menor unidade que a cozinha
+    /// pesa, e casas além disso são ruído de ponto flutuante.
+    public func rotulo() -> String {
+        let arredondado = (valor * 1000).rounded() / 1000
+        let texto: String
+        if arredondado == arredondado.rounded(.down) {
+            texto = String(Int(arredondado))
+        } else {
+            texto = String(format: "%.3f", arredondado)
+                .replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "\\.$", with: "", options: .regularExpression)
+                .replacingOccurrences(of: ".", with: ",")
+        }
+        return "\(texto) \(unidade.sigla)"
+    }
+
     /// Converte entre unidades. Massa e volume só se atravessam com a densidade
     /// do insumo declarada — leite não é água, e assumir que é distorce o custo.
     public func convertida(para destino: UnidadeDeMedida, densidade: Double = 1) -> Quantidade? {

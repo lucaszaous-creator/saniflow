@@ -125,13 +125,19 @@ public struct Documento: Hashable, Codable, Sendable, Identifiable {
     public let versao: Int
     public let emitidoEm: Date
     public let venceEm: Date?
+    public let arquivo: Anexo?
+    /// A versão que esta substitui. É o que permite a lista mostrar só a
+    /// vigente de cada linhagem, com o histórico atrás dela.
+    public let substituiVersao: Id?
 
     public init(
         id: Id = .novo(), unidadeId: Id, titulo: String, tipo: TipoDocumento,
-        versao: Int = 1, emitidoEm: Date, venceEm: Date? = nil
+        versao: Int = 1, emitidoEm: Date, venceEm: Date? = nil,
+        arquivo: Anexo? = nil, substituiVersao: Id? = nil
     ) {
         self.id = id; self.unidadeId = unidadeId; self.titulo = titulo; self.tipo = tipo
         self.versao = versao; self.emitidoEm = emitidoEm; self.venceEm = venceEm
+        self.arquivo = arquivo; self.substituiVersao = substituiVersao
     }
 
     public func diasParaVencer(hoje: Date, calendario: Calendar = .brasileiro) -> Int? {

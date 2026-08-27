@@ -60,6 +60,7 @@ struct NavegacaoDeAba<Conteudo: View>: View {
                     case let .checklist(id): TelaChecklist(visitaId: id)
                     case .validades: TelaValidades()
                     case .agenda: TelaAgenda()
+                    case .documentos: TelaDocumentos()
                     }
                 }
         }

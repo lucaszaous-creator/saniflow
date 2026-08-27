@@ -15,14 +15,16 @@ e o dossiê de conformidade que a vigilância sanitária solicita.
 saniflow/
 ├─ core/                    Domínio compartilhado (Kotlin/JVM puro, sem Android)
 │  └─ src/                  validade, lote, checklist, temperatura, ficha,
-│                           rotulagem, etiqueta, sync, relatório  ·  125 testes
+│                           rotulagem, etiqueta, sync, relatório, agenda,
+│                           documento  ·  189 testes
 ├─ android/                 Aplicativo nativo (Kotlin + Jetpack Compose)
 │  └─ app/                  Room, WorkManager, CameraX, Live Updates, impressão SPP
 ├─ ios/                     Aplicativo nativo (Swift + SwiftUI)
 │  ├─ SaniflowKit/          Espelho do domínio em Swift puro (SPM)
 │  ├─ Saniflow/             SwiftData, CoreBluetooth, PencilKit, PDFKit
 │  └─ SaniflowWidgets/      Live Activities, Dynamic Island e widgets
-├─ ferramentas/             Verificações que rodam antes da compilação
+├─ ferramentas/             Verificações que rodam antes da compilação:
+│                           espelho, imports, promessas do site, layout
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -121,10 +123,11 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 
 | Item | Estado |
 |---|---|
-| Núcleo de domínio (Kotlin) | Pronto, 125 testes passando |
+| Núcleo de domínio (Kotlin) | Pronto, 189 testes passando |
 | Núcleo de domínio (Swift) | Pronto, espelha o Kotlin caso a caso |
 | Aplicativo Android | Compila; lint limpo e testes de unidade passando |
 | Aplicativo iOS | Compila; sobe no simulador e passa nos testes do alvo |
+| Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Site comercial | Pronto, pendente de conteúdo real |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
@@ -174,7 +177,7 @@ Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou doze defeitos em oito rodadas, quatro
+primeiro compilador a tocar neste código — e achou quinze defeitos em treze rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -202,6 +205,9 @@ seção.
 | 11 | `Instant` ambíguo, e `CampoDeTextoSimples` sem import em 5 telas | Import duplicado por engano de edição; e mover um componente de pacote sem atualizar quem o usa | Mover arquivo é refatoração, não edição. O que muda de pacote leva junto todos os `import` de quem chama. |
 | 11 | **`encodeToString` sem import — de novo** | A mesma causa da rodada 2, em outro arquivo, com a lição já escrita nesta tabela | **Prosa informa e não impede.** Lição que já se repetiu vira verificação executável, não parágrafo. |
 | 12 | `FlowOperatorInvokedInComposition` | `.map { }` antes de `collectAsState` constrói um Flow novo a cada recomposição, e o `collectAsState` reassina o novo a cada vez | Colete o estado inteiro e leia o campo. Operador de fluxo dentro da composição é sempre suspeito. |
+| 13 | **Dez das 46 promessas do site não tinham quem as cumprisse** | Ninguém tinha comparado o material comercial com o código; o produto "estava pronto" porque as telas listadas existiam, e os módulos anunciados nos cartões R01–R09 não | O site é contrato, não folheto. Duas telas anunciadas (Documentos, Equipe) não existiam em nenhuma das plataformas. Conferência virou ferramenta. |
+| 13 | `conferir-promessas.py` acusou o que existia | Live Activity e Dynamic Island moram na extensão de widget, fora da pasta de telas que o verificador varria | Verificador novo mente nas duas direções. Antes de acreditar no vermelho, conferir onde o símbolo realmente mora. |
+| 13 | Comentário sobre o limite do `ViewBuilder` | Escrevi que o `ViewBuilder` aceita dez filhos; desde o `buildPartialBlock` do Swift 5.7 não aceita mais limite nenhum | Comentário errado é pior que comentário ausente: o próximo a ler refatora em cima de uma restrição que não existe. |
 
 ### O que já estava certo
 
@@ -231,6 +237,8 @@ subirem.
 |---|---|---|
 | `ferramentas/conferir-espelho.py` | Frase voltada à pessoa divergindo entre Kotlin e Swift | O risco central do projeto: os testes cobriam as fórmulas, o texto passava sem rede |
 | `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState` | Rodadas 2, 11 e 12 |
+| `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
+| `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
 primeira semana, e aí não verifica mais nada.** A primeira versão do
@@ -260,6 +268,18 @@ nada.
    produto contrariava uma regra deste repositório; o motivo dela foi preservado por outro
    meio — perfil que edita, trilha com autoria — e o comentário que a declarava foi
    reescrito para não mentir.
+9. **O material comercial é especificação, e precisa ser conferido como tal.** "O aplicativo
+   está pronto" significava, na rodada 13, que dez das 46 promessas do site não tinham quem
+   as cumprisse — inclusive dois dos nove módulos anunciados, sem uma única tela. Quem assina
+   o contrato leu o site, não o repositório.
+10. **Cumprir a promessa é escrever a regra, não a tela.** Cada lacuna fechada começou por uma
+    regra no núcleo, com teste dos dois lados: bloqueio de lote vencido, situação de
+    documento, recorrência contratual, folha de produção, comparativo entre visitas. A tela
+    veio depois, e ficou curta porque a regra já estava resolvida.
+11. **Estourar o texto é perder dado, não estragar o desenho.** Numa tela de conformidade, o
+    nome cortado é o produto que ninguém identifica e o número quebrado é a linha que
+    desalinha da vizinha. Caixa de largura fixa em volta de texto e coluna numérica sem
+    limite de linha são as duas formas concretas de isso acontecer, e agora falham no fluxo.
 
 ---
 

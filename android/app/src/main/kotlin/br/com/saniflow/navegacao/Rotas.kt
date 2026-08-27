@@ -20,6 +20,9 @@ object Rotas {
     const val AGENDA = "agenda"
     const val FICHAS = "fichas"
     const val IMPRESSORAS = "impressoras"
+    const val DOCUMENTOS = "documentos"
+    const val EQUIPE = "equipe"
+    const val PERDAS = "perdas"
 
     // ── Acesso e cadastro ─────────────────────────────────────────────────
     const val ENTRADA = "entrada"

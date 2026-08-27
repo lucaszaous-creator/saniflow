@@ -17,12 +17,21 @@ struct TelaFichaTecnica: View {
 
     @State private var calculada: FichaCalculada?
 
+    /*
+     * Duas escolhas de leitura, e nenhuma delas muda o dado: a ficha e a folha
+     * saem do mesmo cálculo, a tabela vertical e a horizontal trazem os mesmos
+     * números. São preferência de quem está olhando agora, não estado da
+     * preparação — por isso vivem na tela e não no banco.
+     */
+    @State private var modeloDaTabela: ModeloDeTabela = .vertical
+    @State private var mostrandoFolha = false
+
     private var mostraCusto: Bool { sessao.perfil.veCusto }
 
     var body: some View {
         VStack(spacing: 0) {
             if let calculada {
-                let tabela = TabelaNutricional.de(ficha: calculada)
+                let tabela = TabelaNutricional.de(ficha: calculada, modelo: modeloDaTabela)
                 let frontal = DeclaracaoFrontal.avaliar(ficha: calculada)
                 let alergenicos = DeclaracaoDeAlergenicos.de(ficha: calculada)
 
@@ -39,12 +48,25 @@ struct TelaFichaTecnica: View {
                     LazyVStack(spacing: 0) {
                         cabecalhoDaPreparacao(calculada)
                         Regua(forte: true)
-                        ingredientes(calculada)
-                        if mostraCusto { totais(calculada) }
-                        modoDePreparo(calculada)
-                        rotulo(tabela)
-                        declaracaoFrontal(frontal)
-                        declaracaoDeAlergenicos(alergenicos)
+
+                        SeletorDeOpcoes(
+                            opcoes: [false, true],
+                            escolhida: mostrandoFolha,
+                            rotulo: { $0 ? "Folha de produção" : "Ficha técnica" }
+                        ) { mostrandoFolha = $0 }
+                        .padding(.horizontal, Medidas.margem)
+                        .padding(.vertical, Medidas.espaco)
+
+                        if mostrandoFolha {
+                            FolhaDaCozinha(folha: FolhaDeProducao.de(calculada))
+                        } else {
+                            ingredientes(calculada)
+                            if mostraCusto { totais(calculada) }
+                            modoDePreparo(calculada)
+                            rotulo(tabela)
+                            declaracaoFrontal(frontal)
+                            declaracaoDeAlergenicos(alergenicos)
+                        }
                     }
                 }
             }
@@ -197,36 +219,56 @@ struct TelaFichaTecnica: View {
     private func rotulo(_ tabela: TabelaNutricional) -> some View {
         VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
             RotuloMono("Informação nutricional")
+
+            SeletorDeOpcoes(
+                opcoes: ModeloDeTabela.allCases,
+                escolhida: modeloDaTabela,
+                rotulo: \.rotulo
+            ) { modeloDaTabela = $0 }
+            .padding(.bottom, Medidas.espacoCurto)
+
             Text(tabela.cabecalhoDasPorcoes).font(Tipografia.miudo).foregroundStyle(cores.tinta2)
             Text(tabela.cabecalhoDaPorcao).font(Tipografia.miudo).foregroundStyle(cores.tinta2)
 
-            HStack {
-                Spacer().frame(maxWidth: .infinity)
-                Text("100 g").font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
-                    .frame(width: 60, alignment: .trailing)
-                Text("Porção").font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
-                    .frame(width: 60, alignment: .trailing)
-                Text("%VD*").font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
-                    .frame(width: 44, alignment: .trailing)
-            }
-            .padding(.top, 4)
-
-            Regua()
-
-            ForEach(tabela.linhas) { linha in
+            switch modeloDaTabela {
+            case .horizontal:
+                TabelaHorizontal(linhas: tabela.linhas)
+            case .vertical:
                 HStack {
-                    Text((linha.recuada ? "   " : "") + linha.nutriente)
-                        .font(linha.destaque ? Tipografia.corpoMenor.weight(.semibold) : Tipografia.corpoMenor)
-                        .foregroundStyle(linha.recuada ? cores.tinta2 : cores.tinta)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(linha.textoPor100).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta2)
-                        .frame(width: 60, alignment: .trailing)
-                    Text(linha.textoPorPorcao).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta)
-                        .frame(width: 60, alignment: .trailing)
-                    Text(linha.textoPercentual).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
-                        .frame(width: 44, alignment: .trailing)
+                    Spacer().frame(maxWidth: .infinity)
+                    Text("100 g").font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
+                        .lineLimit(1)
+                        .frame(minWidth: 56, alignment: .trailing)
+                    Text("Porção").font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
+                        .lineLimit(1)
+                        .frame(minWidth: 56, alignment: .trailing)
+                    Text("%VD*").font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
+                        .lineLimit(1)
+                        .frame(minWidth: 40, alignment: .trailing)
                 }
-                .padding(.vertical, 5)
+                .padding(.top, 4)
+
+                Regua()
+
+                ForEach(tabela.linhas) { linha in
+                    HStack {
+                        Text((linha.recuada ? "   " : "") + linha.nutriente)
+                            .font(linha.destaque ? Tipografia.corpoMenor.weight(.semibold) : Tipografia.corpoMenor)
+                            .foregroundStyle(linha.recuada ? cores.tinta2 : cores.tinta)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(linha.textoPor100).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta2)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(minWidth: 56, alignment: .trailing)
+                        Text(linha.textoPorPorcao).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(minWidth: 56, alignment: .trailing)
+                        Text(linha.textoPercentual).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(minWidth: 40, alignment: .trailing)
+                    }
+                    .padding(.vertical, 5)
+                }
             }
 
             Text(tabela.notaDeRodape).font(Tipografia.monoMiudo).foregroundStyle(cores.tinta3)
@@ -289,5 +331,136 @@ struct TelaFichaTecnica: View {
         }
         .padding(Medidas.margem)
         .padding(.bottom, Medidas.espacoLongo)
+    }
+}
+
+/// Tabela nutricional no modelo horizontal.
+///
+/// A IN 75/2020 admite o modelo linear para embalagem pequena, onde a grade de
+/// quatro colunas não cabe. É a mesma informação em texto corrido, com os
+/// nutrientes separados por ponto e vírgula — e é exatamente por caber em pouca
+/// largura que ela existe.
+private struct TabelaHorizontal: View {
+    @Environment(\.cores) private var cores
+    let linhas: [LinhaNutricional]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+            Regua()
+            Text(texto)
+                .font(Tipografia.monoMiudo)
+                .foregroundStyle(cores.tinta)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Valores por porção. O modelo horizontal é permitido em embalagem cuja "
+                    + "área de rotulagem não comporta a tabela em grade."
+            )
+            .font(Tipografia.monoMiudo)
+            .foregroundStyle(cores.tinta3)
+        }
+    }
+
+    private var texto: String {
+        let corrido = linhas.map { linha in
+            var parte = "\(linha.nutriente.lowercased()) \(linha.textoPorPorcao)"
+            if let percentual = linha.percentualDiario { parte += " (\(percentual)% VD)" }
+            return parte
+        }.joined(separator: "; ")
+        return corrido.prefix(1).uppercased() + corrido.dropFirst() + "."
+    }
+}
+
+/// A ficha como a cozinha usa.
+///
+/// Sem custo, com peso bruto e com ponto crítico em destaque. A folha impressa
+/// fica na bancada, onde qualquer pessoa lê — preço de insumo não é informação de
+/// quem cozinha, e peso líquido não é o que se separa do estoque.
+private struct FolhaDaCozinha: View {
+    @Environment(\.cores) private var cores
+    let folha: FolhaDeProducao
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(folha.cabecalho())
+                .font(Tipografia.cabecalhoDeLinha)
+                .foregroundStyle(cores.tinta)
+                .fixedSize(horizontal: false, vertical: true)
+            if let minutos = folha.tempoDePreparoEmMinutos {
+                Text("Tempo de preparo: \(minutos) min")
+                    .font(Tipografia.corpoMenor)
+                    .foregroundStyle(cores.tinta3)
+            }
+
+            RotuloMono("Separar do estoque")
+                .padding(.top, Medidas.espacoLongo)
+                .padding(.bottom, Medidas.espacoCurto)
+
+            ForEach(folha.itens) { item in
+                HStack(alignment: .top, spacing: Medidas.espaco) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.nome)
+                            .font(Tipografia.corpo)
+                            .foregroundStyle(cores.tinta)
+                            .lineLimit(2)
+                        if let observacao = item.observacao {
+                            Text(observacao)
+                                .font(Tipografia.monoMiudo)
+                                .foregroundStyle(cores.tinta3)
+                                .lineLimit(2)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Text(item.rotuloDeQuantidade())
+                        .font(Tipografia.mono)
+                        .foregroundStyle(item.temPerdaNaLimpeza ? cores.atencao : cores.tinta)
+                        .multilineTextAlignment(.trailing)
+                }
+                .padding(.vertical, 7)
+                Regua()
+            }
+
+            RotuloMono("Preparo")
+                .padding(.top, Medidas.espacoLongo)
+                .padding(.bottom, Medidas.espacoCurto)
+
+            ForEach(folha.passos) { passo in
+                HStack(alignment: .top, spacing: Medidas.espacoCurto) {
+                    Text("\(passo.ordem).")
+                        .font(Tipografia.mono)
+                        .foregroundStyle(cores.tinta3)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(passo.descricao)
+                            .font(Tipografia.corpo)
+                            .foregroundStyle(cores.tinta)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if passo.pontoCritico {
+                            Selo(texto: "ponto crítico", tom: .atencao)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 8)
+            }
+
+            if !folha.alergenicos.isEmpty {
+                RotuloMono("Alergênicos na preparação")
+                    .padding(.top, Medidas.espacoLongo)
+                    .padding(.bottom, Medidas.espacoCurto)
+                Text(folha.alergenicos.joined(separator: ", "))
+                    .font(Tipografia.corpo)
+                    .foregroundStyle(cores.tinta)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text(
+                "Folha de produção — sem custo de insumo, com peso bruto. "
+                    + "Para custo e fator de correção, volte para a ficha técnica."
+            )
+            .font(Tipografia.monoMiudo)
+            .foregroundStyle(cores.tinta3)
+            .padding(.top, Medidas.espacoLongo)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Medidas.margem)
     }
 }

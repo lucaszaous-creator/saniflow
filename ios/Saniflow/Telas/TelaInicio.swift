@@ -114,35 +114,7 @@ struct TelaInicio: View {
                     }
                 }
 
-                VStack(spacing: Medidas.espacoCurto) {
-                    BotaoPrimario(texto: "Nova etiqueta") { rota.aba = .etiquetar }
-                    HStack(spacing: Medidas.espacoCurto) {
-                        NavigationLink(value: Rota.Destino.agenda) {
-                            Text("Agenda")
-                                .font(Tipografia.botao)
-                                .foregroundStyle(cores.tinta)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: Medidas.alvoDeToque)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: Medidas.raio2)
-                                        .stroke(cores.linha, lineWidth: 1)
-                                )
-                        }
-                        NavigationLink { TelaFichas() } label: {
-                            Text("Fichas técnicas")
-                                .font(Tipografia.botao)
-                                .foregroundStyle(cores.tinta)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: Medidas.alvoDeToque)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: Medidas.raio2)
-                                        .stroke(cores.linha, lineWidth: 1)
-                                )
-                        }
-                    }
-                }
-                .padding(.horizontal, Medidas.margem)
-                .padding(.top, Medidas.espacoLongo)
+                secaoDeModulos
 
                 if let estadoDaFila {
                     Text("Sincronização: \(estadoDaFila.rotulo(agora: .now))")
@@ -158,6 +130,39 @@ struct TelaInicio: View {
         }
     }
 
+    /// Etiquetar e a lista de módulos.
+    ///
+    /// Separado do corpo da tela porque é a segunda dobra: quem abre o
+    /// aplicativo às sete da manhã lê os números e a fila de ações; os módulos
+    /// são o que se procura depois, quando já se sabe que a produção pode
+    /// começar.
+    @ViewBuilder
+    private var secaoDeModulos: some View {
+        BotaoPrimario(texto: "Nova etiqueta") { rota.aba = .etiquetar }
+            .padding(.horizontal, Medidas.margem)
+            .padding(.vertical, Medidas.espacoLongo)
+
+        Regua(forte: true)
+
+        HStack {
+            RotuloMono("Módulos")
+            Spacer()
+        }
+        .padding(.horizontal, Medidas.margem)
+        .padding(.vertical, Medidas.espaco)
+
+        /*
+         * Lista e não fileira de botões: são seis destinos, e o site anuncia
+         * nove módulos. Botões lado a lado só cabem em pares — no sétimo a
+         * coluna vira uma escada de blocos verdes, e no aparelho estreito o
+         * rótulo mais longo é cortado no meio da palavra.
+         */
+        ForEach(LinhaDeModulo.todos) { modulo in
+            LinkDeModulo(modulo: modulo)
+            Regua()
+        }
+    }
+
     private func abrir(_ acao: AcaoPendente) {
         switch acao.tipo {
         case .descartar:
@@ -170,7 +175,7 @@ struct TelaInicio: View {
         case .planoDeAcao, .visita:
             rota.aba = .visitas
         case .documento:
-            rota.pilha = [.agenda]
+            rota.pilha = [.documentos]
         }
     }
 
@@ -199,5 +204,77 @@ struct TelaInicio: View {
         case .atencao: .atencao
         case .atencaoImediata: .critico
         }
+    }
+}
+
+/// Um módulo que não tem aba própria.
+///
+/// A ordem é a de uso na rotina da consultoria, não a do site: agenda e fichas
+/// abrem todo dia; equipe, quase nunca.
+struct LinhaDeModulo: Identifiable {
+    let rotulo: String
+    let detalhe: String
+    let destino: Destino
+
+    var id: String { rotulo }
+
+    enum Destino { case agenda, fichas, produtos, documentos, perdas, equipe }
+
+    static let todos: [LinhaDeModulo] = [
+        LinhaDeModulo(
+            rotulo: "Agenda e roteiro",
+            detalhe: "Visitas contratuais e reinspeções",
+            destino: .agenda
+        ),
+        LinhaDeModulo(
+            rotulo: "Fichas técnicas",
+            detalhe: "Custo por porção, rótulo e folha de produção",
+            destino: .fichas
+        ),
+        LinhaDeModulo(
+            rotulo: "Produtos",
+            detalhe: "Catálogo e regras de validade da unidade",
+            destino: .produtos
+        ),
+        LinhaDeModulo(
+            rotulo: "Documentos",
+            detalhe: "POP, laudos e alvará, com dossiê de inspeção",
+            destino: .documentos
+        ),
+        LinhaDeModulo(
+            rotulo: "Relatório de perdas",
+            detalhe: "Descarte do período, com custo estimado",
+            destino: .perdas
+        ),
+        LinhaDeModulo(
+            rotulo: "Equipe e carteira",
+            detalhe: "Perfis, permissões e portal do cliente",
+            destino: .equipe
+        )
+    ]
+}
+
+private struct LinkDeModulo: View {
+    let modulo: LinhaDeModulo
+
+    var body: some View {
+        switch modulo.destino {
+        case .agenda:
+            NavigationLink(value: Rota.Destino.agenda) { linha }.buttonStyle(.plain)
+        case .documentos:
+            NavigationLink(value: Rota.Destino.documentos) { linha }.buttonStyle(.plain)
+        case .fichas:
+            NavigationLink { TelaFichas() } label: { linha }.buttonStyle(.plain)
+        case .produtos:
+            NavigationLink { TelaProdutos() } label: { linha }.buttonStyle(.plain)
+        case .perdas:
+            NavigationLink { TelaPerdas() } label: { linha }.buttonStyle(.plain)
+        case .equipe:
+            NavigationLink { TelaEquipe() } label: { linha }.buttonStyle(.plain)
+        }
+    }
+
+    private var linha: some View {
+        LinhaDeLista(titulo: modulo.rotulo, detalhe: modulo.detalhe)
     }
 }

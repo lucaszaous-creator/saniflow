@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -519,6 +521,57 @@ fun CampoDeFormulario(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (erro != null) cores.critico else cores.tinta3
             )
+        }
+    }
+}
+
+/**
+ * Escolha entre poucas opções, todas visíveis.
+ *
+ * Botões lado a lado e não lista suspensa: quando as opções são duas ou três e a
+ * escolha muda o que a tela mostra — dias ou horas, tabela vertical ou
+ * horizontal, ficha ou folha — esconder as alternativas atrás de um toque faz
+ * quem usa esquecer que elas existem.
+ *
+ * Acima de quatro opções o rótulo começa a ser cortado no aparelho estreito;
+ * nesse caso a lista suspensa é o componente certo, e este não deve ser usado.
+ */
+@Composable
+fun <T> SeletorDeOpcoes(
+    opcoes: List<T>,
+    escolhida: T,
+    rotulo: (T) -> String,
+    modifier: Modifier = Modifier,
+    aoEscolher: (T) -> Unit
+) {
+    val cores = LocalCores.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = Medidas.alvoDeToque)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel3)
+    ) {
+        opcoes.forEach { opcao ->
+            val ativa = opcao == escolhida
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .background(if (ativa) cores.acento else cores.papel3)
+                    .clickable(role = Role.RadioButton) { aoEscolher(opcao) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    rotulo(opcao),
+                    Modifier.padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (ativa) Color.White else cores.tinta2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

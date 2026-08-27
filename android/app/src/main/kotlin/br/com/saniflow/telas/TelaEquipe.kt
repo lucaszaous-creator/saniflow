@@ -1,0 +1,231 @@
+package br.com.saniflow.telas
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.modelo.Modulo
+import br.com.saniflow.core.modelo.Perfil
+import br.com.saniflow.core.modelo.Profissional
+import br.com.saniflow.core.modelo.Unidade
+import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CartaoDeMetrica
+import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Regua
+import br.com.saniflow.design.RotuloMono
+import br.com.saniflow.design.Selo
+import br.com.saniflow.design.TomDeSelo
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * Equipe e carteira.
+ *
+ * O site promete "nutricionistas, permissões por unidade e portal para o próprio
+ * estabelecimento consultar os relatórios". Esta tela mostra quem é quem e o que
+ * cada perfil alcança — e é de leitura, de propósito: mudar permissão de outra
+ * pessoa a partir de um celular na cozinha, sem trilha nem confirmação, é como
+ * uma conta de estagiário acaba assinando relatório técnico.
+ *
+ * A permissão continua sendo escrita no painel, com registro. Aqui ela é
+ * conferida, que é o que quem está em campo precisa fazer.
+ */
+class ModeloDeEquipe(aplicacao: SaniflowApp) : ViewModel() {
+
+    data class Estado(
+        val profissionais: List<Profissional> = emptyList(),
+        val unidades: List<Unidade> = emptyList()
+    ) {
+        fun nomeDaUnidade(id: br.com.saniflow.core.modelo.Id): String =
+            unidades.firstOrNull { it.id == id }?.nome ?: "unidade fora da carteira"
+    }
+
+    val estado: StateFlow<Estado> = combine(
+        aplicacao.repositorioDeCadastro.profissionais(),
+        aplicacao.repositorioDeCadastro.unidades()
+    ) { profissionais, unidades ->
+        Estado(
+            profissionais = profissionais.sortedWith(
+                compareByDescending<Profissional> { it.ativo }.thenBy { it.nome }
+            ),
+            unidades = unidades
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Estado())
+}
+
+@Composable
+fun TelaEquipe(aoVoltar: () -> Unit) {
+    val modelo: ModeloDeEquipe = lembrarModelo { ModeloDeEquipe(it) }
+    val estado by modelo.estado.collectAsStateWithLifecycle()
+
+    val ativos = estado.profissionais.count { it.ativo }
+    val responsaveis = estado.profissionais.count { it.perfil == Perfil.RESPONSAVEL_TECNICA }
+
+    Column(Modifier.fillMaxSize()) {
+        CabecalhoDeTela(
+            titulo = "Equipe e carteira",
+            subtitulo = "Perfis, permissões por unidade e portal do cliente",
+            aoVoltar = aoVoltar
+        )
+
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+                ) {
+                    CartaoDeMetrica(
+                        rotulo = "Pessoas",
+                        valor = ativos.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CartaoDeMetrica(
+                        rotulo = "Resp. técnicas",
+                        valor = responsaveis.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CartaoDeMetrica(
+                        rotulo = "Unidades",
+                        valor = estado.unidades.count { it.ativa }.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Regua(forte = true)
+            }
+
+            if (estado.profissionais.isEmpty()) {
+                item {
+                    EstadoVazio(
+                        titulo = "Carteira ainda não sincronizada",
+                        detalhe = "As pessoas da equipe chegam com a primeira sincronização depois da entrada."
+                    )
+                }
+            } else {
+                items(estado.profissionais, key = { it.id.valor }) { pessoa ->
+                    CartaoDePessoa(pessoa, estado)
+                    Regua()
+                }
+                item { Spacer(Modifier.height(96.dp)) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) {
+    val cores = LocalCores.current
+
+    Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    pessoa.nome,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (pessoa.ativo) cores.tinta else cores.tinta3,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    listOfNotNull(pessoa.email, pessoa.registroProfissional).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(Medidas.espaco))
+            Selo(
+                texto = if (pessoa.ativo) pessoa.perfil.rotulo.lowercase() else "inativa",
+                tom = when {
+                    !pessoa.ativo -> TomDeSelo.NEUTRO
+                    pessoa.perfil == Perfil.RESPONSAVEL_TECNICA -> TomDeSelo.OK
+                    pessoa.perfil == Perfil.CLIENTE -> TomDeSelo.INFO
+                    else -> TomDeSelo.NEUTRO
+                }
+            )
+        }
+
+        Spacer(Modifier.height(Medidas.espaco))
+        RotuloMono("Alcance")
+        Spacer(Modifier.height(4.dp))
+        Text(
+            alcanceDe(pessoa, estado),
+            style = MaterialTheme.typography.bodySmall,
+            color = cores.tinta2,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(Modifier.height(Medidas.espaco))
+        RotuloMono("Módulos")
+        Spacer(Modifier.height(6.dp))
+        // FlowRow porque são até nove selos: em linha única eles sairiam da tela
+        // no aparelho estreito, e cortar o nome de um módulo esconde justamente
+        // a informação que a tela existe para dar.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Modulo.entries.forEach { modulo ->
+                val tem = pessoa.podeUsar(modulo)
+                Selo(
+                    texto = modulo.rotulo.lowercase(),
+                    tom = if (tem) TomDeSelo.OK else TomDeSelo.NEUTRO
+                )
+            }
+        }
+
+        if (pessoa.perfil.somenteLeitura) {
+            Spacer(Modifier.height(Medidas.espacoCurto))
+            Text(
+                "Portal do cliente: consulta relatórios da própria unidade e não registra nada.",
+                style = MaterialTheme.typography.labelSmall,
+                color = cores.tinta3
+            )
+        }
+    }
+}
+
+/** `Carteira inteira` ou `Vila Nova, Centro e mais 2`. */
+private fun alcanceDe(pessoa: Profissional, estado: ModeloDeEquipe.Estado): String {
+    if (pessoa.perfil == Perfil.RESPONSAVEL_TECNICA) {
+        return "Carteira inteira — responsabilidade técnica alcança todas as unidades."
+    }
+    if (pessoa.unidades.isEmpty()) return "Nenhuma unidade atribuída."
+
+    val nomes = pessoa.unidades.map(estado::nomeDaUnidade).sorted()
+    return when {
+        nomes.size <= LIMITE_DE_NOMES -> nomes.joinToString(", ")
+        else -> nomes.take(LIMITE_DE_NOMES).joinToString(", ") +
+            " e mais ${nomes.size - LIMITE_DE_NOMES}"
+    }
+}
+
+/** Três nomes cabem em duas linhas no aparelho mais estreito que o produto atende. */
+private const val LIMITE_DE_NOMES = 3

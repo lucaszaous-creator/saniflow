@@ -14,6 +14,8 @@ struct TelaVisitas: View {
     @Environment(Rota.self) private var rota
 
     @State private var visitas: [Visita] = []
+    @State private var comparativo: ComparativoDeVisitas?
+    @State private var serie: [PontoDeConformidade] = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +30,11 @@ struct TelaVisitas: View {
                         .padding(Medidas.margem)
 
                     Regua(forte: true)
+
+                    if let comparativo {
+                        BlocoDeComparativo(comparativo: comparativo, serie: serie)
+                        Regua(forte: true)
+                    }
 
                     HStack {
                         RotuloMono("Histórico")
@@ -74,7 +81,10 @@ struct TelaVisitas: View {
 
     private func carregar() {
         guard let unidade = sessao.unidadeAtual else { return }
-        visitas = Repositorio(contexto: contexto).visitas(daUnidade: unidade)
+        let repositorio = Repositorio(contexto: contexto)
+        visitas = repositorio.visitas(daUnidade: unidade)
+        comparativo = repositorio.comparativoDeVisitas(daUnidade: unidade)
+        serie = repositorio.serieDeConformidade(daUnidade: unidade)
     }
 
     private func abrirNova() {
@@ -238,6 +248,137 @@ struct TelaChecklist: View {
         case .naoConforme: cores.critico
         case .naoSeAplica: cores.tinta4
         case nil: cores.linha
+        }
+    }
+}
+
+/// Comparativo entre as duas últimas visitas.
+///
+/// A linha que importa é a da reincidência: item não conforme em duas visitas
+/// seguidas significa que houve apontamento, houve prazo, e nada mudou. É o pior
+/// achado de uma inspeção e o que ninguém encontra folheando dois PDFs de
+/// quarenta e oito itens.
+private struct BlocoDeComparativo: View {
+    @Environment(\.cores) private var cores
+    let comparativo: ComparativoDeVisitas
+    let serie: [PontoDeConformidade]
+
+    /// Cinco linhas cabem sem empurrar o histórico para fora da primeira dobra.
+    private static let limiteDeReincidentes = 5
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medidas.espaco) {
+            HStack {
+                RotuloMono("Comparativo entre visitas")
+                Spacer(minLength: 0)
+                Selo(texto: comparativo.tendencia.rotulo.lowercased(), tom: tom)
+            }
+
+            Text(comparativo.resumo())
+                .font(Tipografia.cabecalhoDeLinha)
+                .foregroundStyle(cor)
+                .lineLimit(2)
+
+            if serie.count > 1 {
+                SerieDeConformidade(serie: serie)
+            }
+
+            HStack(spacing: Medidas.espacoLongo) {
+                CampoDeLeitura(
+                    rotulo: "Reincidentes", valor: "\(comparativo.reincidentes.count)", mono: true
+                )
+                CampoDeLeitura(
+                    rotulo: "Resolvidos", valor: "\(comparativo.resolvidos.count)", mono: true
+                )
+                CampoDeLeitura(rotulo: "Novos", valor: "\(comparativo.novos.count)", mono: true)
+            }
+
+            if !comparativo.reincidentes.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Continua não conforme:")
+                        .font(Tipografia.corpoMenor)
+                        .foregroundStyle(cores.critico)
+                    ForEach(comparativo.reincidentes.prefix(Self.limiteDeReincidentes)) { item in
+                        Text("· \(item.bloco) — \(item.titulo)")
+                            .font(Tipografia.corpoMenor)
+                            .foregroundStyle(cores.tinta2)
+                            .lineLimit(2)
+                    }
+                    if comparativo.reincidentes.count > Self.limiteDeReincidentes {
+                        Text(
+                            "e mais \(comparativo.reincidentes.count - Self.limiteDeReincidentes) "
+                                + "no relatório da visita"
+                        )
+                        .font(Tipografia.monoMiudo)
+                        .foregroundStyle(cores.tinta3)
+                    }
+                }
+            }
+
+            if let pior = comparativo.blocosQuePioraram.first {
+                Text("Maior queda: \(pior.rotulo())")
+                    .font(Tipografia.corpoMenor)
+                    .foregroundStyle(cores.atencao)
+                    .lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Medidas.margem)
+    }
+
+    private var tom: TomDeSelo {
+        switch comparativo.tendencia {
+        case .melhorou: .ok
+        case .piorou: .critico
+        case .estavel: .neutro
+        case .semBase: .info
+        }
+    }
+
+    private var cor: Color {
+        switch comparativo.tendencia {
+        case .melhorou: cores.ok
+        case .piorou: cores.critico
+        default: cores.tinta
+        }
+    }
+}
+
+/// As últimas visitas encerradas, em barras.
+///
+/// Seis pontos no máximo, porque é a série que cabe na largura de um celular sem
+/// virar traço. A altura é proporcional ao score e nunca zero: uma barra ausente
+/// pareceria visita sem registro, e não visita com score baixo.
+private struct SerieDeConformidade: View {
+    @Environment(\.cores) private var cores
+    let serie: [PontoDeConformidade]
+
+    /// Barra de 6pt no score zero até 56pt no score cheio.
+    private static let alturaMinima: CGFloat = 6
+    private static let alturaPorPonto: CGFloat = 0.5
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(serie) { ponto in
+                VStack(spacing: 4) {
+                    Text("\(ponto.percentual)%")
+                        .font(Tipografia.monoMiudo)
+                        .foregroundStyle(cores.tinta3)
+                        .lineLimit(1)
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(cor(ponto))
+                        .frame(height: Self.alturaMinima + CGFloat(ponto.percentual) * Self.alturaPorPonto)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func cor(_ ponto: PontoDeConformidade) -> Color {
+        switch ponto.faixa {
+        case .critica: cores.critico
+        case .atencao: cores.atencao
+        default: cores.ok
         }
     }
 }

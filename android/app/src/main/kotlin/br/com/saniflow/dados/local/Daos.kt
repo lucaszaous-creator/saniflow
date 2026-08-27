@@ -120,6 +120,30 @@ interface LoteDao {
     @Query("SELECT * FROM lote WHERE unidadeId = :unidadeId ORDER BY criadoEm DESC LIMIT :limite")
     fun recentes(unidadeId: String, limite: Int = 100): Flow<List<LoteEntidade>>
 
+    /**
+     * Lotes manipulados dentro de um período — a base do relatório de perdas.
+     *
+     * O recorte é por manipulação e não por baixa: a perda pertence ao mês em
+     * que o alimento foi produzido, senão um lote produzido em março e
+     * descartado em abril tornaria abril pior do que foi.
+     */
+    @Query(
+        """
+        SELECT * FROM lote
+        WHERE unidadeId = :unidadeId AND manipuladoEm BETWEEN :de AND :ate
+        ORDER BY manipuladoEm DESC
+        """
+    )
+    fun doPeriodo(unidadeId: String, de: LocalDateTime, ate: LocalDateTime): Flow<List<LoteEntidade>>
+
+    @Query(
+        """
+        SELECT * FROM lote
+        WHERE unidadeId = :unidadeId AND manipuladoEm BETWEEN :de AND :ate
+        """
+    )
+    suspend fun doPeriodoAgora(unidadeId: String, de: LocalDateTime, ate: LocalDateTime): List<LoteEntidade>
+
     /** Lotes ativos de toda a carteira: base do alerta escalonado em segundo plano. */
     @Query("SELECT * FROM lote WHERE baixaEm IS NULL")
     suspend fun todosAtivos(): List<LoteEntidade>
@@ -207,6 +231,16 @@ interface VisitaDao {
         """
     )
     suspend fun ultimaEncerrada(unidadeId: String): VisitaEntidade?
+
+    /** Encerradas da unidade, da mais recente para a mais antiga. */
+    @Query(
+        """
+        SELECT * FROM visita
+        WHERE unidadeId = :unidadeId AND encerradaEm IS NOT NULL
+        ORDER BY encerradaEm DESC LIMIT :limite
+        """
+    )
+    suspend fun encerradasAgora(unidadeId: String, limite: Int = 6): List<VisitaEntidade>
 
     @Query("SELECT * FROM resposta_de_visita WHERE visitaId = :visitaId")
     fun respostas(visitaId: String): Flow<List<RespostaEntidade>>

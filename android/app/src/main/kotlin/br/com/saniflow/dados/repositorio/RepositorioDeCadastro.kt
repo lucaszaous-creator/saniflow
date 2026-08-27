@@ -3,6 +3,13 @@ package br.com.saniflow.dados.repositorio
 import br.com.saniflow.core.cadastro.RascunhoDeProduto
 import br.com.saniflow.core.cadastro.ValidacaoDeProduto
 import br.com.saniflow.core.checklist.ScoreDeConformidade
+import br.com.saniflow.core.checklist.Comparativo
+import br.com.saniflow.core.checklist.ComparativoDeVisitas
+import br.com.saniflow.core.checklist.PontoDeConformidade
+import br.com.saniflow.core.documento.DocumentoNaLista
+import br.com.saniflow.core.documento.PastaDaUnidade
+import br.com.saniflow.core.relatorio.DossieDeInspecao
+import br.com.saniflow.core.relatorio.SecaoDoDossie
 import br.com.saniflow.core.ficha.FichaCalculada
 import br.com.saniflow.core.ficha.FichaTecnica
 import br.com.saniflow.core.ficha.Insumo
@@ -179,6 +186,132 @@ class RepositorioDeCadastro(
             documentos = documentos,
             ultimoScore = ultimoScore,
             agora = agora
+        )
+    }
+
+    // ── Documentos da unidade ─────────────────────────────────────────────
+
+    /**
+     * Pasta da unidade, ordenada por urgência.
+     *
+     * A ordenação e o filtro de versões substituídas ficam no núcleo, não aqui:
+     * a mesma pasta é montada no iOS, e uma ordem diferente entre os dois
+     * aplicativos faria a mesma unidade parecer duas.
+     */
+    fun pastaDeDocumentos(unidadeId: Id, hoje: LocalDate = LocalDate.now()): Flow<List<DocumentoNaLista>> =
+        documentos(unidadeId).map { PastaDaUnidade.montar(it, hoje) }
+
+    /**
+     * Dossiê de inspeção do período.
+     *
+     * É o documento que o site promete entregar "em um clique" quando a
+     * fiscalização chega. Conta registros por seção e devolve o que faltou:
+     * dossiê com lacuna é pior que dossiê curto, porque a lacuna aparece na
+     * inspeção de qualquer forma.
+     */
+    suspend fun dossie(
+        unidadeId: Id,
+        nomeDaUnidade: String,
+        de: LocalDate,
+        ate: LocalDate,
+        geradoPor: String,
+        agora: Instant = Instant.now()
+    ): DossieDeInspecao {
+        val inicio = de.atStartOfDay()
+        val fim = ate.atTime(LocalTime.MAX)
+        val lotes = loteDao.doPeriodoAgora(unidadeId.valor, inicio, fim)
+        val medicoes = temperaturaDao.doPeriodoAgora(
+            unidadeId.valor, inicio.atZone(fuso).toInstant(), fim.atZone(fuso).toInstant()
+        )
+        val visitas = visitaDao.encerradasAgora(unidadeId.valor, limite = 100)
+            .filter { it.encerradaEm != null && !it.encerradaEm!!.isBefore(inicio.atZone(fuso).toInstant()) }
+        val apontamentos = visitaDao.abertasAgora(unidadeId.valor)
+        val documentos = cadastroDao.documentosAgora(unidadeId.valor).map { it.paraDominio() }
+        val vigentes = PastaDaUnidade.montar(documentos, ate)
+
+        return DossieDeInspecao(
+            unidadeId = unidadeId,
+            nomeDaUnidade = nomeDaUnidade,
+            de = de,
+            ate = ate,
+            geradoEm = agora,
+            geradoPor = geradoPor,
+            secoes = listOf(
+                SecaoDoDossie("Etiquetas de manipulado", lotes.size),
+                SecaoDoDossie(
+                    "Baixas registradas",
+                    lotes.count { it.baixaEm != null },
+                    observacao = "Toda baixa carrega motivo, quantidade e autoria."
+                ),
+                SecaoDoDossie("Medições de temperatura", medicoes.size),
+                SecaoDoDossie("Visitas técnicas encerradas", visitas.size),
+                SecaoDoDossie(
+                    "Não conformidades em aberto",
+                    apontamentos.size,
+                    observacao = "Cada uma com prazo e responsável."
+                ),
+                SecaoDoDossie(
+                    "Documentos vigentes",
+                    vigentes.size,
+                    observacao = vigentes.count { it.situacao.exigeAcao }
+                        .takeIf { it > 0 }
+                        ?.let { "$it exigem renovação." }
+                )
+            ),
+            // A trilha completa é grande e não cabe na tela: o documento é
+            // montado com o resumo, e a trilha inteira acompanha a exportação.
+            trilha = emptyList()
+        )
+    }
+
+    // ── Comparativo entre visitas ─────────────────────────────────────────
+
+    /**
+     * As duas últimas visitas encerradas, comparadas.
+     *
+     * Devolve `null` quando não há nenhuma visita encerrada — e não um
+     * comparativo vazio, que a tela teria de tratar como se fosse resultado.
+     */
+    suspend fun comparativoDaUnidade(unidadeId: Id): ComparativoDeVisitas? {
+        val encerradas = visitaDao.encerradasAgora(unidadeId.valor, limite = 2)
+        val ultima = encerradas.firstOrNull() ?: return null
+        val roteiro = cadastroDao.roteiro(ultima.roteiroId)?.paraDominio() ?: return null
+
+        suspend fun completa(entidade: br.com.saniflow.dados.local.VisitaEntidade) =
+            entidade.paraDominio(
+                respostas = visitaDao.respostasAgora(entidade.id)
+                    .associate { Id(it.itemId) to it.paraDominio() }
+            )
+
+        return Comparativo.entre(
+            anterior = encerradas.getOrNull(1)?.let { completa(it) },
+            atual = completa(ultima),
+            roteiro = roteiro,
+            fuso = fuso
+        )
+    }
+
+    /**
+     * Série de conformidade das últimas visitas encerradas.
+     *
+     * É o gráfico de seis pontos do painel. Vem da mesma função que o
+     * comparativo usa para pontuar uma visita, então o último ponto da série e o
+     * número grande da tela nunca discordam.
+     */
+    suspend fun serieDeConformidade(unidadeId: Id): List<PontoDeConformidade> {
+        val encerradas = visitaDao.encerradasAgora(unidadeId.valor, limite = Comparativo.PONTOS_NO_GRAFICO)
+        if (encerradas.isEmpty()) return emptyList()
+        val roteiro = cadastroDao.roteiro(encerradas.first().roteiroId)?.paraDominio() ?: return emptyList()
+
+        return Comparativo.serie(
+            visitas = encerradas.map { entidade ->
+                entidade.paraDominio(
+                    respostas = visitaDao.respostasAgora(entidade.id)
+                        .associate { Id(it.itemId) to it.paraDominio() }
+                )
+            },
+            roteiro = roteiro,
+            fuso = fuso
         )
     }
 

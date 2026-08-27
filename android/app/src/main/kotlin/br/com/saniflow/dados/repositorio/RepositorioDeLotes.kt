@@ -79,6 +79,30 @@ class RepositorioDeLotes(
 
     suspend fun buscar(loteId: Id): Lote? = loteDao.buscar(loteId.valor)?.paraDominio()
 
+    /**
+     * Relatório de perdas do período.
+     *
+     * O site chama isto de "a perda por vencimento praticamente parou", e é o
+     * argumento comercial mais forte do produto. Argumento comercial sem número
+     * é promessa: a conta sai daqui, dos lotes efetivamente baixados, e o custo
+     * fica em branco quando o produto não tem ficha em vez de ser estimado no
+     * chute.
+     */
+    fun relatorioDePerdas(
+        unidadeId: Id,
+        de: LocalDate,
+        ate: LocalDate
+    ): Flow<br.com.saniflow.core.relatorio.RelatorioDePerdas> =
+        loteDao.doPeriodo(unidadeId.valor, de.atStartOfDay(), ate.atTime(LocalTime.MAX))
+            .map { linhas ->
+                br.com.saniflow.core.relatorio.RelatorioDePerdas.de(
+                    lotes = linhas.map { it.paraDominio() },
+                    periodo = "%02d/%02d a %02d/%02d".format(
+                        de.dayOfMonth, de.monthValue, ate.dayOfMonth, ate.monthValue
+                    )
+                )
+            }
+
     /** Semáforo da unidade, calculado do banco local. */
     fun resumoDeValidades(unidadeId: Id, agora: () -> LocalDateTime = LocalDateTime::now): Flow<ResumoDeValidades> =
         ativosDaUnidade(unidadeId).map { lotes ->

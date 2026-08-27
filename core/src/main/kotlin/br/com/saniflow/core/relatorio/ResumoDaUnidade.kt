@@ -11,7 +11,6 @@ import br.com.saniflow.core.modelo.Equipamento
 import br.com.saniflow.core.modelo.Turno
 import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.core.validade.SituacaoDeValidade
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -200,6 +199,3 @@ data class RelatorioDePerdas(
         }
     }
 }
-
-/** Evolução mensal da conformidade, o gráfico de seis meses do painel. */
-data class PontoDeConformidade(val mes: LocalDate, val percentual: Int)

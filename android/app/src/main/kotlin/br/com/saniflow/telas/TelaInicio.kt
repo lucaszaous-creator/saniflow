@@ -127,6 +127,9 @@ fun TelaInicio(
     aoAbrirAgenda: () -> Unit,
     aoAbrirFichas: () -> Unit,
     aoAbrirProdutos: () -> Unit,
+    aoAbrirDocumentos: () -> Unit,
+    aoAbrirEquipe: () -> Unit,
+    aoAbrirPerdas: () -> Unit,
     aoTrocarUnidade: () -> Unit,
     aoAbrirLote: (Id) -> Unit
 ) {
@@ -247,7 +250,7 @@ fun TelaInicio(
                             TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
                             TipoDeAcao.IMPRIMIR -> aoEtiquetar()
                             TipoDeAcao.PLANO_DE_ACAO, TipoDeAcao.VISITA -> aoAbrirAgenda()
-                            TipoDeAcao.DOCUMENTO -> aoAbrirAgenda()
+                            TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
                         }
                     }
                     Regua()
@@ -256,28 +259,42 @@ fun TelaInicio(
 
             item {
                 Spacer(Modifier.height(Medidas.espacoLongo))
-                Column(
-                    Modifier.padding(horizontal = Medidas.margem),
-                    verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
+                Column(Modifier.padding(horizontal = Medidas.margem)) {
                     BotaoPrimario("Nova etiqueta", aoTocar = aoEtiquetar)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                        br.com.saniflow.design.BotaoSecundario(
-                            "Agenda",
-                            Modifier.weight(1f),
-                            aoTocar = aoAbrirAgenda
-                        )
-                        br.com.saniflow.design.BotaoSecundario(
-                            "Fichas técnicas",
-                            Modifier.weight(1f),
-                            aoTocar = aoAbrirFichas
-                        )
-                    }
-                    br.com.saniflow.design.BotaoSecundario(
-                        "Produtos",
-                        aoTocar = aoAbrirProdutos
-                    )
                 }
+                Spacer(Modifier.height(Medidas.espacoLongo))
+                Regua(forte = true)
+                RotuloMono(
+                    "Módulos",
+                    Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
+                )
+            }
+
+            /*
+             * Lista e não fileira de botões: são seis destinos, e o site anuncia
+             * nove módulos. Botões lado a lado só cabem em pares — no sétimo a
+             * coluna vira uma escada de blocos verdes, e no aparelho estreito o
+             * rótulo mais longo é cortado no meio da palavra.
+             */
+            items(MODULOS, key = { it.rotulo }) { modulo ->
+                LinhaDeLista(
+                    titulo = modulo.rotulo,
+                    detalhe = modulo.detalhe,
+                    aoTocar = {
+                        when (modulo.destino) {
+                            Destino.AGENDA -> aoAbrirAgenda()
+                            Destino.FICHAS -> aoAbrirFichas()
+                            Destino.PRODUTOS -> aoAbrirProdutos()
+                            Destino.DOCUMENTOS -> aoAbrirDocumentos()
+                            Destino.EQUIPE -> aoAbrirEquipe()
+                            Destino.PERDAS -> aoAbrirPerdas()
+                        }
+                    }
+                )
+                Regua()
+            }
+
+            item {
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 Text(
                     "Sincronização: ${estado.sincronizacao}",
@@ -307,3 +324,23 @@ private fun LinhaDeAcao(acao: AcaoPendente, aoTocar: () -> Unit) {
         aoTocar = aoTocar
     )
 }
+
+/** Para onde cada linha da lista de módulos leva. */
+private enum class Destino { AGENDA, FICHAS, PRODUTOS, DOCUMENTOS, EQUIPE, PERDAS }
+
+private class LinhaDeModulo(val rotulo: String, val detalhe: String, val destino: Destino)
+
+/**
+ * Os módulos que não têm aba própria.
+ *
+ * A ordem é a de uso na rotina da consultoria, não a do site: agenda e fichas
+ * abrem todo dia; equipe, quase nunca.
+ */
+private val MODULOS = listOf(
+    LinhaDeModulo("Agenda e roteiro", "Visitas contratuais e reinspeções", Destino.AGENDA),
+    LinhaDeModulo("Fichas técnicas", "Custo por porção, rótulo e folha de produção", Destino.FICHAS),
+    LinhaDeModulo("Produtos", "Catálogo e regras de validade da unidade", Destino.PRODUTOS),
+    LinhaDeModulo("Documentos", "POP, laudos e alvará, com dossiê de inspeção", Destino.DOCUMENTOS),
+    LinhaDeModulo("Relatório de perdas", "Descarte do período, com custo estimado", Destino.PERDAS),
+    LinhaDeModulo("Equipe e carteira", "Perfis, permissões e portal do cliente", Destino.EQUIPE)
+)
