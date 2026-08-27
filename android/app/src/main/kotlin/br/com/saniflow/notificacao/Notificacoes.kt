@@ -89,6 +89,24 @@ object Notificacoes {
             NotificationManagerCompat.from(contexto).areNotificationsEnabled()
         }
 
+    /**
+     * Publica se — e só se — houver permissão.
+     *
+     * A checagem fica aqui dentro, junto do `notify`, e não atrás de
+     * `podeNotificar`: o lint não atravessa função auxiliar e acusa
+     * `MissingPermission` no ponto da chamada. Manter as duas coisas na mesma
+     * função é o que faz a análise ver a guarda que já existia.
+     */
+    fun publicar(contexto: Context, id: Int, notificacao: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        NotificationManagerCompat.from(contexto).notify(id, notificacao)
+    }
+
     private fun abrir(contexto: Context, rota: String?): PendingIntent {
         val intencao = Intent(contexto, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP

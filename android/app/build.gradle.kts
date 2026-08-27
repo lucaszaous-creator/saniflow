@@ -51,6 +51,14 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // O relatório inteiro no console: a mensagem padrão do Gradle mostra só
+        // a primeira falha, e descobrir um erro por rodada de integração é caro.
+        textReport = true
+        textOutput = file("stdout")
+        abortOnError = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

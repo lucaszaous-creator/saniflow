@@ -116,6 +116,10 @@ targets:
       path: SaniflowWidgets/Info.plist
       properties:
         CFBundleDisplayName: Saniflow
+        # A extensão precisa carregar a mesma versão do aplicativo que a contém.
+        # Divergir aqui é recusa na validação do pacote, não aviso.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

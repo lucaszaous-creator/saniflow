@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.Autoria
@@ -94,9 +93,7 @@ class ServicoDeImpressao : Service() {
     }
 
     private fun atualizar(notificacao: android.app.Notification) {
-        if (Notificacoes.podeNotificar(this)) {
-            NotificationManagerCompat.from(this).notify(Notificacoes.ID_IMPRESSAO, notificacao)
-        }
+        Notificacoes.publicar(this, Notificacoes.ID_IMPRESSAO, notificacao)
     }
 
     private fun encerrar() {

@@ -30,13 +30,32 @@ struct SaniflowApp: App {
             AlteracaoPendenteLocal.self, EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self
         ])
 
-        // O banco fica no grupo compartilhado para que a extensão possa ler o que
-        // precisar no futuro sem duplicar dado.
-        let configuracao = ModelConfiguration(
-            schema: esquema,
-            groupContainer: .identifier(Sessao.grupo),
-            cloudKitDatabase: .none
-        )
+        /*
+         O banco fica no grupo compartilhado para que a extensão possa ler o que
+         precisar sem duplicar dado.
+
+         O grupo é verificado antes de ser pedido. Sem a verificação, um perfil
+         de provisionamento sem o App Group derruba o aplicativo na abertura —
+         e derrubava mesmo: é o que acontecia ao rodar sem assinatura. Cair para
+         o domínio privado custa o widget, que passa a mostrar o último resumo
+         publicado; matar o aplicativo custa a vistoria inteira.
+
+         A verificação é do contêiner, não do banco. Se o grupo existe e mesmo
+         assim a abertura falha, o problema é migração, e aí o erro precisa ser
+         alto: apagar e recriar o banco significaria perder etiqueta emitida,
+         foto de não conformidade e medição de câmara que ainda não subiram.
+         */
+        let grupoDisponivel = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: Sessao.grupo) != nil
+
+        let configuracao =
+            grupoDisponivel
+            ? ModelConfiguration(
+                schema: esquema,
+                groupContainer: .identifier(Sessao.grupo),
+                cloudKitDatabase: .none
+            )
+            : ModelConfiguration(schema: esquema, cloudKitDatabase: .none)
 
         do {
             return try ModelContainer(for: esquema, configurations: configuracao)
