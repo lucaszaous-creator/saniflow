@@ -116,6 +116,23 @@ def conferirRaios(tokens: dict[str, str]) -> list[str]:
     return achados
 
 
+def conferirPastaDeFontes() -> list[str]:
+    """`res/font/` do Android só aceita fonte.
+
+    O empacotador recusa qualquer outra extensão com um erro que não fala de
+    fonte — fala de "resource merger". Um `LICENSE.txt` ali derrubou a rodada 17.
+    A licença mora em `docs/licencas-de-fonte.txt`.
+    """
+    if not ANDROID_FONTES.exists():
+        return []
+    permitidas = {".ttf", ".otf", ".ttc", ".xml"}
+    return [
+        f"Android: `res/font/{f.name}` não é fonte — o empacotador recusa a pasta inteira"
+        for f in sorted(ANDROID_FONTES.iterdir())
+        if f.is_file() and f.suffix.lower() not in permitidas
+    ]
+
+
 def conferirFontes(tokens: dict[str, str]) -> list[str]:
     kotlin = ANDROID_TEMA.read_text(encoding="utf-8")
     swift = IOS_TEMA.read_text(encoding="utf-8")
@@ -193,7 +210,12 @@ def main() -> int:
         return 1
 
     tokens = tokensDoSite()
-    achados = conferirCores(tokens) + conferirRaios(tokens) + conferirFontes(tokens)
+    achados = (
+        conferirCores(tokens)
+        + conferirRaios(tokens)
+        + conferirFontes(tokens)
+        + conferirPastaDeFontes()
+    )
 
     if achados:
         print(f"✗ {len(achados)} divergência(s) entre o site e os aplicativos:\n")

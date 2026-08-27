@@ -67,9 +67,19 @@ class TrabalhoDeAlertas(
              * equipe fecha os sete sem ler. O resumo agrupa e abre a lista.
              */
             if (alertas.size > 1) {
+                // O horizonte é o do degrau mais urgente do grupo: sete produtos
+                // em degraus diferentes viram "vencem em 48 horas" se algum
+                // vencer amanhã, e não a média de nada.
+                val maisUrgente = alertas.minBy { it.degrau.diasAntes }.degrau
                 notificar(
                     id = RESUMO_DE_VALIDADES,
-                    notificacao = Notificacoes.resumoDeValidades(applicationContext, alertas.size)
+                    notificacao = Notificacoes.resumoDeValidades(
+                        contexto = applicationContext,
+                        quantidade = alertas.size,
+                        horizonte = horizonteDe(maisUrgente),
+                        nomeDaUnidade = aplicacao.estadoDaSessao().nomeDaUnidadeAtual
+                            .ifBlank { "Sua unidade" }
+                    )
                 )
             }
         }
@@ -96,6 +106,19 @@ class TrabalhoDeAlertas(
         }
 
         return Result.success()
+    }
+
+    /**
+     * `em 48 horas`, `hoje`, `em 7 dias` — o texto que vai depois de "vencem".
+     *
+     * D1 vira "em 48 horas" e não "amanhã" porque é assim que o site promete, e
+     * porque quem lê às 7h da manhã tem duas jornadas para agir, não uma.
+     */
+    private fun horizonteDe(degrau: DegrauDeAlerta): String = when (degrau) {
+        DegrauDeAlerta.D0 -> "hoje"
+        DegrauDeAlerta.D1 -> "em 48 horas"
+        DegrauDeAlerta.D3 -> "em 3 dias"
+        DegrauDeAlerta.D7 -> "em 7 dias"
     }
 
     /*

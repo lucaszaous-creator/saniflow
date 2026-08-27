@@ -158,11 +158,25 @@ object Notificacoes {
         )
         .build()
 
-    fun resumoDeValidades(contexto: Context, quantidade: Int): Notification =
+    /**
+     * Resumo do grupo de validades.
+     *
+     * O site promete "7 produtos vencem em 48 horas", e não "vencem em breve".
+     * A diferença não é de estilo: quem lê "em breve" na tela de bloqueio não
+     * sabe se precisa levantar agora ou depois do café. O horizonte vem do
+     * degrau mais urgente do grupo, e o nome da unidade vem junto porque a
+     * mesma pessoa atende três.
+     */
+    fun resumoDeValidades(
+        contexto: Context,
+        quantidade: Int,
+        horizonte: String,
+        nomeDaUnidade: String
+    ): Notification =
         NotificationCompat.Builder(contexto, CANAL_VALIDADES)
             .setSmallIcon(R.drawable.ic_saniflow)
-            .setContentTitle("$quantidade produtos vencem em breve")
-            .setContentText("Toque para revisar as validades da unidade")
+            .setContentTitle("$quantidade produtos vencem $horizonte")
+            .setContentText("$nomeDaUnidade · toque para revisar")
             .setGroup(GRUPO_VALIDADES)
             .setGroupSummary(true)
             .setAutoCancel(true)
@@ -173,7 +187,14 @@ object Notificacoes {
         NotificationCompat.Builder(contexto, CANAL_TEMPERATURAS)
             .setSmallIcon(R.drawable.ic_saniflow)
             .setContentTitle("Medição pendente · turno da $turno")
-            .setContentText("$quantidade equipamento(s) aguardando leitura")
+            // "equipamento(s)" é a plural preguiçosa que o site não usa.
+            .setContentText(
+                if (quantidade == 1) {
+                    "1 equipamento aguardando leitura"
+                } else {
+                    "$quantidade equipamentos aguardando leitura"
+                }
+            )
             .setAutoCancel(true)
             .setContentIntent(abrir(contexto, "temperaturas"))
             .build()
