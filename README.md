@@ -242,7 +242,7 @@ Ser explícito aqui é parte da regra:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou vinte e seis defeitos em dezessete rodadas, quatro
+primeiro compilador a tocar neste código — e achou vinte e sete defeitos em dezessete rodadas, quatro
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -280,6 +280,7 @@ seção.
 | 16 | **Os aplicativos não eram o produto do site** | Tratei `Tema.kt` como o design system. O design system é `site/styles.css`: as cores batiam, mas as três famílias tipográficas (`Instrument Sans`, `Inter`, `IBM Plex Mono`) nunca foram embarcadas, e componentes inteiros do mockup — barra lateral da validade, par rótulo/valor em linha, seletor em papel branco — não existiam | **Cor igual e letra diferente é outro produto.** Catorze rodadas verdes com a fonte do sistema: nenhuma verificação olhava para o site, porque eu tinha decidido sozinho onde ficava a fonte da verdade. |
 | 17 | **24 divergências entre o mockup e as telas** | Fui componente a componente pela primeira vez: validade sem barra lateral, par rótulo/valor empilhado onde o site mostra linha, seletor em acento sólido onde o site mostra papel branco, e o alerta dizendo "vencem em breve" onde o site promete "vencem em 48 horas" | Afirmação de conformidade sem verificação que falhe é achismo. Virou `conferir-telas.py`, e a regra virou seção própria neste arquivo. |
 | 17 | `LICENSE.txt` dentro de `res/font/` | O empacotador do Android só aceita `.ttf`, `.otf`, `.ttc` e `.xml` ali, e recusa a pasta inteira com uma mensagem que fala de "resource merger" | Pasta de recurso com regra própria não avisa antes. A licença foi para `docs/`, e o conferidor de design passou a cobrar a extensão. |
+| 17 | `Expecting ')'` no apontamento | Uma substituição em massa terminava com `Text(` e o trecho seguinte já começava com `Text(` — sobrou uma chamada aberta | Segunda vez que uma edição desbalanceada escapa: a primeira peguei à mão, esta chegou ao CI. Contar delimitadores é barato e pega a classe toda — entrou nos dois conferidores. |
 
 ### O que já estava certo
 
@@ -308,10 +309,10 @@ subirem.
 | Ferramenta | O que impede | De qual erro nasceu |
 |---|---|---|
 | `ferramentas/conferir-espelho.py` | Frase voltada à pessoa divergindo entre Kotlin e Swift | O risco central do projeto: os testes cobriam as fórmulas, o texto passava sem rede |
-| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState`, modificador do Compose usado sem o import da extensão | Rodadas 2, 11, 12 e 14 |
+| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState`, modificador do Compose sem o import, e delimitador desbalanceado | Rodadas 2, 11, 12, 14 e 17 |
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
-| `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes | Rodada 15: `profissionais()` em duas `extension Repositorio` |
+| `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes; e delimitador desbalanceado | Rodadas 15 e 17 |
 | `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; e fonte no pacote do iOS sem registro em `UIAppFonts` | Rodada 16: os dois aplicativos rodavam com a fonte do sistema no lugar da do site |
 | `ferramentas/conferir-telas.py` | Tela do mockup montada com peça diferente da que o site desenha, e superfície de notificação sem a frase prometida | Rodada 17: 24 divergências, entre elas a validade sem barra lateral e o alerta dizendo "vencem em breve" onde o site diz "vencem em 48 horas" |
 

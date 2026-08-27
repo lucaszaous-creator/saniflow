@@ -89,17 +89,57 @@ def donoDe(texto: str, posicao: int) -> str:
     return anteriores[-1].group(1) if anteriores else "<arquivo>"
 
 
+# ── Delimitadores ────────────────────────────────────────────────────────
+#
+# Edição em massa que remove um argumento e deixa a chamada aberta produz um
+# erro que o compilador chama de "Expecting ')'" e que custa uma rodada inteira.
+# Aconteceu duas vezes: uma peguei à mão, a outra chegou ao CI. Contar
+# delimitadores é barato e pega a classe toda.
+#
+# Texto e comentário saem antes da contagem — um parêntese dentro de uma frase
+# não é código.
+def semTextoNemComentario(codigo: str) -> str:
+    codigo = re.sub(r'"""[\s\S]*?"""', '""', codigo)
+    codigo = re.sub(r"'(?:[^'\\\n]|\\.)'", "''", codigo)
+    codigo = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', codigo)
+    codigo = re.sub(r"//[^\n]*", "", codigo)
+    return re.sub(r"/\*[\s\S]*?\*/", "", codigo)
+
+
+def conferirDelimitadores(caminho: Path, relativo) -> list:
+    bruto = semTextoNemComentario(caminho.read_text(encoding="utf-8"))
+    problemas = []
+    for abre, fecha in ("{", "}"), ("(", ")"), ("[", "]"):
+        diferenca = bruto.count(abre) - bruto.count(fecha)
+        if diferenca:
+            sobra = "aberto" if diferenca > 0 else "fechado"
+            problemas.append(
+                f"{relativo}: `{abre}{fecha}` desbalanceado — "
+                f"{abs(diferenca)} a mais {sobra}"
+            )
+    return problemas
+
+
 def main() -> int:
     porDonoEAssinatura: dict[tuple[str, str], list[str]] = defaultdict(list)
     arquivos = [f for base in FONTES for f in (RAIZ / base).rglob("*.swift")]
 
+    desbalanceados = []
     for arquivo in sorted(arquivos):
+        desbalanceados += conferirDelimitadores(arquivo, arquivo.relative_to(RAIZ))
         texto = semComentarios(arquivo.read_text(encoding="utf-8"))
         for m in METODO.finditer(texto):
             dono = donoDe(texto, m.start())
             chave = (dono, assinatura(m.group(1), m.group(2)))
             linha = texto[: m.start()].count("\n") + 1
             porDonoEAssinatura[chave].append(f"{arquivo.relative_to(RAIZ)}:{linha}")
+
+    if desbalanceados:
+        for d in desbalanceados:
+            print(f"✗ {d}")
+        print()
+        print("Chamada aberta só aparece no compilador, e no iOS isso custa a rodada inteira.")
+        return 1
 
     repetidos = {k: v for k, v in porDonoEAssinatura.items() if len(set(v)) > 1}
     if repetidos:

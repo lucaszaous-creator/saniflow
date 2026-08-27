@@ -345,7 +345,6 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                     )
                 )
                 Text(
-                Text(
                     "Sugerido pela gravidade escolhida",
                     style = MaterialTheme.typography.labelSmall,
                     color = cores.tinta3

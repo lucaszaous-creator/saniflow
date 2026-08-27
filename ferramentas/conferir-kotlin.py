@@ -126,11 +126,44 @@ def modificadoresUsados(codigo: str) -> set[str]:
     return usados
 
 
+# ── Delimitadores ────────────────────────────────────────────────────────
+#
+# Edição em massa que remove um argumento e deixa a chamada aberta produz um
+# erro que o compilador chama de "Expecting ')'" e que custa uma rodada inteira.
+# Aconteceu duas vezes: uma peguei à mão, a outra chegou ao CI. Contar
+# delimitadores é barato e pega a classe toda.
+#
+# Texto e comentário saem antes da contagem — um parêntese dentro de uma frase
+# não é código.
+def semTextoNemComentario(codigo: str) -> str:
+    codigo = re.sub(r'"""[\s\S]*?"""', '""', codigo)
+    codigo = re.sub(r"'(?:[^'\\\n]|\\.)'", "''", codigo)
+    codigo = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', codigo)
+    codigo = re.sub(r"//[^\n]*", "", codigo)
+    return re.sub(r"/\*[\s\S]*?\*/", "", codigo)
+
+
+def conferirDelimitadores(caminho: Path, relativo) -> list:
+    bruto = semTextoNemComentario(caminho.read_text(encoding="utf-8"))
+    problemas = []
+    for abre, fecha in ("{", "}"), ("(", ")"), ("[", "]"):
+        diferenca = bruto.count(abre) - bruto.count(fecha)
+        if diferenca:
+            sobra = "aberto" if diferenca > 0 else "fechado"
+            problemas.append(
+                f"{relativo}: `{abre}{fecha}` desbalanceado — "
+                f"{abs(diferenca)} a mais {sobra}"
+            )
+    return problemas
+
+
 def conferir(caminho: Path) -> list[str]:
     bruto = caminho.read_text(encoding="utf-8")
     codigo = sem_comentarios(bruto)
     relativo = caminho.relative_to(RAIZ)
     problemas = []
+
+    problemas += conferirDelimitadores(caminho, relativo)
 
     imports = re.findall(r'^import\s+([\w.]+)', codigo, re.M)
 
