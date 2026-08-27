@@ -240,3 +240,22 @@ fun LocalDateTime.formatoCurtoBr(): String =
 /** Data e hora completa: `26/08/2026 · 14:20`. */
 fun LocalDateTime.formatoCompletoBr(): String =
     "%02d/%02d/%04d · %02d:%02d".format(dayOfMonth, monthValue, year, hour, minute)
+
+/**
+ * `−17,1 °C`, `4 °C` — a leitura como a cozinha a lê.
+ *
+ * Mora no núcleo, e não na tela, porque agora a fila de ações da tela inicial
+ * mostra a leitura do desvio na coluna da direita: número voltado à pessoa é
+ * frase voltada à pessoa. O espelho é `FormatoBr.temperatura` no Swift, que já
+ * morava no núcleo — era o Kotlin que tinha a formatação só dentro do
+ * aplicativo.
+ *
+ * O sinal é o menos tipográfico (−), e não o hífen: é o que a etiqueta impressa
+ * e o site usam, e trocar de sinal no meio do produto é o tipo de detalhe que
+ * ninguém nota até alguém comparar dois relatórios.
+ */
+fun formatarTemperatura(valor: Double, casas: Int = 0): String {
+    val texto = String.format(java.util.Locale.US, "%.${casas}f", kotlin.math.abs(valor))
+        .replace('.', ',')
+    return if (valor < 0) "−$texto°C" else "$texto°C"
+}

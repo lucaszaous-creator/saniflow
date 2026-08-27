@@ -485,6 +485,15 @@ public struct NaoConformidade: Hashable, Codable, Sendable, Identifiable {
         aberta && calendario.startOfDay(for: prazo) < calendario.startOfDay(for: hoje)
     }
 
+    /// Dias até o prazo; negativo quando já passou.
+    public func diasParaOPrazo(hoje: Date, calendario: Calendar = .brasileiro) -> Int {
+        calendario.dateComponents(
+            [.day],
+            from: calendario.startOfDay(for: hoje),
+            to: calendario.startOfDay(for: prazo)
+        ).day ?? 0
+    }
+
     public func idadeEmDias(hoje: Date, calendario: Calendar = .brasileiro) -> Int {
         calendario.dateComponents(
             [.day],

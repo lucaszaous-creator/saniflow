@@ -116,10 +116,18 @@ struct TelaInicio: View {
                                         detalhe: acao.detalhe,
                                         marcador: acao.urgente ? cores.critico : cores.atencao
                                     ) {
-                                        Selo(
-                                            texto: acao.tipo.rotulo.lowercased(),
-                                            tom: acao.urgente ? .critico : .neutro
-                                        )
+                                        // O prazo em mono no lugar do selo do
+                                        // tipo: é o número que decide se a
+                                        // pessoa levanta agora. O tipo continua
+                                        // legível pela cor do marcador.
+                                        if let prazo = acao.prazo {
+                                            Text(prazo)
+                                                .font(Tipografia.mono)
+                                                .foregroundStyle(
+                                                    acao.urgente ? cores.critico : cores.tinta2
+                                                )
+                                                .lineLimit(1)
+                                        }
                                     }
                                 }
                                 .buttonStyle(.plain)

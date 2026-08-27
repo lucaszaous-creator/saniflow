@@ -50,11 +50,25 @@ public struct AcaoPendente: Hashable, Sendable, Identifiable {
     public let referencia: Id
     public let urgente: Bool
 
+    /// O número que decide, em mono, na direita da linha.
+    ///
+    /// `−1d` para o lote vencido, `−17,1 °C` para o desvio, `21d` para o
+    /// documento. É o que responde «preciso levantar agora?» sem ler a linha
+    /// inteira, e por isso ocupa o lugar que era do selo do tipo de ação — o
+    /// tipo continua legível pela cor da barra lateral.
+    ///
+    /// Nulo quando não existe número: medir no turno da manhã é o turno
+    /// inteiro, e inventar um prazo ali seria precisão falsa.
+    public let prazo: String?
+
     public var id: String { referencia.valor + tipo.rawValue }
 
-    public init(tipo: TipoDeAcao, titulo: String, detalhe: String, referencia: Id, urgente: Bool) {
+    public init(
+        tipo: TipoDeAcao, titulo: String, detalhe: String, referencia: Id, urgente: Bool,
+        prazo: String? = nil
+    ) {
         self.tipo = tipo; self.titulo = titulo; self.detalhe = detalhe
-        self.referencia = referencia; self.urgente = urgente
+        self.referencia = referencia; self.urgente = urgente; self.prazo = prazo
     }
 
     public var horizonte: HorizonteDaAcao { urgente ? .agora : .estaSemana }
@@ -74,6 +88,18 @@ public enum HorizonteDaAcao: String, CaseIterable, Sendable {
         case .estaSemana: "Esta semana"
         }
     }
+}
+
+/// `−1d`, `hoje`, `21d` — o prazo em dias, do jeito que a lista de validades já
+/// escreve.
+///
+/// Mesmo vocabulário de `Lote.rotuloDePrazo`, de propósito: a fila de ações e a
+/// lista de validades ficam lado a lado no uso, e duas grafias para «venceu
+/// ontem» fariam a pessoa parar para traduzir.
+public func rotuloDeDias(_ dias: Int) -> String {
+    if dias < 0 { return "−\(-dias)d" }
+    if dias == 0 { return "hoje" }
+    return "\(dias)d"
 }
 
 /// Resumo que abre o aplicativo.
@@ -121,15 +147,18 @@ public struct ResumoDaUnidade: Sendable {
         for lote in ativos
             .filter({ $0.situacao(agora: agora) == .vencido })
             .sorted(by: { $0.validade.venceEm < $1.validade.venceEm }) {
-            let prazo = lote.rotuloDePrazo(agora: agora, calendario: calendario)
-                .replacingOccurrences(of: "−", with: "")
             acoes.append(
                 AcaoPendente(
                     tipo: .descartar,
                     titulo: "Descartar \(lote.nomeDoProduto.lowercased())",
-                    detalhe: "vencido \(prazo) atrás",
+                    // Onde ele está, e não há quanto venceu: o «há quanto» agora
+                    // é a coluna da direita, e repetir os dois gastava a linha
+                    // inteira sem dizer em que câmara procurar.
+                    detalhe: [lote.codigo, lote.nomeDoLocal]
+                        .compactMap { $0 }.joined(separator: " · "),
                     referencia: lote.id,
-                    urgente: true
+                    urgente: true,
+                    prazo: lote.rotuloDePrazo(agora: agora, calendario: calendario)
                 )
             )
         }
@@ -152,10 +181,14 @@ public struct ResumoDaUnidade: Sendable {
             acoes.append(
                 AcaoPendente(
                     tipo: .acaoCorretiva,
-                    titulo: "Registrar ação corretiva",
-                    detalhe: "\(medicao.nomeDoEquipamento) fora da faixa",
+                    titulo: "Ação corretiva em \(medicao.nomeDoEquipamento)",
+                    // A faixa esperada, e não «fora da faixa»: quem lê precisa
+                    // comparar a leitura da direita com o limite, e «fora da
+                    // faixa» já está dito pela cor.
+                    detalhe: "faixa \(medicao.faixa.rotulo)",
                     referencia: medicao.id,
-                    urgente: true
+                    urgente: true,
+                    prazo: FormatoBr.temperatura(medicao.leitura, casas: 1)
                 )
             )
         }
@@ -168,7 +201,10 @@ public struct ResumoDaUnidade: Sendable {
                     titulo: "Plano de ação vencido",
                     detalhe: apontamento.descricao,
                     referencia: apontamento.id,
-                    urgente: true
+                    urgente: true,
+                    prazo: rotuloDeDias(
+                        apontamento.diasParaOPrazo(hoje: agora, calendario: calendario)
+                    )
                 )
             )
         }
@@ -180,9 +216,12 @@ public struct ResumoDaUnidade: Sendable {
                 AcaoPendente(
                     tipo: .documento,
                     titulo: "Renovar \(documento.titulo.lowercased())",
-                    detalhe: dias < 0 ? "vencido" : "vence em breve",
+                    // «vence em breve» virou o número exato na direita; aqui
+                    // fica qual versão está no dossiê.
+                    detalhe: "\(documento.versao)ª versão · renovar",
                     referencia: documento.id,
-                    urgente: dias < 0
+                    urgente: dias < 0,
+                    prazo: rotuloDeDias(dias)
                 )
             )
         }

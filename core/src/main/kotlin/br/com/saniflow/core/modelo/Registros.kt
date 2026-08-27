@@ -172,6 +172,10 @@ data class NaoConformidade(
 
     fun atrasada(hoje: java.time.LocalDate): Boolean = aberta && prazo.isBefore(hoje)
 
+    /** Dias até o prazo; negativo quando já passou. */
+    fun diasParaOPrazo(hoje: java.time.LocalDate): Long =
+        java.time.temporal.ChronoUnit.DAYS.between(hoje, prazo)
+
     /** `3d`, `7d`, `15d` — a idade do apontamento, como no relatório de visita. */
     fun idadeEmDias(hoje: java.time.LocalDate): Long =
         java.time.temporal.ChronoUnit.DAYS.between(
