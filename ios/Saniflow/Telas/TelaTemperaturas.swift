@@ -36,6 +36,21 @@ struct TelaTemperaturas: View {
         equipamentos.filter { ultimaLeitura(de: $0)?.pendente == true }.count
     }
 
+    /// A ordem é a da urgência, e não a do cadastro.
+    ///
+    /// Quem abre a tela quer saber o que está fora da faixa e o que falta medir
+    /// neste turno; ordem de cadastro põe isso no meio de uma lista de doze
+    /// equipamentos em dia. Desvio primeiro, pendente depois, o resto por nome.
+    private var porUrgencia: [Equipamento] {
+        equipamentos.sorted { a, b in
+            let (da, db) = (ultimaLeitura(de: a)?.pendente == true, ultimaLeitura(de: b)?.pendente == true)
+            if da != db { return da }
+            let (pa, pb) = (pendentes.contains(a.id), pendentes.contains(b.id))
+            if pa != pb { return pa }
+            return a.nome.localizedStandardCompare(b.nome) == .orderedAscending
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             CabecalhoDeTela(
@@ -68,7 +83,7 @@ struct TelaTemperaturas: View {
                         .padding(.horizontal, Medidas.margem)
                         .padding(.vertical, Medidas.espaco)
 
-                    ForEach(equipamentos) { equipamento in
+                    ForEach(porUrgencia) { equipamento in
                         linhaDeEquipamento(equipamento)
                         Regua()
                     }
@@ -112,6 +127,16 @@ struct TelaTemperaturas: View {
         }
         .padding(.horizontal, Medidas.margem)
         .padding(.vertical, 12)
+        // Resfriamento é processo, não desvio. Em branco, no meio das linhas
+        // brancas dos equipamentos, a pessoa o procurava duas vezes.
+        .background(cores.infoFundo)
+    }
+
+    /// Desvio manda; depois a pendência do turno; depois se já há leitura.
+    private func tomDaLinha(ultima: MedicaoDeTemperatura?, pendente: Bool) -> TomDeSelo {
+        if ultima?.desvio == true { return .critico }
+        if pendente { return .atencao }
+        return ultima != nil ? .ok : .neutro
     }
 
     @ViewBuilder
@@ -124,29 +149,15 @@ struct TelaTemperaturas: View {
                 medindo = medindo == equipamento.id ? nil : equipamento.id
                 leitura = ""
             } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(equipamento.nome)
-                            .font(Tipografia.cabecalhoDeLinha)
-                            .foregroundStyle(cores.tinta)
-                        Text(equipamento.faixa.rotulo)
-                            .font(Tipografia.monoMiudo)
-                            .foregroundStyle(cores.tinta3)
-                    }
-                    Spacer()
-                    Text(ultima.map { FormatoBr.temperatura($0.leitura) } ?? "—")
-                        .font(Tipografia.monoMedio)
-                        .foregroundStyle(
-                            ultima?.desvio == true ? cores.critico
-                                : ultima != nil ? cores.tinta : cores.tinta4
-                        )
-                    Selo(
-                        texto: pendente ? "medir" : (ultima?.desvio == true ? "desvio" : "ok"),
-                        tom: pendente ? .atencao : (ultima?.desvio == true ? .critico : .ok)
-                    )
-                }
-                .padding(.horizontal, Medidas.margem)
-                .padding(.vertical, 12)
+                // Três colunas alinhadas, sem selo: o estado sai pela barra
+                // lateral e pelo fundo tonal, o que libera a direita para a
+                // leitura em mono — a coluna que a cozinha varre na vertical.
+                LinhaDeEquipamento(
+                    nome: equipamento.nome,
+                    faixa: equipamento.faixa.rotulo,
+                    leitura: ultima.map { FormatoBr.temperatura($0.leitura) } ?? "—",
+                    tom: tomDaLinha(ultima: ultima, pendente: pendente)
+                )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -165,10 +176,9 @@ struct TelaTemperaturas: View {
 
             if let ultima, ultima.pendente {
                 VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                    Nota(
-                        texto: "Ação corretiva exigida em \(equipamento.nome)",
-                        tom: .atencao
-                    )
+                    // O desvio vem antes da instrução, como no Android: a Nota
+                    // diz o que fazer, e ela só faz sentido depois de a pessoa
+                    // saber o quanto está fora da faixa.
                     Text(
                         "Desvio de \(FormatoBr.temperatura(equipamento.faixa.desvioEmGraus(ultima.leitura), casas: 1)) "
                             + "fora da faixa. Registre a ação corretiva."
@@ -178,6 +188,11 @@ struct TelaTemperaturas: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(cores.criticoFundo, in: RoundedRectangle(cornerRadius: Medidas.raio2))
+
+                    Nota(
+                        texto: "Ação corretiva exigida em \(equipamento.nome)",
+                        tom: .atencao
+                    )
 
                     if corrigindo == ultima.id {
                         CampoDeTextoSimples(

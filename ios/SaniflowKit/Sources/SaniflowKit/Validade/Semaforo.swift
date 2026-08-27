@@ -15,6 +15,21 @@ public enum SituacaoDeValidade: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// O que cabe em quatro colunas de aparelho estreito — a régua de faixas da
+    /// tela de validades. `rotulo` continua no painel e no relatório, onde há
+    /// largura para a frase inteira.
+    ///
+    /// Mora aqui, e não na tela, porque é frase voltada à pessoa: se um dia
+    /// «48h» virar «2 dias», vira nos dois aplicativos no mesmo commit.
+    public var rotuloCurto: String {
+        switch self {
+        case .vencido: "Vencido"
+        case .venceEm48h: "48h"
+        case .venceEm7Dias: "7 dias"
+        case .noPrazo: "No prazo"
+        }
+    }
+
     public var critico: Bool { self == .vencido || self == .venceEm48h }
 
     public static func de(venceEm: Date, agora: Date) -> SituacaoDeValidade {

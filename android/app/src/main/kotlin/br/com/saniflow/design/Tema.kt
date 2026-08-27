@@ -192,7 +192,11 @@ private val TipografiaSaniflow = Typography(
         fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.Medium,
+        // Inter, e não Instrument Sans: no site, `.sc-li b` e `.sc-vl b` não
+        // declaram família e herdam `--fb` do body. O iOS já lia assim; era o
+        // Android que divergia. Instrument Sans fica nos títulos (`headline*`,
+        // `titleLarge`) e nos números de cartão.
+        fontFamily = Corpo, fontWeight = FontWeight.Medium,
         fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.2).sp
     ),
     bodyLarge = TextStyle(

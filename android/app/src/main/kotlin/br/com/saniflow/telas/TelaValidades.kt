@@ -25,12 +25,13 @@ import br.com.saniflow.core.modelo.Lote
 import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.FaixaDeValidade
 import br.com.saniflow.design.LinhaDeValidade
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
+import br.com.saniflow.design.ReguaDeFaixas
 import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
@@ -146,57 +147,51 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Vencidos",
-                        valor = estado.resumo.vencidos.toString(),
-                        modifier = Modifier.weight(1f),
-                        corDoValor = if (estado.resumo.vencidos > 0) cores.critico else null,
-                        aoTocar = { modelo.filtrar(SituacaoDeValidade.VENCIDO) }
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Vencem em 48h",
-                        valor = estado.resumo.vencemEm48h.toString(),
-                        modifier = Modifier.weight(1f),
-                        corDoValor = if (estado.resumo.vencemEm48h > 0) cores.atencao else null,
-                        aoTocar = { modelo.filtrar(SituacaoDeValidade.VENCE_EM_48H) }
-                    )
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem)
-                        .padding(bottom = Medidas.espaco),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Vencem em 7 dias",
-                        valor = estado.resumo.vencemEm7Dias.toString(),
-                        modifier = Modifier.weight(1f),
-                        aoTocar = { modelo.filtrar(SituacaoDeValidade.VENCE_EM_7_DIAS) }
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Dentro do prazo",
-                        valor = estado.resumo.noPrazo.toString(),
-                        modifier = Modifier.weight(1f),
-                        aoTocar = { modelo.filtrar(SituacaoDeValidade.NO_PRAZO) }
-                    )
-                }
+                // A régua é filtro e contador ao mesmo tempo, no lugar dos quatro
+                // cartões em 2×2: 96dp a menos no topo, e a lista começa acima da
+                // dobra em vez de logo abaixo dela.
+                ReguaDeFaixas(
+                    faixas = listOf(
+                        FaixaDeValidade(
+                            SituacaoDeValidade.VENCIDO.rotuloCurto,
+                            estado.resumo.vencidos.toString(),
+                            if (estado.resumo.vencidos > 0) cores.critico else cores.tinta4
+                        ),
+                        FaixaDeValidade(
+                            SituacaoDeValidade.VENCE_EM_48H.rotuloCurto,
+                            estado.resumo.vencemEm48h.toString(),
+                            if (estado.resumo.vencemEm48h > 0) cores.atencao else cores.tinta4
+                        ),
+                        FaixaDeValidade(
+                            SituacaoDeValidade.VENCE_EM_7_DIAS.rotuloCurto,
+                            estado.resumo.vencemEm7Dias.toString(),
+                            cores.tinta2
+                        ),
+                        FaixaDeValidade(
+                            SituacaoDeValidade.NO_PRAZO.rotuloCurto,
+                            estado.resumo.noPrazo.toString(),
+                            cores.tinta2
+                        )
+                    ),
+                    escolhida = filtro?.rotuloCurto,
+                    aoEscolher = { curto ->
+                        SituacaoDeValidade.entries
+                            .firstOrNull { it.rotuloCurto == curto }
+                            ?.let(modelo::filtrar)
+                    }
+                )
 
                 filtro?.let { faixa ->
                     Text(
                         "Filtrando por ${faixa.rotulo.lowercase()} · toque de novo para ver tudo",
-                        Modifier.padding(horizontal = Medidas.margem, vertical = 4.dp),
+                        Modifier.padding(
+                            horizontal = Medidas.margem,
+                            vertical = Medidas.espacoCurto
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = cores.acento
                     )
                 }
-                Regua(forte = true)
             }
 
             if (estado.locais.size > 1) {

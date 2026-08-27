@@ -242,7 +242,7 @@ Ser explícito aqui é parte da regra:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou vinte e oito defeitos em dezessete rodadas, quatro
+primeiro compilador a tocar neste código — e achou trinta e quatro defeitos em dezoito rodadas, cinco
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -282,6 +282,14 @@ seção.
 | 17 | `LICENSE.txt` dentro de `res/font/` | O empacotador do Android só aceita `.ttf`, `.otf`, `.ttc` e `.xml` ali, e recusa a pasta inteira com uma mensagem que fala de "resource merger" | Pasta de recurso com regra própria não avisa antes. A licença foi para `docs/`, e o conferidor de design passou a cobrar a extensão. |
 | 17 | `Expecting ')'` no apontamento | Uma substituição em massa terminava com `Text(` e o trecho seguinte já começava com `Text(` — sobrou uma chamada aberta | Segunda vez que uma edição desbalanceada escapa: a primeira peguei à mão, esta chegou ao CI. Contar delimitadores é barato e pega a classe toda — entrou nos dois conferidores. |
 | 17 | `Variable 'local' must be initialized` | Declarei a propriedade do filtro **depois** de `estado`, que a lê no inicializador; em Kotlin a ordem de declaração vale dentro da classe | Fica na tabela e **não** vira ferramenta: escrevi a varredura, ela devolveu 25 casos e todos eram falso positivo — confundia propriedade de classe com `val` local dentro de composable. Conferidor que grita à toa é desligado na primeira semana, e essa regra vale também quando quem escreve está com pressa. |
+| 18 | **A prévia da etiqueta travaria o único botão capaz de destravá-la** | O pacote de desenho mandava a prévia usar `ConferenciaDeEtiqueta.faltas`, que cobra «Lote não gerado». Mas o lote — e o destino do QR, que sai do id dele — só nascem quando a pessoa confirma **nessa mesma tela**: o botão ficaria desligado para sempre | Regra de conferência tem momento. `faltasAntesDoLote` separa o que a pessoa pode preencher agora do que o próprio gesto vai criar, e `faltas` continua barrando a impressão de verdade, já com o lote na mão. Dois testes novos em cada plataforma. |
+| 18 | **`conferir-etiqueta.py` teria passado sem olhar para a frase mais longa** | O padrão original exigia o literal na mesma linha do `=`. `BLOQUEIO` quebra a linha, e a frase sumia do espelho **em silêncio** — verde por não ter olhado | Verificador que não acha nada precisa gritar, não passar. O padrão ganhou `\s*` e o conferidor passou a falhar quando nenhuma constante é lida. Provado apagando os literais e vendo o vermelho. |
+| 18 | **A conferência nova de fonte nasceu vazia** | Escrevi a varredura de `Font.custom("…")` em `conferir-design.py`, e o desenho da etiqueta usa a forma abreviada `.font(.custom("…"))`. Zero nomes casados, verde imediato | Terceira aparição da mesma classe (rodadas 13 e 17): **verificação que nunca falha não vale nada**. Virou rotina — cada conferidor deste commit foi provado reintroduzindo o erro real antes de ser aceito. |
+| 18 | `Unresolved reference 'NormasDaEtiqueta'` no teste do núcleo | Acrescentei o objeto em `Etiqueta.kt` e usei no teste sem levar o import | Quarta vez que import faltando derruba a compilação (rodadas 2, 11, 14). Desta vez `conferir-kotlin.py` **não** pegou: ele varre `android/`, e o furo estava em `core/src/test/`. A varredura precisa cobrir o núcleo e os testes, não só o aplicativo — pendência declarada, não corrigida neste commit. |
+| 18 | **`Box` sem import derrubou o Android no fluxo** | Uma limpeza de imports tirou `Box` junto com `clickable` — este tinha mesmo deixado de ser usado, aquele continuava desenhando o corpo do `NavHost` uma linha abaixo | Quinta vez da mesma classe, e a primeira em que a verificação existente estava do lado certo do arquivo e mesmo assim não viu: ela olhava para `Modifier.x(` e nunca para o composable em si. **Regra do repositório aplicada:** `conferir-kotlin.py` passou a cobrar o import dos dez composables de topo do androidx. Verde nos 105 arquivos, vermelho ao tirar `Box`, `LazyColumn` ou `Icon`. |
+| 18 | O log do fluxo não pôde ser lido de dentro da sessão | Os registros do GitHub Actions ficam num host de blob que a política de saída do ambiente não libera | Achado sem ferramenta, porque não é defeito do produto: quem for depurar um vermelho daqui lê o log pelo navegador, ou reproduz com o SDK instalado. Neste caso o defeito foi encontrado conferindo, um a um, os quatro imports que o ramo removeu — varredura que agora é rotina antes de empurrar. |
+| 18 | `Column(horizontalArrangement = …)` no pacote da barra de abas | O código entregue pelo pacote de desenho não passou por compilador nenhum — `Column` tem `verticalArrangement`; quem tem `horizontalArrangement` é `Row` | Código de pacote de design é ponto de partida, não verdade compilada. Foi lido linha a linha contra a API real antes de entrar, e mais três chamadas estavam trocadas: `descricaoEtiqueta()` era propriedade, `fillMaxWidth` dentro de `Row` cabia `weight`, e o cálculo do dpi multiplicava `Int` por `Double` no Swift. |
+| 18 | `conferir-telas.py` acusou Início nas duas plataformas | A densidade trocou os quatro `CartaoDeMetrica` por `FaixaDeContadores`, e o site continuava desenhando o `.sc-g` que o cliente assinou | **O verificador estava certo, e o conserto não era ele.** O site é contrato: as figuras de Início e Validades foram redesenhadas antes de a tela ser anunciada, e `.sc-cnt`/`.sc-rul` entraram no `styles.css` e no mapa de componentes. |
 
 ### O que já estava certo
 
@@ -310,12 +318,13 @@ subirem.
 | Ferramenta | O que impede | De qual erro nasceu |
 |---|---|---|
 | `ferramentas/conferir-espelho.py` | Frase voltada à pessoa divergindo entre Kotlin e Swift | O risco central do projeto: os testes cobriam as fórmulas, o texto passava sem rede |
-| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState`, modificador do Compose sem o import, e delimitador desbalanceado | Rodadas 2, 11, 12, 14 e 17 |
+| `ferramentas/conferir-kotlin.py` | Import repetido, dois imports de mesmo nome final, `encodeToString` sem o import da extensão, operador de fluxo antes de `collectAsState`, modificador do Compose sem o import, composable de topo do androidx sem o import, e delimitador desbalanceado | Rodadas 2, 11, 12, 14, 17 e 18 |
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 | `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes; e delimitador desbalanceado | Rodadas 15 e 17 |
-| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; e fonte no pacote do iOS sem registro em `UIAppFonts` | Rodada 16: os dois aplicativos rodavam com a fonte do sistema no lugar da do site |
+| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; fonte no pacote do iOS sem registro em `UIAppFonts`; e nome PostScript escrito à mão em `custom("…")` sem arquivo correspondente em `ios/Fontes/` | Rodadas 16 e 18: os dois aplicativos rodavam com a fonte do sistema no lugar da do site, e o desenho da etiqueta pede a fonte pelo nome |
 | `ferramentas/conferir-telas.py` | Tela do mockup montada com peça diferente da que o site desenha, e superfície de notificação sem a frase prometida | Rodada 17: 24 divergências, entre elas a validade sem barra lateral e o alerta dizendo "vencem em breve" onde o site diz "vencem em 48 horas" |
+| `ferramentas/conferir-etiqueta.py` | Rótulo obrigatório que sumiu do desenho da etiqueta em uma das plataformas, tela de prévia que decide sem o núcleo, e frase da etiqueta divergindo entre Kotlin e Swift | Rodada 18: a etiqueta é composta rótulo por rótulo em dois arquivos, e nada impediria mexer num lado e esquecer o outro |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
 primeira semana, e aí não verifica mais nada.** A primeira versão do
@@ -380,6 +389,32 @@ nada.
     ou um arquivo fora do `UIAppFonts`, não dá erro: cai na fonte do sistema. Compila, roda,
     e fica errado. É o pior modo de falha que existe, e por isso o registro é conferido
     bloco a bloco — o aplicativo e a extensão de widget têm listas separadas.
+18. **Regra de conferência tem momento.** `ConferenciaDeEtiqueta.faltas` está certa na hora
+    de imprimir e errada na hora de conferir: na prévia, o código do lote e o destino do QR
+    ainda não existem, porque nascem do gesto que aquela tela dispara. Aplicada sem esse
+    recorte, ela desligaria para sempre o único botão capaz de criá-los. Antes de reusar uma
+    regra numa tela nova, perguntar **quando** ela é verdadeira, e não só se é.
+19. **Código que chega de fora não passou por compilador nenhum.** O pacote de desenho vinha
+    escrito contra os arquivos do repositório, e ainda assim tinha `horizontalArrangement`
+    num `Column`, propriedade chamada como função, `fillMaxWidth` onde cabia `weight` e `Int`
+    multiplicado por `Double` no Swift. Vale para pacote de handoff, resposta de assistente e
+    trecho copiado de documentação: é ponto de partida, e cada chamada é lida contra a API
+    real antes de entrar.
+20. **Verificação que não acha nada precisa gritar, não passar.** A primeira versão do
+    `conferir-etiqueta.py` exigia o literal na mesma linha do `=`, e a frase mais longa
+    quebrava a linha: sumia do espelho em silêncio. A primeira varredura de fonte procurava
+    `Font.custom(` e o arquivo usa `.font(.custom(`: zero nomes casados, verde imediato.
+    Nos dois casos o conferidor ficava verde por não ter olhado. Todo conferidor novo agora
+    falha quando o conjunto que ele deveria examinar vem vazio.
+21. **Limpar import é edição de código, não faxina.** Tirar um import porque o símbolo
+    "parece" ter saído é a quinta causa repetida deste diário. Antes de empurrar, cada
+    import removido no ramo é conferido contra o corpo do arquivo — na rodada 18 eram
+    quatro, três legítimos e um que ainda desenhava o corpo do `NavHost`.
+22. **Quando o verificador acusa uma mudança aprovada, o conserto não é o verificador.** A
+    densidade trocou os quatro cartões por uma faixa, e `conferir-telas.py` ficou vermelho
+    porque o site ainda desenhava os cartões que o cliente assinou. Afrouxar o mapa teria
+    sido apagar a única coisa que notou a divergência: as figuras do site foram redesenhadas
+    antes de a tela ser anunciada. **O site é contrato — a figura entra primeiro.**
 
 ---
 

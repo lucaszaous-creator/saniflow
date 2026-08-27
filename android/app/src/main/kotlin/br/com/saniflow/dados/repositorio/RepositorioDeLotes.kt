@@ -1,6 +1,7 @@
 package br.com.saniflow.dados.repositorio
 
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
+import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
 import br.com.saniflow.core.lote.FaixaDeSequencial
 import br.com.saniflow.core.lote.GeradorDeLote
 import br.com.saniflow.core.modelo.Autoria
@@ -187,8 +188,21 @@ class RepositorioDeLotes(
             valorNovo = lote.codigo
         )
 
-        return lote to EtiquetaDeManipulado.de(lote, nomeDaUnidade, autoria)
+        return lote to EtiquetaDeManipulado.de(
+            lote, nomeDaUnidade, autoria, normasDaUnidade(unidadeId)
+        )
     }
+
+    /**
+     * As normas do rodapé desta unidade.
+     *
+     * A federal vale em todo o país; a estadual é da vigilância do estado, e por
+     * isso vem da UF cadastrada — não do padrão do modelo. Uma etiqueta que cita
+     * norma de outro estado cita norma que não se aplica, num documento que
+     * existe para sustentar autuação.
+     */
+    suspend fun normasDaUnidade(unidadeId: Id): String =
+        NormasDaEtiqueta.para(cadastroDao.unidade(unidadeId.valor)?.paraDominio()?.uf)
 
     /**
      * Baixa do lote — sempre com motivo.

@@ -670,7 +670,9 @@ fun LinhaDeValidade(
         Text(
             prazo,
             Modifier.padding(end = Medidas.espaco),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+            // 16sp, e não 14sp: é o número que a cozinha varre de luva, e o iOS
+            // já o desenhava em 16pt. Paridade entre as duas plataformas.
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
             color = if (tom == TomDeSelo.NEUTRO) cores.tinta3 else frente,
             fontWeight = FontWeight.Medium,
             maxLines = 1

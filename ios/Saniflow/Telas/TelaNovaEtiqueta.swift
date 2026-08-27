@@ -23,6 +23,7 @@ struct TelaNovaEtiqueta: View {
     @State private var impressora: ImpressoraLocal?
     @State private var erro: String?
     @State private var mostrandoImpressoras = false
+    @State private var previa: EtiquetaDeManipulado?
 
     private var repositorio: Repositorio { Repositorio(contexto: contexto) }
 
@@ -50,6 +51,19 @@ struct TelaNovaEtiqueta: View {
         .background(cores.papel)
         .navigationBarHidden(true)
         .navigationDestination(isPresented: $mostrandoImpressoras) { TelaImpressoras() }
+        // `item:` e não `isPresented:`: a prévia só existe quando há rascunho
+        // completo. Com um booleano, um rascunho incompleto empilharia uma tela
+        // em branco em vez de simplesmente não abrir.
+        .navigationDestination(item: $previa) { etiqueta in
+            TelaPreviaDaEtiqueta(
+                etiqueta: etiqueta,
+                quantidade: quantidade,
+                impressora: impressora
+            ) {
+                previa = nil
+                etiquetarEImprimir()
+            }
+        }
         .task { carregar() }
         .onChange(of: conservacao) { _, _ in recalcular() }
         .onChange(of: produtoEscolhido?.id) { _, _ in recalcular() }
@@ -87,15 +101,15 @@ struct TelaNovaEtiqueta: View {
     private var secaoDeConservacao: some View {
         VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
             RotuloMono("Conservação")
-            HStack(spacing: Medidas.espacoCurto) {
-                ForEach(Conservacao.principais, id: \.self) { opcao in
-                    BotaoDeEscolha(
-                        texto: opcao.rotulo,
-                        escolhido: conservacao == opcao,
-                        habilitado: produtoEscolhido?.conservacoesDisponiveis.contains(opcao) ?? true
-                    ) { conservacao = opcao }
-                }
-            }
+            // `.sc-seg` do site: trilho em papel3 e escolhido em papel branco.
+            // `BotaoDeEscolha` pesa como ação, e isto é escolha de leitura — o
+            // Android já desenhava assim.
+            SeletorDeOpcoes(
+                opcoes: Conservacao.principais,
+                escolhida: conservacao,
+                rotulo: { $0.rotulo },
+                habilitada: { produtoEscolhido?.conservacoesDisponiveis.contains($0) ?? true }
+            ) { conservacao = $0 }
         }
         .padding(.horizontal, Medidas.margem)
         .padding(.top, Medidas.espaco)
@@ -150,14 +164,17 @@ struct TelaNovaEtiqueta: View {
 
     private var secaoDeQuantidade: some View {
         VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-            RotuloMono("Quantidade")
-            HStack(spacing: Medidas.espacoCurto) {
-                ForEach([1, 6, 12, 24, 40], id: \.self) { opcao in
-                    BotaoDeEscolha(texto: "\(opcao)", escolhido: quantidade == opcao) {
-                        quantidade = opcao
-                    }
-                }
-            }
+            // O valor que vai para a etiqueta fica escrito, e não só implícito no
+            // atalho aceso — é o que o Android já mostrava.
+            CampoDeLeitura(rotulo: "Quantidade", valor: "\(quantidade) un.", mono: true)
+            // Atalhos de quantidade: a cozinha porciona em cuba de 6, 12 ou 40, e
+            // digitar o número a cada lote é o que faz alguém imprimir 4 quando
+            // queria 40.
+            SeletorDeOpcoes(
+                opcoes: [1, 6, 12, 24, 40],
+                escolhida: quantidade,
+                rotulo: { String($0) }
+            ) { quantidade = $0 }
         }
         .padding(.horizontal, Medidas.margem)
         .padding(.top, Medidas.espacoLongo)
@@ -174,8 +191,15 @@ struct TelaNovaEtiqueta: View {
                 Text(erro).font(Tipografia.miudo).foregroundStyle(cores.critico)
             }
 
-            BotaoPrimario(texto: "Imprimir \(quantidade) etiquetas", habilitado: podeImprimir) {
-                etiquetarEImprimir()
+            // A prévia entra ANTES de `etiquetarEImprimir`: é o botão dela que
+            // cria o lote. Assim a pessoa confere o prazo e o responsável antes
+            // de gastar quarenta etiquetas, e o lote continua nascendo antes de a
+            // impressora receber byte.
+            BotaoPrimario(
+                texto: TextosDaEtiqueta.botaoImprimir(quantidade: quantidade),
+                habilitado: podeImprimir
+            ) {
+                previa = etiquetaDaPrevia()
             }
             BotaoSecundario(texto: "Impressoras") { mostrandoImpressoras = true }
         }
@@ -203,6 +227,35 @@ struct TelaNovaEtiqueta: View {
         manipuladoEm = .now
         validade = repositorio.previsaoDeValidade(
             produtoId: produto.id, conservacao: conservacao, manipuladoEm: manipuladoEm
+        )
+    }
+
+    /// A etiqueta do rascunho, para a prévia — sem criar lote.
+    ///
+    /// O código e o QR ficam vazios de propósito: os dois nascem em `etiquetar`,
+    /// e reservar a sequência só para exibi-la obrigaria a devolvê-la quando a
+    /// pessoa desistisse. `ConferenciaDeEtiqueta.faltasAntesDoLote` sabe disso e
+    /// não cobra o que ainda não existe.
+    private func etiquetaDaPrevia() -> EtiquetaDeManipulado? {
+        guard let unidadeId = sessao.unidadeAtual,
+              let produto = produtoEscolhido,
+              let validade
+        else { return nil }
+
+        return EtiquetaDeManipulado(
+            // Sem lote ainda: o registro nasce no botão da prévia.
+            loteId: Id(""),
+            nomeDaUnidade: sessao.nomeDaUnidadeAtual,
+            nomeDoProduto: produto.nome,
+            manipuladoEm: manipuladoEm,
+            venceEm: validade.venceEm,
+            conservacao: conservacao,
+            codigoDoLote: "",
+            responsavel: sessao.autoria().rotuloEtiqueta,
+            // A norma estadual vem da unidade, e não do padrão do modelo.
+            normas: NormasDaEtiqueta.para(uf: repositorio.unidade(unidadeId)?.uf),
+            quantidade: "\(quantidade) un.",
+            urlDoQr: ""
         )
     }
 

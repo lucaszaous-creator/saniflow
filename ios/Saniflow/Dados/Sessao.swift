@@ -81,6 +81,17 @@ final class Sessao {
         recarregar()
     }
 
+    /// Solta a unidade atual, sem sair da sessão.
+    ///
+    /// É o que a faixa da tela inicial faz: o `PortaoDeAcesso` volta a mostrar a
+    /// escolha de unidade, como no Android, onde `aoTrocarUnidade` navega para
+    /// `Rotas.ESCOLHA_DE_UNIDADE`. Quem está logado continua logado — trocar de
+    /// cozinha não é trocar de pessoa.
+    func trocarDeUnidade() {
+        [Chave.unidadeAtual, Chave.nomeDaUnidadeAtual].forEach(armazenamento.removeObject(forKey:))
+        recarregar()
+    }
+
     func registrarSincronizacao(em data: Date) {
         armazenamento.set(data.timeIntervalSince1970, forKey: Chave.ultimaSincronizacao)
         recarregar()

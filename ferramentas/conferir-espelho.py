@@ -31,6 +31,9 @@ PARES = [
     ("Cadastro de produto",
      "core/src/main/kotlin/br/com/saniflow/core/cadastro/RascunhoDeProduto.kt",
      "ios/SaniflowKit/Sources/SaniflowKit/Cadastro/RascunhoDeProduto.swift"),
+    ("Textos da etiqueta",
+     "core/src/main/kotlin/br/com/saniflow/core/etiqueta/TextosDaEtiqueta.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/TextosDaEtiqueta.swift"),
 ]
 
 # Frase voltada à pessoa: começa com maiúscula e termina em pontuação de frase.

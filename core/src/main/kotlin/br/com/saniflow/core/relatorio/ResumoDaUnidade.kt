@@ -137,10 +137,17 @@ data class ResumoDaUnidade(
     }
 }
 
-enum class SituacaoDaUnidade(val rotulo: String) {
-    NO_PRAZO("no prazo"),
-    ATENCAO("atenção"),
-    ATENCAO_IMEDIATA("ação imediata")
+/*
+ * `rotulo` é o subtítulo do cabeçalho; `selo` é o texto curto do canto.
+ *
+ * Os dois moram aqui, e não na tela, pelo mesmo motivo: as duas plataformas os
+ * escreviam palavra por palavra, e frase repetida em quatro arquivos é frase que
+ * diverge na primeira correção de português.
+ */
+enum class SituacaoDaUnidade(val rotulo: String, val selo: String) {
+    NO_PRAZO("no prazo", "ok"),
+    ATENCAO("atenção", "atenção"),
+    ATENCAO_IMEDIATA("ação imediata", "urgente")
 }
 
 data class AcaoPendente(
@@ -149,7 +156,22 @@ data class AcaoPendente(
     val detalhe: String,
     val referencia: Id,
     val urgente: Boolean
-)
+) {
+    val horizonte: HorizonteDaAcao
+        get() = if (urgente) HorizonteDaAcao.AGORA else HorizonteDaAcao.ESTA_SEMANA
+}
+
+/**
+ * O corte da fila de ações.
+ *
+ * Uma lista de dez pendências sem corte lê-se de cima a baixo antes de a pessoa
+ * saber se alguma exige levantar da cadeira agora. O corte responde isso na
+ * primeira linha; a ordem dentro de cada grupo continua sendo a de urgência.
+ */
+enum class HorizonteDaAcao(val rotulo: String) {
+    AGORA("Agora"),
+    ESTA_SEMANA("Esta semana")
+}
 
 enum class TipoDeAcao(val rotulo: String) {
     DESCARTAR("Descarte"),

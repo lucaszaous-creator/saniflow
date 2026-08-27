@@ -43,7 +43,7 @@ data class EtiquetaDeManipulado(
             lote: Lote,
             nomeDaUnidade: String,
             autoria: Autoria = lote.autoria,
-            normas: String = "RDC 216/2004"
+            normas: String = NormasDaEtiqueta.FEDERAL
         ) = EtiquetaDeManipulado(
             loteId = lote.id,
             nomeDaUnidade = nomeDaUnidade,
@@ -88,6 +88,54 @@ object ConferenciaDeEtiqueta {
     }
 
     fun podeImprimir(etiqueta: EtiquetaDeManipulado): Boolean = faltas(etiqueta).isEmpty()
+
+    /**
+     * Os campos que só existem depois de a pessoa confirmar.
+     *
+     * Os dois derivam do lote: o código vem de `GeradorDeLote` e o QR aponta para
+     * o id do registro. Nenhum dos dois é preenchível na tela anterior.
+     */
+    val CAMPOS_DO_LOTE = setOf("lote", "qr")
+
+    /**
+     * As faltas que a pré-visualização pode cobrar.
+     *
+     * A prévia é desenhada antes de o lote existir: quem atribui o código é
+     * `GeradorDeLote`, dentro de `etiquetar`, e reservar a sequência só para
+     * mostrá-la obrigaria a devolvê-la quando a pessoa desistisse. Cobrar «Lote
+     * não gerado» ali travaria o único botão capaz de gerá-lo.
+     *
+     * O que a prévia cobra é o resto — produto, validade, responsável e unidade
+     * —, e é o mesmo `faltas` que continua barrando a impressão de verdade em
+     * `RepositorioDeImpressao.enfileirar`, já com o lote na mão.
+     */
+    fun faltasAntesDoLote(etiqueta: EtiquetaDeManipulado): List<Falta> =
+        faltas(etiqueta).filterNot { it.campo in CAMPOS_DO_LOTE }
+
+    fun podeConfirmar(etiqueta: EtiquetaDeManipulado): Boolean =
+        faltasAntesDoLote(etiqueta).isEmpty()
+}
+
+/**
+ * As normas citadas no rodapé da etiqueta.
+ *
+ * A federal vale em todo o país; a estadual vem da unidade, porque é a vigilância
+ * do estado que a cobra. O site imprime «RDC 216/2004 · CVS 5/2013» porque a
+ * unidade do exemplo é paulista — imprimir a CVS numa cozinha de outro estado
+ * seria citar norma que não se aplica, num documento que existe para sustentar
+ * autuação.
+ */
+object NormasDaEtiqueta {
+
+    const val FEDERAL = "RDC 216/2004"
+
+    /** Norma sanitária estadual, por UF. Cresce conforme o produto é vendido. */
+    private val ESTADUAIS = mapOf("SP" to "CVS 5/2013")
+
+    fun para(uf: String?): String {
+        val estadual = ESTADUAIS[uf?.trim()?.uppercase()] ?: return FEDERAL
+        return "$FEDERAL · $estadual"
+    }
 }
 
 /**

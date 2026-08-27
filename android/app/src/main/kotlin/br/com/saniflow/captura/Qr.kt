@@ -2,8 +2,15 @@ package br.com.saniflow.captura
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
 import br.com.saniflow.core.modelo.Id
 import com.google.zxing.BarcodeFormat
@@ -44,6 +51,9 @@ object Qr {
     fun imagem(conteudo: String, ladoEmPixels: Int = 512): ImageBitmap =
         bitmap(conteudo, ladoEmPixels).asImageBitmap()
 
+    /** Lado da matriz gerada para a tela. Acima disso a etiqueta não ganha nitidez. */
+    const val LADO_NA_TELA = 240
+
     /**
      * Extrai o id do lote de um QR lido.
      *
@@ -61,4 +71,31 @@ object Qr {
             else -> null
         }
     }
+}
+
+/**
+ * QR de rastreio, desenhado na tela.
+ *
+ * Espelho de `QrDeRastreio` em `ios/Saniflow/Captura/Qr.swift`. A matriz é gerada
+ * uma vez por conteúdo e desenhada sem interpolação: QR borrado por
+ * redimensionamento suave é QR que o leitor da fiscalização não lê.
+ *
+ * Sem destino — o caso da prévia, antes de o lote existir — o espaço fica em
+ * branco em vez de mostrar um código que não leva a lugar nenhum.
+ */
+@Composable
+fun QrDeRastreio(conteudo: String, modifier: Modifier = Modifier) {
+    if (conteudo.isBlank()) {
+        Box(modifier)
+        return
+    }
+
+    val imagem = remember(conteudo) { Qr.imagem(conteudo, Qr.LADO_NA_TELA) }
+    Image(
+        bitmap = imagem,
+        contentDescription = "QR de rastreio do lote",
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+        filterQuality = FilterQuality.None
+    )
 }

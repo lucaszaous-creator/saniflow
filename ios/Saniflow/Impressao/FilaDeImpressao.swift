@@ -119,7 +119,13 @@ final class FilaDeImpressao {
                 continue
             }
 
-            let etiqueta = EtiquetaDeManipulado(lote: lote, nomeDaUnidade: nomeDaUnidade)
+            // A norma estadual vem da unidade do lote: é esta etiqueta que chega
+            // à impressora, e ela precisa dizer o mesmo que a prévia conferida.
+            let etiqueta = EtiquetaDeManipulado(
+                lote: lote,
+                nomeDaUnidade: nomeDaUnidade,
+                normas: NormasDaEtiqueta.para(uf: repositorio.unidade(lote.unidadeId)?.uf)
+            )
             let faltando = itens[indice].quantidade - itens[indice].emitidas
 
             guard let bytes = renderizador.renderizar(

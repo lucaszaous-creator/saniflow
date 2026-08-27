@@ -1,22 +1,30 @@
 package br.com.saniflow.navegacao
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -26,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import br.com.saniflow.R
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Regua
@@ -65,7 +74,14 @@ fun NavegacaoSaniflow(
 ) {
     val entrada by controlador.currentBackStackEntryAsState()
     val rotaAtual = entrada?.destination?.route
-    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota }
+    /*
+     * A prévia da etiqueta é um passo empilhado dentro da aba «Etiquetar», e no
+     * mockup toda tela empilhada some com a barra. Ela não é rota própria porque
+     * o rascunho inteiro mora no modelo da tela de nova etiqueta, então é a
+     * própria tela que avisa quando abre.
+     */
+    var previaAberta by remember { mutableStateOf(false) }
+    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota } && !previaAberta
 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -93,7 +109,8 @@ fun NavegacaoSaniflow(
                 composable(Rotas.NOVA_ETIQUETA) {
                     TelaNovaEtiqueta(
                         aoAbrirFila = { controlador.navigate(Rotas.filaDeImpressao(it)) },
-                        aoConfigurarImpressora = { controlador.navigate(Rotas.IMPRESSORAS) }
+                        aoConfigurarImpressora = { controlador.navigate(Rotas.IMPRESSORAS) },
+                        aoMudarPrevia = { previaAberta = it }
                     )
                 }
 
@@ -296,6 +313,20 @@ private fun TelaItemComNavegacao(controlador: NavHostController, visita: Id, ite
     )
 }
 
+/**
+ * Barra de abas.
+ *
+ * Ganhou ícone: com cinco rótulos e um deles de doze letras («Temperaturas»), a
+ * barra só de texto vira cinco blocos iguais que se leem um a um. O ícone é lido
+ * antes do texto e é o que permite trocar de aba sem parar para ler — o mesmo
+ * motivo pelo qual o iOS já usava SF Symbols aqui.
+ *
+ * O rótulo continua: ícone sozinho, num produto que a pessoa usa três vezes por
+ * semana e não todo dia, obriga a decorar o que cada desenho quer dizer.
+ *
+ * A altura sobe de 64dp para 72dp para caber ícone de 22dp mais rótulo sem
+ * apertar nenhum dos dois. O alvo de toque continua acima dos 48dp do sistema.
+ */
 @Composable
 private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
     val cores = LocalCores.current
@@ -306,27 +337,53 @@ private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
                 .fillMaxWidth()
                 .background(cores.papel)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(64.dp)
+                .height(72.dp)
         ) {
             Rotas.abas.forEach { aba ->
                 val ativa = aba.rota == rotaAtual
-                Box(
+                val cor = if (ativa) cores.acento else cores.tinta3
+                Column(
                     Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .clickable { aoTrocar(aba.rota) },
-                    contentAlignment = Alignment.Center
+                        .selectable(selected = ativa, onClick = { aoTrocar(aba.rota) }),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Icon(
+                        painter = painterResource(iconeDaAba(aba.rota)),
+                        // O rótulo embaixo já nomeia a aba; repetir no ícone faz
+                        // o leitor de tela dizer «Início, Início».
+                        contentDescription = null,
+                        tint = cor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         aba.titulo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (ativa) cores.acento else cores.tinta3,
-                        textAlign = TextAlign.Center
+                        color = cor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
                     )
                 }
             }
         }
     }
+}
+
+/**
+ * Ícone por rota, e não por posição.
+ *
+ * Casar por índice quebraria em silêncio no dia em que uma aba entrasse no meio
+ * da lista: a barra continuaria desenhando cinco ícones, todos errados.
+ */
+private fun iconeDaAba(rota: String): Int = when (rota) {
+    Rotas.INICIO -> R.drawable.ic_aba_inicio
+    Rotas.NOVA_ETIQUETA -> R.drawable.ic_aba_etiquetar
+    Rotas.VALIDADES -> R.drawable.ic_aba_validades
+    Rotas.TEMPERATURAS -> R.drawable.ic_aba_temperaturas
+    else -> R.drawable.ic_aba_visitas
 }
 
 /**

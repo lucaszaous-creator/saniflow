@@ -23,7 +23,7 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
     public init(
         loteId: Id, nomeDaUnidade: String, nomeDoProduto: String, manipuladoEm: Date,
         venceEm: Date, conservacao: Conservacao, codigoDoLote: String, responsavel: String,
-        normas: String = "RDC 216/2004", quantidade: String? = nil, urlDoQr: String
+        normas: String = NormasDaEtiqueta.federal, quantidade: String? = nil, urlDoQr: String
     ) {
         self.loteId = loteId; self.nomeDaUnidade = nomeDaUnidade
         self.nomeDoProduto = nomeDoProduto; self.manipuladoEm = manipuladoEm
@@ -36,7 +36,7 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
         lote: Lote,
         nomeDaUnidade: String,
         autoria: Autoria? = nil,
-        normas: String = "RDC 216/2004"
+        normas: String = NormasDaEtiqueta.federal
     ) {
         self.init(
             loteId: lote.id,
@@ -108,6 +108,52 @@ public enum ConferenciaDeEtiqueta {
 
     public static func podeImprimir(_ etiqueta: EtiquetaDeManipulado) -> Bool {
         faltas(etiqueta).isEmpty
+    }
+
+    /// Os campos que só existem depois de a pessoa confirmar.
+    ///
+    /// Os dois derivam do lote: o código vem de `GeradorDeLote` e o QR aponta
+    /// para o id do registro. Nenhum dos dois é preenchível na tela anterior.
+    public static let camposDoLote: Set<String> = ["lote", "qr"]
+
+    /// As faltas que a pré-visualização pode cobrar.
+    ///
+    /// A prévia é desenhada antes de o lote existir: quem atribui o código é
+    /// `GeradorDeLote`, dentro de `etiquetar`, e reservar a sequência só para
+    /// mostrá-la obrigaria a devolvê-la quando a pessoa desistisse. Cobrar «Lote
+    /// não gerado» ali travaria o único botão capaz de gerá-lo.
+    ///
+    /// O que a prévia cobra é o resto — produto, validade, responsável e unidade
+    /// —, e é o mesmo `faltas` que continua barrando a impressão de verdade em
+    /// `FilaDeImpressao.enfileirar`, já com o lote na mão.
+    public static func faltasAntesDoLote(_ etiqueta: EtiquetaDeManipulado) -> [Falta] {
+        faltas(etiqueta).filter { !camposDoLote.contains($0.campo) }
+    }
+
+    public static func podeConfirmar(_ etiqueta: EtiquetaDeManipulado) -> Bool {
+        faltasAntesDoLote(etiqueta).isEmpty
+    }
+}
+
+/// As normas citadas no rodapé da etiqueta.
+///
+/// A federal vale em todo o país; a estadual vem da unidade, porque é a
+/// vigilância do estado que a cobra. O site imprime «RDC 216/2004 · CVS 5/2013»
+/// porque a unidade do exemplo é paulista — imprimir a CVS numa cozinha de outro
+/// estado seria citar norma que não se aplica, num documento que existe para
+/// sustentar autuação.
+public enum NormasDaEtiqueta {
+
+    public static let federal = "RDC 216/2004"
+
+    /// Norma sanitária estadual, por UF. Cresce conforme o produto é vendido.
+    private static let estaduais = ["SP": "CVS 5/2013"]
+
+    public static func para(uf: String?) -> String {
+        guard let sigla = uf?.trimmingCharacters(in: .whitespaces).uppercased(),
+              let estadual = estaduais[sigla]
+        else { return federal }
+        return "\(federal) · \(estadual)"
     }
 }
 
