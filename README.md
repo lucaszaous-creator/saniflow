@@ -119,18 +119,18 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 |---|---|
 | Núcleo de domínio (Kotlin) | Pronto, 125 testes passando |
 | Núcleo de domínio (Swift) | Pronto, espelha o Kotlin caso a caso |
-| Aplicativo Android | Telas, banco, impressão, notificação e PDF escritos; **não compilado** |
-| Aplicativo iOS | Telas, SwiftData, Live Activity, widgets e PDF escritos; **não compilado** |
+| Aplicativo Android | Compila; lint limpo e testes de unidade passando |
+| Aplicativo iOS | Compila; sobe no simulador e passa nos testes do alvo |
 | Site comercial | Pronto, pendente de conteúdo real |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
 | Backend | Não iniciado |
 
-> **Os dois aplicativos ainda não foram compilados.** O ambiente onde foram escritos não
-> alcança `dl.google.com` nem `download.swift.org`, então o Android SDK e a toolchain Swift
-> não puderam ser baixados. O núcleo em Kotlin compila e passa nos testes porque só depende
-> do Maven Central. A primeira execução do fluxo `Verificação` no GitHub Actions é o que vai
-> dizer o que falta ajustar — e é esperado que falte alguma coisa.
+> **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
+> aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
+> iOS inclusive sobe no simulador. Nenhum dos dois foi executado em aparelho real, com
+> impressora térmica de verdade e com sinal de cozinha industrial, e é lá que moram as
+> surpresas de Bluetooth, de câmera e de bateria.
 
 ### Pendências antes de publicar nas lojas
 
