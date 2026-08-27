@@ -242,7 +242,7 @@ Ser explícito aqui é parte da regra:
 
 Esta seção existe para não repetir erro. Os dois aplicativos foram escritos em um
 ambiente sem acesso ao Android SDK e à toolchain Swift, então a integração contínua foi o
-primeiro compilador a tocar neste código — e achou vinte e oito defeitos em dezessete rodadas, quatro
+primeiro compilador a tocar neste código — e achou trinta e quatro defeitos em dezoito rodadas, cinco
 deles capazes de quebrar na cozinha do cliente.
 
 **Regra de manutenção:** toda rodada vermelha vira uma linha na tabela abaixo, com a causa
@@ -320,8 +320,9 @@ subirem.
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 | `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes; e delimitador desbalanceado | Rodadas 15 e 17 |
-| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; e fonte no pacote do iOS sem registro em `UIAppFonts` | Rodada 16: os dois aplicativos rodavam com a fonte do sistema no lugar da do site |
+| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; fonte no pacote do iOS sem registro em `UIAppFonts`; e nome PostScript escrito à mão em `custom("…")` sem arquivo correspondente em `ios/Fontes/` | Rodadas 16 e 18: os dois aplicativos rodavam com a fonte do sistema no lugar da do site, e o desenho da etiqueta pede a fonte pelo nome |
 | `ferramentas/conferir-telas.py` | Tela do mockup montada com peça diferente da que o site desenha, e superfície de notificação sem a frase prometida | Rodada 17: 24 divergências, entre elas a validade sem barra lateral e o alerta dizendo "vencem em breve" onde o site diz "vencem em 48 horas" |
+| `ferramentas/conferir-etiqueta.py` | Rótulo obrigatório que sumiu do desenho da etiqueta em uma das plataformas, tela de prévia que decide sem o núcleo, e frase da etiqueta divergindo entre Kotlin e Swift | Rodada 18: a etiqueta é composta rótulo por rótulo em dois arquivos, e nada impediria mexer num lado e esquecer o outro |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na
 primeira semana, e aí não verifica mais nada.** A primeira versão do
@@ -386,6 +387,28 @@ nada.
     ou um arquivo fora do `UIAppFonts`, não dá erro: cai na fonte do sistema. Compila, roda,
     e fica errado. É o pior modo de falha que existe, e por isso o registro é conferido
     bloco a bloco — o aplicativo e a extensão de widget têm listas separadas.
+18. **Regra de conferência tem momento.** `ConferenciaDeEtiqueta.faltas` está certa na hora
+    de imprimir e errada na hora de conferir: na prévia, o código do lote e o destino do QR
+    ainda não existem, porque nascem do gesto que aquela tela dispara. Aplicada sem esse
+    recorte, ela desligaria para sempre o único botão capaz de criá-los. Antes de reusar uma
+    regra numa tela nova, perguntar **quando** ela é verdadeira, e não só se é.
+19. **Código que chega de fora não passou por compilador nenhum.** O pacote de desenho vinha
+    escrito contra os arquivos do repositório, e ainda assim tinha `horizontalArrangement`
+    num `Column`, propriedade chamada como função, `fillMaxWidth` onde cabia `weight` e `Int`
+    multiplicado por `Double` no Swift. Vale para pacote de handoff, resposta de assistente e
+    trecho copiado de documentação: é ponto de partida, e cada chamada é lida contra a API
+    real antes de entrar.
+20. **Verificação que não acha nada precisa gritar, não passar.** A primeira versão do
+    `conferir-etiqueta.py` exigia o literal na mesma linha do `=`, e a frase mais longa
+    quebrava a linha: sumia do espelho em silêncio. A primeira varredura de fonte procurava
+    `Font.custom(` e o arquivo usa `.font(.custom(`: zero nomes casados, verde imediato.
+    Nos dois casos o conferidor ficava verde por não ter olhado. Todo conferidor novo agora
+    falha quando o conjunto que ele deveria examinar vem vazio.
+21. **Quando o verificador acusa uma mudança aprovada, o conserto não é o verificador.** A
+    densidade trocou os quatro cartões por uma faixa, e `conferir-telas.py` ficou vermelho
+    porque o site ainda desenhava os cartões que o cliente assinou. Afrouxar o mapa teria
+    sido apagar a única coisa que notou a divergência: as figuras do site foram redesenhadas
+    antes de a tela ser anunciada. **O site é contrato — a figura entra primeiro.**
 
 ---
 
