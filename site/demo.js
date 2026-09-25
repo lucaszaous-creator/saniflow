@@ -1,7 +1,7 @@
 (() => {
   const buttons = [...document.querySelectorAll('[data-view]')];
   const labels = {dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',reports:'Relatórios',labels:'Etiquetas'};
-  function show(view) {
+  function show(view, scrollToMain = true) {
     buttons.forEach(button => {
       const active = button.dataset.view === view;
       button.classList.toggle('active', active);
@@ -15,10 +15,10 @@
     });
     document.getElementById('crumb-current').textContent = labels[view];
     history.replaceState(null, '', `#${view}`);
-    if (window.innerWidth < 650) document.getElementById('demo-main').scrollIntoView({block:'start'});
+    if (scrollToMain && window.innerWidth < 650) document.getElementById('demo-main').scrollIntoView({block:'start'});
   }
   buttons.forEach(button => button.addEventListener('click', () => show(button.dataset.view)));
   const initial = location.hash.slice(1);
-  if (labels[initial]) show(initial);
+  if (labels[initial]) show(initial, false);
   document.getElementById('demo-print').addEventListener('click', () => window.print());
 })();
