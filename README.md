@@ -7,6 +7,21 @@ O produto cobre etiquetagem de manipulados e congelados, controle de validades, 
 de visita técnica, registro de temperaturas, fichas técnicas com custo, rotulagem nutricional
 e o dossiê de conformidade que a vigilância sanitária solicita.
 
+## Identidade visual atual
+
+[`design-system/tokens.json`](design-system/tokens.json) é a fonte única de cores, fontes,
+raios e dimensões para web, Android e iOS. A interface é branca, com azul para ações e
+verde na marca e em estados positivos. Altere os tokens nessa pasta e execute
+`python ferramentas/sincronizar-design.py`; a verificação automática confere as três saídas.
+
+O [site](site/index.html) mostra quatro prévias móveis navegáveis, criadas com a mesma
+linguagem dos aplicativos nativos, e uma demonstração do painel web. Os dados são
+ilustrativos e as imagens não são capturas de emuladores. O painel web de produção,
+o backend de produção e a publicação nas lojas ainda pertencem ao roadmap.
+
+Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
+comercial e o critério para publicar novas promessas.
+
 ---
 
 ## Estrutura
@@ -26,6 +41,7 @@ saniflow/
 ├─ ferramentas/             Verificações que rodam antes da compilação: design
 │                           system, telas, espelho, imports, declarações,
 │                           promessas, layout
+├─ design-system/           Tokens e regras para web, Android e iOS
 ├─ site/                    Site comercial (HTML estático, sem build)
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
@@ -119,8 +135,9 @@ Não há build nem dependências. Abra `site/index.html` no navegador, ou:
 python -m http.server 8080 --directory site
 ```
 
-O site é estático e vai para Cloudflare Pages, com o diretório de saída apontando para
-`site/`. Não deve ser hospedado na VPS — ver a seção Hospedagem do documento de arquitetura.
+O site está publicado pelo Sites em uma implantação privada de demonstração.
+`site/` é o espelho no repositório do conteúdo publicado; mudanças devem ser
+entregues nas duas superfícies no mesmo ciclo.
 
 ---
 
@@ -166,17 +183,10 @@ O site é estático e vai para Cloudflare Pages, com o diretório de saída apon
 
 ### Pendências no site
 
-Os itens abaixo são conteúdo de exemplo e precisam ser substituídos:
-
-- **Preços** (`R$ 197` e `R$ 497`) — estimativas, não pesquisa de mercado
-- **Depoimentos** — genéricos, sem nome; substituir por reais com autorização de uso
-- **Telefone, e-mail e CNPJ** — fictícios
-- **Formulário de contato** — valida mas não envia; o ponto de integração está comentado
-  em `site/app.js`, na seção 12
-- **Botões da App Store e Google Play** — inertes até os aplicativos serem publicados
-- **Selos de advertência do purê** — o mockup mostra dois selos frontais; pela RDC 429/2020
-  aquela composição não recebe nenhum. O aplicativo segue a norma, e há teste dos dois lados
-  fixando isso. Ver `docs/regras-de-dominio.md`.
+- **Contato comercial e preços:** ainda não definidos pela cliente. Os botões levam à demo.
+- **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
+  tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
+- **Painel web de produção:** a demo é protótipo navegável; a implementação está no roadmap.
 
 ---
 
@@ -191,9 +201,9 @@ escrita por quem fez o trabalho.
 
 A regra tem três partes:
 
-1. **A fonte da verdade é o material que o cliente viu.** Cores, raios,
-   tipografia, componentes de tela, texto de notificação. `Tema.kt` e
-   `Tema.swift` são cópias do site e são conferidos como tal, nunca o contrário.
+1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e
+   tipografia são sincronizados para o CSS do site, `Tema.kt` e `Tema.swift`;
+   a página publicada e as telas nativas são conferidas contra essa base.
 2. **Afirmação sem verificação não entra.** Se não existe ferramenta que prove,
    ou a ferramenta é escrita, ou a afirmação não é feita. "Está de acordo com o
    mockup" só pode ser dito depois de `conferir-telas.py` fechar verde.
@@ -326,8 +336,8 @@ subirem.
 | `ferramentas/conferir-promessas.py` | Módulo, tela ou comportamento anunciado no site comercial sem um artefato real que responda por ele, em qualquer das duas plataformas | Rodada 13: dez promessas sem dono, entre elas duas telas inteiras |
 | `ferramentas/conferir-layout.py` | Texto dentro de caixa de largura fixa e coluna numérica sem limite de linha — as duas formas de estourar que já apareceram neste código | Rodada 13: a tabela nutricional tinha colunas de 60pt fixos, que o Dynamic Type acessível estoura |
 | `ferramentas/conferir-swift.py` | O mesmo membro declarado duas vezes no mesmo tipo, através de arquivos diferentes; e delimitador desbalanceado | Rodadas 15 e 17 |
-| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica do `:root` de `site/styles.css` divergindo do `Tema.kt` ou do `Tema.swift`; fonte no pacote do iOS sem registro em `UIAppFonts`; e nome PostScript escrito à mão em `custom("…")` sem arquivo correspondente em `ios/Fontes/` | Rodadas 16 e 18: os dois aplicativos rodavam com a fonte do sistema no lugar da do site, e o desenho da etiqueta pede a fonte pelo nome |
-| `ferramentas/conferir-telas.py` | Tela do mockup montada com peça diferente da que o site desenha, e superfície de notificação sem a frase prometida | Rodada 17: 24 divergências, entre elas a validade sem barra lateral e o alerta dizendo "vencem em breve" onde o site diz "vencem em 48 horas" |
+| `ferramentas/conferir-design.py` | Cor, raio ou família tipográfica de `design-system/tokens.json` divergindo do CSS, `Tema.kt` ou `Tema.swift`; fontes nativas ausentes ou sem registro | Mantém as três plataformas alinhadas |
+| `ferramentas/conferir-telas.py` | Uma das quatro prévias móveis sem imagem, tela navegável ou componente nativo correspondente | Evita apresentar uma tela sem referência nos aplicativos |
 | `ferramentas/conferir-etiqueta.py` | Rótulo obrigatório que sumiu do desenho da etiqueta em uma das plataformas, tela de prévia que decide sem o núcleo, e frase da etiqueta divergindo entre Kotlin e Swift | Rodada 18: a etiqueta é composta rótulo por rótulo em dois arquivos, e nada impediria mexer num lado e esquecer o outro |
 
 Regra ao escrever uma dessas: **um verificador que grita à toa é desligado na

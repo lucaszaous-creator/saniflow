@@ -25,14 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # O site comercial é a especificação visual. Cor igual e letra diferente
-      # é outro produto na mão de quem assinou olhando para ele.
-      - name: Conferir o design system contra o site
+      # Um token para web, Android e iOS; a etapa falha em qualquer divergência.
+      - name: Conferir o design system nas três plataformas
         run: python3 ferramentas/conferir-design.py
 
-      # Cada tela do mockup, componente a componente, e cada notificação
-      # prometida. É o que separa "está de acordo" de "eu acho que está".
-      - name: Conferir as telas contra o mockup
+      # As prévias móveis precisam apontar para telas e componentes reais.
+      - name: Conferir as prévias contra os aplicativos
         run: python3 ferramentas/conferir-telas.py
 
       - name: Conferir as frases compartilhadas

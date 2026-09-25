@@ -1,7 +1,6 @@
 package br.com.saniflow.design
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -27,14 +26,9 @@ import br.com.saniflow.R
 /**
  * Identidade visual do aplicativo.
  *
- * Os tokens são os mesmos do site: base clara, régua fina em vez de sombra,
- * verde como única cor de ação. Repetir a paleta aqui não é duplicação
- * desnecessária — é o que faz o aplicativo parecer o mesmo produto que a pessoa
- * viu antes de assinar.
- *
- * O tema escuro não é o claro invertido: usa o papel quase preto e o verde mais
- * claro do documento de arquitetura, porque cozinha à noite e câmara fria são
- * onde o aplicativo mais é usado.
+ * `design-system/tokens.json` é a fonte única. O branco estrutura as telas;
+ * o azul é a ação principal e o verde permanece na marca e nos estados positivos.
+ * A experiência padrão usa o tema claro em qualquer configuração do sistema.
  */
 @Immutable
 data class CoresSaniflow(
@@ -63,24 +57,24 @@ data class CoresSaniflow(
 
 private val CoresClaras = CoresSaniflow(
     papel = Color(0xFFFFFFFF),
-    papel2 = Color(0xFFFAFAF9),
-    papel3 = Color(0xFFF4F5F3),
-    tinta = Color(0xFF0D1211),
-    tinta2 = Color(0xFF4A5451),
-    tinta3 = Color(0xFF79827F),
-    tinta4 = Color(0xFFA3ABA8),
-    linha = Color(0xFFE2E6E3),
-    linha2 = Color(0xFFEDF0EE),
-    acento = Color(0xFF0B6B4C),
-    acentoForte = Color(0xFF084F38),
-    acentoFundo = Color(0xFFEDF4F0),
+    papel2 = Color(0xFFF7FAFB),
+    papel3 = Color(0xFFEEF5F8),
+    tinta = Color(0xFF172E3D),
+    tinta2 = Color(0xFF596F7D),
+    tinta3 = Color(0xFF718794),
+    tinta4 = Color(0xFF93A6AF),
+    linha = Color(0xFFDCE7EC),
+    linha2 = Color(0xFFE7EDF0),
+    acento = Color(0xFF205C82),
+    acentoForte = Color(0xFF163F5A),
+    acentoFundo = Color(0xFFEEF5F8),
     ok = Color(0xFF0B6B4C),
     okFundo = Color(0xFFEAF3EF),
     atencao = Color(0xFF8A5A00),
     atencaoFundo = Color(0xFFFAF3E5),
     critico = Color(0xFFA32017),
     criticoFundo = Color(0xFFFBEEEC),
-    info = Color(0xFF1A4F8A),
+    info = Color(0xFF205C82),
     infoFundo = Color(0xFFEAF1F8),
     escuro = false
 )
@@ -134,10 +128,9 @@ object Medidas {
 }
 
 /*
- * As três famílias do site.
+ * As três famílias de `design-system/tokens.json`.
  *
- * `site/styles.css` declara `--fd: Instrument Sans`, `--fb: Inter` e
- * `--fm: IBM Plex Mono`, e é o site que quem assina viu antes de assinar. Com a
+ * Com a
  * fonte do sistema o aplicativo fica parecido, não igual — e "parecido" é o que
  * faz a pessoa desconfiar de que não é o mesmo produto.
  *
@@ -227,7 +220,7 @@ private val TipografiaSaniflow = Typography(
 
 @Composable
 fun TemaSaniflow(
-    escuro: Boolean = isSystemInDarkTheme(),
+    escuro: Boolean = false,
     conteudo: @Composable () -> Unit
 ) {
     val cores = if (escuro) CoresEscuras else CoresClaras
@@ -282,3 +275,4 @@ fun TemaSaniflow(
         )
     }
 }
+

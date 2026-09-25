@@ -156,7 +156,7 @@ def main() -> int:
         return 1
 
     faladas = promessas_do_site()
-    for marca in ("Seis registros que se alimentam entre si", "Doze telas que cobrem o turno inteiro"):
+    for marca in ("Visitas e check-ins", "Etiquetas e fichas"):
         if marca not in faladas:
             print(f"✗ o site mudou: não achei a seção «{marca}». Reveja este mapa.")
             return 1

@@ -2,14 +2,8 @@ import SwiftUI
 
 /// Identidade visual do aplicativo.
 ///
-/// Os tokens são os mesmos do site: base clara, régua fina em vez de sombra,
-/// verde como única cor de ação. Repetir a paleta aqui não é duplicação
-/// desnecessária — é o que faz o aplicativo parecer o mesmo produto que a pessoa
-/// viu antes de assinar.
-///
-/// O tema escuro não é o claro invertido: usa o papel quase preto e o verde mais
-/// claro do documento de arquitetura, porque cozinha à noite e câmara fria são
-/// onde o aplicativo mais é usado.
+/// `design-system/tokens.json` é a fonte única. O branco estrutura as telas;
+/// azul é a ação principal, enquanto verde pertence à marca e aos estados positivos.
 struct CoresSaniflow {
     let papel: Color
     let papel2: Color
@@ -34,24 +28,24 @@ struct CoresSaniflow {
 
     static let claras = CoresSaniflow(
         papel: Color(hex: 0xFFFFFF),
-        papel2: Color(hex: 0xFAFAF9),
-        papel3: Color(hex: 0xF4F5F3),
-        tinta: Color(hex: 0x0D1211),
-        tinta2: Color(hex: 0x4A5451),
-        tinta3: Color(hex: 0x79827F),
-        tinta4: Color(hex: 0xA3ABA8),
-        linha: Color(hex: 0xE2E6E3),
-        linha2: Color(hex: 0xEDF0EE),
-        acento: Color(hex: 0x0B6B4C),
-        acentoForte: Color(hex: 0x084F38),
-        acentoFundo: Color(hex: 0xEDF4F0),
+        papel2: Color(hex: 0xF7FAFB),
+        papel3: Color(hex: 0xEEF5F8),
+        tinta: Color(hex: 0x172E3D),
+        tinta2: Color(hex: 0x596F7D),
+        tinta3: Color(hex: 0x718794),
+        tinta4: Color(hex: 0x93A6AF),
+        linha: Color(hex: 0xDCE7EC),
+        linha2: Color(hex: 0xE7EDF0),
+        acento: Color(hex: 0x205C82),
+        acentoForte: Color(hex: 0x163F5A),
+        acentoFundo: Color(hex: 0xEEF5F8),
         ok: Color(hex: 0x0B6B4C),
         okFundo: Color(hex: 0xEAF3EF),
         atencao: Color(hex: 0x8A5A00),
         atencaoFundo: Color(hex: 0xFAF3E5),
         critico: Color(hex: 0xA32017),
         criticoFundo: Color(hex: 0xFBEEEC),
-        info: Color(hex: 0x1A4F8A),
+        info: Color(hex: 0x205C82),
         infoFundo: Color(hex: 0xEAF1F8)
     )
 
@@ -90,14 +84,13 @@ extension EnvironmentValues {
     }
 }
 
-/// Aplica a paleta conforme o modo do sistema.
+/// Mantém a experiência branca definida para o produto nas três plataformas.
 struct TemaSaniflow: ViewModifier {
-    @Environment(\.colorScheme) private var esquema
-
     func body(content: Content) -> some View {
         content
-            .environment(\.cores, esquema == .dark ? .escuras : .claras)
-            .tint(esquema == .dark ? CoresSaniflow.escuras.acento : CoresSaniflow.claras.acento)
+            .environment(\.cores, .claras)
+            .tint(CoresSaniflow.claras.acento)
+            .preferredColorScheme(.light)
     }
 }
 
@@ -127,8 +120,7 @@ enum Medidas {
 
 /// Tipografia do produto.
 ///
-/// As três famílias do site: `site/styles.css` declara `--fd: Instrument Sans`,
-/// `--fb: Inter` e `--fm: IBM Plex Mono`, e é o site que quem assina viu antes
+/// As três famílias de `design-system/tokens.json`, que é a fonte vista antes
 /// de assinar. Com a fonte do sistema o aplicativo fica parecido, não igual — e
 /// "parecido" é o que faz a pessoa desconfiar de que não é o mesmo produto.
 ///
@@ -180,3 +172,4 @@ extension Color {
         )
     }
 }
+
