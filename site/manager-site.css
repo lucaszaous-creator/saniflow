@@ -1,5 +1,7 @@
 .manager-story{background:var(--sf-papel2);border-block:1px solid var(--sf-linha)}
 #gestao{scroll-margin-top:88px}
+.desktop-nav a{white-space:nowrap}
+@media(max-width:1100px){.desktop-nav{gap:17px}.desktop-nav a{font-size:13px}.header-inner{gap:20px}}
 .manager-showcase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:38px}
 .manager-feature{display:block;min-width:0;background:#fff;border:1px solid var(--sf-linha);border-radius:12px;overflow:hidden;text-decoration:none;transition:transform .25s ease,box-shadow .25s ease}
 .manager-feature:hover{transform:translateY(-5px);box-shadow:0 14px 28px rgba(14,51,72,.1)}
