@@ -5,8 +5,8 @@ import br.com.saniflow.core.modelo.Id
 /**
  * Rotas do aplicativo.
  *
- * Doze telas, as mesmas desenhadas no site. Ficam declaradas como objeto e não
- * como texto solto porque a notificação, o QR da etiqueta e o link do relatório
+ * Rotas nativas, refletidas nas prévias comerciais do site. Ficam declaradas
+ * como objeto e não como texto solto porque a notificação, o QR da etiqueta e o link do relatório
  * abrem telas específicas — três origens externas que precisam concordar com a
  * navegação interna.
  */

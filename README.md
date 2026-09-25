@@ -20,7 +20,8 @@ ilustrativos e as imagens não são capturas de emuladores. O painel web de prod
 o backend de produção e a publicação nas lojas ainda pertencem ao roadmap.
 
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
-comercial e o critério para publicar novas promessas.
+comercial e o critério para publicar novas promessas. A [estrutura do gerenciador web](docs/gerenciador-web.md)
+registra a navegação, os vínculos entre dados e as próximas etapas de produção.
 
 ---
 

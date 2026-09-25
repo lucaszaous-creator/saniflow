@@ -2,6 +2,16 @@
 
 Consulta em 25/09/2026: [proappme.com.br](https://proappme.com.br/). As afirmações sobre o concorrente abaixo descrevem **o que o site publica nessa data**, não uma auditoria completa do aplicativo.
 
+Em 25/09/2026, o cliente também forneceu 17 capturas de áreas internas do gerenciador web do ProApp. Elas são referência de escopo e arquitetura de informação, não material visual para reutilizar.
+
+## O que as capturas internas acrescentam
+
+O painel mostra uma navegação ampla: unidades e grupos, relatórios de acompanhamento, semáforo avaliativo, agenda, cronogramas, avaliações de checklist, relatórios de visita, plano de ação, controle de desperdício, evolução da conformidade, modelos de checklist, documentos/POPs, receitas, temperaturas, fornecedores, legislações e treinamentos. Os filtros por unidade, usuário, checklist, seção e período parecem centrais para os relatórios. O plano de ação separa estados e permite visualizar tarefas de várias unidades.
+
+As telas capturadas tinham várias áreas vazias porque a conta de referência ainda não tinha unidades cadastradas. Portanto, elas demonstram a **estrutura da interface**, não comprovam a qualidade ou a profundidade dos fluxos após cadastrar dados. A tela de sensor indica uma área de gestão de hardware; não justifica prometer sensores no Saniflow antes de integração e homologação.
+
+No Saniflow, a demo mostra dados ilustrativos coerentes entre nove áreas: visão geral, rotinas, NCs, plano de ação, agenda, relatórios, unidades, modelos/documentos e etiquetas. A navegação agrupa gestão e operação em vez de reproduzir a longa lista do concorrente. Cada cartão deve levar a uma próxima ação concreta. O diferencial visual e funcional a validar é a ligação entre registro de campo, ação corretiva e identificação por lote/etiqueta no contexto da unidade.
+
 ## O que a proposta do ProApp comunica bem
 
 O ProApp liga uma dor clara (“manter o padrão sem depender do dono”) a um fluxo compreensível: agendar, executar checklist offline com foto/comentário/assinatura, receber alertas e acompanhar pendências. Expõe exemplos para abertura, preparação, armazenamento, limpeza e fechamento. Mostra painel web, aplicativo Android/iOS, visão entre unidades, relatórios e planos de ação. Também apresenta ficha técnica e rotulagem nutricional, sensores de temperatura, personalização da marca, preço e teste de 7 dias.

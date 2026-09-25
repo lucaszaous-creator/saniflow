@@ -19,5 +19,6 @@ Altere `tokens.json` primeiro. Execute `python ferramentas/sincronizar-design.py
 - Botões primários usam `acentoForte`; links e foco usam `acento`; sucesso usa `ok`, atenção usa `atencao`, erro usa `critico`.
 - Superfícies do produto usam `papel`, `papel2` e `linha`; não aplicar degradê nem sombras como estrutura da interface.
 - Telas de marketing podem compor dispositivos, mas o conteúdo mostrado deve corresponder a telas e fluxos existentes nos aplicativos. Dados de amostra são identificados como demonstrativos.
+- A navegação principal tem cinco abas nas duas plataformas: Início, Etiquetar, Validades, Temperaturas e Visitas. Checklist e item do roteiro abrem em pilha sem essa barra.
 
 Os mockups do site são prévias reconstruídas do design system e dos fluxos de código. Não são capturas de emuladores nem evidência de uma versão final publicada.
