@@ -98,6 +98,14 @@ body { background: var(--paper); color: #1b332d; }
 .site-footer .brand { color: #fff; }
 .site-footer .brand-period { color: #c6ed78; }
 
+.film-section { background: #f4f5ef; padding: 110px 0; border-top: 1px solid #e0e7dc; }
+.film-layout { display: grid; grid-template-columns: .55fr 1fr; gap: 60px; align-items: center; }
+.film-heading h2 { font: 800 clamp(38px,4vw,60px)/1.16 Manrope,sans-serif; letter-spacing: -.06em; margin: 0 0 20px; }
+.film-heading p { color: #5e7266; font-size: 17px; line-height: 1.7; max-width: 390px; }
+.film-disclaimer { font: 600 10px 'IBM Plex Mono',monospace; letter-spacing: .05em; color: #7d9180; }
+.film-player { background: #193d34; padding: 8px; box-shadow: 14px 14px 0 #dbe7da; }
+.film-player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #193d34; }
+
 .field-section { background: #dce8db; padding: 110px 0 0; overflow: hidden; border-bottom: 1px solid #cadbca; }
 .field-layout { display: grid; grid-template-columns: .72fr 1.28fr; gap: 60px; align-items: center; }
 .field-copy { align-self: start; padding: 52px 0 70px; }
@@ -153,6 +161,7 @@ body { background: var(--paper); color: #1b332d; }
   .field-layout { grid-template-columns: 1fr; }
   .field-copy { padding: 0; }
   .field-screens { min-height: 510px; }
+  .film-layout { grid-template-columns: 1fr; gap: 30px; }
 }
 @media (max-width:760px) {
   .mobile-nav { background: #f4f5ef; border-top: 1px solid #dce4d9; }
@@ -169,6 +178,7 @@ body { background: var(--paper); color: #1b332d; }
   .tab-panel { padding: 30px 20px; }
   .features-grid { gap: 30px; }
   .field-section { padding-top: 75px; }
+  .film-section { padding: 75px 0; }
   .field-screens { justify-content: flex-start; gap: 10px; }
   .field-phone { width: 230px; }
 }
@@ -183,4 +193,3 @@ body { background: var(--paper); color: #1b332d; }
   .field-layout { gap: 22px; }
   .field-section { max-height: 890px; }
 }
-
