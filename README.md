@@ -14,10 +14,7 @@ raios e dimensões para web, Android e iOS. A interface é branca, com azul para
 verde na marca e em estados positivos. Altere os tokens nessa pasta e execute
 `python ferramentas/sincronizar-design.py`; a verificação automática confere as três saídas.
 
-O [site](site/index.html) mostra quatro prévias móveis navegáveis, criadas com a mesma
-linguagem dos aplicativos nativos, e uma demonstração do painel web. Os dados são
-ilustrativos e as imagens não são capturas de emuladores. O painel web de produção,
-o backend de produção e a publicação nas lojas ainda pertencem ao roadmap.
+O [site institucional](site/index.html) apresenta a plataforma em desenvolvimento, quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos nativos, e uma demonstração do painel web. Os dados são ilustrativos e as imagens não são capturas de emuladores. O painel web de produção, o backend de produção e a publicação nas lojas ainda pertencem ao roadmap.
 
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
 comercial e o critério para publicar novas promessas. A [estrutura do gerenciador web](docs/gerenciador-web.md)
@@ -153,10 +150,12 @@ entregues nas duas superfícies no mesmo ciclo.
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
-| Site comercial | Pronto, pendente de conteúdo real |
+| Site institucional | Landing page e demonstração estática; conteúdo comercial final pendente |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
 | Backend | Não iniciado |
+
+A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra os controles que precisam ser definidos e verificados antes de receber dados reais; ela não descreve controles já implantados.
 
 > **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
 > aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
