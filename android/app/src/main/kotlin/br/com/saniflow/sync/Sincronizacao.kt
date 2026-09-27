@@ -40,8 +40,10 @@ class TrabalhoDeSincronizacao(
         val aplicacao = applicationContext as SaniflowApp
         val dao = aplicacao.banco.sincronizacaoDao()
         val api = aplicacao.api
+        val credencial = aplicacao.credencialDeSincronizacao() ?: return Result.success()
 
         val pendentes = dao.pendentes().map { it.paraDominio() }
+            .filter { it.autoria.profissionalId.valor == credencial.profissionalId }
         if (pendentes.isEmpty()) {
             aplicacao.marcarSincronizado(Instant.now())
             return Result.success()
@@ -64,7 +66,7 @@ class TrabalhoDeSincronizacao(
             onSuccess = { aceitos ->
                 dao.remover(aceitos)
 
-                val trilha = dao.trilhaNaoEnviada()
+                val trilha = dao.trilhaNaoEnviada().filter { it.autorId == credencial.profissionalId }
                 if (trilha.isNotEmpty()) {
                     api.enviarTrilha(trilha).onSuccess {
                         dao.marcarTrilhaEnviada(trilha.map { evento -> evento.id })
@@ -74,7 +76,8 @@ class TrabalhoDeSincronizacao(
                 aplicacao.marcarSincronizado(Instant.now())
 
                 // Ainda há fila: pede outra rodada em vez de esperar o período.
-                if (dao.pendentes().isNotEmpty()) Result.retry() else Result.success()
+                val restamDoUsuario = dao.pendentes().any { it.autorId == credencial.profissionalId }
+                if (restamDoUsuario) Result.retry() else Result.success()
             },
             onFailure = { erro ->
                 dao.registrarFalha(

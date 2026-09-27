@@ -224,7 +224,9 @@ class ApiSaniflow(
     }
 
     private suspend fun HttpRequestBuilder.autorizar() {
-        token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+        val credencial = token()?.takeIf(String::isNotBlank)
+            ?: error("Entre com uma conta válida antes de sincronizar.")
+        header(HttpHeaders.Authorization, "Bearer $credencial")
     }
 
     private fun HttpStatusCode.isSuccess() = value in 200..299

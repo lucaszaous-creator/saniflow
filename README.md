@@ -137,9 +137,9 @@ Não há build nem dependências. Abra `site/index.html` no navegador, ou:
 python -m http.server 8080 --directory site
 ```
 
-O site está publicado pelo Sites em uma implantação privada de demonstração.
-`site/` é o espelho no repositório do conteúdo publicado; mudanças devem ser
-entregues nas duas superfícies no mesmo ciclo.
+O site publicado pelo Sites continua uma prévia privada. Esta branch de trabalho ainda não foi
+implantada nela; não trate o conteúdo do PR como versão publicada. `site/` é a fonte mantida no
+repositório. Atualize o Site gerenciado apenas com o commit exato aprovado para implantação.
 
 ---
 
@@ -154,7 +154,7 @@ entregues nas duas superfícies no mesmo ciclo.
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
-| Site institucional | Landing page e demonstração estática; domínio público e conteúdo comercial final pendentes |
+| Site institucional | Landing page e demonstração estática; domínio público, privacidade e conteúdo comercial final pendentes |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
 | Backend | Não iniciado |
@@ -189,10 +189,11 @@ reais; ela não descreve controles já implantados.
 
 ### Pendências no site
 
-- **Domínio público e indexação:** as URLs canônicas e sociais ainda apontam para a
-  publicação privada da demo. Substituí-las pelo domínio oficial e gerar/verificar
-  o sitemap antes de abrir o site para indexação.
-- **Contato comercial e preços:** ainda não definidos pela cliente. Os botões levam à demo.
+- **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+  dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+  oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+- **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+  não há canal comercial autorizado nem páginas de privacidade e termos.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
 - **Painel web de produção:** a demo é protótipo navegável; a implementação está no roadmap.

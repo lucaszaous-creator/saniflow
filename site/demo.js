@@ -1,7 +1,7 @@
 (() => {
   const buttons = [...document.querySelectorAll('[data-view]')];
   const labels = {dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',units:'Unidades',checklists:'Modelos e documentos',labels:'Etiquetas'};
-  function show(view, scrollToMain = true) {
+  function show(view, scrollToMain = true, moveFocus = true) {
     buttons.forEach(button => {
       const active = button.dataset.view === view;
       button.classList.toggle('active', active);
@@ -14,6 +14,8 @@
       section.classList.toggle('active', active);
     });
     document.getElementById('crumb-current').textContent = labels[view];
+    const heading = document.querySelector(`#view-${view} h1`);
+    if (moveFocus && heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
     history.replaceState(null, '', `#${view}`);
     if (scrollToMain && window.innerWidth < 650) document.getElementById('demo-main').scrollIntoView({block:'start'});
   }
@@ -40,23 +42,15 @@
     document.querySelectorAll('[data-library]').forEach(item => {
       const selected = item === tab;
       item.classList.toggle('active', selected);
-      item.setAttribute('aria-selected', String(selected));
+      item.setAttribute('aria-pressed', String(selected));
     });
     document.querySelectorAll('.library-card').forEach(card => card.hidden = tab.dataset.library !== 'all' && card.dataset.kind !== tab.dataset.library);
   }));
-  const libraryTabs = [...document.querySelectorAll('[data-library]')];
-  libraryTabs.forEach((tab, index) => tab.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? libraryTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + libraryTabs.length) % libraryTabs.length;
-    libraryTabs[next].focus();
-    libraryTabs[next].click();
-  }));
   const initial = location.hash.slice(1);
-  if (labels[initial]) show(initial, false);
+  if (labels[initial]) show(initial, false, false);
   window.addEventListener('hashchange', () => {
     const view = location.hash.slice(1);
-    if (labels[view]) show(view, false);
+    if (labels[view]) show(view, false, false);
   });
   document.getElementById('demo-print').addEventListener('click', () => window.print());
 })();

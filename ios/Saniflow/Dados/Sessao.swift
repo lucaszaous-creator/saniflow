@@ -28,6 +28,7 @@ final class Sessao {
         static let ultimaSincronizacao = "ultima_sincronizacao"
         static let impressoraPadrao = "impressora_padrao"
         static let dadosDeDemonstracao = "dados_de_demonstracao"
+        static let sessaoDeDemonstracao = "sessao_de_demonstracao"
         static let preparoConcluido = "preparo_concluido"
     }
 
@@ -42,6 +43,7 @@ final class Sessao {
     private(set) var ultimaSincronizacao: Date?
     private(set) var impressoraPadrao: String?
     private(set) var dadosDeDemonstracao = false
+    private(set) var emDemonstracao = false
     private(set) var preparoConcluido = false
 
     var autenticado: Bool { profissionalId != nil }
@@ -64,14 +66,16 @@ final class Sessao {
         ultimaSincronizacao = sincronizacao > 0 ? Date(timeIntervalSince1970: sincronizacao) : nil
         impressoraPadrao = armazenamento.string(forKey: Chave.impressoraPadrao)
         dadosDeDemonstracao = armazenamento.bool(forKey: Chave.dadosDeDemonstracao)
+        emDemonstracao = armazenamento.bool(forKey: Chave.sessaoDeDemonstracao)
         preparoConcluido = armazenamento.bool(forKey: Chave.preparoConcluido)
     }
 
-    func entrar(profissionalId: Id, nome: String, registroProfissional: String?, perfil: Perfil) {
+    func entrar(profissionalId: Id, nome: String, registroProfissional: String?, perfil: Perfil, emDemonstracao: Bool = false) {
         armazenamento.set(profissionalId.valor, forKey: Chave.profissionalId)
         armazenamento.set(nome, forKey: Chave.profissionalNome)
         armazenamento.set(registroProfissional, forKey: Chave.profissionalRegistro)
         armazenamento.set(perfil.rawValue, forKey: Chave.perfil)
+        armazenamento.set(emDemonstracao, forKey: Chave.sessaoDeDemonstracao)
         recarregar()
     }
 
@@ -125,7 +129,7 @@ final class Sessao {
     func sair() {
         [
             Chave.profissionalId, Chave.profissionalNome, Chave.profissionalRegistro,
-            Chave.perfil, Chave.unidadeAtual, Chave.nomeDaUnidadeAtual
+            Chave.perfil, Chave.sessaoDeDemonstracao, Chave.unidadeAtual, Chave.nomeDaUnidadeAtual
         ].forEach(armazenamento.removeObject(forKey:))
         recarregar()
     }

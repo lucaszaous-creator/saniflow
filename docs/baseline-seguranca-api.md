@@ -7,7 +7,12 @@ fictícios; ela não tem cadastro, API, banco, upload ou sessão de cliente.
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
 campos. A API de autenticação de produção ainda não está disponível. A entrada de demonstração é
-separada, rotulada e não armazena credenciais no cofre do aparelho nem sincroniza dados.
+separada, rotulada e não armazena credenciais no cofre do aparelho. A branch inclui uma guarda
+explícita de sessão demonstrativa e bloqueios no cliente para impedir envio sem credencial válida
+ou de registros atribuídos a outro profissional; o sincronismo automático de fundo do iOS ainda
+não está ligado. Essas mudanças de cliente não substituem autenticação e autorização no servidor.
+A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload ou
+sessão web.
 
 Esta lista registra requisitos para a futura API e para qualquer painel autenticado. **Ela não é
 uma auditoria de segurança nem afirma que esses controles já estão implementados.** A tela do
@@ -56,7 +61,9 @@ aplicativo e a validação no cliente não substituem controles no servidor.
 
 9. **Envio duplicado ou repetido.** Desabilitar a ação enquanto a interface aguarda resposta e
    apresentar o estado de envio. No servidor, tornar operações mutáveis idempotentes quando uma
-   repetição possa criar efeitos duplicados; a proteção da interface não é autoridade.
+   repetição possa criar efeitos duplicados; a proteção da interface não é autoridade. A
+   demonstração web não envia operações. Antes de ativar login ou escrita no app, confirmar o
+   estado de carregamento e repetição em cada ação.
 
 10. **CSRF.** Se a sessão web usar cookies, proteger requisições que alteram estado com token
    anti-CSRF e validação de origem; configurar SameSite de acordo com os fluxos necessários. Não
@@ -102,6 +109,21 @@ aplicativo e a validação no cliente não substituem controles no servidor.
 19. **CORS permissivo.** Permitir somente origens, métodos e cabeçalhos necessários por
    ambiente. Não combinar origem curinga com credenciais. CORS controla leitura pelo navegador;
    nunca substitui autenticação, autorização ou CSRF.
+
+## Estado dos controles no cliente
+
+O Android só agenda envio quando há sessão real, token não vazio e não expirado, identidade do token
+igual à identidade da sessão, e filtra a fila pela autoria. O cliente iOS recusa POST sem token e a
+rotina de envio descarta sessões demonstrativas e filtra registros de outro profissional. O
+Keychain iOS também precisa aceitar a credencial antes da tela considerar a entrada concluída.
+Esses são bloqueios locais; não foram compilados nem executados nesta branch e não comprovam o
+comportamento de servidor. A rotina automática de sincronização do iOS ainda não está conectada.
+A API de produção não existe, portanto autenticação, autorização por objeto, limites e persistência
+no backend continuam pendentes.
+
+A landing permanece `noindex` enquanto o domínio oficial e as URLs de produção não forem definidos.
+O sitemap com endereço privado foi removido. A importação de fontes externas do Google Fonts deve
+ser considerada na definição da política de privacidade e da política de cabeçalhos do host.
 
 ## Gate para produção
 
