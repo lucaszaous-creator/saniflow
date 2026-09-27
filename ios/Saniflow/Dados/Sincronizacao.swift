@@ -234,7 +234,7 @@ struct ApiSaniflow {
         guard let credencial = await token()?.trimmingCharacters(in: .whitespacesAndNewlines),
               !credencial.isEmpty
         else { throw ErroDaApi.sessaoExpirada }
-        pedido.setValue("Bearer \\(credencial)", forHTTPHeaderField: "Authorization")
+        pedido.setValue("Bearer \(credencial)", forHTTPHeaderField: "Authorization")
 
         /*
          Trinta segundos de leitura.
