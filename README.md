@@ -150,7 +150,7 @@ entregues nas duas superfícies no mesmo ciclo.
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
-| Site institucional | Landing page e demonstração estática; conteúdo comercial final pendente |
+| Site institucional | Landing page e demonstração estática; domínio público e conteúdo comercial final pendentes |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
 | Backend | Não iniciado |
@@ -183,6 +183,7 @@ A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra 
 
 ### Pendências no site
 
+- **Domínio público e indexação:** as URLs canônicas e sociais ainda apontam para a publicação privada da demo. Substituí-las pelo domínio oficial e gerar/verificar o sitemap antes de abrir o site para indexação.
 - **Contato comercial e preços:** ainda não definidos pela cliente. Os botões levam à demo.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
