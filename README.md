@@ -191,7 +191,7 @@ reais; ela não descreve controles já implantados.
 
 - **Domínio público e indexação:** as URLs canônicas e sociais ainda apontam para a
   publicação privada da demo. Substituí-las pelo domínio oficial e gerar/verificar
-o sitemap antes de abrir o site para indexação.
+  o sitemap antes de abrir o site para indexação.
 - **Contato comercial e preços:** ainda não definidos pela cliente. Os botões levam à demo.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
