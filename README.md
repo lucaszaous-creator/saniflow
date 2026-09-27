@@ -14,7 +14,11 @@ raios e dimensões para web, Android e iOS. A interface é branca, com azul para
 verde na marca e em estados positivos. Altere os tokens nessa pasta e execute
 `python ferramentas/sincronizar-design.py`; a verificação automática confere as três saídas.
 
-O [site institucional](site/index.html) apresenta a plataforma em desenvolvimento, quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos nativos, e uma demonstração do painel web. Os dados são ilustrativos e as imagens não são capturas de emuladores. O painel web de produção, o backend de produção e a publicação nas lojas ainda pertencem ao roadmap.
+O [site institucional](site/index.html) apresenta a plataforma em desenvolvimento,
+quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos
+nativos, e uma demonstração do painel web. Os dados são ilustrativos e as imagens
+não são capturas de emuladores. O painel web de produção, o backend de produção e
+a publicação nas lojas ainda pertencem ao roadmap.
 
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
 comercial e o critério para publicar novas promessas. A [estrutura do gerenciador web](docs/gerenciador-web.md)
@@ -155,7 +159,9 @@ entregues nas duas superfícies no mesmo ciclo.
 | Painel web | Não iniciado |
 | Backend | Não iniciado |
 
-A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra os controles que precisam ser definidos e verificados antes de receber dados reais; ela não descreve controles já implantados.
+A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra
+os controles que precisam ser definidos e verificados antes de receber dados
+reais; ela não descreve controles já implantados.
 
 > **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
 > aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
@@ -183,7 +189,9 @@ A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra 
 
 ### Pendências no site
 
-- **Domínio público e indexação:** as URLs canônicas e sociais ainda apontam para a publicação privada da demo. Substituí-las pelo domínio oficial e gerar/verificar o sitemap antes de abrir o site para indexação.
+- **Domínio público e indexação:** as URLs canônicas e sociais ainda apontam para a
+  publicação privada da demo. Substituí-las pelo domínio oficial e gerar/verificar
+o sitemap antes de abrir o site para indexação.
 - **Contato comercial e preços:** ainda não definidos pela cliente. Os botões levam à demo.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
