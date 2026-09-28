@@ -1,7 +1,9 @@
 (() => {
+  if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('embed-mode');
   const buttons = [...document.querySelectorAll('[data-view]')];
   const labels = {dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',units:'Unidades',checklists:'Modelos e documentos',labels:'Etiquetas'};
   function show(view, scrollToMain = true, moveFocus = true) {
+    if (!Object.prototype.hasOwnProperty.call(labels, view)) return;
     buttons.forEach(button => {
       const active = button.dataset.view === view;
       button.classList.toggle('active', active);
@@ -24,10 +26,11 @@
   const unitSearch = document.getElementById('unit-search');
   const unitStatus = document.getElementById('unit-status');
   function filterUnits() {
-    const query = unitSearch.value.trim().toLocaleLowerCase('pt-BR');
+    const normalizeText = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    const query = normalizeText(unitSearch.value.trim());
     let shown = 0;
     document.querySelectorAll('.unit-card').forEach(card => {
-      const match = card.dataset.name.includes(query) && (unitStatus.value === 'all' || card.dataset.status === unitStatus.value);
+      const match = normalizeText(card.dataset.name).includes(query) && (unitStatus.value === 'all' || card.dataset.status === unitStatus.value);
       card.hidden = !match;
       if (match) shown++;
     });
@@ -47,10 +50,11 @@
     document.querySelectorAll('.library-card').forEach(card => card.hidden = tab.dataset.library !== 'all' && card.dataset.kind !== tab.dataset.library);
   }));
   const initial = location.hash.slice(1);
-  if (labels[initial]) show(initial, false, false);
+  if (Object.prototype.hasOwnProperty.call(labels, initial)) show(initial, false, false);
   window.addEventListener('hashchange', () => {
     const view = location.hash.slice(1);
-    if (labels[view]) show(view, false, false);
+    if (Object.prototype.hasOwnProperty.call(labels, view)) show(view, false, false);
+    else show('dashboard', false, false);
   });
   document.getElementById('demo-print').addEventListener('click', () => window.print());
 })();
