@@ -174,6 +174,9 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
+      # O `-derivedDataPath` fixa onde o .app compilado cai: sem ele o produto
+      # some dentro do DerivedData com hash no nome, e o passo de empacotar
+      # abaixo não teria caminho estável para apontar.
       - name: Compilar para o simulador
         working-directory: ios
         run: |
@@ -182,6 +185,7 @@ jobs:
             -project Saniflow.xcodeproj \
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions
 
@@ -193,5 +197,27 @@ jobs:
             -project Saniflow.xcodeproj \
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions
+
+      # O build de simulador é como quem desenvolve sem Mac enxerga as telas:
+      # este zip sobe direto no Appetize (appetize.io) e o aplicativo roda no
+      # navegador. O `ditto` preserva symlinks e a estrutura do bundle, que o
+      # `zip` comum quebra — e bundle quebrado o Appetize recusa sem explicar.
+      - name: Empacotar o aplicativo para o Appetize
+        working-directory: ios
+        run: >
+          ditto -c -k --sequesterRsrc --keepParent
+          build/Build/Products/Debug-iphonesimulator/Saniflow.app
+          Saniflow-simulador.zip
+
+      # Bluetooth, câmera e Live Activity não existem no simulador — o que dá
+      # para conferir por aqui são as telas e os fluxos; o resto pede aparelho.
+      - name: Guardar o aplicativo de simulador
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: saniflow-ios-simulador
+          path: ios/Saniflow-simulador.zip
+          if-no-files-found: warn
