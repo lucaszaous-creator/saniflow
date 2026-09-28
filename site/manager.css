@@ -12,3 +12,11 @@
 .metric-link{border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;width:100%}
 .rail-task{width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
 .metric-link:focus-visible,.rail-task:focus-visible{outline:2px solid var(--sf-acento);outline-offset:3px}
+
+
+/* Modo de captura incorporada para manter as imagens de marketing ligadas à demo. */
+body.embed-mode .demo-note,body.embed-mode .side,body.embed-mode .topbar{display:none!important}
+body.embed-mode .app-shell{display:block;min-height:0;height:auto}
+body.embed-mode .main{width:100%;min-width:0}
+body.embed-mode .view{max-width:none;padding:24px 28px 36px}
+@media(max-width:650px){body.embed-mode .view{padding:14px 12px 24px}}
