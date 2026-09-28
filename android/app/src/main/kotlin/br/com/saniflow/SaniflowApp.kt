@@ -46,7 +46,7 @@ class SaniflowApp : Application() {
     val sessao: Sessao by lazy { Sessao(this) }
 
     val api: ApiSaniflow by lazy {
-        ApiSaniflow(base = BuildConfig.API_BASE, token = { credencialDeSincronizacao()?.token })
+        ApiSaniflow(base = BuildConfig.API_BASE)
     }
 
     private val auditoria: Auditoria by lazy { Auditoria(banco.sincronizacaoDao()) }
