@@ -385,8 +385,8 @@ interface SincronizacaoDao {
     @Query("SELECT * FROM evento_de_trilha WHERE registroId = :registroId ORDER BY registradoEm")
     fun trilhaDoRegistro(registroId: String): Flow<List<EventoDeTrilhaEntidade>>
 
-    @Query("SELECT * FROM evento_de_trilha WHERE pendente = 1 ORDER BY registradoEm LIMIT :limite")
-    suspend fun trilhaNaoEnviada(limite: Int = 200): List<EventoDeTrilhaEntidade>
+    @Query("SELECT * FROM evento_de_trilha WHERE pendente = 1 AND autorId = :autorId ORDER BY registradoEm LIMIT :limite")
+    suspend fun trilhaNaoEnviada(autorId: String, limite: Int = 200): List<EventoDeTrilhaEntidade>
 
     @Query("UPDATE evento_de_trilha SET pendente = 0 WHERE id IN (:ids)")
     suspend fun marcarTrilhaEnviada(ids: List<String>)
