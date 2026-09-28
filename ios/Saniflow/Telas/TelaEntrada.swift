@@ -32,7 +32,11 @@ struct TelaEntrada: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                RotuloMono("Saniflow")
+                Image("SaniflowMark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 56, height: 56)
+                    .accessibilityLabel("Marca Saniflow")
                     .padding(.bottom, Medidas.espacoCurto)
 
                 Text("Segurança alimentar,\nda cozinha ao laudo.")

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """
-O site é o design system.
+O design system é a fonte única.
 
-`site/styles.css` não é decoração de marketing: é a especificação visual que
-quem assina viu antes de assinar. Cada token do `:root` de lá tem um par exato
-no `Tema.kt` e no `Tema.swift`, e cada família tipográfica declarada em
-`--fd`/`--fb`/`--fm` precisa estar embarcada nos dois aplicativos.
+`design-system/tokens.json` define a identidade das três plataformas. O CSS
+publicado no site e os temas nativos precisam refletir os mesmos valores.
 
 Esta ferramenta compara os três, token a token. Foi escrita depois de os dois
 aplicativos passarem catorze rodadas com a fonte do sistema no lugar da
@@ -14,12 +12,15 @@ produto do site. Cor igual e letra diferente é outro produto.
 
     python3 ferramentas/conferir-design.py
 """
+import json
 import re
 import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-SITE = RAIZ / "site/styles.css"
+SITE = RAIZ / "site/design-tokens.css"
+WEB_FONTE = RAIZ / "design-system/web/tokens.css"
+FONTE = RAIZ / "design-system/tokens.json"
 ANDROID_TEMA = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/design/Tema.kt"
 IOS_TEMA = RAIZ / "ios/Saniflow/Design/Tema.swift"
 ANDROID_FONTES = RAIZ / "android/app/src/main/res/font"
@@ -54,14 +55,27 @@ FAMILIAS = {
 
 
 def tokensDoSite() -> dict[str, str]:
+    dados = json.loads(FONTE.read_text(encoding="utf-8"))
     css = SITE.read_text(encoding="utf-8")
-    raiz = re.search(r":root\{(.*?)\}", css, re.S)
-    if not raiz:
-        raise SystemExit("✗ não achei o bloco `:root` em site/styles.css")
-    return {
-        m.group(1): m.group(2).strip()
-        for m in re.finditer(r"--([\w-]+)\s*:\s*([^;]+);", raiz.group(1))
-    }
+    if css != WEB_FONTE.read_text(encoding="utf-8"):
+        raise SystemExit("✗ site/design-tokens.css difere de design-system/web/tokens.css")
+    tokens = {}
+    for abreviado, nome in CORES.items():
+        esperado = dados["colors"][nome]
+        if not re.search(rf"--sf-{nome}:\s*{re.escape(esperado)}\s*;", css, re.I):
+            raise SystemExit(f"✗ Web: --sf-{nome} diverge de design-system/tokens.json")
+        tokens[abreviado] = esperado
+    for abreviado, nome in RAIOS.items():
+        esperado = f'{dados["radii"][nome]}px'
+        if not re.search(rf"--sf-{nome}:\s*{re.escape(esperado)}\s*;", css):
+            raise SystemExit(f"✗ Web: --sf-{nome} diverge de design-system/tokens.json")
+        tokens[abreviado] = esperado
+    for abreviado, chave in (("fd", "display"), ("fb", "body"), ("fm", "mono")):
+        esperado = dados["fontFamilies"][chave]
+        if not re.search(rf"--sf-font-{chave}:\s*'{re.escape(esperado)}'\s*;", css):
+            raise SystemExit(f"✗ Web: --sf-font-{chave} diverge de design-system/tokens.json")
+        tokens[abreviado] = esperado
+    return tokens
 
 
 def conferirCores(tokens: dict[str, str]) -> list[str]:
@@ -77,7 +91,7 @@ def conferirCores(tokens: dict[str, str]) -> list[str]:
     for token, nome in CORES.items():
         esperado = tokens.get(token, "").upper().lstrip("#")
         if not esperado:
-            achados.append(f"o site não declara mais `--{token}` — reveja este mapa")
+            achados.append(f"o design system não declara mais `{token}` — reveja este mapa")
             continue
 
         kt = re.search(rf"{nome}\s*=\s*Color\(0xFF([0-9A-Fa-f]{{6}})\)", claroKotlin)
@@ -85,7 +99,7 @@ def conferirCores(tokens: dict[str, str]) -> list[str]:
             achados.append(f"Android: `{nome}` não encontrado no tema claro")
         elif kt.group(1).upper() != esperado:
             achados.append(
-                f"Android: `{nome}` é #{kt.group(1).upper()}, o site diz #{esperado} (--{token})"
+                f"Android: `{nome}` é #{kt.group(1).upper()}, tokens.json diz #{esperado} ({token})"
             )
 
         sw = re.search(rf"{nome}:\s*Color\(hex:\s*0x([0-9A-Fa-f]{{6}})\)", claroSwift)
@@ -93,7 +107,7 @@ def conferirCores(tokens: dict[str, str]) -> list[str]:
             achados.append(f"iOS: `{nome}` não encontrado no tema claro")
         elif sw.group(1).upper() != esperado:
             achados.append(
-                f"iOS: `{nome}` é #{sw.group(1).upper()}, o site diz #{esperado} (--{token})"
+                f"iOS: `{nome}` é #{sw.group(1).upper()}, tokens.json diz #{esperado} ({token})"
             )
     return achados
 
@@ -111,7 +125,7 @@ def conferirRaios(tokens: dict[str, str]) -> list[str]:
                 achados.append(f"{plataforma}: `{nome}` não encontrado")
             elif achado.group(1).rstrip("0").rstrip(".") != esperado.rstrip("0").rstrip("."):
                 achados.append(
-                    f"{plataforma}: `{nome}` é {achado.group(1)}, o site diz {esperado} (--{token})"
+                    f"{plataforma}: `{nome}` é {achado.group(1)}, tokens.json diz {esperado} ({token})"
                 )
     return achados
 
@@ -163,7 +177,7 @@ def conferirFonteDireta() -> list[str]:
             prefixo = prefixos.get(familia)
             if not prefixo:
                 achados.append(
-                    f"iOS: `{relativo}` pede `{nome}`, de uma família que o site não declara"
+                    f"iOS: `{relativo}` pede `{nome}`, de uma família ausente do design system"
                 )
                 continue
             arquivo = f"{prefixo}_{variante.lower()}.ttf"
@@ -202,7 +216,7 @@ def conferirFontes(tokens: dict[str, str]) -> list[str]:
         declarada = tokens.get(token, "")
         if rotulo not in declarada:
             achados.append(
-                f"o site não usa mais `{rotulo}` em `--{token}` — reveja este mapa"
+                f"o design system não usa mais `{rotulo}` em `{token}` — reveja este mapa"
             )
             continue
 
@@ -281,7 +295,7 @@ def main() -> int:
         print(f"✗ {len(achados)} divergência(s) entre o site e os aplicativos:\n")
         for a in achados:
             print(f"  {a}")
-        print("\nO site é o que quem assina viu. Ele manda.")
+        print("\nCorrija design-system/tokens.json e sincronize as três plataformas.")
         return 1
 
     print(

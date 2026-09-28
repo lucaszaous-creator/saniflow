@@ -57,7 +57,9 @@ struct NavegacaoDeAba<Conteudo: View>: View {
                     case let .rastreio(loteId): TelaRastreio(loteId: loteId)
                     case let .resfriamento(id): TelaResfriamento(resfriamentoId: id)
                     case let .impressao(id): TelaFilaDeImpressao(trabalhoId: id)
-                    case let .checklist(id): TelaChecklist(visitaId: id)
+                    case let .checklist(id):
+                        TelaChecklist(visitaId: id)
+                            .toolbar(.hidden, for: .tabBar)
                     case .validades: TelaValidades()
                     case .agenda: TelaAgenda()
                     case .documentos: TelaDocumentos()

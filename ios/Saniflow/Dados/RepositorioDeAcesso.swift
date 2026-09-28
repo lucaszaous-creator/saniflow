@@ -40,7 +40,9 @@ final class RepositorioDeAcesso {
 
         do {
             let entrada = try await api.entrar(pedido)
-            cofre.guardar(entrada.credencial)
+            guard cofre.guardar(entrada.credencial) else {
+                return .recusado([.servidorIndisponivel])
+            }
             sessao.entrar(
                 profissionalId: Id(entrada.credencial.profissionalId),
                 nome: entrada.nome,
@@ -72,7 +74,8 @@ final class RepositorioDeAcesso {
             profissionalId: profissional.id,
             nome: profissional.nome,
             registroProfissional: profissional.registroProfissional,
-            perfil: profissional.perfil
+            perfil: profissional.perfil,
+            emDemonstracao: true
         )
         return .entrou
     }

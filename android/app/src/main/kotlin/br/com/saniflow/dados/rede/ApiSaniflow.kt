@@ -34,8 +34,7 @@ import java.time.Instant
  * caminho mais curto para uma tela que fica girando na câmara fria.
  */
 class ApiSaniflow(
-    private val base: String,
-    private val token: suspend () -> String?
+    private val base: String
 ) {
 
     @Serializable
@@ -169,9 +168,13 @@ class ApiSaniflow(
      * aceito é o que evita perder registro de campo por causa de um vizinho
      * problemático.
      */
-    suspend fun enviar(lote: List<AlteracaoPendente>): Result<List<String>> = runCatching {
+    suspend fun enviar(lote: List<AlteracaoPendente>, credencial: Credencial): Result<List<String>> = runCatching {
+        require(lote.all { it.autoria.profissionalId.valor == credencial.profissionalId }) {
+            "A fila contém registros de outra conta."
+        }
+        val idsEnviados = lote.map { it.id.valor }.toSet()
         val resposta: HttpResponse = cliente.post("$base/v1/sincronizacao/alteracoes") {
-            autorizar()
+            autorizar(credencial)
             setBody(
                 lote.map { alteracao ->
                     AlteracaoParaEnvio(
@@ -189,16 +192,23 @@ class ApiSaniflow(
         }
 
         when (resposta.status) {
-            HttpStatusCode.OK, HttpStatusCode.Accepted -> resposta.body<RespostaDeEnvio>().aceitos
+            HttpStatusCode.OK, HttpStatusCode.Accepted ->
+                resposta.body<RespostaDeEnvio>().aceitos.filter { it in idsEnviados }.distinct()
             HttpStatusCode.Unauthorized ->
                 error("Sessão expirada. Entre novamente para retomar a sincronização.")
             else -> error("O servidor respondeu ${resposta.status.value}")
         }
     }
 
-    suspend fun enviarTrilha(eventos: List<EventoDeTrilhaEntidade>): Result<Unit> = runCatching {
+    suspend fun enviarTrilha(
+        eventos: List<EventoDeTrilhaEntidade>,
+        credencial: Credencial
+    ): Result<Unit> = runCatching {
+        require(eventos.all { it.autorId == credencial.profissionalId }) {
+            "A trilha contém eventos de outra conta."
+        }
         val resposta = cliente.post("$base/v1/sincronizacao/trilha") {
-            autorizar()
+            autorizar(credencial)
             setBody(
                 eventos.map { evento ->
                     EventoParaEnvio(
@@ -223,8 +233,10 @@ class ApiSaniflow(
         if (!resposta.status.isSuccess()) error("O servidor respondeu ${resposta.status.value}")
     }
 
-    private suspend fun HttpRequestBuilder.autorizar() {
-        token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+    private fun HttpRequestBuilder.autorizar(credencial: Credencial) {
+        val token = credencial.token.takeIf { it.isNotBlank() && credencial.valida(Instant.now()) }
+            ?: error("Entre com uma conta válida antes de sincronizar.")
+        header(HttpHeaders.Authorization, "Bearer $token")
     }
 
     private fun HttpStatusCode.isSuccess() = value in 200..299

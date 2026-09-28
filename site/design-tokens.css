@@ -1,0 +1,29 @@
+/* Gerado por ferramentas/sincronizar-design.py. Edite design-system/tokens.json. */
+:root {
+  --sf-papel: #FFFFFF;
+  --sf-papel2: #F7FAFB;
+  --sf-papel3: #EEF5F8;
+  --sf-tinta: #172E3D;
+  --sf-tinta2: #596F7D;
+  --sf-tinta3: #718794;
+  --sf-tinta4: #93A6AF;
+  --sf-linha: #DCE7EC;
+  --sf-linha2: #E7EDF0;
+  --sf-acento: #205C82;
+  --sf-acentoForte: #163F5A;
+  --sf-acentoFundo: #EEF5F8;
+  --sf-ok: #0B6B4C;
+  --sf-okFundo: #EAF3EF;
+  --sf-atencao: #8A5A00;
+  --sf-atencaoFundo: #FAF3E5;
+  --sf-critico: #A32017;
+  --sf-criticoFundo: #FBEEEC;
+  --sf-info: #205C82;
+  --sf-infoFundo: #EAF1F8;
+  --sf-raio1: 3px;
+  --sf-raio2: 6px;
+  --sf-raio3: 10px;
+  --sf-font-display: 'Instrument Sans';
+  --sf-font-body: 'Inter';
+  --sf-font-mono: 'IBM Plex Mono';
+}

@@ -3,6 +3,7 @@ package br.com.saniflow
 import android.app.Application
 import android.util.Log
 import br.com.saniflow.captura.CapturaComCarimbo
+import br.com.saniflow.core.acesso.Credencial
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.dados.CofreDeCredencial
 import br.com.saniflow.dados.Semente
@@ -45,7 +46,7 @@ class SaniflowApp : Application() {
     val sessao: Sessao by lazy { Sessao(this) }
 
     val api: ApiSaniflow by lazy {
-        ApiSaniflow(base = BuildConfig.API_BASE, token = { credencial() })
+        ApiSaniflow(base = BuildConfig.API_BASE)
     }
 
     private val auditoria: Auditoria by lazy { Auditoria(banco.sincronizacaoDao()) }
@@ -155,14 +156,22 @@ class SaniflowApp : Application() {
     }
 
     /**
-     * Credencial de acesso.
+     * Credencial válida para a sessão real ativa.
      *
-     * Sai do cofre, que a guarda cifrada com uma chave do Keystore. Devolve nulo
-     * quando a sessão é de demonstração — e nulo aqui é correto, não uma falha: a
-     * sincronização não tenta subir nada, em vez de subir com um token de mentira
-     * e falhar em silêncio a cada quinze minutos.
+     * A demonstração nunca envia dados. Além de exigir token não vazio e dentro
+     * da validade, a identidade do token precisa coincidir com a sessão visível;
+     * uma credencial antiga não pode autorizar dados de outra conta.
      */
-    private fun credencial(): String? = cofre.ler()?.takeIf { it.valida(Instant.now()) }?.token
+    suspend fun credencialDeSincronizacao(): Credencial? {
+        val sessaoAtual = estadoDaSessao()
+        if (sessaoAtual.emDemonstracao) return null
+        val profissionalAtual = sessaoAtual.profissionalId?.valor ?: return null
+        return cofre.ler()?.takeIf {
+            it.token.isNotBlank() &&
+                it.profissionalId == profissionalAtual &&
+                it.valida(Instant.now())
+        }
+    }
 
     private companion object {
         const val ETIQUETA = "Saniflow"

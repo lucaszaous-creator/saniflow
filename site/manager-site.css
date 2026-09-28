@@ -1,0 +1,23 @@
+.manager-story{background:var(--sf-papel2);border-block:1px solid var(--sf-linha)}
+#gestao{scroll-margin-top:88px}
+.desktop-nav a{white-space:nowrap}
+@media(max-width:1100px){.desktop-nav{gap:17px}.desktop-nav a{font-size:13px}.header-inner{gap:20px}}
+.manager-showcase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:38px}
+.manager-feature{display:block;min-width:0;background:#fff;border:1px solid var(--sf-linha);border-radius:12px;overflow:hidden;text-decoration:none;transition:transform .25s ease,box-shadow .25s ease}
+.manager-feature:hover{transform:translateY(-5px);box-shadow:0 14px 28px rgba(14,51,72,.1)}
+.manager-feature:focus-visible{outline:3px solid var(--sf-acento);outline-offset:3px}
+.manager-shot{aspect-ratio:1.45;overflow:hidden;background:#f6fbfe;border-bottom:1px solid var(--sf-linha)}
+.manager-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
+.manager-card-caption{display:grid;grid-template-columns:1fr auto;gap:8px 10px;padding:18px 20px;color:var(--sf-tinta)}
+.manager-card-caption span{grid-column:1/-1;color:var(--sf-acento);font:600 10px var(--sf-font-mono),monospace;letter-spacing:.07em}
+.manager-card-caption strong{font:700 17px var(--sf-font-display),sans-serif;letter-spacing:-.03em}
+.manager-card-caption b{font-size:18px;color:var(--sf-acento)}
+.manager-story-foot{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:24px}
+.manager-story-foot p{margin:0;color:var(--sf-tinta2);font-size:13px}
+@media(max-width:850px){.manager-showcase{grid-template-columns:1fr 1fr}.manager-feature:last-child{grid-column:1/-1}.manager-feature:last-child .manager-shot{aspect-ratio:2.3}}
+@media(max-width:600px){.manager-showcase{grid-template-columns:1fr}.manager-feature:last-child{grid-column:auto}.manager-feature:last-child .manager-shot{aspect-ratio:1.45}.manager-story-foot{display:block}.manager-story-foot a{display:inline-flex;margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.manager-feature{transition:none}.manager-feature:hover{transform:none}}
+
+
+.no-script-nav{display:none}
+@media(max-width:900px){.no-script-nav{display:flex;align-items:center;gap:18px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;padding:0 8px;color:var(--sf-tinta2);font-size:12px;font-weight:700}.no-script-nav a{flex:none}.menu-toggle{display:none!important}}

@@ -59,9 +59,16 @@ final class Sincronizacao {
     /// problemático.
     @discardableResult
     func enviarPendentes() async -> Bool {
-        let pendentes = repositorio.alteracoesPendentes()
+        guard !sessao.emDemonstracao,
+              let profissionalId = sessao.profissionalId?.valor,
+              let token = await api.token()?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !token.isEmpty
+        else { return true }
+
+        let fila = repositorio.alteracoesPendentes()
+        let pendentes = fila.filter { $0.autoria.profissionalId.valor == profissionalId }
         guard !pendentes.isEmpty else {
-            sessao.registrarSincronizacao(em: .now)
+            if fila.isEmpty { sessao.registrarSincronizacao(em: .now) }
             return true
         }
 
@@ -224,9 +231,10 @@ struct ApiSaniflow {
         pedido.setValue("application/json", forHTTPHeaderField: "Content-Type")
         pedido.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
 
-        if let credencial = await token() {
-            pedido.setValue("Bearer \(credencial)", forHTTPHeaderField: "Authorization")
-        }
+        guard let credencial = await token()?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !credencial.isEmpty
+        else { throw ErroDaApi.sessaoExpirada }
+        pedido.setValue("Bearer \(credencial)", forHTTPHeaderField: "Authorization")
 
         /*
          Trinta segundos de leitura.
