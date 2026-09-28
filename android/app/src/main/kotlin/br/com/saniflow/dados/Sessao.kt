@@ -36,6 +36,7 @@ class Sessao(private val contexto: Context) {
         val ultimaSincronizacao = longPreferencesKey("ultima_sincronizacao")
         val impressoraPadrao = stringPreferencesKey("impressora_padrao")
         val dadosDeDemonstracao = booleanPreferencesKey("dados_de_demonstracao")
+        val sessaoDeDemonstracao = booleanPreferencesKey("sessao_de_demonstracao")
         val preparoConcluido = booleanPreferencesKey("preparo_concluido")
     }
 
@@ -49,6 +50,7 @@ class Sessao(private val contexto: Context) {
         val ultimaSincronizacao: Instant?,
         val impressoraPadrao: String?,
         val dadosDeDemonstracao: Boolean,
+        val emDemonstracao: Boolean,
         val preparoConcluido: Boolean
     ) {
         val autenticado: Boolean get() = profissionalId != null
@@ -67,6 +69,7 @@ class Sessao(private val contexto: Context) {
             ultimaSincronizacao = p[Chaves.ultimaSincronizacao]?.let(Instant::ofEpochMilli),
             impressoraPadrao = p[Chaves.impressoraPadrao],
             dadosDeDemonstracao = p[Chaves.dadosDeDemonstracao] ?: false,
+            emDemonstracao = p[Chaves.sessaoDeDemonstracao] ?: false,
             preparoConcluido = p[Chaves.preparoConcluido] ?: false
         )
     }
@@ -75,13 +78,15 @@ class Sessao(private val contexto: Context) {
         profissionalId: Id,
         nome: String,
         registroProfissional: String?,
-        perfil: Perfil
+        perfil: Perfil,
+        emDemonstracao: Boolean = false
     ) {
         contexto.armazenamentoDeSessao.edit { p ->
             p[Chaves.profissionalId] = profissionalId.valor
             p[Chaves.profissionalNome] = nome
             registroProfissional?.let { p[Chaves.profissionalRegistro] = it }
             p[Chaves.perfil] = perfil.name
+            p[Chaves.sessaoDeDemonstracao] = emDemonstracao
         }
     }
 
@@ -131,6 +136,7 @@ class Sessao(private val contexto: Context) {
             p.remove(Chaves.profissionalNome)
             p.remove(Chaves.profissionalRegistro)
             p.remove(Chaves.perfil)
+            p.remove(Chaves.sessaoDeDemonstracao)
             p.remove(Chaves.unidadeAtual)
             p.remove(Chaves.nomeDaUnidadeAtual)
         }

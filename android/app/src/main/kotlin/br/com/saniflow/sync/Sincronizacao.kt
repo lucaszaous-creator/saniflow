@@ -40,11 +40,26 @@ class TrabalhoDeSincronizacao(
         val aplicacao = applicationContext as SaniflowApp
         val dao = aplicacao.banco.sincronizacaoDao()
         val api = aplicacao.api
+        val credencial = aplicacao.credencialDeSincronizacao() ?: return Result.success()
 
         val pendentes = dao.pendentes().map { it.paraDominio() }
+            .filter { it.autoria.profissionalId.valor == credencial.profissionalId }
+        val trilha = dao.trilhaNaoEnviada(credencial.profissionalId)
+        val falhaNaTrilha = if (trilha.isNotEmpty()) {
+            api.enviarTrilha(trilha, credencial).fold(
+                onSuccess = {
+                    dao.marcarTrilhaEnviada(trilha.map { evento -> evento.id })
+                    false
+                },
+                onFailure = { true }
+            )
+        } else {
+            false
+        }
+
         if (pendentes.isEmpty()) {
-            aplicacao.marcarSincronizado(Instant.now())
-            return Result.success()
+            if (!falhaNaTrilha) aplicacao.marcarSincronizado(Instant.now())
+            return if (falhaNaTrilha) Result.retry() else Result.success()
         }
 
         val agora = Instant.now()
@@ -54,27 +69,20 @@ class TrabalhoDeSincronizacao(
         )
 
         if (lote.isEmpty()) {
-            // Tudo em espera de reenvio: tenta de novo quando o intervalo vencer.
+            // Há itens em espera de reenvio; a trilha já foi tentada nesta rodada.
             return Result.retry()
         }
 
-        val resposta = api.enviar(lote)
+        val resposta = api.enviar(lote, credencial)
 
         return resposta.fold(
             onSuccess = { aceitos ->
                 dao.remover(aceitos)
-
-                val trilha = dao.trilhaNaoEnviada()
-                if (trilha.isNotEmpty()) {
-                    api.enviarTrilha(trilha).onSuccess {
-                        dao.marcarTrilhaEnviada(trilha.map { evento -> evento.id })
-                    }
-                }
-
-                aplicacao.marcarSincronizado(Instant.now())
+                if (!falhaNaTrilha) aplicacao.marcarSincronizado(Instant.now())
 
                 // Ainda há fila: pede outra rodada em vez de esperar o período.
-                if (dao.pendentes().isNotEmpty()) Result.retry() else Result.success()
+                val restamDoUsuario = dao.pendentes().any { it.autorId == credencial.profissionalId }
+                if (restamDoUsuario || falhaNaTrilha) Result.retry() else Result.success()
             },
             onFailure = { erro ->
                 dao.registrarFalha(
@@ -83,9 +91,10 @@ class TrabalhoDeSincronizacao(
                     erro = erro.message ?: "Falha de rede"
                 )
                 val aindaTentavel = dao.pendentes().any {
-                    EsperaDeReenvio.podeTentar(it.paraDominio(), Instant.now().plusSeconds(600))
+                    it.autorId == credencial.profissionalId &&
+                        EsperaDeReenvio.podeTentar(it.paraDominio(), Instant.now().plusSeconds(600))
                 }
-                if (aindaTentavel) Result.retry() else Result.success()
+                if (aindaTentavel || falhaNaTrilha) Result.retry() else Result.success()
             }
         )
     }

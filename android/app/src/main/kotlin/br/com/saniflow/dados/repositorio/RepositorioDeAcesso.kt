@@ -82,7 +82,8 @@ class RepositorioDeAcesso(
             profissionalId = profissional.id,
             nome = profissional.nome,
             registroProfissional = profissional.registroProfissional,
-            perfil = profissional.perfil
+            perfil = profissional.perfil,
+            emDemonstracao = true
         )
         return Resultado.Entrou
     }

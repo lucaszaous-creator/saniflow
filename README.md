@@ -14,10 +14,11 @@ raios e dimensões para web, Android e iOS. A interface é branca, com azul para
 verde na marca e em estados positivos. Altere os tokens nessa pasta e execute
 `python ferramentas/sincronizar-design.py`; a verificação automática confere as três saídas.
 
-O [site](site/index.html) mostra quatro prévias móveis navegáveis, criadas com a mesma
-linguagem dos aplicativos nativos, e uma demonstração do painel web. Os dados são
-ilustrativos e as imagens não são capturas de emuladores. O painel web de produção,
-o backend de produção e a publicação nas lojas ainda pertencem ao roadmap.
+O [site institucional](site/index.html) apresenta a plataforma em desenvolvimento,
+quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos
+nativos, e uma demonstração do painel web. Os dados são ilustrativos e as imagens
+não são capturas de emuladores. O painel web de produção, o backend de produção e
+a publicação nas lojas ainda pertencem ao roadmap.
 
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
 comercial e o critério para publicar novas promessas. A [estrutura do gerenciador web](docs/gerenciador-web.md)
@@ -136,9 +137,9 @@ Não há build nem dependências. Abra `site/index.html` no navegador, ou:
 python -m http.server 8080 --directory site
 ```
 
-O site está publicado pelo Sites em uma implantação privada de demonstração.
-`site/` é o espelho no repositório do conteúdo publicado; mudanças devem ser
-entregues nas duas superfícies no mesmo ciclo.
+O site publicado pelo Sites continua uma prévia privada. Esta branch de trabalho ainda não foi
+implantada nela; não trate o conteúdo do PR como versão publicada. `site/` é a fonte mantida no
+repositório. Atualize o Site gerenciado apenas com o commit exato aprovado para implantação.
 
 ---
 
@@ -153,10 +154,14 @@ entregues nas duas superfícies no mesmo ciclo.
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
-| Site comercial | Pronto, pendente de conteúdo real |
+| Site institucional | Landing page e demonstração estática; domínio público, privacidade e conteúdo comercial final pendentes |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Não iniciado |
 | Backend | Não iniciado |
+
+A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra
+os controles que precisam ser definidos e verificados antes de receber dados
+reais; ela não descreve controles já implantados.
 
 > **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
 > aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
@@ -184,7 +189,11 @@ entregues nas duas superfícies no mesmo ciclo.
 
 ### Pendências no site
 
-- **Contato comercial e preços:** ainda não definidos pela cliente. Os botões levam à demo.
+- **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+  dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+  oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+- **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+  não há canal comercial autorizado nem páginas de privacidade e termos.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
 - **Painel web de produção:** a demo é protótipo navegável; a implementação está no roadmap.

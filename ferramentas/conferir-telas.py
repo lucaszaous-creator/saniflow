@@ -33,7 +33,10 @@ def main() -> int:
     erros = []
     if "Dados demonstrativos" not in site and "DADOS DEMONSTRATIVOS" not in site:
         erros.append("o site precisa identificar os dados de demonstração")
-    abas = re.findall(r'<button data-screen="([^"]+)" aria-label="([^"]+)"', html_previa)
+    abas = re.findall(
+        r'<button\b(?=[^>]*\bdata-screen="([^"]+)")(?=[^>]*\baria-label="([^"]+)")[^>]*>',
+        html_previa,
+    )
     esperadas = [("home", "Início"), ("label", "Etiquetar"),
                  ("validity", "Validades"), ("temperature", "Temperaturas"),
                  ("visits", "Visitas")]

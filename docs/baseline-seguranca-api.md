@@ -1,0 +1,170 @@
+# Linha de base de segurança do Saniflow
+
+## Estado atual
+
+O site institucional e a demonstração são arquivos estáticos. A demonstração usa registros
+fictícios; ela não tem cadastro, API, banco, upload ou sessão de cliente.
+
+Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
+campos. A API de autenticação de produção ainda não está disponível. A entrada de demonstração é
+separada, rotulada e não armazena credenciais no cofre do aparelho. No Android, o worker captura
+uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token
+vazio, mas ainda não confere validade nem identidade do token. Essas proteções locais não substituem
+autenticação e autorização no servidor. O sincronismo automático de fundo do iOS ainda não está
+ligado. A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload
+ou sessão web.
+
+Esta lista registra requisitos para a futura API e para qualquer painel autenticado. **Ela não é
+uma auditoria de segurança nem afirma que esses controles já estão implementados.** A tela do
+aplicativo e a validação no cliente não substituem controles no servidor.
+
+## Requisitos antes de receber dados reais
+
+1. **Segredos e variáveis de ambiente expostos.** Manter segredos de servidor em um gerenciador
+   de segredos ou no cofre do ambiente de execução; nunca em HTML, JavaScript entregue ao
+   navegador, aplicativo móvel, imagem Docker, log ou repositório. Rotacionar imediatamente
+   qualquer segredo que tenha sido publicado. Valores públicos de configuração devem ser
+   tratados como públicos.
+
+2. **Validação no frontend.** Validar formato, campos obrigatórios e limites para dar retorno
+   acessível e rápido. Tratar toda entrada do cliente como não confiável, mesmo quando a tela já
+   validou.
+
+3. **Validação no backend.** Revalidar cada campo e cada transição no servidor: esquema, tipo,
+   tamanho, faixa e enumeração permitida. Aplicar autorização antes de ler ou alterar dados.
+   Rejeitar por padrão campos e operações inesperados.
+
+4. **SQL injection.** Usar consultas parametrizadas e parâmetros vinculados. Nomes de coluna,
+   ordenação e identificadores dinâmicos devem vir de listas permitidas. Separar credenciais do
+   banco por serviço e conceder o menor privilégio necessário.
+
+5. **Autenticação fraca.** Exigir TLS em todo o fluxo; usar uma biblioteca ou provedor de
+   identidade mantido; verificar a conta e oferecer recuperação com token de uso único e
+   expiração. Evitar mensagens que confirmem se um e-mail existe. Exigir autenticação reforçada
+   para funções administrativas e nova confirmação para ações críticas.
+
+6. **IDOR e isolamento entre clientes.** Autorizar cada leitura, alteração, exclusão, exportação
+   e download no nível do objeto e da organização em cada requisição. Derivar a organização da
+   sessão autenticada, nunca de um identificador enviado pelo cliente. IDs imprevisíveis ajudam,
+   mas não substituem autorização. Se o banco escolhido for PostgreSQL, projetar isolamento por
+   organização desde as primeiras tabelas e validar políticas RLS junto com as regras da
+   aplicação.
+
+7. **Senhas em texto puro no banco.** Nunca guardar senha reversível ou em texto puro. Usar hash
+   adaptativo próprio para senhas, preferencialmente Argon2id com salt único, através de
+   biblioteca confiável. Guardar qualquer pepper fora do banco. Tokens de redefinição devem ser
+   aleatórios, armazenados de forma protegida, de uso único e com validade curta.
+
+8. **Força bruta e credential stuffing.** Combinar limitação por conta e origem, atraso
+   progressivo, detecção de padrões distribuídos e respostas que não revelem a existência da
+   conta. Bloqueios devem ser temporários e recuperáveis; não depender apenas de bloquear IPs.
+
+9. **Envio duplicado ou repetido.** Desabilitar a ação enquanto a interface aguarda resposta e
+   apresentar o estado de envio. No servidor, tornar operações mutáveis idempotentes quando uma
+   repetição possa criar efeitos duplicados; a proteção da interface não é autoridade. A
+   demonstração web não envia operações. Antes de ativar login ou escrita no app, confirmar o
+   estado de carregamento e repetição em cada ação.
+
+10. **CSRF.** Se a sessão web usar cookies, proteger requisições que alteram estado com token
+   anti-CSRF e validação de origem; configurar SameSite de acordo com os fluxos necessários. Não
+   usar GET para alterar dados. CORS não substitui proteção contra CSRF.
+
+11. **Upload sem validação.** Ainda não há upload na demonstração. Antes de incluir essa função,
+   limitar tamanho e cota; verificar extensão, tipo declarado e assinatura real do arquivo;
+   analisar e colocar em quarentena quando apropriado; armazenar fora da área pública com nome
+   gerado pelo servidor; exigir autorização também no download.
+
+12. **XSS e respostas que revelam informação.** Codificar saída conforme o contexto e evitar
+   HTML não confiável; adotar CSP e cabeçalhos de segurança. Respostas públicas devem ser
+   genéricas, sem stack trace, consulta, caminho interno, segredo ou dado pessoal. Logs
+   protegidos devem redigir credenciais, tokens e campos sensíveis.
+
+13. **Dependências vulneráveis.** Manter lockfiles, inventário/SBOM e análise automatizada de
+   dependências desde o início do backend. Corrigir vulnerabilidades conforme severidade e
+   exposição, revisar dependências transitivas e validar compatibilidade antes de atualizar
+   produção.
+
+14. **Tokens mal dimensionados ou guardados.** Nunca colocar token em URL nem em
+   localStorage/sessionStorage. Em web, preferir sessão/BFF com cookie HttpOnly, Secure e
+   SameSite; em Android/iOS, usar Keystore/Keychain. Limitar escopo e duração do access token,
+   rotacionar refresh tokens e permitir revogação no logout, troca de senha e incidente.
+
+15. **Rate limit geral.** Aplicar cotas por rota e custo, com limites adequados por conta,
+   organização e origem. Retornar 429 e Retry-After quando aplicável. Configurar corretamente
+   proxies confiáveis para que limites por IP não usem um cabeçalho falsificável.
+
+16. **Dados sensíveis expostos.** Minimizar coleta e retenção; usar TLS; restringir exports,
+   observabilidade e suporte; mascarar dados em logs e ferramentas de análise; não incluir
+   senha, token, segredo ou conteúdo de cliente em URLs, erros ou telemetria.
+
+17. **SSRF.** Só aceitar URLs fornecidas pelo usuário quando a função realmente precisar buscar
+   um endereço externo. Preferir lista de destinos permitidos, restringir protocolos, bloquear
+   loopback, redes privadas, link-local e endpoints de metadados, revalidar DNS e
+   redirecionamentos e impor limite de tempo, tamanho e saída de rede.
+
+18. **Cookies inseguros.** Para cookies de sessão, exigir Secure e HttpOnly; escolher SameSite
+   de acordo com o fluxo, limitar domínio e caminho, renovar o identificador ao autenticar ou
+   elevar privilégios, definir expiração e invalidar no logout.
+
+19. **CORS permissivo.** Permitir somente origens, métodos e cabeçalhos necessários por
+   ambiente. Não combinar origem curinga com credenciais. CORS controla leitura pelo navegador;
+   nunca substitui autenticação, autorização ou CSRF.
+
+## Estado dos controles no cliente
+
+O Android valida sessão real, token não vazio e não expirado, identidade igual à sessão e autoria
+dos registros. O worker envia alterações e trilha com a mesma credencial capturada no início,
+aceita do servidor somente IDs presentes no lote enviado e tenta sincronizar a trilha mesmo sem
+alterações pendentes. A consulta local da trilha aplica o filtro de autoria antes do limite. O
+iOS recusa POST sem token e filtra a fila pela autoria, mas ainda não confere expiração nem
+correspondência entre token e sessão; o sincronismo automático de fundo não está conectado. A tela
+iOS só conclui a entrada se o Keychain aceitar a credencial.
+
+Esses bloqueios são locais e não comprovam o comportamento do servidor. A verificação automatizada
+do PR compila e testa os aplicativos; confira o status do commit mais recente antes de integrar.
+A API de produção não existe, portanto autenticação, autorização por objeto, limites e persistência
+no backend continuam pendentes.
+
+A landing permanece `noindex` enquanto o domínio oficial e as URLs de produção não forem definidos.
+O sitemap com endereço privado foi removido. A importação de fontes externas do Google Fonts deve
+ser considerada na definição da política de privacidade e da política de cabeçalhos do host.
+
+## Gate para produção
+
+Antes de habilitar contas reais, revisar a arquitetura e os fluxos de dados; verificar
+autenticação, recuperação, isolamento entre organizações, autorização por objeto,
+expiração/revogação de sessão, repetição de operações, limites e logs; verificar uploads ou
+buscas externas caso sejam adicionados; revisar dependências e configuração TLS/CORS/cookies no
+ambiente implantado. Até esse gate ser cumprido, manter a demonstração claramente identificada e
+sem entrada de credenciais reais.
+
+## Referências
+
+- [OWASP Application Security Verification
+  Standard](https://owasp.org/www-project-application-security-verification-standard/)
+- [OWASP Authentication Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+- [OWASP Password Storage Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [OWASP Session Management Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- [OWASP SQL Injection Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- [OWASP Insecure Direct Object Reference Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html)
+- [OWASP CSRF Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [OWASP REST Security Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
+- [OWASP File Upload Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+- [OWASP SSRF Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [OWASP Cross Site Scripting Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+- [OWASP Secrets Management Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
+- [OWASP Vulnerable Dependency Management Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.html)
+- [OWASP Credential Stuffing Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)

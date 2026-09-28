@@ -51,3 +51,13 @@ h1,h2,h3,.brand,.capability-inner>span,.hero-foot-mark,.flow-list strong,.label-
 @media(max-width:900px){.hero-devices{height:560px;margin:0}.hero-browser{top:75px;width:84%}.hero-phone{left:4%;bottom:20px;width:160px}.mobile-heading{display:block}.mobile-heading p{margin-top:18px;max-width:650px}}
 @media(max-width:600px){.hero-devices{height:325px;margin:0 -18px}.device-stage{inset:24px 0 24px 44px;border-radius:0}.hero-browser{top:48px;right:0;width:87%}.browser-chrome{height:23px;font-size:7px;padding-inline:7px}.chrome-dots{font-size:6px}.hero-phone{left:1%;bottom:15px;width:94px}.hero-phone .phone-frame{padding:4px;border-radius:16px}.hero-phone .phone-screen-shot{border-radius:12px}.device-note{font-size:7px;bottom:2px;right:6px}.mobile-heading h2{font-size:clamp(36px,10vw,46px)}.mobile-heading p{font-size:15px}.app-screens{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.app-screen-card{padding:9px}.device-caption{min-height:39px;margin-bottom:10px}.device-caption span{font-size:8px}.device-caption strong{font-size:12px;line-height:1.2}.phone-mock .phone-frame{padding:4px;border-radius:20px}.phone-mock .phone-screen-shot{border-radius:16px}.phone-mock .phone-island{top:8px;height:7px}.app-screen-card p{font-size:10px;line-height:1.45;margin:10px 0 0;min-height:45px}.feature-grid{grid-template-columns:1fr 1fr}.feature-grid article{padding:17px 14px;min-height:170px}.feature-grid article h3{font-size:17px;margin:14px 0 7px}.feature-grid article p{font-size:11px}}
 @media(max-width:380px){.feature-grid{grid-template-columns:1fr}.app-screens{gap:5px}.app-screen-card{padding:6px}}
+
+
+/* As prévias do site reutilizam o estado atual da demonstração. */
+.hero-browser iframe,.window-image iframe,.manager-shot iframe{display:block;width:100%;height:100%;border:0;background:#fff;pointer-events:none}
+.hero-browser iframe{aspect-ratio:1440/900}
+.window-image iframe{aspect-ratio:1440/862}
+.manager-shot iframe{aspect-ratio:1440/900}
+.product-tabs button{color:var(--sf-tinta2)}
+.device-note{font-size:11px}
+@media(max-width:900px){.device-note{font-size:10px}}
