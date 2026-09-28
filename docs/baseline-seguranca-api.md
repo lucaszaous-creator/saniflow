@@ -7,12 +7,12 @@ fictícios; ela não tem cadastro, API, banco, upload ou sessão de cliente.
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
 campos. A API de autenticação de produção ainda não está disponível. A entrada de demonstração é
-separada, rotulada e não armazena credenciais no cofre do aparelho. A branch inclui uma guarda
-explícita de sessão demonstrativa e bloqueios no cliente para impedir envio sem credencial válida
-ou de registros atribuídos a outro profissional; o sincronismo automático de fundo do iOS ainda
-não está ligado. Essas mudanças de cliente não substituem autenticação e autorização no servidor.
-A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload ou
-sessão web.
+separada, rotulada e não armazena credenciais no cofre do aparelho. No Android, o worker captura
+uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token
+vazio, mas ainda não confere validade nem identidade do token. Essas proteções locais não substituem
+autenticação e autorização no servidor. O sincronismo automático de fundo do iOS ainda não está
+ligado. A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload
+ou sessão web.
 
 Esta lista registra requisitos para a futura API e para qualquer painel autenticado. **Ela não é
 uma auditoria de segurança nem afirma que esses controles já estão implementados.** A tela do
@@ -112,12 +112,16 @@ aplicativo e a validação no cliente não substituem controles no servidor.
 
 ## Estado dos controles no cliente
 
-O Android só agenda envio quando há sessão real, token não vazio e não expirado, identidade do token
-igual à identidade da sessão, e filtra a fila pela autoria. O cliente iOS recusa POST sem token e a
-rotina de envio descarta sessões demonstrativas e filtra registros de outro profissional. O
-Keychain iOS também precisa aceitar a credencial antes da tela considerar a entrada concluída.
-Esses são bloqueios locais; não foram compilados nem executados nesta branch e não comprovam o
-comportamento de servidor. A rotina automática de sincronização do iOS ainda não está conectada.
+O Android valida sessão real, token não vazio e não expirado, identidade igual à sessão e autoria
+dos registros. O worker envia alterações e trilha com a mesma credencial capturada no início,
+aceita do servidor somente IDs presentes no lote enviado e tenta sincronizar a trilha mesmo sem
+alterações pendentes. A consulta local da trilha aplica o filtro de autoria antes do limite. O
+iOS recusa POST sem token e filtra a fila pela autoria, mas ainda não confere expiração nem
+correspondência entre token e sessão; o sincronismo automático de fundo não está conectado. A tela
+iOS só conclui a entrada se o Keychain aceitar a credencial.
+
+Esses bloqueios são locais e não comprovam o comportamento do servidor. A verificação automatizada
+do PR compila e testa os aplicativos; confira o status do commit mais recente antes de integrar.
 A API de produção não existe, portanto autenticação, autorização por objeto, limites e persistência
 no backend continuam pendentes.
 
