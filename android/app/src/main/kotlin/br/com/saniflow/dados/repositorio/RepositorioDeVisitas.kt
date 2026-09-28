@@ -429,7 +429,7 @@ class RepositorioDeVisitas(
     }
 
     /**
-     * Encerra a visita e devolve o relatório pronto para virar PDF.
+     * Gera e arquiva o PDF antes de confirmar o encerramento no banco.
      *
      * Devolve `null` quando ainda há pendência: item sem resposta, não
      * conformidade sem foto ou assinatura não coletada. Encerrar assim mesmo
@@ -442,12 +442,14 @@ class RepositorioDeVisitas(
         arquivoDaAssinatura: String?,
         autoria: Autoria,
         profissional: String,
-        registroProfissional: String?
-    ): RelatorioDeVisita? = banco.withTransaction {
+        registroProfissional: String?,
+        gerarPdf: suspend (RelatorioDeVisita) -> java.io.File
+    ): java.io.File? = banco.withTransaction {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         val cabecalho = visitaDao.buscar(visitaId.valor) ?: return@withTransaction null
         permissaoDeEscrita.exigirModulo(Id(cabecalho.unidadeId), "visitas")
         require(cabecalho.encerradaEm == null) { "Esta visita já foi encerrada. Use o relatório existente." }
+        require(cabecalho.donoId == autoria.profissionalId.valor) { "Somente quem abriu a visita pode assinar o encerramento." }
         val roteiro = cadastroDao.roteiro(cabecalho.roteiroId)?.paraDominio() ?: return@withTransaction null
         val emAndamento = montar(visitaId)?.copy(assinatura = assinatura) ?: return@withTransaction null
 
@@ -457,6 +459,15 @@ class RepositorioDeVisitas(
             encerradaEm = autoria.em,
             situacao = SituacaoDaVisita.ENCERRADA
         )
+
+        // O arquivo completo vem antes do commit: falha de geração mantém a visita aberta.
+        // O nome único impede que uma tentativa interrompida substitua outro relatório.
+        val arquivo = gerarPdf(RelatorioDeVisita.montar(encerrada, roteiro, profissional, registroProfissional))
+        val hash = hashDoRelatorio(arquivo)
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        visitaDao.arquivarRelatorio(br.com.saniflow.dados.local.RelatorioArquivadoEntidade(
+            visitaId.valor, cabecalho.unidadeId, autoria.profissionalId.valor, arquivo.absolutePath, hash
+        ))
 
         visitaDao.encerrar(
             visita = encerrada.paraEntidade(arquivoDaAssinatura),
@@ -478,8 +489,36 @@ class RepositorioDeVisitas(
             valorNovo = SituacaoDaVisita.ENCERRADA.name
         )
 
-        RelatorioDeVisita.montar(encerrada, roteiro, profissional, registroProfissional)
+        arquivo
     }
+
+    /** Reabre a cópia emitida sem recalcular o roteiro nem substituir a assinatura. */
+    suspend fun pdfArquivado(visitaId: Id, profissionalId: Id): java.io.File? {
+        permissaoDeEscrita.exigirAutoria(profissionalId)
+        val registro = visitaDao.relatorioArquivado(visitaId.valor) ?: return null
+        require(registro.profissionalId == profissionalId.valor) { "Entre com a conta que emitiu este relatório." }
+        permissaoDeEscrita.exigirModulo(Id(registro.unidadeId), "visitas")
+        val arquivo = java.io.File(registro.caminho)
+        check(arquivo.isFile && hashDoRelatorio(arquivo) == registro.sha256) {
+            "O PDF arquivado está ausente ou danificado neste aparelho. A visita permanece encerrada."
+        }
+        permissaoDeEscrita.exigirAutoria(profissionalId)
+        return arquivo
+    }
+
+    private suspend fun hashDoRelatorio(arquivo: java.io.File): String =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val hash = java.security.MessageDigest.getInstance("SHA-256")
+            arquivo.inputStream().use { entrada ->
+                val buffer = ByteArray(8192)
+                var tamanho = entrada.read(buffer)
+                while (tamanho != -1) {
+                    hash.update(buffer, 0, tamanho)
+                    tamanho = entrada.read(buffer)
+                }
+            }
+            hash.digest().joinToString("") { "%02x".format(it) }
+        }
 
     /**
      * Score da última visita encerrada, usado como comparação da próxima.

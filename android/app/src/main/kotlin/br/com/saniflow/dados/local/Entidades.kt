@@ -7,6 +7,16 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** Cópia imutável do PDF emitido; permanece local mesmo após importar snapshots. */
+@Entity(tableName = "relatorio_arquivado")
+data class RelatorioArquivadoEntidade(
+    @PrimaryKey val visitaId: String,
+    val unidadeId: String,
+    val profissionalId: String,
+    val caminho: String,
+    val sha256: String
+)
+
 /**
  * Tabelas do banco local.
  *

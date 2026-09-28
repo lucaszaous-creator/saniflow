@@ -86,7 +86,6 @@ class ModeloDeEncerramento(
         val cargo: String = "",
         val gerando: Boolean = false,
         val encerrada: Boolean = false,
-        val podeRepetirPdf: Boolean = false,
         val pdf: File? = null,
         val erro: String? = null
     ) {
@@ -99,20 +98,28 @@ class ModeloDeEncerramento(
             get() = pendencias.filterNot { it.descricao.startsWith("Assinatura") }
 
         val podeEncerrar: Boolean
-            get() = !gerando && (podeRepetirPdf || (!encerrada && pendenciasDoRoteiro.isEmpty() && nomeDeQuemRecebeu.isNotBlank()))
+            get() = !gerando && !encerrada && pendenciasDoRoteiro.isEmpty() && nomeDeQuemRecebeu.isNotBlank()
     }
 
-    private var relatorioParaPdf: br.com.saniflow.core.relatorio.RelatorioDeVisita? = null
-    private var autorDoRelatorio: Id? = null
     private val interno = MutableStateFlow(Estado())
     val estado: StateFlow<Estado> = interno.asStateFlow()
 
     init {
-        viewModelScope.launch { recarregar() }
+        viewModelScope.launch {
+            try { recarregar() }
+            catch (cancelado: kotlinx.coroutines.CancellationException) { throw cancelado }
+            catch (erro: Exception) { interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível abrir o relatório.") }
+        }
     }
 
     private suspend fun recarregar() {
         val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return
+        interno.value = interno.value.copy(nomeDaUnidade = cabecalho.nomeDaUnidade, encerrada = cabecalho.encerradaEm != null)
+        if (cabecalho.encerradaEm != null) {
+            val sessao = aplicacao.estadoDaSessao()
+            val arquivo = aplicacao.repositorioDeVisitas.pdfArquivado(visitaId, requireNotNull(sessao.profissionalId) { "Entre com sua conta para abrir o relatório." })
+            interno.value = interno.value.copy(pdf = arquivo)
+        }
         val roteiro = aplicacao.repositorioDeVisitas.roteiro(Id(cabecalho.roteiroId)) ?: return
         val respostas = aplicacao.banco.visitaDao().respostasAgora(visitaId.valor)
             .associate { Id(it.itemId) to it.paraDominio() }
@@ -137,54 +144,49 @@ class ModeloDeEncerramento(
     fun mudarCargo(texto: String) { if (interno.value.encerrada || interno.value.gerando) return; interno.value = interno.value.copy(cargo = texto) }
 
     /**
-     * Encerra, gera o PDF e devolve o arquivo pronto para envio.
+     * Arquiva o PDF, confirma o encerramento e devolve o arquivo para envio.
      *
      * O PDF é gerado no aparelho: é o que permite entregar o relatório ao cliente
      * ainda no estabelecimento, sem depender de sinal.
      */
     fun encerrar(tracado: ByteArray?) {
-        if (interno.value.gerando || interno.value.pdf != null) return
+        if (!interno.value.podeEncerrar || interno.value.pdf != null) return
         interno.value = interno.value.copy(gerando = true, erro = null)
         viewModelScope.launch {
             try {
-            interno.value = interno.value.copy(gerando = true, erro = null)
-            val sessao = aplicacao.estadoDaSessao()
+                val sessao = aplicacao.estadoDaSessao()
 
-            val assinatura = Assinatura(
-                nomeDeQuemRecebeu = interno.value.nomeDeQuemRecebeu,
-                cargo = interno.value.cargo.takeIf { it.isNotBlank() },
-                tracadoPng = tracado,
-                coletadaEm = Instant.now()
-            )
-
-            check(autorDoRelatorio == null || autorDoRelatorio == sessao.profissionalId) { "A sessão mudou. Reabra a visita com a conta responsável pelo relatório." }
-            val relatorio = relatorioParaPdf ?: aplicacao.repositorioDeVisitas.encerrar(
-                visitaId = visitaId,
-                assinatura = assinatura,
-                arquivoDaAssinatura = null,
-                autoria = sessao.autoria(),
-                profissional = sessao.nome,
-                registroProfissional = sessao.registroProfissional
-            )
-
-            if (relatorio == null) {
-                recarregar()
-                interno.value = interno.value.copy(
-                    gerando = false,
-                    erro = "Ainda há pendência no roteiro. Confira a lista acima."
+                val assinatura = Assinatura(
+                    nomeDeQuemRecebeu = interno.value.nomeDeQuemRecebeu,
+                    cargo = interno.value.cargo.takeIf { it.isNotBlank() },
+                    tracadoPng = tracado,
+                    coletadaEm = Instant.now()
                 )
-                return@launch
-            }
 
-            relatorioParaPdf = relatorio
-            autorDoRelatorio = sessao.profissionalId
-            interno.value = interno.value.copy(encerrada = true, podeRepetirPdf = true)
-            val arquivo = aplicacao.relatorioEmPdf.gerar(relatorio)
-            interno.value = interno.value.copy(gerando = false, pdf = arquivo, podeRepetirPdf = false)
-                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                val arquivo = aplicacao.repositorioDeVisitas.encerrar(
+                    visitaId = visitaId,
+                    assinatura = assinatura,
+                    arquivoDaAssinatura = null,
+                    autoria = sessao.autoria(),
+                    profissional = sessao.nome,
+                    registroProfissional = sessao.registroProfissional,
+                    gerarPdf = { aplicacao.relatorioEmPdf.gerar(it) }
+                )
+
+                if (arquivo == null) {
+                    recarregar()
+                    interno.value = interno.value.copy(
+                        gerando = false,
+                        erro = "Ainda há pendência no roteiro. Confira a lista acima."
+                    )
+                    return@launch
+                }
+
+                interno.value = interno.value.copy(encerrada = true, gerando = false, pdf = arquivo)
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                interno.value = interno.value.copy(gerando = false, erro = if (relatorioParaPdf != null) "A visita foi encerrada, mas o PDF não foi gerado. Tente gerar novamente; a assinatura registrada será mantida." else erro.message ?: "Não foi possível encerrar a visita.")
+                interno.value = interno.value.copy(gerando = false, erro = erro.message ?: "Não foi possível gerar e arquivar o PDF. A visita não foi encerrada; tente novamente.")
             }
         }
     }
@@ -315,21 +317,20 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                     Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
                 }
 
-                if (estado.encerrada && !estado.podeRepetirPdf && estado.pdf == null) {
-                    Text("Esta visita já está encerrada. Consulte o relatório salvo ou o dossiê da unidade.", color = cores.tinta2)
+                if (estado.encerrada && estado.pdf == null) {
+                    Text("Esta visita já está encerrada e não tem um PDF disponível neste aparelho. Consulte o arquivo compartilhado anteriormente ou o dossiê da unidade.", color = cores.tinta2)
                 }
                 val pdf = estado.pdf
                 if (pdf == null) {
                     BotaoPrimario(
-                        texto = if (estado.gerando) "Gerando relatório" else if (estado.podeRepetirPdf) "Tentar gerar PDF novamente" else "Gerar e enviar PDF",
+                        texto = if (estado.gerando) "Gerando relatório" else "Gerar e enviar PDF",
                         habilitado = estado.podeEncerrar
                     ) {
                         modelo.encerrar(tracos.paraPng())
                     }
                 } else {
                     Text(
-                        "Relatório gerado no aparelho. Envie agora ou compartilhe depois — ele " +
-                            "também sobe na próxima sincronização.",
+                        "Relatório arquivado neste aparelho. Você pode reabrir esta visita para compartilhar o mesmo PDF depois. O envio automático do arquivo ao servidor ainda não está disponível.",
                         style = MaterialTheme.typography.bodySmall,
                         color = cores.tinta2
                     )

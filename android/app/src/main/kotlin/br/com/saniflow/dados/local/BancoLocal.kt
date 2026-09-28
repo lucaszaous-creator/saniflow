@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @Database(
     entities = [
+        RelatorioArquivadoEntidade::class,
         UnidadeEntidade::class,
         ProfissionalEntidade::class,
         ProdutoEntidade::class,
@@ -45,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
         EventoDeTrilhaEntidade::class,
         FaixaDeSequencialEntidade::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -86,6 +87,12 @@ abstract class BancoLocal : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE insumo ADD COLUMN pendente INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE insumo ADD COLUMN versaoNoServidor INTEGER")
+            }
+        }
+
+        private val MIGRACAO_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS relatorio_arquivado (visitaId TEXT NOT NULL PRIMARY KEY, unidadeId TEXT NOT NULL, profissionalId TEXT NOT NULL, caminho TEXT NOT NULL, sha256 TEXT NOT NULL)")
             }
         }
 
@@ -147,7 +154,7 @@ abstract class BancoLocal : RoomDatabase() {
 
         private fun construir(contexto: Context, nome: String): BancoLocal =
             Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes

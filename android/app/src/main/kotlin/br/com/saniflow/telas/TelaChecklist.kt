@@ -210,8 +210,8 @@ fun TelaChecklist(
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 Column(Modifier.padding(horizontal = Medidas.margem)) {
                     BotaoPrimario(
-                        texto = "Encerrar visita",
-                        habilitado = scoreAtual?.completo == true,
+                        texto = if (visitaAtual.encerradaEm != null) "Abrir relatório" else "Encerrar visita",
+                        habilitado = visitaAtual.encerradaEm != null || scoreAtual?.completo == true,
                         aoTocar = aoEncerrar
                     )
                     if (scoreAtual?.completo != true) {

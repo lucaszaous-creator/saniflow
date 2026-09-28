@@ -23,9 +23,8 @@ import java.time.ZoneId
  *
  * Gerar no celular, e não no servidor, é o que permite entregar o documento
  * antes de a nutricionista chegar ao carro — que é literalmente a promessa do
- * site. O servidor regera o mesmo relatório quando a visita sincroniza, a partir
- * do mesmo objeto de domínio, para que a versão arquivada não dependa da fonte
- * instalada no aparelho de quem fez a vistoria.
+ * site. A cópia emitida fica no aparelho; o envio e o arquivamento do PDF no
+ * servidor ainda precisam ser implementados.
  */
 class RelatorioEmPdf(private val contexto: Context) {
 
@@ -248,9 +247,19 @@ class RelatorioEmPdf(private val contexto: Context) {
             rodape(tela, numeroDaPagina)
             documento.finishPage(pagina)
 
-            val arquivo = File(pastaDeRelatorios(), "visita-${relatorio.visitaId.valor}.pdf")
-            FileOutputStream(arquivo).use { documento.writeTo(it) }
-            documento.close()
+            val arquivo = File(pastaDeRelatorios(), "visita-${java.util.UUID.randomUUID()}.pdf")
+            val atomico = android.util.AtomicFile(arquivo)
+            var saida: FileOutputStream? = null
+            try {
+                saida = atomico.startWrite()
+                documento.writeTo(saida)
+                atomico.finishWrite(saida)
+            } catch (erro: Throwable) {
+                atomico.failWrite(saida)
+                throw erro
+            } finally {
+                documento.close()
+            }
             arquivo
         }
 

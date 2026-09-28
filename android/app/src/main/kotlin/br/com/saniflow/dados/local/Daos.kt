@@ -273,6 +273,11 @@ interface TemperaturaDao {
 
 @Dao
 interface VisitaDao {
+    @androidx.room.Insert
+    suspend fun arquivarRelatorio(relatorio: RelatorioArquivadoEntidade)
+
+    @Query("SELECT * FROM relatorio_arquivado WHERE visitaId = :visitaId")
+    suspend fun relatorioArquivado(visitaId: String): RelatorioArquivadoEntidade?
 
     @Query("DELETE FROM visita WHERE pendente = 0") suspend fun limparVisitasConfirmadas()
     @Query("DELETE FROM resposta_de_visita WHERE pendente = 0") suspend fun limparRespostasConfirmadas()
