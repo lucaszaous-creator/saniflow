@@ -19,6 +19,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SITE = RAIZ / "site/design-tokens.css"
+PORTAL = RAIZ / "site/portal/design-tokens.css"
 WEB_FONTE = RAIZ / "design-system/web/tokens.css"
 FONTE = RAIZ / "design-system/tokens.json"
 ANDROID_TEMA = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/design/Tema.kt"
@@ -59,6 +60,8 @@ def tokensDoSite() -> dict[str, str]:
     css = SITE.read_text(encoding="utf-8")
     if css != WEB_FONTE.read_text(encoding="utf-8"):
         raise SystemExit("✗ site/design-tokens.css difere de design-system/web/tokens.css")
+    if css != PORTAL.read_text(encoding="utf-8"):
+        raise SystemExit("✗ site/portal/design-tokens.css difere dos tokens oficiais da Web")
     tokens = {}
     for abreviado, nome in CORES.items():
         esperado = dados["colors"][nome]

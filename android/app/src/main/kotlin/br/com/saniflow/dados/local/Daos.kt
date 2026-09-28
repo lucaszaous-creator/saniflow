@@ -26,6 +26,29 @@ interface CadastroDao {
     @Upsert suspend fun salvarInsumos(insumos: List<InsumoEntidade>)
     @Upsert suspend fun salvarFichas(fichas: List<FichaEntidade>)
 
+    @Query("""
+        UPDATE produto SET fichaTecnicaId = COALESCE(
+            (SELECT ficha.id FROM ficha_tecnica ficha
+             WHERE ficha.produtoId = produto.id AND ficha.unidadeId = produto.unidadeId
+             ORDER BY ficha.versao DESC, ficha.id DESC LIMIT 1), fichaTecnicaId)
+    """)
+    suspend fun atualizarVinculosDasFichas()
+
+    // Snapshot é uma fotografia completa do que a conta pode ler. Ao atualizá-la,
+    // removemos apenas cópias confirmadas; filas offline continuam no aparelho.
+    @Query("DELETE FROM unidade") suspend fun limparUnidadesDoSnapshot()
+    @Query("DELETE FROM profissional") suspend fun limparProfissionaisDoSnapshot()
+    @Query("DELETE FROM produto WHERE pendente = 0") suspend fun limparProdutosConfirmados()
+    @Query("DELETE FROM equipamento") suspend fun limparEquipamentosDoSnapshot()
+    @Query("DELETE FROM local_armazenamento") suspend fun limparLocaisDoSnapshot()
+    @Query("DELETE FROM documento") suspend fun limparDocumentosDoSnapshot()
+    @Query("DELETE FROM compromisso WHERE pendente = 0") suspend fun limparCompromissosDoSnapshot()
+
+    @Query("SELECT * FROM compromisso WHERE id = :id")
+    suspend fun compromissoAgora(id: String): CompromissoEntidade?
+    @Query("DELETE FROM insumo WHERE pendente = 0") suspend fun limparInsumosDoSnapshot()
+    @Query("DELETE FROM ficha_tecnica WHERE pendente = 0") suspend fun limparFichasConfirmadas()
+
     @Query("SELECT * FROM unidade WHERE ativa = 1 ORDER BY nome")
     fun unidades(): Flow<List<UnidadeEntidade>>
 
@@ -71,6 +94,9 @@ interface CadastroDao {
     @Query("SELECT * FROM documento WHERE unidadeId = :unidadeId")
     suspend fun documentosAgora(unidadeId: String): List<DocumentoEntidade>
 
+    @Query("SELECT * FROM documento WHERE id = :id")
+    suspend fun documentoAgora(id: String): DocumentoEntidade?
+
     @Query(
         """
         SELECT * FROM compromisso
@@ -97,10 +123,16 @@ interface CadastroDao {
 
     @Query("SELECT * FROM insumo WHERE unidadeId = :unidadeId")
     suspend fun insumosAgora(unidadeId: String): List<InsumoEntidade>
+
+    @Query("SELECT * FROM insumo WHERE id = :id")
+    suspend fun insumo(id: String): InsumoEntidade?
 }
 
 @Dao
 interface LoteDao {
+
+    @Query("DELETE FROM lote WHERE pendente = 0") suspend fun limparLotesConfirmados()
+    @Query("DELETE FROM movimento_de_lote WHERE pendente = 0") suspend fun limparMovimentosConfirmados()
 
     @Upsert suspend fun salvar(lote: LoteEntidade)
     @Upsert suspend fun salvarTodos(lotes: List<LoteEntidade>)
@@ -144,6 +176,19 @@ interface LoteDao {
     )
     suspend fun doPeriodoAgora(unidadeId: String, de: LocalDateTime, ate: LocalDateTime): List<LoteEntidade>
 
+    /** Baixas acontecidas no recorte, mesmo quando o lote foi manipulado antes dele. */
+    @Query(
+        """
+        SELECT * FROM lote
+        WHERE unidadeId = :unidadeId AND baixaEm BETWEEN :de AND :ate
+        ORDER BY baixaEm
+        """
+    )
+    suspend fun baixadosNoPeriodo(unidadeId: String, de: Instant, ate: Instant): List<LoteEntidade>
+
+    @Query("SELECT * FROM lote WHERE id IN (:ids)")
+    suspend fun porIds(ids: List<String>): List<LoteEntidade>
+
     /** Lotes ativos de toda a carteira: base do alerta escalonado em segundo plano. */
     @Query("SELECT * FROM lote WHERE baixaEm IS NULL")
     suspend fun todosAtivos(): List<LoteEntidade>
@@ -161,10 +206,31 @@ interface LoteDao {
 
     @Query("SELECT * FROM movimento_de_lote WHERE loteId = :loteId ORDER BY em")
     fun movimentos(loteId: String): Flow<List<MovimentoEntidade>>
+
+    /** Eventos da unidade no intervalo, sem trazer o histórico integral dos lotes. */
+    @Query(
+        """
+        SELECT movimento_de_lote.* FROM movimento_de_lote
+        INNER JOIN lote ON lote.id = movimento_de_lote.loteId
+        WHERE lote.unidadeId = :unidadeId AND movimento_de_lote.em BETWEEN :de AND :ate
+        ORDER BY movimento_de_lote.em
+        """
+    )
+    suspend fun movimentosDaUnidadeNoPeriodo(
+        unidadeId: String,
+        de: Instant,
+        ate: Instant
+    ): List<MovimentoEntidade>
 }
 
 @Dao
 interface TemperaturaDao {
+
+    @Query("DELETE FROM medicao WHERE pendente = 0") suspend fun limparMedicoesConfirmadas()
+    @Query("DELETE FROM resfriamento WHERE pendente = 0") suspend fun limparResfriamentosConfirmados()
+
+    @Query("SELECT * FROM medicao WHERE id = :id")
+    suspend fun medicaoAgora(id: String): MedicaoEntidade?
 
     @Upsert suspend fun salvar(medicao: MedicaoEntidade)
     @Upsert suspend fun salvarTodas(medicoes: List<MedicaoEntidade>)
@@ -194,10 +260,23 @@ interface TemperaturaDao {
 
     @Query("SELECT * FROM resfriamento WHERE id = :id")
     suspend fun resfriamentoAgora(id: String): ResfriamentoEntidade?
+
+    @Query(
+        """
+        SELECT * FROM resfriamento
+        WHERE unidadeId = :unidadeId AND iniciadoEm BETWEEN :de AND :ate
+        ORDER BY iniciadoEm
+        """
+    )
+    suspend fun doDossie(unidadeId: String, de: Instant, ate: Instant): List<ResfriamentoEntidade>
 }
 
 @Dao
 interface VisitaDao {
+
+    @Query("DELETE FROM visita WHERE pendente = 0") suspend fun limparVisitasConfirmadas()
+    @Query("DELETE FROM resposta_de_visita WHERE pendente = 0") suspend fun limparRespostasConfirmadas()
+    @Query("DELETE FROM nao_conformidade WHERE pendente = 0") suspend fun limparNaoConformidadesConfirmadas()
 
     @Upsert suspend fun salvar(visita: VisitaEntidade)
     @Upsert suspend fun salvarResposta(resposta: RespostaEntidade)
@@ -242,11 +321,23 @@ interface VisitaDao {
     )
     suspend fun encerradasAgora(unidadeId: String, limite: Int = 6): List<VisitaEntidade>
 
+    @Query(
+        """
+        SELECT * FROM visita
+        WHERE unidadeId = :unidadeId AND encerradaEm BETWEEN :de AND :ate
+        ORDER BY encerradaEm DESC
+        """
+    )
+    suspend fun encerradasNoPeriodo(unidadeId: String, de: Instant, ate: Instant): List<VisitaEntidade>
+
     @Query("SELECT * FROM resposta_de_visita WHERE visitaId = :visitaId")
     fun respostas(visitaId: String): Flow<List<RespostaEntidade>>
 
     @Query("SELECT * FROM resposta_de_visita WHERE visitaId = :visitaId")
     suspend fun respostasAgora(visitaId: String): List<RespostaEntidade>
+
+    @Query("SELECT * FROM resposta_de_visita WHERE visitaId IN (:visitaIds) ORDER BY respondidoEm")
+    suspend fun respostasDasVisitas(visitaIds: List<String>): List<RespostaEntidade>
 
     @Query("SELECT * FROM nao_conformidade WHERE visitaId = :visitaId ORDER BY abertaEm")
     fun naoConformidades(visitaId: String): Flow<List<NaoConformidadeEntidade>>
@@ -254,14 +345,59 @@ interface VisitaDao {
     @Query("SELECT * FROM nao_conformidade WHERE visitaId = :visitaId")
     suspend fun naoConformidadesAgora(visitaId: String): List<NaoConformidadeEntidade>
 
+    @Query("SELECT * FROM nao_conformidade WHERE visitaId IN (:visitaIds) ORDER BY abertaEm")
+    suspend fun naoConformidadesDasVisitas(visitaIds: List<String>): List<NaoConformidadeEntidade>
+
     @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId AND fechadaEm IS NULL ORDER BY prazo")
     fun abertasDaUnidade(unidadeId: String): Flow<List<NaoConformidadeEntidade>>
+
+    @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId ORDER BY (fechadaEm IS NOT NULL), prazo, abertaEm DESC")
+    fun todasDaUnidade(unidadeId: String): Flow<List<NaoConformidadeEntidade>>
+
+    @Query("SELECT * FROM nao_conformidade WHERE id = :id")
+    suspend fun naoConformidade(id: String): NaoConformidadeEntidade?
 
     @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId AND fechadaEm IS NULL")
     suspend fun abertasAgora(unidadeId: String): List<NaoConformidadeEntidade>
 
-    @Query("UPDATE nao_conformidade SET fechadaEm = :em, pendente = 1 WHERE id = :id")
-    suspend fun fechar(id: String, em: Instant)
+    @Query(
+        """
+        SELECT * FROM nao_conformidade
+        WHERE unidadeId = :unidadeId
+          AND (abertaEm BETWEEN :de AND :ate OR fechadaEm BETWEEN :de AND :ate OR fechadaEm IS NULL)
+        ORDER BY abertaEm
+        """
+    )
+    suspend fun doDossie(unidadeId: String, de: Instant, ate: Instant): List<NaoConformidadeEntidade>
+
+    @Query("""
+        UPDATE nao_conformidade SET responsavel = :responsavel, prazo = :prazo,
+            acaoCorretiva = :acao, situacaoAcao = 'EM_ANDAMENTO',
+            versaoNoServidor = CASE WHEN versaoNoServidor IS NULL THEN NULL ELSE versaoNoServidor + 1 END,
+            pendente = 1 WHERE id = :id AND unidadeId = :unidadeId AND fechadaEm IS NULL
+            AND (situacaoAcao IS NULL OR situacaoAcao = 'PENDENTE')
+    """)
+    suspend fun atribuirAcao(id: String, unidadeId: String, acao: String, responsavel: String, prazo: LocalDate): Int
+
+    @Query("""
+        UPDATE nao_conformidade SET execucaoDescricao = :descricao, execucaoEm = :em,
+            situacaoAcao = 'EM_VERIFICACAO',
+            versaoNoServidor = CASE WHEN versaoNoServidor IS NULL THEN NULL ELSE versaoNoServidor + 1 END,
+            pendente = 1
+        WHERE id = :id AND unidadeId = :unidadeId AND fechadaEm IS NULL AND situacaoAcao = 'EM_ANDAMENTO'
+    """)
+    suspend fun registrarExecucao(id: String, unidadeId: String, descricao: String, em: Instant): Int
+
+    @Query("""
+        UPDATE nao_conformidade SET resultadoEficacia = :resultado,
+            verificacaoDescricao = :descricao, verificacaoEm = :em,
+            situacaoAcao = :situacao, fechadaEm = :fechadaEm,
+            versaoNoServidor = CASE WHEN versaoNoServidor IS NULL THEN NULL ELSE versaoNoServidor + 1 END,
+            pendente = 1
+        WHERE id = :id AND unidadeId = :unidadeId AND fechadaEm IS NULL AND situacaoAcao = 'EM_VERIFICACAO'
+    """)
+    suspend fun verificarAcao(id: String, unidadeId: String, resultado: String, descricao: String,
+        em: Instant, situacao: String, fechadaEm: Instant?): Int
 
     /**
      * Encerramento em uma transação só.
@@ -312,6 +448,11 @@ interface ImpressaoDao {
 
     @Upsert suspend fun salvarTrabalho(trabalho: TrabalhoDeImpressaoEntidade)
     @Upsert suspend fun salvarItens(itens: List<ItemDeImpressaoEntidade>)
+    @Transaction
+    suspend fun salvarFila(trabalho: TrabalhoDeImpressaoEntidade, itens: List<ItemDeImpressaoEntidade>) {
+        salvarTrabalho(trabalho)
+        salvarItens(itens)
+    }
     @Update suspend fun atualizarItem(item: ItemDeImpressaoEntidade)
 
     @Query("SELECT * FROM trabalho_de_impressao WHERE id = :id")
@@ -381,6 +522,15 @@ interface SincronizacaoDao {
         """
     )
     fun trilhaDaUnidade(unidadeId: String, de: Instant, ate: Instant): Flow<List<EventoDeTrilhaEntidade>>
+
+    @Query(
+        """
+        SELECT * FROM evento_de_trilha
+        WHERE unidadeId = :unidadeId AND registradoEm BETWEEN :de AND :ate
+        ORDER BY registradoEm
+        """
+    )
+    suspend fun trilhaDaUnidadeAgora(unidadeId: String, de: Instant, ate: Instant): List<EventoDeTrilhaEntidade>
 
     @Query("SELECT * FROM evento_de_trilha WHERE registroId = :registroId ORDER BY registradoEm")
     fun trilhaDoRegistro(registroId: String): Flow<List<EventoDeTrilhaEntidade>>

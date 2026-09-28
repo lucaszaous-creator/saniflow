@@ -10,6 +10,8 @@ import androidx.core.content.FileProvider
 import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.relatorio.RelatorioDeVisita
+import br.com.saniflow.dados.repositorio.DossieExportavel
+import br.com.saniflow.dados.repositorio.NivelDeAlertaDoDossie
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -39,6 +41,8 @@ class RelatorioEmPdf(private val contexto: Context) {
         const val VERDE = 0xFF0B6B4C.toInt()
         const val VERMELHO = 0xFFA32017.toInt()
         const val LINHA = 0xFFE2E6E3.toInt()
+        val DATA = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        val DATA_HORA = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
     }
 
     private val titulo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -250,6 +254,157 @@ class RelatorioEmPdf(private val contexto: Context) {
             arquivo
         }
 
+    /** Gera o dossiê completo a partir dos registros locais incluídos no recorte. */
+    suspend fun gerar(dossie: DossieExportavel, fuso: ZoneId = ZoneId.systemDefault()): File =
+        withContext(Dispatchers.IO) {
+            val documento = PdfDocument()
+            var numeroDaPagina = 1
+            var pagina = documento.startPage(PdfDocument.PageInfo.Builder(LARGURA, ALTURA, 1).create())
+            var tela = pagina.canvas
+            var y = MARGEM
+
+            fun novaPagina() {
+                if (numeroDaPagina > 0) {
+                    rodape(tela, numeroDaPagina)
+                    documento.finishPage(pagina)
+                }
+                numeroDaPagina++
+                pagina = documento.startPage(
+                    PdfDocument.PageInfo.Builder(LARGURA, ALTURA, numeroDaPagina).create()
+                )
+                tela = pagina.canvas
+                y = MARGEM
+                if (numeroDaPagina > 1) {
+                    tela.drawText("Dossiê de registros · ${dossie.resumo.nomeDaUnidade}", MARGEM, y + 13f, secao)
+                    y += 25f
+                }
+            }
+
+            fun garantir(altura: Float) {
+                if (y + altura > ALTURA - MARGEM - 24f) novaPagina()
+            }
+
+            fun texto(textoLinha: String, tinta: Paint = corpo, recuo: Float = 0f, altura: Float = 11f) {
+                val largura = LARGURA - 2 * MARGEM - recuo
+                quebrarTexto(textoLinha, largura, tinta).forEach { linha ->
+                    garantir(altura)
+                    tela.drawText(linha, MARGEM + recuo, y, tinta)
+                    y += altura
+                }
+            }
+
+            fun tituloSecao(rotulo: String) {
+                garantir(30f)
+                y += 8f
+                tela.drawText(rotulo, MARGEM, y, secao)
+                y += 7f
+                tela.drawLine(MARGEM, y, LARGURA - MARGEM, y, regua)
+                y += 13f
+            }
+
+            try {
+                tela.drawText("Dossiê de registros da unidade", MARGEM, y + 17f, titulo)
+                y += 32f
+                texto(dossie.resumo.nomeDaUnidade, secao, altura = 14f)
+                texto(
+                    "Período: ${dossie.resumo.de.format(DATA)} a ${dossie.resumo.ate.format(DATA)} · " +
+                        "gerado em ${dossie.resumo.geradoEm.atZone(fuso).format(DATA_HORA)}",
+                    subtitulo,
+                    altura = 13f
+                )
+                texto("Gerado por: ${dossie.resumo.geradoPor}", subtitulo, altura = 13f)
+                texto("${dossie.resumo.totalDeRegistros} registros incluídos · ${dossie.resumo.trilha.size} eventos na trilha", subtitulo, altura = 13f)
+                y += 8f
+                texto(
+                    "Este documento reúne dados locais disponíveis neste aparelho para o período indicado. " +
+                        "Ausência de registro significa que não foi encontrado registro local correspondente.",
+                    miudo,
+                    altura = 10f
+                )
+
+                tituloSecao("Alertas calculados a partir dos registros")
+                dossie.alertas.forEach { alerta ->
+                    val corAlerta = when (alerta.nivel) {
+                        NivelDeAlertaDoDossie.CRITICO -> VERMELHO
+                        NivelDeAlertaDoDossie.ATENCAO -> 0xFF8A5A00.toInt()
+                        NivelDeAlertaDoDossie.INFORMATIVO -> VERDE
+                    }
+                    garantir(25f)
+                    tela.drawRect(MARGEM, y - 8f, MARGEM + 3f, y + 10f, Paint().apply { color = corAlerta })
+                    texto(alerta.titulo, secao, recuo = 10f, altura = 12f)
+                    texto(alerta.detalhe, corpo, recuo = 10f)
+                    y += 3f
+                }
+
+                dossie.secoes.forEach { secaoDossie ->
+                    tituloSecao("${secaoDossie.nome} · ${secaoDossie.quantidade}")
+                    if (secaoDossie.itens.isEmpty()) {
+                        texto("Nenhum registro local encontrado para esta seção no recorte.", subtitulo)
+                    } else {
+                        secaoDossie.itens.forEach { item ->
+                            garantir(24f)
+                            texto(item.titulo, secao, altura = 12f)
+                            item.detalhes.forEach { detalhe -> texto(detalhe, corpo, recuo = 9f) }
+                            y += 4f
+                        }
+                    }
+                }
+
+                tituloSecao("Evidências anexadas")
+                if (dossie.evidencias.isEmpty()) {
+                    texto("Nenhuma evidência anexada foi encontrada nos registros consultados.", subtitulo)
+                }
+                dossie.evidencias.forEach { evidencia ->
+                    val caminho = evidencia.caminhoLocal?.takeIf { File(it).isFile }
+                    if (caminho == null) {
+                        texto("${evidencia.titulo}: arquivo não disponível localmente; não foi incluído no PDF.", corpo)
+                    } else {
+                        texto(evidencia.titulo, secao)
+                        // Decode novamente em resolução limitada para não manter imagens grandes na memória.
+                        val imagem = runCatching {
+                            val dimensoes = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            BitmapFactory.decodeFile(caminho, dimensoes)
+                            val maior = maxOf(dimensoes.outWidth, dimensoes.outHeight)
+                            val amostra = Integer.highestOneBit((maior / 900).coerceAtLeast(1))
+                            BitmapFactory.decodeFile(caminho, BitmapFactory.Options().apply { inSampleSize = amostra })
+                        }.getOrNull()
+                        if (imagem == null) {
+                            texto("Arquivo existente, mas não foi possível decodificar como imagem; ele não foi embutido.", miudo)
+                        } else {
+                            val maxLargura = LARGURA - 2 * MARGEM
+                            val maxAltura = 230f
+                            val escala = minOf(maxLargura / imagem.width, maxAltura / imagem.height)
+                            val largura = imagem.width * escala
+                            val altura = imagem.height * escala
+                            garantir(altura + 12f)
+                            tela.drawBitmap(
+                                imagem,
+                                null,
+                                android.graphics.RectF(MARGEM, y, MARGEM + largura, y + altura),
+                                null
+                            )
+                            y += altura + 10f
+                            imagem.recycle()
+                        }
+                    }
+                }
+
+                garantir(34f)
+                texto("Fim do dossiê · ${dossie.resumo.nomeDaUnidade}", miudo)
+                rodape(tela, numeroDaPagina)
+                documento.finishPage(pagina)
+
+                val arquivo = File(
+                    pastaDeRelatorios(),
+                    "dossie-${dossie.resumo.unidadeId.valor}-${System.currentTimeMillis()}.pdf"
+                )
+                FileOutputStream(arquivo).use { documento.writeTo(it) }
+                arquivo
+            } finally {
+                documento.close()
+            }
+        }
+
     /** URI compartilhável do relatório, para o cliente receber por qualquer aplicativo. */
     fun uriDe(arquivo: File) = FileProvider.getUriForFile(
         contexto,
@@ -293,4 +448,5 @@ class RelatorioEmPdf(private val contexto: Context) {
         if (atual.isNotEmpty()) linhas += atual.toString()
         return linhas.ifEmpty { listOf(texto) }
     }
+
 }

@@ -85,6 +85,8 @@ class ModeloDeEncerramento(
         val nomeDeQuemRecebeu: String = "",
         val cargo: String = "",
         val gerando: Boolean = false,
+        val encerrada: Boolean = false,
+        val podeRepetirPdf: Boolean = false,
         val pdf: File? = null,
         val erro: String? = null
     ) {
@@ -97,9 +99,11 @@ class ModeloDeEncerramento(
             get() = pendencias.filterNot { it.descricao.startsWith("Assinatura") }
 
         val podeEncerrar: Boolean
-            get() = pendenciasDoRoteiro.isEmpty() && nomeDeQuemRecebeu.isNotBlank() && !gerando
+            get() = !gerando && (podeRepetirPdf || (!encerrada && pendenciasDoRoteiro.isEmpty() && nomeDeQuemRecebeu.isNotBlank()))
     }
 
+    private var relatorioParaPdf: br.com.saniflow.core.relatorio.RelatorioDeVisita? = null
+    private var autorDoRelatorio: Id? = null
     private val interno = MutableStateFlow(Estado())
     val estado: StateFlow<Estado> = interno.asStateFlow()
 
@@ -121,6 +125,7 @@ class ModeloDeEncerramento(
 
         interno.value = interno.value.copy(
             nomeDaUnidade = cabecalho.nomeDaUnidade,
+            encerrada = cabecalho.encerradaEm != null,
             score = ScoreDeConformidade.de(visita, roteiro),
             scoreAnterior = cabecalho.scoreAnterior,
             naoConformidadesAbertas = apontamentos.count { it.fechadaEm == null },
@@ -128,8 +133,8 @@ class ModeloDeEncerramento(
         )
     }
 
-    fun mudarNome(texto: String) { interno.value = interno.value.copy(nomeDeQuemRecebeu = texto) }
-    fun mudarCargo(texto: String) { interno.value = interno.value.copy(cargo = texto) }
+    fun mudarNome(texto: String) { if (interno.value.encerrada || interno.value.gerando) return; interno.value = interno.value.copy(nomeDeQuemRecebeu = texto) }
+    fun mudarCargo(texto: String) { if (interno.value.encerrada || interno.value.gerando) return; interno.value = interno.value.copy(cargo = texto) }
 
     /**
      * Encerra, gera o PDF e devolve o arquivo pronto para envio.
@@ -138,7 +143,10 @@ class ModeloDeEncerramento(
      * ainda no estabelecimento, sem depender de sinal.
      */
     fun encerrar(tracado: ByteArray?) {
+        if (interno.value.gerando || interno.value.pdf != null) return
+        interno.value = interno.value.copy(gerando = true, erro = null)
         viewModelScope.launch {
+            try {
             interno.value = interno.value.copy(gerando = true, erro = null)
             val sessao = aplicacao.estadoDaSessao()
 
@@ -149,7 +157,8 @@ class ModeloDeEncerramento(
                 coletadaEm = Instant.now()
             )
 
-            val relatorio = aplicacao.repositorioDeVisitas.encerrar(
+            check(autorDoRelatorio == null || autorDoRelatorio == sessao.profissionalId) { "A sessão mudou. Reabra a visita com a conta responsável pelo relatório." }
+            val relatorio = relatorioParaPdf ?: aplicacao.repositorioDeVisitas.encerrar(
                 visitaId = visitaId,
                 assinatura = assinatura,
                 arquivoDaAssinatura = null,
@@ -167,8 +176,16 @@ class ModeloDeEncerramento(
                 return@launch
             }
 
+            relatorioParaPdf = relatorio
+            autorDoRelatorio = sessao.profissionalId
+            interno.value = interno.value.copy(encerrada = true, podeRepetirPdf = true)
             val arquivo = aplicacao.relatorioEmPdf.gerar(relatorio)
-            interno.value = interno.value.copy(gerando = false, pdf = arquivo)
+            interno.value = interno.value.copy(gerando = false, pdf = arquivo, podeRepetirPdf = false)
+                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(gerando = false, erro = if (relatorioParaPdf != null) "A visita foi encerrada, mas o PDF não foi gerado. Tente gerar novamente; a assinatura registrada será mantida." else erro.message ?: "Não foi possível encerrar a visita.")
+            }
         }
     }
 
@@ -254,7 +271,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
             }
 
             // ── Assinatura ────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem)) {
+            if (!estado.encerrada) Column(Modifier.padding(Medidas.margem)) {
                 RotuloMono("Assinatura do responsável")
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 AreaDeAssinatura(tracos)
@@ -298,10 +315,13 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                     Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
                 }
 
+                if (estado.encerrada && !estado.podeRepetirPdf && estado.pdf == null) {
+                    Text("Esta visita já está encerrada. Consulte o relatório salvo ou o dossiê da unidade.", color = cores.tinta2)
+                }
                 val pdf = estado.pdf
                 if (pdf == null) {
                     BotaoPrimario(
-                        texto = if (estado.gerando) "Gerando relatório" else "Gerar e enviar PDF",
+                        texto = if (estado.gerando) "Gerando relatório" else if (estado.podeRepetirPdf) "Tentar gerar PDF novamente" else "Gerar e enviar PDF",
                         habilitado = estado.podeEncerrar
                     ) {
                         modelo.encerrar(tracos.paraPng())

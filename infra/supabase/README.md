@@ -1,0 +1,222 @@
+# Base Supabase do Saniflow
+
+Este diretório contém a primeira migração PostgreSQL para contas, organizações,
+unidades, leitura do portal, sincronização versionada e trilha imutável. É uma
+fundação de banco; **não significa que a API ou o produto estejam implantados**.
+O estado atual e os controles ainda pendentes estão na
+[baseline de segurança](../../docs/baseline-seguranca-api.md).
+
+## Estrutura e acesso
+
+- `organizations` é a raiz do tenant. `organization_memberships` vincula contas
+  a uma organização e define o papel: `responsavelTecnica`, `nutricionista`,
+  `equipeCozinha` ou `cliente`. Os estados são `invited`, `active` e `suspended`.
+- `profiles.id` é o UUID de `auth.users.id`. Um trigger cria o perfil ao criar a
+  conta. Ele guarda `email`, `display_name` e `professional_registration`; o
+  papel não vem do perfil nem de metadata de autenticação.
+- `units` pertence a uma organização. `unit_memberships` atribui módulos por
+  unidade. Responsáveis técnicas e nutricionistas ativos veem/escrevem nas
+  unidades da organização; equipe de cozinha escreve apenas na unidade e nos
+  módulos atribuídos; clientes têm acesso somente de leitura aos módulos da
+  unidade atribuída. RLS filtra registros e trilha pelo módulo e pelo tenant.
+- `synced_records` guarda o estado atual. `record_versions` registra cada
+  alteração aceita; exclusões viram tombstones. `audit_events` é append-only e
+  encadeia hashes por organização.
+- RLS limita as leituras. Clientes não recebem grants de escrita nas tabelas.
+  Escritas de sync e trilha passam pelos RPCs autenticados. `service_role`
+  também não recebe grants nas tabelas nem EXECUTE dos RPCs desta fundação.
+
+## Contratos dos RPCs
+
+As chamadas usam o JWT individual no cabeçalho `Authorization: Bearer …`.
+`auth.uid()` determina a identidade; o banco resolve organização pela unidade,
+registro pai e memberships existentes. O gateway deve encaminhar o JWT do
+usuário junto com a chave pública do projeto. Não use token `service_role` para
+essas chamadas nem coloque segredos de servidor em navegador ou aplicativo.
+
+### `public.apply_sync_batch(p_changes jsonb) -> jsonb`
+
+Recebe o array cru de `POST /v1/sincronizacao/alteracoes`, com até 50 itens. A
+chamada PostgREST tem a forma `{"p_changes": [...]}`. Cada objeto aceita somente:
+
+```json
+{
+  "id": "UUID da alteração",
+  "entidade": "PRODUTO ou produto",
+  "registroId": "UUID do registro",
+  "tipo": "CRIACAO, ATUALIZACAO ou EXCLUSAO",
+  "corpo": "{\"unidadeId\":\"UUID\", ...}",
+  "criadaEmMillis": 1780000000000,
+  "autorId": "UUID da conta autenticada",
+  "versaoBase": null
+}
+```
+
+`corpo` é uma **string** JSON contendo um objeto, como no Android/iOS, limitado
+a 256 KiB. IDs de relações aceitam UUID string ou objeto Codable
+`{"valor":"UUID"}`. Unidade pode vir em `unidadeId` ou `unitId`; se vier em
+ambos, os valores precisam ser iguais. `movimentoDeLote` e `respostaDeVisita`
+resolvem a unidade pelo `loteId` ou `visitaId` existente; `naoConformidade`
+resolve pelo `visitaId`. Organização nunca é enviada pelo cliente. Em
+`ATUALIZACAO`, o objeto é mesclado no nível superior com o snapshot atual, para
+suportar payloads parciais como o fechamento de uma não conformidade; arrays e
+objetos aninhados são substituídos como valores inteiros. `submitted_body` e o
+hash de idempotência preservam o payload original. Enums iOS camelCase e Android
+MAIÚSCULAS_COM_SUBLINHADO são normalizados para nomes internos snake_case.
+
+`respostaDeVisita` envia `registroId=itemId` e `corpo` com `visitaId` e
+`itemId`. No iOS, `RepositorioAcoes` usa um DTO de sync local para acrescentar
+`visitaId`; `RespostaDeVisita` do SaniflowKit continua sem depender da visita.
+O banco confere essa relação. IDs UUID são preservados; as chaves legadas do
+roteiro padrão (`rdc216-01` a `rdc216-48`) são normalizadas por UUIDv3
+determinístico para manter registros offline anteriores à integração. A
+resposta é persistida sob um UUIDv5 derivado de `(visitaId,itemId)` com namespace fixo
+`87651e23-90ec-5f75-a9e8-2c8fb895aed1`, evitando colisão do item entre visitas.
+A primeira `ATUALIZACAO` cria a versão 1; as seguintes criam novas versões.
+
+A resposta mantém o wire contract móvel:
+
+```json
+{
+  "aceitos": ["UUID da alteração"],
+  "recusados": [
+    { "id": "UUID da alteração", "motivo": "VERSAO_CONFLITANTE", "versaoNoServidor": 4 }
+  ]
+}
+```
+
+Motivos incluem `DADOS_INVALIDOS`, `AUTORIA_INVALIDA`, `SEM_PERMISSAO`,
+`ENTIDADE_GERENCIADA_NO_SERVIDOR`, `VERSAO_BASE_AUSENTE`,
+`VERSAO_CONFLITANTE`, `REGISTRO_JA_EXISTE` e `REGISTRO_NAO_ENCONTRADO`.
+Reenvio idêntico é idempotente por organização e UUID de alteração. Reuso do
+UUID com conteúdo diferente é recusado. Criação aceita base nula ou zero. Se
+`versaoBase` vier em update/delete, precisa ser exatamente a versão atual.
+Update sem `versaoBase` é serializado pelo lock da organização, aceito como nova
+versão e tem semântica last-write-wins; as versões anteriores permanecem em
+`record_versions`. Exclusão sem base é recusada.
+
+Nesta primeira fatia, `unidade`, `profissional` e `anexo` são gerenciados pelo
+servidor e recusados no sync genérico. Upload seguro de anexos ainda não está
+definido.
+
+### `public.apply_portal_change(p_change jsonb) -> jsonb`
+
+Recebe um único objeto de alteração do portal. O wire não aceita `autorId`: a
+API valida o objeto, injeta o usuário autenticado e o RPC o substitui por
+`auth.uid()` novamente. Os campos permitidos são `id`, `entidade`, `registroId`,
+`tipo`, `corpo`, `criadaEmMillis` e `versaoBase` opcional. `corpo` é uma string
+JSON, como no sync móvel. A API exige cookie de sessão, origem permitida e CSRF
+antes de chamar este RPC.
+
+O wrapper chama `apply_sync_batch` com somente essa alteração, reutilizando suas
+regras de formato, entidade, versão, organização, unidade e módulo. Uma recusa
+retorna os arrays `aceitos` e `recusados` sem evento de auditoria. Uma alteração
+aceita acrescenta `audit_events` na mesma transação, com ator e escopo derivados
+no servidor. ID/hash do evento são estáveis por organização e UUID da alteração;
+replay é idempotente, e falha ao auditar também reverte a gravação do registro.
+
+Sucesso: `200 {"aceitos":["UUID da alteração"],"recusados":[]}`. Conflito de
+versão: `409 {"aceitos":[],"recusados":[{"id":"UUID da alteração",
+"motivo":"VERSAO_CONFLITANTE","versaoNoServidor":4}]}`. O RPC só é executável
+por `authenticated`; usa `search_path` vazio e não concede EXECUTE a `public`,
+`anon` ou `service_role`.
+
+### `public.append_audit_events(p_events jsonb) -> jsonb`
+
+Recebe o array cru de `POST /v1/sincronizacao/trilha`, até 100 eventos. Campos:
+`id`, `unidadeId`, `entidade`, `registroId`, `acao`, `descricao`, `autorId`,
+`autorNome`, `latitude`, `longitude`, `valorAnterior`, `valorNovo`,
+`corrigeEvento` e `registradoEmMillis`. `unidadeId` e os valores anterior/novo
+podem ser nulos ou ausentes. Evento sem unidade exige exatamente uma organização
+ativa para a conta. O array é atômico: qualquer item inválido falha a chamada
+toda. A resposta é `{"aceitos":[...],"recusados":[]}`.
+
+O banco verifica `autorId` contra `auth.uid()` e usa nome/registro atuais de
+`profiles`; ignora `autorNome` do dispositivo. Preserva horário do cliente como
+contexto e cria `received_at`, sequência e hash no servidor. Descrição, valores e
+horário do aparelho continuam sendo afirmações do cliente; o hash não prova que
+o evento descrito ocorreu. Para alegações forenses fortes, será necessário
+ancorar ou exportar hashes fora do banco e vincular eventos a ações validadas
+pelo servidor.
+
+### `public.portal_snapshot() -> jsonb`
+
+É `SECURITY INVOKER`: retorna somente `synced_records` que a sessão pode ler por
+RLS. Shape atual:
+
+```json
+{
+  "geradoEm": "timestamp",
+  "registros": {
+    "produto": [
+      { "id": "UUID", "unidadeId": "UUID", "versao": 2,
+        "corpo": { "...": "..." }, "atualizadoEm": "timestamp" }
+    ]
+  }
+}
+```
+
+Grupos sem registros não aparecem; tombstones são omitidos. A rota
+`GET /v1/portal/snapshot` em `api/src/server.js` projeta essa resposta para o
+DTO do portal e não expõe a estrutura interna do banco ao navegador.
+
+## Inicialização local
+
+Docker precisa estar instalado e ativo. A CLI Supabase está disponível neste
+ambiente, mas Docker não; por isso a migração ainda não foi aplicada nem
+validada com PostgreSQL em execução.
+
+Na raiz do repositório:
+
+```powershell
+supabase start --workdir infra/supabase
+supabase db reset --workdir infra/supabase
+```
+
+`db reset` recria o banco local e aplica `migrations/`. Não há seed de pessoas,
+organizações ou registros demonstrativos.
+
+## Implantação
+
+Crie primeiro o projeto Supabase no ambiente e região aprovados, configure Auth,
+backup e retenção, e guarde URL/chaves no cofre do servidor. Este repositório
+não define ref, URL, senha, chave pública nem segredo de produção.
+
+Depois da revisão da migração e do backup do ambiente alvo, vincule e aplique:
+
+```powershell
+supabase link --workdir infra/supabase --project-ref <PROJECT_REF>
+supabase db push --workdir infra/supabase
+```
+
+Esses comandos não foram executados. Aplique primeiro em staging e valide o
+`portal_snapshot()` e os dois RPCs com contas e memberships representativos.
+Não habilite contas reais até passar o gate da baseline de segurança.
+
+## Integração e decisões pendentes
+
+- Esta migração não provisiona organização/unidade, convite, suspensão ou
+  atribuição de papel/módulo. Isso exige API administrativa auditada; não permita
+  autoinscrição em organização.
+- `/v1/acesso/entrar` continua como adaptador da API: autentica no Supabase Auth
+  e retorna access token do usuário com `profiles.id` como `profissionalId`. O
+  DTO atual não seleciona organização/unidade; a API precisa resolver contas
+  com mais de um membership antes do sync.
+- Android/iOS normalmente deixam `versaoBase` nula. Update sem base usa
+  last-write-wins versionado; para detectar conflito de edição offline,
+  clientes futuros devem propagar a versão lida do servidor.
+- O app iOS ainda não envia a trilha automaticamente. A API deve preservar o
+  contrato mesmo sem cliente iOS chamador.
+- Clientes iOS atualizados incluem `visitaId` no payload de sync da resposta,
+  sem alterar o modelo de domínio. Versões antigas que omitam o campo serão
+  recusadas com `IDENTIFICADOR_RESPOSTA_INVALIDO` até serem atualizadas.
+- Evidências de visitas (`anexo`) continuam locais. A migração
+  `20260928000000_document_storage.sql` acrescenta bucket privado e políticas
+  para PDFs do acervo de documentos. Upload e download estão conectados no portal;
+  aplicação da migração e validação de RLS ainda estão pendentes. Veja
+  `docs/arquivos-de-documentos.md` para o contrato e as limitações.
+- O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco
+  pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou
+  âncora externa antes de apresentar a trilha como prova inviolável.
+- A migration não foi executada por ausência de Docker. Faça revisão SQL e
+  validação de RLS/RPC em stack descartável antes de produção.

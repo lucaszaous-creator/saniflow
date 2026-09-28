@@ -1,6 +1,7 @@
 package br.com.saniflow.sync
 
 import android.content.Context
+import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -20,16 +21,19 @@ import br.com.saniflow.core.sync.TipoDeAlteracao
 import br.com.saniflow.core.modelo.Autoria
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
+import br.com.saniflow.dados.local.BancoLocal
+import br.com.saniflow.dados.local.ImportadorDeSnapshot
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 
 /**
- * Envio do que foi registrado em campo.
+ * Envio local e atualização da cópia da conta a partir do servidor.
  *
  * Roda em WorkManager e não em serviço próprio: quem decide quando há rede e
  * bateria é o sistema, e brigar com essa decisão só faz o Android matar o
- * aplicativo mais cedo. A ordem de envio e a espera entre tentativas vêm do
- * núcleo, iguais às do iOS.
+ * aplicativo mais cedo. A fila local sobe primeiro; depois, o snapshot atualiza
+ * os registros confirmados e preserva o que ainda aguarda envio.
  */
 class TrabalhoDeSincronizacao(
     contexto: Context,
@@ -38,9 +42,15 @@ class TrabalhoDeSincronizacao(
 
     override suspend fun doWork(): Result {
         val aplicacao = applicationContext as SaniflowApp
-        val dao = aplicacao.banco.sincronizacaoDao()
+        aplicacao.sessao.reconciliarEscopoDoBanco()
         val api = aplicacao.api
         val credencial = aplicacao.credencialDeSincronizacao() ?: return Result.success()
+        val estado = aplicacao.estadoDaSessao()
+        if (estado.emDemonstracao || estado.profissionalId?.valor != credencial.profissionalId) return Result.success()
+        // Pin the worker to the account that supplied its bearer. A concurrent
+        // logout or account switch must never redirect this response elsewhere.
+        val banco = BancoLocal.obter(applicationContext, credencial.profissionalId)
+        val dao = banco.sincronizacaoDao()
 
         val pendentes = dao.pendentes().map { it.paraDominio() }
             .filter { it.autoria.profissionalId.valor == credencial.profissionalId }
@@ -57,9 +67,12 @@ class TrabalhoDeSincronizacao(
             false
         }
 
+        if (falhaNaTrilha) aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
+            "A trilha de auditoria ainda aguarda envio. O aplicativo tentará novamente quando houver conexão.")
         if (pendentes.isEmpty()) {
-            if (!falhaNaTrilha) aplicacao.marcarSincronizado(Instant.now())
-            return if (falhaNaTrilha) Result.retry() else Result.success()
+            val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
+            if (!falhaNaTrilha && !falhaNoSnapshot) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
+            return if (falhaNaTrilha || falhaNoSnapshot) Result.retry() else Result.success()
         }
 
         val agora = Instant.now()
@@ -69,7 +82,9 @@ class TrabalhoDeSincronizacao(
         )
 
         if (lote.isEmpty()) {
-            // Há itens em espera de reenvio; a trilha já foi tentada nesta rodada.
+            // Há itens em espera de reenvio; ainda assim atualiza registros
+            // remotos. O importador mantém intactos os registros na fila local.
+            baixarESalvarSnapshot(aplicacao, banco, api, credencial)
             return Result.retry()
         }
 
@@ -78,13 +93,16 @@ class TrabalhoDeSincronizacao(
         return resposta.fold(
             onSuccess = { aceitos ->
                 dao.remover(aceitos)
-                if (!falhaNaTrilha) aplicacao.marcarSincronizado(Instant.now())
-
+                val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
                 // Ainda há fila: pede outra rodada em vez de esperar o período.
                 val restamDoUsuario = dao.pendentes().any { it.autorId == credencial.profissionalId }
-                if (restamDoUsuario || falhaNaTrilha) Result.retry() else Result.success()
+                if (!restamDoUsuario && !falhaNaTrilha && !falhaNoSnapshot) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
+                if (restamDoUsuario || falhaNaTrilha || falhaNoSnapshot) Result.retry() else Result.success()
             },
             onFailure = { erro ->
+                if (erro is CancellationException) throw erro
+                aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
+                    "Há registros locais aguardando envio. Confira a conexão e os detalhes na fila de sincronização.")
                 dao.registrarFalha(
                     ids = lote.map { it.id.valor },
                     em = Instant.now(),
@@ -97,6 +115,54 @@ class TrabalhoDeSincronizacao(
                 if (aindaTentavel || falhaNaTrilha) Result.retry() else Result.success()
             }
         )
+    }
+
+    private suspend fun baixarESalvarSnapshot(
+        aplicacao: SaniflowApp,
+        banco: br.com.saniflow.dados.local.BancoLocal,
+        api: br.com.saniflow.dados.rede.ApiSaniflow,
+        credencial: br.com.saniflow.core.acesso.Credencial
+    ): Boolean {
+        val snapshot = api.baixarSnapshot(credencial).getOrElse {
+            if (it is CancellationException) throw it
+            aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
+                "Não foi possível baixar os dados atualizados. A cópia local continua disponível; confira a conexão e tente novamente.")
+            return false
+        }
+        val estado = aplicacao.estadoDaSessao()
+        if (estado.emDemonstracao || estado.profissionalId?.valor != credencial.profissionalId) return true
+        return try {
+            val resultado = ImportadorDeSnapshot.aplicar(
+                banco = banco,
+                snapshot = snapshot,
+                profissionalId = credencial.profissionalId,
+                nome = estado.nome,
+                email = snapshot.profissionais.firstOrNull { it.id == credencial.profissionalId }?.email.orEmpty(),
+                perfil = estado.perfil,
+                registroProfissional = estado.registroProfissional
+            )
+            if (resultado.registrosInvalidos > 0) {
+                Log.w("SaniflowSync", "Snapshot contém ${resultado.registrosInvalidos} registro(s) de tipos ainda não suportados.")
+            }
+            true
+        } catch (cancelado: CancellationException) {
+            throw cancelado
+        } catch (erro: Exception) {
+            aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
+                "A atualização recebida não pôde ser aplicada. A cópia local foi preservada. Se persistir, os registros do servidor precisam de revisão.")
+            Log.w("SaniflowSync", "Atualização da carteira desfeita; cópia local preservada. Tipo: ${erro.javaClass.simpleName}")
+            false
+        }
+    }
+
+    private suspend fun marcarSincronizadoSeAindaAtiva(
+        aplicacao: SaniflowApp,
+        credencial: br.com.saniflow.core.acesso.Credencial
+    ) {
+        val estado = aplicacao.estadoDaSessao()
+        if (!estado.emDemonstracao && estado.profissionalId?.valor == credencial.profissionalId) {
+            aplicacao.sessao.registrarSincronizacao(Instant.now(), credencial.profissionalId)
+        }
     }
 
     companion object {
@@ -125,7 +191,7 @@ class TrabalhoDeSincronizacao(
             )
         }
 
-        /** Chamado logo depois de um registro: sobe agora se houver rede. */
+        /** Chamado depois de um registro: envia pendências e atualiza a carteira se houver rede. */
         fun agora(contexto: Context) {
             val restricoes = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)

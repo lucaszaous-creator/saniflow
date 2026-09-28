@@ -10,7 +10,9 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.RespostaDeVisita
+import br.com.saniflow.core.modelo.ResultadoDaEficacia
 import br.com.saniflow.core.modelo.Roteiro
+import br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva
 import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.core.relatorio.RelatorioDeVisita
@@ -18,6 +20,7 @@ import br.com.saniflow.core.sync.AcaoDeTrilha
 import br.com.saniflow.core.sync.Entidade
 import br.com.saniflow.core.sync.TipoDeAlteracao
 import br.com.saniflow.dados.local.AnexoDao
+import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.local.CadastroDao
 import br.com.saniflow.dados.local.JsonDoAplicativo
 import br.com.saniflow.dados.local.VisitaDao
@@ -28,6 +31,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import androidx.room.withTransaction
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -40,10 +45,12 @@ import java.time.LocalDate
  * bateria que acabou não é usado uma segunda vez.
  */
 class RepositorioDeVisitas(
+    private val banco: BancoLocal,
     private val visitaDao: VisitaDao,
     private val cadastroDao: CadastroDao,
     private val anexoDao: AnexoDao,
-    private val auditoria: Auditoria
+    private val auditoria: Auditoria,
+    private val permissaoDeEscrita: PermissaoDeEscrita
 ) {
 
     @Serializable
@@ -80,6 +87,34 @@ class RepositorioDeVisitas(
         val anexos: List<String>
     )
 
+    @Serializable
+    private data class AcaoParaEnvio(
+        val unidadeId: String,
+        val acaoCorretiva: String,
+        val responsavel: String,
+        val prazoIso: String,
+        val situacaoAcao: String
+    )
+
+    @Serializable
+    private data class ExecucaoParaEnvio(
+        val unidadeId: String,
+        val execucaoDescricao: String,
+        val execucaoEmMillis: Long,
+        val situacaoAcao: String
+    )
+
+    @Serializable
+    private data class VerificacaoParaEnvio(
+        val unidadeId: String,
+        val resultadoEficacia: String,
+        val verificacaoDescricao: String,
+        val verificacaoEmMillis: Long,
+        val situacaoAcao: String,
+        val fechada: Boolean,
+        val fechadaEmMillis: Long?
+    )
+
     fun emAndamento(): Flow<List<Visita>> =
         visitaDao.emAndamento().map { linhas -> linhas.map { it.paraDominio() } }
 
@@ -88,6 +123,9 @@ class RepositorioDeVisitas(
 
     fun abertasDaUnidade(unidadeId: Id): Flow<List<NaoConformidade>> =
         visitaDao.abertasDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    fun todasAsNaoConformidades(unidadeId: Id): Flow<List<NaoConformidade>> =
+        visitaDao.todasDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
 
     /** Visita completa: cabeçalho, respostas e apontamentos, reunidos de três tabelas. */
     fun observar(visitaId: Id): Flow<Visita?> = combine(
@@ -117,7 +155,9 @@ class RepositorioDeVisitas(
         roteiro: Roteiro,
         autoria: Autoria,
         scoreAnterior: Int?
-    ): Visita {
+    ): Visita = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
         val visita = Visita(
             unidadeId = unidadeId,
             nomeDaUnidade = nomeDaUnidade,
@@ -140,7 +180,7 @@ class RepositorioDeVisitas(
             autoria = autoria,
             unidadeId = unidadeId
         )
-        return visita
+        visita
     }
 
     /** Responde um item. Grava na hora — o preenchimento não tem botão de salvar. */
@@ -152,7 +192,11 @@ class RepositorioDeVisitas(
         comentario: String?,
         anexos: List<Anexo>,
         autoria: Autoria
-    ) {
+    ) = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
+        val visitaAtual = requireNotNull(visitaDao.buscar(visitaId.valor)) { "Visita indisponível." }
+        require(visitaAtual.unidadeId == unidadeId.valor && visitaAtual.encerradaEm == null) { "A visita não está aberta nesta unidade." }
         anexos.forEach { anexoDao.salvar(it.paraEntidade()) }
 
         val registro = RespostaDeVisita(
@@ -197,7 +241,11 @@ class RepositorioDeVisitas(
         responsavel: String,
         anexos: List<Anexo>,
         autoria: Autoria
-    ): NaoConformidade {
+    ): NaoConformidade = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
+        val visitaAtual = requireNotNull(visitaDao.buscar(visitaId.valor)) { "Visita indisponível." }
+        require(visitaAtual.unidadeId == unidadeId.valor && visitaAtual.encerradaEm == null) { "A visita não está aberta nesta unidade." }
         anexos.forEach { anexoDao.salvar(it.paraEntidade()) }
 
         val apontamento = NaoConformidade(
@@ -234,22 +282,142 @@ class RepositorioDeVisitas(
             unidadeId = unidadeId,
             valorNovo = descricao
         )
-        return apontamento
+        if (itemId != null && anexos.isNotEmpty()) {
+            responder(visitaId, unidadeId, itemId, RespostaDeItem.NAO_CONFORME, descricao, anexos, autoria)
+        }
+        apontamento
     }
 
-    suspend fun fecharApontamento(apontamentoId: Id, unidadeId: Id, autoria: Autoria) {
-        visitaDao.fechar(apontamentoId.valor, autoria.em)
-        auditoria.registrar(
-            entidade = Entidade.NAO_CONFORMIDADE,
-            registroId = apontamentoId,
-            tipo = TipoDeAlteracao.ATUALIZACAO,
-            acao = AcaoDeTrilha.ALTERACAO,
-            descricao = "Não conformidade fechada",
-            corpo = JsonDoAplicativo.encodeToString(mapOf("id" to apontamentoId.valor, "fechada" to "true")),
-            autoria = autoria,
-            unidadeId = unidadeId,
-            valorNovo = "fechada"
-        )
+    suspend fun atribuirAcaoCorretiva(
+        apontamentoId: Id,
+        unidadeId: Id,
+        descricao: String,
+        responsavel: String,
+        prazo: LocalDate,
+        autoria: Autoria
+    ): NaoConformidade {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
+        val acao = descricao.trim()
+        val dono = responsavel.trim()
+        require(acao.length in 4..2000) { "Descreva a ação corretiva com pelo menos 4 caracteres." }
+        require(dono.length in 3..160) { "Informe quem vai executar a correção." }
+        return banco.withTransaction {
+            val atual = visitaDao.naoConformidade(apontamentoId.valor)
+                ?: error("Esta não conformidade não está disponível neste aparelho.")
+            require(atual.unidadeId == unidadeId.valor && atual.fechadaEm == null) {
+                "A não conformidade não está aberta nesta unidade."
+            }
+            val status = atual.situacaoAcao?.let { runCatching { SituacaoDaAcaoCorretiva.valueOf(it) }.getOrNull() }
+                ?: SituacaoDaAcaoCorretiva.PENDENTE
+            require(status == SituacaoDaAcaoCorretiva.PENDENTE) { "A ação já foi iniciada ou concluída." }
+            check(visitaDao.atribuirAcao(apontamentoId.valor, unidadeId.valor, acao, dono, prazo) == 1) {
+                "A ação mudou enquanto você a editava. Atualize e tente novamente."
+            }
+            auditoria.registrar(
+                entidade = Entidade.NAO_CONFORMIDADE,
+                registroId = apontamentoId,
+                tipo = TipoDeAlteracao.ATUALIZACAO,
+                acao = AcaoDeTrilha.ALTERACAO,
+                descricao = "Ação corretiva atribuída",
+                corpo = JsonDoAplicativo.encodeToString(AcaoParaEnvio(
+                    unidadeId = unidadeId.valor, acaoCorretiva = acao, responsavel = dono,
+                    prazoIso = prazo.toString(), situacaoAcao = SituacaoDaAcaoCorretiva.EM_ANDAMENTO.name
+                )),
+                autoria = autoria,
+                unidadeId = unidadeId,
+                valorNovo = acao,
+                versaoBase = atual.versaoNoServidor
+            )
+            visitaDao.naoConformidade(apontamentoId.valor)!!.paraDominio()
+        }
+    }
+
+    suspend fun registrarExecucaoDaAcao(
+        apontamentoId: Id,
+        unidadeId: Id,
+        descricao: String,
+        autoria: Autoria
+    ): NaoConformidade {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
+        val execucao = descricao.trim()
+        require(execucao.length in 4..2000) { "Descreva a correção realizada." }
+        return banco.withTransaction {
+            val atual = visitaDao.naoConformidade(apontamentoId.valor)
+                ?: error("Esta não conformidade não está disponível neste aparelho.")
+            require(atual.unidadeId == unidadeId.valor && atual.fechadaEm == null &&
+                atual.situacaoAcao == SituacaoDaAcaoCorretiva.EM_ANDAMENTO.name) {
+                "Esta ação não está na etapa de execução. Atualize os dados e tente novamente."
+            }
+            val em = autoria.em
+            check(visitaDao.registrarExecucao(apontamentoId.valor, unidadeId.valor, execucao, em) == 1) {
+                "A ação mudou enquanto você a editava. Atualize e tente novamente."
+            }
+            auditoria.registrar(
+                entidade = Entidade.NAO_CONFORMIDADE,
+                registroId = apontamentoId,
+                tipo = TipoDeAlteracao.ATUALIZACAO,
+                acao = AcaoDeTrilha.ALTERACAO,
+                descricao = "Execução enviada para verificação de eficácia",
+                corpo = JsonDoAplicativo.encodeToString(ExecucaoParaEnvio(
+                    unidadeId = unidadeId.valor, execucaoDescricao = execucao,
+                    execucaoEmMillis = em.toEpochMilli(), situacaoAcao = SituacaoDaAcaoCorretiva.EM_VERIFICACAO.name
+                )),
+                autoria = autoria,
+                unidadeId = unidadeId,
+                valorNovo = execucao,
+                versaoBase = atual.versaoNoServidor
+            )
+            visitaDao.naoConformidade(apontamentoId.valor)!!.paraDominio()
+        }
+    }
+
+    suspend fun verificarEficaciaDaAcao(
+        apontamentoId: Id,
+        unidadeId: Id,
+        eficaz: Boolean,
+        evidencia: String,
+        autoria: Autoria
+    ): NaoConformidade {
+        permissaoDeEscrita.exigirPerfilTecnico()
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
+        val nota = evidencia.trim()
+        require(nota.length in 4..2000) { "Descreva como a eficácia foi verificada." }
+        return banco.withTransaction {
+            val atual = visitaDao.naoConformidade(apontamentoId.valor)
+                ?: error("Esta não conformidade não está disponível neste aparelho.")
+            require(atual.unidadeId == unidadeId.valor && atual.fechadaEm == null &&
+                atual.situacaoAcao == SituacaoDaAcaoCorretiva.EM_VERIFICACAO.name) {
+                "Esta ação ainda não aguarda verificação. Atualize os dados e tente novamente."
+            }
+            val em = autoria.em
+            val resultado = if (eficaz) ResultadoDaEficacia.EFICAZ else ResultadoDaEficacia.NAO_EFICAZ
+            val situacao = if (eficaz) SituacaoDaAcaoCorretiva.CONCLUIDA else SituacaoDaAcaoCorretiva.EM_ANDAMENTO
+            val fechadaEm = em.takeIf { eficaz }
+            check(visitaDao.verificarAcao(
+                apontamentoId.valor, unidadeId.valor, resultado.name, nota, em, situacao.name, fechadaEm
+            ) == 1) { "A ação mudou enquanto você a editava. Atualize e tente novamente." }
+            auditoria.registrar(
+                entidade = Entidade.NAO_CONFORMIDADE,
+                registroId = apontamentoId,
+                tipo = TipoDeAlteracao.ATUALIZACAO,
+                acao = AcaoDeTrilha.ALTERACAO,
+                descricao = if (eficaz) "Eficácia confirmada; não conformidade concluída" else "Ação devolvida para nova execução",
+                corpo = JsonDoAplicativo.encodeToString(VerificacaoParaEnvio(
+                    unidadeId = unidadeId.valor, resultadoEficacia = resultado.name,
+                    verificacaoDescricao = nota, verificacaoEmMillis = em.toEpochMilli(),
+                    situacaoAcao = situacao.name, fechada = eficaz,
+                    fechadaEmMillis = fechadaEm?.toEpochMilli()
+                )),
+                autoria = autoria,
+                unidadeId = unidadeId,
+                valorNovo = "${resultado.rotulo}: $nota",
+                versaoBase = atual.versaoNoServidor
+            )
+            visitaDao.naoConformidade(apontamentoId.valor)!!.paraDominio()
+        }
     }
 
     /** O que ainda falta para poder encerrar. Alimenta a tela de encerramento. */
@@ -275,12 +443,15 @@ class RepositorioDeVisitas(
         autoria: Autoria,
         profissional: String,
         registroProfissional: String?
-    ): RelatorioDeVisita? {
-        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return null
-        val roteiro = cadastroDao.roteiro(cabecalho.roteiroId)?.paraDominio() ?: return null
-        val emAndamento = montar(visitaId)?.copy(assinatura = assinatura) ?: return null
+    ): RelatorioDeVisita? = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return@withTransaction null
+        permissaoDeEscrita.exigirModulo(Id(cabecalho.unidadeId), "visitas")
+        require(cabecalho.encerradaEm == null) { "Esta visita já foi encerrada. Use o relatório existente." }
+        val roteiro = cadastroDao.roteiro(cabecalho.roteiroId)?.paraDominio() ?: return@withTransaction null
+        val emAndamento = montar(visitaId)?.copy(assinatura = assinatura) ?: return@withTransaction null
 
-        if (!EncerramentoDaVisita.podeEncerrar(emAndamento, roteiro)) return null
+        if (!EncerramentoDaVisita.podeEncerrar(emAndamento, roteiro)) return@withTransaction null
 
         val encerrada = emAndamento.copy(
             encerradaEm = autoria.em,
@@ -307,7 +478,7 @@ class RepositorioDeVisitas(
             valorNovo = SituacaoDaVisita.ENCERRADA.name
         )
 
-        return RelatorioDeVisita.montar(encerrada, roteiro, profissional, registroProfissional)
+        RelatorioDeVisita.montar(encerrada, roteiro, profissional, registroProfissional)
     }
 
     /**

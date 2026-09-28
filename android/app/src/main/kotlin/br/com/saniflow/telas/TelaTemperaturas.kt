@@ -51,6 +51,9 @@ import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import br.com.saniflow.notificacao.ServicoDeResfriamento
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,6 +72,10 @@ import java.time.LocalDateTime
  * porque desvio registrado sem correção registrada é meio registro.
  */
 class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
+    private val falha = MutableStateFlow<String?>(null)
+    val erro = falha.asStateFlow()
+    private val gravando = mutableSetOf<Id>()
+
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val linhas: StateFlow<List<RepositorioDeTemperaturas.LinhaDeEquipamento>> =
@@ -95,7 +102,10 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
     val turno: Turno get() = Turno.de(LocalDateTime.now().hour)
 
     fun registrar(equipamentoId: Id, leitura: Double) {
+        if (!gravando.add(equipamentoId)) return
+        falha.value = null
         viewModelScope.launch {
+            try {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
             val equipamento = linhas.value.firstOrNull { it.equipamento.id == equipamentoId }
@@ -107,11 +117,19 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
                 leitura = leitura,
                 autoria = sessao.autoria()
             )
+            } catch (cancelado: CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                falha.value = erro.message ?: "Não foi possível salvar a medição. Tente novamente."
+            } finally {
+                gravando.remove(equipamentoId)
+            }
         }
     }
 
     fun registrarAcaoCorretiva(medicaoId: Id, descricao: String) {
         viewModelScope.launch {
+            try {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
             aplicacao.repositorioDeTemperaturas.registrarAcaoCorretiva(
@@ -120,11 +138,17 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
                 descricao = descricao,
                 autoria = sessao.autoria()
             )
+            } catch (cancelado: CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                falha.value = erro.message ?: "Não foi possível registrar a ação corretiva."
+            }
         }
     }
 
     fun iniciarResfriamento(nomeDoProduto: String, temperaturaInicial: Double, aoIniciar: (Id) -> Unit) {
         viewModelScope.launch {
+            try {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
             val resfriamento = aplicacao.repositorioDeTemperaturas.iniciarResfriamento(
@@ -138,6 +162,11 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
                 autoria = sessao.autoria()
             )
             aoIniciar(resfriamento.id)
+                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
@@ -146,6 +175,7 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
 fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
     val modelo: ModeloDeTemperaturas = lembrarModelo { ModeloDeTemperaturas(it) }
     val linhas by modelo.linhas.collectAsStateWithLifecycle()
+    val erro by modelo.erro.collectAsStateWithLifecycle()
     val resfriamentos by modelo.resfriamentos.collectAsStateWithLifecycle()
     val cores = LocalCores.current
     val contexto = androidx.compose.ui.platform.LocalContext.current
@@ -185,6 +215,9 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            erro?.let { mensagem ->
+                item { Text(mensagem, modifier = Modifier.padding(Medidas.margem), color = MaterialTheme.colorScheme.error) }
+            }
             if (resfriamentos.isNotEmpty()) {
                 item {
                     RotuloMono("Processos em andamento", Modifier.padding(Medidas.margem, Medidas.espaco))

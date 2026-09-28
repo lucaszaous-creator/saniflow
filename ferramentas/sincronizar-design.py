@@ -2,12 +2,16 @@
 """Sincroniza os tokens da fonte única para web, Compose e SwiftUI."""
 import json
 import re
+import shutil
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOKENS = RAIZ / "design-system/tokens.json"
 WEB = RAIZ / "site/design-tokens.css"
 WEB_FONTE = RAIZ / "design-system/web/tokens.css"
+WEB_PORTAL = RAIZ / "site/portal/design-tokens.css"
+MARCA_SITE = RAIZ / "site/saniflow-mark.png"
+MARCA_PORTAL = RAIZ / "site/portal/saniflow-mark.png"
 ANDROID = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/design/Tema.kt"
 IOS = RAIZ / "ios/Saniflow/Design/Tema.swift"
 
@@ -24,9 +28,12 @@ def gerar() -> None:
     linhas += ["}", ""]
     WEB.parent.mkdir(parents=True, exist_ok=True)
     WEB_FONTE.parent.mkdir(parents=True, exist_ok=True)
+    WEB_PORTAL.parent.mkdir(parents=True, exist_ok=True)
     css = "\n".join(linhas)
     WEB_FONTE.write_text(css, encoding="utf-8")
     WEB.write_text(css, encoding="utf-8")
+    WEB_PORTAL.write_text(css, encoding="utf-8")
+    shutil.copy2(MARCA_SITE, MARCA_PORTAL)
 
     kt = ANDROID.read_text(encoding="utf-8")
     claro, separador, resto = kt.partition("private val CoresEscuras")

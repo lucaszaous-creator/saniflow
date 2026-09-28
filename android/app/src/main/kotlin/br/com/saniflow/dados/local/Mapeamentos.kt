@@ -266,7 +266,7 @@ fun LoteEntidade.paraDominio(): Lote {
                 motivo = MotivoDeBaixa.valueOf(motivo),
                 quantidade = baixaQuantidade ?: quantidade,
                 observacao = baixaObservacao,
-                autoria = Autoria(Id(autorId), autorNome, autorRegistro, baixaEm ?: criadoEm),
+                autoria = Autoria(Id(baixaAutorId ?: "sem-atribuicao"), baixaAutorNome ?: "Autoria da baixa não informada", baixaAutorRegistro, baixaEm ?: criadoEm),
                 custoEstimado = baixaCustoEstimado
             )
         },
@@ -300,6 +300,9 @@ fun Lote.paraEntidade(pendente: Boolean = true, alertasEnviados: Set<DegrauDeAle
         baixaObservacao = baixa?.observacao,
         baixaCustoEstimado = baixa?.custoEstimado,
         baixaEm = baixa?.autoria?.em,
+        baixaAutorId = baixa?.autoria?.profissionalId?.valor,
+        baixaAutorNome = baixa?.autoria?.nome,
+        baixaAutorRegistro = baixa?.autoria?.registroProfissional,
         alertasEnviados = alertasEnviados.map { it.name },
         pendente = pendente
     )
@@ -349,7 +352,7 @@ fun MedicaoEntidade.paraDominio() = MedicaoDeTemperatura(
     acaoCorretiva = acaoCorretiva?.let {
         br.com.saniflow.core.modelo.AcaoCorretiva(
             descricao = it,
-            autoria = Autoria(Id(autorId), autorNome, autorRegistro, acaoCorretivaEm ?: em)
+            autoria = Autoria(Id(acaoAutorId ?: "sem-atribuicao"), acaoAutorNome ?: "Autoria da correção não informada", acaoAutorRegistro, acaoCorretivaEm ?: em)
         )
     }
 )
@@ -369,6 +372,9 @@ fun MedicaoDeTemperatura.paraEntidade(pendente: Boolean = true) = MedicaoEntidad
     em = autoria.em,
     acaoCorretiva = acaoCorretiva?.descricao,
     acaoCorretivaEm = acaoCorretiva?.autoria?.em,
+    acaoAutorId = acaoCorretiva?.autoria?.profissionalId?.valor,
+    acaoAutorNome = acaoCorretiva?.autoria?.nome,
+    acaoAutorRegistro = acaoCorretiva?.autoria?.registroProfissional,
     pendente = pendente
 )
 
@@ -543,7 +549,15 @@ fun NaoConformidadeEntidade.paraDominio(anexosResolvidos: List<Anexo> = emptyLis
     responsavel = responsavel,
     anexos = anexosResolvidos,
     abertaEm = abertaEm,
-    fechadaEm = fechadaEm
+    fechadaEm = fechadaEm,
+    acaoCorretiva = acaoCorretiva,
+    situacaoAcao = runCatching { br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva.valueOf(situacaoAcao.orEmpty()) }
+        .getOrDefault(if (fechadaEm != null) br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva.CONCLUIDA else br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva.PENDENTE),
+    execucaoDescricao = execucaoDescricao,
+    execucaoEm = execucaoEm,
+    resultadoEficacia = resultadoEficacia?.let { runCatching { br.com.saniflow.core.modelo.ResultadoDaEficacia.valueOf(it) }.getOrNull() },
+    verificacaoDescricao = verificacaoDescricao,
+    verificacaoEm = verificacaoEm
 )
 
 fun NaoConformidade.paraEntidade(unidadeId: Id, pendente: Boolean = true) = NaoConformidadeEntidade(
@@ -558,7 +572,14 @@ fun NaoConformidade.paraEntidade(unidadeId: Id, pendente: Boolean = true) = NaoC
     anexos = anexos.map { it.id.valor },
     abertaEm = abertaEm,
     fechadaEm = fechadaEm,
-    pendente = pendente
+    pendente = pendente,
+    acaoCorretiva = acaoCorretiva,
+    situacaoAcao = situacaoAcao.name,
+    execucaoDescricao = execucaoDescricao,
+    execucaoEm = execucaoEm,
+    resultadoEficacia = resultadoEficacia?.name,
+    verificacaoDescricao = verificacaoDescricao,
+    verificacaoEm = verificacaoEm
 )
 
 fun AnexoEntidade.paraDominio() = Anexo(
@@ -670,7 +691,12 @@ fun InsumoEntidade.paraDominio() = Insumo(
     transgenico = transgenico
 )
 
-fun Insumo.paraEntidade(unidadeId: Id, em: Instant) = InsumoEntidade(
+fun Insumo.paraEntidade(
+    unidadeId: Id,
+    em: Instant,
+    pendente: Boolean = false,
+    versaoNoServidor: Long? = null
+) = InsumoEntidade(
     id = id.valor,
     unidadeId = unidadeId.valor,
     nome = nome,
@@ -684,7 +710,9 @@ fun Insumo.paraEntidade(unidadeId: Id, em: Instant) = InsumoEntidade(
     origemDaComposicao = origemDaComposicao.name,
     referenciaDaComposicao = referenciaDaComposicao,
     transgenico = transgenico,
-    atualizadoEm = em
+    atualizadoEm = em,
+    pendente = pendente,
+    versaoNoServidor = versaoNoServidor
 )
 
 fun FichaEntidade.paraDominio() = FichaTecnica(
@@ -716,10 +744,15 @@ fun FichaEntidade.paraDominio() = FichaTecnica(
     }.getOrDefault(emptyList()),
     utensilios = utensilios,
     atualizadaEm = atualizadaEm,
-    substituiVersao = substituiVersao?.let(::Id)
+    substituiVersao = substituiVersao?.let(::Id),
+    produtoId = produtoId?.let(::Id)
 )
 
-fun FichaTecnica.paraEntidade(em: Instant, pendente: Boolean = false) = FichaEntidade(
+fun FichaTecnica.paraEntidade(
+    em: Instant,
+    pendente: Boolean = false,
+    versaoNoServidor: Long? = null
+) = FichaEntidade(
     id = id.valor,
     unidadeId = unidadeId.valor,
     nome = nome,
@@ -749,7 +782,9 @@ fun FichaTecnica.paraEntidade(em: Instant, pendente: Boolean = false) = FichaEnt
     utensilios = utensilios,
     substituiVersao = substituiVersao?.valor,
     atualizadaEm = em,
-    pendente = pendente
+    pendente = pendente,
+    produtoId = produtoId?.valor,
+    versaoNoServidor = versaoNoServidor
 )
 
 // ── Impressão ─────────────────────────────────────────────────────────────

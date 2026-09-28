@@ -1,5 +1,8 @@
 package br.com.saniflow.telas
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,13 +11,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +39,7 @@ import br.com.saniflow.core.relatorio.SituacaoDaUnidade
 import br.com.saniflow.core.relatorio.TipoDeAcao
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.Contador
 import br.com.saniflow.design.EstadoVazio
@@ -133,8 +145,11 @@ fun TelaInicio(
     aoAbrirDocumentos: () -> Unit,
     aoAbrirEquipe: () -> Unit,
     aoAbrirPerdas: () -> Unit,
+    aoAbrirPlanoDeAcao: () -> Unit,
+    aoAbrirConta: () -> Unit,
     aoTrocarUnidade: () -> Unit,
-    aoAbrirLote: (Id) -> Unit
+    aoAbrirLote: (Id) -> Unit,
+    somenteLeitura: Boolean = false
 ) {
     val modelo: ModeloDeInicio = lembrarModelo { ModeloDeInicio(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
@@ -149,15 +164,21 @@ fun TelaInicio(
             // aqui era o que fazia `conferir-espelho.py` não ter o que comparar.
             subtitulo = estado.resumo?.situacao()?.rotulo,
             acessorio = {
-                estado.resumo?.let { resumo ->
-                    Selo(
-                        texto = resumo.situacao().selo,
-                        tom = when (resumo.situacao()) {
-                            SituacaoDaUnidade.NO_PRAZO -> TomDeSelo.OK
-                            SituacaoDaUnidade.ATENCAO -> TomDeSelo.ATENCAO
-                            SituacaoDaUnidade.ATENCAO_IMEDIATA -> TomDeSelo.CRITICO
-                        }
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+                ) {
+                    estado.resumo?.let { resumo ->
+                        Selo(
+                            texto = resumo.situacao().selo,
+                            tom = when (resumo.situacao()) {
+                                SituacaoDaUnidade.NO_PRAZO -> TomDeSelo.OK
+                                SituacaoDaUnidade.ATENCAO -> TomDeSelo.ATENCAO
+                                SituacaoDaUnidade.ATENCAO_IMEDIATA -> TomDeSelo.CRITICO
+                            }
+                        )
+                    }
+                    BotaoDeConta(aoAbrirConta)
                 }
             }
         )
@@ -184,25 +205,41 @@ fun TelaInicio(
                 // tela existe para mostrar trabalho, não indicador.
                 FaixaDeContadores(
                     listOf(
-                        Contador("Lotes", resumo.lotesAtivos.toString(), aoTocar = aoAbrirValidades),
+                        Contador(
+                            "Lotes", resumo.lotesAtivos.toString(),
+                            aoTocar = aoAbrirValidades.takeUnless { somenteLeitura }
+                        ),
                         Contador(
                             "Críticas",
                             resumo.criticas.toString(),
                             cor = if (resumo.criticas > 0) cores.critico else null,
-                            aoTocar = aoAbrirValidades
+                            aoTocar = aoAbrirValidades.takeUnless { somenteLeitura }
                         ),
                         Contador("Checklist", resumo.conformidade?.let { "$it%" } ?: "—"),
                         Contador(
                             "Câmaras",
                             resumo.equipamentosAtivos.toString(),
-                            aoTocar = aoAbrirTemperaturas
+                            aoTocar = aoAbrirTemperaturas.takeUnless { somenteLeitura }
                         )
                     )
                 )
                 Regua(forte = true)
             }
 
-            if (resumo.acoes.isEmpty()) {
+            if (somenteLeitura) {
+                item {
+                    EstadoVazio(
+                        titulo = "Acesso somente para leitura",
+                        detalhe = "Consulte os indicadores, fichas técnicas e documentos da sua unidade. As operações de campo ficam disponíveis para a equipe autorizada.",
+                        acao = {
+                            Column(verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                                BotaoPrimario("Fichas técnicas", aoTocar = aoAbrirFichas)
+                                BotaoSecundario("Pasta documental e dossiê", aoTocar = aoAbrirDocumentos)
+                            }
+                        }
+                    )
+                }
+            } else if (resumo.acoes.isEmpty()) {
                 item {
                     RotuloMono(
                         "Próximas ações",
@@ -245,7 +282,8 @@ fun TelaInicio(
                                 TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
                                 TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
                                 TipoDeAcao.IMPRIMIR -> aoEtiquetar()
-                                TipoDeAcao.PLANO_DE_ACAO, TipoDeAcao.VISITA -> aoAbrirAgenda()
+                                TipoDeAcao.PLANO_DE_ACAO -> aoAbrirPlanoDeAcao()
+                                TipoDeAcao.VISITA -> aoAbrirAgenda()
                                 TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
                             }
                         }
@@ -254,41 +292,44 @@ fun TelaInicio(
                 }
             }
 
-            item {
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                Column(Modifier.padding(horizontal = Medidas.margem)) {
-                    BotaoPrimario("Nova etiqueta", aoTocar = aoEtiquetar)
-                }
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                Regua(forte = true)
-                RotuloMono(
-                    "Módulos",
-                    Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
-                )
-            }
-
-            /*
-             * Lista e não fileira de botões: são seis destinos, e o site anuncia
-             * nove módulos. Botões lado a lado só cabem em pares — no sétimo a
-             * coluna vira uma escada de blocos verdes, e no aparelho estreito o
-             * rótulo mais longo é cortado no meio da palavra.
-             */
-            items(MODULOS, key = { it.rotulo }) { modulo ->
-                LinhaDeLista(
-                    titulo = modulo.rotulo,
-                    detalhe = modulo.detalhe,
-                    aoTocar = {
-                        when (modulo.destino) {
-                            Destino.AGENDA -> aoAbrirAgenda()
-                            Destino.FICHAS -> aoAbrirFichas()
-                            Destino.PRODUTOS -> aoAbrirProdutos()
-                            Destino.DOCUMENTOS -> aoAbrirDocumentos()
-                            Destino.EQUIPE -> aoAbrirEquipe()
-                            Destino.PERDAS -> aoAbrirPerdas()
-                        }
+            if (!somenteLeitura) {
+                item {
+                    Spacer(Modifier.height(Medidas.espacoLongo))
+                    Column(Modifier.padding(horizontal = Medidas.margem)) {
+                        BotaoPrimario("Nova etiqueta", aoTocar = aoEtiquetar)
                     }
-                )
-                Regua()
+                    Spacer(Modifier.height(Medidas.espacoLongo))
+                    Regua(forte = true)
+                    RotuloMono(
+                        "Módulos",
+                        Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
+                    )
+                }
+
+                /*
+                 * Lista e não fileira de botões: são seis destinos, e o site anuncia
+                 * nove módulos. Botões lado a lado só cabem em pares — no sétimo a
+                 * coluna vira uma escada de blocos verdes, e no aparelho estreito o
+                 * rótulo mais longo é cortado no meio da palavra.
+                 */
+                items(MODULOS, key = { it.rotulo }) { modulo ->
+                    LinhaDeLista(
+                        titulo = modulo.rotulo,
+                        detalhe = modulo.detalhe,
+                        aoTocar = {
+                            when (modulo.destino) {
+                                Destino.AGENDA -> aoAbrirAgenda()
+                                Destino.FICHAS -> aoAbrirFichas()
+                                Destino.PRODUTOS -> aoAbrirProdutos()
+                                Destino.DOCUMENTOS -> aoAbrirDocumentos()
+                                Destino.EQUIPE -> aoAbrirEquipe()
+                                Destino.PERDAS -> aoAbrirPerdas()
+                                Destino.PLANO_DE_ACAO -> aoAbrirPlanoDeAcao()
+                            }
+                        }
+                    )
+                    Regua()
+                }
             }
 
             item {
@@ -328,8 +369,25 @@ private fun LinhaDeAcao(acao: AcaoPendente, aoTocar: () -> Unit) {
     )
 }
 
+@Composable
+private fun BotaoDeConta(aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    Box(
+        Modifier
+            .size(width = 54.dp, height = Medidas.alvoDeToque)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel)
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .clickable(role = Role.Button, onClick = aoTocar)
+            .semantics { contentDescription = "Minha conta" },
+        contentAlignment = Alignment.Center
+    ) {
+        Text("Conta", style = MaterialTheme.typography.labelMedium, color = cores.acento)
+    }
+}
+
 /** Para onde cada linha da lista de módulos leva. */
-private enum class Destino { AGENDA, FICHAS, PRODUTOS, DOCUMENTOS, EQUIPE, PERDAS }
+private enum class Destino { AGENDA, FICHAS, PRODUTOS, DOCUMENTOS, EQUIPE, PERDAS, PLANO_DE_ACAO }
 
 private class LinhaDeModulo(val rotulo: String, val detalhe: String, val destino: Destino)
 
@@ -345,5 +403,6 @@ private val MODULOS = listOf(
     LinhaDeModulo("Produtos", "Catálogo e regras de validade da unidade", Destino.PRODUTOS),
     LinhaDeModulo("Documentos", "POP, laudos e alvará, com dossiê de inspeção", Destino.DOCUMENTOS),
     LinhaDeModulo("Relatório de perdas", "Descarte do período, com custo estimado", Destino.PERDAS),
+    LinhaDeModulo("Ações corretivas", "Responsável, prazo, execução e verificação de eficácia", Destino.PLANO_DE_ACAO),
     LinhaDeModulo("Equipe e carteira", "Perfis, permissões e portal do cliente", Destino.EQUIPE)
 )

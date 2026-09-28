@@ -2,6 +2,17 @@ import Foundation
 import SwiftData
 import SaniflowKit
 
+/// Wire payload for sync. The domain model remains visit-agnostic, while the
+/// server needs the visit ID to derive a stable response key per visit/item.
+private struct RespostaDeVisitaParaSync: Encodable {
+    let visitaId: Id
+    let itemId: Id
+    let resposta: RespostaDeItem
+    let comentario: String?
+    let anexos: [Anexo]
+    let respondidoEm: Date
+}
+
 /// As operações que gravam registro.
 ///
 /// Separadas da leitura de propósito: leitura é barata e acontece a cada
@@ -525,9 +536,9 @@ extension Repositorio {
             acao: .alteracao,
             descricao: "Item respondido · \(resposta.rotulo)",
             corpo: Serializacao.texto(
-                RespostaDeVisita(
-                    itemId: itemId, resposta: resposta, comentario: comentario,
-                    anexos: anexos, respondidoEm: autoria.em
+                RespostaDeVisitaParaSync(
+                    visitaId: visitaId, itemId: itemId, resposta: resposta,
+                    comentario: comentario, anexos: anexos, respondidoEm: autoria.em
                 )
             ),
             autoria: autoria,

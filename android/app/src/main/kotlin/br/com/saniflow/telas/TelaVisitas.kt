@@ -102,8 +102,13 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
         }
     }
 
+    private var abrindo = false
+
     fun abrirNovaVisita() {
+        if (abrindo || abertura.value != null) return
+        abrindo = true
         viewModelScope.launch {
+            try {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
             val roteiro = aplicacao.repositorioDeVisitas.roteiro(RoteiroRdc216.roteiro().id)
@@ -117,6 +122,11 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
                 scoreAnterior = aplicacao.repositorioDeVisitas.scoreDaUltimaVisita(unidade)
             )
             abertura.value = visita.id
+                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+            } finally { abrindo = false }
         }
     }
 

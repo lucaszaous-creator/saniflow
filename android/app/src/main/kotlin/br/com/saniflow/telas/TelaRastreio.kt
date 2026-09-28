@@ -72,6 +72,9 @@ class ModeloDeRastreio(
     private val loteId: Id
 ) : ViewModel() {
 
+    private val falha = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val erro: StateFlow<String?> = falha
+
     val lote: StateFlow<Lote?> = aplicacao.repositorioDeLotes.observar(loteId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -81,6 +84,8 @@ class ModeloDeRastreio(
 
     fun darBaixa(motivo: MotivoDeBaixa, observacao: String?) {
         viewModelScope.launch {
+            falha.value = null
+            try {
             val atual = lote.value ?: return@launch
             val sessao = aplicacao.estadoDaSessao()
             aplicacao.repositorioDeLotes.darBaixa(
@@ -91,6 +96,12 @@ class ModeloDeRastreio(
                 custoEstimado = custoEstimado(atual),
                 autoria = sessao.autoria()
             )
+            br.com.saniflow.sync.TrabalhoDeSincronizacao.agora(aplicacao)
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (erro: Exception) {
+                falha.value = erro.message ?: "Não foi possível salvar a baixa. Tente novamente."
+            }
         }
     }
 
@@ -103,11 +114,12 @@ class ModeloDeRastreio(
      */
     private suspend fun custoEstimado(lote: Lote): Long? {
         val sessao = aplicacao.estadoDaSessao()
+        if (!sessao.perfil.veCusto) return null
         val unidade = sessao.unidadeAtual ?: return null
         val produto = aplicacao.banco.cadastroDao().produto(lote.produtoId.valor) ?: return null
         val fichaId = produto.fichaTecnicaId?.let(::Id) ?: return null
         val ficha = aplicacao.repositorioDeCadastro.fichaCalculadaAgora(fichaId, unidade) ?: return null
-        return (ficha.custoPorPorcao.centavos * lote.quantidade).toLong()
+        return br.com.saniflow.core.ficha.CustoDoLote.estimar(ficha, lote.quantidade, lote.unidadeDeMedida)
     }
 
     suspend fun etiqueta(): EtiquetaDeManipulado? {
@@ -125,6 +137,7 @@ class ModeloDeRastreio(
 @Composable
 fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
     val modelo: ModeloDeRastreio = lembrarModelo { ModeloDeRastreio(it, loteId) }
+    val erro by modelo.erro.collectAsStateWithLifecycle()
     val lote by modelo.lote.collectAsStateWithLifecycle()
     val movimentos by modelo.movimentos.collectAsStateWithLifecycle()
     val cores = LocalCores.current
@@ -154,6 +167,7 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
         val atual = lote ?: return@Column
 
         LazyColumn(Modifier.fillMaxSize()) {
+            erro?.let { mensagem -> item { Text(mensagem, Modifier.padding(Medidas.margem), color = cores.critico) } }
             item {
                 Row(
                     Modifier

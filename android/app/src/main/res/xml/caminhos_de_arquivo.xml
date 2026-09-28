@@ -3,6 +3,7 @@
     <!-- Fotos de vistoria e PDFs ficam no armazenamento privado do aplicativo
          e só saem por compartilhamento explícito da pessoa. -->
     <files-path name="relatorios" path="relatorios/" />
+    <files-path name="documentos" path="documentos/" />
     <files-path name="evidencias" path="evidencias/" />
     <cache-path name="temporarios" path="compartilhar/" />
 </paths>

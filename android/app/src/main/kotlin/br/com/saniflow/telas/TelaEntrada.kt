@@ -68,6 +68,7 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
     var erros by remember { mutableStateOf(emptyList<ErroDeEntrada>()) }
     var enviando by remember { mutableStateOf(false) }
     var entrou by remember { mutableStateOf(false) }
+    var erroDeRecuperacao by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(entrou) { if (entrou) aoEntrar() }
 
@@ -136,6 +137,16 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
             acaoDoTeclado = ImeAction.Done,
             habilitado = !enviando
         )
+
+        androidx.compose.material3.TextButton(enabled = !enviando, onClick = {
+            try {
+                contexto.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://app.saniflow.com.br/#recuperar")))
+            } catch (erro: android.content.ActivityNotFoundException) {
+                erroDeRecuperacao = "Abra app.saniflow.com.br no navegador e toque em Esqueci minha senha."
+            }
+        }) { Text("Esqueci minha senha") }
+        erroDeRecuperacao?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
 
         if (erroGeral != null) {
             Spacer(Modifier.height(Medidas.espaco))

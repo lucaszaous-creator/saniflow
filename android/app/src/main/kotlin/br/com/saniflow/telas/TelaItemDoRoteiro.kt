@@ -119,6 +119,7 @@ class ModeloDeItem(
 
     fun responder(resposta: RespostaDeItem, comentario: String?, anexos: List<Anexo> = emptyList()) {
         viewModelScope.launch {
+            try {
             val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return@launch
             val sessao = aplicacao.estadoDaSessao()
 
@@ -132,6 +133,11 @@ class ModeloDeItem(
                 autoria = sessao.autoria()
             )
             carregar()
+                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

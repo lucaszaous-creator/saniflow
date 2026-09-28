@@ -8,7 +8,7 @@ public enum TipoDeAlteracao: String, Codable, CaseIterable, Sendable {
 /// Tipos de registro que sincronizam. A ordem importa no envio: pai antes de filho.
 public enum Entidade: String, Codable, CaseIterable, Sendable {
     case unidade, profissional
-    case produto, equipamento, local, fichaTecnica
+    case produto, equipamento, local, insumo, fichaTecnica
     case lote, medicao, resfriamento, visita, documento, compromisso
     case movimentoDeLote, respostaDeVisita, naoConformidade
     case anexo
@@ -16,7 +16,7 @@ public enum Entidade: String, Codable, CaseIterable, Sendable {
     public var ordemDeEnvio: Int {
         switch self {
         case .unidade, .profissional: 0
-        case .produto, .equipamento, .local, .fichaTecnica: 1
+        case .produto, .equipamento, .local, .insumo, .fichaTecnica: 1
         case .lote, .medicao, .resfriamento, .visita, .documento, .compromisso: 2
         case .movimentoDeLote, .respostaDeVisita, .naoConformidade: 3
         case .anexo: 4
@@ -169,7 +169,7 @@ public enum FilaDeSaida {
     /// curva de resfriamento é o próprio dado.
     public static func colapsarCadastros(_ pendentes: [AlteracaoPendente]) -> [AlteracaoPendente] {
         let colapsaveis: Set<Entidade> = [
-            .unidade, .profissional, .produto, .equipamento, .local, .fichaTecnica
+            .unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica
         ]
 
         var resultado: [AlteracaoPendente] = []

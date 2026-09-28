@@ -5,7 +5,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Banco local do aparelho.
@@ -43,7 +45,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EventoDeTrilhaEntidade::class,
         FaixaDeSequencialEntidade::class
     ],
-    version = 1,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -58,18 +60,94 @@ abstract class BancoLocal : RoomDatabase() {
     abstract fun sincronizacaoDao(): SincronizacaoDao
 
     companion object {
-        private const val NOME = "saniflow.db"
+        private const val BANCO_DEMONSTRACAO = "demo"
+        private const val NOME_DEMONSTRACAO = "saniflow.db"
+        private val instancias = ConcurrentHashMap<String, BancoLocal>()
 
-        @Volatile
-        private var instancia: BancoLocal? = null
-
-        fun obter(contexto: Context): BancoLocal =
-            instancia ?: synchronized(this) {
-                instancia ?: construir(contexto.applicationContext).also { instancia = it }
+        private val MIGRACAO_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN acaoCorretiva TEXT")
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN situacaoAcao TEXT")
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN execucaoDescricao TEXT")
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN execucaoEm INTEGER")
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN resultadoEficacia TEXT")
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN verificacaoDescricao TEXT")
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN verificacaoEm INTEGER")
             }
+        }
 
-        private fun construir(contexto: Context): BancoLocal =
-            Room.databaseBuilder(contexto, BancoLocal::class.java, NOME)
+        private val MIGRACAO_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE nao_conformidade ADD COLUMN versaoNoServidor INTEGER")
+            }
+        }
+
+        private val MIGRACAO_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE insumo ADD COLUMN pendente INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE insumo ADD COLUMN versaoNoServidor INTEGER")
+            }
+        }
+
+        private val MIGRACAO_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profissional ADD COLUMN modulosPorUnidade TEXT NOT NULL DEFAULT '{}'")
+            }
+        }
+
+        private val MIGRACAO_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE medicao ADD COLUMN acaoAutorId TEXT")
+                db.execSQL("ALTER TABLE medicao ADD COLUMN acaoAutorNome TEXT")
+                db.execSQL("ALTER TABLE medicao ADD COLUMN acaoAutorRegistro TEXT")
+            }
+        }
+
+        private val MIGRACAO_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE lote ADD COLUMN baixaAutorId TEXT")
+                db.execSQL("ALTER TABLE lote ADD COLUMN baixaAutorNome TEXT")
+                db.execSQL("ALTER TABLE lote ADD COLUMN baixaAutorRegistro TEXT")
+            }
+        }
+
+        private val MIGRACAO_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documento ADD COLUMN arquivoCaminho TEXT")
+            }
+        }
+
+        private val MIGRACAO_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE compromisso ADD COLUMN pendente INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE compromisso ADD COLUMN versaoNoServidor INTEGER")
+            }
+        }
+
+        private val MIGRACAO_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE ficha_tecnica ADD COLUMN produtoId TEXT")
+                db.execSQL("ALTER TABLE ficha_tecnica ADD COLUMN versaoNoServidor INTEGER")
+            }
+        }
+
+        /** Mantém o arquivo legado só para a demonstração e cria um arquivo por conta real. */
+        fun obter(contexto: Context, escopo: String = BANCO_DEMONSTRACAO): BancoLocal {
+            val app = contexto.applicationContext
+            val chave = nomeDoBanco(escopo)
+            return instancias.computeIfAbsent(chave) { construir(app, chave) }
+        }
+
+        private fun nomeDoBanco(escopo: String): String {
+            if (escopo == BANCO_DEMONSTRACAO) return NOME_DEMONSTRACAO
+            val idSeguro = escopo.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            require(idSeguro.isNotBlank() && idSeguro == escopo) { "Escopo de banco inválido." }
+            return "saniflow_conta_$idSeguro.db"
+        }
+
+        private fun construir(contexto: Context, nome: String): BancoLocal =
+            Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes

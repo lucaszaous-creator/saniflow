@@ -1,0 +1,2353 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 9,
+    "identityHash": "5ccbe121465be53590c43273a9b38c5e",
+    "entities": [
+      {
+        "tableName": "unidade",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `nome` TEXT NOT NULL, `segmento` TEXT NOT NULL, `cnpj` TEXT, `endereco` TEXT, `municipio` TEXT, `uf` TEXT, `responsavelLocal` TEXT, `ativa` INTEGER NOT NULL, `atualizadoEm` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segmento",
+            "columnName": "segmento",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cnpj",
+            "columnName": "cnpj",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "endereco",
+            "columnName": "endereco",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "municipio",
+            "columnName": "municipio",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "uf",
+            "columnName": "uf",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "responsavelLocal",
+            "columnName": "responsavelLocal",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ativa",
+            "columnName": "ativa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "profissional",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `nome` TEXT NOT NULL, `email` TEXT NOT NULL, `perfil` TEXT NOT NULL, `registroProfissional` TEXT, `unidades` TEXT NOT NULL, `modulos` TEXT NOT NULL, `ativo` INTEGER NOT NULL, `atualizadoEm` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "email",
+            "columnName": "email",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "perfil",
+            "columnName": "perfil",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "registroProfissional",
+            "columnName": "registroProfissional",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "unidades",
+            "columnName": "unidades",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modulos",
+            "columnName": "modulos",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ativo",
+            "columnName": "ativo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "produto",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nome` TEXT NOT NULL, `categoria` TEXT, `regrasJson` TEXT NOT NULL, `fichaTecnicaId` TEXT, `ativo` INTEGER NOT NULL, `atualizadoEm` INTEGER NOT NULL, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoria",
+            "columnName": "categoria",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "regrasJson",
+            "columnName": "regrasJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fichaTecnicaId",
+            "columnName": "fichaTecnicaId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ativo",
+            "columnName": "ativo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_produto_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_produto_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "equipamento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nome` TEXT NOT NULL, `minimo` REAL, `maximo` REAL, `turnos` TEXT NOT NULL, `ativo` INTEGER NOT NULL, `atualizadoEm` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minimo",
+            "columnName": "minimo",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "maximo",
+            "columnName": "maximo",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "turnos",
+            "columnName": "turnos",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ativo",
+            "columnName": "ativo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_equipamento_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_equipamento_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "local_armazenamento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nome` TEXT NOT NULL, `equipamentoId` TEXT, `prateleira` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "equipamentoId",
+            "columnName": "equipamentoId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "prateleira",
+            "columnName": "prateleira",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_armazenamento_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_armazenamento_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "lote",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `produtoId` TEXT NOT NULL, `nomeDoProduto` TEXT NOT NULL, `codigo` TEXT NOT NULL, `manipuladoEm` INTEGER NOT NULL, `venceEm` INTEGER NOT NULL, `conservacao` TEXT NOT NULL, `regraJson` TEXT NOT NULL, `regraSugerida` INTEGER NOT NULL, `quantidade` REAL NOT NULL, `unidadeDeMedida` TEXT NOT NULL, `localId` TEXT, `nomeDoLocal` TEXT, `autorId` TEXT NOT NULL, `autorNome` TEXT NOT NULL, `autorRegistro` TEXT, `criadoEm` INTEGER NOT NULL, `etiquetasImpressas` INTEGER NOT NULL, `baixaMotivo` TEXT, `baixaQuantidade` REAL, `baixaObservacao` TEXT, `baixaCustoEstimado` INTEGER, `baixaEm` INTEGER, `baixaAutorId` TEXT, `baixaAutorNome` TEXT, `baixaAutorRegistro` TEXT, `alertasEnviados` TEXT NOT NULL, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "produtoId",
+            "columnName": "produtoId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomeDoProduto",
+            "columnName": "nomeDoProduto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codigo",
+            "columnName": "codigo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "manipuladoEm",
+            "columnName": "manipuladoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "venceEm",
+            "columnName": "venceEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conservacao",
+            "columnName": "conservacao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regraJson",
+            "columnName": "regraJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regraSugerida",
+            "columnName": "regraSugerida",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantidade",
+            "columnName": "quantidade",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeDeMedida",
+            "columnName": "unidadeDeMedida",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localId",
+            "columnName": "localId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "nomeDoLocal",
+            "columnName": "nomeDoLocal",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "autorId",
+            "columnName": "autorId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorNome",
+            "columnName": "autorNome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorRegistro",
+            "columnName": "autorRegistro",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "criadoEm",
+            "columnName": "criadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "etiquetasImpressas",
+            "columnName": "etiquetasImpressas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baixaMotivo",
+            "columnName": "baixaMotivo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaQuantidade",
+            "columnName": "baixaQuantidade",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaObservacao",
+            "columnName": "baixaObservacao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaCustoEstimado",
+            "columnName": "baixaCustoEstimado",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaEm",
+            "columnName": "baixaEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaAutorId",
+            "columnName": "baixaAutorId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaAutorNome",
+            "columnName": "baixaAutorNome",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "baixaAutorRegistro",
+            "columnName": "baixaAutorRegistro",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "alertasEnviados",
+            "columnName": "alertasEnviados",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_lote_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_lote_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          },
+          {
+            "name": "index_lote_venceEm",
+            "unique": false,
+            "columnNames": [
+              "venceEm"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_lote_venceEm` ON `${TABLE_NAME}` (`venceEm`)"
+          },
+          {
+            "name": "index_lote_produtoId",
+            "unique": false,
+            "columnNames": [
+              "produtoId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_lote_produtoId` ON `${TABLE_NAME}` (`produtoId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "movimento_de_lote",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `loteId` TEXT NOT NULL, `tipo` TEXT NOT NULL, `detalhe` TEXT, `temperatura` REAL, `autorId` TEXT NOT NULL, `autorNome` TEXT NOT NULL, `em` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loteId",
+            "columnName": "loteId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detalhe",
+            "columnName": "detalhe",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "temperatura",
+            "columnName": "temperatura",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "autorId",
+            "columnName": "autorId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorNome",
+            "columnName": "autorNome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "em",
+            "columnName": "em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_movimento_de_lote_loteId",
+            "unique": false,
+            "columnNames": [
+              "loteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_movimento_de_lote_loteId` ON `${TABLE_NAME}` (`loteId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "medicao",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `equipamentoId` TEXT NOT NULL, `nomeDoEquipamento` TEXT NOT NULL, `minimo` REAL, `maximo` REAL, `leitura` REAL NOT NULL, `turno` TEXT NOT NULL, `autorId` TEXT NOT NULL, `autorNome` TEXT NOT NULL, `autorRegistro` TEXT, `em` INTEGER NOT NULL, `acaoCorretiva` TEXT, `acaoCorretivaEm` INTEGER, `acaoAutorId` TEXT, `acaoAutorNome` TEXT, `acaoAutorRegistro` TEXT, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "equipamentoId",
+            "columnName": "equipamentoId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomeDoEquipamento",
+            "columnName": "nomeDoEquipamento",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minimo",
+            "columnName": "minimo",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "maximo",
+            "columnName": "maximo",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "leitura",
+            "columnName": "leitura",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "turno",
+            "columnName": "turno",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorId",
+            "columnName": "autorId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorNome",
+            "columnName": "autorNome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorRegistro",
+            "columnName": "autorRegistro",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "em",
+            "columnName": "em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "acaoCorretiva",
+            "columnName": "acaoCorretiva",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "acaoCorretivaEm",
+            "columnName": "acaoCorretivaEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "acaoAutorId",
+            "columnName": "acaoAutorId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "acaoAutorNome",
+            "columnName": "acaoAutorNome",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "acaoAutorRegistro",
+            "columnName": "acaoAutorRegistro",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_medicao_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_medicao_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          },
+          {
+            "name": "index_medicao_equipamentoId",
+            "unique": false,
+            "columnNames": [
+              "equipamentoId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_medicao_equipamentoId` ON `${TABLE_NAME}` (`equipamentoId`)"
+          },
+          {
+            "name": "index_medicao_em",
+            "unique": false,
+            "columnNames": [
+              "em"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_medicao_em` ON `${TABLE_NAME}` (`em`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "resfriamento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `loteId` TEXT, `nomeDoProduto` TEXT NOT NULL, `codigoDoLote` TEXT, `iniciadoEm` INTEGER NOT NULL, `temperaturaInicial` REAL NOT NULL, `temperaturaAlvo` REAL NOT NULL, `limiteEmHoras` INTEGER NOT NULL, `leiturasJson` TEXT NOT NULL, `concluidoEm` INTEGER, `autorId` TEXT NOT NULL, `autorNome` TEXT NOT NULL, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loteId",
+            "columnName": "loteId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "nomeDoProduto",
+            "columnName": "nomeDoProduto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codigoDoLote",
+            "columnName": "codigoDoLote",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "iniciadoEm",
+            "columnName": "iniciadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "temperaturaInicial",
+            "columnName": "temperaturaInicial",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "temperaturaAlvo",
+            "columnName": "temperaturaAlvo",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "limiteEmHoras",
+            "columnName": "limiteEmHoras",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "leiturasJson",
+            "columnName": "leiturasJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "concluidoEm",
+            "columnName": "concluidoEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "autorId",
+            "columnName": "autorId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorNome",
+            "columnName": "autorNome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_resfriamento_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_resfriamento_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "roteiro",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `nome` TEXT NOT NULL, `segmento` TEXT, `versao` INTEGER NOT NULL, `itensJson` TEXT NOT NULL, `atualizadoEm` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segmento",
+            "columnName": "segmento",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "versao",
+            "columnName": "versao",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itensJson",
+            "columnName": "itensJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "visita",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nomeDaUnidade` TEXT NOT NULL, `roteiroId` TEXT NOT NULL, `nomeDoRoteiro` TEXT NOT NULL, `donoId` TEXT NOT NULL, `iniciadaEm` INTEGER NOT NULL, `encerradaEm` INTEGER, `situacao` TEXT NOT NULL, `scoreAnterior` INTEGER, `assinaturaNome` TEXT, `assinaturaCargo` TEXT, `assinaturaArquivo` TEXT, `assinaturaEm` INTEGER, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomeDaUnidade",
+            "columnName": "nomeDaUnidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roteiroId",
+            "columnName": "roteiroId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomeDoRoteiro",
+            "columnName": "nomeDoRoteiro",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "donoId",
+            "columnName": "donoId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iniciadaEm",
+            "columnName": "iniciadaEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "encerradaEm",
+            "columnName": "encerradaEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "situacao",
+            "columnName": "situacao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoreAnterior",
+            "columnName": "scoreAnterior",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "assinaturaNome",
+            "columnName": "assinaturaNome",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "assinaturaCargo",
+            "columnName": "assinaturaCargo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "assinaturaArquivo",
+            "columnName": "assinaturaArquivo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "assinaturaEm",
+            "columnName": "assinaturaEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_visita_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visita_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          },
+          {
+            "name": "index_visita_iniciadaEm",
+            "unique": false,
+            "columnNames": [
+              "iniciadaEm"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visita_iniciadaEm` ON `${TABLE_NAME}` (`iniciadaEm`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "resposta_de_visita",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`visitaId` TEXT NOT NULL, `itemId` TEXT NOT NULL, `resposta` TEXT NOT NULL, `comentario` TEXT, `anexos` TEXT NOT NULL, `respondidoEm` INTEGER NOT NULL, `pendente` INTEGER NOT NULL, PRIMARY KEY(`visitaId`, `itemId`))",
+        "fields": [
+          {
+            "fieldPath": "visitaId",
+            "columnName": "visitaId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "itemId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resposta",
+            "columnName": "resposta",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comentario",
+            "columnName": "comentario",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "anexos",
+            "columnName": "anexos",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "respondidoEm",
+            "columnName": "respondidoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "visitaId",
+            "itemId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_resposta_de_visita_visitaId",
+            "unique": false,
+            "columnNames": [
+              "visitaId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_resposta_de_visita_visitaId` ON `${TABLE_NAME}` (`visitaId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "nao_conformidade",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `visitaId` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `itemId` TEXT, `descricao` TEXT NOT NULL, `gravidade` TEXT NOT NULL, `prazo` INTEGER NOT NULL, `responsavel` TEXT NOT NULL, `anexos` TEXT NOT NULL, `abertaEm` INTEGER NOT NULL, `fechadaEm` INTEGER, `pendente` INTEGER NOT NULL, `acaoCorretiva` TEXT, `situacaoAcao` TEXT, `execucaoDescricao` TEXT, `execucaoEm` INTEGER, `resultadoEficacia` TEXT, `verificacaoDescricao` TEXT, `verificacaoEm` INTEGER, `versaoNoServidor` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitaId",
+            "columnName": "visitaId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "itemId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "descricao",
+            "columnName": "descricao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gravidade",
+            "columnName": "gravidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "prazo",
+            "columnName": "prazo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "responsavel",
+            "columnName": "responsavel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "anexos",
+            "columnName": "anexos",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "abertaEm",
+            "columnName": "abertaEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechadaEm",
+            "columnName": "fechadaEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "acaoCorretiva",
+            "columnName": "acaoCorretiva",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "situacaoAcao",
+            "columnName": "situacaoAcao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "execucaoDescricao",
+            "columnName": "execucaoDescricao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "execucaoEm",
+            "columnName": "execucaoEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "resultadoEficacia",
+            "columnName": "resultadoEficacia",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "verificacaoDescricao",
+            "columnName": "verificacaoDescricao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "verificacaoEm",
+            "columnName": "verificacaoEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "versaoNoServidor",
+            "columnName": "versaoNoServidor",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_nao_conformidade_visitaId",
+            "unique": false,
+            "columnNames": [
+              "visitaId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_nao_conformidade_visitaId` ON `${TABLE_NAME}` (`visitaId`)"
+          },
+          {
+            "name": "index_nao_conformidade_prazo",
+            "unique": false,
+            "columnNames": [
+              "prazo"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_nao_conformidade_prazo` ON `${TABLE_NAME}` (`prazo`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "anexo",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `caminhoLocal` TEXT NOT NULL, `tipo` TEXT NOT NULL, `capturadoEm` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `precisao` REAL, `enviado` INTEGER NOT NULL, `urlRemota` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caminhoLocal",
+            "columnName": "caminhoLocal",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "capturadoEm",
+            "columnName": "capturadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "precisao",
+            "columnName": "precisao",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "enviado",
+            "columnName": "enviado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "urlRemota",
+            "columnName": "urlRemota",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_anexo_enviado",
+            "unique": false,
+            "columnNames": [
+              "enviado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_anexo_enviado` ON `${TABLE_NAME}` (`enviado`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "documento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `titulo` TEXT NOT NULL, `tipo` TEXT NOT NULL, `versao` INTEGER NOT NULL, `emitidoEm` INTEGER NOT NULL, `venceEm` INTEGER, `anexoId` TEXT, `substituiVersao` TEXT, `atualizadoEm` INTEGER NOT NULL, `arquivoCaminho` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titulo",
+            "columnName": "titulo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versao",
+            "columnName": "versao",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "emitidoEm",
+            "columnName": "emitidoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "venceEm",
+            "columnName": "venceEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "anexoId",
+            "columnName": "anexoId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "substituiVersao",
+            "columnName": "substituiVersao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arquivoCaminho",
+            "columnName": "arquivoCaminho",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_documento_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_documento_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          },
+          {
+            "name": "index_documento_venceEm",
+            "unique": false,
+            "columnNames": [
+              "venceEm"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_documento_venceEm` ON `${TABLE_NAME}` (`venceEm`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "compromisso",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nomeDaUnidade` TEXT NOT NULL, `profissionalId` TEXT NOT NULL, `quando` INTEGER NOT NULL, `duracaoEmMinutos` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `situacao` TEXT NOT NULL, `observacao` TEXT, `atualizadoEm` INTEGER NOT NULL, `pendente` INTEGER NOT NULL DEFAULT 0, `versaoNoServidor` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomeDaUnidade",
+            "columnName": "nomeDaUnidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profissionalId",
+            "columnName": "profissionalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quando",
+            "columnName": "quando",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duracaoEmMinutos",
+            "columnName": "duracaoEmMinutos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "situacao",
+            "columnName": "situacao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "observacao",
+            "columnName": "observacao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "versaoNoServidor",
+            "columnName": "versaoNoServidor",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_compromisso_quando",
+            "unique": false,
+            "columnNames": [
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_compromisso_quando` ON `${TABLE_NAME}` (`quando`)"
+          },
+          {
+            "name": "index_compromisso_profissionalId",
+            "unique": false,
+            "columnNames": [
+              "profissionalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_compromisso_profissionalId` ON `${TABLE_NAME}` (`profissionalId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "insumo",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nome` TEXT NOT NULL, `precoCentavos` INTEGER NOT NULL, `precoPorQuantidade` REAL NOT NULL, `precoPorUnidade` TEXT NOT NULL, `composicaoJson` TEXT NOT NULL, `densidade` REAL NOT NULL, `alergenicos` TEXT NOT NULL, `podeConter` TEXT NOT NULL, `origemDaComposicao` TEXT NOT NULL, `referenciaDaComposicao` TEXT, `transgenico` INTEGER NOT NULL, `atualizadoEm` INTEGER NOT NULL, `pendente` INTEGER NOT NULL, `versaoNoServidor` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precoCentavos",
+            "columnName": "precoCentavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precoPorQuantidade",
+            "columnName": "precoPorQuantidade",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precoPorUnidade",
+            "columnName": "precoPorUnidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "composicaoJson",
+            "columnName": "composicaoJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "densidade",
+            "columnName": "densidade",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alergenicos",
+            "columnName": "alergenicos",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "podeConter",
+            "columnName": "podeConter",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origemDaComposicao",
+            "columnName": "origemDaComposicao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenciaDaComposicao",
+            "columnName": "referenciaDaComposicao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "transgenico",
+            "columnName": "transgenico",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versaoNoServidor",
+            "columnName": "versaoNoServidor",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "ficha_tecnica",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nome` TEXT NOT NULL, `tipo` TEXT, `versao` INTEGER NOT NULL, `porcoes` INTEGER NOT NULL, `rendimentoValor` REAL NOT NULL, `rendimentoUnidade` TEXT NOT NULL, `tempoDePreparoEmMinutos` INTEGER, `conservacao` TEXT NOT NULL, `validadeEmDias` INTEGER, `ingredientesJson` TEXT NOT NULL, `modoDePreparoJson` TEXT NOT NULL, `utensilios` TEXT NOT NULL, `substituiVersao` TEXT, `atualizadaEm` INTEGER NOT NULL, `pendente` INTEGER NOT NULL, `produtoId` TEXT, `versaoNoServidor` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "versao",
+            "columnName": "versao",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "porcoes",
+            "columnName": "porcoes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rendimentoValor",
+            "columnName": "rendimentoValor",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rendimentoUnidade",
+            "columnName": "rendimentoUnidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempoDePreparoEmMinutos",
+            "columnName": "tempoDePreparoEmMinutos",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "conservacao",
+            "columnName": "conservacao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "validadeEmDias",
+            "columnName": "validadeEmDias",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ingredientesJson",
+            "columnName": "ingredientesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modoDePreparoJson",
+            "columnName": "modoDePreparoJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "utensilios",
+            "columnName": "utensilios",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "substituiVersao",
+            "columnName": "substituiVersao",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "atualizadaEm",
+            "columnName": "atualizadaEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "produtoId",
+            "columnName": "produtoId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "versaoNoServidor",
+            "columnName": "versaoNoServidor",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ficha_tecnica_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ficha_tecnica_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "impressora",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`endereco` TEXT NOT NULL, `nome` TEXT NOT NULL, `fabricante` TEXT NOT NULL, `modelo` TEXT NOT NULL, `dialeto` TEXT NOT NULL, `pontosPorMilimetro` INTEGER NOT NULL, `larguraMaximaEmMm` INTEGER NOT NULL, `transporte` TEXT NOT NULL, `padrao` INTEGER NOT NULL, `ultimoUsoEm` INTEGER, PRIMARY KEY(`endereco`))",
+        "fields": [
+          {
+            "fieldPath": "endereco",
+            "columnName": "endereco",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fabricante",
+            "columnName": "fabricante",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelo",
+            "columnName": "modelo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dialeto",
+            "columnName": "dialeto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pontosPorMilimetro",
+            "columnName": "pontosPorMilimetro",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "larguraMaximaEmMm",
+            "columnName": "larguraMaximaEmMm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transporte",
+            "columnName": "transporte",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "padrao",
+            "columnName": "padrao",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ultimoUsoEm",
+            "columnName": "ultimoUsoEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "endereco"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "trabalho_de_impressao",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `nome` TEXT NOT NULL, `impressora` TEXT NOT NULL, `criadoEm` INTEGER NOT NULL, `pausado` INTEGER NOT NULL, `concluidoEm` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "impressora",
+            "columnName": "impressora",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "criadoEm",
+            "columnName": "criadoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pausado",
+            "columnName": "pausado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "concluidoEm",
+            "columnName": "concluidoEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_trabalho_de_impressao_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trabalho_de_impressao_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "item_de_impressao",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `trabalhoId` TEXT NOT NULL, `loteId` TEXT NOT NULL, `descricao` TEXT NOT NULL, `quantidade` INTEGER NOT NULL, `emitidas` INTEGER NOT NULL, `ordem` INTEGER NOT NULL, `erro` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trabalhoId",
+            "columnName": "trabalhoId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loteId",
+            "columnName": "loteId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "descricao",
+            "columnName": "descricao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantidade",
+            "columnName": "quantidade",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "emitidas",
+            "columnName": "emitidas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ordem",
+            "columnName": "ordem",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "erro",
+            "columnName": "erro",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_item_de_impressao_trabalhoId",
+            "unique": false,
+            "columnNames": [
+              "trabalhoId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_item_de_impressao_trabalhoId` ON `${TABLE_NAME}` (`trabalhoId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "alteracao_pendente",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `entidade` TEXT NOT NULL, `registroId` TEXT NOT NULL, `tipo` TEXT NOT NULL, `corpo` TEXT NOT NULL, `criadaEm` INTEGER NOT NULL, `autorId` TEXT NOT NULL, `autorNome` TEXT NOT NULL, `tentativas` INTEGER NOT NULL, `ultimaTentativaEm` INTEGER, `ultimoErro` TEXT, `versaoBase` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entidade",
+            "columnName": "entidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "registroId",
+            "columnName": "registroId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "corpo",
+            "columnName": "corpo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "criadaEm",
+            "columnName": "criadaEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorId",
+            "columnName": "autorId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorNome",
+            "columnName": "autorNome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tentativas",
+            "columnName": "tentativas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ultimaTentativaEm",
+            "columnName": "ultimaTentativaEm",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ultimoErro",
+            "columnName": "ultimoErro",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "versaoBase",
+            "columnName": "versaoBase",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_alteracao_pendente_entidade",
+            "unique": false,
+            "columnNames": [
+              "entidade"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_alteracao_pendente_entidade` ON `${TABLE_NAME}` (`entidade`)"
+          },
+          {
+            "name": "index_alteracao_pendente_criadaEm",
+            "unique": false,
+            "columnNames": [
+              "criadaEm"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_alteracao_pendente_criadaEm` ON `${TABLE_NAME}` (`criadaEm`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "evento_de_trilha",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `unidadeId` TEXT, `entidade` TEXT NOT NULL, `registroId` TEXT NOT NULL, `acao` TEXT NOT NULL, `descricao` TEXT NOT NULL, `autorId` TEXT NOT NULL, `autorNome` TEXT NOT NULL, `autorRegistro` TEXT, `latitude` REAL, `longitude` REAL, `valorAnterior` TEXT, `valorNovo` TEXT, `corrigeEvento` TEXT, `registradoEm` INTEGER NOT NULL, `pendente` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "entidade",
+            "columnName": "entidade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "registroId",
+            "columnName": "registroId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "acao",
+            "columnName": "acao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "descricao",
+            "columnName": "descricao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorId",
+            "columnName": "autorId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorNome",
+            "columnName": "autorNome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autorRegistro",
+            "columnName": "autorRegistro",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "valorAnterior",
+            "columnName": "valorAnterior",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "valorNovo",
+            "columnName": "valorNovo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "corrigeEvento",
+            "columnName": "corrigeEvento",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "registradoEm",
+            "columnName": "registradoEm",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendente",
+            "columnName": "pendente",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_evento_de_trilha_registroId",
+            "unique": false,
+            "columnNames": [
+              "registroId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_evento_de_trilha_registroId` ON `${TABLE_NAME}` (`registroId`)"
+          },
+          {
+            "name": "index_evento_de_trilha_registradoEm",
+            "unique": false,
+            "columnNames": [
+              "registradoEm"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_evento_de_trilha_registradoEm` ON `${TABLE_NAME}` (`registradoEm`)"
+          },
+          {
+            "name": "index_evento_de_trilha_unidadeId",
+            "unique": false,
+            "columnNames": [
+              "unidadeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_evento_de_trilha_unidadeId` ON `${TABLE_NAME}` (`unidadeId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "faixa_de_sequencial",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`chave` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `data` INTEGER NOT NULL, `inicio` INTEGER NOT NULL, `fim` INTEGER NOT NULL, `proximo` INTEGER NOT NULL, PRIMARY KEY(`chave`))",
+        "fields": [
+          {
+            "fieldPath": "chave",
+            "columnName": "chave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unidadeId",
+            "columnName": "unidadeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "data",
+            "columnName": "data",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicio",
+            "columnName": "inicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fim",
+            "columnName": "fim",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "proximo",
+            "columnName": "proximo",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "chave"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5ccbe121465be53590c43273a9b38c5e')"
+    ]
+  }
+}

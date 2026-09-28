@@ -6,11 +6,11 @@ Esta pasta é a fonte única para o produto web, Android e iOS. O arquivo [`toke
 
 | Plataforma | Implementação | Uso |
 | --- | --- | --- |
-| Web | [`web/tokens.css`](web/tokens.css) → `site/design-tokens.css` | Site, demo e prévias de tela |
+| Web | [`web/tokens.css`](web/tokens.css) → `site/design-tokens.css` e `site/portal/design-tokens.css` | Site, demo, área demonstrativa do cliente e prévias de tela |
 | Android | [`android/README.md`](android/README.md) → `android/app/src/main/kotlin/br/com/saniflow/design/Tema.kt` | Jetpack Compose |
 | iOS | [`ios/README.md`](ios/README.md) → `ios/Saniflow/Design/Tema.swift` | SwiftUI |
 
-Altere `tokens.json` primeiro. Execute `python ferramentas/sincronizar-design.py` para escrever os tokens nas três plataformas. `python ferramentas/conferir-design.py` falha quando qualquer plataforma diverge. O verificador roda em CI.
+Altere `tokens.json` primeiro. Execute `python ferramentas/sincronizar-design.py` para escrever os tokens nas três plataformas, mantendo uma cópia da Web pronta para servir o protótipo em outro domínio. `python ferramentas/conferir-design.py` falha quando qualquer plataforma diverge. O verificador roda em CI.
 
 ## Regras de interface
 

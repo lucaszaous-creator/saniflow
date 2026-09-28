@@ -45,12 +45,17 @@ import br.com.saniflow.telas.TelaDocumentos
 import br.com.saniflow.telas.TelaEncerramento
 import br.com.saniflow.telas.TelaEquipe
 import br.com.saniflow.telas.TelaPerdas
+import br.com.saniflow.telas.TelaPlanoDeAcao
 import br.com.saniflow.telas.TelaFichaTecnica
 import br.com.saniflow.telas.TelaFichas
+import br.com.saniflow.telas.TelaInsumo
+import br.com.saniflow.telas.TelaInsumos
+import br.com.saniflow.telas.TelaNovaFicha
 import br.com.saniflow.telas.TelaFilaDeImpressao
 import br.com.saniflow.telas.TelaImpressoras
 import br.com.saniflow.telas.TelaEscolhaDeUnidade
 import br.com.saniflow.telas.TelaInicio
+import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.telas.TelaProduto
 import br.com.saniflow.telas.TelaProdutos
 import br.com.saniflow.telas.TelaNovaEtiqueta
@@ -101,6 +106,8 @@ fun NavegacaoSaniflow(
                         aoAbrirDocumentos = { controlador.navigate(Rotas.DOCUMENTOS) },
                         aoAbrirEquipe = { controlador.navigate(Rotas.EQUIPE) },
                         aoAbrirPerdas = { controlador.navigate(Rotas.PERDAS) },
+                        aoAbrirPlanoDeAcao = { controlador.navigate(Rotas.PLANO_DE_ACAO) },
+                        aoAbrirConta = { controlador.navigate(Rotas.MINHA_CONTA) },
                         aoTrocarUnidade = { controlador.navigate(Rotas.ESCOLHA_DE_UNIDADE) },
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
                     )
@@ -138,6 +145,36 @@ fun NavegacaoSaniflow(
                 composable(Rotas.FICHAS) {
                     TelaFichas(
                         aoAbrirFicha = { controlador.navigate(Rotas.ficha(it)) },
+                        aoCriarFicha = { controlador.navigate(Rotas.NOVA_FICHA) },
+                        aoGerenciarInsumos = { controlador.navigate(Rotas.INSUMOS) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.NOVA_FICHA) {
+                    TelaNovaFicha(
+                        aoSalvar = { controlador.popBackStack() },
+                        aoGerenciarInsumos = { controlador.navigate(Rotas.INSUMOS) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.NOVA_VERSAO_FICHA,
+                    arguments = listOf(navArgument(Rotas.ARG_FICHA) { type = NavType.StringType })
+                ) { entrada ->
+                    TelaNovaFicha(
+                        fichaOrigemId = entrada.id(Rotas.ARG_FICHA),
+                        aoSalvar = { controlador.popBackStack() },
+                        aoGerenciarInsumos = { controlador.navigate(Rotas.INSUMOS) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.INSUMOS) {
+                    TelaInsumos(
+                        aoNovo = { controlador.navigate(Rotas.NOVO_INSUMO) },
+                        aoEditar = { controlador.navigate(Rotas.editarInsumo(it)) },
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }
@@ -160,6 +197,14 @@ fun NavegacaoSaniflow(
                 composable(Rotas.NOVO_PRODUTO) {
                     TelaProduto(
                         produtoId = null,
+                        aoSalvar = { controlador.popBackStack() },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.NOVO_INSUMO) {
+                    TelaInsumo(
+                        insumoId = null,
                         aoSalvar = { controlador.popBackStack() },
                         aoVoltar = { controlador.popBackStack() }
                     )
@@ -190,6 +235,28 @@ fun NavegacaoSaniflow(
 
                 composable(Rotas.PERDAS) {
                     TelaPerdas(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.PLANO_DE_ACAO) {
+                    TelaPlanoDeAcao(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.MINHA_CONTA) {
+                    TelaMinhaConta(
+                        aoTrocarUnidade = { controlador.navigate(Rotas.ESCOLHA_DE_UNIDADE) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.EDITAR_INSUMO,
+                    arguments = listOf(navArgument(Rotas.ARG_INSUMO) { type = NavType.StringType })
+                ) { entrada ->
+                    TelaInsumo(
+                        insumoId = entrada.id(Rotas.ARG_INSUMO),
+                        aoSalvar = { controlador.popBackStack() },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
                 }
 
                 composable(
@@ -272,6 +339,9 @@ fun NavegacaoSaniflow(
                 ) { entrada ->
                     TelaFichaTecnica(
                         fichaId = entrada.id(Rotas.ARG_FICHA),
+                        aoCriarNovaVersao = {
+                            controlador.navigate(Rotas.novaVersaoDaFicha(entrada.id(Rotas.ARG_FICHA)))
+                        },
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }

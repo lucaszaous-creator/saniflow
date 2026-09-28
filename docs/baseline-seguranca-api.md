@@ -2,21 +2,53 @@
 
 ## Estado atual
 
-O site institucional e a demonstração são arquivos estáticos. A demonstração usa registros
-fictícios; ela não tem cadastro, API, banco, upload ou sessão de cliente.
+O site institucional e a demonstração comercial são estáticos. `site/portal/` tem uma prévia
+separada com registros fictícios e um caminho de conta que chama `api/src/server.js`: autentica
+com cookies host-only `HttpOnly`, `Secure` e `SameSite`, aplica token CSRF nas operações web e
+consulta uma projeção dos registros sincronizados. O navegador não recebe tokens. A API oferece
+uma rota para alteração única com cookie, origem/CSRF, versão e auditoria atômica; a interface
+expõe gravações selecionadas, incluindo etapas de ação corretiva vinculadas à NC. A migration
+valida os estados e as evidências de execução/verificação e exige perfil técnico para confirmar
+eficácia. Convites e evidências de visitas ainda não foram habilitados. PDFs do acervo têm fluxo web implementado, com Storage privado pendente de implantação e validação. O botão “Explorar espaço demonstrativo” cria apenas uma
+marca temporária em `sessionStorage`; alterações da prévia ficam em `localStorage` neste navegador
+e não representam conta ou persistência real.
+
+`api/` implementa as rotas de autenticação móvel, renovação de sessão, sincronização e portal com
+uma chave pública do Supabase e o JWT de cada usuário; recusa chave `service_role`. A migração
+`infra/supabase/migrations/20260927000000_security_foundation.sql` prepara organizações,
+associações, registros versionados, RLS e trilha append-only. Esses arquivos não foram aplicados
+a um projeto Supabase nem implantados. A primeira configuração de conta/organização continua sendo
+manual e não há fluxo de cadastro ou recuperação de senha.
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
-campos. A API de autenticação de produção ainda não está disponível. A entrada de demonstração é
-separada, rotulada e não armazena credenciais no cofre do aparelho. No Android, o worker captura
+campos; os contratos móveis de autenticação e sincronização existem no código da API, mas não
+estão disponíveis em produção. A entrada de demonstração é separada, rotulada e não armazena
+credenciais no cofre do aparelho. No Android, o worker captura
 uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token
 vazio, mas ainda não confere validade nem identidade do token. Essas proteções locais não substituem
 autenticação e autorização no servidor. O sincronismo automático de fundo do iOS ainda não está
 ligado. A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload
 ou sessão web.
 
-Esta lista registra requisitos para a futura API e para qualquer painel autenticado. **Ela não é
-uma auditoria de segurança nem afirma que esses controles já estão implementados.** A tela do
-aplicativo e a validação no cliente não substituem controles no servidor.
+No Android, uma entrada autenticada chama `GET /v1/sincronizacao/snapshot` com bearer e importa a
+carga em uma transação Room. O WorkManager atualiza a carteira a cada quinze minutos com rede e
+após envios de alterações, preservando linhas com alterações ainda pendentes. A demonstração usa o
+banco legado separado; contas reais usam um arquivo Room por UUID e mantêm seus dados offline ao
+sair. O iOS ainda não baixa snapshot. O Android importa fichas técnicas e insumos; anexos binários
+ainda não são baixados pela projeção móvel. A rota e o banco não foram implantados, então esses contratos ainda
+precisam ser verificados no ambiente Supabase antes do uso real.
+
+No Android, o perfil `CLIENTE` é consultivo: repositórios e serviços verificam que a sessão ativa
+está autenticada e não é somente leitura antes de gravar registros de operação ou enfileirar
+impressão, sem confiar no perfil fornecido por uma tela. Leituras permanecem disponíveis. O
+repositório permite exportação de dossiê e a trilha dessa exportação para uma sessão autenticada,
+inclusive `CLIENTE`, que tem acesso à área de Documentos. Seleção de
+unidade, importação de snapshot e estado interno de notificações permanecem operações locais do
+aplicativo, sem criar registro de negócio do cliente.
+
+Esta linha de base registra os controles preparados no código e os requisitos ainda pendentes
+para implantação. **Ela não é uma auditoria de segurança nem confirma que o ambiente publicado
+está seguro.** A tela do aplicativo e a validação no cliente não substituem controles no servidor.
 
 ## Requisitos antes de receber dados reais
 
@@ -62,8 +94,9 @@ aplicativo e a validação no cliente não substituem controles no servidor.
 9. **Envio duplicado ou repetido.** Desabilitar a ação enquanto a interface aguarda resposta e
    apresentar o estado de envio. No servidor, tornar operações mutáveis idempotentes quando uma
    repetição possa criar efeitos duplicados; a proteção da interface não é autoridade. A
-   demonstração web não envia operações. Antes de ativar login ou escrita no app, confirmar o
-   estado de carregamento e repetição em cada ação.
+   demonstração web permite alterar dados fictícios apenas no armazenamento do navegador e não
+   envia operações ao servidor. Antes de ativar login ou escrita no app, confirmar o estado de
+   carregamento e repetição em cada ação.
 
 10. **CSRF.** Se a sessão web usar cookies, proteger requisições que alteram estado com token
    anti-CSRF e validação de origem; configurar SameSite de acordo com os fluxos necessários. Não
@@ -120,10 +153,11 @@ iOS recusa POST sem token e filtra a fila pela autoria, mas ainda não confere e
 correspondência entre token e sessão; o sincronismo automático de fundo não está conectado. A tela
 iOS só conclui a entrada se o Keychain aceitar a credencial.
 
-Esses bloqueios são locais e não comprovam o comportamento do servidor. A verificação automatizada
-do PR compila e testa os aplicativos; confira o status do commit mais recente antes de integrar.
-A API de produção não existe, portanto autenticação, autorização por objeto, limites e persistência
-no backend continuam pendentes.
+Esses bloqueios são locais e não comprovam o comportamento do servidor. O código da API aplica
+validação de entrada, limites por rota, CORS/origem explícitos, CSRF para ações web e RPCs sob JWT
+do usuário. A migração deriva o tenant das associações autenticadas e reserva escritas no banco às
+RPCs. Nenhum desses controles foi exercitado em projeto Supabase ou implantação real; autorização,
+limites, cookies, TLS, logs e persistência precisam ser verificados no ambiente antes do uso.
 
 A landing permanece `noindex` enquanto o domínio oficial e as URLs de produção não forem definidos.
 O sitemap com endereço privado foi removido. A importação de fontes externas do Google Fonts deve

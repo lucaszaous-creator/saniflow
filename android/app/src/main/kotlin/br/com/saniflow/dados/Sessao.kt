@@ -12,6 +12,9 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Perfil
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 
 private val Context.armazenamentoDeSessao: DataStore<Preferences> by preferencesDataStore("sessao")
@@ -26,6 +29,35 @@ private val Context.armazenamentoDeSessao: DataStore<Preferences> by preferences
  */
 class Sessao(private val contexto: Context) {
 
+    private val preferenciasDeEscopo = contexto.getSharedPreferences("escopo_local", Context.MODE_PRIVATE)
+    private val transicaoDeSessao = Mutex()
+
+    /** O arquivo Room ativo. A conta é particionada por UUID e a demo usa o banco legado. */
+    val escopoDoBanco: String
+        get() = preferenciasDeEscopo.getString("banco", ESCOPO_DEMONSTRACAO) ?: ESCOPO_DEMONSTRACAO
+
+    /** Abre o banco de demonstração para localizar a pessoa usada no fluxo demo. */
+    fun prepararDemonstracao() {
+        check(preferenciasDeEscopo.edit().putString("banco", ESCOPO_DEMONSTRACAO).commit()) {
+            "Não foi possível abrir os dados de demonstração."
+        }
+    }
+
+    /** Repara divergência após interrupção entre trocar o escopo e salvar a sessão. */
+    suspend fun reconciliarEscopoDoBanco() {
+        transicaoDeSessao.withLock {
+            val estadoAtual = estado.first()
+            val escopo = if (estadoAtual.autenticado && !estadoAtual.emDemonstracao) {
+                estadoAtual.profissionalId!!.valor
+            } else ESCOPO_DEMONSTRACAO
+            if (escopoDoBanco != escopo) {
+                check(preferenciasDeEscopo.edit().putString("banco", escopo).commit()) {
+                    "Não foi possível reconciliar o banco local da sessão."
+                }
+            }
+        }
+    }
+
     private object Chaves {
         val profissionalId = stringPreferencesKey("profissional_id")
         val profissionalNome = stringPreferencesKey("profissional_nome")
@@ -33,6 +65,7 @@ class Sessao(private val contexto: Context) {
         val perfil = stringPreferencesKey("perfil")
         val unidadeAtual = stringPreferencesKey("unidade_atual")
         val nomeDaUnidadeAtual = stringPreferencesKey("unidade_atual_nome")
+        val falhaDeSincronizacao = stringPreferencesKey("falha_de_sincronizacao")
         val ultimaSincronizacao = longPreferencesKey("ultima_sincronizacao")
         val impressoraPadrao = stringPreferencesKey("impressora_padrao")
         val dadosDeDemonstracao = booleanPreferencesKey("dados_de_demonstracao")
@@ -51,7 +84,8 @@ class Sessao(private val contexto: Context) {
         val impressoraPadrao: String?,
         val dadosDeDemonstracao: Boolean,
         val emDemonstracao: Boolean,
-        val preparoConcluido: Boolean
+        val preparoConcluido: Boolean,
+        val falhaDeSincronizacao: String? = null
     ) {
         val autenticado: Boolean get() = profissionalId != null
         val temUnidade: Boolean get() = unidadeAtual != null
@@ -70,7 +104,8 @@ class Sessao(private val contexto: Context) {
             impressoraPadrao = p[Chaves.impressoraPadrao],
             dadosDeDemonstracao = p[Chaves.dadosDeDemonstracao] ?: false,
             emDemonstracao = p[Chaves.sessaoDeDemonstracao] ?: false,
-            preparoConcluido = p[Chaves.preparoConcluido] ?: false
+            preparoConcluido = p[Chaves.preparoConcluido] ?: false,
+            falhaDeSincronizacao = p[Chaves.falhaDeSincronizacao]
         )
     }
 
@@ -81,12 +116,23 @@ class Sessao(private val contexto: Context) {
         perfil: Perfil,
         emDemonstracao: Boolean = false
     ) {
-        contexto.armazenamentoDeSessao.edit { p ->
-            p[Chaves.profissionalId] = profissionalId.valor
-            p[Chaves.profissionalNome] = nome
-            registroProfissional?.let { p[Chaves.profissionalRegistro] = it }
-            p[Chaves.perfil] = perfil.name
-            p[Chaves.sessaoDeDemonstracao] = emDemonstracao
+        transicaoDeSessao.withLock {
+            val novoEscopo = if (emDemonstracao) ESCOPO_DEMONSTRACAO else profissionalId.valor
+            check(preferenciasDeEscopo.edit().putString("banco", novoEscopo).commit()) {
+                "Não foi possível preparar o armazenamento isolado desta conta."
+            }
+            contexto.armazenamentoDeSessao.edit { p ->
+                p[Chaves.profissionalId] = profissionalId.valor
+                p[Chaves.profissionalNome] = nome
+                p.remove(Chaves.profissionalRegistro)
+                registroProfissional?.let { p[Chaves.profissionalRegistro] = it }
+                p[Chaves.perfil] = perfil.name
+                p[Chaves.sessaoDeDemonstracao] = emDemonstracao
+                p.remove(Chaves.unidadeAtual)
+                p.remove(Chaves.nomeDaUnidadeAtual)
+                p.remove(Chaves.ultimaSincronizacao)
+                p.remove(Chaves.falhaDeSincronizacao)
+            }
         }
     }
 
@@ -108,8 +154,20 @@ class Sessao(private val contexto: Context) {
         }
     }
 
-    suspend fun registrarSincronizacao(em: Instant) {
-        contexto.armazenamentoDeSessao.edit { it[Chaves.ultimaSincronizacao] = em.toEpochMilli() }
+    suspend fun registrarSincronizacao(em: Instant, profissionalId: String? = null) {
+        contexto.armazenamentoDeSessao.edit { p ->
+            if (profissionalId != null && (p[Chaves.profissionalId] != profissionalId || p[Chaves.sessaoDeDemonstracao] == true)) return@edit
+            p[Chaves.ultimaSincronizacao] = em.toEpochMilli()
+            p.remove(Chaves.falhaDeSincronizacao)
+        }
+    }
+
+    suspend fun registrarFalhaDeSincronizacao(profissionalId: String, mensagem: String) {
+        contexto.armazenamentoDeSessao.edit { p ->
+            if (p[Chaves.profissionalId] == profissionalId && p[Chaves.sessaoDeDemonstracao] != true) {
+                p[Chaves.falhaDeSincronizacao] = mensagem
+            }
+        }
     }
 
     suspend fun definirImpressoraPadrao(endereco: String?) {
@@ -131,14 +189,23 @@ class Sessao(private val contexto: Context) {
      * próxima entrada do mesmo profissional reencontra a fila onde parou.
      */
     suspend fun sair() {
-        contexto.armazenamentoDeSessao.edit { p ->
-            p.remove(Chaves.profissionalId)
-            p.remove(Chaves.profissionalNome)
-            p.remove(Chaves.profissionalRegistro)
-            p.remove(Chaves.perfil)
-            p.remove(Chaves.sessaoDeDemonstracao)
-            p.remove(Chaves.unidadeAtual)
-            p.remove(Chaves.nomeDaUnidadeAtual)
+        transicaoDeSessao.withLock {
+            contexto.armazenamentoDeSessao.edit { p ->
+                p.remove(Chaves.profissionalId)
+                p.remove(Chaves.falhaDeSincronizacao)
+                p.remove(Chaves.ultimaSincronizacao)
+                p.remove(Chaves.profissionalNome)
+                p.remove(Chaves.profissionalRegistro)
+                p.remove(Chaves.perfil)
+                p.remove(Chaves.sessaoDeDemonstracao)
+                p.remove(Chaves.unidadeAtual)
+                p.remove(Chaves.nomeDaUnidadeAtual)
+            }
+            preferenciasDeEscopo.edit().putString("banco", ESCOPO_DEMONSTRACAO).commit()
         }
+    }
+
+    private companion object {
+        const val ESCOPO_DEMONSTRACAO = "demo"
     }
 }

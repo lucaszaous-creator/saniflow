@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -77,11 +80,15 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
         val conservacao: Conservacao = Conservacao.CONGELADO,
         val manipuladoEm: LocalDateTime = LocalDateTime.now(),
         val quantidade: Int = 12,
+        val quantidadeDoLote: String = "12",
+        val unidadeDoLote: String = "un.",
         val validade: ValidadeCalculada? = null,
         val impressora: String? = null,
         val rodapeDaImpressora: String? = null,
         val erro: String? = null,
         val trabalhoCriado: Id? = null,
+        val imprimindo: Boolean = false,
+        val enviado: Boolean = false,
         /**
          * A etiqueta do rascunho, quando a prévia está aberta.
          *
@@ -92,11 +99,14 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
          */
         val previa: EtiquetaDeManipulado? = null
     ) {
-        val podeImprimir: Boolean get() = produtoEscolhido != null && validade != null && quantidade > 0
+        val quantidadeDoLoteNumerica: Double? get() = quantidadeDoLote.trim().replace(',', '.').toDoubleOrNull()
+            ?.takeIf { it.isFinite() && it > 0 && it <= 1_000_000_000 }
+        val podeImprimir: Boolean get() = !imprimindo && !enviado && produtoEscolhido != null && validade != null && quantidade > 0 && quantidadeDoLoteNumerica != null
     }
 
     private val interno = MutableStateFlow(Estado())
     val estado: StateFlow<Estado> = interno.asStateFlow()
+    private var calculo: Job? = null
 
     init {
         viewModelScope.launch {
@@ -118,6 +128,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
     }
 
     fun escolher(produto: Produto) {
+        if (interno.value.imprimindo || interno.value.enviado) return
         val conservacao = produto.conservacoesDisponiveis.firstOrNull()
             ?: Conservacao.CONGELADO
         interno.value = interno.value.copy(produtoEscolhido = produto, conservacao = conservacao)
@@ -125,15 +136,21 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
     }
 
     fun mudarConservacao(conservacao: Conservacao) {
+        if (interno.value.imprimindo || interno.value.enviado) return
         interno.value = interno.value.copy(conservacao = conservacao)
         recalcular()
     }
 
     fun mudarQuantidade(quantidade: Int) {
+        if (interno.value.imprimindo || interno.value.enviado) return
         interno.value = interno.value.copy(quantidade = quantidade.coerceIn(1, 999))
     }
 
+    fun mudarQuantidadeDoLote(valor: String) { if (interno.value.imprimindo || interno.value.enviado) return; interno.value = interno.value.copy(quantidadeDoLote = valor, previa = null) }
+    fun mudarUnidadeDoLote(valor: String) { if (interno.value.imprimindo || interno.value.enviado) return; interno.value = interno.value.copy(unidadeDoLote = valor, previa = null) }
+
     fun agoraComoManipulacao() {
+        if (interno.value.imprimindo || interno.value.enviado) return
         interno.value = interno.value.copy(manipuladoEm = LocalDateTime.now())
         recalcular()
     }
@@ -141,13 +158,20 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
     private fun recalcular() {
         val atual = interno.value
         val produto = atual.produtoEscolhido ?: return
-        viewModelScope.launch {
+        calculo?.cancel()
+        interno.value = interno.value.copy(validade = null, previa = null)
+        calculo = viewModelScope.launch {
+            try {
             val validade = aplicacao.repositorioDeLotes.previsaoDeValidade(
                 produtoId = produto.id,
                 conservacao = atual.conservacao,
                 manipuladoEm = atual.manipuladoEm
             )
-            interno.value = interno.value.copy(validade = validade)
+            interno.value = interno.value.copy(validade = validade, erro = null)
+            } catch (cancelado: CancellationException) { throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível calcular a validade.")
+            }
         }
     }
 
@@ -168,6 +192,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
      */
     fun conferirAntesDeImprimir() {
         val atual = interno.value
+        if (!atual.podeImprimir) return
         val produto = atual.produtoEscolhido ?: return
         val validade = atual.validade ?: return
 
@@ -188,7 +213,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
                     responsavel = sessao.autoria().rotuloEtiqueta(),
                     // A norma estadual vem da unidade, e não do padrão do modelo.
                     normas = aplicacao.repositorioDeLotes.normasDaUnidade(unidade),
-                    quantidade = "${atual.quantidade} un.",
+                    quantidade = "${atual.quantidadeDoLote} ${atual.unidadeDoLote}",
                     urlDoQr = ""
                 )
             )
@@ -196,6 +221,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
     }
 
     fun fecharPrevia() {
+        if (interno.value.imprimindo) return
         interno.value = interno.value.copy(previa = null)
     }
 
@@ -209,49 +235,56 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
      */
     fun etiquetarEImprimir() {
         val atual = interno.value
+        if (!atual.podeImprimir) return
         val produto = atual.produtoEscolhido ?: return
 
+        interno.value = atual.copy(imprimindo = true, erro = null)
         viewModelScope.launch {
-            val sessao = aplicacao.estadoDaSessao()
-            val unidade = sessao.unidadeAtual ?: return@launch
-            val impressora = aplicacao.repositorioDeImpressao.impressoraPadrao()
-            if (impressora == null) {
-                interno.value = atual.copy(erro = "Nenhuma impressora pareada. Configure em Impressoras.")
-                return@launch
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                val unidade = requireNotNull(sessao.unidadeAtual) { "Selecione uma unidade." }
+                // Capture os repositórios antes da primeira suspensão de banco.
+                val banco = aplicacao.banco
+                val lotes = aplicacao.repositorioDeLotes
+                val impressao = aplicacao.repositorioDeImpressao
+                val impressora = requireNotNull(impressao.impressoraPadrao()) {
+                    "Nenhuma impressora pareada. Configure em Impressoras."
+                }
+                val trabalho = banco.withTransaction {
+                    val ativa = aplicacao.estadoDaSessao()
+                    check(ativa.profissionalId == sessao.profissionalId && ativa.unidadeAtual == unidade &&
+                        ativa.emDemonstracao == sessao.emDemonstracao) { "A sessão mudou. Reabra a tela de etiquetas." }
+                    val (lote, etiqueta) = lotes.etiquetar(
+                        unidadeId = unidade, produtoId = produto.id, nomeDoProduto = produto.nome,
+                        conservacao = atual.conservacao, manipuladoEm = atual.manipuladoEm,
+                        quantidade = requireNotNull(atual.quantidadeDoLoteNumerica),
+                        unidadeDeMedida = atual.unidadeDoLote, localId = null, nomeDoLocal = null,
+                        autoria = sessao.autoria(), nomeDaUnidade = sessao.nomeDaUnidadeAtual
+                    )
+                    impressao.enfileirar(
+                        unidadeId = unidade, nome = "Etiquetagem · ${produto.nome}", impressora = impressora,
+                        pedidos = listOf(RepositorioDeImpressao.Pedido(lote.id, etiqueta, atual.quantidade))
+                    ).getOrThrow()
+                }
+                interno.value = interno.value.copy(trabalhoCriado = trabalho, enviado = true, erro = null, previa = null)
+            } catch (cancelado: CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível registrar a impressão. Tente novamente.", previa = null)
+            } finally {
+                interno.value = interno.value.copy(imprimindo = false)
             }
-
-            val (lote, etiqueta) = aplicacao.repositorioDeLotes.etiquetar(
-                unidadeId = unidade,
-                produtoId = produto.id,
-                nomeDoProduto = produto.nome,
-                conservacao = atual.conservacao,
-                manipuladoEm = atual.manipuladoEm,
-                quantidade = atual.quantidade.toDouble(),
-                unidadeDeMedida = "un.",
-                localId = null,
-                nomeDoLocal = null,
-                autoria = sessao.autoria(),
-                nomeDaUnidade = sessao.nomeDaUnidadeAtual
-            )
-
-            val resultado = aplicacao.repositorioDeImpressao.enfileirar(
-                unidadeId = unidade,
-                nome = "Etiquetagem · ${produto.nome}",
-                impressora = impressora,
-                pedidos = listOf(
-                    RepositorioDeImpressao.Pedido(lote.id, etiqueta, atual.quantidade)
-                )
-            )
-
-            interno.value = resultado.fold(
-                onSuccess = { atual.copy(trabalhoCriado = it, erro = null, previa = null) },
-                onFailure = { atual.copy(erro = it.message, previa = null) }
-            )
         }
     }
 
     fun limparNavegacao() {
         interno.value = interno.value.copy(trabalhoCriado = null)
+    }
+
+    fun iniciarOutroLote() {
+        if (interno.value.imprimindo || !interno.value.enviado) return
+        interno.value = interno.value.copy(enviado = false, erro = null, manipuladoEm = LocalDateTime.now())
+        recalcular()
     }
 
     suspend fun nomeDaUnidade(): String = aplicacao.sessao.estado.first().nomeDaUnidadeAtual
@@ -300,6 +333,7 @@ fun TelaNovaEtiqueta(
             etiqueta = previa,
             quantidade = estado.quantidade,
             rodapeDaImpressora = estado.rodapeDaImpressora,
+            imprimindo = estado.imprimindo,
             aoImprimir = { modelo.etiquetarEImprimir() },
             aoVoltar = { modelo.fecharPrevia() }
         )
@@ -384,7 +418,15 @@ fun TelaNovaEtiqueta(
                         }
                     }
                     Regua()
-                    CampoDeLeitura(rotulo = "Quantidade", valor = "${estado.quantidade} un.", mono = true)
+                    br.com.saniflow.design.CampoDeFormulario(
+                        rotulo = "Quantidade total do lote", valor = estado.quantidadeDoLote,
+                        aoMudar = modelo::mudarQuantidadeDoLote,
+                        teclado = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                        erro = if (estado.quantidadeDoLoteNumerica == null) "Informe uma quantidade maior que zero." else null
+                    )
+                    SeletorDeOpcoes(opcoes = listOf("un.", "porções", "g", "kg", "ml", "L"),
+                        escolhida = estado.unidadeDoLote, rotulo = { it }, aoEscolher = modelo::mudarUnidadeDoLote)
+                    CampoDeLeitura(rotulo = "Número de etiquetas", valor = estado.quantidade.toString(), mono = true)
                     // Atalhos de quantidade: a cozinha porciona em cuba de 6, 12
                     // ou 40, e digitar o número a cada lote é o que faz alguém
                     // imprimir 4 quando queria 40.
@@ -404,7 +446,7 @@ fun TelaNovaEtiqueta(
                     verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
                 ) {
                     Nota(
-                        texto = estado.impressora?.let { "$it conectada" }
+                        texto = estado.impressora?.let { "$it pareada" }
                             ?: "Nenhuma impressora pareada",
                         tom = if (estado.impressora != null) TomDeSelo.OK else TomDeSelo.ATENCAO
                     )
@@ -416,9 +458,11 @@ fun TelaNovaEtiqueta(
                     // responsável antes de gastar quarenta etiquetas, e o lote
                     // continua nascendo antes de a impressora receber byte.
                     BotaoPrimario(
-                        texto = TextosDaEtiqueta.botaoImprimir(estado.quantidade),
-                        habilitado = estado.podeImprimir,
-                        aoTocar = { modelo.conferirAntesDeImprimir() }
+                        texto = if (estado.enviado) "Criar outro lote" else TextosDaEtiqueta.botaoImprimir(estado.quantidade),
+                        habilitado = estado.enviado || estado.podeImprimir,
+                        aoTocar = {
+                            if (estado.enviado) modelo.iniciarOutroLote() else modelo.conferirAntesDeImprimir()
+                        }
                     )
                     BotaoSecundario("Impressoras", aoTocar = aoConfigurarImpressora)
                 }

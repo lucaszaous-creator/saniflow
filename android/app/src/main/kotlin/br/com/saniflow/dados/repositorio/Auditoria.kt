@@ -18,7 +18,10 @@ import java.time.Instant
  * — e não há caminho no aplicativo que grave sem deixar rastro, que é justamente
  * o que sustenta a promessa de trilha sem edição retroativa.
  */
-class Auditoria(private val dao: SincronizacaoDao) {
+class Auditoria(
+    private val dao: SincronizacaoDao,
+    private val permissaoDeEscrita: PermissaoDeEscrita
+) {
 
     suspend fun registrar(
         entidade: Entidade,
@@ -34,6 +37,7 @@ class Auditoria(private val dao: SincronizacaoDao) {
         corrigeEvento: Id? = null,
         versaoBase: Long? = null
     ) {
+        permissaoDeEscrita.exigir()
         dao.enfileirar(
             AlteracaoPendenteEntidade(
                 id = Id.novo().valor,
@@ -84,6 +88,11 @@ class Auditoria(private val dao: SincronizacaoDao) {
         unidadeId: Id? = null,
         valorNovo: String? = null
     ) {
+        if (acao == AcaoDeTrilha.EXPORTACAO) {
+            permissaoDeEscrita.exigirSessaoAutenticada()
+        } else {
+            permissaoDeEscrita.exigir()
+        }
         dao.registrarNaTrilha(
             EventoDeTrilhaEntidade(
                 id = Id.novo().valor,

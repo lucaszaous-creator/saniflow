@@ -1,5 +1,7 @@
 package br.com.saniflow.telas
 
+import android.content.ClipData
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,8 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -25,6 +29,7 @@ import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.documento.DocumentoNaLista
 import br.com.saniflow.core.documento.SituacaoDoDocumento
 import br.com.saniflow.core.relatorio.DossieDeInspecao
+import br.com.saniflow.core.modelo.Autoria
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CartaoDeMetrica
@@ -45,6 +50,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -60,9 +67,35 @@ import java.time.LocalDate
  */
 class ModeloDeDocumentos(private val aplicacao: SaniflowApp) : ViewModel() {
 
+    private val pdfLocal = MutableStateFlow<File?>(null)
+    val pdfDoDocumento = pdfLocal.asStateFlow()
+    private val baixando = MutableStateFlow(false)
+    val baixandoDocumento = baixando.asStateFlow()
+
+    fun abrirDocumento(id: br.com.saniflow.core.modelo.Id) {
+        if (baixando.value) return
+        baixando.value = true
+        interno.value = interno.value.copy(erro = null)
+        viewModelScope.launch {
+            try {
+                pdfLocal.value = br.com.saniflow.dados.repositorio.ArquivosDeDocumentos(aplicacao).obter(id)
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (erro: Exception) {
+                registrarErro(erro.message ?: "Não foi possível abrir o PDF.")
+            } finally {
+                baixando.value = false
+            }
+        }
+    }
+
+    fun documentoAberto() { pdfLocal.value = null }
+
     data class Estado(
         val documentos: List<DocumentoNaLista> = emptyList(),
         val dossie: DossieDeInspecao? = null,
+        val arquivo: File? = null,
+        val erro: String? = null,
         val gerando: Boolean = false
     )
 
@@ -87,26 +120,57 @@ class ModeloDeDocumentos(private val aplicacao: SaniflowApp) : ViewModel() {
      */
     fun gerarDossie() {
         if (interno.value.gerando) return
-        interno.value = interno.value.copy(gerando = true)
+        interno.value = interno.value.copy(gerando = true, arquivo = null, erro = null)
         viewModelScope.launch {
-            val sessao = aplicacao.estadoDaSessao()
-            val unidade = sessao.unidadeAtual
-            if (unidade == null) {
-                interno.value = interno.value.copy(gerando = false)
-                return@launch
-            }
-            val hoje = LocalDate.now()
-            interno.value = Estado(
-                dossie = aplicacao.repositorioDeCadastro.dossie(
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                val unidade = sessao.unidadeAtual
+                if (unidade == null) {
+                    interno.value = interno.value.copy(
+                        gerando = false,
+                        erro = "Selecione uma unidade para gerar o dossiê."
+                    )
+                    return@launch
+                }
+                val hoje = LocalDate.now()
+                val exportavel = aplicacao.repositorioDeCadastro.dossieExportavel(
                     unidadeId = unidade,
                     nomeDaUnidade = sessao.nomeDaUnidadeAtual,
                     de = hoje.minusMonths(MESES_DO_DOSSIE),
                     ate = hoje,
                     geradoPor = sessao.nome.ifBlank { "Equipe" }
-                ),
-                gerando = false
-            )
+                )
+                val arquivo = aplicacao.relatorioEmPdf.gerar(exportavel)
+                sessao.profissionalId?.let { profissionalId ->
+                    runCatching {
+                        aplicacao.repositorioDeCadastro.registrarExportacaoDoDossie(
+                            unidadeId = unidade,
+                            autoria = Autoria(
+                                profissionalId = profissionalId,
+                                nome = sessao.nome.ifBlank { "Equipe" },
+                                registroProfissional = sessao.registroProfissional,
+                                em = Instant.now()
+                            ),
+                            periodo = "${exportavel.resumo.de}–${exportavel.resumo.ate}"
+                        )
+                    }
+                }
+                interno.value = Estado(dossie = exportavel.resumo, arquivo = arquivo)
+            } catch (falha: Exception) {
+                interno.value = interno.value.copy(
+                    gerando = false,
+                    erro = falha.message?.takeIf(String::isNotBlank)
+                        ?.let { "Não foi possível gerar o PDF: $it" }
+                        ?: "Não foi possível gerar o PDF. Tente novamente."
+                )
+            }
         }
+    }
+
+    fun uriDe(arquivo: File) = aplicacao.relatorioEmPdf.uriDe(arquivo)
+
+    fun registrarErro(mensagem: String) {
+        interno.value = interno.value.copy(erro = mensagem)
     }
 
     private companion object {
@@ -119,7 +183,43 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
     val modelo: ModeloDeDocumentos = lembrarModelo { ModeloDeDocumentos(it) }
     val documentos by modelo.documentos.collectAsStateWithLifecycle()
     val estado by modelo.estado.collectAsStateWithLifecycle()
+    val pdfDoDocumento by modelo.pdfDoDocumento.collectAsStateWithLifecycle()
+    val baixandoDocumento by modelo.baixandoDocumento.collectAsStateWithLifecycle()
     val cores = LocalCores.current
+    val contexto = LocalContext.current
+
+    LaunchedEffect(pdfDoDocumento) {
+        val arquivo = pdfDoDocumento ?: return@LaunchedEffect
+        try {
+            val uri = modelo.uriDe(arquivo)
+            val abrir = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                clipData = ClipData.newUri(contexto.contentResolver, "Documento Saniflow", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            contexto.startActivity(Intent.createChooser(abrir, "Abrir documento PDF"))
+        } catch (erro: Exception) {
+            modelo.registrarErro("Não foi possível abrir o PDF. Instale um leitor de PDF e tente novamente.")
+        } finally {
+            modelo.documentoAberto()
+        }
+    }
+
+    LaunchedEffect(estado.arquivo?.absolutePath) {
+        val arquivo = estado.arquivo ?: return@LaunchedEffect
+        runCatching {
+            val uri = modelo.uriDe(arquivo)
+            val compartilhar = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newUri(contexto.contentResolver, "Dossiê Saniflow", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            contexto.startActivity(Intent.createChooser(compartilhar, "Compartilhar dossiê PDF"))
+        }.onFailure {
+            modelo.registrarErro("PDF criado, mas não foi possível abrir o compartilhamento: ${it.message.orEmpty()}")
+        }
+    }
 
     val pendentes = documentos.count { it.situacao.exigeAcao }
     val vencidos = documentos.count { it.situacao == SituacaoDoDocumento.VENCIDO }
@@ -182,6 +282,11 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
                 }
                 items(documentos, key = { it.documento.id.valor }) { linha ->
                     LinhaDeDocumento(linha)
+                    androidx.compose.material3.TextButton(enabled = !baixandoDocumento,
+                        onClick = { modelo.abrirDocumento(linha.documento.id) },
+                        modifier = Modifier.padding(horizontal = Medidas.margem)) {
+                        Text(if (baixandoDocumento) "Preparando PDF…" else "Abrir PDF · disponível offline após baixar")
+                    }
                     Regua()
                 }
             }
@@ -246,10 +351,15 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
         Spacer(Modifier.height(Medidas.espaco))
 
         BotaoPrimario(
-            texto = if (estado.gerando) "Reunindo registros…" else "Gerar dossiê da unidade",
+            texto = if (estado.gerando) "Reunindo registros…" else "Gerar e compartilhar PDF",
             habilitado = !estado.gerando,
             aoTocar = aoGerar
         )
+
+        estado.erro?.let {
+            Spacer(Modifier.height(Medidas.espacoCurto))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
+        }
 
         if (dossie != null) {
             Spacer(Modifier.height(Medidas.espacoLongo))
@@ -262,7 +372,7 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
             )
             Spacer(Modifier.height(Medidas.espacoCurto))
             Text(
-                "${dossie.totalDeRegistros} registros",
+                "PDF criado · ${dossie.totalDeRegistros} registros · ${dossie.trilha.size} eventos na trilha",
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3
             )

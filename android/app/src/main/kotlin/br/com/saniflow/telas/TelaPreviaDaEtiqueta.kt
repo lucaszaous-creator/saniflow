@@ -56,7 +56,8 @@ fun TelaPreviaDaEtiqueta(
     quantidade: Int,
     rodapeDaImpressora: String?,
     aoImprimir: () -> Unit,
-    aoVoltar: () -> Unit
+    aoVoltar: () -> Unit,
+    imprimindo: Boolean = false
 ) {
     val cores = LocalCores.current
 
@@ -156,8 +157,8 @@ fun TelaPreviaDaEtiqueta(
                 verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
             ) {
                 BotaoPrimario(
-                    texto = TextosDaEtiqueta.botaoImprimir(quantidade),
-                    habilitado = podeConfirmar,
+                    texto = if (imprimindo) "Registrando impressão…" else TextosDaEtiqueta.botaoImprimir(quantidade),
+                    habilitado = podeConfirmar && !imprimindo,
                     aoTocar = aoImprimir
                 )
                 BotaoSecundario(TextosDaEtiqueta.BOTAO_EDITAR, aoTocar = aoVoltar)

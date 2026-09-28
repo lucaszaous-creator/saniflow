@@ -12,13 +12,16 @@ e o dossiê de conformidade que a vigilância sanitária solicita.
 [`design-system/tokens.json`](design-system/tokens.json) é a fonte única de cores, fontes,
 raios e dimensões para web, Android e iOS. A interface é branca, com azul para ações e
 verde na marca e em estados positivos. Altere os tokens nessa pasta e execute
-`python ferramentas/sincronizar-design.py`; a verificação automática confere as três saídas.
+`python ferramentas/sincronizar-design.py`; a verificação automática confere as saídas Web,
+Android e iOS.
 
 O [site institucional](site/index.html) apresenta a plataforma em desenvolvimento,
 quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos
-nativos, e uma demonstração do painel web. Os dados são ilustrativos e as imagens
-não são capturas de emuladores. O painel web de produção, o backend de produção e
-a publicação nas lojas ainda pertencem ao roadmap.
+nativos, a demonstração comercial e a [área do cliente](site/portal/index.html),
+com 13 áreas, demonstração local e interface de conta autenticada. A conta pode gravar
+operações selecionadas por um endpoint versionado e auditado. As imagens não são capturas
+de emuladores. API, migration e portal ainda não estão implantados; contas reais, sincronização
+de produção e domínio dependem de configurar e hospedar o serviço.
 
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
 comercial e o critério para publicar novas promessas. A [estrutura do gerenciador web](docs/gerenciador-web.md)
@@ -44,7 +47,10 @@ saniflow/
 │                           system, telas, espelho, imports, declarações,
 │                           promessas, layout
 ├─ design-system/           Tokens e regras para web, Android e iOS
-├─ site/                    Site comercial (HTML estático, sem build)
+├─ site/                    Site comercial, demo e portal local (HTML estático)
+│  └─ portal/               Protótipo independente da área do cliente
+├─ api/                     API Fastify com sessão web, sync e trilha
+├─ infra/supabase/           Migration de tenant, RLS, sync e auditoria
 ├─ docs/
 │  ├─ regras-de-dominio.md          Contrato entre as duas implementações
 │  ├─ como-testar.md               Roteiro de teste dos dois aplicativos
@@ -58,13 +64,13 @@ Dynamic Island, `CameraX`, `CoreBluetooth` e impressão térmica por perfil seri
 justamente as funções que uma camada intermediária entrega tarde, pela metade ou não
 entrega — e são o que o site promete.
 
-Pastas previstas conforme o roadmap, ainda não criadas:
+Itens ainda previstos conforme o roadmap:
 
 | Pasta | Conteúdo | Etapa |
 |---|---|---|
 | `painel/` | Painel web (Next.js) | 2 |
-| `api/` | Backend, workers e filas | 2 |
-| `infra/` | Docker Compose, scripts de backup, configuração da VPS | 2 |
+| `api/` | Workers e filas de produção | 2 |
+| `infra/` | Provisionamento, backup e configuração da hospedagem | 2 |
 
 ---
 
@@ -115,7 +121,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-Requer JDK 21 e Android SDK com `compileSdk 36`. Detalhes, permissões e decisões de
+Requer JDK 17 ou superior e Android SDK com `compileSdk 36`. Detalhes, permissões e decisões de
 projeto em `android/README.md`.
 
 ### iOS
@@ -154,14 +160,15 @@ repositório. Atualize o Site gerenciado apenas com o commit exato aprovado para
 | Promessas do site | As 46 têm quem as cumpra nos dois aplicativos, conferido no fluxo |
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
-| Site institucional | Landing page e demonstração estática; domínio público, privacidade e conteúdo comercial final pendentes |
+| Site institucional | Landing page, demo comercial e protótipo web local; domínio público, privacidade e conteúdo comercial final pendentes |
+| Área do cliente web | 13 áreas; demonstração separada de conta por cookie; leitura e gravações selecionadas preparadas, sem implantação |
 | Plano de arquitetura | Pronto, v1 |
-| Painel web | Não iniciado |
-| Backend | Não iniciado |
+| Painel web | Leitura autenticada e gravações selecionadas preparadas; plano corretivo ligado à NC com etapas auditáveis; checklist completo, anexos, convites e administração pendentes |
+| API e banco | Serviço Fastify e migração Supabase preparados; não implantados nem ligados a um projeto configurado |
 
-A [linha de base de segurança da API](docs/baseline-seguranca-api.md) registra
-os controles que precisam ser definidos e verificados antes de receber dados
-reais; ela não descreve controles já implantados.
+A [linha de base de segurança da API](docs/baseline-seguranca-api.md) separa o
+que foi preparado no repositório do que precisa de configuração, revisão e
+verificação antes de receber dados reais.
 
 > **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
 > aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
@@ -175,6 +182,12 @@ reais; ela não descreve controles já implantados.
   cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:
   `api.saniflow.com.br` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
   separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.
+- **Sincronização contínua no Android e iOS.** No Android, o login autenticado baixa um snapshot
+  por bearer e o importa no Room particionado por UUID de conta; o WorkManager atualiza a carteira
+  a cada quinze minutos quando há rede e após envios. A demonstração usa arquivo separado. Fichas
+  e insumos agora entram no snapshot Android; responsáveis técnicas e nutricionistas podem cadastrar
+  insumos e criar fichas técnicas pelo Android ou pelo portal. O iOS ainda não baixa snapshot e
+  anexos binários não entram na sincronização móvel.
 - **Validação das normas por profissional habilitado.** Prazos de validade sugeridos, valores
   diários da IN 75/2020, regras de arredondamento, escopo da lupa da RDC 429/2020 e o texto
   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente
@@ -196,7 +209,7 @@ reais; ela não descreve controles já implantados.
   não há canal comercial autorizado nem páginas de privacidade e termos.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
-- **Painel web de produção:** a demo é protótipo navegável; a implementação está no roadmap.
+- **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.
 
 ---
 

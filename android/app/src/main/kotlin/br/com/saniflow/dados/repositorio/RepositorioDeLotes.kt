@@ -1,5 +1,8 @@
 package br.com.saniflow.dados.repositorio
 
+import androidx.room.withTransaction
+import br.com.saniflow.dados.local.BancoLocal
+
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
 import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
 import br.com.saniflow.core.lote.FaixaDeSequencial
@@ -44,10 +47,12 @@ import java.time.LocalTime
  * acontece na câmara fria do subsolo, onde não há sinal.
  */
 class RepositorioDeLotes(
+    private val banco: BancoLocal,
     private val loteDao: LoteDao,
     private val cadastroDao: CadastroDao,
     private val sincronizacaoDao: SincronizacaoDao,
-    private val auditoria: Auditoria
+    private val auditoria: Auditoria,
+    private val permissaoDeEscrita: PermissaoDeEscrita
 ) {
 
     @Serializable
@@ -63,7 +68,17 @@ class RepositorioDeLotes(
         val quantidade: Double,
         val unidadeDeMedida: String,
         val localId: String?,
-        val regraSugerida: Boolean
+        val regraSugerida: Boolean,
+        val autorId: String,
+        val autorNome: String,
+        val criadoEmMillis: Long,
+        val baixaMotivo: String?,
+        val baixaQuantidade: Double?,
+        val baixaObservacao: String?,
+        val baixaCustoEstimado: Long?,
+        val baixaEmMillis: Long?,
+        val baixaAutorId: String?,
+        val baixaAutorNome: String?
     )
 
     fun ativosDaUnidade(unidadeId: Id): Flow<List<Lote>> =
@@ -151,7 +166,10 @@ class RepositorioDeLotes(
         nomeDoLocal: String?,
         autoria: Autoria,
         nomeDaUnidade: String
-    ): Pair<Lote, EtiquetaDeManipulado> {
+    ): Pair<Lote, EtiquetaDeManipulado> = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "validades")
+        require(quantidade.isFinite() && quantidade > 0) { "Informe uma quantidade maior que zero." }
         val validade = previsaoDeValidade(produtoId, conservacao, manipuladoEm)
         val codigo = proximoCodigo(unidadeId, manipuladoEm.toLocalDate())
 
@@ -188,7 +206,7 @@ class RepositorioDeLotes(
             valorNovo = lote.codigo
         )
 
-        return lote to EtiquetaDeManipulado.de(
+        lote to EtiquetaDeManipulado.de(
             lote, nomeDaUnidade, autoria, normasDaUnidade(unidadeId)
         )
     }
@@ -217,9 +235,15 @@ class RepositorioDeLotes(
         observacao: String?,
         custoEstimado: Long?,
         autoria: Autoria
-    ) {
-        val lote = loteDao.buscar(loteId.valor)?.paraDominio() ?: return
-        if (!lote.ativo) return
+    ) = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val entidade = loteDao.buscar(loteId.valor) ?: return@withTransaction
+        val lote = entidade.paraDominio()
+        permissaoDeEscrita.exigirModulo(lote.unidadeId, "validades")
+        if (!lote.ativo) return@withTransaction
+        require(quantidade.isFinite() && quantidade > 0 && quantidade <= lote.quantidade) { "Informe uma quantidade válida para a baixa." }
+        require(custoEstimado == null || custoEstimado >= 0) { "O custo da baixa não pode ser negativo." }
+        require(observacao == null || observacao.length <= 2000) { "A observação aceita até 2.000 caracteres." }
 
         val comBaixa = lote.copy(
             baixa = BaixaDeLote(
@@ -230,7 +254,7 @@ class RepositorioDeLotes(
                 custoEstimado = custoEstimado
             )
         )
-        loteDao.salvar(comBaixa.paraEntidade())
+        loteDao.salvar(comBaixa.paraEntidade().copy(alertasEnviados = entidade.alertasEnviados))
         registrarMovimento(loteId, TipoDeMovimento.BAIXA, motivo.rotulo, autoria)
 
         auditoria.registrar(
@@ -239,13 +263,26 @@ class RepositorioDeLotes(
             tipo = TipoDeAlteracao.ATUALIZACAO,
             acao = AcaoDeTrilha.BAIXA,
             descricao = "Baixa · ${lote.nomeDoProduto} · ${motivo.rotulo}",
-            corpo = JsonDoAplicativo.encodeToString(paraEnvio(comBaixa)),
+            corpo = JsonDoAplicativo.encodeToString(BaixaParaEnvio(lote.unidadeId.valor, motivo.name,
+                quantidade, observacao, custoEstimado, autoria.em.toEpochMilli(), autoria.profissionalId.valor, autoria.nome)),
             autoria = autoria,
             unidadeId = lote.unidadeId,
             valorAnterior = "ativo",
             valorNovo = motivo.name
         )
     }
+
+    @Serializable
+    private data class BaixaParaEnvio(
+        val unidadeId: String,
+        val baixaMotivo: String,
+        val baixaQuantidade: Double,
+        val baixaObservacao: String?,
+        val baixaCustoEstimado: Long?,
+        val baixaEmMillis: Long,
+        val baixaAutorId: String,
+        val baixaAutorNome: String
+    )
 
     suspend fun registrarMovimento(
         loteId: Id,
@@ -254,6 +291,7 @@ class RepositorioDeLotes(
         autoria: Autoria,
         temperatura: Double? = null
     ) {
+        permissaoDeEscrita.exigir()
         val movimento = MovimentoDeLote(
             loteId = loteId,
             tipo = tipo,
@@ -265,6 +303,7 @@ class RepositorioDeLotes(
     }
 
     suspend fun contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) {
+        permissaoDeEscrita.exigir()
         loteDao.somarEtiquetasImpressas(loteId.valor, quantidade)
         auditoria.apenasTrilha(
             entidade = Entidade.LOTE,
@@ -378,6 +417,16 @@ class RepositorioDeLotes(
         quantidade = lote.quantidade,
         unidadeDeMedida = lote.unidadeDeMedida,
         localId = lote.localId?.valor,
-        regraSugerida = lote.validade.regraSugerida
+        regraSugerida = lote.validade.regraSugerida,
+        autorId = lote.autoria.profissionalId.valor,
+        autorNome = lote.autoria.nome,
+        criadoEmMillis = lote.autoria.em.toEpochMilli(),
+        baixaMotivo = lote.baixa?.motivo?.name,
+        baixaQuantidade = lote.baixa?.quantidade,
+        baixaObservacao = lote.baixa?.observacao,
+        baixaCustoEstimado = lote.baixa?.custoEstimado,
+        baixaEmMillis = lote.baixa?.autoria?.em?.toEpochMilli(),
+        baixaAutorId = lote.baixa?.autoria?.profissionalId?.valor,
+        baixaAutorNome = lote.baixa?.autoria?.nome
     )
 }

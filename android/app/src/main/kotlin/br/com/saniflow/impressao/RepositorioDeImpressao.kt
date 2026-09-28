@@ -17,6 +17,7 @@ import br.com.saniflow.dados.local.ItemDeImpressaoEntidade
 import br.com.saniflow.dados.local.TrabalhoDeImpressaoEntidade
 import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.dados.repositorio.RepositorioDeLotes
+import br.com.saniflow.dados.repositorio.PermissaoDeEscrita
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -32,7 +33,8 @@ import java.time.Instant
  */
 class RepositorioDeImpressao(
     private val dao: ImpressaoDao,
-    private val lotes: RepositorioDeLotes
+    private val lotes: RepositorioDeLotes,
+    private val permissaoDeEscrita: PermissaoDeEscrita
 ) {
 
     data class Pedido(
@@ -53,6 +55,7 @@ class RepositorioDeImpressao(
     suspend fun impressoraPadrao(): ImpressoraEntidade? = dao.impressoraPadrao()
 
     suspend fun registrarImpressora(pareada: ImpressoraPareada, comoPadrao: Boolean) {
+        permissaoDeEscrita.exigir()
         dao.salvarImpressora(
             ImpressoraEntidade(
                 endereco = pareada.endereco,
@@ -84,6 +87,9 @@ class RepositorioDeImpressao(
         pedidos: List<Pedido>,
         em: Instant = Instant.now()
     ): Result<Id> {
+        if (permissaoDeEscrita.bloqueiaEscrita()) {
+            return Result.failure(SecurityException("Entre com uma conta autorizada para registrar operações."))
+        }
         val invalidos = pedidos.filterNot { ConferenciaDeEtiqueta.podeImprimir(it.etiqueta) }
         if (invalidos.isNotEmpty()) {
             val faltas = invalidos.flatMap { ConferenciaDeEtiqueta.faltas(it.etiqueta) }
@@ -92,18 +98,19 @@ class RepositorioDeImpressao(
             return Result.failure(IllegalStateException(faltas.joinToString("; ")))
         }
         if (pedidos.isEmpty()) return Result.failure(IllegalStateException("Nada a imprimir"))
+        if (pedidos.any { it.copias !in 1..999 }) {
+            return Result.failure(IllegalArgumentException("Informe de 1 a 999 cópias por etiqueta."))
+        }
 
         val trabalhoId = Id.novo()
-        dao.salvarTrabalho(
+        dao.salvarFila(
             TrabalhoDeImpressaoEntidade(
                 id = trabalhoId.valor,
                 unidadeId = unidadeId.valor,
                 nome = nome,
                 impressora = impressora.nome,
                 criadoEm = em
-            )
-        )
-        dao.salvarItens(
+            ),
             pedidos.mapIndexed { indice, pedido ->
                 ItemDeImpressaoEntidade(
                     id = Id.novo().valor,
@@ -138,6 +145,7 @@ class RepositorioDeImpressao(
         val renderizador = Renderizador.para(modelo)
 
         return runCatching {
+            permissaoDeEscrita.exigir()
             if (!canal.conectado) canal.conectar()
 
             for (item in dao.itensAgora(trabalhoId.valor)) {
@@ -182,7 +190,10 @@ class RepositorioDeImpressao(
         return cabecalho.paraDominio(dao.itensAgora(trabalhoId.valor))
     }
 
-    suspend fun pausar(trabalhoId: Id, pausado: Boolean) = dao.pausar(trabalhoId.valor, pausado)
+    suspend fun pausar(trabalhoId: Id, pausado: Boolean) {
+        permissaoDeEscrita.exigir()
+        dao.pausar(trabalhoId.valor, pausado)
+    }
 
     /** Abre o canal correto para a impressora guardada. */
     fun canalPara(contexto: android.content.Context, impressora: ImpressoraEntidade): CanalDeImpressora =

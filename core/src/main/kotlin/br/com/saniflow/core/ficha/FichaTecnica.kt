@@ -72,7 +72,9 @@ data class FichaTecnica(
     val modoDePreparo: List<PassoDePreparo> = emptyList(),
     val utensilios: List<String> = emptyList(),
     val atualizadaEm: Instant? = null,
-    val substituiVersao: Id? = null
+    val substituiVersao: Id? = null,
+    /** Produto de catálogo atendido por esta preparação, quando houver vínculo. */
+    val produtoId: Id? = null
 ) {
     init {
         require(porcoes > 0) { "Ficha técnica sem porções" }

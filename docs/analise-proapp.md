@@ -10,7 +10,7 @@ O painel mostra uma navegação ampla: unidades e grupos, relatórios de acompan
 
 As telas capturadas tinham várias áreas vazias porque a conta de referência ainda não tinha unidades cadastradas. Portanto, elas demonstram a **estrutura da interface**, não comprovam a qualidade ou a profundidade dos fluxos após cadastrar dados. A tela de sensor indica uma área de gestão de hardware; não justifica prometer sensores no Saniflow antes de integração e homologação.
 
-No Saniflow, a demo mostra dados ilustrativos coerentes entre nove áreas: visão geral, rotinas, NCs, plano de ação, agenda, relatórios, unidades, modelos/documentos e etiquetas. A navegação agrupa gestão e operação em vez de reproduzir a longa lista do concorrente. Cada cartão deve levar a uma próxima ação concreta. O diferencial visual e funcional a validar é a ligação entre registro de campo, ação corretiva e identificação por lote/etiqueta no contexto da unidade.
+No Saniflow, a demonstração comercial mostra dados ilustrativos em nove áreas. O protótipo separado `site/portal/` amplia a navegação para 13 módulos: visão geral, rotinas, NCs, plano de ação, agenda, relatórios, unidades, lotes, temperaturas, documentos/POPs, fichas técnicas, etiquetas e equipe/acessos. A navegação agrupa gestão e operação em vez de reproduzir a longa lista do concorrente. Cada cartão deve levar a uma próxima ação concreta. O diferencial visual e funcional a validar é a ligação entre registro de campo, ação corretiva e identificação por lote/etiqueta no contexto da unidade.
 
 ## O que a proposta do ProApp comunica bem
 

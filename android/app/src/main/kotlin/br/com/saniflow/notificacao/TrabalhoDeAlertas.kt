@@ -31,6 +31,7 @@ class TrabalhoDeAlertas(
 
     override suspend fun doWork(): Result {
         val aplicacao = applicationContext as SaniflowApp
+        aplicacao.sessao.reconciliarEscopoDoBanco()
         if (!Notificacoes.podeNotificar(applicationContext)) return Result.success()
 
         val agora = LocalDateTime.now()

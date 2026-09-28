@@ -166,4 +166,4 @@ Ser honesto sobre isto poupa tempo de quem testa:
   comportamento correto.
 - **Impressão térmica de verdade.** Precisa de impressora Bluetooth pareada. Sem
   ela, a fila mostra o trabalho parado no ponto certo.
-- **Portal do cliente.** É painel web, etapa 2 do roteiro.
+- **Login com e-mail e senha no portal.** `site/portal/` oferece uma prévia navegável para rever a área do cliente; ela não autentica pessoas, não guarda conta e só mantém as mudanças demonstrativas no navegador usado. Contas reais dependem da API de autenticação.

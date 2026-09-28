@@ -8,11 +8,13 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.dados.CofreDeCredencial
 import br.com.saniflow.dados.Sessao
-import br.com.saniflow.dados.local.CadastroDao
+import br.com.saniflow.dados.local.BancoLocal
+import br.com.saniflow.dados.local.ImportadorDeSnapshot
 import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.dados.rede.ApiSaniflow
 import java.io.IOException
 import java.time.Instant
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Entrada e saída do aplicativo.
@@ -27,7 +29,7 @@ class RepositorioDeAcesso(
     private val api: ApiSaniflow,
     private val cofre: CofreDeCredencial,
     private val sessao: Sessao,
-    private val cadastroDao: CadastroDao
+    private val bancoAtual: () -> BancoLocal
 ) {
 
     /** O que a tela de entrada recebe de volta. */
@@ -52,12 +54,32 @@ class RepositorioDeAcesso(
         }
 
         cofre.guardar(entrada.credencial)
-        sessao.entrar(
-            profissionalId = Id(entrada.credencial.profissionalId),
-            nome = entrada.nome,
-            registroProfissional = entrada.registroProfissional,
-            perfil = perfilDe(entrada.perfilBruto)
-        )
+        runCatching {
+            sessao.entrar(
+                profissionalId = Id(entrada.credencial.profissionalId),
+                nome = entrada.nome,
+                registroProfissional = entrada.registroProfissional,
+                perfil = perfilDe(entrada.perfilBruto)
+            )
+        }.onFailure {
+            cofre.limpar()
+            return Resultado.Recusado(listOf(ErroDeEntrada.SERVIDOR_INDISPONIVEL))
+        }
+        // Login continua válido se a rede cair depois da autenticação; nesse
+        // caso o banco isolado desta conta mantém o último estado offline.
+        api.baixarSnapshot(entrada.credencial).getOrNull()?.let { snapshot ->
+            runCatching {
+                ImportadorDeSnapshot.aplicar(
+                    banco = bancoAtual(),
+                    snapshot = snapshot,
+                    profissionalId = entrada.credencial.profissionalId,
+                    nome = entrada.nome,
+                    email = pedido.email.trim().lowercase(),
+                    perfil = perfilDe(entrada.perfilBruto),
+                    registroProfissional = entrada.registroProfissional
+                )
+            }
+        }
         return Resultado.Entrou
     }
 
@@ -74,7 +96,8 @@ class RepositorioDeAcesso(
      * no `README.md`.
      */
     suspend fun entrarEmDemonstracao(): Resultado {
-        val profissional = cadastroDao.profissionaisAgora().firstOrNull()?.paraDominio()
+        sessao.prepararDemonstracao()
+        val profissional = bancoAtual().cadastroDao().profissionaisAgora().firstOrNull()?.paraDominio()
             ?: return Resultado.Recusado(listOf(ErroDeEntrada.SERVIDOR_INDISPONIVEL))
 
         cofre.limpar()
@@ -96,6 +119,9 @@ class RepositorioDeAcesso(
      * e foto de não conformidade porque alguém trocou de turno.
      */
     suspend fun sair() {
+        // Tenta revogar também no servidor, mas o botão nunca fica preso sem
+        // sinal; em qualquer caso a credencial local some do Keystore.
+        withTimeoutOrNull(2_500) { cofre.ler()?.let { api.sair(it) } }
         cofre.limpar()
         sessao.sair()
     }

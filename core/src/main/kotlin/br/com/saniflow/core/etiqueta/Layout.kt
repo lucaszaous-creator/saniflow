@@ -60,7 +60,7 @@ object LayoutPadrao {
             add(BlocoDeEtiqueta.Campo("MANIPULAÇÃO", etiqueta.linhaDeManipulacao()))
             add(BlocoDeEtiqueta.Destaque("VALIDADE", etiqueta.linhaDeValidade()))
             add(BlocoDeEtiqueta.Campo("CONSERVAÇÃO", etiqueta.conservacao.descricaoEtiqueta))
-            etiqueta.quantidade?.let { add(BlocoDeEtiqueta.Campo("QUANTIDADE", it)) }
+            etiqueta.quantidade?.let { add(BlocoDeEtiqueta.Campo("QTD. DO LOTE", it)) }
             add(BlocoDeEtiqueta.Campo("LOTE", etiqueta.codigoDoLote))
             add(BlocoDeEtiqueta.Campo("RESPONSÁVEL", etiqueta.responsavel))
             add(BlocoDeEtiqueta.Qr(etiqueta.urlDoQr, etiqueta.codigoDoLote))

@@ -3,13 +3,20 @@ package br.com.saniflow.navegacao
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.telas.TelaEntrada
 import br.com.saniflow.telas.TelaEscolhaDeUnidade
 import br.com.saniflow.telas.TelaPreparo
+import br.com.saniflow.telas.TelaInicio
+import br.com.saniflow.telas.TelaMinhaConta
+import br.com.saniflow.core.modelo.Perfil
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
@@ -33,16 +40,75 @@ fun PortaoDeAcesso(controlador: NavHostController = rememberNavController()) {
 
     val escopo = rememberCoroutineScope()
     val sessao by app.sessao.estado.collectAsState(initial = null)
+    var escopoPronto by remember { mutableStateOf(false) }
+    LaunchedEffect(app) {
+        app.sessao.reconciliarEscopoDoBanco()
+        escopoPronto = true
+    }
 
     // Nulo é "ainda lendo o disco", e não "sem sessão". Mostrar a entrada aqui
     // faria a tela piscar em toda abertura de quem já entrou.
     val estado = sessao ?: return
+    if (!escopoPronto) return
 
     when {
         !estado.autenticado -> TelaEntrada(aoEntrar = { })
         !estado.preparoConcluido ->
             TelaPreparo(aoConcluir = { escopo.launch { app.sessao.concluirPreparo() } })
         !estado.temUnidade -> TelaEscolhaDeUnidade(aoEscolher = { })
+        estado.perfil == Perfil.CLIENTE -> AreaDoCliente(app)
         else -> NavegacaoSaniflow(controlador = controlador, rotaInicial = Rotas.INICIO)
+    }
+}
+
+/** Cliente usa resumo, documentos e conta em modo de leitura; telas operacionais não entram no grafo. */
+@Composable
+private fun AreaDoCliente(app: SaniflowApp) {
+    var mostraConta by remember { mutableStateOf(false) }
+    var mostraDocumentos by remember { mutableStateOf(false) }
+    var mostraFichas by remember { mutableStateOf(false) }
+    var fichaSelecionada by remember { mutableStateOf<br.com.saniflow.core.modelo.Id?>(null) }
+    var trocaUnidade by remember { mutableStateOf(false) }
+    when {
+        trocaUnidade -> TelaEscolhaDeUnidade(
+            aoEscolher = { trocaUnidade = false },
+            aoVoltar = { trocaUnidade = false }
+        )
+        mostraDocumentos -> br.com.saniflow.telas.TelaDocumentos(
+            aoVoltar = { mostraDocumentos = false }
+        )
+        fichaSelecionada != null -> fichaSelecionada?.let { fichaId ->
+            br.com.saniflow.telas.TelaFichaTecnica(
+                fichaId = fichaId,
+                aoCriarNovaVersao = {},
+                aoVoltar = { fichaSelecionada = null }
+            )
+        }
+        mostraFichas -> br.com.saniflow.telas.TelaFichas(
+            aoAbrirFicha = { fichaId -> fichaSelecionada = fichaId },
+            aoCriarFicha = {},
+            aoGerenciarInsumos = {},
+            aoVoltar = { mostraFichas = false }
+        )
+        mostraConta -> TelaMinhaConta(
+            aoTrocarUnidade = { trocaUnidade = true },
+            aoVoltar = { mostraConta = false }
+        )
+        else -> TelaInicio(
+            aoAbrirValidades = {},
+            aoAbrirTemperaturas = {},
+            aoEtiquetar = {},
+            aoAbrirAgenda = {},
+            aoAbrirFichas = { mostraFichas = true },
+            aoAbrirProdutos = {},
+            aoAbrirDocumentos = { mostraDocumentos = true },
+            aoAbrirEquipe = {},
+            aoAbrirPerdas = {},
+            aoAbrirPlanoDeAcao = {},
+            aoAbrirConta = { mostraConta = true },
+            aoTrocarUnidade = { trocaUnidade = true },
+            aoAbrirLote = {},
+            somenteLeitura = true
+        )
     }
 }

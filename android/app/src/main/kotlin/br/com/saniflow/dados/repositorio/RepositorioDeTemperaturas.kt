@@ -1,5 +1,7 @@
 package br.com.saniflow.dados.repositorio
 
+import androidx.room.withTransaction
+import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.core.modelo.AcaoCorretiva
 import br.com.saniflow.core.modelo.Autoria
 import br.com.saniflow.core.modelo.Equipamento
@@ -35,9 +37,11 @@ import java.time.ZoneId
  * é o par — o desvio e o que foi feito diante dele.
  */
 class RepositorioDeTemperaturas(
+    private val banco: BancoLocal,
     private val temperaturaDao: TemperaturaDao,
     private val cadastroDao: CadastroDao,
     private val auditoria: Auditoria,
+    private val permissaoDeEscrita: PermissaoDeEscrita,
     private val fuso: ZoneId = ZoneId.systemDefault()
 ) {
 
@@ -49,8 +53,17 @@ class RepositorioDeTemperaturas(
         val leitura: Double,
         val turno: String,
         val emMillis: Long,
-        val dentroDaFaixa: Boolean
+        val dentroDaFaixa: Boolean,
+        val nomeDoEquipamento: String,
+        val minimo: Double?,
+        val maximo: Double?,
+        val autorId: String,
+        val autorNome: String,
+        val autorRegistro: String?
     )
+
+    @Serializable
+    private data class LeituraParaEnvio(val emMillis: Long, val temperatura: Double)
 
     @Serializable
     private data class ResfriamentoParaEnvio(
@@ -61,7 +74,7 @@ class RepositorioDeTemperaturas(
         val temperaturaInicial: Double,
         val temperaturaAlvo: Double,
         val limiteEmHoras: Int,
-        val leituras: List<Double>,
+        val leituras: List<LeituraParaEnvio>,
         val concluidoEmMillis: Long?
     )
 
@@ -119,7 +132,14 @@ class RepositorioDeTemperaturas(
         equipamento: Equipamento,
         leitura: Double,
         autoria: Autoria
-    ): MedicaoDeTemperatura {
+    ): MedicaoDeTemperatura = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "temperaturas")
+        require(leitura.isFinite() && leitura in -100.0..300.0) { "Informe uma temperatura entre −100 e 300 °C." }
+        require(equipamento.unidadeId == unidadeId) { "O equipamento não pertence à unidade atual." }
+        val vigente = cadastroDao.equipamentosAgora(unidadeId.valor).firstOrNull { it.id == equipamento.id.valor }?.paraDominio()
+        require(vigente != null) { "Equipamento indisponível ou inativo. Atualize a lista." }
+        require(vigente.faixa == equipamento.faixa && vigente.nome == equipamento.nome) { "O cadastro do equipamento mudou. Confira a faixa antes de medir." }
         val medicao = MedicaoDeTemperatura(
             unidadeId = unidadeId,
             equipamentoId = equipamento.id,
@@ -145,36 +165,42 @@ class RepositorioDeTemperaturas(
                     leitura = leitura,
                     turno = medicao.turno.name,
                     emMillis = autoria.em.toEpochMilli(),
-                    dentroDaFaixa = medicao.dentroDaFaixa
+                    dentroDaFaixa = medicao.dentroDaFaixa,
+                    nomeDoEquipamento = medicao.nomeDoEquipamento,
+                    minimo = medicao.faixa.minimo, maximo = medicao.faixa.maximo,
+                    autorId = autoria.profissionalId.valor, autorNome = autoria.nome,
+                    autorRegistro = autoria.registroProfissional
                 )
             ),
             autoria = autoria,
             unidadeId = unidadeId,
             valorNovo = leitura.toString()
         )
-        return medicao
+        medicao
     }
 
-    suspend fun registrarAcaoCorretiva(
-        medicaoId: Id,
-        unidadeId: Id,
-        descricao: String,
-        autoria: Autoria
-    ) {
-        temperaturaDao.registrarAcaoCorretiva(medicaoId.valor, descricao, autoria.em)
-        auditoria.registrar(
-            entidade = Entidade.MEDICAO,
-            registroId = medicaoId,
-            tipo = TipoDeAlteracao.ATUALIZACAO,
-            acao = AcaoDeTrilha.ALTERACAO,
-            descricao = "Ação corretiva registrada",
-            corpo = JsonDoAplicativo.encodeToString(
-                mapOf("medicaoId" to medicaoId.valor, "acaoCorretiva" to descricao)
-            ),
-            autoria = autoria,
-            unidadeId = unidadeId,
-            valorNovo = descricao
-        )
+    @Serializable
+    private data class CorrecaoParaEnvio(
+        val unidadeId: String, val acaoCorretiva: String, val acaoCorretivaEmMillis: Long,
+        val acaoAutorId: String, val acaoAutorNome: String, val acaoAutorRegistro: String?
+    )
+
+    suspend fun registrarAcaoCorretiva(medicaoId: Id, unidadeId: Id, descricao: String, autoria: Autoria) = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "temperaturas")
+        val texto = descricao.trim()
+        require(texto.length in 4..2000) { "Descreva a correção com 4 a 2.000 caracteres." }
+        val medicao = requireNotNull(temperaturaDao.medicaoAgora(medicaoId.valor)) { "Medição não encontrada." }
+        require(medicao.unidadeId == unidadeId.valor) { "A medição não pertence à unidade atual." }
+        require(medicao.acaoCorretiva == null) { "Esta medição já possui ação corretiva registrada." }
+        temperaturaDao.salvar(medicao.copy(acaoCorretiva = texto, acaoCorretivaEm = autoria.em,
+            acaoAutorId = autoria.profissionalId.valor, acaoAutorNome = autoria.nome,
+            acaoAutorRegistro = autoria.registroProfissional, pendente = true))
+        auditoria.registrar(entidade = Entidade.MEDICAO, registroId = medicaoId, tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.ALTERACAO, descricao = "Ação corretiva registrada",
+            corpo = JsonDoAplicativo.encodeToString(CorrecaoParaEnvio(unidadeId.valor, texto, autoria.em.toEpochMilli(),
+                autoria.profissionalId.valor, autoria.nome, autoria.registroProfissional)),
+            autoria = autoria, unidadeId = unidadeId, valorNovo = texto)
     }
 
     /** Ação corretiva já montada, para exibição imediata sem esperar o banco. */
@@ -198,6 +224,8 @@ class RepositorioDeTemperaturas(
         limiteEmHoras: Int,
         autoria: Autoria
     ): Resfriamento {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "temperaturas")
         val resfriamento = Resfriamento(
             unidadeId = unidadeId,
             loteId = loteId,
@@ -236,7 +264,9 @@ class RepositorioDeTemperaturas(
         temperatura: Double,
         autoria: Autoria
     ): Resfriamento? {
+        permissaoDeEscrita.exigir()
         val atual = temperaturaDao.resfriamentoAgora(resfriamentoId.valor)?.paraDominio() ?: return null
+        permissaoDeEscrita.exigirModulo(atual.unidadeId, "temperaturas")
         val atualizado = atual.copy(
             leituras = atual.leituras + LeituraDeResfriamento(autoria.em, temperatura)
         )
@@ -261,6 +291,7 @@ class RepositorioDeTemperaturas(
         temperaturaFinal: Double,
         autoria: Autoria
     ): Resfriamento? {
+        permissaoDeEscrita.exigir()
         val comLeitura = medirResfriamento(resfriamentoId, temperaturaFinal, autoria) ?: return null
         val concluido = comLeitura.copy(concluidoEm = autoria.em)
         temperaturaDao.salvarResfriamento(concluido.paraEntidade())
@@ -291,7 +322,9 @@ class RepositorioDeTemperaturas(
         temperaturaInicial = resfriamento.temperaturaInicial,
         temperaturaAlvo = resfriamento.temperaturaAlvo,
         limiteEmHoras = resfriamento.limiteEmHoras,
-        leituras = resfriamento.leituras.map { it.temperatura },
+        leituras = resfriamento.leituras.map {
+            LeituraParaEnvio(it.em.toEpochMilli(), it.temperatura)
+        },
         concluidoEmMillis = resfriamento.concluidoEm?.toEpochMilli()
     )
 

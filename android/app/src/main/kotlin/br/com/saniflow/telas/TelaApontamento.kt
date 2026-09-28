@@ -150,7 +150,10 @@ class ModeloDeApontamento(
 
     fun salvar() {
         val atual = interno.value
+        if (atual.salvando || atual.salvo) return
+        interno.value = atual.copy(salvando = true)
         viewModelScope.launch {
+            try {
             interno.value = atual.copy(salvando = true)
             val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return@launch
             val sessao = aplicacao.estadoDaSessao()
@@ -167,21 +170,12 @@ class ModeloDeApontamento(
                 autoria = sessao.autoria(onde = atual.anexos.firstNotNullOfOrNull { it.onde })
             )
 
-            // A foto também fica anexada à resposta do item, para o relatório
-            // mostrar a evidência ao lado da linha que a originou.
-            if (itemId != null && atual.anexos.isNotEmpty()) {
-                aplicacao.repositorioDeVisitas.responder(
-                    visitaId = visitaId,
-                    unidadeId = Id(cabecalho.unidadeId),
-                    itemId = itemId,
-                    resposta = br.com.saniflow.core.modelo.RespostaDeItem.NAO_CONFORME,
-                    comentario = atual.descricao,
-                    anexos = atual.anexos,
-                    autoria = sessao.autoria()
-                )
-            }
-
             interno.value = interno.value.copy(salvando = false, salvo = true)
+                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+            } finally { interno.value = interno.value.copy(salvando = false) }
         }
     }
 

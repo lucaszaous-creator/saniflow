@@ -155,6 +155,18 @@ data class RespostaDeVisita(
 )
 
 /** Apontamento de não conformidade, com prazo e responsável. */
+enum class SituacaoDaAcaoCorretiva(val rotulo: String) {
+    PENDENTE("Pendente"),
+    EM_ANDAMENTO("Em andamento"),
+    EM_VERIFICACAO("Aguardando verificação"),
+    CONCLUIDA("Concluída")
+}
+
+enum class ResultadoDaEficacia(val rotulo: String) {
+    EFICAZ("Eficaz"),
+    NAO_EFICAZ("Não eficaz")
+}
+
 data class NaoConformidade(
     val id: Id = Id.novo(),
     val visitaId: Id,
@@ -166,7 +178,14 @@ data class NaoConformidade(
     val anexos: List<Anexo> = emptyList(),
     val abertaEm: Instant,
     val fechadaEm: Instant? = null,
-    val evidenciaDeFechamento: List<Anexo> = emptyList()
+    val evidenciaDeFechamento: List<Anexo> = emptyList(),
+    val acaoCorretiva: String? = null,
+    val situacaoAcao: SituacaoDaAcaoCorretiva = SituacaoDaAcaoCorretiva.PENDENTE,
+    val execucaoDescricao: String? = null,
+    val execucaoEm: Instant? = null,
+    val resultadoEficacia: ResultadoDaEficacia? = null,
+    val verificacaoDescricao: String? = null,
+    val verificacaoEm: Instant? = null
 ) {
     val aberta: Boolean get() = fechadaEm == null
 

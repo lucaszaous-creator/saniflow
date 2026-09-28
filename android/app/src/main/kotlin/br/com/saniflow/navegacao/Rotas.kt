@@ -19,10 +19,13 @@ object Rotas {
     const val VISITAS = "visitas"
     const val AGENDA = "agenda"
     const val FICHAS = "fichas"
+    const val INSUMOS = "insumos"
     const val IMPRESSORAS = "impressoras"
     const val DOCUMENTOS = "documentos"
     const val EQUIPE = "equipe"
     const val PERDAS = "perdas"
+    const val PLANO_DE_ACAO = "plano-de-acao"
+    const val MINHA_CONTA = "minha-conta"
 
     // ── Acesso e cadastro ─────────────────────────────────────────────────
     const val ENTRADA = "entrada"
@@ -30,6 +33,8 @@ object Rotas {
     const val ESCOLHA_DE_UNIDADE = "unidade"
     const val PRODUTOS = "produtos"
     const val NOVO_PRODUTO = "produto/novo"
+    const val NOVO_INSUMO = "insumo/novo"
+    const val NOVA_FICHA = "ficha/nova"
 
     const val ARG_TRABALHO = "trabalhoId"
     const val ARG_LOTE = "loteId"
@@ -38,6 +43,7 @@ object Rotas {
     const val ARG_FICHA = "fichaId"
     const val ARG_RESFRIAMENTO = "resfriamentoId"
     const val ARG_PRODUTO = "produtoId"
+    const val ARG_INSUMO = "insumoId"
 
     const val FILA_DE_IMPRESSAO = "impressao/{$ARG_TRABALHO}"
     const val RASTREIO = "rastreio/{$ARG_LOTE}"
@@ -54,6 +60,8 @@ object Rotas {
      * edição de um produto que não existe.
      */
     const val EDITAR_PRODUTO = "produto/editar/{$ARG_PRODUTO}"
+    const val EDITAR_INSUMO = "insumo/editar/{$ARG_INSUMO}"
+    const val NOVA_VERSAO_FICHA = "ficha/nova-versao/{$ARG_FICHA}"
 
     fun filaDeImpressao(trabalhoId: Id) = "impressao/${trabalhoId.valor}"
     fun rastreio(loteId: Id) = "rastreio/${loteId.valor}"
@@ -62,9 +70,11 @@ object Rotas {
     fun apontamento(visitaId: Id, itemId: Id?) = "apontamento/${visitaId.valor}/${itemId?.valor ?: "geral"}"
     fun encerramento(visitaId: Id) = "encerramento/${visitaId.valor}"
     fun ficha(fichaId: Id) = "ficha/${fichaId.valor}"
+    fun novaVersaoDaFicha(fichaId: Id) = "ficha/nova-versao/${fichaId.valor}"
     fun rotulo(fichaId: Id) = "rotulo/${fichaId.valor}"
     fun resfriamento(id: Id) = "resfriamento/${id.valor}"
     fun editarProduto(id: Id) = "produto/editar/${id.valor}"
+    fun editarInsumo(id: Id) = "insumo/editar/${id.valor}"
 
     /** Item "geral" quer dizer apontamento fora de item do roteiro. */
     fun itemDeApontamento(argumento: String?): Id? =

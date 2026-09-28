@@ -19,6 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +55,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import br.com.saniflow.sync.TrabalhoDeSincronizacao
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -61,6 +69,32 @@ import java.time.YearMonth
  * entrar no estabelecimento.
  */
 class ModeloDeAgenda(private val aplicacao: SaniflowApp) : ViewModel() {
+
+    private val aviso = MutableStateFlow<String?>(null)
+    val mensagem = aviso.asStateFlow()
+    private val gravando = MutableStateFlow(false)
+    val salvando = gravando.asStateFlow()
+    val podeEditar = aplicacao.sessao.estado.map { it.autenticado && !it.perfil.somenteLeitura && !it.emDemonstracao }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun atualizar(compromisso: Compromisso, situacao: SituacaoCompromisso) {
+        if (gravando.value) return
+        gravando.value = true
+        viewModelScope.launch {
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                aplicacao.repositorioDeCadastro.atualizarCompromisso(compromisso.id, situacao, sessao.autoria())
+                aviso.value = "Situação salva no aparelho. O envio será feito quando houver conexão."
+                TrabalhoDeSincronizacao.agora(aplicacao)
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (erro: Exception) {
+                aviso.value = erro.message ?: "Não foi possível salvar a situação. Tente novamente."
+            } finally {
+                gravando.value = false
+            }
+        }
+    }
 
     private val diaEscolhido = MutableStateFlow(LocalDate.now())
     val dia: StateFlow<LocalDate> = diaEscolhido.asStateFlow()
@@ -109,8 +143,28 @@ private val MESES = listOf(
 fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
     val modelo: ModeloDeAgenda = lembrarModelo { ModeloDeAgenda(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
+    val mensagem by modelo.mensagem.collectAsStateWithLifecycle()
+    val salvando by modelo.salvando.collectAsStateWithLifecycle()
+    val podeEditar by modelo.podeEditar.collectAsStateWithLifecycle()
+    var selecionado by remember { mutableStateOf<Compromisso?>(null) }
     val cores = LocalCores.current
     val hoje = LocalDate.now()
+
+    selecionado?.let { compromisso ->
+        AlertDialog(onDismissRequest = { selecionado = null },
+            title = { Text("Atualizar compromisso") },
+            text = { Column {
+                Text(compromisso.observacao ?: compromisso.tipo.rotulo)
+                Text("Situação atual: ${compromisso.situacao.rotulo}")
+                SituacaoCompromisso.entries.filter { it != compromisso.situacao }.forEach { situacao ->
+                    TextButton(enabled = !salvando, onClick = {
+                        modelo.atualizar(compromisso, situacao)
+                        selecionado = null
+                    }) { Text(situacao.rotulo) }
+                }
+            } },
+            confirmButton = { TextButton(onClick = { selecionado = null }) { Text("Voltar") } })
+    }
 
     Column(Modifier.fillMaxSize()) {
         CabecalhoDeTela(
@@ -120,6 +174,7 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            mensagem?.let { texto -> item { Text(texto, Modifier.padding(Medidas.margem), style = MaterialTheme.typography.bodyMedium) } }
             item {
                 Row(
                     Modifier
@@ -162,7 +217,7 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
                 item {
                     EstadoVazio(
                         titulo = "Nenhum compromisso neste dia",
-                        detalhe = "Visitas recorrentes contratuais aparecem aqui automaticamente."
+                        detalhe = "Os compromissos atribuídos à sua conta aparecem após a sincronização da agenda."
                     )
                 }
             } else {
@@ -191,6 +246,10 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
                         },
                         aoTocar = { aoAbrirUnidade(compromisso.unidadeId) }
                     )
+                    if (podeEditar) {
+                        TextButton(enabled = !salvando, onClick = { selecionado = compromisso },
+                            modifier = Modifier.padding(horizontal = Medidas.margem)) { Text("Atualizar situação") }
+                    }
                     Regua()
                 }
                 item { Spacer(Modifier.height(96.dp)) }

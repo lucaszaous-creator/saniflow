@@ -8,15 +8,23 @@ WorkManager e a impressora é falada por socket Bluetooth direto.
 
 | Item | Versão |
 |---|---|
-| JDK | 17 ou superior |
+| JDK | 17 |
 | Android SDK | compileSdk 36 |
 | Gradle | wrapper incluído no projeto |
 | minSdk | 26 |
+
+Use um JDK 17 no `JAVA_HOME`. O Android SDK precisa estar instalado e apontado
+por `ANDROID_HOME` ou `android/local.properties`.
 
 O piso em API 26 é deliberado: abaixo dele não há `java.time` nativo nem o
 suporte a Bluetooth que a impressão térmica exige sem contorno.
 
 ## Construir
+
+Em Fichas técnicas, perfis técnicos podem cadastrar preparações e abrir **Criar nova versão**
+no detalhe de uma ficha. A revisão recebe outro identificador e mantém a versão anterior.
+No modo de preparo, o prefixo `[CRÍTICO]` marca etapas críticas e é preservado ao revisar.
+A gravação da ficha, da trilha e da fila offline ocorre em uma transação Room.
 
 ```bash
 cd android
@@ -55,7 +63,7 @@ app/src/main/kotlin/br/com/saniflow/
 └─ telas/                  As doze telas do produto
 ```
 
-## As doze telas
+## Telas do aplicativo
 
 | Tela | Arquivo | O que faz |
 |---|---|---|
@@ -73,6 +81,8 @@ app/src/main/kotlin/br/com/saniflow/
 | Encerramento | `TelaEncerramento.kt` | Assinatura na tela e PDF enviado ao cliente |
 | Agenda | `TelaAgenda.kt` | Roteiro do dia por profissional e por unidade |
 | Ficha técnica | `TelaFichaTecnica.kt` | Rendimento, custo por porção e rótulo |
+| Ações corretivas | `TelaPlanoDeAcao.kt` | Plano, responsável, prazo, execução e verificação técnica de eficácia |
+| Minha conta | `TelaMinhaConta.kt` | Identidade, unidade ativa e saída sem apagar dados locais |
 
 ## Impressão térmica
 
@@ -111,6 +121,61 @@ assumidas no projeto:
   mesclar vistoria é inventar resposta.
 - **Etiqueta com faixa de sequencial reservada.** Cada aparelho consome a sua
   faixa do dia, então dois celulares da mesma cozinha não geram o mesmo lote.
+
+Ao entrar com uma conta, o Android chama `GET /v1/sincronizacao/snapshot` com o
+bearer recebido em `/v1/acesso/entrar`. A resposta reúne a RPC `portal_snapshot`,
+as unidades autorizadas e as memberships visíveis para aquele usuário. A
+importação acontece em uma transação Room; cópias confirmadas são atualizadas e
+linhas com alteração ainda na fila offline são preservadas. O WorkManager repete
+essa atualização a cada quinze minutos quando há rede e após um envio de alterações.
+
+Os identificadores legados `rdc216-01` a `rdc216-48` continuam estáveis no
+aparelho. A camada Supabase os normaliza para UUIDs ao indexar resposta e trilha,
+para compatibilidade com registros offline criados antes da integração.
+
+O arquivo legado `saniflow.db` fica reservado à demonstração. Cada UUID de conta
+usa `saniflow_conta_<uuid>.db`, que permanece no aparelho ao sair para que a
+mesma conta retome o trabalho offline. Entrar em outra conta seleciona outro
+arquivo; o fluxo demo volta ao arquivo legado. A unidade selecionada é limpa ao
+entrar para obrigar a escolher uma unidade do snapshot atual.
+
+O perfil `CLIENTE` abre o resumo com consultas somente de leitura para fichas técnicas,
+documentos e conta/unidade, sem atalhos de operação de campo. Custos de insumos são omitidos
+da resposta da API e não aparecem nas fichas do cliente. Além do
+bloqueio de navegação, repositórios e serviços exigem sessão autenticada e
+consultam seu perfil antes de gravar:
+visitas, respostas e NCs, lotes, baixas e movimentos, medições, resfriamentos, edição de produtos,
+confirmação de agenda e fila/impressão de etiquetas são recusados antes de alterar o banco. O
+cliente pode consultar o resumo, as fichas técnicas, a pasta documental e os prazos e exportar o dossiê dos
+últimos seis meses; a seleção de unidade e a exportação são permitidas pelas regras dos
+repositórios. Importação do snapshot e estado interno de alertas são gravações do aplicativo, não
+operações de negócio iniciadas pelo cliente. Os arquivos anexados aos documentos ainda não são
+baixados pela sincronização móvel.
+
+O acompanhamento da não conformidade preserva o fluxo offline: pendente → ação atribuída →
+execução registrada → verificação da responsável técnica ou nutricionista. A eficácia confirmada
+encerra o apontamento; uma verificação não eficaz devolve a ação para nova execução. As migrações 2
+a 7 do Room acrescentam os campos do ciclo corretivo, as versões do servidor para registros
+editáveis e os vínculos entre ficha e produto, sem apagar filas ou evidências locais.
+
+Na agenda, a conta responsável pode marcar um compromisso sincronizado como agendado,
+confirmado, concluído ou cancelado. Registro, autoria e fila são gravados em uma transação.
+A versão 6 preserva compromissos pendentes durante a atualização do snapshot. Uma segunda
+alteração aguarda a confirmação da primeira pelo servidor, evitando enviar duas mudanças
+com a mesma versão de base. Conflitos permanecem na fila para acompanhamento. A demonstração
+e o perfil consultivo não oferecem esses botões. Reagendamento de data, duração e responsável
+continua disponível no portal.
+
+O snapshot móvel usa a primeira organização ativa retornada pela API. Ainda não
+há seletor para contas com mais de uma organização. O iOS ainda não baixa snapshot.
+O importador Android lê fichas técnicas e insumos. Perfis de responsável técnica
+e nutricionista podem cadastrar insumos e criar fichas versionadas no aparelho:
+cada alteração entra offline com autoria e trilha, e segue para o servidor assim
+que há rede. A ficha seleciona insumos da unidade, calcula custo por porção e
+mantém composição nutricional, alergênicos e folha de produção derivados dos mesmos dados.
+Anexos binários não são baixados por essa rota. Curvas antigas enviadas como apenas uma lista de
+temperaturas, sem horários, não podem ser reconstruídas com fidelidade; novas curvas
+Android enviam o horário de cada leitura.
 
 ## Publicação
 

@@ -16,6 +16,7 @@ import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.dados.repositorio.RepositorioDeLotes
 import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
 import br.com.saniflow.dados.repositorio.RepositorioDeVisitas
+import br.com.saniflow.dados.repositorio.PermissaoDeEscrita
 import br.com.saniflow.impressao.RepositorioDeImpressao
 import br.com.saniflow.notificacao.Notificacoes
 import br.com.saniflow.notificacao.ServicoDeResfriamento
@@ -28,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.Duration
 
 /**
  * Montagem do aplicativo.
@@ -42,65 +44,75 @@ class SaniflowApp : Application() {
 
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    val banco: BancoLocal by lazy { BancoLocal.obter(this) }
+    /** Resolve o banco após cada troca de sessão: demo e contas reais nunca compartilham Room. */
+    val banco: BancoLocal get() = BancoLocal.obter(this, sessao.escopoDoBanco)
     val sessao: Sessao by lazy { Sessao(this) }
+    private val permissaoDeEscrita: PermissaoDeEscrita by lazy { PermissaoDeEscrita(sessao) { banco } }
 
     val api: ApiSaniflow by lazy {
         ApiSaniflow(base = BuildConfig.API_BASE)
     }
 
-    private val auditoria: Auditoria by lazy { Auditoria(banco.sincronizacaoDao()) }
+    private val auditoria: Auditoria get() = Auditoria(banco.sincronizacaoDao(), permissaoDeEscrita)
 
     val cofre: CofreDeCredencial by lazy { CofreDeCredencial(this) }
 
-    val repositorioDeAcesso: RepositorioDeAcesso by lazy {
+    val repositorioDeAcesso: RepositorioDeAcesso get() =
         RepositorioDeAcesso(
             api = api,
             cofre = cofre,
             sessao = sessao,
-            cadastroDao = banco.cadastroDao()
+            bancoAtual = { banco }
         )
-    }
 
-    val repositorioDeLotes: RepositorioDeLotes by lazy {
+    val repositorioDeLotes: RepositorioDeLotes get() =
         RepositorioDeLotes(
+            banco = banco,
             loteDao = banco.loteDao(),
             cadastroDao = banco.cadastroDao(),
             sincronizacaoDao = banco.sincronizacaoDao(),
-            auditoria = auditoria
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita
         )
-    }
 
-    val repositorioDeVisitas: RepositorioDeVisitas by lazy {
+    val repositorioDeVisitas: RepositorioDeVisitas get() =
         RepositorioDeVisitas(
+            banco = banco,
             visitaDao = banco.visitaDao(),
             cadastroDao = banco.cadastroDao(),
             anexoDao = banco.anexoDao(),
-            auditoria = auditoria
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita
         )
-    }
 
-    val repositorioDeTemperaturas: RepositorioDeTemperaturas by lazy {
+    val repositorioDeTemperaturas: RepositorioDeTemperaturas get() =
         RepositorioDeTemperaturas(
+            banco = banco,
             temperaturaDao = banco.temperaturaDao(),
             cadastroDao = banco.cadastroDao(),
-            auditoria = auditoria
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita
         )
-    }
 
-    val repositorioDeCadastro: RepositorioDeCadastro by lazy {
+    val repositorioDeCadastro: RepositorioDeCadastro get() =
         RepositorioDeCadastro(
+            banco = banco,
             cadastroDao = banco.cadastroDao(),
             loteDao = banco.loteDao(),
             temperaturaDao = banco.temperaturaDao(),
             visitaDao = banco.visitaDao(),
-            auditoria = auditoria
+            anexoDao = banco.anexoDao(),
+            sincronizacaoDao = banco.sincronizacaoDao(),
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita
         )
-    }
 
-    val repositorioDeImpressao: RepositorioDeImpressao by lazy {
-        RepositorioDeImpressao(dao = banco.impressaoDao(), lotes = repositorioDeLotes)
-    }
+    val repositorioDeImpressao: RepositorioDeImpressao get() =
+        RepositorioDeImpressao(
+            dao = banco.impressaoDao(),
+            lotes = repositorioDeLotes,
+            permissaoDeEscrita = permissaoDeEscrita
+        )
 
     val captura: CapturaComCarimbo by lazy { CapturaComCarimbo(this) }
     val relatorioEmPdf: RelatorioEmPdf by lazy { RelatorioEmPdf(this) }
@@ -113,6 +125,7 @@ class SaniflowApp : Application() {
         TrabalhoDeAlertas.agendar(this)
 
         escopo.launch {
+            sessao.reconciliarEscopoDoBanco()
             plantarDemonstracaoSePreciso()
             retomarProcessosEmAndamento()
         }
@@ -147,11 +160,10 @@ class SaniflowApp : Application() {
     }
 
     private suspend fun plantarDemonstracaoSePreciso() {
-        val estado = estadoDaSessao()
-        if (estado.dadosDeDemonstracao) return
+        val bancoDemo = BancoLocal.obter(this, "demo")
         runCatching {
-            Semente.plantar(banco)
-            sessao.marcarDadosDeDemonstracao()
+            if (bancoDemo.cadastroDao().unidadesAgora().isNotEmpty()) return
+            Semente.plantar(bancoDemo)
         }.onFailure { Log.e(ETIQUETA, "Falha ao plantar dados de demonstração", it) }
     }
 
@@ -166,11 +178,20 @@ class SaniflowApp : Application() {
         val sessaoAtual = estadoDaSessao()
         if (sessaoAtual.emDemonstracao) return null
         val profissionalAtual = sessaoAtual.profissionalId?.valor ?: return null
-        return cofre.ler()?.takeIf {
-            it.token.isNotBlank() &&
-                it.profissionalId == profissionalAtual &&
-                it.valida(Instant.now())
+        val guardada=cofre.ler()?.takeIf {
+            it.token.isNotBlank() && it.profissionalId == profissionalAtual
+        } ?: return null
+        val agora=Instant.now()
+        if (!guardada.precisaRenovar(agora, Duration.ofMinutes(5))) return guardada
+
+        val renovada=api.renovar(guardada).getOrNull()
+        if (renovada!=null && renovada.profissionalId==profissionalAtual && renovada.valida(agora)) {
+            cofre.guardar(renovada)
+            return renovada
         }
+        // Uma falha de rede poucos minutos antes da expiração não impede esta
+        // tentativa de sync; se a sessão venceu, exige nova entrada.
+        return guardada.takeIf { it.valida(agora) }
     }
 
     private companion object {

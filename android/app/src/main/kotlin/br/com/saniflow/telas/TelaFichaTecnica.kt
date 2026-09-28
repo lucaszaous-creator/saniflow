@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -42,6 +43,8 @@ import br.com.saniflow.core.ficha.FolhaDeProducao
 import br.com.saniflow.core.rotulagem.ModeloDeTabela
 import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.EstadoVazio
@@ -77,9 +80,17 @@ class ModeloDeFichas(aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaFichas(aoAbrirFicha: (Id) -> Unit, aoVoltar: () -> Unit) {
+fun TelaFichas(
+    aoAbrirFicha: (Id) -> Unit,
+    aoCriarFicha: () -> Unit,
+    aoGerenciarInsumos: () -> Unit,
+    aoVoltar: () -> Unit
+) {
     val modelo: ModeloDeFichas = lembrarModelo { ModeloDeFichas(it) }
     val fichas by modelo.fichas.collectAsStateWithLifecycle()
+    val app = LocalContext.current.applicationContext as SaniflowApp
+    val sessao by app.sessao.estado.collectAsStateWithLifecycle(initialValue = null)
+    val podeGerenciarInsumos = sessao?.perfil?.veCusto == true
 
     Column(Modifier.fillMaxSize()) {
         CabecalhoDeTela(
@@ -91,21 +102,36 @@ fun TelaFichas(aoAbrirFicha: (Id) -> Unit, aoVoltar: () -> Unit) {
         if (fichas.isEmpty()) {
             EstadoVazio(
                 titulo = "Nenhuma ficha nesta unidade",
-                detalhe = "As fichas técnicas são cadastradas no painel web e chegam pela sincronização."
+                detalhe = "Crie uma ficha com os insumos da unidade para calcular custo, rendimento e informação nutricional.",
+                modifier = Modifier.weight(1f),
+                acao = if (podeGerenciarInsumos) {
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                            br.com.saniflow.design.BotaoPrimario("Nova ficha técnica", aoTocar = aoCriarFicha)
+                            BotaoSecundario("Gerenciar insumos", aoTocar = aoGerenciarInsumos)
+                        }
+                    }
+                } else null
             )
-            return@Column
-        }
-
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(fichas, key = { it.id.valor }) { ficha ->
-                LinhaDeLista(
-                    titulo = ficha.nome,
-                    detalhe = "${ficha.porcoes} porções · ${ficha.rendimento.formatada()} · v${ficha.versao}",
-                    aoTocar = { aoAbrirFicha(ficha.id) }
-                )
-                Regua()
+        } else {
+            LazyColumn(Modifier.weight(1f)) {
+                items(fichas, key = { it.id.valor }) { ficha ->
+                    LinhaDeLista(
+                        titulo = ficha.nome,
+                        detalhe = "${ficha.porcoes} porções · ${ficha.rendimento.formatada()} · v${ficha.versao}",
+                        aoTocar = { aoAbrirFicha(ficha.id) }
+                    )
+                    Regua()
+                }
+                item { Spacer(Modifier.height(96.dp)) }
             }
-            item { Spacer(Modifier.height(96.dp)) }
+            if (podeGerenciarInsumos) {
+                Column(Modifier.padding(Medidas.margem)) {
+                    br.com.saniflow.design.BotaoPrimario("Nova ficha técnica", aoTocar = aoCriarFicha)
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    BotaoSecundario("Gerenciar insumos", aoTocar = aoGerenciarInsumos)
+                }
+            }
         }
     }
 }
@@ -138,7 +164,11 @@ class ModeloDeFicha(
 }
 
 @Composable
-fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
+fun TelaFichaTecnica(
+    fichaId: Id,
+    aoCriarNovaVersao: () -> Unit,
+    aoVoltar: () -> Unit
+) {
     val modelo: ModeloDeFicha = lembrarModelo { ModeloDeFicha(it, fichaId) }
     val calculada by modelo.ficha.collectAsStateWithLifecycle()
     val mostraCusto by modelo.mostraCusto.collectAsStateWithLifecycle()
@@ -233,7 +263,7 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
                 RotuloMono("Ingredientes da preparação", Modifier.padding(Medidas.margem, Medidas.espaco))
             }
 
-            items(ficha.linhas, key = { it.ingrediente.insumoId.valor }) { linha ->
+            items(ficha.linhas) { linha ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -257,7 +287,7 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
                                         ).replace('.', ',')
                                     )
                                 }
-                                linha.insumo?.let {
+                                if (mostraCusto) linha.insumo?.let {
                                     append(" · ")
                                     append(it.preco.rotulo())
                                 }
@@ -458,6 +488,15 @@ fun TelaFichaTecnica(fichaId: Id, aoVoltar: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(96.dp))
+            }
+
+            if (mostraCusto) {
+                item {
+                    Column(Modifier.padding(horizontal = Medidas.margem)) {
+                        BotaoPrimario("Criar nova versão", aoTocar = aoCriarNovaVersao)
+                    }
+                    Spacer(Modifier.height(Medidas.espacoLongo))
+                }
             }
         }
     }

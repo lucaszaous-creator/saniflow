@@ -51,6 +51,7 @@ class ServicoDeResfriamento : Service() {
         escopo = novoEscopo
 
         laco = novoEscopo.launch {
+            aplicacao.sessao.reconciliarEscopoDoBanco()
             while (isActive) {
                 val ativos = aplicacao.repositorioDeTemperaturas.todosAtivos()
                 if (ativos.isEmpty()) {

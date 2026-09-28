@@ -43,6 +43,7 @@ data class ProfissionalEntidade(
     val registroProfissional: String?,
     val unidades: List<String>,
     val modulos: List<String>,
+    @androidx.room.ColumnInfo(defaultValue = "'{}'") val modulosPorUnidade: String = "{}",
     val ativo: Boolean = true,
     val atualizadoEm: Instant
 )
@@ -121,6 +122,9 @@ data class LoteEntidade(
     val baixaObservacao: String? = null,
     val baixaCustoEstimado: Long? = null,
     val baixaEm: Instant? = null,
+    val baixaAutorId: String? = null,
+    val baixaAutorNome: String? = null,
+    val baixaAutorRegistro: String? = null,
     /** Degraus de alerta já disparados: evita repetir o aviso a cada abertura. */
     val alertasEnviados: List<String> = emptyList(),
     val pendente: Boolean = true
@@ -163,6 +167,9 @@ data class MedicaoEntidade(
     val em: Instant,
     val acaoCorretiva: String? = null,
     val acaoCorretivaEm: Instant? = null,
+    val acaoAutorId: String? = null,
+    val acaoAutorNome: String? = null,
+    val acaoAutorRegistro: String? = null,
     val pendente: Boolean = true
 )
 
@@ -254,7 +261,16 @@ data class NaoConformidadeEntidade(
     val anexos: List<String>,
     val abertaEm: Instant,
     val fechadaEm: Instant?,
-    val pendente: Boolean = true
+    val pendente: Boolean = true,
+    val acaoCorretiva: String? = null,
+    val situacaoAcao: String? = null,
+    val execucaoDescricao: String? = null,
+    val execucaoEm: Instant? = null,
+    val resultadoEficacia: String? = null,
+    val verificacaoDescricao: String? = null,
+    val verificacaoEm: Instant? = null,
+    /** Última versão confirmada pelo servidor para detectar edição concorrente. */
+    val versaoNoServidor: Long? = null
 )
 
 @Entity(
@@ -287,7 +303,8 @@ data class DocumentoEntidade(
     val venceEm: LocalDate?,
     val anexoId: String?,
     val substituiVersao: String?,
-    val atualizadoEm: Instant
+    val atualizadoEm: Instant,
+    val arquivoCaminho: String? = null
 )
 
 @Entity(
@@ -304,7 +321,9 @@ data class CompromissoEntidade(
     val tipo: String,
     val situacao: String,
     val observacao: String?,
-    val atualizadoEm: Instant
+    val atualizadoEm: Instant,
+    @androidx.room.ColumnInfo(defaultValue = "0") val pendente: Boolean = false,
+    val versaoNoServidor: Long? = null
 )
 
 @Entity(tableName = "insumo")
@@ -322,7 +341,9 @@ data class InsumoEntidade(
     val origemDaComposicao: String,
     val referenciaDaComposicao: String?,
     val transgenico: Boolean,
-    val atualizadoEm: Instant
+    val atualizadoEm: Instant,
+    val pendente: Boolean = false,
+    val versaoNoServidor: Long? = null
 )
 
 @Entity(
@@ -346,7 +367,9 @@ data class FichaEntidade(
     val utensilios: List<String>,
     val substituiVersao: String?,
     val atualizadaEm: Instant,
-    val pendente: Boolean = false
+    val pendente: Boolean = false,
+    val produtoId: String? = null,
+    val versaoNoServidor: Long? = null
 )
 
 @Entity(tableName = "impressora")
