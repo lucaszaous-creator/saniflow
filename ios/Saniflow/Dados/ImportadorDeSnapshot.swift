@@ -220,7 +220,7 @@ enum ImportadorDeSnapshot {
 
     private static func removerAusentes(_ c: ModelContext, preservar: Set<String>) throws {
         func remover<T: PersistentModel>(_ tipo: T.Type, entidade: String, id: (T) -> String) throws {
-            for linha in try c.fetch(FetchDescriptor<T>()) where !preservar.contains(entidade + ":" + id(linha)) { c.delete(linha) }
+            for linha in try c.fetch(FetchDescriptor<T>()) where !preservar.contains(entidade + ":" + Id(id(linha)).valor) { c.delete(linha) }
         }
         try remover(ProdutoLocal.self, entidade: "produto", id: { $0.identificador })
         try remover(EquipamentoLocal.self, entidade: "equipamento", id: { $0.identificador })

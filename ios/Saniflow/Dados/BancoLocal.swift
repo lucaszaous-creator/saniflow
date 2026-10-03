@@ -66,6 +66,8 @@ final class BancoLocal {
         try FileManager.default.createDirectory(at: raiz, withIntermediateDirectories: true)
         let url = raiz.appending(path: "\(escopo).store")
         let configuracao = ModelConfiguration(schema: esquema, url: url, cloudKitDatabase: .none)
-        return try ModelContainer(for: esquema, configurations: configuracao)
+        let container = try ModelContainer(for: esquema, configurations: configuracao)
+        if escopo.hasPrefix("conta-") { try NormalizacaoDeIdsLegados.aplicar(container.mainContext) }
+        return container
     }
 }

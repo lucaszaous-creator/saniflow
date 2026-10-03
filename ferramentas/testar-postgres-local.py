@@ -83,6 +83,13 @@ select true;
         source_path.write_text("select p.prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app_private' and p.proname in('portal_snapshot_before_session','portal_snapshot_json_inner') order by p.proname='portal_snapshot_json_inner' desc limit 1;",encoding='utf-8')
         source_result=run([*psql,'-f',source_path],timeout=40)
         source=source_result.stdout.strip().rstrip(';')
+        implementation_source=source
+        if '), visible_records as materialized(' in source:
+            auth=source.split('), visible_records as materialized(')[0]+')'
+            projected_body=source.split('r.version,',1)[1].split(' as body,r.updated_at',1)[0].strip()
+            joined=source[source.index('from public.synced_records r join authorized_units'):source.index('), grouped as(')].strip()
+            final=source[source.index(') select json_build_object('):]
+            source=auth+", grouped as(select r.entity,json_agg(json_build_object('id',r.record_id,'unidadeId',r.unit_id,'versao',r.version,'corpo',"+projected_body+",'atualizadoEm',r.updated_at) order by r.updated_at desc,r.record_id) as items "+joined+' group by r.entity'+final
         if 'json_agg(' in source:
             source=source.replace('json_agg(','jsonb_agg(').replace('json_build_object(','jsonb_build_object(').replace('json_object_agg(','jsonb_object_agg(').replace("from grouped),'{}'::json)","from grouped),'{}'::jsonb)")
         json_source=source.replace('jsonb_agg(','json_agg(').replace('jsonb_build_object(','json_build_object(').replace('jsonb_object_agg(','json_object_agg(').replace("from grouped),'{}'::jsonb)","from grouped),'{}'::json)")
@@ -92,14 +99,30 @@ select true;
         row_source=json_source[:record_start]+'json_agg(row_to_json(dto'+json_source[record_end:]
         join='from public.synced_records r join authorized_units scope on scope.id=r.unit_id'
         row_source=row_source.replace(join,join+' cross join lateral(select r.record_id as id,r.unit_id as "unidadeId",r.version as versao,'+record_body+' as corpo,r.updated_at as "atualizadoEm") dto')
+        authorized_prefix=json_source.split('), grouped as(')[0]+')'
+        filter_start=json_source.index(join)
+        filter_end=json_source.index('group by r.entity',filter_start)
+        final_start=json_source.index(') select json_build_object(')
+        single_body_source=authorized_prefix+", visible_records as materialized(select r.entity,r.record_id,r.unit_id,r.version,"+record_body+" as body,r.updated_at "+json_source[filter_start:filter_end]+"), grouped as(select r.entity,json_agg(json_build_object('id',r.record_id,'unidadeId',r.unit_id,'versao',r.version,'corpo',r.body,'atualizadoEm',r.updated_at) order by r.updated_at desc,r.record_id) as items from visible_records r group by r.entity"+json_source[final_start:]
+        module_path=workspace/'profile-module.sql'
+        module_path.write_text("select case when prosqlbody is null then prosrc else substring(pg_get_functiondef(oid) from '(?s)RETURN[[:space:]]+(.*)') end from pg_proc where oid='app_private.module_for_entity(text)'::regprocedure;",encoding='utf-8')
+        module_result=run([*psql,'-f',module_path],timeout=40)
+        module_case=module_result.stdout.strip().rstrip(';').removeprefix('select ').replace('p_entity','r.entity')
+        inline_source=json_source.replace('app_private.module_for_entity(r.entity)','('+module_case+')')
+        single_body_inline_source=single_body_source.replace('app_private.module_for_entity(r.entity)','('+module_case+')')
         variants=[('snapshot_jsonb_atual',source),
             ('agregacao_json_com_cast_final_jsonb','select data::jsonb from ('+json_source+') final(data)'),
-            ('agregacao_json_wire',json_source),('json_wire_row_to_json',row_source)]
+            ('agregacao_json_wire',implementation_source),('json_wire_row_to_json',row_source)]
+        if implementation_source!=json_source:variants.append(('json_wire_sem_corpo_unico',json_source))
         scope=source.split('), grouped as(')[0]+')'
         variants.insert(0,('escopo_e_leitura_sem_json',scope+" select count(*) from public.synced_records r join authorized_units scope on scope.id=r.unit_id where not r.is_deleted and(scope.manager or app_private.module_for_entity(r.entity)=any(scope.modules))"))
         variants=[(name,query,20001) for name,query in variants]
         if mixed:
             variants.extend([('json_wire_cliente_com_mascara',json_source,20002),('json_wire_cozinha_com_mascara',json_source,20003)])
+            variants.extend([('corpo_unico_materializado_tecnico',single_body_source,20001),
+                ('corpo_unico_materializado_cliente',single_body_source,20002),
+                ('modulo_case_sem_definer_cliente',inline_source,20002),
+                ('corpo_unico_modulo_case_cliente',single_body_inline_source,20002)])
             if 'r.body_without_costs' in json_source:
                 legacy_mask="app_private.without_financial_fields(r.body)||case when r.entity='insumo' then '{\"custoOculto\":true}'::jsonb else '{}'::jsonb end"
                 variants.append(('cliente_mascara_em_leitura_para_comparacao',json_source.replace('r.body_without_costs','('+legacy_mask+')'),20002))
@@ -119,6 +142,11 @@ select true;
             compare=actor(number).replace('set role authenticated;','')+"set search_path=''; set jit=off; "
             compare+='select old.data->\'registros\'=new.data::jsonb->\'registros\' from ('+source+') old(data),('+json_source+') new(data);'
             execute('Perfil JSON preserva dados e autorização do ator '+str(number),sql=compare,expected='t')
+        if mixed:
+            for number in [20001,20002,20003,1,2,3,4,5]:
+                compare=actor(number).replace('set role authenticated;','')+"set search_path=''; set jit=off; "
+                compare+="select old.data::jsonb->'registros'=new.data::jsonb->'registros' from ("+json_source+") old(data),("+single_body_inline_source+") new(data);"
+                execute('Materialização e módulo CASE preservam registros e autorização do ator '+str(number),sql=compare,expected='t')
     def phase(name,repetitions):
         barrier=threading.Barrier(50)
         def worker(number):
@@ -306,6 +334,20 @@ insert into public.synced_records(organization_id,unit_id,entity,record_id,versi
 values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(record+1000)}','{uid(owner)}');
 """
         if not execute('Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant',sql=seed):return 1
+        execute('Mapeamento de módulos usa corpo SQL pré-analisado sem elevação nem configuração de sessão',sql="""
+select not prosecdef and prosqlbody is not null and proconfig is null
+and not has_function_privilege('authenticated','app_private.module_for_entity(text)','EXECUTE')
+from pg_proc where oid='app_private.module_for_entity(text)'::regprocedure;
+""",expected='t')
+        execute('Mapeamento de módulos não usa operador forjado no search_path do chamador',sql="""
+create schema module_shadow;
+create function module_shadow.text_eq(text,text) returns boolean language sql immutable return false;
+create operator module_shadow.= (leftarg=text,rightarg=text,function=module_shadow.text_eq);
+set search_path=module_shadow,pg_catalog;
+select app_private.module_for_entity('insumo');
+reset search_path;
+drop schema module_shadow cascade;
+""",expected='fichas')
         execute('Projeção calculada é STORED e reproduz a remoção financeira original',sql="""
 select (select attgenerated='s' from pg_attribute where attrelid='public.synced_records'::regclass and attname='body_without_costs')
 and bool_and(body_without_costs=app_private.without_financial_fields(body)||case when entity='insumo' then '{"custoOculto":true}'::jsonb else '{}'::jsonb end)

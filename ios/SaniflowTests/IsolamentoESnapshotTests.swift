@@ -171,6 +171,51 @@ final class IsolamentoESnapshotTests: XCTestCase {
         XCTAssertEqual(try c.fetchCount(FetchDescriptor<AlteracaoPendenteLocal>()), 2)
     }
 
+    func testIdsLegadosDaContaContinuamConsultaveisSemAlterarFilaOuVersao() throws {
+        let pasta = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: pasta) }
+        let pessoa = Id.novo(), unidade = Id.novo(), produto = Id.novo(), fila = Id.novo()
+        let escopo = BancoLocal.escopo(daConta: pessoa.valor)
+        let banco = try BancoLocal.abrir(escopo: escopo, pasta: pasta)
+        let c = banco.mainContext
+        c.insert(UnidadeLocal(identificador: unidade.valor.uppercased(), nome: "Legada", segmento: "restaurante", atualizadoEm: .now))
+        c.insert(ProdutoLocal(identificador: produto.valor.uppercased(), unidadeId: unidade.valor.uppercased(), nome: "Edição offline", regrasJson: "{}"))
+        let corpo = "{\"id\":\"\(produto.valor.uppercased())\",\"unidadeId\":\"\(unidade.valor.uppercased())\",\"nome\":\"Edição offline\"}"
+        c.insert(AlteracaoPendenteLocal(identificador: fila.valor.uppercased(), entidade: "produto", registroId: produto.valor.uppercased(), tipo: "atualizacao", corpo: corpo, criadaEm: .now, autorId: pessoa.valor.uppercased(), autorNome: "A", tentativas: 3, ultimoErro: "VERSAO_CONFLITANTE", versaoBase: 7))
+        c.insert(VersaoDeRegistroLocal(chave: "produto:" + produto.valor.uppercased(), versao: 7))
+        try c.save()
+        let reaberto = try BancoLocal.abrir(escopo: escopo, pasta: pasta)
+        let repo = Repositorio(contexto: reaberto.mainContext)
+        XCTAssertEqual(repo.unidade(unidade)?.nome, "Legada")
+        XCTAssertEqual(repo.produto(produto)?.nome, "Edição offline")
+        XCTAssertEqual(repo.produtos(daUnidade: unidade).count, 1)
+        let pendente = try XCTUnwrap(repo.alteracoesPendentes().first)
+        XCTAssertEqual(pendente.id, fila); XCTAssertEqual(pendente.autoria.profissionalId, pessoa)
+        XCTAssertEqual(pendente.corpo, corpo); XCTAssertEqual(pendente.versaoBase, 7); XCTAssertEqual(pendente.tentativas, 3)
+        let dados = try JSONSerialization.data(withJSONObject: [
+            "unidades": [["id":unidade.valor,"nome":"Legada","segmento":"RESTAURANTE"]],
+            "profissionais": [["id":pessoa.valor,"nome":"A","perfil":"NUTRICIONISTA","unidades":[unidade.valor]]],
+            "registros": ["produto": [["id":produto.valor,"unidadeId":unidade.valor,"versao":99,"atualizadoEm":"2026-10-03T12:00:00Z","corpo":["nome":"Remoto","regras":[:]]]]]
+        ])
+        try ImportadorDeSnapshot.aplicar(dados, em: reaberto.mainContext, profissionalId: pessoa.valor)
+        XCTAssertEqual(repo.produto(produto)?.nome, "Edição offline")
+        XCTAssertEqual(repo.alteracoesPendentes().first?.versaoBase, 7)
+        XCTAssertEqual(try reaberto.mainContext.fetch(FetchDescriptor<VersaoDeRegistroLocal>()).first?.versao, 7)
+    }
+
+    func testIdsDuplicadosPorMaiusculasDesfazemNormalizacaoSemMesclarDados() throws {
+        let banco = try BancoLocal.abrir(escopo: "sem-sessao")
+        let c = banco.mainContext, unidade = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        c.insert(UnidadeLocal(identificador: unidade.uppercased(), nome: "A", segmento: "restaurante", atualizadoEm: .now))
+        c.insert(UnidadeLocal(identificador: unidade, nome: "B", segmento: "restaurante", atualizadoEm: .now))
+        try c.save()
+        XCTAssertThrowsError(try NormalizacaoDeIdsLegados.aplicar(c))
+        let linhas = try c.fetch(FetchDescriptor<UnidadeLocal>())
+        XCTAssertEqual(linhas.count, 2)
+        XCTAssertEqual(Set(linhas.map(\.nome)), Set(["A", "B"]))
+        XCTAssertEqual(Set(linhas.map(\.identificador)), Set([unidade, unidade.uppercased()]))
+    }
+
     private func snapshot(produto: String, versao: Int, unidade: String = "unit-a") throws -> Data {
         try JSONSerialization.data(withJSONObject: [
             "geradoEm": "2026-10-03T12:00:00Z",

@@ -1,0 +1,232 @@
+{
+  "geradoEm": "2026-10-03T19:27:39.450Z",
+  "escopo": "API HTTP + Supabase Auth/PostgREST/Storage/PostgreSQL localhost reais",
+  "casos": [
+    {
+      "teste": "Auth local cria usuário fictício gestora-a",
+      "passou": true
+    },
+    {
+      "teste": "Auth local cria usuário fictício gestora-b",
+      "passou": true
+    },
+    {
+      "teste": "Auth local cria usuário fictício cliente-a",
+      "passou": true
+    },
+    {
+      "teste": "Auth local autentica usuário responsavelTecnica",
+      "passou": true
+    },
+    {
+      "teste": "Auth local autentica usuário nutricionista",
+      "passou": true
+    },
+    {
+      "teste": "Auth local autentica usuário cliente",
+      "passou": true
+    },
+    {
+      "teste": "Readiness verifica Auth e schema no Supabase real",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot sem sessão recebe 401",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot real contém dados e fica no tenant do perfil responsavelTecnica",
+      "passou": true
+    },
+    {
+      "teste": "REST direto isola dados presentes de responsavelTecnica",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot real contém dados e fica no tenant do perfil nutricionista",
+      "passou": true
+    },
+    {
+      "teste": "REST direto isola dados presentes de nutricionista",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot real contém dados e fica no tenant do perfil cliente",
+      "passou": true
+    },
+    {
+      "teste": "REST direto não expõe custos para cliente",
+      "passou": true
+    },
+    {
+      "teste": "RPC direto preserva composição e oculta custos",
+      "passou": true
+    },
+    {
+      "teste": "Escrita HTTP passa pelo PostgREST e banco reais",
+      "passou": true
+    },
+    {
+      "teste": "Repetição real é idempotente no histórico e na versão",
+      "passou": true
+    },
+    {
+      "teste": "Escrita em outro tenant é recusada no stack real",
+      "passou": true
+    },
+    {
+      "teste": "Cliente não grava no stack real",
+      "passou": true
+    },
+    {
+      "teste": "Documento é criado por RPC real",
+      "passou": true
+    },
+    {
+      "teste": "Upload direto entra em quarentena",
+      "passou": true
+    },
+    {
+      "teste": "Arquivo em quarentena está vinculado ao documento antes do teste de leitura",
+      "passou": true
+    },
+    {
+      "teste": "Storage real bloqueia download e URL assinada de arquivo não aprovado",
+      "passou": true
+    },
+    {
+      "teste": "Login web com Auth real entrega sessão em cookies",
+      "passou": true
+    },
+    {
+      "teste": "PDF validado pela API é aprovado pelo worker restrito",
+      "passou": true
+    },
+    {
+      "teste": "Documento aprovado pode ser vinculado",
+      "passou": true
+    },
+    {
+      "teste": "Cliente autorizado lê exatamente o PDF aprovado no Storage real",
+      "passou": true
+    },
+    {
+      "teste": "Cliente autorizado gera URL assinada do PDF aprovado",
+      "passou": true
+    },
+    {
+      "teste": "URL assinada permanece no Supabase localhost",
+      "passou": true
+    },
+    {
+      "teste": "URL assinada autorizada entrega o PDF correto",
+      "passou": true
+    },
+    {
+      "teste": "Outro tenant não gera URL assinada do PDF aprovado",
+      "passou": true
+    },
+    {
+      "teste": "Visita de evidência é criada pelo RPC real",
+      "passou": true
+    },
+    {
+      "teste": "JPEG com UUID Swift maiúsculo é validado e aprovado pelo worker real",
+      "passou": true
+    },
+    {
+      "teste": "Retry de JPEG é idempotente no Storage e histórico",
+      "passou": true
+    },
+    {
+      "teste": "Ator lê imagem aprovada antes do vínculo, byte a byte",
+      "passou": true
+    },
+    {
+      "teste": "Cliente não lê evidência sem vínculo ao checklist",
+      "passou": true
+    },
+    {
+      "teste": "Resposta de checklist vincula somente JPEG aprovado",
+      "passou": true
+    },
+    {
+      "teste": "Cliente autorizado lê bytes exatos de evidência vinculada",
+      "passou": true
+    },
+    {
+      "teste": "Outro tenant não lê evidência por API ou Storage direto",
+      "passou": true
+    },
+    {
+      "teste": "Outro tenant e perfil cliente não enviam evidência para visita",
+      "passou": true
+    },
+    {
+      "teste": "JPEG com assinatura falsa não recebe confirmação",
+      "passou": true
+    },
+    {
+      "teste": "Uploads recusados não adicionaram bytes ao Storage",
+      "passou": true
+    },
+    {
+      "teste": "Tombstone da visita é confirmado pelo banco real",
+      "passou": true
+    },
+    {
+      "teste": "Visita removida recusa imagem inclusive ao próprio ator",
+      "passou": true
+    },
+    {
+      "teste": "Cliente Android Ktor percorre Auth/snapshot/escrita/JPEG/PDF/revogação no stack real",
+      "passou": true
+    },
+    {
+      "teste": "Renovação concorrente usa rotação real do Auth",
+      "passou": true
+    },
+    {
+      "teste": "Sessão renovada mantém acesso somente ao tenant original",
+      "passou": true
+    },
+    {
+      "teste": "Sessão renovada mantém acesso somente ao tenant original",
+      "passou": true
+    },
+    {
+      "teste": "Auth real confirma encerramento da sessão móvel",
+      "passou": true
+    },
+    {
+      "teste": "JWT antigo perde acesso HTTP após logout real",
+      "passou": true
+    },
+    {
+      "teste": "JWT revogado perde acesso REST e RPC diretos",
+      "passou": true
+    },
+    {
+      "teste": "Logout móvel local preserva sessão web independente",
+      "passou": true
+    },
+    {
+      "teste": "Auth local gera token de recuperação real",
+      "passou": true
+    },
+    {
+      "teste": "Recuperação real redefine senha",
+      "passou": true
+    },
+    {
+      "teste": "Token de recuperação real não pode ser reutilizado",
+      "passou": true
+    }
+  ],
+  "passou": true,
+  "limites": [
+    "Não testa VPS/TLS público",
+    "Stripe usa testes de módulos separados; não realiza cobrança",
+    "Usuários e arquivos fictícios; ambiente local descartável"
+  ]
+}

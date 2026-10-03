@@ -54,7 +54,10 @@ struct SincronizadorDeAnexos {
                 do {
                     guard UUID(uuidString: id) != nil else { throw ApiSaniflow.FalhaDeArquivo.identificador }
                     let origem = URL(fileURLWithPath: anexo.caminhoLocal).standardizedFileURL.resolvingSymlinksInPath()
-                    guard origem.deletingLastPathComponent() == raiz || origem.deletingLastPathComponent() == pasta,
+                    let pai = (origem.deletingLastPathComponent().path as NSString).standardizingPath
+                    let raizPrivada = (raiz.path as NSString).standardizingPath
+                    let pastaDaConta = (pasta.path as NSString).standardizingPath
+                    guard pai == raizPrivada || pai == pastaDaConta,
                           let tamanho = try origem.resourceValues(forKeys: [.fileSizeKey]).fileSize,
                           tamanho > 0, tamanho <= 5 * 1024 * 1024 else { throw ApiSaniflow.FalhaDeArquivo.limite }
                     let dados = try Data(contentsOf: origem)

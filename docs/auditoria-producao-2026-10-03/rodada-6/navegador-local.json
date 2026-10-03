@@ -1,0 +1,40 @@
+{
+  "geradoEm": "2026-10-03T19:31:19.452953+00:00",
+  "escopo": "Navegador IAB em localhost:4173 com CSP próxima à produção e API localhost:8080; Auth/REST simulados",
+  "casos": [
+    {
+      "teste": "Login inválido retorna mensagem genérica",
+      "passou": true
+    },
+    {
+      "teste": "Login válido mostra tenant e unidade fictícios",
+      "passou": true
+    },
+    {
+      "teste": "Reload restaura sessão e identifica conta autenticada",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura sem configuração mostra indisponibilidade sem iniciar pagamento",
+      "passou": true
+    },
+    {
+      "teste": "Logout volta ao formulário",
+      "passou": true
+    },
+    {
+      "teste": "Reload após logout permanece sem sessão",
+      "passou": true
+    },
+    {
+      "teste": "Navegador sem erros CSP no fluxo exercitado",
+      "passou": true
+    }
+  ],
+  "passou": true,
+  "limites": [
+    "Fixtures sem registros de negócio; não valida CRUD real neste navegador",
+    "Sem TLS público ou Stripe configurada; sandbox real permanece pendente"
+  ],
+  "screenshot": "portal-assinatura-local.png"
+}

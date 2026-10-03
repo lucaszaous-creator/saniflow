@@ -1,0 +1,666 @@
+{
+  "geradoEm": "2026-10-03T19:30:30.580629+00:00",
+  "fonte": "https://google.github.io/osv.dev/post-v1-querybatch/",
+  "origem": "release-artifact-dependencies.xml",
+  "sha256_modelo": "e9eb15b5405ec5d66c70194455171d6edb7f9b4cd6b02832eb17f27b750c96b2",
+  "coordenadas": 130,
+  "pacotes_com_achados": 0,
+  "pacotes": [
+    {
+      "nome": "androidx.activity:activity",
+      "versao": "1.9.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.activity:activity-compose",
+      "versao": "1.9.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.activity:activity-ktx",
+      "versao": "1.9.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.annotation:annotation-experimental",
+      "versao": "1.4.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.annotation:annotation-jvm",
+      "versao": "1.8.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.appcompat:appcompat",
+      "versao": "1.1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.appcompat:appcompat-resources",
+      "versao": "1.1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.arch.core:core-common",
+      "versao": "2.2.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.arch.core:core-runtime",
+      "versao": "2.2.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.autofill:autofill",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.camera:camera-camera2",
+      "versao": "1.4.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.camera:camera-core",
+      "versao": "1.4.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.camera:camera-lifecycle",
+      "versao": "1.4.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.camera:camera-video",
+      "versao": "1.4.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.camera:camera-view",
+      "versao": "1.4.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.collection:collection-jvm",
+      "versao": "1.4.4",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.collection:collection-ktx",
+      "versao": "1.4.4",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.animation:animation-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.animation:animation-core-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.foundation:foundation-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.foundation:foundation-layout-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.material3:material3-android",
+      "versao": "1.3.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.material:material-icons-core-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.material:material-icons-extended-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.material:material-ripple-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.runtime:runtime-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.runtime:runtime-saveable-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-geometry-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-graphics-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-text-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-tooling-preview-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-unit-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.compose.ui:ui-util-android",
+      "versao": "1.7.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.concurrent:concurrent-futures",
+      "versao": "1.1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.concurrent:concurrent-futures-ktx",
+      "versao": "1.1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.core:core",
+      "versao": "1.17.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.core:core-ktx",
+      "versao": "1.17.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.core:core-viewtree",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.cursoradapter:cursoradapter",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.customview:customview",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.customview:customview-poolingcontainer",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.datastore:datastore-android",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.datastore:datastore-core-android",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.datastore:datastore-core-okio-jvm",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.datastore:datastore-preferences-android",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.datastore:datastore-preferences-core-jvm",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.drawerlayout:drawerlayout",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.emoji2:emoji2",
+      "versao": "1.3.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.exifinterface:exifinterface",
+      "versao": "1.3.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.fragment:fragment",
+      "versao": "1.8.6",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.graphics:graphics-path",
+      "versao": "1.0.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.interpolator:interpolator",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-common-java8",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-common-jvm",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-livedata",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-livedata-core",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-livedata-core-ktx",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-process",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-runtime-android",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-runtime-compose-android",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-runtime-ktx-android",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-service",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-viewmodel",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-viewmodel-android",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-viewmodel-compose-android",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+      "versao": "2.8.7",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.loader:loader",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.navigation:navigation-common",
+      "versao": "2.8.5",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.navigation:navigation-common-ktx",
+      "versao": "2.8.5",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.navigation:navigation-compose",
+      "versao": "2.8.5",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.navigation:navigation-runtime",
+      "versao": "2.8.5",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.navigation:navigation-runtime-ktx",
+      "versao": "2.8.5",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.profileinstaller:profileinstaller",
+      "versao": "1.3.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.room:room-common",
+      "versao": "2.6.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.room:room-ktx",
+      "versao": "2.6.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.room:room-runtime",
+      "versao": "2.6.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.savedstate:savedstate",
+      "versao": "1.2.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.savedstate:savedstate-ktx",
+      "versao": "1.2.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.sqlite:sqlite",
+      "versao": "2.4.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.sqlite:sqlite-framework",
+      "versao": "2.4.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.startup:startup-runtime",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.tracing:tracing",
+      "versao": "1.2.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.tracing:tracing-ktx",
+      "versao": "1.2.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.vectordrawable:vectordrawable",
+      "versao": "1.1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.vectordrawable:vectordrawable-animated",
+      "versao": "1.1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.versionedparcelable:versionedparcelable",
+      "versao": "1.1.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.viewpager:viewpager",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.work:work-runtime",
+      "versao": "2.10.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "androidx.work:work-runtime-ktx",
+      "versao": "2.10.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.android.gms:play-services-base",
+      "versao": "18.5.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.android.gms:play-services-basement",
+      "versao": "18.4.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.android.gms:play-services-location",
+      "versao": "21.3.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.android.gms:play-services-tasks",
+      "versao": "18.2.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.auto.value:auto-value-annotations",
+      "versao": "1.6.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.guava:listenablefuture",
+      "versao": "1.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.google.zxing:core",
+      "versao": "3.5.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.squareup.okhttp3:okhttp",
+      "versao": "4.12.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.squareup.okhttp3:okhttp-sse",
+      "versao": "4.12.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "com.squareup.okio:okio-jvm",
+      "versao": "3.9.1",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-client-content-negotiation-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-client-core-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-client-okhttp-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-events-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-http-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-io-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-serialization-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-serialization-kotlinx-json-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-serialization-kotlinx-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-sse-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-utils-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-websocket-serialization-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "io.ktor:ktor-websockets-jvm",
+      "versao": "3.0.2",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlin:kotlin-android-extensions-runtime",
+      "versao": "1.9.22",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlin:kotlin-parcelize-runtime",
+      "versao": "1.9.22",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlin:kotlin-stdlib",
+      "versao": "2.0.21",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+      "versao": "1.8.22",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
+      "versao": "1.8.22",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+      "versao": "1.9.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+      "versao": "1.9.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j",
+      "versao": "1.9.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm",
+      "versao": "0.5.4",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-io-core-jvm",
+      "versao": "0.5.4",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+      "versao": "1.7.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-serialization-json-io-jvm",
+      "versao": "1.7.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm",
+      "versao": "1.7.3",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jetbrains:annotations",
+      "versao": "23.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.jspecify:jspecify",
+      "versao": "1.0.0",
+      "vulnerabilidades": []
+    },
+    {
+      "nome": "org.slf4j:slf4j-api",
+      "versao": "2.0.16",
+      "vulnerabilidades": []
+    }
+  ],
+  "advisories": {},
+  "limites": [
+    "Consulta de vulnerabilidades conhecidas; ausência na base não comprova segurança.",
+    "Modelo de dependências gerado pelo Gradle/AGP; conferir novamente no build final.",
+    "iOS usa SaniflowKit local e frameworks Apple; atualização do sistema/SDK e análise do código continuam necessárias."
+  ]
+}

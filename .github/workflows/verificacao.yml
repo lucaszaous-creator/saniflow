@@ -173,7 +173,21 @@ jobs:
       # com mensagem legível no lint e como falha de empacotamento no assemble.
       - name: Lint e testes de unidade
         working-directory: android
-        run: ./gradlew lintDebug testDebugUnitTest --no-daemon
+        run: ./gradlew lintDebug lintVitalRelease testDebugUnitTest --no-daemon
+
+      - name: Consultar vulnerabilidades conhecidas das dependências do APK
+        run: >-
+          python3 ferramentas/auditar-dependencias-mobile.py
+          --xml android/app/build/intermediates/lint_vital_report_lint_model/release/generateReleaseLintVitalReportModel/release-artifact-dependencies.xml
+          --output tmp/dependencias-android.json
+
+      - name: Guardar inventário consultado sem credenciais
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dependencias-android
+          path: tmp/dependencias-android.json
+          if-no-files-found: ignore
 
       # O Gradle imprime só a primeira falha do lint, e o relatório inteiro é
       # dominado pelas dezenas de avisos de versão nova de biblioteca. O que

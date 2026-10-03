@@ -46,7 +46,10 @@ const server=createServer(async(req,res)=>{
     if(path.endsWith('.html'))content=Buffer.from(content.toString()
       .replace(/<link[^>]*https:\/\/fonts\.[^>]*>/g,'')
       .replace('<title>','<title>TESTE LOCAL — '));
-    res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store'});res.end(content);
+    res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store',
+      'X-Content-Type-Options':'nosniff',
+      // Mirror the production policy while allowing the explicit loopback API.
+      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' http://localhost:8080; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"});res.end(content);
   }catch{res.writeHead(404);res.end('Arquivo local não encontrado');}
 });
 server.listen(4173,'127.0.0.1',()=>console.log('Portal http://localhost:4173/portal/ | API http://localhost:8080/health | Auth simulado: teste@example.invalid / LocalTeste123!'));
