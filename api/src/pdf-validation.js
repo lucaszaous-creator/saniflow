@@ -13,7 +13,7 @@ export async function validatedPdf(encoded,name){
       const worker=new Worker(new URL('./pdf-worker.js',import.meta.url),{workerData:content,stdout:true,stderr:true,resourceLimits:{maxOldGenerationSizeMb:64,maxYoungGenerationSizeMb:16}});
       worker.stdout.resume();worker.stderr.resume();
       let finished=false;
-      const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);void worker.terminate();resolve(value);};
+      const finish=async value=>{if(finished)return;finished=true;clearTimeout(timer);await worker.terminate().catch(()=>{});resolve(value);};
       const timer=setTimeout(()=>finish(false),3000);
       worker.once('message',value=>finish(value===true));
       worker.once('error',()=>finish(false));

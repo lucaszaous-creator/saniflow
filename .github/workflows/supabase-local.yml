@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Preparar somente configuração fictícia
         run: |
           mkdir -p tmp
@@ -41,7 +41,7 @@ jobs:
             -e PORTAL_DOMAIN=app.example.invalid \
             -e SITE_DOMAIN=example.invalid \
             -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+            caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Construir e iniciar API com as restrições de produção
         run: |
           docker build -t saniflow-api-local ./api
@@ -55,6 +55,36 @@ jobs:
           node -e "if(JSON.parse(require('fs').readFileSync('tmp/container-health.json')).status!=='ok')process.exit(1)"
           test "$(curl --silent -o tmp/container-ready.json -w '%{http_code}' http://127.0.0.1:8080/ready)" = 503
           test "$(docker inspect -f '{{.Config.User}}' saniflow-api-local)" = node
+      - name: Verificar vulnerabilidades conhecidas da imagem da API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          scan-type: image
+          image-ref: saniflow-api-local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: tmp/trivy-api.json
+      - name: Verificar vulnerabilidades conhecidas do proxy fixado
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          skip-setup-trivy: 'true'
+          scan-type: image
+          image-ref: caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: tmp/trivy-caddy.json
+      - name: Guardar resultados do scanner
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: vulnerabilidades-imagens
+          path: tmp/trivy-*.json
+          if-no-files-found: ignore
       - name: Encerrar somente o container de teste
         if: always()
         run: docker rm -f saniflow-api-local || true
@@ -62,13 +92,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: api/package-lock.json
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.119.0
       - run: npm ci --ignore-scripts
@@ -101,7 +131,7 @@ jobs:
         run: node api/scripts/supabase-local.mjs
       - name: Guardar somente resultados sem tokens
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: supabase-local-resultados
           path: tmp/ci-supabase/supabase-local.json

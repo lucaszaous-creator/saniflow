@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import os
+import platform
 import re
 from pathlib import Path
 import secrets
@@ -28,7 +29,7 @@ def claimed_actor(user_id,session_id):
     return f"set role authenticated; set request.jwt.claim.sub='{user_id}'; set request.jwt.claims='{claims}'; "
 
 
-def run_load(run,psql,workspace,execute,uid,actor,postgres_version):
+def run_load(run,psql,workspace,execute,uid,actor,postgres_version,profile=False):
     """Mede snapshots SQL reais; não estima throughput de VPS/HTTP/Supabase."""
     sql=f"""
 insert into auth.users(id,email)
@@ -63,6 +64,28 @@ select true;
 """
     if not execute('Carga: 20 tenants, 200 unidades, 100 mil registros e 50 usuários fictícios',sql=sql,expected='t'):
         return {'passou':False,'motivo':'Falha ao criar dataset de carga'}
+    profiles=[]
+    if profile:
+        source_path=workspace/'profile-source.sql'
+        source_path.write_text("select p.prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app_private' and p.proname='portal_snapshot_before_session';",encoding='utf-8')
+        source_result=run([*psql,'-f',source_path],timeout=40)
+        source=source_result.stdout.strip().rstrip(';')
+        json_source=source.replace('jsonb_agg(','json_agg(').replace('jsonb_build_object(','json_build_object(').replace('jsonb_object_agg(','json_object_agg(').replace("'{}'::jsonb","'{}'::json")
+        variants=[('snapshot_jsonb_atual',source),
+            ('agregacao_json_com_cast_final_jsonb','select data::jsonb from ('+json_source+') final(data)'),
+            ('agregacao_json_wire',json_source)]
+        scope=source.split('), grouped as(')[0]+')'
+        variants.insert(0,('escopo_e_leitura_sem_json',scope+" select count(*) from public.synced_records r join authorized_units scope on scope.id=r.unit_id where not r.is_deleted and(scope.manager or app_private.module_for_entity(r.entity)=any(scope.modules))"))
+        for name,query in variants:
+            path=workspace/('profile-'+name+'.sql')
+            path.write_text(actor(20001)+'set jit=off; explain(analyze,buffers,settings,format json) '+query+';',encoding='utf-8')
+            result=run([*psql,'-f',path],timeout=120)
+            output=result.stdout
+            try:plan=json.loads(output[output.index('['):]) if result.returncode==0 else None
+            except (ValueError,json.JSONDecodeError):plan=None
+            profiles.append({'variante':name,'passou':result.returncode==0 and plan is not None,
+                'plano':plan,'erro':result.stderr[:1000] if result.returncode else None})
+            print('Perfil SQL: '+name+' '+str(plan[0]['Execution Time'] if plan else 'FALHOU')+' ms',flush=True)
     def phase(name,repetitions):
         barrier=threading.Barrier(50)
         def worker(number):
@@ -117,7 +140,7 @@ where r->>'unidadeId' not in ({unit_list})),
         'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
         'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
-        'fases':phases}
+        'perfil':profiles,'fases':phases}
 
 
 def main():
@@ -128,6 +151,7 @@ def main():
     parser.add_argument('--bin',type=Path,default=default_bin)
     parser.add_argument('--output',type=Path,default=ROOT/'docs/auditoria-producao-2026-10-03/rodada-2/postgres-local.json')
     parser.add_argument('--load',action='store_true',help='100 mil registros, 20 organizações e 50 sessões SQL simultâneas')
+    parser.add_argument('--profile',action='store_true',help='Com --load, EXPLAIN ANALYZE de escopo e agregações JSON; somente dados fictícios')
     parser.add_argument('--api-hook',type=Path,help='Script Node de testes HTTP/SQL após fixtures e carga; recebe DSN temporária somente por env')
     args=parser.parse_args()
     args.output=args.output.resolve()
@@ -641,7 +665,7 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
         execute('Sessão vencida não permite leitura mesmo com JWT existente',sql=f"update auth.sessions set not_after=now()-interval '1 hour' where id='{uid(500001)}';"+actor(1)+"select (select count(*) from public.units)=0 and not app_private.has_active_session();",expected='t')
         execute('Sessão revalidada encerra fixture de revogação',sql=f"update auth.sessions set not_after=now()+interval '1 day' where id='{uid(500001)}';"+actor(1)+"select app_private.has_active_session();",expected='t')
         if args.load:
-            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version)
+            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version,args.profile)
             results.append({'teste':'Carga SQL: isolamento, zero erros e p95 <= 2 s',
                 'passou':load_result['passou'],'resumo':load_result})
         if args.api_hook:
@@ -666,6 +690,7 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
         output=args.output
         output.parent.mkdir(exist_ok=True,parents=True)
         output.write_text(json.dumps({'postgres_bin':str(args.bin),'versao':postgres_version,
+            'maquina':{'sistema':platform.system(),'arquitetura':platform.machine(),'cpus_logicos':os.cpu_count()},
             'host':'127.0.0.1','porta':port,'ambiente':'Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto',
             'limite':f'{postgres_version} local; config Supabase alvo declara PostgreSQL 15. As interfaces Auth/Storage deste runner são SQL mínimas; não testa equivalência completa do provedor.',
             'resultados':results,'carga':load_result},ensure_ascii=False,indent=2),encoding='utf-8')

@@ -31,6 +31,17 @@ const safeAuthDiagnostic=error=>error?{
   status:Number.isInteger(error.status)&&error.status>=100&&error.status<=599?error.status:null,
   name:typeof error.name==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(error.name)?error.name:null
 }:undefined;
+const syncReasons=new Set(['SEM_PERMISSAO','VERSAO_BASE_AUSENTE','VERSAO_BASE_INVALIDA','VERSAO_CONFLITANTE','CAMPO_FINANCEIRO_NAO_PERMITIDO',
+  'DADOS_INVALIDOS','AUTORIA_INVALIDA','CAMPO_TENANT_NAO_PERMITIDO','IDENTIFICADOR_INVALIDO','IDENTIFICADOR_RESPOSTA_INVALIDO','ENTIDADE_GERENCIADA_NO_SERVIDOR',
+  'UNIDADE_INVALIDA','REGISTRO_AMBIGUO','REGISTRO_PAI_NAO_ENCONTRADO','UNIDADE_NAO_ENCONTRADA','REGISTRO_NAO_ENCONTRADO','UNIDADE_NAO_PODE_MUDAR',
+  'UNIDADE_OBRIGATORIA','ID_REUTILIZADO','REGISTRO_JA_EXISTE','REGISTRO_EXCLUIDO','MEDICAO_IMUTAVEL','CORRECAO_INVALIDA','EQUIPAMENTO_INVALIDO',
+  'ACAO_CORRETIVA_INVALIDA','BAIXA_JA_REGISTRADA','BAIXA_INVALIDA','DOCUMENTO_INVALIDO','COMPROMISSO_INVALIDO','FICHA_INVALIDA','FICHA_REFERENCIA_INVALIDA',
+  'INSUMO_INVALIDO','PRODUTO_INVALIDO','LOTE_INVALIDO','VISITA_INVALIDA','VISITA_ENCERRADA','RESPOSTA_INVALIDA','ANEXO_INVALIDO','ANEXO_NAO_APROVADO']);
+const safeSyncDiagnostic=(result,rpc)=>({status:result.status,
+  aceitosLength:Array.isArray(result.data?.aceitos)?result.data.aceitos.length:null,
+  recusadosLength:Array.isArray(result.data?.recusados)?result.data.recusados.length:null,
+  motivos:Array.isArray(result.data?.recusados)?result.data.recusados.slice(0,50).map(row=>syncReasons.has(row?.motivo)?row.motivo:'CODIGO_NAO_RECONHECIDO'):[],
+  ...(rpc?{rpc}:{})});
 const check=(name,condition,diagnostic)=>{cases.push({teste:name,passou:Boolean(condition),...(!condition&&diagnostic?{diagnostico:diagnostic}:{})});if(!condition)throw new Error(name);};
 const ids={orgA:randomUUID(),orgB:randomUUID(),unitA:randomUUID(),unitB:randomUUID(),insumo:randomUUID(),insumoB:randomUUID(),doc:randomUUID(),product:randomUUID(),visit:randomUUID(),attachment:randomUUID()};
 const actors=[];
@@ -63,8 +74,19 @@ try{
   const evidencePassword=randomBytes(24).toString('hex');
   await pool.query(`alter role saniflow_evidence_validator login password '${evidencePassword}'`);
   const evidenceUrl=new URL(settings.DB_URL);evidenceUrl.username='saniflow_evidence_validator';evidenceUrl.password=evidencePassword;evidenceUrl.search='';
+  let lastSyncRpc;
+  const diagnosticFetch=async(input,options)=>{
+    const response=await fetch(input,options);
+    if(new URL(input instanceof Request?input.url:input).pathname==='/rest/v1/rpc/apply_sync_batch'){
+      lastSyncRpc={status:response.status,code:null};
+      if(!response.ok){
+        try{const body=await response.clone().json();if(typeof body.code==='string'&&/^[A-Za-z0-9_]{1,40}$/.test(body.code))lastSyncRpc.code=body.code;}catch{}
+      }
+    }
+    return response;
+  };
   app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:settings.API_URL,SUPABASE_PUBLIC_KEY:publicKey,
-    WEB_ORIGINS:origin,PASSWORD_RECOVERY_URL:origin+'/portal/',COOKIE_SECURE:'true',DOCUMENT_DATABASE_URL:validatorUrl.href,EVIDENCE_DATABASE_URL:evidenceUrl.href},logger:false});
+    WEB_ORIGINS:origin,PASSWORD_RECOVERY_URL:origin+'/portal/',COOKIE_SECURE:'true',DOCUMENT_DATABASE_URL:validatorUrl.href,EVIDENCE_DATABASE_URL:evidenceUrl.href},logger:false,fetchImplementation:diagnosticFetch});
   await app.listen({host:'127.0.0.1',port:0});const base=`http://127.0.0.1:${app.server.address().port}`;
   const request=async(actor,path,body)=>{
     const response=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{authorization:`Bearer ${actor.token}`,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
@@ -90,7 +112,7 @@ try{
   check('RPC direto preserva composição e oculta custos',!projected.error&&projected.data.registros.insumo[0].corpo.precoCentavos==null&&projected.data.registros.insumo[0].corpo.composicaoPor100.proteina===10);
   const product=newChange('produto',ids.product,{unidadeId:ids.unitA,nome:'Produto local',ativo:true,regras:{}});
   const created=await request(actors[0],'/v1/sincronizacao/alteracoes',[product]);
-  check('Escrita HTTP passa pelo PostgREST e banco reais',created.status===200&&created.data.aceitos.includes(product.id));
+  check('Escrita HTTP passa pelo PostgREST e banco reais',created.status===200&&created.data.aceitos?.includes(product.id),safeSyncDiagnostic(created,lastSyncRpc));
   const repeated=await request(actors[0],'/v1/sincronizacao/alteracoes',[product]);
   const persisted=await pool.query("select version,(select count(*)::int from public.record_versions where organization_id=$1 and change_id=$2) as effects from public.synced_records where organization_id=$1 and entity='produto' and record_id=$3",[ids.orgA,product.id,ids.product]);
   check('Repetição real é idempotente no histórico e na versão',repeated.status===200&&repeated.data.aceitos.includes(product.id)&&persisted.rows.length===1&&Number(persisted.rows[0].version)===1&&persisted.rows[0].effects===1);

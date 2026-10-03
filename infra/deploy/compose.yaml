@@ -32,7 +32,7 @@ services:
       options: {max-size: 10m, max-file: '3'}
     networks: [front]
   proxy:
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?Informe email operacional para certificados}
       API_DOMAIN: ${API_DOMAIN:-api.saniflow.com.br}
