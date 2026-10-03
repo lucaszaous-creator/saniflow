@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import os
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -155,7 +156,11 @@ def main():
         '--auth-host=scram-sha-256','--auth-local=scram-sha-256','--encoding=UTF8','--locale=C'])
     pwfile.unlink()
     if result.returncode:
-        raise RuntimeError('initdb falhou: '+result.stderr)
+        raise RuntimeError('initdb falhou: '+result.stderr.replace(password,'[REDACTED]'))
+    # PGDG on Linux defaults sockets to /var/run/postgresql, which an ordinary
+    # runner cannot write. This disposable server uses loopback TCP exclusively.
+    with (data/'postgresql.conf').open('a',encoding='utf-8') as config:
+        config.write("\nunix_socket_directories = ''\n")
     results=[]; started=False; load_result=None
     psql=[executable('psql'),'-X','-w','-h','127.0.0.1','-p',str(port),'-U','saniflow_test','-d','postgres','-v','ON_ERROR_STOP=1','-At']
     def execute(label,sql=None,path=None,expected=None):
@@ -169,9 +174,20 @@ def main():
     uid=lambda n:str(uuid.UUID(int=n))
     actor=lambda n:claimed_actor(uid(n),uid(n+500000))
     try:
-        started=True
         r=control('-l',workspace/'postgres.log','-o',f'-h 127.0.0.1 -p {port}','-w','start')
-        if r.returncode:raise RuntimeError('pg_ctl falhou; consulte control.log no cluster de teste.')
+        started=r.returncode==0
+        if r.returncode:
+            diagnostic='\n'.join(path.read_text(encoding='utf-8',errors='replace')
+                for path in [workspace/'control.log',workspace/'postgres.log'] if path.exists())
+            diagnostic=diagnostic.replace(password,'[REDACTED]')
+            diagnostic=re.sub(r'postgres(?:ql)?://[^\s]+','[REDACTED_DSN]',diagnostic)
+            safe_lines=[line for line in diagnostic.splitlines()
+                if re.search(r'error|fatal|failed|permission|could not|cannot',line,re.I)
+                and not re.search(r'password|token|secret|credential',line,re.I)]
+            safe_diagnostic='\n'.join(safe_lines[-15:]) or 'Sem diagnóstico publicável; consulte logs locais do cluster.'
+            results.append({'teste':'Inicialização do cluster isolado','passou':False,
+                'exit_code':r.returncode,'saida':safe_diagnostic})
+            raise RuntimeError('pg_ctl falhou: '+safe_diagnostic)
         bootstrap='''
 create role anon nologin;
 create role authenticated nologin;

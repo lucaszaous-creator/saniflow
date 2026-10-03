@@ -76,15 +76,15 @@ jobs:
           python3 ferramentas/testar-postgres-local.py
           --bin /usr/lib/postgresql/15/bin --load
           --api-hook api/scripts/test-api-postgres.mjs
-          --output docs/auditoria-producao-2026-10-03/rodada-2/postgres-ci.json
+          --output tmp/ci-postgres/postgres-ci.json
       - name: Guardar somente evidências sem credenciais
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: postgres-15-resultados
           path: |
-            docs/auditoria-producao-2026-10-03/rodada-2/postgres-ci.json
-            docs/auditoria-producao-2026-10-03/rodada-2/api-postgres-local.json
+            tmp/ci-postgres/postgres-ci.json
+            tmp/ci-postgres/api-postgres-local.json
           if-no-files-found: ignore
 
   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
