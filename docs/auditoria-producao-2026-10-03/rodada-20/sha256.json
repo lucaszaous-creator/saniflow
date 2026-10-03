@@ -1,0 +1,249 @@
+{
+  "commitRuntime": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "arquivos": [
+    {
+      "arquivo": "api-unit/junit.xml",
+      "sha256": "4620c70078e828cee90d3f545b0759dd55d49c585f2b0aa86c4bc979a5f43285"
+    },
+    {
+      "arquivo": "api-unit/resultados.json",
+      "sha256": "9b93db5293b4cd3e5459edd22c8d92d9b4bb069c77dba790793b55d1a4831db2"
+    },
+    {
+      "arquivo": "api-unit-95/junit.xml",
+      "sha256": "7fab8f33b6b1e82017f233a599f606c1896381072005ec85d6abd0c54f3b10a8"
+    },
+    {
+      "arquivo": "api-unit-95/resumo.json",
+      "sha256": "a24b6221da1e53b92caa74570b50e12ff09071db9c534bdf78310de116c74e85"
+    },
+    {
+      "arquivo": "api-unit-final/anterior-lease-status/junit.xml",
+      "sha256": "f275b31c89b78cd0a6c4f5045cf4a13701af9d1ab8d4f5d5b820977562f18a5d"
+    },
+    {
+      "arquivo": "api-unit-final/anterior-lease-status/resumo.json",
+      "sha256": "b369b58506456be72d0f214e6144d9f8a6903c5c49f1dbf1060a64ce5b3699c3"
+    },
+    {
+      "arquivo": "api-unit-final/junit.xml",
+      "sha256": "2a950c076284e3d549500a0f4694e3853c72cbc2af29f51ac11d825d42afb61e"
+    },
+    {
+      "arquivo": "api-unit-final/resumo.json",
+      "sha256": "dd1a6bdaf462e705ebfb0f5fbac0582bf24dd53d45ec325cdd30774569da3f37"
+    },
+    {
+      "arquivo": "ci7eb1efa/api-postgres-local.json",
+      "sha256": "3ec52ef5a34fd3fdc3723245b5060d1bc682e3a0fd779e59eef857e78e7fa560"
+    },
+    {
+      "arquivo": "ci7eb1efa/banco-resumo.json",
+      "sha256": "817a995dcaeee650b0096531e7149429285fb591a260b11ce7cc42382f06ca16"
+    },
+    {
+      "arquivo": "ci7eb1efa/native.json",
+      "sha256": "2c1de67e30bfb80cce9a1941fb6a5babb444643010512345b74b2da04b3b1dfd"
+    },
+    {
+      "arquivo": "ci7eb1efa/perfil-diagnostico.json",
+      "sha256": "9be047459ba81a8b3db264da2571c5d9929aed293e59dacf63db34a3cfd59330"
+    },
+    {
+      "arquivo": "ci7eb1efa/postgres-ci.json",
+      "sha256": "66843ea6fe779dc48658becc457e56820fbe06d2e81c8eca578ea179357cdc51"
+    },
+    {
+      "arquivo": "ci7eb1efa/scanners-resumo.json",
+      "sha256": "0f5fabbc2bb09f12b88a12300550d876d8e8bf35d381f832cc9554dccfdfba80"
+    },
+    {
+      "arquivo": "ci7eb1efa/supabase-local/lot-minimal.snapshot.json",
+      "sha256": "f9783c3dabf0a2a2176986a27c090b489ff6943b5a2f7df13131fcc43d342f88"
+    },
+    {
+      "arquivo": "ci7eb1efa/supabase-local/portal-lot-manual.snapshot.json",
+      "sha256": "e995ac2627c9d4b86c858b9c863562e3ea6c10e0a65a062ddfc5dca597b33e3d"
+    },
+    {
+      "arquivo": "ci7eb1efa/supabase-local/supabase-local.json",
+      "sha256": "0089053b90de5be66ad1bbe9b3eae91995d435a87fde497dc02cf63049fbda04"
+    },
+    {
+      "arquivo": "relatorio.html",
+      "sha256": "e98d56186bee3141fb2e53ffdc444c1535da1ca3fecafcc9c04f1f983b0a14a2"
+    },
+    {
+      "arquivo": "resumo.json",
+      "sha256": "caa8f332ac6049deec5c9e9d29ad6962cfa9b4bd3d7085f41e3204e20711231d"
+    },
+    {
+      "arquivo": "revisao-carga/inventario.json",
+      "sha256": "d40eaf754bded60001f020368d29d094e97e04ec50cc94e4152b3c18d563a40f"
+    },
+    {
+      "arquivo": "revisao-carga/jev/lote-01-pedido.json",
+      "sha256": "584d33097e27f318abe96fe7b0bd85824d97f39f7167af498ad5caaaa12e5882"
+    },
+    {
+      "arquivo": "revisao-carga/jev/lote-01-resultado.json",
+      "sha256": "3acc3a5b93bd6de0e79aa61306e28aa6e7317126fd295b10f969c031f88796c8"
+    },
+    {
+      "arquivo": "revisao-stripe/inventario.json",
+      "sha256": "e23ef0253f3f770e29e56a6883710eab8954f1ec864bda8d301fabdeb4c1a0f7"
+    },
+    {
+      "arquivo": "revisao-stripe/jev/lote-01-pedido.json",
+      "sha256": "5272224f3b44170f28c13a38da0a98370a09f117c4bf04f5a5bb5266e5354172"
+    },
+    {
+      "arquivo": "revisao-stripe/jev/lote-01-resultado.json",
+      "sha256": "4afef14164295c4fade41628e995584fcc05b8fb3e822ab163369a3446130098"
+    },
+    {
+      "arquivo": "stripe-clock/api-postgres-local.json",
+      "sha256": "947b00a2b833b509839066716139d28c9a95ad3f2fca7928a96ca1758000826a"
+    },
+    {
+      "arquivo": "stripe-clock/base.json",
+      "sha256": "3f754d247b51e117793f6b87d48541f95ebfc789747d1ec36ef1ecda3c52f2e8"
+    },
+    {
+      "arquivo": "stripe-clock/metadados.json",
+      "sha256": "313f8098c6f6c561e205de60e9746d0518b184285535d2065e1e24bab3a6ac8c"
+    },
+    {
+      "arquivo": "stripe-clock/tentativa-1/api-postgres-local.json",
+      "sha256": "947b00a2b833b509839066716139d28c9a95ad3f2fca7928a96ca1758000826a"
+    },
+    {
+      "arquivo": "stripe-clock/tentativa-1/base.json",
+      "sha256": "3f754d247b51e117793f6b87d48541f95ebfc789747d1ec36ef1ecda3c52f2e8"
+    },
+    {
+      "arquivo": "stripe-clock/tentativa-2/api-postgres-local.json",
+      "sha256": "81cacfbdaa052aa7b82248cc7aa0e8616ebd04f1d686285cfdcfec8f7f07a862"
+    },
+    {
+      "arquivo": "stripe-clock/tentativa-2/base.json",
+      "sha256": "85013069e59c8639e1287f1f826c4071191d1fc0677939e74f5f8f2833c9f187"
+    },
+    {
+      "arquivo": "stripe-legacy-transition/api-unit.junit.xml",
+      "sha256": "f275b31c89b78cd0a6c4f5045cf4a13701af9d1ab8d4f5d5b820977562f18a5d"
+    },
+    {
+      "arquivo": "stripe-postgres-final/api-postgres-local.json",
+      "sha256": "71773523b42f72c3d4be95ef4d48d4eccf2a3d62886ece8855208742035d9b1a"
+    },
+    {
+      "arquivo": "stripe-postgres-final/base.json",
+      "sha256": "088a4d582c0ae7ecdd3152c8a00b7336296f80a7a640b92c978f4bc1e9cae5dd"
+    },
+    {
+      "arquivo": "stripe-postgres-final/fixture-before-fix/api-postgres-local.json",
+      "sha256": "ffa948775460f46c84bb0879626ba86f9c570f7418d796ef0cdda7b76760528c"
+    },
+    {
+      "arquivo": "stripe-postgres-final/fixture-before-fix/base.json",
+      "sha256": "bfb5eacfa0741df69ebfb55e193626a0327134bdbb4158298eb6cdf03545e46d"
+    },
+    {
+      "arquivo": "stripe-postgres-final/metadados.json",
+      "sha256": "38d6832aa138cbc5939c8491bb8c2e0e21a08a3cd511920c47ffe830acbe58e6"
+    },
+    {
+      "arquivo": "stripe-postgres-recovery/api-postgres-local.json",
+      "sha256": "885b668b8ddb159cf7d0950f403639c39afed330221628168db29ec7341bc73a"
+    },
+    {
+      "arquivo": "stripe-postgres-recovery/base.json",
+      "sha256": "766866cd942c3d6971100dfa20addfbd0f5c4d1098f66445721323f137ae6e2c"
+    },
+    {
+      "arquivo": "stripe-readiness/api-postgres-local.json",
+      "sha256": "ed7251edc20f70bf3e49f3b964f187d7fcdb0c0cd27fa41f66f101e5d4bb0dff"
+    },
+    {
+      "arquivo": "stripe-readiness/postgres-local.json",
+      "sha256": "386c77dfb303124f13485a82371f43b1e711cea42c5ea6af1de3b47c3cb176b2"
+    },
+    {
+      "arquivo": "stripe-real/api-postgres-local.json",
+      "sha256": "884b07c0354befdc5e043566ec3b999a4ba2816aed9516f8b4fa69c8d08c1f3d"
+    },
+    {
+      "arquivo": "stripe-real/base.json",
+      "sha256": "cda9c416e4c7c122c853efd3460848b1274e02617619ebdaf588347eada5c3b5"
+    },
+    {
+      "arquivo": "stripe-real/checkout-list-restrito.json",
+      "sha256": "77695f75d6788e8a4d11af4bab89f42812ec0fc293aa0719a24fed5a8ad00be9"
+    },
+    {
+      "arquivo": "stripe-real/checkout-teste.png",
+      "sha256": "f4757dcade79639be432fd38642e4a751f3581127f8b2e86235211851429744e"
+    },
+    {
+      "arquivo": "stripe-real/portal-cancelamento-agendado.png",
+      "sha256": "c7b7cc690a14040f6664dd4db069e1b6293ec8607f442c1f1358f69a98a08357"
+    },
+    {
+      "arquivo": "stripe-real/portal-pago.png",
+      "sha256": "21c6498bd612f279e6a403abd458022962a58403a1088089a9a7cb2823f485ab"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-01/api-postgres-local.json",
+      "sha256": "637ca4dc229c86330a85c26b6330b933941b14affe007cca66b50eb4d5cd7a90"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-01/checkout-teste.png",
+      "sha256": "1824049214ba62fec14fa084c12a7742f63b7ce4afd47c2dc11a3ef71857179d"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-01/postgres-local.json",
+      "sha256": "b6d04c78efc67fc1b75be7ef7fefe281026eda8e17d3c04087477407b39c94bb"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-02/api-postgres-local.json",
+      "sha256": "6986242577dc7113f9a7ae985ebdfdb93cffcbf93c704718199c6170993e38d3"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-02/postgres-local.json",
+      "sha256": "bcc176b3315eb8a17d89c3ac3304ebf64f3b55b8e4fcc0e7574c1516ef182853"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-03/api-postgres-local.json",
+      "sha256": "d4930d1bd0d43a12b33a2af8506d345d29cc82f50b8ab748fe954393c8b65647"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-03/checkout-teste.png",
+      "sha256": "ce82820130d53d5bd64b42c03a778493be87ceabb080b215fced2b74a695f189"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-03/limpeza.json",
+      "sha256": "35ec8c4761e6e959ed4cc02b8661fbdf2c2f10f077772cf7253b2d232d986a03"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-03/portal-cancelamento-agendado.png",
+      "sha256": "2bd90097e93d7645158a32374c42ccd5f594e9f16f658bbedf68383dbf35628a"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-03/portal-pago.png",
+      "sha256": "1490b4a970d87e3d827c9fbcf6bd2e8eed267cdb7b4ad5118f2f196ecf759472"
+    },
+    {
+      "arquivo": "stripe-real-tentativa-03/postgres-local.json",
+      "sha256": "5be9560236841b04ba7fe832e719c06ea9be5c53803907df1c759cf02c64dec2"
+    },
+    {
+      "arquivo": "stripe-sandbox/recursos.json",
+      "sha256": "a6460d6c1c970de988d4b2ca13ddeac007e9c016bb961df33e330facd48a2917"
+    },
+    {
+      "arquivo": "stripe-sandbox/revisao-chave-restrita.png",
+      "sha256": "37da64387d06a91c6dea934aa34d35a80ba581522bf2633cbcb47e20fc7ae83a"
+    }
+  ]
+}

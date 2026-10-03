@@ -142,6 +142,16 @@ Os listeners locais tiveram 5xx por disputa da lease de Customer (`55P03`). A CL
 
 A migration `20261003022000_stripe_readiness.sql` e `/ready` verificam a conexão real da role dedicada, ACLs, RLS e a migration de recuperação. Schema ausente ou privilégio indevido produz 503 genérico. O hook PostgreSQL do CI inclui os oito cenários HTTP; os testes sandbox interativos não entram no CI e não recebem chaves no GitHub.
 
+### CI e revisão final
+
+Fonte executável `7eb1efa77cde44dc61a78c3637480dc1ede21acb`: API 102/102, apps/core e verificações de dependências passaram. Supabase completo localhost teve 70/70 cenários e o template VPS/containers passou. As migrations 210/220 e os oito casos HTTP de readiness estão no CI. Os harnesses Stripe reais continuam locais, com chave externa ao Git; o CI não usa essa chave.
+
+O workflow geral foi reprovado por **desempenho**, preservado em `rodada-20/ci7eb1efa`: SQL p95 2527,678/2561,187 ms contra alvo 2000 ms; HTTP 6186,09 ms contra alvo 5000 ms, para 20 empresas, 100 mil registros e 50 usuários. Nenhum erro/vazamento/divergência foi detectado nessas verificações. Os 53 casos Stripe e oito de readiness passaram; o caso de latência HTTP falhou. Não há prova de regressão causal pela Stripe ou de capacidade estável da VPS. Não alteramos SLA, dataset ou medidor e não repetimos a carga para obter verde.
+
+O Jev sustentou os seis diagnósticos Stripe com confiança de 89–90%; o diagnóstico adicional da carga teve 86%. São avaliações específicas, sem garantia de 90% em tudo nem liberação de produção. Pedidos, respostas e hashes estão em `rodada-20/revisao-stripe` e `revisao-carga`.
+
+[Verificação](https://github.com/lucaszaous-creator/saniflow/actions/runs/37162132916) · [Supabase localhost/VPS](https://github.com/lucaszaous-creator/saniflow/actions/runs/37162132919).
+
 ### O que ainda impede cobrança em produção
 
 1. Definir catálogo comercial, preços e regras de inadimplência, dunning, cancelamento/prorrateio e acesso ao histórico. O plano R$ 10 é de homologação.

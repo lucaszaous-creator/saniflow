@@ -67,6 +67,8 @@ room = android.get('instrumentacao', android.get('instrumentados', mobile.get('i
 android_jvm = jvm.get('passaram', jvm.get('testes', jvm.get('tests', 0) - jvm.get('skipped', 0)))
 android_room = room.get('passaram', room.get('testes', room.get('tests', 0) - room.get('skipped', 0)))
 
+stripe_update = (f'<section><h2>Stripe: rodada atual</h2><p>{esc(state["stripe_checkpoint"])}</p><p><a href="{esc(state["stripe_rodada_atual"])}">Checkout, Portal, renovação, recusa, recuperação e Jev</a>. As evidências gerais abaixo pertencem ao checkpoint anterior indicado.</p></section>' if state.get('stripe_rodada_atual') else '')
+
 blocks = ''.join(f'<li>{esc(x)}</li>' for x in state['bloqueios'])
 report = f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saniflow · Critérios para produção</title><style>
@@ -74,8 +76,9 @@ report = f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta
 </style></head><body><main><header><p class="muted">Saniflow · {esc(state['data'])} · checkpoint {esc(state['checkpoint'])}</p>
 <h1>O que falta para liberar a produção</h1><p>Decisão atual: <strong>{esc(state['liberacao'])}</strong>. O projeto avançou nos controles de segurança, sincronização e cobrança, mas ainda há critérios sem comprovação. Nenhuma migration, publicação ou cobrança real foi feita no ambiente remoto.</p>
 <nav><a href="#bloqueios">Bloqueios</a><a href="#testes">Testes</a><a href="#funcoes">Funções</a><a href="#seguranca">19 controles</a><a href="#pendencias">{len(finding_rows)} achados</a><a href="#jev">Jev</a></nav></header>
+{stripe_update}
 <section id="bloqueios"><h2>Critérios pendentes</h2><div class="notice"><strong>Não liberar contas reais ainda.</strong><ol>{blocks}</ol></div>
-<p>O código executável do checkpoint indicado passou no CI. A liberação ainda exige carga representativa na infraestrutura escolhida, operação recuperável e homologação das plataformas do piloto. DNS, VPS e banco são parte desse trabalho; não encerram os outros critérios.</p></section>
+<p>O checkpoint geral histórico teve CI aprovado. A rodada atual Stripe está no suplemento; o CI da versão atual ficou reprovado por desempenho de carga. A liberação ainda exige carga representativa na infraestrutura escolhida, operação recuperável e homologação das plataformas do piloto. DNS, VPS e banco são parte desse trabalho; não encerram os outros critérios.</p></section>
 <section id="testes"><h2>Evidências e limites</h2><div class="stats"><div><b>{passed_sql}/{len(sql['resultados'])}</b><span>verificações SQL em localhost</span></div><div><b>{passed_http}/{len(http['casos'])}</b><span>HTTP com PostgreSQL real</span></div><div><b>{android_jvm} + {android_room}</b><span>Android JVM + emulador</span></div><div><b>{len(reviews)}</b><span>diagnósticos nas revisões Jev preservadas</span></div></div>
 <p><strong>PostgreSQL real local:</strong> migrations completas em cluster descartável no loopback, com fixtures SQL mínimas de Auth/Storage. HTTP dessa rodada usa Auth/PostgREST simulados. Os 25 casos Stripe com PostgreSQL real estão incluídos na suíte HTTP; chamadas à Stripe ainda são fixtures.</p>
 <p><strong>API:</strong> {state.get("api_unitarios", "pendente")} testes unitários aprovados no checkpoint indicado pelo estado; não substituem integração real.</p>

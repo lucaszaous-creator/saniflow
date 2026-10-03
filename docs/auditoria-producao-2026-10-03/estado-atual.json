@@ -1,6 +1,6 @@
 {
   "data": "2026-10-03",
-  "checkpoint": "8d39d8a; código executável aprovado nos dois workflows finais",
+  "checkpoint": "Geral 8d39d8a (histórico); Stripe 7eb1efa atual, CI de carga reprovado",
   "liberacao": "BLOQUEADA",
   "rodada_sql": "rodada-19/ci8d39d8a/postgres-ci.json",
   "rodada_http": "rodada-19/ci8d39d8a/api-postgres-local.json",
@@ -9,9 +9,9 @@
   "revisao_jev": "revisao-final-8d39d8a",
   "pr": "https://github.com/lucaszaous-creator/saniflow/pull/7",
   "bloqueios": [
-    "Configurar Stripe sandbox backend com chave restrita, Prices e Portal e comprovar Checkout, assinatura, faturas, webhook, replay e cancelamento reais. O planner MCP não carregou nesta sessão; plano baseado nas skills oficiais. Connect fica para etapa futura; Tax depende de configuração e homologação.",
+    "Stripe sandbox R$10/mês comprovada: Checkout/Portal/fatura/cancelamento, renovação, recusa e recuperação. Para produção faltam catálogo/política comercial, segredos live, webhook HTTPS endive, autorização/cookies reais no ambiente alvo e operação de risco. Planner MCP permanece indisponível; plano baseado em skills oficiais. Connect futuro; Tax desativado.",
     "Comprovar DNS/TLS, SMTP e recuperação de contas, cofre/rotação de segredos, provisionamento e separação de ambientes. Ensaiar backup e restauração de banco, Storage e segredos, com RPO/RTO, alertas, rollback e responsável pelo suporte.",
-    "Medir capacidade e margem na VPS escolhida, incluindo escrita, anexos e duração representativas. O benchmark localhost não homologa a infraestrutura final.",
+    "Corrigir desempenho: no CI Linux com 2 CPUs, p95 SQL 2527,678/2561,187 ms excedeu 2000 ms; HTTP 6186,09 ms excedeu 5000 ms. Zero erros/vazamentos detectados. Medir capacidade e margem na VPS com escrita, anexos e uso prolongado antes de liberar produção.",
     "Homologar builds assinadas, Keychain real, câmera, impressoras/etiquetas e QR/links em aparelhos suportados. Revisar explicitamente lotes antigos sem reserva; não reemitir etiquetas ou reconstruir autoria/prazos automaticamente.",
     "Obter aceite das regras e etiquetas pelo responsável técnico e definir termos, privacidade, retenção e política comercial. Testes estruturais não equivalem a aprovação sanitária."
   ],
@@ -30,7 +30,7 @@
     "P12": "Restauração integral de DB, Storage e segredos não demonstrada; bloqueio para dados reais.",
     "P13": "Health/readiness e logs redigidos implementados; alertas, painéis e acionamento de responsável pendentes.",
     "P14": "Template e encerramento preparados; sequência de migrations, backup e rollback precisam de ensaio.",
-    "P15": "CI 8d39d8a, PostgreSQL 15.19/Linux com 2 CPUs: p95 SQL 1777,108/1814,345 ms e HTTP 3557,88 ms; todas as fases e perfis do medidor atual abaixo dos alvos, zero erros, vazamentos ou divergência detectados. No mesmo código/hardware/dataset, a primeira fase do medidor legado marcou 2017,960 ms, excedendo 2 s em 17,960 ms; aquecida 1723,823 ms. Trocar a verificação JSON do harness não demonstra ganho de desempenho do produto. Dados preparados não significam cache frio. VPS, escrita prolongada, anexos e distribuição entre todas as entidades continuam sem prova.",
+    "P15": "A carga da versão 7eb1efa (20 empresas,100 mil registros,50 usuários) excedeu os alvos de 2 s SQL / 5 s HTTP: SQL 2528/2561 ms e HTTP 6186 ms. Zero erros/vazamentos/divergências detectados. O resultado anterior 8d39d8a não comprova capacidade estável. Medidor e limites preservados; não repetimos a carga para buscar verde.",
     "P16": "CI 8d39d8a: API 74 testes, SQL 252/252 e HTTP/PG 64/64 aprovados. Stack Supabase completa localhost 70/70, incluindo jornada Ktor obrigatória. Não substituem homologação da implantação.",
     "P17": "Os dois workflows finais 8d39d8a passaram: PG15, API, core, SwiftKit, SwiftUI, Android, OSV e Supabase localhost/VPS. Falhas anteriores preservadas; resultado técnico do código executável é aprovado, liberação depende dos gates externos.",
     "P18": "Android debug e release sem assinatura compilados; chave de assinatura/distribuição e atualização reais pendentes.",
@@ -226,7 +226,9 @@
   "revisoes_jev": [
     "revisao-checkpoint-f5424ca",
     "revisao-p33-em-desenvolvimento",
-    "revisao-final-8d39d8a"
+    "revisao-final-8d39d8a",
+    "rodada-20/revisao-stripe",
+    "rodada-20/revisao-carga"
   ],
   "rodada_carga": "rodada-19/ci8d39d8a/postgres-ci.json",
   "resumo_carga": "CI 8d39d8a, PostgreSQL 15.19/Linux com 2 CPUs: p95 SQL 1777,108/1814,345 ms e HTTP 3557,88 ms; todas as fases e perfis do medidor atual abaixo dos alvos, zero erros, vazamentos ou divergência detectados. No mesmo código/hardware/dataset, a primeira fase do medidor legado marcou 2017,960 ms, excedendo 2 s em 17,960 ms; aquecida 1723,823 ms. Trocar a verificação JSON do harness não demonstra ganho de desempenho do produto. Dados preparados não significam cache frio. VPS, escrita prolongada, anexos e distribuição entre todas as entidades continuam sem prova.",
@@ -236,5 +238,19 @@
   "texto_apps": "No CI 8d39d8a: Android 43 JVM aprovados e 1 opt-in skip; o Ktor obrigatório passou separadamente no fullstack com guard de 1 teste/0 skips. Kotlin core 195, SwiftKit 161 e SwiftUI 43 testes passaram; builds Android/iOS aprovadas, lint Android 0 erros/47 avisos. Android local final: 43 JVM + 10 Room. Fixtures nativas cobrem o contrato histórico; os dois JSONs recém-exportados do RPC final não foram executados diretamente no Swift. Keychain real, câmera, impressão e distribuição assinada continuam pendentes de aparelhos.",
   "ci_nativo": "rodada-19/ci8d39d8a/native.json",
   "ci_supabase": "rodada-19/ci8d39d8a/metadados.json",
-  "ci_scanners": "rodada-19/ci8d39d8a/scanners/resumo.json"
+  "ci_scanners": "rodada-19/ci8d39d8a/scanners/resumo.json",
+  "stripe_rodada_atual": "rodada-20/relatorio.html",
+  "stripe_checkpoint": "7eb1efa; funcional Stripe aprovado, CI geral reprovado por carga SQL/HTTP",
+  "stripe_resultados": {
+    "api": 102,
+    "stripe_pg": 53,
+    "checkout_portal": 27,
+    "test_clock": 17,
+    "readiness_http": 8,
+    "jev_diagnosticos": 6,
+    "jev_confianca_minima": 0.89,
+    "jev_confianca_maxima": 0.9,
+    "producao_liberada": false
+  },
+  "carga_checkpoint_atual": "rodada-20/ci7eb1efa/banco-resumo.json"
 }

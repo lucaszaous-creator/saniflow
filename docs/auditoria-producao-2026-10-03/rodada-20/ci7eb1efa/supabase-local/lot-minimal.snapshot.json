@@ -1,0 +1,90 @@
+{
+  "geradoEm": "2026-10-03T23:35:18.711738+00:00",
+  "unidades": [
+    {
+      "id": "a342d476-4f81-48e2-a46d-00d762fc76d6",
+      "nome": "Unidade A",
+      "segmento": "restaurante",
+      "cnpj": null,
+      "municipio": null,
+      "uf": null,
+      "responsavelLocal": null,
+      "timeZone": "America/Sao_Paulo"
+    }
+  ],
+  "profissionais": [
+    {
+      "id": "4e538c41-f4d7-46ea-8ba6-49c392e0c780",
+      "nome": "Profissional",
+      "email": "gestora-a@example.invalid",
+      "perfil": "RESPONSAVEL_TECNICA",
+      "registroProfissional": null,
+      "unidades": [
+        "a342d476-4f81-48e2-a46d-00d762fc76d6"
+      ],
+      "modulos": [],
+      "modulosPorUnidade": {}
+    },
+    {
+      "id": "6128712e-8ce0-4a97-b89b-96989cdcee29",
+      "nome": "Profissional",
+      "email": "cliente-a@example.invalid",
+      "perfil": "CLIENTE",
+      "registroProfissional": null,
+      "unidades": [
+        "a342d476-4f81-48e2-a46d-00d762fc76d6"
+      ],
+      "modulos": [
+        "fichas",
+        "documentos",
+        "visitas"
+      ],
+      "modulosPorUnidade": {
+        "a342d476-4f81-48e2-a46d-00d762fc76d6": [
+          "fichas",
+          "documentos",
+          "visitas"
+        ]
+      }
+    }
+  ],
+  "registros": {
+    "produto": [
+      {
+        "id": "d705b4da-5c42-4bcd-b366-0dda84c18f7a",
+        "unidadeId": "a342d476-4f81-48e2-a46d-00d762fc76d6",
+        "versao": 1,
+        "corpo": {
+          "nome": "Produto local",
+          "ativo": true,
+          "regras": {},
+          "unidadeId": "a342d476-4f81-48e2-a46d-00d762fc76d6"
+        },
+        "atualizadoEm": "2026-10-03T23:35:17.968359+00:00"
+      }
+    ],
+    "lote": [
+      {
+        "id": "39186e9f-34b2-44ef-a079-3cca91357263",
+        "unidadeId": "a342d476-4f81-48e2-a46d-00d762fc76d6",
+        "versao": 1,
+        "corpo": {
+          "codigo": "L-0310-01",
+          "produtoId": "d705b4da-5c42-4bcd-b366-0dda84c18f7a",
+          "reservaId": "5b70f196-6e63-4753-adce-d8ff01ec0aa4",
+          "unidadeId": "a342d476-4f81-48e2-a46d-00d762fc76d6",
+          "quantidade": 1,
+          "venceEmIso": "2026-10-03",
+          "conservacao": "RESFRIADO",
+          "nomeDoProduto": "Produto local",
+          "regraSugerida": true,
+          "manipuladoEmIso": "2026-10-03",
+          "unidadeDeMedida": "UNIDADE"
+        },
+        "atualizadoEm": "2026-10-03T23:35:18.62507+00:00",
+        "timeZone": "America/Sao_Paulo",
+        "registradoEmMillis": 1791070518625
+      }
+    ]
+  }
+}
