@@ -13,6 +13,7 @@ enum ImportadorDeSnapshot {
         let corpo: [String: Any]
         let atualizadoEm: String
         let timeZone: String?
+        let registradoEmMillis: Int?
     }
 
     static func aplicar(_ dados: Data, em contexto: ModelContext, profissionalId: String) throws {
@@ -62,7 +63,10 @@ enum ImportadorDeSnapshot {
             for tipo in ordem {
                 for linha in tipos[tipo] ?? [] {
                     guard let corpo = linha["corpo"] as? [String: Any], let versao = linha["versao"] as? Int, versao > 0 else { throw Falha.formato }
-                    let registro = Registro(id: try exigir(linha, "id"), unidade: try exigir(linha, "unidadeId"), versao: versao, corpo: corpo, atualizadoEm: try exigir(linha, "atualizadoEm"), timeZone: texto(linha, "timeZone"))
+                    let registrado: Int?
+                    if linha["registradoEmMillis"] == nil || linha["registradoEmMillis"] is NSNull { registrado = nil }
+                    else { registrado = try inteiro(linha,"registradoEmMillis") }
+                    let registro = Registro(id: try exigir(linha, "id"), unidade: try exigir(linha, "unidadeId"), versao: versao, corpo: corpo, atualizadoEm: try exigir(linha, "atualizadoEm"), timeZone: texto(linha, "timeZone"), registradoEmMillis: registrado)
                     guard autorizadas.contains(registro.unidade) else { throw Falha.unidade }
                     let chave = chave(entidade: enumSwift(tipo), id: registro.id, corpo: json(corpo))
                     guard !chavesPendentes.contains(chave) else { continue }
@@ -119,7 +123,7 @@ enum ImportadorDeSnapshot {
             let fuso = r.timeZone ?? unidadeLocal?.timeZone ?? "America/Sao_Paulo"
             let manipulado = try DataHoraDoLote.interpretar(exigir(b, "manipuladoEmIso"), timeZone: fuso)
             let vence = try DataHoraDoLote.interpretar(exigir(b, "venceEmIso"), timeZone: fuso)
-            guard vence > manipulado else { throw Falha.campo("venceEmIso") }
+            guard vence >= manipulado else { throw Falha.campo("venceEmIso") }
             let regraJson = json(normalizar(b["regra"] ?? [:]))
             let regraAusente = b["regra"] == nil || b["regra"] is NSNull || (b["regra"] as? [String: Any])?.isEmpty == true
             if !regraAusente {
@@ -127,13 +131,22 @@ enum ImportadorDeSnapshot {
             }
             let medidaRecebida = try exigir(b, "unidadeDeMedida")
             guard let medida = UnidadeDeMedida.allCases.first(where: { $0.rawValue == enumSwift(medidaRecebida) || $0.sigla.lowercased() == medidaRecebida.lowercased() }) else { throw Falha.campo("unidadeDeMedida") }
+            let criadoMillis: Int?
+            if b["criadoEmMillis"] == nil || b["criadoEmMillis"] is NSNull { criadoMillis = r.registradoEmMillis }
+            else { criadoMillis = try inteiro(b,"criadoEmMillis") }
+            guard let criadoMillis else { throw Falha.campo("registradoEmMillis") }
+            // Sem captura declarada, guarda o registro real do servidor; nenhuma
+            // tela apresenta este fallback como horário de captura/manipulação.
+            let criado = Date(timeIntervalSince1970: Double(criadoMillis) / 1000)
+            let autorId = texto(b,"autorId"), autorNome = texto(b,"autorNome")
+            let autorConhecido = !(autorId ?? "").isEmpty && !(autorNome ?? "").isEmpty
             let l = LoteLocal(identificador: id, unidadeId: r.unidade, produtoId: try exigir(b, "produtoId"), nomeDoProduto: try exigir(b, "nomeDoProduto"),
                 codigo: try exigir(b, "codigo"), manipuladoEm: manipulado, venceEm: vence,
                 conservacao: enumSwift(try exigir(b, "conservacao")), regraJson: regraJson,
                 regraSugerida: !regraAusente && (b["regraSugerida"] as? Bool ?? false), quantidade: try exigirNumero(b, "quantidade"),
                 unidadeDeMedida: medida.sigla, nomeDoLocal: texto(b, "nomeDoLocal"),
-                autorId: try exigir(b, "autorId"), autorNome: try exigir(b, "autorNome"), autorRegistro: texto(b, "autorRegistro"),
-                criadoEm: try data(b, "criadoEmMillis"), etiquetasImpressas: (b["etiquetasImpressas"] as? Int) ?? 0, pendente: false)
+                autorId: autorConhecido ? autorId! : "sem-atribuicao", autorNome: autorConhecido ? autorNome! : "Atribuição indisponível", autorRegistro: autorConhecido ? texto(b, "autorRegistro") : nil,
+                criadoEm: criado, etiquetasImpressas: (b["etiquetasImpressas"] as? Int) ?? 0, pendente: false)
             l.baixaMotivo = texto(b, "baixaMotivo").map(enumSwift); l.baixaQuantidade = numero(b, "baixaQuantidade")
             l.reservaId = texto(b, "reservaId")
             l.timeZone = fuso

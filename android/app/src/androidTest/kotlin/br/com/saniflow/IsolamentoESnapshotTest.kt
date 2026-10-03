@@ -188,12 +188,52 @@ class IsolamentoESnapshotTest {
                     }
                 }
                 val linha = carteira.registros.getValue("lote").single()
+                if(nome=="portal-lot-manual.snapshot.json") {
+                    val igual = linha.copy(versao=2,corpo=kotlinx.serialization.json.JsonObject(linha.corpo+mapOf("venceEmIso" to linha.corpo.getValue("manipuladoEmIso"))))
+                    aplicar(banco,carteira.copy(registros=mapOf("lote" to listOf(igual))))
+                    val mesmoDia = banco.loteDao().buscar(lote.id)!!
+                    assertEquals(mesmoDia.manipuladoEm,mesmoDia.venceEm)
+                    assertNull(mesmoDia.paraDominio().validade.regraAplicada)
+                    val etiqueta = br.com.saniflow.core.etiqueta.EtiquetaDeManipulado.de(mesmoDia.paraDominio(),"A")
+                    assertTrue(etiqueta.linhaDeManipulacao().contains("03/10/2026")); assertTrue(etiqueta.linhaDeValidade().contains("03/10/2026"))
+                    val anterior = igual.copy(versao=3,corpo=kotlinx.serialization.json.JsonObject(igual.corpo+mapOf("venceEmIso" to kotlinx.serialization.json.JsonPrimitive("2026-10-02"))))
+                    assertTrue(runCatching { aplicar(banco,carteira.copy(registros=mapOf("lote" to listOf(anterior)))) }.isFailure)
+                    assertEquals(mesmoDia.venceEm,banco.loteDao().buscar(lote.id)!!.venceEm)
+                }
                 val invalida = carteira.copy(registros=mapOf("lote" to listOf(linha.copy(versao=2,corpo=kotlinx.serialization.json.JsonObject(linha.corpo+mapOf("regra" to kotlinx.serialization.json.JsonPrimitive("manual")))))))
                 assertTrue(runCatching { aplicar(banco,invalida) }.isFailure)
-                assertEquals(1L,banco.sincronizacaoDao().versaoConfirmada("LOTE",lote.id))
+                assertEquals(if(nome=="portal-lot-manual.snapshot.json")2L else 1L,banco.sincronizacaoDao().versaoConfirmada("LOTE",lote.id))
                 assertEquals(lote.manipuladoEm,banco.loteDao().buscar(lote.id)!!.manipuladoEm)
             } finally { banco.close() }
         }
+    }
+    @Test fun fixtureRealMinimalExigeRegistroConfirmadoENaoInventaAutoria() = runBlocking {
+        val banco = memoria()
+        try {
+            val dados = InstrumentationRegistry.getInstrumentation().context.assets.open("lot-minimal-615.snapshot.json").bufferedReader().use { it.readText() }
+            val original = br.com.saniflow.dados.local.JsonDoAplicativo.decodeFromString<ApiSaniflow.RespostaDeSnapshot>(dados)
+            val linha = original.registros.getValue("lote").single()
+            // Captura real615 não tinha outer registradoEmMillis: rejeita sem usar updatedAt.
+            assertTrue(runCatching { aplicar(banco,original) }.isFailure)
+            assertNull(banco.loteDao().buscar(linha.id))
+            val confirmada = linha.copy(registradoEmMillis=1791028800000)
+            fun carteira(row: ApiSaniflow.RegistroDoSnapshot) = original.copy(registros=original.registros+mapOf("lote" to listOf(row)))
+            aplicar(banco,carteira(confirmada))
+            val lote = banco.loteDao().buscar(linha.id)!!
+            assertEquals("sem-atribuicao",lote.autorId);assertEquals("Atribuição indisponível",lote.autorNome)
+            assertEquals(Instant.ofEpochMilli(1791028800000),lote.criadoEm)
+            assertEquals(lote.manipuladoEm,lote.venceEm);assertNull(lote.paraDominio().validade.regraAplicada)
+            val etiqueta = br.com.saniflow.core.etiqueta.EtiquetaDeManipulado.de(lote.paraDominio(),"A")
+            assertTrue(etiqueta.linhaDeValidade().contains("03/10/2026"));assertTrue(etiqueta.linhaDeValidade().contains("00:00"))
+            assertNull(linha.corpo["autorId"]);assertNull(linha.corpo["criadoEmMillis"])
+            assertTrue(banco.sincronizacaoDao().pendentes().isEmpty())
+            val declarado = confirmada.copy(versao=2,corpo=kotlinx.serialization.json.JsonObject(linha.corpo+mapOf("criadoEmMillis" to kotlinx.serialization.json.JsonPrimitive(1000))))
+            aplicar(banco,carteira(declarado))
+            assertEquals(Instant.ofEpochMilli(1000),banco.loteDao().buscar(linha.id)!!.criadoEm)
+            val invalida = declarado.copy(versao=3,corpo=kotlinx.serialization.json.JsonObject(linha.corpo+mapOf("criadoEmMillis" to kotlinx.serialization.json.JsonPrimitive("inválido"))))
+            assertTrue(runCatching { aplicar(banco,carteira(invalida)) }.isFailure)
+            assertEquals(Instant.ofEpochMilli(1000),banco.loteDao().buscar(linha.id)!!.criadoEm)
+        } finally { banco.close() }
     }
     private fun snapshot(nome: String, versao: Long) = ApiSaniflow.RespostaDeSnapshot(
         "2026-10-03T12:00:00Z", unidades = listOf(ApiSaniflow.UnidadeDoSnapshot("unit-a", "A", "RESTAURANTE")),

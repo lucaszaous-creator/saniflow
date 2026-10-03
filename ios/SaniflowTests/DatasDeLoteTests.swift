@@ -107,6 +107,52 @@ final class DatasDeLoteTests: XCTestCase {
         try Data(contentsOf: XCTUnwrap(Bundle(for: DatasDeLoteTests.self).url(forResource: nome, withExtension: "json")))
     }
 
+    func testFixtureRealMinimalExigeTempoConfirmadoENaoInventaAutor() throws {
+        let banco = try BancoLocal.abrir(escopo: "sem-sessao"), c = banco.mainContext
+        var raiz = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture("lot-minimal-615.snapshot")) as? [String: Any])
+        let pessoas = try XCTUnwrap(raiz["profissionais"] as? [[String: Any]])
+        let ator = try XCTUnwrap(pessoas.first?["id"] as? String)
+        // Captura real do615 não tinha metadado novo: rejeitar, nunca updatedAt.
+        XCTAssertThrowsError(try ImportadorDeSnapshot.aplicar(JSONSerialization.data(withJSONObject: raiz), em: c, profissionalId: ator))
+        var registros = try XCTUnwrap(raiz["registros"] as? [String: [[String: Any]]])
+        var linha = try XCTUnwrap(registros["lote"]?.first)
+        let corpoOriginal = try XCTUnwrap(linha["corpo"] as? [String: Any])
+        // Metadado controlado somente neste teste; a próxima capturaRPC prova origem real.
+        linha["registradoEmMillis"] = 1791028800000; registros["lote"] = [linha]; raiz["registros"] = registros
+        try ImportadorDeSnapshot.aplicar(JSONSerialization.data(withJSONObject: raiz), em: c, profissionalId: ator)
+        let local = try XCTUnwrap(c.fetch(FetchDescriptor<LoteLocal>()).first)
+        XCTAssertEqual(local.autorId, "sem-atribuicao"); XCTAssertEqual(local.autorNome, "Atribuição indisponível")
+        XCTAssertEqual(local.criadoEm, Date(timeIntervalSince1970: 1791028800))
+        XCTAssertEqual(local.manipuladoEm, local.venceEm); XCTAssertNil(local.dominio.validade.regraAplicada)
+        let etiqueta = EtiquetaDeManipulado(lote: local.dominio, nomeDaUnidade: "U", timeZone: try XCTUnwrap(local.timeZone))
+        XCTAssertEqual(etiqueta.linhaDeValidade, "03/10/2026 · 00:00")
+        XCTAssertNil(corpoOriginal["autorId"]); XCTAssertNil(corpoOriginal["criadoEmMillis"])
+        XCTAssertTrue(try c.fetch(FetchDescriptor<AlteracaoPendenteLocal>()).isEmpty)
+        var declarado = corpoOriginal; declarado["criadoEmMillis"] = 1000
+        linha["corpo"] = declarado; linha["versao"] = 2; registros["lote"] = [linha]; raiz["registros"] = registros
+        try ImportadorDeSnapshot.aplicar(JSONSerialization.data(withJSONObject: raiz), em: c, profissionalId: ator)
+        XCTAssertEqual(try c.fetch(FetchDescriptor<LoteLocal>()).first?.criadoEm, Date(timeIntervalSince1970: 1))
+    }
+
+    func testPortalMesmoDiaPreservaVencimentoSemRecalcularNaReimpressao() throws {
+        let banco = try BancoLocal.abrir(escopo: "sem-sessao"), c = banco.mainContext
+        var raiz = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture("portal-lot-manual.snapshot")) as? [String: Any])
+        var registros = try XCTUnwrap(raiz["registros"] as? [String: [[String: Any]]])
+        var linha = try XCTUnwrap(registros["lote"]?.first); var corpo = try XCTUnwrap(linha["corpo"] as? [String: Any])
+        corpo["venceEmIso"] = corpo["manipuladoEmIso"]; linha["corpo"] = corpo; registros["lote"] = [linha]; raiz["registros"] = registros
+        let ator = "00000000-0000-0000-0000-000000000001"
+        try ImportadorDeSnapshot.aplicar(JSONSerialization.data(withJSONObject: raiz), em: c, profissionalId: ator)
+        let local = try XCTUnwrap(c.fetch(FetchDescriptor<LoteLocal>()).first)
+        XCTAssertEqual(local.manipuladoEm, local.venceEm); XCTAssertNil(local.dominio.validade.regraAplicada)
+        XCTAssertEqual(local.dominio.situacao(agora: local.venceEm.addingTimeInterval(60)), .vencido)
+        let etiqueta = EtiquetaDeManipulado(lote: local.dominio, nomeDaUnidade: "U", timeZone: try XCTUnwrap(local.timeZone))
+        XCTAssertEqual(etiqueta.linhaDeManipulacao, "03/10/2026 · 00:00"); XCTAssertEqual(etiqueta.linhaDeValidade, "03/10/2026 · 00:00")
+        corpo["venceEmIso"] = "2026-10-02"; linha["corpo"] = corpo; linha["versao"] = 2; registros["lote"] = [linha]; raiz["registros"] = registros
+        XCTAssertThrowsError(try ImportadorDeSnapshot.aplicar(JSONSerialization.data(withJSONObject: raiz), em: c, profissionalId: ator))
+        let preservado = try XCTUnwrap(c.fetch(FetchDescriptor<LoteLocal>()).first)
+        XCTAssertEqual(preservado.manipuladoEm, preservado.venceEm)
+    }
+
     private func instante(_ texto: String) throws -> Date { try XCTUnwrap(ISO8601DateFormatter().date(from: texto)) }
     private func snapshot(manipulado: String, vence: String, versao: Int, baixa: Bool = false) throws -> Data {
         let regra = try JSONSerialization.jsonObject(with: Data(Serializacao.texto(RegraDeValidade.sugestao(para: .resfriado)).utf8))

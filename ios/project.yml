@@ -162,6 +162,8 @@ targets:
         buildPhase: resources
       - path: ../api/test/fixtures/ios-lot.snapshot.json
         buildPhase: resources
+      - path: ../api/test/fixtures/lot-minimal-615.snapshot.json
+        buildPhase: resources
     dependencies:
       - target: Saniflow
       - package: SaniflowKit

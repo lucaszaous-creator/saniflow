@@ -1,0 +1,30 @@
+{
+  "checkpoint": "615d3feab482fa45a1311ece142cacc302846fba",
+  "run_id": 37153543734,
+  "artifact": "vulnerabilidades-imagens",
+  "images": [
+    {
+      "file": "trivy-api.json",
+      "sha256": "23eefb0e583a1f9507fbc0e14e52da1140abb6685383a69c5d36c55bad6ea76d",
+      "artifact_created_at": "2026-10-03T21:00:52.234692858Z",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 0
+      }
+    },
+    {
+      "file": "trivy-caddy.json",
+      "sha256": "35bf56151a743385d053cefcabe2f42612ba8a90c86395608981fecfe935ea7f",
+      "artifact_created_at": "2026-10-03T21:01:01.077910734Z",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 0
+      }
+    }
+  ],
+  "limitation": "Trivy workflow filters HIGH and CRITICAL. Other severities are outside this report; no claim about them or future vulnerabilities is made.",
+  "configured_severities": [
+    "HIGH",
+    "CRITICAL"
+  ]
+}

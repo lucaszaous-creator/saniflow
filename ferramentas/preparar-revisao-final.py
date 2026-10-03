@@ -87,11 +87,19 @@ findings = [
         'Readiness impede a API de se declarar pronta sem reservas e validação de regras. DNS/TLS/SMTP, cofre/rotação, restauração de banco+Storage+segredos, alertas, rollback, suporte, distribuição assinada e regras sanitárias ainda precisam de comprovação no ambiente alvo. Ausência de evidência no Git não prova ausência em serviços externos. Nenhuma confiança global de 90% foi demonstrada.',
         'Concluir ensaios de recuperação/implantação e registrar os aceites operacionais, técnicos e comerciais do piloto.',
         source('infra/supabase/migrations/20261003018000_lot_range_readiness.sql', 'create function', 45),
-        source('infra/deploy/README.md', 'DNS', 32))
+        source('infra/deploy/README.md', 'DNS', 32)),
+    finding('F07', 'Dados históricos sem atribuição ou captura declarada',
+        'O banco fornece fora do corpo o tempo real do primeiro registro no servidor. Clientes o usam somente quando a criação declarada está ausente, sem deduzir a criação de updatedAt. A atribuição ausente permanece identificada como indisponível; manipulação, validade, corpo, versões e hashes originais não são substituídos. Campos opcionais preenchidos recebem validação estrutural. A fixture real mínima e os testes delimitam a compatibilidade, sem provar a migração de todo legado externo.',
+        'Homologar os dados anteriores ao piloto, preservando trilha e revisando lotes sem autoria ou regra confirmadas.',
+        source('infra/supabase/migrations/20261003020000_lot_registration_metadata.sql', 'lot_record_registered_at', 16),
+        source('infra/supabase/migrations/20261003020000_lot_registration_metadata.sql', 'valid_lot_optional_metadata', 42),
+        source('ios/Saniflow/Dados/ImportadorDeSnapshot.swift', 'let criadoMillis', 21),
+        result('supabase-local/lot-minimal.snapshot.json'), result('native.json'))
 ]
 out.mkdir()
+git_files = set(subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', ref], cwd=ROOT, text=True).splitlines())
 dossier = {'commit': ref, 'limites': 'Revisão complementar de fonte congelada e resultados CI. Valores são testes/fixtures, não dados de clientes. Cada resultado mantém SHA/hash. Não solicitar nota mínima; confiança por diagnóstico não mede prontidão global.',
-           'arquivos_versionados': subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', ref], cwd=ROOT, text=True).splitlines(),
+           'arquivos_versionados': sorted({e['arquivo'] for f in findings for e in f['evidencias']} & git_files),
            'achados': findings}
 (out / 'inventario.json').write_text(json.dumps(dossier, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print(f'Preparado {args.saida}: {len(findings)} diagnósticos, checkpoint {ref[:7]}.')

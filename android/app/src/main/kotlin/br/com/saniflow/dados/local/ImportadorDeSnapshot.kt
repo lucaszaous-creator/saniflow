@@ -243,8 +243,13 @@ object ImportadorDeSnapshot {
         val fuso = java.time.ZoneId.of(row.timeZone ?: fusoDaUnidade).id
         val manipulado = br.com.saniflow.dados.rede.dataHoraDoLote(requireNotNull(texto(body, "manipuladoEmIso")), fuso)
         val vence = br.com.saniflow.dados.rede.dataHoraDoLote(requireNotNull(texto(body, "venceEmIso")), fuso)
-        require(vence > manipulado) { "Validade do lote inválida." }
+        require(vence >= manipulado) { "Validade do lote inválida." }
         val regra = regraDoLote(body["regra"])
+        // Fallback é o registro real no servidor, nunca captura/manipulação ou updatedAt.
+        val criado = if(body["criadoEmMillis"] == null || body["criadoEmMillis"] == JsonNull) {
+            requireNotNull(row.registradoEmMillis) { "Tempo de registro do lote indisponível." }
+        } else requireNotNull(longo(body,"criadoEmMillis")) { "Tempo de criação do lote inválido." }
+        val autorConhecido = !texto(body,"autorId").isNullOrBlank() && !texto(body,"autorNome").isNullOrBlank()
         return LoteEntidade(
             id = row.id, unidadeId = row.unidadeId,
             produtoId = texto(body, "produtoId") ?: "",
@@ -259,10 +264,10 @@ object ImportadorDeSnapshot {
             quantidade = numero(body, "quantidade") ?: 0.0,
             unidadeDeMedida = br.com.saniflow.dados.rede.unidadeDoLoteParaExibicao(requireNotNull(texto(body, "unidadeDeMedida"))),
             localId = texto(body, "localId"), nomeDoLocal = texto(body, "nomeDoLocal"),
-            autorId = texto(body, "autorId") ?: "sem-atribuicao",
-            autorNome = texto(body, "autorNome") ?: "Atribuição indisponível",
-            autorRegistro = texto(body, "autorRegistro"),
-            criadoEm = instante(body, "criadoEmMillis", em),
+            autorId = if(autorConhecido) texto(body,"autorId")!! else "sem-atribuicao",
+            autorNome = if(autorConhecido) texto(body,"autorNome")!! else "Atribuição indisponível",
+            autorRegistro = if(autorConhecido) texto(body,"autorRegistro") else null,
+            criadoEm = Instant.ofEpochMilli(criado),
             etiquetasImpressas = inteiro(body, "etiquetasImpressas") ?: 0,
             baixaMotivo = texto(body, "baixaMotivo"),
             baixaQuantidade = numero(body, "baixaQuantidade"),

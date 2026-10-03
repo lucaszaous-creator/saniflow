@@ -131,7 +131,8 @@ class ApiSaniflow(
         val versao: Long,
         val corpo: JsonObject,
         val atualizadoEm: String,
-        val timeZone: String? = null
+        val timeZone: String? = null,
+        val registradoEmMillis: Long? = null
     )
 
     @Serializable

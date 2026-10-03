@@ -1,0 +1,89 @@
+{
+  "checkpoint": "615d3feab482fa45a1311ece142cacc302846fba",
+  "run_id": 37153543734,
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37153543734",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 111292145652,
+      "name": "integration",
+      "conclusion": "failure",
+      "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37153543734/job/111292145652"
+    },
+    {
+      "id": 111292145911,
+      "name": "Template VPS (Compose, Caddy e imagem da API)",
+      "conclusion": "success",
+      "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37153543734/job/111292145911"
+    }
+  ],
+  "artifact": "supabase-local-resultados",
+  "files": [
+    {
+      "path": "supabase-local/supabase-local.json",
+      "sha256": "2449c8b054a033962a37e7eb349bc432efba2405b53e6f89d45875febdc1ecb1"
+    },
+    {
+      "path": "supabase-local/portal-lot-manual.snapshot.json",
+      "sha256": "c3e4a5c3522e4da70ddee2942dc8d1e8436f7daeb72512705a185b504bba3245"
+    }
+  ],
+  "fullstack": {
+    "cases": 59,
+    "passed": 58,
+    "success": false,
+    "failed": [
+      {
+        "teste": "Cliente Android Ktor percorre Auth/snapshot/escrita/JPEG/PDF/revogação no stack real",
+        "passou": false,
+        "diagnostico": {
+          "passou": false,
+          "exitCode": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "lastPhase": "lote",
+          "failureType": "java.lang.AssertionError",
+          "spawnFailed": false,
+          "timedOut": false
+        }
+      }
+    ]
+  },
+  "mobile_cases": [
+    {
+      "teste": "Cliente Android Ktor percorre Auth/snapshot/escrita/JPEG/PDF/revogação no stack real",
+      "passou": false,
+      "diagnostico": {
+        "passou": false,
+        "exitCode": 1,
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "lastPhase": "lote",
+        "failureType": "java.lang.AssertionError",
+        "spawnFailed": false,
+        "timedOut": false
+      }
+    }
+  ],
+  "portal_fixture_produced": true,
+  "scanners": "scanners/resumo.json",
+  "limitations": [
+    "Only safe result/snapshot/scanner artifacts were downloaded; no startup/status logs or keys were read.",
+    "A failed run cannot prove later scenarios not reached."
+  ],
+  "diagnosis": {
+    "observed": "Mandatory Android Ktor test failed with AssertionError in stage lote; tests1/failures1/skipped0, without timeout.",
+    "source_mismatch": "The second lot body in MobileSupabaseLocalTest omits regraSugerida; SQL record_contract_error requires a boolean for that field. The first lot includes it.",
+    "expected_rejection": "LOTE_INVALIDO inferred from the SQL validator; exact failing assertion location is not in the safe artifact.",
+    "sources": [
+      "android/app/src/test/kotlin/br/com/saniflow/MobileSupabaseLocalTest.kt:segundoCorpo",
+      "infra/supabase/migrations/20261003003000_record_contracts.sql:lote boolean regraSugerida validation"
+    ],
+    "portal_fixture_limit": "This checkpoint fixture is a minimal portal lot, with equal literal dates and an empty rule, but no body authorship/creation metadata. The next runner revision uses the full UI payload; this captured original remains unchanged."
+  }
+}

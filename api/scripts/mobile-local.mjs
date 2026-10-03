@@ -8,7 +8,7 @@ export async function runMobileLocal({base,actors,password,documentId}){
   const report=new URL('app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.MobileSupabaseLocalTest.xml',root);
   try{await unlink(report);}catch(error){if(error.code!=='ENOENT')throw error;}
   if(process.platform==='win32')throw new Error('O gate móvel integrado usa o runner Linux configurado.');
-  const phases=new Set(['login','snapshot','produto','lote','medicao','visita','jpeg','vinculo','pdf','refresh','logout']);
+  const phases=new Set(['login','snapshot','produto','lote','lote_reserva','lote_replay','lote_permissao','lote_criacao','lote_segundo','lote_duplicado','lote_baixa','medicao','visita','jpeg','vinculo','pdf','refresh','logout']);
   let lastPhase=null,tail='',spawnFailed=false,timedOut=false;
   const child=spawn('bash',['./gradlew','testDebugUnitTest','--tests','br.com.saniflow.MobileSupabaseLocalTest','--rerun-tasks','--no-daemon'],{
     cwd:fileURLToPath(root),detached:true,stdio:['ignore','pipe','pipe'],env:{...process.env,
@@ -18,7 +18,7 @@ export async function runMobileLocal({base,actors,password,documentId}){
   });
   const capture=data=>{
     tail=(tail+data.toString()).slice(-8192);
-    for(const match of tail.matchAll(/SANIFLOW_TEST_STAGE=([a-z]+)/g))if(phases.has(match[1]))lastPhase=match[1];
+    for(const match of tail.matchAll(/SANIFLOW_TEST_STAGE=([a-z_]+)/g))if(phases.has(match[1]))lastPhase=match[1];
   };
   child.stdout.on('data',capture);child.stderr.on('data',capture);
   const exitCode=await new Promise(resolve=>{
@@ -40,7 +40,9 @@ export async function runMobileLocal({base,actors,password,documentId}){
   const suite=xml.match(/<testsuite\b[^>]*>/)?.[0]||'';
   const count=name=>{const value=suite.match(new RegExp(`\\b${name}="(\\d+)"`));return value?Number(value[1]):null;};
   const failureType=xml.match(/<failure\b[^>]*\btype="([A-Za-z0-9_.$]+)"/)?.[1]||null;
+  const failureLine=xml.match(/at br\.com\.saniflow\.MobileSupabaseLocalTest\.[A-Za-z0-9_$]+\(MobileSupabaseLocalTest\.kt:(\d{1,6})\)/)?.[1];
+  const failureLocation=failureLine?`MobileSupabaseLocalTest.kt:${Number(failureLine)}`:null;
   const tests=count('tests'),failures=count('failures'),errors=count('errors'),skipped=count('skipped');
   return {passou:!timedOut&&!spawnFailed&&exitCode===0&&tests===1&&failures===0&&errors===0&&skipped===0,
-    exitCode,tests,failures,errors,skipped,lastPhase,failureType,spawnFailed,timedOut};
+    exitCode,tests,failures,errors,skipped,lastPhase,failureType,failureLocation,spawnFailed,timedOut};
 }

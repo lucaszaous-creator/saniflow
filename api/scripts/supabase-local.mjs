@@ -2,6 +2,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { dirname } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { PDFDocument } from 'pdf-lib';
 import jpeg from 'jpeg-js';
@@ -26,7 +27,7 @@ if(!publicKey||!adminKey)throw new Error('Configuração local de testes incompl
 const supabase=(key=publicKey)=>createClient(settings.API_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const admin=supabase(adminKey),pool=new pg.Pool({connectionString:settings.DB_URL,max:5});
 const origin='http://localhost:4173',password='LocalFixture123!';
-const cases=[];let app,portalLotFixture;
+const cases=[];let app,portalLotFixture,minimalLotFixture;
 const safeAuthDiagnostic=error=>error?{
   code:typeof error.code==='string'&&/^[a-z0-9_]{1,80}$/.test(error.code)?error.code:null,
   status:Number.isInteger(error.status)&&error.status>=100&&error.status<=599?error.status:null,
@@ -166,6 +167,17 @@ try{
   check('Lotes de dois dispositivos usam reserva real e códigos distintos',issuedLots.every((result,index)=>result.status===200&&result.data.aceitos?.includes(lotChanges[index].id))
     &&lotBody(lotRanges[0].data).codigo!==lotBody(lotRanges[1].data).codigo,issuedLots.find(result=>result.status!==200||!result.data.aceitos?.length)
       ?safeSyncDiagnostic(issuedLots.find(result=>result.status!==200||!result.data.aceitos?.length)):undefined);
+  const minimalSnapshot=await request(actors[0],'/v1/sincronizacao/snapshot');
+  const minimalLot=minimalSnapshot.data.registros?.lote?.find(row=>row.id===lotChanges[0].registroId);
+  const minimalBody=JSON.parse(lotChanges[0].corpo);
+  check('Snapshot de lote mínimo preserva corpo e publica instante real da primeira versão',minimalSnapshot.status===200
+    &&minimalLot&&isDeepStrictEqual(minimalLot.corpo,minimalBody)
+    &&!Object.hasOwn(minimalLot.corpo,'autorId')&&!Object.hasOwn(minimalLot.corpo,'autorNome')&&!Object.hasOwn(minimalLot.corpo,'criadoEmMillis')
+    &&minimalLot.corpo.manipuladoEmIso===lotDate&&minimalLot.corpo.venceEmIso===lotDate
+    &&Number.isSafeInteger(minimalLot.registradoEmMillis)&&minimalLot.registradoEmMillis>0);
+  minimalLotFixture={geradoEm:minimalSnapshot.data.geradoEm,unidades:minimalSnapshot.data.unidades,
+    profissionais:minimalSnapshot.data.profissionais,
+    registros:{produto:minimalSnapshot.data.registros.produto.filter(row=>row.id===ids.product),lote:[minimalLot]}};
   const utcLotNextDay=(await pool.query('select ($1::date+1)::text as date',[lotDate])).rows[0].date;
   const frozenLotBody={...lotBody(lotRanges[0].data),
     codigo:`L-${lotDate.slice(8,10)}${lotDate.slice(5,7)}-${String(lotRanges[0].data.inicio+1).padStart(lotRanges[0].data.inicio+1>99?3:2,'0')}`,
@@ -231,7 +243,9 @@ try{
   const webLotRange=await webLotReserve.json();
   check('Portal reserva faixa real com cookie HttpOnly e CSRF, sem JWT no corpo',webLotReserve.status===200&&webLotRange.unidadeId===ids.unitA
     &&typeof webLotRange.reservaId==='string'&&!webLotRange.token);
-  const webLot=newChange('lote',randomUUID(),{...lotBody(webLotRange),regra:{},regraSugerida:false});
+  const webLotId=randomUUID();
+  const webLot=newChange('lote',webLotId,{...lotBody(webLotRange),id:webLotId,regra:{},regraSugerida:false,
+    autorId:actors[0].id,autorNome:logged.usuario.nome,criadoEmMillis:Date.now(),etiquetasImpressas:0});
   const webLotSaved=await fetch(base+'/v1/portal/alteracao',{method:'POST',headers:{origin,cookie:cookies,'x-csrf-token':logged.csrfToken,'content-type':'application/json'},body:JSON.stringify(webLot)});
   const webLotResult=await webLotSaved.json();
   check('Portal cria lote com a mesma prova de reserva validada no banco',webLotSaved.status===200&&webLotResult.aceitos?.includes(webLot.id),safeSyncDiagnostic({status:webLotSaved.status,data:webLotResult}));
@@ -239,7 +253,9 @@ try{
   const manualLot=portalLotSnapshot.data.registros?.lote?.find(row=>row.id===webLot.registroId);
   check('Lote manual do portal mantém regra vazia e datas literais no contrato móvel',portalLotSnapshot.status===200
     &&manualLot?.corpo.manipuladoEmIso===lotDate&&manualLot.corpo.venceEmIso===lotDate
-    &&manualLot.corpo.regraSugerida===false&&manualLot.corpo.regra&&Object.keys(manualLot.corpo.regra).length===0);
+    &&manualLot.corpo.regraSugerida===false&&manualLot.corpo.regra&&Object.keys(manualLot.corpo.regra).length===0
+    &&manualLot.corpo.id===webLotId&&manualLot.corpo.autorId===actors[0].id&&manualLot.corpo.autorNome===logged.usuario.nome
+    &&Number.isSafeInteger(manualLot.corpo.criadoEmMillis)&&manualLot.corpo.etiquetasImpressas===0);
   portalLotFixture={geradoEm:portalLotSnapshot.data.geradoEm,unidades:portalLotSnapshot.data.unidades,
     profissionais:portalLotSnapshot.data.profissionais,
     registros:{produto:portalLotSnapshot.data.registros.produto.filter(row=>row.id===ids.product),lote:[manualLot]}};
@@ -333,6 +349,7 @@ try{
   const target=process.env.SANIFLOW_LOCAL_RESULT||'docs/auditoria-producao-2026-10-03/rodada-2/supabase-local.json';
   await mkdir(dirname(target),{recursive:true});
   if(portalLotFixture)await writeFile(dirname(target)+'/portal-lot-manual.snapshot.json',JSON.stringify(portalLotFixture,null,2));
+  if(minimalLotFixture)await writeFile(dirname(target)+'/lot-minimal.snapshot.json',JSON.stringify(minimalLotFixture,null,2));
   await writeFile(target,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'API HTTP + Supabase Auth/PostgREST/Storage/PostgreSQL localhost reais',casos:cases,passou:cases.length>0&&cases.every(item=>item.passou),limites:['Não testa VPS/TLS público','Stripe usa testes de módulos separados; não realiza cobrança','Usuários e arquivos fictícios; ambiente local descartável']},null,2));
   console.log(JSON.stringify({casos:cases.length,falhas:cases.filter(item=>!item.passou)}));
 }

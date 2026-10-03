@@ -1,15 +1,15 @@
 {
   "data": "2026-10-03",
-  "checkpoint": "5f8652b; correções finais de portal e parser iOS em validação",
+  "checkpoint": "615d3fe; contratos históricos e fixture Ktor em correção",
   "liberacao": "BLOQUEADA",
-  "rodada_sql": "rodada-16/postgres-local.json",
+  "rodada_sql": "rodada-18/confirmacao-final/postgres-local.json",
   "rodada_http": "rodada-16/api-postgres-local.json",
-  "rodada_mobile": "rodada-9/mobile-p33.json",
+  "rodada_mobile": "rodada-17/p36-mobile-local.json",
   "ci": "rodada-15/ci5f8652b/ci-metadata.json",
   "revisao_jev": "revisao-checkpoint-f5424ca",
   "pr": "https://github.com/lucaszaous-creator/saniflow/pull/7",
   "bloqueios": [
-    "Concluir CI do ajuste de gravação do portal e parser iOS; 5f8652b passou na carga e nos testes SQL, mas reprovou nesses dois gates. Lotes antigos sem reserva exigem revisão explícita.",
+    "Concluir CI dos contratos históricos, importação de data igual e Ktor obrigatório. Corrigir dados ausentes sem inventar autoria ou criação; OSV teve falha de rede e precisa consulta bem-sucedida.",
     "Validar capacidade e margem na VPS escolhida: carga de referência no Linux passou em 5f8652b, mas não comprova a infraestrutura de produção, escrita prolongada ou anexos.",
     "Configurar chave restrita, Prices e Portal Stripe e executar sandbox real; planner requer uma sessão com ferramentas carregadas. Connect permanece futuro.",
     "Comprovar DNS/TLS, SMTP, cofre, restauração de banco e Storage, alertas, rollback e suporte no ambiente de homologação.",
@@ -31,8 +31,8 @@
     "P13": "Health/readiness e logs redigidos implementados; alertas, painéis e acionamento de responsável pendentes.",
     "P14": "Template e encerramento preparados; sequência de migrations, backup e rollback precisam de ensaio.",
     "P15": "CI5f8652b Linux 2CPU: SQL p95 1421/1521ms, HTTP2950ms, 50 usuários mistos e100k registros. Legado1559/1488ms na mesma máquina; ambas medições abaixo das metas. Zero erros/vazamentos. VPS e carga prolongada pendentes.",
-    "P16": "73 testes unitários API passaram na implementação P33/P34; 55 cenários Supabase completo no checkpoint anterior 17692f4. Novo CI integrado pendente.",
-    "P17": "CI5f8652b: carga PG15 aprovada, Mac app e Supabase integrado reprovados; correções finais em validação.",
+    "P16": "74 testes unitários API, 220 SQL e 64 HTTP/PG locais passaram; Supabase completo e Mac aguardam novo CI615d3fe.",
+    "P17": "CI615d3fe: PG15/API/core/SwiftKit/Mac app aprovados; Ktor reprovou e OSV Android ficou sem rede. Correções de contrato/dados reais e nova execução pendentes.",
     "P18": "Android debug e release sem assinatura compilados; chave de assinatura/distribuição e atualização reais pendentes.",
     "P19": "SwiftUI compilado em simulador e 24 testes passaram; domínio SaniflowKit 161/161. Assinatura e distribuição pendentes.",
     "P20": "Room em emulador passou; câmera, Bluetooth, impressoras e iPhone real exigem homologação em campo.",
@@ -48,9 +48,10 @@
     "P30": "Relatório atual acompanha evidências, com histórico preservado; revisar documentos após checkpoint final.",
     "P31": "Contrato de perfis iOS corrigido e testado no domínio; fallback conservador e jornada integrada em revisão.",
     "P32": "Cookie maxAge corrigido e teste de sessão passou; HTTPS publicado permanece gate de implantação.",
-    "P33": "Reserva atômica persistida por unidade/data/aparelho, origem obrigatória, identidade imutável e esgotamento explícito implementados. SQL 204/204 e API 73/73 locais; Android e iOS aguardam prova CI do novo checkpoint. Legado sem reserva preservado para revisão.",
-    "P34": "Datas ISO com offset e regras ausentes impediam importação correta entre Android, iOS e portal. Parsers por fuso de origem, regra explicitamente desconhecida e patches de baixa em validação; CI Mac e jornada integrada pendentes.",
-    "P35": "Campo externo de autoria removido somente do RPC portal; autoria continua derivada no banco. API74/74 e HTTP/PG64/64 com13 regressões de gravação passaram. Nova stack Supabase completa aguardando CI."
+    "P33": "Reserva atômica, idempotência, autoria, fuso de origem e esgotamento validados em SQL/API/móveis; legado sem reserva exige revisão. Nova stack Supabase e Mac aguardamCI615d3fe.",
+    "P34": "Parsers e regra desconhecida corrigidos; igualdade de datas permitida no banco ainda era recusada pelos importadores, agora ajustada sem estender validade. Regra e timestamp nas fixtures Ktor em alinhamento. Nova prova CI pendente.",
+    "P35": "Campo externo de autoria removido somente do RPC portal; autoria continua derivada no banco. API74/74 e HTTP/PG64/64 com13 regressões de gravação passaram. Nova stack Supabase completa aguardando CI.",
+    "P36": "Metadado externo de registro servidor e indicação de atribuição indisponível implementados. SQL236/236 e Android43JVM+10Room locais passaram; campos opcionais malformados rejeitados. Nenhum corpo/hash/histórico original substituído. CI final pendente."
   },
   "seguranca": [
     [
@@ -219,7 +220,8 @@
   "titulos_adicionais": {
     "P33": "Unicidade do código de lote entre aparelhos offline e limite diário",
     "P34": "Importação de lotes entre plataformas: datas, regras e medidas",
-    "P35": "Gravação do portal rejeitada por autoria fora do contrato RPC"
+    "P35": "Gravação do portal rejeitada por autoria fora do contrato RPC",
+    "P36": "Metadados ausentes em lotes históricos aceitos pelo banco"
   },
   "revisoes_jev": [
     "revisao-checkpoint-f5424ca",

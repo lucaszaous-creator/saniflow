@@ -1,0 +1,50 @@
+{
+  "geradoEm": "2026-10-03T21:23:50.588347+00:00",
+  "base": "615d3feab482fa45a1311ece142cacc302846fba; correções P34/P36 posteriores aguardam novo checkpoint",
+  "escopo": "Windows/localhost, sem alterar Supabase remoto ou fazer deploy",
+  "android": {
+    "jvm": {
+      "tests": 44,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "instrumentados": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "resultado": "BUILD SUCCESSFUL em 1m2s; fontes finais compiladas",
+  "estrutura": {
+    "kotlin": 139,
+    "swift": 82,
+    "resultado": "PASS; a verificação estrutural não confirma compilação Swift"
+  },
+  "metadata": {
+    "wire": "row.registradoEmMillis: Long epochms, horário real server_created_at da versão 1",
+    "precedencia": "corpo.criadoEmMillis válido tem prioridade; outer registradoEmMillis é o único fallback. Sem ambos, rejeita o snapshot.",
+    "autoria": "Ausência de ID ou nome: sem-atribuicao/Atribuição indisponível, sem registro profissional. Não infere criador.",
+    "payload": "Importação não enfileira dados. Baixa continua como patch operacional, sem enviar sentinel, captura, código ou datas inferidas.",
+    "UI": "Nenhuma tela atual exibe criação do lote. O fallback não altera manipulação/validade; comentário explica a origem no servidor."
+  },
+  "datasIguais": "Aceita vencimento igual à manipulação, preservando 00:00. Continua vencido após o instante informado. Data anterior rejeita e desfaz a transação; etiqueta não recalcula fim do dia.",
+  "fixtures": {
+    "oldReal": "api/test/fixtures/lot-minimal-615.snapshot.json foi copiada do artefato 615, com corpo intacto e sem o novo metadado. Rejeitada quando nenhum horário de registro existe.",
+    "mockFallback": "Testes acrescentam somente o timestamp externo controlado, sem deduzir updatedAt. A captura RPC do novo metadado aguarda a próxima CI.",
+    "jornadaUI": "Próximo fullstack exportará o portal UI completo e o registro mínimo RPC separadamente; agente Stripe responsável."
+  },
+  "ktor": "Dois lotes incluem regraSugerida=false e regra 1 DIAS/venceNoFimDoDia=false, coerente com o prazo exato de um dia até 00:00. Subfases fixas sem payload sensível.",
+  "ios": {
+    "esperadosApp": 43,
+    "esperadosSwiftKit": 161,
+    "execucaoNova": "PENDENTE Mac no próximo SHA; baseline 615d3fe confirmou 41 testes do aplicativo e 161 do domínio."
+  },
+  "limites": [
+    "Keychain real em aplicativo assinado/aparelho não homologado",
+    "Ktor obrigatório contra Supabase localhost no próximo SHA pendente",
+    "Consulta OSV anterior falhou por rede; repetir sem considerar indisponibilidade como zero achados",
+    "Validação de impressoras e aparelhos físicos"
+  ]
+}

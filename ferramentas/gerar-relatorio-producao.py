@@ -55,8 +55,11 @@ if ci_http.get('p95_ms') is not None:
     load_rows.append(['CI HTTP/API, Auth/REST fixtures', f'{ci_http["p95_ms"]:.0f} ms', ci_http['erros'], 'HTTP completo'])
 finding_rows = [[ident, state.get('titulos_adicionais', {}).get(ident, initial.get(ident, {}).get('titulo', ident)), status] for ident, status in state['achados'].items()]
 android = mobile.get('android', {})
-android_jvm = android.get('jvm', {}).get('passaram', mobile.get('jvm', {}).get('testes', 'pendente'))
-android_room = android.get('instrumentacao', {}).get('passaram', mobile.get('instrumentacao', {}).get('testes', 'pendente'))
+jvm = android.get('jvm', mobile.get('jvm', {}))
+room = android.get('instrumentacao', android.get('instrumentados', mobile.get('instrumentacao', {})))
+android_jvm = jvm.get('passaram', jvm.get('testes', jvm.get('tests', 0) - jvm.get('skipped', 0)))
+android_room = room.get('passaram', room.get('testes', room.get('tests', 0) - room.get('skipped', 0)))
+
 blocks = ''.join(f'<li>{esc(x)}</li>' for x in state['bloqueios'])
 report = f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saniflow · Critérios para produção</title><style>

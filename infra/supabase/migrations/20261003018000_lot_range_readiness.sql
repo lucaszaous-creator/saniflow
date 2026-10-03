@@ -6,6 +6,8 @@ language sql stable security definer set search_path='' as $$
     and pg_catalog.to_regprocedure('public.reserve_lot_range(uuid,uuid,date,uuid)') is not null
     and pg_catalog.to_regprocedure('app_private.lot_snapshot_zone(uuid,uuid,jsonb)') is not null
     and pg_catalog.to_regprocedure('app_private.valid_validity_rule(jsonb)') is not null
+    and pg_catalog.to_regprocedure('app_private.lot_record_registered_at(uuid,uuid,uuid)') is not null
+    and pg_catalog.to_regprocedure('app_private.valid_lot_optional_metadata(jsonb)') is not null
     and pg_catalog.to_regprocedure('app_private.record_contract_before_lot_metadata(text,jsonb,jsonb,uuid,uuid,uuid,text,uuid)') is not null
     and pg_catalog.to_regclass('app_private.lot_code_claims') is not null
     and exists(select 1 from pg_catalog.pg_attribute a
@@ -22,6 +24,10 @@ language sql stable security definer set search_path='' as $$
       pg_catalog.to_regprocedure('app_private.lot_snapshot_zone(uuid,uuid,jsonb)'),'EXECUTE')
     and not pg_catalog.has_function_privilege('authenticated',
       pg_catalog.to_regprocedure('app_private.valid_validity_rule(jsonb)'),'EXECUTE')
+    and not pg_catalog.has_function_privilege('authenticated',
+      pg_catalog.to_regprocedure('app_private.lot_record_registered_at(uuid,uuid,uuid)'),'EXECUTE')
+    and not pg_catalog.has_function_privilege('authenticated',
+      pg_catalog.to_regprocedure('app_private.valid_lot_optional_metadata(jsonb)'),'EXECUTE')
     and not pg_catalog.has_function_privilege('authenticated',
       pg_catalog.to_regprocedure('app_private.record_contract_before_lot_metadata(text,jsonb,jsonb,uuid,uuid,uuid,text,uuid)'),'EXECUTE')
     and not pg_catalog.has_table_privilege('authenticated',
