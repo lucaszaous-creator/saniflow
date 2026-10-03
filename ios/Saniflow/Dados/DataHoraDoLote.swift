@@ -20,6 +20,11 @@ enum DataHoraDoLote {
               calendario.component(.day, from: civil) == dia, calendario.component(.month, from: civil) == mes
         else { throw ImportadorDeSnapshot.Falha.campo("dataLote") }
         if parte(8) != nil {
+            if let offset = parte(8), offset != "Z" {
+                let horas = Int(offset.dropFirst().prefix(2)) ?? 99
+                let minutos = Int(offset.suffix(2)) ?? 99
+                guard horas <= 18, minutos <= 59, horas < 18 || minutos == 0 else { throw ImportadorDeSnapshot.Falha.campo("dataLote") }
+            }
             let completo = parte(6) == nil ? String(texto.dropLast((parte(8) ?? "").count)) + ":00" + (parte(8) ?? "") : texto
             let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             if let data = iso.date(from: completo) { return data }

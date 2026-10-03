@@ -14,11 +14,17 @@ final class Repositorio {
 
     let contexto: ModelContext
     private let sessaoInformada: Sessao?
+    let lerCredencial: () -> Credencial?
+    let obterAparelho: () throws -> String
     var emDemonstracao: Bool { (sessaoInformada ?? Sessao()).emDemonstracao }
 
-    init(contexto: ModelContext, sessao: Sessao? = nil) {
+    init(contexto: ModelContext, sessao: Sessao? = nil,
+         lerCredencial: @escaping () -> Credencial? = { Cofre().ler() },
+         obterAparelho: @escaping () throws -> String = { try IdentidadeDoAparelho().obter() }) {
         self.contexto = contexto
         sessaoInformada = sessao
+        self.lerCredencial = lerCredencial
+        self.obterAparelho = obterAparelho
     }
 
     /// Verificação local antes da gravação. A API e o RLS conferem novamente ao enviar.
@@ -33,7 +39,7 @@ final class Repositorio {
         guard !perfil.somenteLeitura else { return false }
         if tecnico, !perfil.conduzVisita || !sessao.perfil.conduzVisita { return false }
         if sessao.emDemonstracao { return true }
-        guard Cofre().ler()?.profissionalId == autor, profissional.unidades.contains(unidade.valor) else { return false }
+        guard lerCredencial()?.profissionalId == autor, profissional.unidades.contains(unidade.valor) else { return false }
         if perfil.conduzVisita { return true }
         guard let dados = profissional.modulosPorUnidadeJson.data(using: .utf8),
               let vinculos = try? JSONDecoder().decode([String: [String]].self, from: dados) else { return false }

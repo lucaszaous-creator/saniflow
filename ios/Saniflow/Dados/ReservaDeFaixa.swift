@@ -169,7 +169,7 @@ final class ReservadorDeFaixas {
 
 extension Repositorio {
     func calendarioDoLote(_ unidade: Id, instante: Date) -> Calendar {
-        if let aparelho = try? IdentidadeDoAparelho().obter(),
+        if let aparelho = try? obterAparelho(),
            let faixa = try? ReservadorDeFaixas.aprovada(contexto, unidade: unidade.valor, instante: instante, deviceId: aparelho),
            let fuso = faixa.timeZone { return ReservadorDeFaixas.calendario(fuso) }
         return calendarioDaUnidade(unidade)
@@ -202,9 +202,9 @@ extension Repositorio {
         if sessao.emDemonstracao { return }
         let conta = sessao.profissionalId?.valor
         guard podeRegistrar(em: unidade, modulo: .validades, autoria: sessao.autoria()), let conta else { throw FalhaDeFaixa.semPermissao }
-        try await ReservadorDeFaixas(contexto: contexto, deviceId: { try IdentidadeDoAparelho().obter() },
+        try await ReservadorDeFaixas(contexto: contexto, deviceId: { try self.obterAparelho() },
             reservar: { try await api.reservarFaixa($0) }, exigirContaAtiva: {
-                guard !sessao.emDemonstracao, sessao.profissionalId?.valor == conta, Cofre().ler()?.profissionalId == conta else { throw FalhaDeFaixa.conta }
+                guard !sessao.emDemonstracao, sessao.profissionalId?.valor == conta, self.lerCredencial()?.profissionalId == conta else { throw FalhaDeFaixa.conta }
             }, timeZone: calendarioDaUnidade(unidade).timeZone.identifier).garantir(unidade: unidade.valor, data: data)
     }
     func prepararFaixasDeHoje(sessao: Sessao, api: ApiSaniflow) async {

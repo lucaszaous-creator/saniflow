@@ -280,7 +280,7 @@ extension Repositorio {
         let guardada: FaixaDeSequencialLocal?
         if emDemonstracao { guardada = primeiroModelo(FaixaDeSequencialLocal.self, onde: #Predicate { $0.chave == chave }) }
         else {
-            guard let aparelho = try? IdentidadeDoAparelho().obter() else { return nil }
+            guard let aparelho = try? obterAparelho() else { return nil }
             guardada = try? ReservadorDeFaixas.aprovada(contexto, unidade: unidadeId.valor, instante: data, deviceId: aparelho)
         }
         if let guardada {

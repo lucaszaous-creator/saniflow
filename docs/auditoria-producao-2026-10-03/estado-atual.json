@@ -1,16 +1,16 @@
 {
   "data": "2026-10-03",
-  "checkpoint": "17692f4; correções P33/P34 em validação local",
+  "checkpoint": "5f8652b; correções finais de portal e parser iOS em validação",
   "liberacao": "BLOQUEADA",
-  "rodada_sql": "rodada-14/postgres-local.json",
-  "rodada_http": "rodada-11/verificacao-final/api-postgres-local.json",
+  "rodada_sql": "rodada-16/postgres-local.json",
+  "rodada_http": "rodada-16/api-postgres-local.json",
   "rodada_mobile": "rodada-9/mobile-p33.json",
-  "ci": "rodada-8/ci17692f4/resumo.json",
+  "ci": "rodada-15/ci5f8652b/ci-metadata.json",
   "revisao_jev": "revisao-checkpoint-f5424ca",
   "pr": "https://github.com/lucaszaous-creator/saniflow/pull/7",
   "bloqueios": [
-    "Concluir testes P33/P34 nos três clientes: reserva exclusiva por unidade/data/aparelho, fuso de origem imutável e importação de regras ausentes sem inventar validade. Pendentes antigos sem reserva exigem revisão explícita.",
-    "Cumprir carga de 50 usuários e 100 mil registros no PostgreSQL 15/Linux: checkpoint 17692f4 excedeu p95 SQL de 2s e HTTP de 5s, embora sem erros ou vazamentos.",
+    "Concluir CI do ajuste de gravação do portal e parser iOS; 5f8652b passou na carga e nos testes SQL, mas reprovou nesses dois gates. Lotes antigos sem reserva exigem revisão explícita.",
+    "Validar capacidade e margem na VPS escolhida: carga de referência no Linux passou em 5f8652b, mas não comprova a infraestrutura de produção, escrita prolongada ou anexos.",
     "Configurar chave restrita, Prices e Portal Stripe e executar sandbox real; planner requer uma sessão com ferramentas carregadas. Connect permanece futuro.",
     "Comprovar DNS/TLS, SMTP, cofre, restauração de banco e Storage, alertas, rollback e suporte no ambiente de homologação.",
     "Aprovar builds assinadas em aparelhos e impressoras suportados, com regras sanitárias, política de retenção, termos e política comercial homologados."
@@ -30,9 +30,9 @@
     "P12": "Restauração integral de DB, Storage e segredos não demonstrada; bloqueio para dados reais.",
     "P13": "Health/readiness e logs redigidos implementados; alertas, painéis e acionamento de responsável pendentes.",
     "P14": "Template e encerramento preparados; sequência de migrations, backup e rollback precisam de ensaio.",
-    "P15": "Carga mista:17 nutricionistas,17 clientes,16 cozinha. Linux 2CPU p95 SQL 2628/2416ms e HTTP 5465ms, acima dos alvos. Zero erros, vazamentos ou divergências detectados.",
+    "P15": "CI5f8652b Linux 2CPU: SQL p95 1421/1521ms, HTTP2950ms, 50 usuários mistos e100k registros. Legado1559/1488ms na mesma máquina; ambas medições abaixo das metas. Zero erros/vazamentos. VPS e carga prolongada pendentes.",
     "P16": "73 testes unitários API passaram na implementação P33/P34; 55 cenários Supabase completo no checkpoint anterior 17692f4. Novo CI integrado pendente.",
-    "P17": "CI API, Kotlin, Android, Swift, SwiftUI e Supabase completo passaram; gate PG 15 de capacidade reprovou e bloqueia liberação.",
+    "P17": "CI5f8652b: carga PG15 aprovada, Mac app e Supabase integrado reprovados; correções finais em validação.",
     "P18": "Android debug e release sem assinatura compilados; chave de assinatura/distribuição e atualização reais pendentes.",
     "P19": "SwiftUI compilado em simulador e 24 testes passaram; domínio SaniflowKit 161/161. Assinatura e distribuição pendentes.",
     "P20": "Room em emulador passou; câmera, Bluetooth, impressoras e iPhone real exigem homologação em campo.",
@@ -49,7 +49,8 @@
     "P31": "Contrato de perfis iOS corrigido e testado no domínio; fallback conservador e jornada integrada em revisão.",
     "P32": "Cookie maxAge corrigido e teste de sessão passou; HTTPS publicado permanece gate de implantação.",
     "P33": "Reserva atômica persistida por unidade/data/aparelho, origem obrigatória, identidade imutável e esgotamento explícito implementados. SQL 204/204 e API 73/73 locais; Android e iOS aguardam prova CI do novo checkpoint. Legado sem reserva preservado para revisão.",
-    "P34": "Datas ISO com offset e regras ausentes impediam importação correta entre Android, iOS e portal. Parsers por fuso de origem, regra explicitamente desconhecida e patches de baixa em validação; CI Mac e jornada integrada pendentes."
+    "P34": "Datas ISO com offset e regras ausentes impediam importação correta entre Android, iOS e portal. Parsers por fuso de origem, regra explicitamente desconhecida e patches de baixa em validação; CI Mac e jornada integrada pendentes.",
+    "P35": "Campo externo de autoria removido somente do RPC portal; autoria continua derivada no banco. API74/74 e HTTP/PG64/64 com13 regressões de gravação passaram. Nova stack Supabase completa aguardando CI."
   },
   "seguranca": [
     [
@@ -217,12 +218,17 @@
   "supabase_local": "rodada-6/17692f4/supabase-local/supabase-local.json",
   "titulos_adicionais": {
     "P33": "Unicidade do código de lote entre aparelhos offline e limite diário",
-    "P34": "Importação de lotes entre plataformas: datas, regras e medidas"
+    "P34": "Importação de lotes entre plataformas: datas, regras e medidas",
+    "P35": "Gravação do portal rejeitada por autoria fora do contrato RPC"
   },
   "revisoes_jev": [
     "revisao-checkpoint-f5424ca",
     "revisao-p33-em-desenvolvimento"
   ],
-  "rodada_carga": "rodada-11/verificacao-final/postgres-local.json",
-  "resumo_carga": "A rodada 11 local comparou o medidor legado e a decodificação única na mesma base/máquina, sem alterar dados, perfis, concorrência ou metas. Contém uma falha funcional de assertion depois corrigida na rodada 14 (204/204 SQL). HTTP 51/51 na rodada 11; código final ainda exige CI integrado. O checkpoint publicado 17692f4 excedeu as metas no Linux."
+  "rodada_carga": "rodada-16/postgres-local.json",
+  "resumo_carga": "CI 5f8652b no Linux 2CPU passou: p95 SQL 1421/1521ms e HTTP2950ms. Comparação legado1559/1488ms no mesmo cluster. Não há ganho SQL uniforme pela troca de medidor: segunda rodada nova foi maior. A falha anterior17692f4 permanece no histórico. VPS e carga de escrita/anexos exigem nova prova.",
+  "api_unitarios": 74,
+  "scanner_checkpoint": "5f8652b",
+  "osv_coordenadas": 130,
+  "texto_apps": "Android43 JVM +9 Room locais passaram; CI5f8652b Android43/core195/SwiftKit161 aprovados. Mac compilou mas reprovou2 casos; parser offset e fixture unsigned Keychain corrigidos, com nova execução pendente. Keychain real, câmera, impressão e distribuição assinada continuam pendentes de aparelhos."
 }

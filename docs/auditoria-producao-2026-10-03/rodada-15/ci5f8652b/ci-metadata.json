@@ -1,0 +1,258 @@
+{
+  "coletadoEm": "2026-10-03T20:53:45.365797+00:00",
+  "commit": "5f8652b62e8c1c3d98c2517fbf38121f559e8221",
+  "runId": 37152875094,
+  "jobId": 111290176835,
+  "artifactId": 11284916383,
+  "artifactName": "postgres-15-resultados",
+  "jobUrl": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37152875094/job/111290176835",
+  "jobStatus": "completed",
+  "jobConclusion": "success",
+  "startedAt": "2026-10-03T20:48:50Z",
+  "completedAt": "2026-10-03T20:50:14Z",
+  "postgres": "postgres (PostgreSQL) 15.19 (Ubuntu 15.19-1.pgdg24.04+2)",
+  "maquina": {
+    "sistema": "Linux",
+    "arquitetura": "x86_64",
+    "cpus_logicos": 2
+  },
+  "dataset": {
+    "organizacoes": 20,
+    "unidades_por_organizacao": 10,
+    "registros_por_organizacao": 5000,
+    "registros": 100000,
+    "usuarios_concorrentes": 50,
+    "perfis": {
+      "nutricionista": 17,
+      "cliente": 17,
+      "equipeCozinha": 16
+    }
+  },
+  "sla": {
+    "sqlP95Ms": 2000,
+    "httpP95Ms": 5000,
+    "errosPermitidos": 0,
+    "vazamentosPermitidos": 0,
+    "alterado": false
+  },
+  "sql": {
+    "resultados": 220,
+    "passaram": 220,
+    "falhas": [],
+    "fases": [
+      {
+        "fase": "primeira_rodada",
+        "verificacao": "decoded_once",
+        "leituras": 50,
+        "erros": 0,
+        "duracao_segundos": 2.855,
+        "sql_ms": {
+          "p50": 1226.75,
+          "p95": 1420.626,
+          "p99": 1425.942,
+          "max": 1425.942
+        },
+        "psql_com_conexao_ms": {
+          "p50": 2698.206,
+          "p95": 2838.16,
+          "p99": 2844.013
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1425.942
+          },
+          {
+            "papel": "cliente",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1285.436
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 16,
+            "erros": 0,
+            "p95_sql_ms": 1247.398
+          }
+        ]
+      },
+      {
+        "fase": "dados_aquecidos",
+        "verificacao": "decoded_once",
+        "leituras": 150,
+        "erros": 0,
+        "duracao_segundos": 8.882,
+        "sql_ms": {
+          "p50": 1307.222,
+          "p95": 1521.366,
+          "p99": 1613.893,
+          "max": 1616.425
+        },
+        "psql_com_conexao_ms": {
+          "p50": 2861.592,
+          "p95": 3236.028,
+          "p99": 3328.292
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1569.803
+          },
+          {
+            "papel": "cliente",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1472.061
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 48,
+            "erros": 0,
+            "p95_sql_ms": 1426.692
+          }
+        ]
+      }
+    ]
+  },
+  "comparativoHarness": {
+    "mesmoCodigoHardwareDataset": true,
+    "alteracao": "Harness: JSONB decodificado uma vez após relógio do RPC; count e bool_and verificam todos os registros em uma passagem, nas mesmas 50 sessões. Não altera produto, dados, permissões, concorrência ou SLA.",
+    "ordem": "Legado primeiro, depois novo; ambas rodadas usam a mesma base, processo e hardware. Dataset previamente preparado; primeira rodada não significa cache frio.",
+    "fasesLegadas": [
+      {
+        "fase": "legado_primeira_rodada",
+        "verificacao": "legacy_repeated_json",
+        "leituras": 50,
+        "erros": 0,
+        "duracao_segundos": 5.813,
+        "sql_ms": {
+          "p50": 1277.703,
+          "p95": 1558.925,
+          "p99": 1665.78,
+          "max": 1665.78
+        },
+        "psql_com_conexao_ms": {
+          "p50": 5527.196,
+          "p95": 5781.187,
+          "p99": 5796.554
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1652.377
+          },
+          {
+            "papel": "cliente",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1665.78
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 16,
+            "erros": 0,
+            "p95_sql_ms": 1503.498
+          }
+        ]
+      },
+      {
+        "fase": "legado_dados_aquecidos",
+        "verificacao": "legacy_repeated_json",
+        "leituras": 150,
+        "erros": 0,
+        "duracao_segundos": 17.167,
+        "sql_ms": {
+          "p50": 1293.606,
+          "p95": 1488.192,
+          "p99": 1537.973,
+          "max": 1548.249
+        },
+        "psql_com_conexao_ms": {
+          "p50": 5551.716,
+          "p95": 6102.156,
+          "p99": 6262.911
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1519.516
+          },
+          {
+            "papel": "cliente",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1418.061
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 48,
+            "erros": 0,
+            "p95_sql_ms": 1430.175
+          }
+        ]
+      }
+    ],
+    "slaLegadoTambemAtendido": true,
+    "interpretacao": "Ambos os métodos atendem o SLA neste run. A validação com uma decodificação reduz o tempo total psql, mas o p95 SQL aquecido novo é ligeiramente maior; esta comparação não demonstra ganho uniforme do produto. Primeira rodada não representa cache frio."
+  },
+  "http": {
+    "resultados": 51,
+    "passaram": 51,
+    "falhas": [],
+    "carga": {
+      "usuarios_simultaneos": 50,
+      "tenants": 20,
+      "unidades": 200,
+      "registros_total": 100000,
+      "registros_por_tenant": 5000,
+      "p50_ms": 2737.77,
+      "p95_ms": 2950.24,
+      "max_ms": 2974.69,
+      "duracao_ms": 2978.81,
+      "erros": 0,
+      "vazamentos_ou_incompletos": 0,
+      "integridade_custos_e_nutricao": true,
+      "por_perfil": [
+        {
+          "papel": "nutricionista",
+          "usuarios": 17,
+          "p95_ms": 2969.02,
+          "erros": 0
+        },
+        {
+          "papel": "cliente",
+          "usuarios": 17,
+          "p95_ms": 2974.69,
+          "erros": 0
+        },
+        {
+          "papel": "equipeCozinha",
+          "usuarios": 16,
+          "p95_ms": 2942.7,
+          "erros": 0
+        }
+      ],
+      "alvo_p95_ms": 5000,
+      "passou": true
+    }
+  },
+  "limites": [
+    "CI localhost em runner compartilhado Linux com 2 CPUs; não mede capacidade da VPS final.",
+    "Auth/Storage SQL mínimos e adaptadores Auth/PostgREST no HTTP; não substitui teste de carga do stack Supabase real.",
+    "Dataset de insumos sintéticos com preços, composição nutricional e isolamento de 20 tenants; não é mistura completa de todas as entidades.",
+    "Demais jobs e integração Supabase têm resultados próprios; a conclusão deste metadado é somente PostgreSQL 15 SQL/HTTP."
+  ],
+  "arquivosSha256": {
+    "postgres-ci.json": "46cca321a9ad0e1b6a14af4a928791e823333d260627056f4c5b1a5902ee2b96",
+    "api-postgres-local.json": "ca3760046c1e6c4fe7a639aecd68bacf5d951b1101994b1421417dfe08fd5f38"
+  },
+  "passou": true
+}

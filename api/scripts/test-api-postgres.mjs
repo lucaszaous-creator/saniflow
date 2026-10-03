@@ -6,6 +6,7 @@ import { writeFile } from 'node:fs/promises';
 import { buildApp } from '../src/server.js';
 import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs';
 import { runLotRangePostgresChecks } from '../test/lot-range-postgres.integration.mjs';
+import { runPortalChangePostgresChecks } from '../test/portal-change-postgres.integration.mjs';
 
 const pool=new pg.Pool({connectionString:process.env.SANIFLOW_TEST_DATABASE_URL,max:20,connectionTimeoutMillis:5000,statement_timeout:10000});
 const output=process.env.SANIFLOW_TEST_OUTPUT;
@@ -75,6 +76,10 @@ async function adapter(input,options={}){
       const raw=await asActor(claims.sub,async client=>(await client.query({text:'select public.portal_snapshot_json() as value',
         types:{getTypeParser:(oid,format)=>[114,3802].includes(oid)?value=>value:pg.types.getTypeParser(oid,format)}})).rows[0].value);
       return new Response(raw,{headers:{'content-type':'application/json'}});
+    }
+    if(path==='/rest/v1/rpc/apply_portal_change'){
+      const body=JSON.parse(options.body);
+      return json(await asActor(claims.sub,async client=>(await client.query('select public.apply_portal_change($1::jsonb) as value',[JSON.stringify(body.p_change)])).rows[0].value));
     }
     if(path==='/rest/v1/rpc/apply_sync_batch'){
       const body=JSON.parse(options.body);
@@ -175,6 +180,7 @@ try{
   check('Carga HTTP local atende referência p95 <= 5s',load.passou);
   cases.push(...await runStripePostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   cases.push(...await runLotRangePostgresChecks({request,pool,uid}));
+  cases.push(...await runPortalChangePostgresChecks({base,origin,pool,uid}));
   await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados',limites:['Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));
   console.log(JSON.stringify({casos:cases.length,falhas:cases.filter(item=>!item.passou).map(item=>item.teste),carga:load}));
   process.exitCode=cases.every(item=>item.passou)?0:1;

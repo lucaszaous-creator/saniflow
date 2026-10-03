@@ -12,18 +12,18 @@ final class ReservaDeFaixaTests: XCTestCase {
         defer { preferencias.removePersistentDomain(forName: suite) }
         let sessao = Sessao(armazenamento: preferencias), pessoa = Id.novo(), produtoId = Id.novo()
         sessao.entrar(profissionalId: pessoa, nome: "A", registroProfissional: nil, perfil: .nutricionista)
-        let cofre = Cofre(), anterior = cofre.ler()
-        defer { if let anterior { cofre.guardar(anterior) } else { cofre.limpar() } }
-        XCTAssertTrue(cofre.guardar(Credencial(token: "fixture-local", expiraEm: .now.addingTimeInterval(3600), profissionalId: pessoa.valor)))
+        // O CI usa simulador sem assinatura: Keychain exige o alvo assinado.
+        // A jornada exercita a mesma guarda com identidade/credencial injetadas.
+        var credencialAtiva: Credencial? = Credencial(token: "fixture-local", expiraEm: .now.addingTimeInterval(3600), profissionalId: pessoa.valor)
         let banco = try BancoLocal.abrir(escopo: "sem-sessao"), c = banco.mainContext
         let u = UnidadeLocal(identificador: unidade, nome: "U", segmento: "restaurante", atualizadoEm: .now, timeZone: "America/Manaus")
         c.insert(u)
         c.insert(ProfissionalLocal(identificador: pessoa.valor, nome: "A", email: "local@example.invalid", perfil: "NUTRICIONISTA", unidades: [unidade]))
         c.insert(ProdutoLocal(identificador: produtoId.valor, unidadeId: unidade, nome: "P")); try c.save()
-        let repo = Repositorio(contexto: c, sessao: sessao)
+        let repo = Repositorio(contexto: c, sessao: sessao, lerCredencial: { credencialAtiva }, obterAparelho: { self.aparelho })
         let instante = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-10-03T02:30:00Z"))
         let reservaId = UUID().uuidString.lowercased()
-        try await ReservadorDeFaixas(contexto: c, deviceId: { try IdentidadeDoAparelho().obter() }, reservar: {
+        try await ReservadorDeFaixas(contexto: c, deviceId: { self.aparelho }, reservar: {
             ReservaDeFaixa(reservaId: reservaId, unidadeId: $0.unidadeId, data: $0.data, inicio: 1, fim: 99, timeZone: "America/Manaus")
         }, exigirContaAtiva: {}, timeZone: "America/Manaus").garantir(unidade: unidade, data: instante)
         u.timeZone = "Asia/Tokyo"; try c.save()
@@ -43,6 +43,10 @@ final class ReservaDeFaixaTests: XCTestCase {
         let baixado = try XCTUnwrap(c.fetch(FetchDescriptor<LoteLocal>()).first)
         XCTAssertEqual(baixado.identificador, criado.lote.id.valor); XCTAssertEqual(baixado.manipuladoEm, instante)
         XCTAssertEqual(baixado.codigo, "L-0210-01"); XCTAssertEqual(baixado.reservaId, reservaId)
+        credencialAtiva = nil
+        XCTAssertFalse(repo.podeRegistrar(em: Id(unidade), modulo: .validades, autoria: sessao.autoria()))
+        credencialAtiva = Credencial(token: "outra-conta", expiraEm: .now.addingTimeInterval(3600), profissionalId: Id.novo().valor)
+        XCTAssertFalse(repo.podeRegistrar(em: Id(unidade), modulo: .validades, autoria: sessao.autoria()))
     }
     func testMudancaDoFusoDaUnidadeMantemOrigemDaFaixaOffline() async throws {
         let instante = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-10-03T02:30:00Z"))

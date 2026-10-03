@@ -114,6 +114,32 @@ test('sessão revogada no banco recebe 401 em vez de falha de infraestrutura',as
   assert.equal(response.statusCode,401);
   assert.equal(response.json().erro,'Sessão inválida ou expirada.');
 });
+
+test('portal sends the strict RPC shape without an external actor and retains verified body authorship',async t=>{
+  const user={id:'00000000-0000-0000-0000-000000000001',email:'test@example.invalid'};
+  const changeId='00000000-0000-0000-0000-000000000801';let received;
+  const app=await setup(t,{},async(input,options)=>{
+    const path=new URL(input instanceof Request?input.url:input).pathname;
+    if(path==='/auth/v1/user')return Response.json(user);
+    if(path==='/rest/v1/rpc/account_context')return Response.json({id:user.id,nome:'Verified author',perfil:'responsavelTecnica',organizacao:{id:'fixture-org'}});
+    if(path==='/rest/v1/rpc/apply_portal_change'){
+      received=JSON.parse(options.body).p_change;
+      assert.deepEqual(Object.keys(received).sort(),['id','entidade','registroId','tipo','corpo','criadaEmMillis','versaoBase'].sort());
+      return Response.json({aceitos:[changeId],recusados:[]});
+    }
+    throw new Error('Unexpected fixture request');
+  });
+  const access=jwt({sub:user.id,exp:Math.floor(Date.now()/1000)+3600});
+  const payload={id:changeId,entidade:'lote',registroId:changeId,tipo:'CRIACAO',corpo:JSON.stringify({autorId:'foreign',autorNome:'Impersonated'}),criadaEmMillis:Date.now(),versaoBase:0};
+  const response=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers:{origin,
+    cookie:`__Host-sf_access=${access}; __Host-sf_refresh=fake-refresh-token-for-test; __Host-sf_csrf=fixture-csrf`,'x-csrf-token':'fixture-csrf'},payload});
+  assert.equal(response.statusCode,200);
+  assert.deepEqual(response.json(),{aceitos:[changeId],recusados:[]});
+  assert.equal(JSON.parse(received.corpo).autorId,user.id);
+  assert.equal(JSON.parse(received.corpo).autorNome,'Verified author');
+  const injected=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers:{origin},payload:{...payload,autorId:user.id}});
+  assert.equal(injected.statusCode,400);
+});
 test('limite de corpo rejeita carga excessiva',async t=>{
   const app=await setup(t);
   const response=await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',payload:{data:'x'.repeat(512*1024)}});

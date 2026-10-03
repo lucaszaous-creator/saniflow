@@ -49,9 +49,10 @@ comparison = load_sql.get('carga', {}).get('comparativo_verificacao', {})
 load_rows += [[f'Comparação local {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL, medidor legado'] for p in comparison.get('fases_legadas', [])]
 if http.get('carga'):
     load_rows.append(['HTTP/API local, Auth/REST fixtures', f'{http["carga"]["p95_ms"]:.0f} ms', http['carga']['erros'], 'HTTP completo'])
-load_rows += [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL'] for p in ci.get('sql_fases', [])]
-if ci.get('http'):
-    load_rows.append(['CI HTTP/API, Auth/REST fixtures', f'{ci["http"]["p95_ms"]:.0f} ms', ci['http']['erros'], 'HTTP completo'])
+load_rows += [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL'] for p in ci.get('sql_fases', ci.get('sql', {}).get('fases', []))]
+ci_http = ci.get('http', {}).get('carga', ci.get('http', {}))
+if ci_http.get('p95_ms') is not None:
+    load_rows.append(['CI HTTP/API, Auth/REST fixtures', f'{ci_http["p95_ms"]:.0f} ms', ci_http['erros'], 'HTTP completo'])
 finding_rows = [[ident, state.get('titulos_adicionais', {}).get(ident, initial.get(ident, {}).get('titulo', ident)), status] for ident, status in state['achados'].items()]
 android = mobile.get('android', {})
 android_jvm = android.get('jvm', {}).get('passaram', mobile.get('jvm', {}).get('testes', 'pendente'))
@@ -67,9 +68,10 @@ report = f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta
 <p>A liberação exige CI verde no SHA entregue, isolamento e carga representativa, operação recuperável e homologação das plataformas do piloto. DNS, VPS e banco são parte desse trabalho; não encerram os outros critérios.</p></section>
 <section id="testes"><h2>Evidências e limites</h2><div class="stats"><div><b>{passed_sql}/{len(sql['resultados'])}</b><span>verificações SQL locais</span></div><div><b>{passed_http}/{len(http['casos'])}</b><span>HTTP com PostgreSQL real</span></div><div><b>{android_jvm} + {android_room}</b><span>Android JVM + emulador</span></div><div><b>{len(reviews)}</b><span>diagnósticos nas revisões Jev preservadas</span></div></div>
 <p><strong>PostgreSQL real local:</strong> migrations completas em cluster descartável no loopback, com fixtures SQL mínimas de Auth/Storage. HTTP dessa rodada usa Auth/PostgREST simulados. Os 25 casos Stripe com PostgreSQL real estão incluídos na suíte HTTP; chamadas à Stripe ainda são fixtures.</p>
-<p><strong>Apps:</strong> testes de domínio, migração, isolamento e transporte TCP de arquivos. Compilação Swift no Mac e jornada com GoTrue/PostgREST/Storage reais têm execução separada no CI. Compilação não comprova câmera, impressão ou distribuição por loja.</p>
+<p><strong>API:</strong> {state.get("api_unitarios", "pendente")} testes unitários aprovados no checkpoint indicado pelo estado; não substituem integração real.</p>
+<p><strong>Apps:</strong> {esc(state.get("texto_apps", "Testes de domínio, migração, isolamento e transporte TCP. Execução Swift Mac e jornada Supabase completa têm evidências separadas. Aparelhos e distribuição ainda exigem homologação."))}</p>
 <p><strong>Supabase completo local:</strong> {sum(x['passou'] for x in supabase['casos']) if supabase else 0}/{len(supabase['casos']) if supabase else 0} cenários aprovados, com GoTrue/PostgREST/Storage reais e jornada Ktor Android obrigatória. Evidência separada do benchmark SQL/HTTP; não mede a VPS.</p>
-<p><strong>Imagem:</strong> scanner API/Caddy no checkpoint 17692f4 passou sem achados altos/críticos. O resultado depende da consulta e o Android passou na consulta OSV de 130 dependências empacotadas. Nenhuma consulta comprova ausência de vulnerabilidades futuras. Confira o SHA final.</p>
+<p><strong>Imagem:</strong> scanner API/Caddy no checkpoint {esc(state.get("scanner_checkpoint", "17692f4"))} passou sem achados altos/críticos. O resultado depende da consulta e o Android passou na consulta OSV de {state.get("osv_coordenadas", 130)} dependências empacotadas. Nenhuma consulta comprova ausência de vulnerabilidades futuras. Confira o SHA final.</p>
 <h3>Carga de referência</h3><p>20 empresas, 200 unidades, 100 mil registros, 50 usuários simultâneos; 5 mil registros por empresa. Alvos: p95 SQL ≤2 s e HTTP ≤5 s, zero erros e vazamentos. A VPS ainda não foi medida. A rodada de gestores não substitui os perfis consultivos nem carga de escrita/anexos.</p>
 {table(['Ambiente/fase', 'p95', 'Erros', 'Medição'], load_rows)}
 <p>{esc(state.get("resumo_carga", "O checkpoint 17692f4 excedeu os alvos no Linux; resultados históricos permanecem registrados. Nova validação exige medição no código entregue."))}</p>

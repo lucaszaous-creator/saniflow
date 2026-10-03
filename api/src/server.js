@@ -806,6 +806,9 @@ app.post('/v1/portal/alteracao',{
   if(Object.hasOwn(body,'autorRegistro'))body.autorRegistro=context.account.registroProfissional;
   if(body.baixaMotivo){body.baixaAutorId=context.user.id;body.baixaAutorNome=context.account.nome;}
   change.corpo=JSON.stringify(body);
+  // The portal RPC derives its actor from auth.uid() and rejects any external
+  // actor field. The mobile sanitizer adds that field for the sync contract.
+  delete change.autorId;
   const {data,error}=await context.supabase.rpc('apply_portal_change',{p_change:change});
   if(error){
     request.log.error({code:error.code},'Falha ao aplicar alteração do portal');

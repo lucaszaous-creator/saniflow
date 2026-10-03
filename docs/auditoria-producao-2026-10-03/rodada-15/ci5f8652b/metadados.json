@@ -1,0 +1,63 @@
+{
+  "checkpoint": "5f8652b62e8c1c3d98c2517fbf38121f559e8221",
+  "run_id": 37152875143,
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37152875143",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 111290176779,
+      "name": "Template VPS (Compose, Caddy e imagem da API)",
+      "conclusion": "success",
+      "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37152875143/job/111290176779"
+    },
+    {
+      "id": 111290176960,
+      "name": "integration",
+      "conclusion": "failure",
+      "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37152875143/job/111290176960"
+    }
+  ],
+  "artifact": "supabase-local-resultados",
+  "files": [
+    {
+      "path": "supabase-local/supabase-local.json",
+      "sha256": "173d7fc652df9761c147a75dd3c41b5950f950d5e61fb918720a1cf212b9151f"
+    }
+  ],
+  "fullstack": {
+    "cases": 37,
+    "passed": 36,
+    "success": false,
+    "failed": [
+      {
+        "teste": "Portal cria lote com a mesma prova de reserva validada no banco",
+        "passou": false,
+        "diagnostico": {
+          "status": 400,
+          "aceitosLength": null,
+          "recusadosLength": null,
+          "motivos": []
+        }
+      }
+    ]
+  },
+  "ktor_executed": false,
+  "portal_fixture_produced": false,
+  "limitations": [
+    "Only the safe result artifact was downloaded; no startup/status logs or keys were read.",
+    "Execution stopped at portal lot creation; Ktor and later Auth/Storage scenarios did not execute.",
+    "VPS/scanner job succeeded; scanner report is a separate artifact and was not downloaded in this scope."
+  ],
+  "diagnosis": {
+    "observed": "Portal creation returned HTTP400; no accepted/rejected arrays were returned.",
+    "source_cause": "sanitizeChanges adds the external autorId field; apply_portal_change rejects that field in its strict shape before deriving actor from auth.uid().",
+    "expected_sql_code": "22023 inferred from the SQL shape validator; the safe CI artifact did not record SQL code.",
+    "sources": [
+      "api/src/server.js:sanitizeChanges and /v1/portal/alteracao",
+      "infra/supabase/migrations/20260927000000_security_foundation.sql:apply_portal_change shape validator"
+    ],
+    "fix": "Remove only the sanitizer-added outer autorId before invoking the portal RPC. Preserve JWT-derived actor and strict RPC/input checks.",
+    "verification": "API module suite74/74 passed locally. Real PostgreSQL portal regression and another complete Supabase local CI run are required."
+  }
+}
