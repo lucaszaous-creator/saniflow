@@ -1,0 +1,42 @@
+{
+  "coletadoEmUTC": "2026-10-03T23:31:32.1315983Z",
+  "commitBase": "ed920944e4fb8c4794dcdf434d72230611bbab4f",
+  "fonteComAlteracoesLocais": true,
+  "stripeHTTPPGCasos": 53,
+  "stripeHTTPPGFalhas": 0,
+  "runnerCasos": 252,
+  "runnerFalhas": 0,
+  "postgres": "postgres (PostgreSQL) 18.4",
+  "carga": null,
+  "saidaAnterior": "fixture-before-fix preserva a expectativa409 que inicialmente recebeu503; nenhuma rotação ocorreu",
+  "limites": [
+    "Stripe HTTP/Auth são fixtures; PostgreSQL/worker/handlers reais",
+    "Nenhuma cobrança real ou benchmark repetido",
+    "Intenções pré210 sem marcador devem ser drenadas/reconciliadas administrativamente antes de ativar Checkout; lookup vazio não prova ausência de chamada antiga invisível",
+    "Rotação administrativa direta está fora do fluxo API e pode deixar recurso remoto órfão; CAS apenas impede ACKantigo de sobrescrever UUIDnova"
+  ],
+  "fontes": [
+    {
+      "arquivo": "api/src/stripe-billing.js",
+      "sha256": "4eed3983d505b4689e5c9a21826a8db3035c6522ccfa2d87797b1b09e636c07e"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "sha256": "df80e25684231f07cfb832e70af1c8d0c53deae24c2ebeaec9471a54367401cb"
+    },
+    {
+      "arquivo": "api/test/stripe-postgres.integration.mjs",
+      "sha256": "ec42d483a9ed471d80c230e8825996fb99cf55c32d86716699db298d7167b2c2"
+    }
+  ],
+  "arquivos": [
+    {
+      "arquivo": "base.json",
+      "sha256": "088a4d582c0ae7ecdd3152c8a00b7336296f80a7a640b92c978f4bc1e9cae5dd"
+    },
+    {
+      "arquivo": "api-postgres-local.json",
+      "sha256": "71773523b42f72c3d4be95ef4d48d4eccf2a3d62886ece8855208742035d9b1a"
+    }
+  ]
+}

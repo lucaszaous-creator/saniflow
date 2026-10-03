@@ -1,0 +1,186 @@
+{
+  "escopo": "Stripe sandbox real, SDK/API/Customer/Checkout/Portal/faturas, listener assinado e PostgreSQL descartável reais; autenticação/origin/CSRF são fixtures locais",
+  "contaSandbox": "acct_1UMSkLIzACTVaOFb",
+  "apiVersion": "2026-09-30.endive",
+  "webhookApiVersion": "2026-08-26.dahlia",
+  "livemode": false,
+  "plano": {
+    "moeda": "brl",
+    "valorCentavos": 1000,
+    "intervalo": "month",
+    "trialDias": 0
+  },
+  "casos": [
+    {
+      "teste": "Chave restrita lê o Price exclusivo do sandbox autorizado",
+      "passou": true
+    },
+    {
+      "teste": "Conexão dedicada confirma migrations e ACL necessárias ao Billing",
+      "passou": true
+    },
+    {
+      "teste": "Perfis cliente e cozinha não criam Customer",
+      "passou": true
+    },
+    {
+      "teste": "Origin, CSRF e organização arbitrária são rejeitados antes de chamar Stripe",
+      "passou": true
+    },
+    {
+      "teste": "Backend cria Checkout real de assinatura A com chave restrita",
+      "passou": true
+    },
+    {
+      "teste": "Retry retorna a mesma sessão real",
+      "passou": true
+    },
+    {
+      "teste": "Backend cria Checkout real distinto para empresa B",
+      "passou": true
+    },
+    {
+      "teste": "Checkout tem modo test, Customers distintos, sem Tax/trial e referências corretas",
+      "passou": true
+    },
+    {
+      "teste": "Webhook da Stripe confirma assinatura ativa somente no tenant A",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura canônica é mensal, R$ 10, sem trial ou Tax",
+      "passou": true
+    },
+    {
+      "teste": "Entitlement concedido apenas para empresa paga",
+      "passou": true
+    },
+    {
+      "teste": "Fatura real paga de R$ 10 pertence somente ao tenant A",
+      "passou": true
+    },
+    {
+      "teste": "Resposta de faturas não inclui vínculo privado de Customer",
+      "passou": true
+    },
+    {
+      "teste": "Customer Portal real aceita a chave restrita e configuração própria",
+      "passou": true
+    },
+    {
+      "teste": "Listener entregou webhook real na versão local exata e assinado pela Stripe",
+      "passou": true
+    },
+    {
+      "teste": "Replay dos bytes e assinatura reais não duplica evento",
+      "passou": true
+    },
+    {
+      "teste": "Adulteração do webhook real é rejeitada sem efeito",
+      "passou": true
+    },
+    {
+      "teste": "Nova assinatura é bloqueada após confirmação",
+      "passou": true
+    },
+    {
+      "teste": "Portal hospedado revisado visualmente na sessão local",
+      "passou": true
+    },
+    {
+      "teste": "Cancelamento pelo Portal é confirmado no estado canônico e na resposta do tenant",
+      "passou": true
+    },
+    {
+      "teste": "Agendamento preserva entitlement até o fim do período e não altera tenant B",
+      "passou": true
+    },
+    {
+      "teste": "Cancelamento administrativo é confirmado pela API canônica",
+      "passou": true
+    },
+    {
+      "teste": "Webhook real de cancelamento limpa tentativa anterior",
+      "passou": true
+    },
+    {
+      "teste": "Cancelamento revoga entitlement",
+      "passou": true
+    },
+    {
+      "teste": "Novo Checkout real fica disponível após cancelamento",
+      "passou": true
+    },
+    {
+      "teste": "Novas sessões continuam isoladas por Customer",
+      "passou": true
+    },
+    {
+      "teste": "Limpeza confirma assinatura fictícia cancelada",
+      "passou": true
+    }
+  ],
+  "passou": true,
+  "reentregasLocaisAssinadas": [
+    {
+      "tipo": "customer.subscription.created",
+      "tentativa": 1,
+      "status": 200
+    },
+    {
+      "tipo": "checkout.session.completed",
+      "tentativa": 1,
+      "status": 200
+    }
+  ],
+  "webhooks": {
+    "recebidos": 9,
+    "sucesso": 6,
+    "doListener": 5,
+    "versoes": [
+      "2026-08-26.dahlia"
+    ],
+    "statusDoListener": [
+      {
+        "tipo": "customer.subscription.created",
+        "status": 500
+      },
+      {
+        "tipo": "checkout.session.completed",
+        "status": 500
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200
+      },
+      {
+        "tipo": "customer.subscription.deleted",
+        "status": 200
+      }
+    ]
+  },
+  "errosProvedor": [
+    {
+      "etapa": "aguardando_checkout_hospedado",
+      "codigo": "55P03"
+    },
+    {
+      "etapa": "aguardando_checkout_hospedado",
+      "codigo": "55P03"
+    },
+    {
+      "etapa": "cancelamento",
+      "codigo": "CLI_JSON_nao_confirmado_estado_canonico_cancelado"
+    }
+  ],
+  "limites": [
+    "Não executa Supabase GoTrue/PostgREST/Storage",
+    "Não prova renovação, cartão recusado, disputa, Tax ou Connect",
+    "Auth/CSRF fixtures; redelivery dos 5xx locais é explícita, não retry automático da CLI",
+    "Sem benchmark ou garantia de produção; novas sessões de teste abertas permanecem no sandbox"
+  ]
+}

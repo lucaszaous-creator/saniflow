@@ -5,6 +5,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { buildApp } from '../src/server.js';
 import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs';
+import { runStripeReadinessPostgresChecks } from '../test/stripe-readiness-postgres.integration.mjs';
 import { runLotRangePostgresChecks } from '../test/lot-range-postgres.integration.mjs';
 import { runPortalChangePostgresChecks } from '../test/portal-change-postgres.integration.mjs';
 
@@ -179,6 +180,7 @@ try{
   check('Carga HTTP mantém composição e remove custos por perfil',load.integridade_custos_e_nutricao);
   check('Carga HTTP local atende referência p95 <= 5s',load.passou);
   cases.push(...await runStripePostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
+  cases.push(...await runStripeReadinessPostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   cases.push(...await runLotRangePostgresChecks({request,pool,uid}));
   cases.push(...await runPortalChangePostgresChecks({base,origin,pool,uid}));
   await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados',limites:['Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));

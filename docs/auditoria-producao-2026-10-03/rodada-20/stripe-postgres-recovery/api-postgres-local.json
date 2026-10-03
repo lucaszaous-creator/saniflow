@@ -1,0 +1,178 @@
+{
+  "escopo": "Fastify, assinatura webhook e PostgreSQL reais; Auth e Stripe HTTP são fixtures",
+  "casos": [
+    {
+      "teste": "Stripe/PG recusa cobrança para localClient",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa cobrança para localKitchen",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa Origin estrangeira antes de alterar banco",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa CSRF ausente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG rejeita organização arbitrária no corpo",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG cria checkout para empresa A",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG reutiliza checkout e customer",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG cria checkout separado para empresa B",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG JWT não executa worker nem lê tabela financeira",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG status de outra empresa é negado",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG assinatura adulterada não cria evento",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG lease impede webhooks simultâneos do mesmo customer",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG primeiro webhook confirma estado canônico",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG assinatura ativa libera entitlement do membro correto",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG replay é reconhecido sem nova leitura Stripe",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG webhook concorrente pode ser repetido após lease liberar",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG evento atrasado aplica estado atual e revoga entitlement",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG entitlement em outra empresa é negado",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG empresa B recebe estado independente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG managers recebem apenas estado da própria assinatura",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG faturas seguem customer persistido e ocultam dados privados",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG metadata não cria vínculo de customer desconhecido",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG subscription de outro customer é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG histórico tem um efeito por evento aceito e nenhum efeito inválido",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG conexão de worker permanece sem permissões de tabela",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG worker e JWT não contornam recuperação pelo core antigo",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG TTL curto recupera concorrentemente uma intenção e uma sessão",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG CAS obsoleto preserva intenção criada pelo concorrente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG reserva expirada sem ACK recupera sessão original sem novo efeito",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG Checkout concluído aguarda webhook sem criar segunda assinatura",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG lifecycle ativa assinatura do Checkout recuperado",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG cancelamento confirmado limpa somente Checkout anterior",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG assinatura cancelada pode abrir novo Checkout antes da hora antiga",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG replay e novo evento terminal não apagam Checkout pendente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG Checkout histórico completed com assinatura canceled é reconciliado explicitamente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG pedido de outro plano não recebe URL de Checkout aberto antigo",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG plano removido com sessão expirada recupera novo plano uma vez",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG intenção não criada do plano fora da allowlist recupera novo plano",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG lease de criação impede rotação ao atravessar corte de TTL",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG criação anterior termina com identidade exata e limpa lease",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG prepara sessão da primeira UUID com hash curto colidente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG identifier remoto inclui UUID inteira além do sufixo curto",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG metadata de outra intenção bloqueia recuperação mesmo com identifier correspondente",
+      "passou": true
+    }
+  ],
+  "passou": true
+}

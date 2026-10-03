@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="document approval is disabled without a dedicated DSN and never accepts another DB role" time="0.001992" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\document-store.test.js"/>
+	<testcase name="document approval uses bound parameters and verifies TLS in production" time="0.001535" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\document-store.test.js"/>
+	<testcase name="document approval fails closed on missing confirmation and invalid digest" time="0.000782" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\document-store.test.js"/>
+	<testcase name="JPEG decoder verifies every byte and rejects fake JPEG, mismatch, truncation and oversized dimensions" time="0.295805" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="evidence worker rejects universal roles and binds every parameter with verified TLS" time="0.001609" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="evidence upload confirms identity/hash, serves exact bytes and replays without another upload" time="0.653185" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="evidence refuses foreign actor, malformed contracts and unauthenticated or unprotected web upload" time="0.117947" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="upload and approval failures preserve quarantine and never confirm success" time="0.362302" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="evidence rejects changed bytes on download and disabled storage fails closed" time="0.199779" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="evidence canonicalizes uppercase UUIDs and checks session once before reading the body" time="0.142623" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="unauthenticated malformed body is rejected before JSON parsing and reserving upload capacity" time="0.124482" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="foreign tenant is rejected before image decode and invalid JPEG never uploads or approves" time="0.102537" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="metadata reuse, quota and path races produce conflict, and capture date follows SQL bounds" time="0.217565" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\evidence.test.js"/>
+	<testcase name="fetch aceita somente destino fixo e proíbe redirects" time="0.007082" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="fetch cancela chamada demorada e respeita cancelamento do cliente" time="0.026306" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="limite por conta compartilha caixa/espaços e libera após a janela" time="0.004404" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="rotas web e mobile compartilham limite da conta entre IPs" time="0.700278" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="PDF válido é aceito; assinatura falsa, corrupção, extensão e base64 são recusadas" time="1.157945" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="PDF com JavaScript ou ação de abertura é recusado mesmo em objetos comprimidos" time="0.801651" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="PDF recusa anexo de página sem catálogo EmbeddedFiles" time="0.386420" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\hardening.test.js"/>
+	<testcase name="lot projection converts an instant using its captured zone and preserves its wire body" time="0.281117" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-dates.test.js"/>
+	<testcase name="lot projection preserves literal dates and local timestamps in every zone" time="0.002046" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-dates.test.js"/>
+	<testcase name="lot projection rejects missing or invalid authoritative zone before reprinting" time="0.001743" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-dates.test.js"/>
+	<testcase name="manual and legacy lot dates expose unavailable rule origin without inventing a deadline" time="0.002655" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-dates.test.js"/>
+	<testcase name="reserva usa somente parâmetros permitidos e valida identidade antes do RPC" time="0.526061" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="reserva normaliza UUID maiúsculo enviado pelo Swift" time="0.112808" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="reserva recusa sessão ausente ou inválida e cookie não substitui bearer" time="0.271681" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="alias web exige origem, CSRF e cookies, e mantém a reserva fora do contrato bearer" time="0.114032" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="reserva recusa calendário impossível, UUID inválido e campos de tenant/ator fornecidos pelo cliente" time="0.068004" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="reserva preserva erros SQL seguros para sessão/escopo/esgotamento e falha fechada na infraestrutura" time="0.443976" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="reserva falha fechada se resposta SQL trocar unidade/data ou exceder tamanho da faixa" time="0.400360" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\lot-ranges.test.js"/>
+	<testcase name="HTTP real mantém trabalho ativo após receber corpo POST completo e limpa o prazo após resposta" time="0.611691" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\network-http.test.js"/>
+	<testcase name="HTTP real cancela trabalho quando o cliente desconecta antes da resposta" time="0.039150" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\network-http.test.js"/>
+	<testcase name="HTTP real cancela requisição com corpo truncado" time="0.022214" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\network-http.test.js"/>
+	<testcase name="HTTP real aplica prazo máximo mesmo depois que o corpo POST terminou" time="0.071843" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\network-http.test.js"/>
+	<testcase name="API por HTTP real verifica bearer e perfil antes de aplicar POST sem cancelar Auth" time="0.365202" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\network-http.test.js"/>
+	<testcase name="API por HTTP real renova formato legado GoTrue de 12 caracteres e recusa token curto" time="0.153008" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\network-http.test.js"/>
+	<testcase name="portal consome uma faixa atomicamente entre abas e usa o próximo código após reload" time="0.111777" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\portal-lot-ranges.test.js"/>
+	<testcase name="portal mantém requestId após perder resposta, e isola faixa por usuário/unidade/data" time="0.058378" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\portal-lot-ranges.test.js"/>
+	<testcase name="sem Web Locks cada página reserva faixa separada e serializa pedidos dentro da página" time="0.017179" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\portal-lot-ranges.test.js"/>
+	<testcase name="portal falha fechada se não conseguir persistir o consumo compartilhado" time="0.001866" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\portal-lot-ranges.test.js"/>
+	<testcase name="portal não entrega código se a quota estourar após reservar e reload repete o requestId sem reutilizar código emitido" time="0.029051" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\portal-lot-ranges.test.js"/>
+	<testcase name="portal nunca usa cópia em memória atrasada se armazenamento compartilhado ficar indisponível ou for apagado" time="0.031757" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\portal-lot-ranges.test.js"/>
+	<testcase name="configuração recusa service_role antiga e nova, aceita anon pública" time="0.002919" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="produção exige HTTPS e origens exatas" time="0.000665" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="proxy exige lista explícita e produção exige cookies seguros" time="0.009407" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="health informa vida do processo e proíbe cache" time="0.490019" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="origem externa recebe 403 sem permissão CORS" time="0.160310" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="readiness diferencia processo vivo de dependências indisponíveis" time="0.208314" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="readiness recusa banco antigo mesmo quando Auth funciona e a função anterior retorna true" time="0.065900" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="preflight permite somente origem autorizada com credenciais" time="0.047421" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="leituras privadas exigem sessão ou bearer" time="0.111154" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="logout web recusa CSRF ausente ou diferente antes de acessar Auth" time="0.055377" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="login recusa corpo inválido antes de acessar Auth" time="0.044598" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="sessão revogada no banco recebe 401 em vez de falha de infraestrutura" time="0.049094" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="portal sends the strict RPC shape without an external actor and retains verified body authorship" time="0.062170" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="limite de corpo rejeita carga excessiva" time="0.062353" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="login web entrega cookies seguros, sem JWT no corpo" time="0.061719" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="IP encaminhado só participa do rate limit quando proxy é confiável" time="0.123394" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\security.test.js"/>
+	<testcase name="Stripe stays disabled without billing configuration and rejects partial/live unsafe config" time="0.003894" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="billing rejects missing session, CSRF and kitchen/client roles before Stripe calls" time="0.501266" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="checkout uses tenant from verified session, server allowlist and persistent idempotency" time="0.026926" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="checkout rejects arbitrary plan, ownership and redirect inputs, invalid currencies" time="0.025509" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="pending checkout reused and active subscription conflict produces 409" time="0.044663" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="short remaining TTL reconciles before atomically renewing an uncreated intent" time="0.025696" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="lost Checkout persistence recovers its original session across Stripe pagination" time="0.037046" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="completed Checkout waits for webhook and terminal subscription allows a new intent" time="0.057352" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="expired Stripe session permits recovery and wrong subscription cannot authorize completed recovery" time="0.045364" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="partial, failed or foreign-customer reconciliation never rotates an uncertain intent" time="0.078642" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="expired old plan can recover into an allowed new plan even after removal from the catalog" time="0.027920" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="different plan never returns the old open session and only renews expired or terminal sessions" time="0.109079" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="active creation lease conflict preserves the old intent when another plan requests recovery" time="0.029319" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="colliding eight-letter hashes cannot identify another Checkout intent" time="0.051842" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="invoice and portal reads use stored customer and return only safe invoice fields" time="0.024683" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="Customer Portal configuration is optional and comes only from server configuration" time="0.052446" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="webhook verifies exact raw bytes, timestamp, environment and API version" time="0.029209" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="unpaid checkout grants no state and invoice retrieves current subscription" time="0.030451" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="risk events resolve ownership via charge and preserve minimal event record" time="0.025551" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="persistence failure sends retryable webhook failure instead of acknowledging" time="0.017376" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="unknown customer or replay does not fetch Stripe subscription or apply state again" time="0.064526" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="subscription must belong to the signed customer, and malformed DSN does not leak its value" time="0.023754" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="billing reads require verified session and Origin, mutations reject CSRF before customer access" time="0.045518" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="missing webhook signature and oversized signed body never reach persistence" time="0.021126" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="worker lease must be reserved before retrieving canonical state" time="0.028919" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-billing.test.js"/>
+	<testcase name="Stripe disabled does not create a readiness connection" time="0.002355" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-readiness.test.js"/>
+	<testcase name="worker readiness uses bounded readonly query, actual login and production TLS" time="0.003105" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-readiness.test.js"/>
+	<testcase name="missing schema, wrong ACL, connection failures and nonboolean results fail closed" time="0.001558" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-readiness.test.js"/>
+	<testcase name="ready requires configured Stripe deployment and rechecks after recovery" time="0.509721" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-readiness.test.js"/>
+	<testcase name="readiness failure does not publish worker DSN, secrets or exception details" time="0.150946" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-readiness.test.js"/>
+	<testcase name="ready has no Stripe dependency when billing is disabled" time="0.079758" classname="test" file="C:\Users\Lucass\Desktop\saniflow\api\test\stripe-readiness.test.js"/>
+	<!-- tests 90 -->
+	<!-- suites 0 -->
+	<!-- pass 90 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 4781.1868 -->
+</testsuites>

@@ -1,0 +1,273 @@
+{
+  "escopo": "Stripe Test Clock real + CLI OAuth administrativo + chave restrita SDK + listener assinado + Fastify/PG dedicados localhost",
+  "contaSandbox": "acct_1UMSkLIzACTVaOFb",
+  "livemode": false,
+  "apiVersion": "2026-09-30.endive",
+  "webhookApiVersion": "2026-08-26.dahlia",
+  "etapaFinal": "concluido",
+  "catalogo": {
+    "moeda": "brl",
+    "valorCentavos": 1000,
+    "intervalo": "month",
+    "trialDias": 0,
+    "tax": false
+  },
+  "casos": [
+    {
+      "teste": "Sandbox e catálogo autorizados: mensal BRL 1000, chave restrita test",
+      "passou": true
+    },
+    {
+      "teste": "Worker PostgreSQL tem schema/ACL necessários para Billing",
+      "passou": true
+    },
+    {
+      "teste": "Bootstrap explícito vincula Customers distintos antes dos webhooks; B inicia sem assinatura",
+      "passou": true
+    },
+    {
+      "teste": "Primeira fatura real paga BRL 1000, sem trial/Tax",
+      "passou": true
+    },
+    {
+      "teste": "Webhook real assinado concede active e entitlement somente A",
+      "passou": true
+    },
+    {
+      "teste": "Eventos recebidos da Stripe usam somente dahlia test",
+      "passou": true
+    },
+    {
+      "teste": "Um ciclo mensal gera nova fatura paga com período canônico avançado",
+      "passou": true
+    },
+    {
+      "teste": "Renovação recebida por webhook atualiza período no PG e mantém entitlement",
+      "passou": true
+    },
+    {
+      "teste": "PM oficial de recusa gera invoice.payment_failed real e assinatura past_due",
+      "passou": true
+    },
+    {
+      "teste": "Cobrança recusada revoga entitlement sem alterar tenant B",
+      "passou": true
+    },
+    {
+      "teste": "Retry real da mesma fatura confirma paid e recupera active/entitlement",
+      "passou": true
+    },
+    {
+      "teste": "B permanece intacto durante renovação, recusa e recuperação",
+      "passou": true
+    },
+    {
+      "teste": "API de faturas mostra somente faturas reais de A e oculta vínculo Customer",
+      "passou": true
+    },
+    {
+      "teste": "Redelivery local preserva assinatura original dentro de 300s",
+      "passou": true
+    },
+    {
+      "teste": "Replay explícito do evento Stripe genuíno retorna200 sem alterar conta ou ledger",
+      "passou": true
+    },
+    {
+      "teste": "Limpeza cancela somente a assinatura fictícia deste roteiro",
+      "passou": true
+    },
+    {
+      "teste": "Webhook real de limpeza revoga entitlement A",
+      "passou": true
+    }
+  ],
+  "observacoes": [
+    {
+      "etapa": "primeira_cobranca",
+      "statusLocal": "active",
+      "statusStripe": "active",
+      "fatura": "paid",
+      "total": 1000,
+      "periodoFim": 1793747641
+    },
+    {
+      "etapa": "renovacao_mensal",
+      "statusLocal": "active",
+      "statusStripe": "active",
+      "fatura": "paid",
+      "total": 1000,
+      "periodoFim": 1796339641
+    },
+    {
+      "etapa": "falha_cobranca",
+      "statusLocal": "past_due",
+      "statusStripe": "past_due",
+      "fatura": "open",
+      "total": 1000,
+      "tentativas": 1,
+      "entitlement": false
+    },
+    {
+      "etapa": "replay_genuino",
+      "statusHTTP": 200,
+      "idadeAssinaturaSegundos": 2,
+      "ledgerInalterado": true,
+      "contaInalterada": true
+    },
+    {
+      "etapa": "recuperacao",
+      "statusLocal": "active",
+      "fatura": "paid",
+      "total": 1000,
+      "entitlement": true
+    }
+  ],
+  "passou": true,
+  "webhooks": {
+    "recebidos": 16,
+    "aceitos": 13,
+    "originaisDoListener": 12,
+    "versoes": [
+      "2026-08-26.dahlia"
+    ],
+    "eventos": [
+      {
+        "tipo": "customer.subscription.created",
+        "status": 500,
+        "redeliveryLocal": false,
+        "codigo": "55P03"
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "customer.subscription.created",
+        "status": 200,
+        "redeliveryLocal": true
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "invoice.payment_failed",
+        "status": 500,
+        "redeliveryLocal": false,
+        "codigo": "55P03"
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "invoice.payment_failed",
+        "status": 200,
+        "redeliveryLocal": true
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 500,
+        "redeliveryLocal": false,
+        "codigo": "55P03"
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200,
+        "redeliveryLocal": true
+      },
+      {
+        "tipo": "customer.subscription.deleted",
+        "status": 200,
+        "redeliveryLocal": false
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200,
+        "redeliveryLocal": true
+      }
+    ],
+    "redelivery": {
+      "origem": "Reenvio explícito LOCAL de bytes/assinatura genuínos recebidos; a CLI não retenta automaticamente",
+      "prazoMaximoSegundos": 295,
+      "tentativas": [
+        {
+          "tipo": "customer.subscription.created",
+          "status": 200,
+          "idadeAssinaturaSegundos": 6
+        },
+        {
+          "tipo": "invoice.payment_failed",
+          "status": 200,
+          "idadeAssinaturaSegundos": 2
+        },
+        {
+          "tipo": "customer.subscription.updated",
+          "status": 200,
+          "idadeAssinaturaSegundos": 6
+        }
+      ]
+    }
+  },
+  "limpeza": [
+    {
+      "recurso": "assinatura_ficticia",
+      "concluido": true
+    },
+    {
+      "recurso": "clock_ficticio",
+      "concluido": true
+    },
+    {
+      "recurso": "customer_ficticio",
+      "concluido": true
+    },
+    {
+      "recurso": "customer_ficticio",
+      "concluido": true
+    }
+  ],
+  "fontes": [
+    "https://docs.stripe.com/billing/testing/test-clocks/api-advanced-usage",
+    "https://docs.stripe.com/testing#declined-payments",
+    "https://docs.stripe.com/api/invoices/pay"
+  ],
+  "limites": [
+    "Auth/account claims/CSRF são fixtures locais do runner PostgreSQL; não testa GoTrue ou cookies reais",
+    "Bootstrap administrativo cria dois tenants e associa Customers pela função worker; não corresponde a signup/Checkout do produto",
+    "Assinatura criada administrativamente para Test Clock; não prova Checkout hospedado, que possui roteiro independente",
+    "Avanço de tempo e PMs são fixtures oficiais Stripe; nenhum pagamento live ou email enviado",
+    "Redelivery de eventos 500 é local, explícita, com bytes/assinatura originais e prazo inferior a 300s; não prova retry da CLI ou de endpoint HTTPS em produção",
+    "Não prova política comercial de suspensão/dunning, disputas, Tax ou Connect",
+    "Sem benchmark de carga ou garantia de produção"
+  ]
+}

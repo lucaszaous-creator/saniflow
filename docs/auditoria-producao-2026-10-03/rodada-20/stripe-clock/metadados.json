@@ -1,0 +1,68 @@
+{
+  "coletadoEmUTC": "2026-10-03T23:17:41.7408223Z",
+  "commitBase": "ed920944e4fb8c4794dcdf434d72230611bbab4f",
+  "fonteComAlteracoesLocais": true,
+  "tentativa1": "Falhou por webhook invoice.payment_failed500 sem retry da CLI; preservada",
+  "tentativaFinal": "tentativa-2",
+  "clockCasos": 17,
+  "clockFalhas": 0,
+  "runnerCasos": 252,
+  "runnerFalhas": 0,
+  "postgres": "postgres (PostgreSQL) 18.4",
+  "carga": null,
+  "originais500": 3,
+  "redeliveryLocal": [
+    {
+      "tipo": "customer.subscription.created",
+      "status": 200,
+      "idadeAssinaturaSegundos": 6
+    },
+    {
+      "tipo": "invoice.payment_failed",
+      "status": 200,
+      "idadeAssinaturaSegundos": 2
+    },
+    {
+      "tipo": "customer.subscription.updated",
+      "status": 200,
+      "idadeAssinaturaSegundos": 6
+    }
+  ],
+  "limite": "Entregas500 originais visíveis; redelivery explícita local com bytes/assinaturas genuínos, não retry automático CLI nem prova de endpoint produção",
+  "arquivos": [
+    {
+      "arquivo": "tentativa-1/base.json",
+      "sha256": "3f754d247b51e117793f6b87d48541f95ebfc789747d1ec36ef1ecda3c52f2e8"
+    },
+    {
+      "arquivo": "tentativa-1/api-postgres-local.json",
+      "sha256": "947b00a2b833b509839066716139d28c9a95ad3f2fca7928a96ca1758000826a"
+    },
+    {
+      "arquivo": "tentativa-2/base.json",
+      "sha256": "85013069e59c8639e1287f1f826c4071191d1fc0677939e74f5f8f2833c9f187"
+    },
+    {
+      "arquivo": "tentativa-2/api-postgres-local.json",
+      "sha256": "81cacfbdaa052aa7b82248cc7aa0e8616ebd04f1d686285cfdcfec8f7f07a862"
+    }
+  ],
+  "fontes": [
+    {
+      "arquivo": "api/test/stripe-clock.local.mjs",
+      "sha256": "96ad048761b276f568347d4c9a5174f9274d6db855f175fe78842ece37795289"
+    },
+    {
+      "arquivo": "api/src/stripe-billing.js",
+      "sha256": "75e6e803ebd857a4f7dd151d063d2bbd9dfdf40853b21330e697aed8c82b1e17"
+    },
+    {
+      "arquivo": "infra/supabase/migrations/20261003021000_stripe_checkout_recovery.sql",
+      "sha256": "8fc70925aac0a20bb861b879b620aeb38d9c19a78730272775b4de7cf92fd2a5"
+    },
+    {
+      "arquivo": "infra/supabase/migrations/20261003022000_stripe_readiness.sql",
+      "sha256": "f1fac11c01a767f8e1c54d8b2e9986a0dc69aa2d6c662d863b53e2bd163c4d03"
+    }
+  ]
+}

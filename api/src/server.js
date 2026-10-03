@@ -11,13 +11,14 @@ import { bindRequestSignal, scopedFetch } from './network.js';
 import { accountLimiter } from './account-limit.js';
 import { validatedPdf } from './pdf-validation.js';
 import { registerStripe } from './stripe-billing.js';
+import { postgresStripeReadiness } from './stripe-readiness.js';
 import { postgresDocumentStore } from './document-store.js';
 import { postgresEvidenceStore } from './evidence-store.js';
 import { registerEvidence } from './evidence.js';
 import { registerLotRanges } from './lot-ranges.js';
 import { projectLotDates } from './lot-dates.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,documentStoreImplementation,evidenceStoreImplementation}={}){
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation}={}){
 validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
@@ -57,6 +58,8 @@ const documentStore=documentStoreImplementation??postgresDocumentStore(env);
 if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
 const evidenceStore=evidenceStoreImplementation??postgresEvidenceStore(env);
 if(evidenceStore)app.addHook('onClose',async()=>evidenceStore.close?.());
+const stripeReadiness=env.STRIPE_SECRET_KEY?(stripeReadinessImplementation??postgresStripeReadiness(env)):null;
+if(stripeReadiness)app.addHook('onClose',async()=>stripeReadiness.close?.());
 
 app.addHook('onRequest',async(request,reply)=>{
   request.serviceSignal=bindRequestSignal(request,reply);
@@ -495,12 +498,13 @@ async function projectPortalData(supabase,account,snapshot){
 app.get('/health',async()=>({status:'ok'}));
 app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_request,reply)=>{
   try{
-    const [database,auth]=await Promise.all([
+    const [database,auth,billing]=await Promise.all([
       client({},_request.serviceSignal).rpc('api_readiness_v2'),
-      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.serviceSignal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}})
+      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.serviceSignal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}}),
+      stripeReadiness?stripeReadiness.check():true
     ]);
     await auth.body?.cancel();
-    if(database.error||database.data!==true||!auth.ok)return reply.code(503).send({status:'unavailable'});
+    if(database.error||database.data!==true||!auth.ok||billing!==true)return reply.code(503).send({status:'unavailable'});
     return {status:'ready'};
   }catch{return reply.code(503).send({status:'unavailable'});}
 });

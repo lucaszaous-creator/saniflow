@@ -1,0 +1,21 @@
+{
+  "contaSandbox": "acct_1UMSkLIzACTVaOFb",
+  "livemode": false,
+  "productId": "prod_SaniflowHomologacao20261003",
+  "priceId": "price_1UMbDLIzACTVaOFbvI2eCuPN",
+  "portalConfigurationId": "bpc_1UMbDRIzACTVaOFbvTgvVnB3",
+  "plano": "homologacao",
+  "moeda": "brl",
+  "valorCentavos": 1000,
+  "intervalo": "month",
+  "trialDias": 0,
+  "automaticTax": false,
+  "connect": "etapa futura",
+  "portal": {
+    "faturas": true,
+    "atualizaPagamento": true,
+    "cancelamento": "fim do período",
+    "trocaPlano": false
+  },
+  "limites": "Catálogo real de sandbox. Não comprova Checkout pago, webhooks, backend com chave restrita ou renovação. Nenhuma operação live."
+}

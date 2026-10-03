@@ -1,0 +1,8 @@
+{
+  "fonte": "node --test --test-reporter=junit test/*.test.js",
+  "testes": 102,
+  "falhas": 0,
+  "pulados": 0,
+  "stripeTestes": 37,
+  "sha256JUnit": "2a950c076284e3d549500a0f4694e3853c72cbc2af29f51ac11d825d42afb61e"
+}

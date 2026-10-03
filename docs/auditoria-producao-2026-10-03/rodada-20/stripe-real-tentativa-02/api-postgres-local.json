@@ -1,0 +1,67 @@
+{
+  "escopo": "Stripe sandbox real, SDK/API/Customer/Checkout/Portal/faturas, listener assinado e PostgreSQL descartável reais; autenticação/origin/CSRF são fixtures locais",
+  "contaSandbox": "acct_1UMSkLIzACTVaOFb",
+  "apiVersion": "2026-09-30.endive",
+  "webhookApiVersion": "2026-08-26.dahlia",
+  "livemode": false,
+  "plano": {
+    "moeda": "brl",
+    "valorCentavos": 1000,
+    "intervalo": "month",
+    "trialDias": 0
+  },
+  "casos": [
+    {
+      "teste": "Chave restrita lê o Price exclusivo do sandbox autorizado",
+      "passou": true
+    },
+    {
+      "teste": "Conexão dedicada confirma migrations e ACL necessárias ao Billing",
+      "passou": true
+    },
+    {
+      "teste": "Perfis cliente e cozinha não criam Customer",
+      "passou": true
+    },
+    {
+      "teste": "Origin, CSRF e organização arbitrária são rejeitados antes de chamar Stripe",
+      "passou": true
+    },
+    {
+      "teste": "Backend cria Checkout real de assinatura A com chave restrita",
+      "passou": true
+    },
+    {
+      "teste": "Retry retorna a mesma sessão real",
+      "passou": true
+    },
+    {
+      "teste": "Backend cria Checkout real distinto para empresa B",
+      "passou": true
+    },
+    {
+      "teste": "Checkout tem modo test, Customers distintos, sem Tax/trial e referências corretas",
+      "passou": false
+    },
+    {
+      "teste": "Sandbox: checkout",
+      "passou": false,
+      "codigo": "ERR_ASSERTION"
+    }
+  ],
+  "passou": false,
+  "webhooks": {
+    "recebidos": 0,
+    "sucesso": 0,
+    "doListener": 0,
+    "versoes": [],
+    "statusDoListener": []
+  },
+  "errosProvedor": [],
+  "limites": [
+    "Não executa Supabase GoTrue/PostgREST/Storage",
+    "Não prova renovação, cartão recusado, disputa, Tax ou Connect",
+    "Cancelamento administrativo de teste; cancelamento pelo Customer Portal requer roteiro próprio",
+    "Sem benchmark ou garantia de produção; novas sessões de teste abertas permanecem no sandbox"
+  ]
+}

@@ -259,10 +259,20 @@ def main():
     parser.add_argument('--load-mixed',action='store_true',help='Carga com 17 nutricionistas, 17 clientes e 16 pessoas da cozinha, cada um com 5 mil registros')
     parser.add_argument('--compare-load-validation',action='store_true',help='Com --load, mede também a verificação JSON antiga no mesmo dataset/hardware; comparação de harness, sem alterar SLA')
     parser.add_argument('--api-hook',type=Path,help='Script Node de testes HTTP/SQL após fixtures e carga; recebe DSN temporária somente por env')
+    parser.add_argument('--api-hook-sem-carga',type=Path,help='Hook isolado de integração sobre fixtures, sem benchmark; não permite o hook HTTP de carga')
+    parser.add_argument('--api-hook-timeout',type=int,default=180,help='Prazo do hook em segundos; acima de 180 somente em integração isolada sem carga (máximo 1800)')
     args=parser.parse_args()
     args.load=args.load or args.load_mixed
+    if not 30<=args.api_hook_timeout<=1800 or (args.api_hook_timeout>180 and not args.api_hook_sem_carga):
+        parser.error('--api-hook-timeout deve ficar entre 30 e 1800; acima de 180 exige --api-hook-sem-carga.')
     if args.api_hook and not args.load:
         parser.error('--api-hook exige --load ou --load-mixed: o hook HTTP verifica 50 usuários e dataset de 100 mil registros.')
+    if args.api_hook_sem_carga:
+        if args.api_hook or args.load or args.profile or args.compare_load_validation:
+            parser.error('--api-hook-sem-carga não aceita outro hook nem opções de benchmark.')
+        if args.api_hook_sem_carga.resolve() == (ROOT/'api/scripts/test-api-postgres.mjs').resolve():
+            parser.error('O hook HTTP de carga exige --api-hook com --load ou --load-mixed.')
+        args.api_hook=args.api_hook_sem_carga
     if (args.profile or args.compare_load_validation) and not args.load:
         parser.error('--profile e --compare-load-validation exigem --load ou --load-mixed.')
     args.output=args.output.resolve()
@@ -383,6 +393,19 @@ values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(rec
         execute('Readiness v2 detecta execução indevida do helper de tempo do registro',sql='begin; grant execute on function app_private.lot_record_registered_at(uuid,uuid,uuid) to authenticated; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
         execute('Readiness v2 detecta validator de metadata opcional ausente',sql='begin; alter function app_private.valid_lot_optional_metadata(jsonb) rename to readiness_hidden_optional_metadata; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
         execute('Readiness v2 detecta execução indevida do validator de metadata opcional',sql='begin; grant execute on function app_private.valid_lot_optional_metadata(jsonb) to authenticated; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Stripe readiness worker responde true somente com recuperação instalada',sql='set role saniflow_billing_worker; select app_private.billing_readiness();',expected='t')
+        execute('Stripe readiness não altera contas ou eventos de cobrança',sql='select (select count(*) from app_private.billing_accounts)=0 and (select count(*) from app_private.billing_events)=0;',expected='t')
+        execute('Stripe readiness é privado e não eleva privilégios do worker',sql="select not prosecdef and not has_function_privilege('authenticated',oid,'EXECUTE') and not has_function_privilege('anon',oid,'EXECUTE') and not has_function_privilege('service_role',oid,'EXECUTE') and not has_function_privilege('saniflow_document_validator',oid,'EXECUTE') from pg_proc where oid='app_private.billing_readiness()'::regprocedure;",expected='t')
+        execute('Stripe readiness detecta core210 ausente',sql='begin; alter function app_private.billing_worker_core(text,jsonb) rename to readiness_hidden_billing_core; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta schema sem lease de criação',sql='begin; alter table app_private.billing_accounts rename column checkout_creation_until to readiness_hidden_creation_until; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta worker sem execução do wrapper',sql='begin; revoke execute on function app_private.billing_worker(text,jsonb) from saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta bypass do core por worker',sql='begin; grant execute on function app_private.billing_worker_core(text,jsonb) to saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta wrapper exposto ao JWT',sql='begin; grant execute on function app_private.billing_worker(text,jsonb) to authenticated; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta tabela financeira legível pelo worker',sql='begin; grant select on app_private.billing_accounts to saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta RLS financeira desativada',sql='begin; alter table app_private.billing_accounts disable row level security; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta role com criação de privilégios',sql='begin; alter role saniflow_billing_worker createrole; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta associação de worker a outra role',sql='begin; grant saniflow_evidence_validator to saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        execute('Stripe readiness detecta permissão de criar função privada',sql='begin; grant create on schema app_private to saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
         execute('Mapeamento de módulos usa corpo SQL pré-analisado sem elevação nem configuração de sessão',sql="""
 select not prosecdef and prosqlbody is not null and proconfig is null
 and not has_function_privilege('authenticated','app_private.module_for_entity(text)','EXECUTE')
@@ -1036,7 +1059,7 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
             hook_env={**env,'SANIFLOW_TEST_DATABASE_URL':f'postgresql://saniflow_test:{password}@127.0.0.1:{port}/postgres',
                 'SANIFLOW_TEST_OUTPUT':str(hook_output)}
             hook=subprocess.run(['node',str(hook_path)],cwd=ROOT,capture_output=True,text=True,
-                encoding='utf-8',errors='replace',env=hook_env,creationflags=flags,timeout=180)
+                encoding='utf-8',errors='replace',env=hook_env,creationflags=flags,timeout=args.api_hook_timeout)
             print('Integração HTTP com PostgreSQL local: '+('PASSOU' if hook.returncode==0 else 'FALHOU'),flush=True)
             # Never include DSN/password in persisted diagnostic output.
             safe_output=(hook.stdout+hook.stderr).replace(password,'[REDACTED]')
