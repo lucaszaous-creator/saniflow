@@ -1,26 +1,26 @@
 {
   "data": "2026-10-03",
-  "checkpoint": "615d3fe; contratos históricos e fixture Ktor em correção",
+  "checkpoint": "8d39d8a; código executável aprovado nos dois workflows finais",
   "liberacao": "BLOQUEADA",
-  "rodada_sql": "rodada-18/confirmacao-final/postgres-local.json",
-  "rodada_http": "rodada-16/api-postgres-local.json",
+  "rodada_sql": "rodada-19/ci8d39d8a/postgres-ci.json",
+  "rodada_http": "rodada-19/ci8d39d8a/api-postgres-local.json",
   "rodada_mobile": "rodada-17/p36-mobile-local.json",
-  "ci": "rodada-15/ci5f8652b/ci-metadata.json",
-  "revisao_jev": "revisao-checkpoint-f5424ca",
+  "ci": "rodada-19/ci8d39d8a/ci-metadata.json",
+  "revisao_jev": "revisao-final-8d39d8a",
   "pr": "https://github.com/lucaszaous-creator/saniflow/pull/7",
   "bloqueios": [
-    "Concluir CI dos contratos históricos, importação de data igual e Ktor obrigatório. Corrigir dados ausentes sem inventar autoria ou criação; OSV teve falha de rede e precisa consulta bem-sucedida.",
-    "Validar capacidade e margem na VPS escolhida: carga de referência no Linux passou em 5f8652b, mas não comprova a infraestrutura de produção, escrita prolongada ou anexos.",
-    "Configurar chave restrita, Prices e Portal Stripe e executar sandbox real; planner requer uma sessão com ferramentas carregadas. Connect permanece futuro.",
-    "Comprovar DNS/TLS, SMTP, cofre, restauração de banco e Storage, alertas, rollback e suporte no ambiente de homologação.",
-    "Aprovar builds assinadas em aparelhos e impressoras suportados, com regras sanitárias, política de retenção, termos e política comercial homologados."
+    "Configurar Stripe sandbox backend com chave restrita, Prices e Portal e comprovar Checkout, assinatura, faturas, webhook, replay e cancelamento reais. O planner MCP não carregou nesta sessão; plano baseado nas skills oficiais. Connect fica para etapa futura; Tax depende de configuração e homologação.",
+    "Comprovar DNS/TLS, SMTP e recuperação de contas, cofre/rotação de segredos, provisionamento e separação de ambientes. Ensaiar backup e restauração de banco, Storage e segredos, com RPO/RTO, alertas, rollback e responsável pelo suporte.",
+    "Medir capacidade e margem na VPS escolhida, incluindo escrita, anexos e duração representativas. O benchmark localhost não homologa a infraestrutura final.",
+    "Homologar builds assinadas, Keychain real, câmera, impressoras/etiquetas e QR/links em aparelhos suportados. Revisar explicitamente lotes antigos sem reserva; não reemitir etiquetas ou reconstruir autoria/prazos automaticamente.",
+    "Obter aceite das regras e etiquetas pelo responsável técnico e definir termos, privacidade, retenção e política comercial. Testes estruturais não equivalem a aprovação sanitária."
   ],
   "achados": {
     "P01": "Corrigido nos cenários locais: leitura financeira segregada no banco; repetir no serviço alvo.",
-    "P02": "Persistência, fila e snapshot por conta validados; SwiftUI compilou e passou 24 XCTest no checkpoint 17692f4. Dispositivos e jornada iOS real em campo pendentes.",
-    "P03": "Versões base, fila e tela de revisão preservam alterações recusadas; validar cenários integrados e legado.",
+    "P02": "Persistência, fila e snapshot por conta validados; CI 8d39d8a compilou SwiftUI e passou 43 XCTest. Dispositivos e jornada iOS em campo pendentes.",
+    "P03": "Versão base, fila e revisão preservam alterações recusadas; conflitos/replay passaram na stack Supabase localhost. Recuperação de todo legado e operação em campo exigem homologação.",
     "P04": "JPEG/PDF e hash de download validados na stack Supabase completa local com Ktor Android real; homologação de câmera e relatórios em campo pendente.",
-    "P05": "151 verificações SQL locais e 55 cenários Supabase completos locais passaram no checkpoint 17692f4; carga Linux ainda excede alvo.",
+    "P05": "CI 8d39d8a passou 252 verificações SQL e 70 cenários Supabase completos localhost. Isolamento demonstrado nos cenários exercitados; configuração e acessos do ambiente alvo permanecem pendentes.",
     "P06": "Provisionamento manual e recuperação implementados; SMTP efetivo e operação de contas não demonstrados.",
     "P07": "Chaves administrativas recusadas, produção exige TLS/origens/cookies seguros e no-store; configuração publicada pendente.",
     "P08": "Rate limit por IP/conta e proxy explícito; template usa uma réplica. Validar limites na VPS e compartilhamento se escalar.",
@@ -30,11 +30,11 @@
     "P12": "Restauração integral de DB, Storage e segredos não demonstrada; bloqueio para dados reais.",
     "P13": "Health/readiness e logs redigidos implementados; alertas, painéis e acionamento de responsável pendentes.",
     "P14": "Template e encerramento preparados; sequência de migrations, backup e rollback precisam de ensaio.",
-    "P15": "CI5f8652b Linux 2CPU: SQL p95 1421/1521ms, HTTP2950ms, 50 usuários mistos e100k registros. Legado1559/1488ms na mesma máquina; ambas medições abaixo das metas. Zero erros/vazamentos. VPS e carga prolongada pendentes.",
-    "P16": "74 testes unitários API, 220 SQL e 64 HTTP/PG locais passaram; Supabase completo e Mac aguardam novo CI615d3fe.",
-    "P17": "CI615d3fe: PG15/API/core/SwiftKit/Mac app aprovados; Ktor reprovou e OSV Android ficou sem rede. Correções de contrato/dados reais e nova execução pendentes.",
+    "P15": "CI 8d39d8a, PostgreSQL 15.19/Linux com 2 CPUs: p95 SQL 1777,108/1814,345 ms e HTTP 3557,88 ms; todas as fases e perfis do medidor atual abaixo dos alvos, zero erros, vazamentos ou divergência detectados. No mesmo código/hardware/dataset, a primeira fase do medidor legado marcou 2017,960 ms, excedendo 2 s em 17,960 ms; aquecida 1723,823 ms. Trocar a verificação JSON do harness não demonstra ganho de desempenho do produto. Dados preparados não significam cache frio. VPS, escrita prolongada, anexos e distribuição entre todas as entidades continuam sem prova.",
+    "P16": "CI 8d39d8a: API 74 testes, SQL 252/252 e HTTP/PG 64/64 aprovados. Stack Supabase completa localhost 70/70, incluindo jornada Ktor obrigatória. Não substituem homologação da implantação.",
+    "P17": "Os dois workflows finais 8d39d8a passaram: PG15, API, core, SwiftKit, SwiftUI, Android, OSV e Supabase localhost/VPS. Falhas anteriores preservadas; resultado técnico do código executável é aprovado, liberação depende dos gates externos.",
     "P18": "Android debug e release sem assinatura compilados; chave de assinatura/distribuição e atualização reais pendentes.",
-    "P19": "SwiftUI compilado em simulador e 24 testes passaram; domínio SaniflowKit 161/161. Assinatura e distribuição pendentes.",
+    "P19": "SwiftUI compilou e passou 43 XCTest; SaniflowKit 161/161 no CI 8d39d8a. Teste de credencial injeta leitores no simulador unsigned; Keychain real, assinatura e distribuição pendentes.",
     "P20": "Room em emulador passou; câmera, Bluetooth, impressoras e iPhone real exigem homologação em campo.",
     "P21": "QR/links existentes exigem validação com domínios e aplicativos assinados na implantação.",
     "P22": "Privacidade, termos, retenção e atendimento aos direitos precisam de aceite e operação comprovados.",
@@ -44,14 +44,14 @@
     "P26": "Conferências de layout/promessas passaram; acessibilidade prática, SEO/domínios e conteúdo público precisam de revisão.",
     "P27": "Quarentena, roles, hash, validação e cotas provados via Supabase Storage local real; limpeza e retenção operacional ainda pendentes.",
     "P28": "Revogação no servidor e bancos por conta implementados; dados offline/legado e aparelho compartilhado exigem política e testes.",
-    "P29": "API/Caddy sem vulnerabilidades HIGH/CRITICAL no scanner;130 dependências Maven empacotadas consultadas no OSV, sem alertas conhecidos. Monitoramento e atualização contínuos necessários.",
-    "P30": "Relatório atual acompanha evidências, com histórico preservado; revisar documentos após checkpoint final.",
-    "P31": "Contrato de perfis iOS corrigido e testado no domínio; fallback conservador e jornada integrada em revisão.",
+    "P29": "CI 8d39d8a: API/Caddy 0 HIGH/CRITICAL no Trivy e 130 coordenadas Maven consultadas no OSV sem achados conhecidos. Scanner de imagem filtrou somente HIGH/CRITICAL; outras severidades não medidas. Não comprova ausência de futuras vulnerabilidades.",
+    "P30": "Relatório final consolida 36 achados, 19 controles e 9 grupos funcionais, com SHA e limites das provas. Jev final sustentou 7 diagnósticos, confiança 86–95%; metadados históricos 86%. Não foi demonstrado 90% em tudo; histórico preservado.",
+    "P31": "Contrato de perfis iOS corrigido e testado; snapshots e projeções financeiros passam nos cenários locais. Jornada iOS assinada e operação em campo ainda exigem homologação.",
     "P32": "Cookie maxAge corrigido e teste de sessão passou; HTTPS publicado permanece gate de implantação.",
-    "P33": "Reserva atômica, idempotência, autoria, fuso de origem e esgotamento validados em SQL/API/móveis; legado sem reserva exige revisão. Nova stack Supabase e Mac aguardamCI615d3fe.",
-    "P34": "Parsers e regra desconhecida corrigidos; igualdade de datas permitida no banco ainda era recusada pelos importadores, agora ajustada sem estender validade. Regra e timestamp nas fixtures Ktor em alinhamento. Nova prova CI pendente.",
-    "P35": "Campo externo de autoria removido somente do RPC portal; autoria continua derivada no banco. API74/74 e HTTP/PG64/64 com13 regressões de gravação passaram. Nova stack Supabase completa aguardando CI.",
-    "P36": "Metadado externo de registro servidor e indicação de atribuição indisponível implementados. SQL236/236 e Android43JVM+10Room locais passaram; campos opcionais malformados rejeitados. Nenhum corpo/hash/histórico original substituído. CI final pendente."
+    "P33": "Reserva atômica/idempotente e privada por tenant/unidade/ator, fuso de origem e esgotamento 999 validados em SQL/API/móveis. CI 8d39d8a e stack Supabase 70/70 aprovados. Legado sem reserva exige revisão explícita; impressão física e recuperação de todo legado não homologadas.",
+    "P34": "Datas Z/offset/local estritas, fuso de origem, medida e regra desconhecida corrigidos. Igualdade de datas importa sem estender vencimento a fim do dia; datas anteriores rejeitam. Suítes Android/iOS e stack Supabase do 8d39d8a passaram. Impressão e regras sanitárias exigem aceite.",
+    "P35": "RPC portal recebe contrato estrito, autoria externa removida apenas no adaptador e ator derivado no banco. API 74/74, HTTP/PG 64/64 com 13 regressões portal e Supabase 70/70 passaram no 8d39d8a; nenhuma autorização relaxada.",
+    "P36": "Registro servidor da versão 1 por organização, unidade e registro exposto somente fora do corpo como registradoEmMillis; captura declarada tem prioridade, autoria ausente fica indisponível. Opcionais malformados rejeitados. SQL 252/252, Android 43 JVM + 10 Room e SwiftUI 43 passaram; RPC real preservou corpo/hash/histórico. Testes nativos cobrem contrato equivalente, sem execução Swift direta dos dois novos JSONs finais. Jev sustentou este diagnóstico com 86%; legado completo ainda exige revisão."
   },
   "seguranca": [
     [
@@ -70,7 +70,7 @@
       "3",
       "Validação backend",
       "AJV estrito e contratos SQL para entidades/estados/versões",
-      "Supabase local completo aprovado no checkpoint17692f4; novos contratos P33 exigem nova execução."
+      "70 cenários Supabase localhost aprovados no 8d39d8a; validar configuração e contratos no ambiente alvo."
     ],
     [
       "4",
@@ -106,7 +106,7 @@
       "9",
       "Bloquear durante envio",
       "Estados de envio e idempotência persistida em sync/Checkout/upload",
-      "Testes de retry, conflito e rede ruim nos apps"
+      "Retries, replay e conflitos cobertos nos testes locais; rede ruim, dispositivos e impressão física exigem homologação."
     ],
     [
       "10",
@@ -130,7 +130,7 @@
       "13",
       "Dependências",
       "Lockfile, ações/imagens fixadas, npm audit e Trivy",
-      "OSV Android e scanners API/Caddy aprovados; revisão contínua e imagem final necessários."
+      "npm audit, OSV 130 e scanners API/Caddy HIGH/CRITICAL aprovados no 8d39d8a; manter consulta e atualização contínuas."
     ],
     [
       "14",
@@ -183,7 +183,7 @@
     [
       "Lotes, baixas/perdas e movimentos",
       "Android/iOS presentes",
-      "Reserva P33 e contrato P34 implementados; origem/fuso e datas preservados. SQL/API locais aprovados, interoperabilidade móvel e stack real aguardam CI atualizado."
+      "P33/P34/P36 aprovados em SQL/API e testes nativos; stack Supabase 70/70. Fuso e datas preservados, autoria ausente explícita. JSONs RPC finais não executados diretamente no Swift; todo legado, impressão e aparelhos exigem homologação."
     ],
     [
       "Temperaturas e resfriamento",
@@ -193,7 +193,7 @@
     [
       "Fichas técnicas, insumos e custos",
       "Android/iOS, snapshot com projeção por perfil",
-      "Custos e composição segregados e preservados nos três perfis; capacidade Linux ainda reprovada."
+      "Custos e composição segregados/preservados nos três perfis. Carga localhost passou no medidor atual; comparação legada inicial excedeu 2 s. Capacidade da VPS e escrita/anexos permanecem pendentes."
     ],
     [
       "Visitas, respostas, NC e ação corretiva",
@@ -208,7 +208,7 @@
     [
       "Etiquetas, QR e impressão",
       "Android/iOS implementados",
-      "Reserva e esgotamento explícitos implementados; lote manual identifica regra indisponível. Reimpressão e baixa em teste; impressoras e QR publicado exigem homologação."
+      "Reserva, esgotamento, importação, baixa e prazo sem recálculo cobertos nos testes. Regra manual indisponível explícita. Impressoras, reimpressão física e QR publicado exigem homologação."
     ],
     [
       "Assinatura e faturas",
@@ -216,7 +216,7 @@
       "25 casos Stripe com PostgreSQL real, HTTP Stripe simulado; chave, Prices, sandbox real e política comercial pendentes."
     ]
   ],
-  "supabase_local": "rodada-6/17692f4/supabase-local/supabase-local.json",
+  "supabase_local": "rodada-19/ci8d39d8a/supabase-local/supabase-local.json",
   "titulos_adicionais": {
     "P33": "Unicidade do código de lote entre aparelhos offline e limite diário",
     "P34": "Importação de lotes entre plataformas: datas, regras e medidas",
@@ -225,12 +225,16 @@
   },
   "revisoes_jev": [
     "revisao-checkpoint-f5424ca",
-    "revisao-p33-em-desenvolvimento"
+    "revisao-p33-em-desenvolvimento",
+    "revisao-final-8d39d8a"
   ],
-  "rodada_carga": "rodada-16/postgres-local.json",
-  "resumo_carga": "CI 5f8652b no Linux 2CPU passou: p95 SQL 1421/1521ms e HTTP2950ms. Comparação legado1559/1488ms no mesmo cluster. Não há ganho SQL uniforme pela troca de medidor: segunda rodada nova foi maior. A falha anterior17692f4 permanece no histórico. VPS e carga de escrita/anexos exigem nova prova.",
+  "rodada_carga": "rodada-19/ci8d39d8a/postgres-ci.json",
+  "resumo_carga": "CI 8d39d8a, PostgreSQL 15.19/Linux com 2 CPUs: p95 SQL 1777,108/1814,345 ms e HTTP 3557,88 ms; todas as fases e perfis do medidor atual abaixo dos alvos, zero erros, vazamentos ou divergência detectados. No mesmo código/hardware/dataset, a primeira fase do medidor legado marcou 2017,960 ms, excedendo 2 s em 17,960 ms; aquecida 1723,823 ms. Trocar a verificação JSON do harness não demonstra ganho de desempenho do produto. Dados preparados não significam cache frio. VPS, escrita prolongada, anexos e distribuição entre todas as entidades continuam sem prova.",
   "api_unitarios": 74,
-  "scanner_checkpoint": "5f8652b",
+  "scanner_checkpoint": "8d39d8a",
   "osv_coordenadas": 130,
-  "texto_apps": "Android43 JVM +9 Room locais passaram; CI5f8652b Android43/core195/SwiftKit161 aprovados. Mac compilou mas reprovou2 casos; parser offset e fixture unsigned Keychain corrigidos, com nova execução pendente. Keychain real, câmera, impressão e distribuição assinada continuam pendentes de aparelhos."
+  "texto_apps": "No CI 8d39d8a: Android 43 JVM aprovados e 1 opt-in skip; o Ktor obrigatório passou separadamente no fullstack com guard de 1 teste/0 skips. Kotlin core 195, SwiftKit 161 e SwiftUI 43 testes passaram; builds Android/iOS aprovadas, lint Android 0 erros/47 avisos. Android local final: 43 JVM + 10 Room. Fixtures nativas cobrem o contrato histórico; os dois JSONs recém-exportados do RPC final não foram executados diretamente no Swift. Keychain real, câmera, impressão e distribuição assinada continuam pendentes de aparelhos.",
+  "ci_nativo": "rodada-19/ci8d39d8a/native.json",
+  "ci_supabase": "rodada-19/ci8d39d8a/metadados.json",
+  "ci_scanners": "rodada-19/ci8d39d8a/scanners/resumo.json"
 }

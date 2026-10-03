@@ -1,0 +1,100 @@
+{
+  "geradoEm": "2026-10-03T21:38:11.547226+00:00",
+  "sha": "8d39d8a3ed45b078f86e045239d326dfb5c0e1e9",
+  "runId": 37155260429,
+  "fonte": "GitHub Actions: logs filtrados e relatórios nativos, sem credenciais",
+  "swiftApp": {
+    "jobId": 111297317206,
+    "compilacao": "PASS",
+    "resultado": "PASS",
+    "testes": 43,
+    "falhas": 0,
+    "casosLegados": [
+      "testFixtureRealMinimalExigeTempoConfirmadoENaoInventaAutor PASS",
+      "testPortalMesmoDiaPreservaVencimentoSemRecalcularNaReimpressao PASS"
+    ],
+    "casosCorrigidosAnteriormente": [
+      "offset inválido rejeitado em transação",
+      "criação com faixa/credencial controladas; credencial ausente/outra conta continuam negadas"
+    ]
+  },
+  "swiftKit": {
+    "jobId": 111297240217,
+    "resultado": "PASS",
+    "testes": 161,
+    "falhas": 0
+  },
+  "kotlinCore": {
+    "jobId": 111297240218,
+    "resultado": "PASS",
+    "testes": 195,
+    "falhas": 0,
+    "pulados": 0
+  },
+  "android": {
+    "jobId": 111297240214,
+    "resultado": "PASS",
+    "jvm": {
+      "passaram": 43,
+      "falhas": 0,
+      "erros": 0,
+      "pulados": 1,
+      "pulado": "Ktor opt-in no workflow comum; execução obrigatória separada no fullstack passou com 1 teste/0 skip"
+    },
+    "assemble": "PASS",
+    "lint": {
+      "erros": 0,
+      "avisos": 47
+    },
+    "OSV": {
+      "resultado": "PASS, consulta atual bem-sucedida",
+      "coordenadas": 130,
+      "pacotesComAchados": 0,
+      "ids": [],
+      "rerunNecessario": false
+    }
+  },
+  "historicoOSV": "Checkpoint615d3fe falhou por Network is unreachable. A falha anterior foi preservada em sua evidência; 8d39d8a executou uma nova consulta bem-sucedida, sem rerun e sem considerar a indisponibilidade como zero achados.",
+  "limites": [
+    "Keychain SecItemAdd real não foi homologado no simulador CODE_SIGNING_ALLOWED=NO. O teste injeta leitores determinísticos, exige identidade/credencial válidas e nega credencial ausente/outra conta. Defaults Keychain de produção preservados; aplicativo assinado/aparelho permanece gate.",
+    "Impressoras e aparelhos físicos permanecem gate.",
+    "A captura615 mínima foi mantida intacta. Os testes nativos cobrem ausência de autoria, prioridade de captura declarada, fallback externo controlado, rejeição sem ambos horários e igualdade de datas. As fixtures RPC reais deste SHA, com registradoEmMillis real e corpos intactos, estão referenciadas acima; não alegamos execução Swift sobre estes dois arquivos recém-exportados."
+  ],
+  "resultadoRun": "SUCCESS",
+  "fixturesReaisDoSha": [
+    {
+      "path": "docs/auditoria-producao-2026-10-03/rodada-19/ci8d39d8a/supabase-local/lot-minimal.snapshot.json",
+      "sha256": "6eb5af0c26352427a98a75a507af0b2fc469850700489cc2ad675afea8b67b3a",
+      "datasIguais": true,
+      "timeZone": "America/Sao_Paulo",
+      "registradoEmMillis": 1791063121188,
+      "bodyPossuiAutoria": false,
+      "bodyPossuiCriacao": false,
+      "regraAusenteOuVazia": true,
+      "regraSugeridaOriginal": true
+    },
+    {
+      "path": "docs/auditoria-producao-2026-10-03/rodada-19/ci8d39d8a/supabase-local/portal-lot-manual.snapshot.json",
+      "sha256": "f026248b77f25ef3048d128f13f49c6096fed9e4578899bbdf56d8b1caee3268",
+      "datasIguais": true,
+      "timeZone": "America/Sao_Paulo",
+      "registradoEmMillis": null,
+      "bodyPossuiAutoria": true,
+      "bodyPossuiCriacao": true,
+      "regraAusenteOuVazia": true,
+      "regraSugeridaOriginal": false
+    }
+  ],
+  "supabaseLocal": {
+    "runId": 37155260406,
+    "resultado": "PASS",
+    "checks": 70,
+    "falhas": 0,
+    "ktorObrigatorio": {
+      "testes": 1,
+      "falhas": 0,
+      "pulados": 0
+    },
+    "fonte": "Artefatos coletados pelo agente Stripe em supabase-local, neste mesmo SHA"
+  }
+}

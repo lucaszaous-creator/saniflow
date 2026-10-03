@@ -49,7 +49,14 @@ comparison = load_sql.get('carga', {}).get('comparativo_verificacao', {})
 load_rows += [[f'Comparação local {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL, medidor legado'] for p in comparison.get('fases_legadas', [])]
 if http.get('carga'):
     load_rows.append(['HTTP/API local, Auth/REST fixtures', f'{http["carga"]["p95_ms"]:.0f} ms', http['carga']['erros'], 'HTTP completo'])
-load_rows += [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL'] for p in ci.get('sql_fases', ci.get('sql', {}).get('fases', []))]
+# Não apresentar o mesmo artefato CI como duas medições independentes.
+load_is_ci = 'runId' in ci and state.get('rodada_carga', state['rodada_sql']).rsplit('/', 1)[0] == state['ci'].rsplit('/', 1)[0]
+if load_is_ci:
+    load_rows = [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL'] for p in ci['sql']['fases']]
+    load_rows += [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL, medidor legado'] for p in ci.get('comparativoHarness', {}).get('fasesLegadas', [])]
+else:
+    load_rows += [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL'] for p in ci.get('sql_fases', ci.get('sql', {}).get('fases', []))]
+    load_rows += [[f'CI PG15, {p["fase"]}', f'{p["sql_ms"]["p95"]:.0f} ms', p['erros'], 'SQL, medidor legado'] for p in ci.get('comparativoHarness', {}).get('fasesLegadas', [])]
 ci_http = ci.get('http', {}).get('carga', ci.get('http', {}))
 if ci_http.get('p95_ms') is not None:
     load_rows.append(['CI HTTP/API, Auth/REST fixtures', f'{ci_http["p95_ms"]:.0f} ms', ci_http['erros'], 'HTTP completo'])
@@ -68,18 +75,18 @@ report = f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta
 <h1>O que falta para liberar a produção</h1><p>Decisão atual: <strong>{esc(state['liberacao'])}</strong>. O projeto avançou nos controles de segurança, sincronização e cobrança, mas ainda há critérios sem comprovação. Nenhuma migration, publicação ou cobrança real foi feita no ambiente remoto.</p>
 <nav><a href="#bloqueios">Bloqueios</a><a href="#testes">Testes</a><a href="#funcoes">Funções</a><a href="#seguranca">19 controles</a><a href="#pendencias">{len(finding_rows)} achados</a><a href="#jev">Jev</a></nav></header>
 <section id="bloqueios"><h2>Critérios pendentes</h2><div class="notice"><strong>Não liberar contas reais ainda.</strong><ol>{blocks}</ol></div>
-<p>A liberação exige CI verde no SHA entregue, isolamento e carga representativa, operação recuperável e homologação das plataformas do piloto. DNS, VPS e banco são parte desse trabalho; não encerram os outros critérios.</p></section>
-<section id="testes"><h2>Evidências e limites</h2><div class="stats"><div><b>{passed_sql}/{len(sql['resultados'])}</b><span>verificações SQL locais</span></div><div><b>{passed_http}/{len(http['casos'])}</b><span>HTTP com PostgreSQL real</span></div><div><b>{android_jvm} + {android_room}</b><span>Android JVM + emulador</span></div><div><b>{len(reviews)}</b><span>diagnósticos nas revisões Jev preservadas</span></div></div>
+<p>O código executável do checkpoint indicado passou no CI. A liberação ainda exige carga representativa na infraestrutura escolhida, operação recuperável e homologação das plataformas do piloto. DNS, VPS e banco são parte desse trabalho; não encerram os outros critérios.</p></section>
+<section id="testes"><h2>Evidências e limites</h2><div class="stats"><div><b>{passed_sql}/{len(sql['resultados'])}</b><span>verificações SQL em localhost</span></div><div><b>{passed_http}/{len(http['casos'])}</b><span>HTTP com PostgreSQL real</span></div><div><b>{android_jvm} + {android_room}</b><span>Android JVM + emulador</span></div><div><b>{len(reviews)}</b><span>diagnósticos nas revisões Jev preservadas</span></div></div>
 <p><strong>PostgreSQL real local:</strong> migrations completas em cluster descartável no loopback, com fixtures SQL mínimas de Auth/Storage. HTTP dessa rodada usa Auth/PostgREST simulados. Os 25 casos Stripe com PostgreSQL real estão incluídos na suíte HTTP; chamadas à Stripe ainda são fixtures.</p>
 <p><strong>API:</strong> {state.get("api_unitarios", "pendente")} testes unitários aprovados no checkpoint indicado pelo estado; não substituem integração real.</p>
 <p><strong>Apps:</strong> {esc(state.get("texto_apps", "Testes de domínio, migração, isolamento e transporte TCP. Execução Swift Mac e jornada Supabase completa têm evidências separadas. Aparelhos e distribuição ainda exigem homologação."))}</p>
-<p><strong>Supabase completo local:</strong> {sum(x['passou'] for x in supabase['casos']) if supabase else 0}/{len(supabase['casos']) if supabase else 0} cenários aprovados, com GoTrue/PostgREST/Storage reais e jornada Ktor Android obrigatória. Evidência separada do benchmark SQL/HTTP; não mede a VPS.</p>
+<p><strong>Supabase completo local:</strong> {sum(x['passou'] for x in supabase['casos']) if supabase else 0}/{len(supabase['casos']) if supabase else 0} cenários aprovados, com GoTrue/PostgREST/Storage reais e jornada Ktor Android obrigatória. A stack rodou em localhost no Linux do CI; o Windows atual não tem Docker. O sucesso Ktor exige um teste e zero skips pelo guard versionado; o artefato de sucesso não preserva JUnit bruto. Evidência separada do benchmark SQL/HTTP; não mede a VPS.</p>
 <p><strong>Imagem:</strong> scanner API/Caddy no checkpoint {esc(state.get("scanner_checkpoint", "17692f4"))} passou sem achados altos/críticos. O resultado depende da consulta e o Android passou na consulta OSV de {state.get("osv_coordenadas", 130)} dependências empacotadas. Nenhuma consulta comprova ausência de vulnerabilidades futuras. Confira o SHA final.</p>
-<h3>Carga de referência</h3><p>20 empresas, 200 unidades, 100 mil registros, 50 usuários simultâneos; 5 mil registros por empresa. Alvos: p95 SQL ≤2 s e HTTP ≤5 s, zero erros e vazamentos. A VPS ainda não foi medida. A rodada de gestores não substitui os perfis consultivos nem carga de escrita/anexos.</p>
+<h3>Carga de referência</h3><p>20 empresas, 200 unidades, 100 mil registros, 50 usuários simultâneos; 5 mil registros por empresa. Perfis: 17 nutricionistas, 17 clientes e 16 usuários de cozinha. Alvos: p95 SQL ≤2 s e HTTP ≤5 s, zero erros e vazamentos. Os dados de carga são principalmente insumos; não representam todas as entidades nem escrita/anexos prolongados. A VPS ainda não foi medida.</p>
 {table(['Ambiente/fase', 'p95', 'Erros', 'Medição'], load_rows)}
 <p>{esc(state.get("resumo_carga", "O checkpoint 17692f4 excedeu os alvos no Linux; resultados históricos permanecem registrados. Nova validação exige medição no código entregue."))}</p>
 <p>{esc(comparison.get("alteracao", ""))} {esc(comparison.get("ordem", ""))} A mudança do medidor não é ganho de desempenho do produto.</p>
-<p>Evidências: <a href="{esc(state['rodada_sql'])}">SQL</a>, <a href="{esc(state['rodada_http'])}">HTTP/PG</a>, <a href="{esc(state['rodada_mobile'])}">Android local</a>, <a href="{esc(state['ci'])}">CI de carga</a>, <a href="{esc(state['pr'])}">PR em rascunho</a>.</p>
+<p>Evidências: <a href="{esc(state['rodada_sql'])}">SQL</a>, <a href="{esc(state['rodada_http'])}">HTTP/PG</a>, <a href="{esc(state['rodada_mobile'])}">Android local</a>, <a href="{esc(state['ci'])}">CI de carga</a>, <a href="{esc(state['ci_nativo'])}">CI dos apps</a>, <a href="{esc(state['ci_supabase'])}">CI Supabase/VPS</a>, <a href="{esc(state['ci_scanners'])}">Scanners</a>, <a href="{esc(state['pr'])}">PR em rascunho</a>.</p>
 <h3>Reproduzir</h3><pre>cd api
 npm ci --ignore-scripts
 npm test

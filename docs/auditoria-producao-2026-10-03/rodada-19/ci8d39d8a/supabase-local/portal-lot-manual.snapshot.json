@@ -1,0 +1,96 @@
+{
+  "geradoEm": "2026-10-03T21:32:02.279678+00:00",
+  "unidades": [
+    {
+      "id": "122cbfc2-4df6-4f25-b12f-1303418ea4b7",
+      "nome": "Unidade A",
+      "segmento": "restaurante",
+      "cnpj": null,
+      "municipio": null,
+      "uf": null,
+      "responsavelLocal": null,
+      "timeZone": "America/Sao_Paulo"
+    }
+  ],
+  "profissionais": [
+    {
+      "id": "a5b9b3e8-5c1d-4382-ad53-64ae10f9e70d",
+      "nome": "Profissional",
+      "email": "gestora-a@example.invalid",
+      "perfil": "RESPONSAVEL_TECNICA",
+      "registroProfissional": null,
+      "unidades": [
+        "122cbfc2-4df6-4f25-b12f-1303418ea4b7"
+      ],
+      "modulos": [],
+      "modulosPorUnidade": {}
+    },
+    {
+      "id": "70e3f87f-cbe5-4075-b3b6-6490330022af",
+      "nome": "Profissional",
+      "email": "cliente-a@example.invalid",
+      "perfil": "CLIENTE",
+      "registroProfissional": null,
+      "unidades": [
+        "122cbfc2-4df6-4f25-b12f-1303418ea4b7"
+      ],
+      "modulos": [
+        "fichas",
+        "documentos",
+        "visitas"
+      ],
+      "modulosPorUnidade": {
+        "122cbfc2-4df6-4f25-b12f-1303418ea4b7": [
+          "fichas",
+          "documentos",
+          "visitas"
+        ]
+      }
+    }
+  ],
+  "registros": {
+    "produto": [
+      {
+        "id": "a6e2edc8-63fd-4df8-958d-b8e581a505f3",
+        "unidadeId": "122cbfc2-4df6-4f25-b12f-1303418ea4b7",
+        "versao": 1,
+        "corpo": {
+          "nome": "Produto local",
+          "ativo": true,
+          "regras": {},
+          "unidadeId": "122cbfc2-4df6-4f25-b12f-1303418ea4b7"
+        },
+        "atualizadoEm": "2026-10-03T21:32:00.708609+00:00"
+      }
+    ],
+    "lote": [
+      {
+        "id": "224addae-abf1-4bc9-bc2d-7b245ea7f835",
+        "unidadeId": "122cbfc2-4df6-4f25-b12f-1303418ea4b7",
+        "versao": 1,
+        "corpo": {
+          "id": "224addae-abf1-4bc9-bc2d-7b245ea7f835",
+          "regra": {},
+          "codigo": "L-0310-199",
+          "autorId": "a5b9b3e8-5c1d-4382-ad53-64ae10f9e70d",
+          "autorNome": "Profissional",
+          "produtoId": "a6e2edc8-63fd-4df8-958d-b8e581a505f3",
+          "reservaId": "f204c3cc-af6e-4d02-b376-8f78d8d5b242",
+          "unidadeId": "122cbfc2-4df6-4f25-b12f-1303418ea4b7",
+          "quantidade": 1,
+          "venceEmIso": "2026-10-03",
+          "conservacao": "RESFRIADO",
+          "nomeDoProduto": "Produto local",
+          "regraSugerida": false,
+          "criadoEmMillis": 1791063122139,
+          "manipuladoEmIso": "2026-10-03",
+          "unidadeDeMedida": "UNIDADE",
+          "etiquetasImpressas": 0
+        },
+        "atualizadoEm": "2026-10-03T21:32:02.222311+00:00",
+        "timeZone": "America/Sao_Paulo",
+        "registradoEmMillis": null
+      }
+    ]
+  }
+}

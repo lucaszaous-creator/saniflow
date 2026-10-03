@@ -1,0 +1,99 @@
+{
+  "checkpoint": "8d39d8a3ed45b078f86e045239d326dfb5c0e1e9",
+  "run_id": 37155260406,
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37155260406",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 111297240250,
+      "name": "integration",
+      "conclusion": "success",
+      "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37155260406/job/111297240250"
+    },
+    {
+      "id": 111297240103,
+      "name": "Template VPS (Compose, Caddy e imagem da API)",
+      "conclusion": "success",
+      "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37155260406/job/111297240103"
+    }
+  ],
+  "artifact": "supabase-local-resultados",
+  "files": [
+    {
+      "path": "supabase-local/supabase-local.json",
+      "sha256": "a192398015dd11667e17f88ef82fa7b7e89da3d4704d44f1d9cd3cd0d249452f"
+    },
+    {
+      "path": "supabase-local/portal-lot-manual.snapshot.json",
+      "sha256": "f026248b77f25ef3048d128f13f49c6096fed9e4578899bbdf56d8b1caee3268"
+    },
+    {
+      "path": "supabase-local/lot-minimal.snapshot.json",
+      "sha256": "6eb5af0c26352427a98a75a507af0b2fc469850700489cc2ad675afea8b67b3a"
+    }
+  ],
+  "fullstack": {
+    "cases": 70,
+    "passed": 70,
+    "success": true,
+    "failed": []
+  },
+  "mobile": {
+    "observed_case_passed": true,
+    "counts_persisted_in_artifact": false,
+    "counts_required_by_versioned_success_guard": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "spawnFailed": false,
+      "timedOut": false
+    },
+    "guard_source": "api/scripts/mobile-local.mjs:runMobileLocal",
+    "phase_and_failure_location": "Only persisted on failure; successful artifact does not report a phase or location."
+  },
+  "fixtures": {
+    "minimal": {
+      "file": "supabase-local/lot-minimal.snapshot.json",
+      "records": {
+        "produto": 1,
+        "lote": 1
+      },
+      "body_integrity": "Real API snapshot passed deep equality against original HTTP creation payload.",
+      "body_author_id_present": false,
+      "body_author_name_present": false,
+      "body_created_epoch_present": false,
+      "body_rule_present": false,
+      "body_rule_suggested": true,
+      "dates_equal_literal": true,
+      "timeZone": "America/Sao_Paulo",
+      "registered_epoch_from_first_server_version": 1791063121188
+    },
+    "portal": {
+      "file": "supabase-local/portal-lot-manual.snapshot.json",
+      "records": {
+        "produto": 1,
+        "lote": 1
+      },
+      "body_id_matches_record": true,
+      "verified_author_in_fixture": true,
+      "body_created_epoch_present": true,
+      "body_rule_empty": true,
+      "body_rule_suggested": false,
+      "dates_equal_literal": true,
+      "timeZone": "America/Sao_Paulo",
+      "printed_labels": 0
+    }
+  },
+  "scanners": "scanners/resumo.json",
+  "limitations": [
+    "Only safe result/snapshot/scanner artifacts were downloaded; no startup/status logs or credentials were read.",
+    "Successful Ktor test counts are implied by the committed strict guard; raw JUnit and phase are not included in the success artifact.",
+    "This is a disposable localhost stack on CI, not public VPS/TLS or native device hardware validation.",
+    "Stripe backend sandbox keys remain unavailable; this run does not perform a Stripe charge.",
+    "Scanner workflow filters HIGH and CRITICAL; other severities were not measured.",
+    "Cross-platform importer verification against these exact JSON files is delegated to the mobile agent; this metadata does not claim those later tests completed."
+  ]
+}

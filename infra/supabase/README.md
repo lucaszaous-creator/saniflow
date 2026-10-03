@@ -202,26 +202,36 @@ para usuários. A cota é 1.000 reservas/objetos e 1 GiB por organização, até
 ## Inicialização local
 
 Para a stack completa do Supabase, Docker precisa estar instalado e ativo.
-No checkpoint `17692f4`, PostgreSQL18.4 local passou em151 verificações
-SQL e39 casos HTTP/PG. A carga mista usa20 organizações,200 unidades,
-100 mil registros e50 usuários (17 nutricionistas,17 clientes,16 cozinha).
-No CI PostgreSQL15.19/Linux com2 CPUs, os cenários funcionais passaram,
-mas p95 SQL2628/2416ms e HTTP5465ms excederam os alvos de2s/5s.
-Nenhum erro ou vazamento de organização foi detectado. Auth/PostgREST são
-simulados nesse benchmark; a VPS ainda requer medição no ambiente alvo.
+No checkpoint `8d39d8a`, o CI PostgreSQL 15.19/Linux com 2 CPUs passou
+em **252 verificações SQL e 64 casos HTTP/PG**. A carga mista usou 20 organizações,
+200 unidades, 100 mil registros e 50 usuários (17 nutricionistas, 17 clientes,
+16 cozinha). p95 SQL: 1777/1814 ms; HTTP: 3558 ms, dentro dos alvos de 2 s/5 s.
+Não foram detectados erros, vazamentos ou divergência financeira/nutricional.
+Auth/PostgREST são simulados nesse benchmark. Os registros de carga são
+principalmente insumos; capacidade da VPS, escrita prolongada e anexos não estão homologados.
 
-Separadamente, Supabase completo **local** no runner (GoTrue,PostgREST e
-Storage reais) passou em55 cenários, incluindo Ktor Android real, JPEG/PDF,
-isolamento, conflitos, refresh e revogação. Nenhum Supabase remoto foi alterado.
-Câmera, impressora e distribuição precisam de homologação em campo.
-Evidências: `docs/auditoria-producao-2026-10-03/rodada-6/17692f4/` e
-`rodada-8/ci17692f4/`. Correções posteriores, inclusive reserva de lote P33,
-exigem novo checkpoint e novos testes.
+Na comparação com o mesmo código/hardware/dataset, o medidor legado marcou
+p95 SQL 2017,960 ms na primeira fase (17,960 ms acima do alvo) e 1723,823 ms
+na fase aquecida. A alteração da verificação JSON do harness não é ganho de
+desempenho do produto; primeira rodada não significa cache frio de disco.
+
+Separadamente, Supabase completo **em localhost no Linux do CI** passou em
+**70 cenários**, incluindo GoTrue/PostgREST/Storage reais e Ktor Android obrigatório,
+JPEG/PDF, isolamento, conflitos, refresh, revogação e gravação do portal. Sucesso
+Ktor exige 1 teste/0 skips pelo guard versionado; o JUnit bruto não foi exportado.
+Android e SwiftUI compilaram; SwiftUI 43, SwiftKit 161 e Kotlin core 195 testes passaram.
+OSV consultou 130 coordenadas Maven sem achados; Trivy API/Caddy teve 0 HIGH/CRITICAL,
+com filtro restrito a essas severidades. Keychain real, câmera, impressoras,
+distribuição assinada, SMTP e implantação exigem homologação. Nenhum Supabase remoto foi alterado.
+
+Evidências: `docs/auditoria-producao-2026-10-03/rodada-19/ci8d39d8a/`.
+O relatório registra os 19 controles, 36 achados e gates externos; Jev final
+sustentou os 7 diagnósticos, com confiança de 86–95%, sem comprovar 90% em tudo.
 
 Na raiz:
 
 ```powershell
-python ferramentas/testar-postgres-local.py --load-mixed --profile --api-hook api/scripts/test-api-postgres.mjs
+python ferramentas/testar-postgres-local.py --load-mixed --profile --compare-load-validation --api-hook api/scripts/test-api-postgres.mjs
 ```
 
 O runner cria e encerra um cluster descartável e não toca no serviço
@@ -282,6 +292,6 @@ Não habilite contas reais até passar o gate da baseline de segurança.
 - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco
   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou
   âncora externa antes de apresentar a trilha como prova inviolável.
-- A stack Supabase completa local passou em 55 cenários no checkpoint
-  `17692f4`; a carga mista PG15 reprovou seus alvos de latência. Correções
-  posteriores precisam de nova execução antes de liberar contas reais.
+- A stack Supabase localhost passou em 70 cenários no checkpoint
+  `8d39d8a`. A carga PG15 passou no medidor atual, com a ressalva do
+  comparativo legado acima. A liberação depende dos gates externos do relatório.

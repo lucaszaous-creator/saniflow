@@ -1,8 +1,10 @@
 # Pacote de implantação
 
 Preparação para uma única API atrás do Caddy com TLS, portal e site estáticos.
-O CI executou configuração, build, Caddy e API em Docker. A homologação na VPS
-e a verificação das imagens do checkpoint final continuam pendentes. Não houve publicação.
+No checkpoint `8d39d8a`, o CI aprovou Compose, Caddy, build e scanners
+API/Caddy (0 HIGH/CRITICAL; outras severidades não medidas). Supabase localhost
+passou em 70 cenários. A homologação na VPS e os critérios operacionais abaixo
+continuam pendentes. Não houve publicação.
 
 1. Concluir os critérios do relatório em `docs/auditoria-producao-2026-10-03/relatorio.html`.
 2. Configurar DNS dos três domínios, regras de entrada 80/443 e a rede privada.

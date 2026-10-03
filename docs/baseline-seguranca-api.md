@@ -25,26 +25,33 @@ SMTP e template ainda necessária; não há cadastro público de organização.
 
 ### Verificação local em 03/10/2026
 
-No checkpoint `17692f4`, foram aprovadas 151 verificações SQL locais e
-39 HTTP com PostgreSQL real (Auth/PostgREST simulados). A leitura financeira
-é segregada no banco e composição nutricional e versões são preservadas.
-Sessão removida ou expirada bloqueia RLS e RPCs; as evidências iniciais
-permanecem no histórico.
+No checkpoint `8d39d8a`, o CI PostgreSQL 15.19/Linux com 2 CPUs passou
+em **252 verificações SQL e 64 casos HTTP/PG**. A carga mista usou 20 organizações,
+200 unidades, 100 mil registros e 50 usuários (17 nutricionistas, 17 clientes,
+16 cozinha). p95 SQL: 1777/1814 ms; HTTP: 3558 ms, dentro dos alvos de 2 s/5 s.
+Não foram detectados erros, vazamentos ou divergência financeira/nutricional.
+Auth/PostgREST são simulados nesse benchmark. Os registros de carga são
+principalmente insumos; capacidade da VPS, escrita prolongada e anexos não estão homologados.
 
-Supabase completo **local** no CI passou em 55 cenários, com GoTrue,
-PostgREST e Storage reais e Ktor Android obrigatório. JPEG/PDF, download com
-hash, isolamento, conflitos, refresh e revogação passaram. Android e SwiftUI
-compilaram; SwiftUI passou em 24 testes e SaniflowKit em 161. Equipamentos
-físicos, distribuição, SMTP e implantação ainda exigem homologação.
+Na comparação com o mesmo código/hardware/dataset, o medidor legado marcou
+p95 SQL 2017,960 ms na primeira fase (17,960 ms acima do alvo) e 1723,823 ms
+na fase aquecida. A alteração da verificação JSON do harness não é ganho de
+desempenho do produto; primeira rodada não significa cache frio de disco.
 
-A carga mista de 20 organizações, 200 unidades, 100 mil registros e 50
-usuários não passou no runner PG15/Linux com 2 CPUs: p95 SQL de
-2628/2416 ms e HTTP de 5465 ms, acima dos alvos de 2s/5s. Nenhum erro,
-vazamento ou divergência financeira/nutricional foi detectado. Isso não
-comprova capacidade da VPS. A colisão de códigos de lote entre aparelhos
-(P33) foi reproduzida e sua correção está em desenvolvimento. Nenhum
-ambiente remoto foi alterado. Consulte a
-[auditoria e evidências](auditoria-producao-2026-10-03/relatorio.html).
+Separadamente, Supabase completo **em localhost no Linux do CI** passou em
+**70 cenários**, incluindo GoTrue/PostgREST/Storage reais e Ktor Android obrigatório,
+JPEG/PDF, isolamento, conflitos, refresh, revogação e gravação do portal. Sucesso
+Ktor exige 1 teste/0 skips pelo guard versionado; o JUnit bruto não foi exportado.
+Android e SwiftUI compilaram; SwiftUI 43, SwiftKit 161 e Kotlin core 195 testes passaram.
+OSV consultou 130 coordenadas Maven sem achados; Trivy API/Caddy teve 0 HIGH/CRITICAL,
+com filtro restrito a essas severidades. Keychain real, câmera, impressoras,
+distribuição assinada, SMTP e implantação exigem homologação. Nenhum Supabase remoto foi alterado.
+
+Evidências: `docs/auditoria-producao-2026-10-03/rodada-19/ci8d39d8a/`.
+O relatório registra os 19 controles, 36 achados e gates externos; Jev final
+sustentou os 7 diagnósticos, com confiança de 86–95%, sem comprovar 90% em tudo.
+
+Consulte a [auditoria e evidências](auditoria-producao-2026-10-03/relatorio.html).
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
 campos; os contratos móveis de autenticação e sincronização existem no código da API, mas não
