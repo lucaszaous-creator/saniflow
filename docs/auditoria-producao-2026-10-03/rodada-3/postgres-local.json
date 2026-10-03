@@ -1,0 +1,5270 @@
+{
+  "postgres_bin": "C:\\Program Files\\PostgreSQL\\18\\bin",
+  "versao": "postgres (PostgreSQL) 18.4",
+  "host": "127.0.0.1",
+  "porta": 64132,
+  "ambiente": "Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto",
+  "limite": "postgres (PostgreSQL) 18.4 local; config Supabase alvo declara PostgreSQL 15. As interfaces Auth/Storage deste runner são SQL mínimas; não testa equivalência completa do provedor.",
+  "resultados": [
+    {
+      "teste": "Interfaces SQL locais de Auth e Storage",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE ROLE\nCREATE ROLE\nCREATE ROLE\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nCREATE FUNCTION\nCREATE FUNCTION\nGRANT\nGRANT\nGRANT\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nALTER TABLE\nGRANT\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20260927000000_security_foundation.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE SCHEMA\nCREATE EXTENSION\nCREATE SCHEMA\nREVOKE\nGRANT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nALTER TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nREVOKE\nGRANT\nGRANT\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\nGRANT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20260928000000_document_storage.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\n"
+    },
+    {
+      "teste": "Migration 20260928010000_unit_administration.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20260928020000_unit_access.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003000000_safe_record_projection.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nREVOKE\nGRANT\nDROP POLICY\nCREATE POLICY\nDROP POLICY\nCREATE POLICY\nDROP POLICY\nCREATE POLICY\nCREATE VIEW\nREVOKE\nGRANT\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nGRANT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003001000_require_sync_base_version.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003002000_account_context.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\n"
+    },
+    {
+      "teste": "Migration 20261003003000_record_contracts.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003004000_document_approval.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nGRANT\nALTER DEFAULT PRIVILEGES\nCREATE TABLE\nALTER TABLE\nREVOKE\nCREATE INDEX\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003006000_active_sessions.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nDO\nCREATE POLICY\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003009000_readiness.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003010000_stripe_billing.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nGRANT\nALTER DEFAULT PRIVILEGES\nALTER DEFAULT PRIVILEGES\nCREATE TABLE\nCREATE TABLE\nCREATE INDEX\nALTER TABLE\nALTER TABLE\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\n"
+    },
+    {
+      "teste": "Migration 20261003011000_evidence_access.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nDO\nGRANT\nALTER DEFAULT PRIVILEGES\nCREATE TABLE\nALTER TABLE\nREVOKE\nCREATE INDEX\nCREATE INDEX\nCREATE FUNCTION\nREVOKE\nCREATE TRIGGER\nINSERT 0 1\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\nCREATE FUNCTION\nREVOKE\nCREATE TRIGGER\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nCREATE POLICY\nCREATE POLICY\nCREATE VIEW\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 5\nINSERT 0 5\nINSERT 0 2\nINSERT 0 6\nINSERT 0 3\nINSERT 0 3\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\n"
+    },
+    {
+      "teste": "Cliente vê somente unidade atribuída na projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Técnica A não lê organização B",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Técnica B não lê organização A",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Snapshot respeita filtro de unidades",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente não escreve diretamente na tabela",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Anon não executa sync",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Trilha não concede UPDATE ou DELETE",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custos ocultos na leitura direta do cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custos ocultos no histórico do cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custos ocultos no RPC direto do cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente não tem leitura das tabelas brutas ou histórico",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cozinha recebe dados nutricionais e custo aninhado é removido",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Manager mantém preço e histórico da própria organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Projeção preserva ID, unidade e versão",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Anon não lê projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Função interna de sync não é executável pelo cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Papéis distintos por organização não promovem acesso financeiro",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sem JWT snapshot é recusado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Account context contém apenas perfil próprio e organização autorizada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Account context seleciona deterministicamente primeiro tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Account context sem JWT não revela perfil",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Anon não executa account context",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Cliente não administra unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Usuário suspenso perde leitura",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Account context suspenso não libera organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Remoção de módulo bloqueia dados sem remover vínculo",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Módulo restaurado restaura projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Organização suspensa some de snapshot e projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Organização reativada volta ao snapshot",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sync cria registro e replay idempotente não duplica versão",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Sync rejeita update sem versão, conflito e autoria forjada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "IDOR de escrita não altera organização alheia",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Reuso de ID com payload diferente é recusado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente não cria dados nem escolhe tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cozinha com módulos não modifica catálogos, custos, fichas ou visita técnica",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Contratos reais permitem lote, documento, visita e compromisso válidos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Produto não aceita regra de validade negativa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote não aceita quantidade negativa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote não referencia produto de outra unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Validade de lote não antecede manipulação",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Documento não aceita número de versão como texto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Documento não aceita data inexistente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Agenda não referencia profissional de outro tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Agenda não aceita duração como texto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Visita não aceita score maior que 100",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Visita não permite trocar autoria do dono",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cozinha não injeta custo e null não apaga custo existente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custo autorizado permanece preservado após update operacional",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Resposta de checklist válida deriva unidade e ID composto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Resposta de checklist rejeita valor fora do enum",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Gestora altera unidade, audita e replay não duplica",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Gestora de outra organização não altera unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Versão concorrente é recusada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Fixture de arquivos vinculados e órfãos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nINSERT 0 1\nINSERT 0 2\n"
+    },
+    {
+      "teste": "Arquivo vinculado sem aprovação permanece em quarentena",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "JWT não aprova arquivo e validator não tem acesso bruto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Validator recusa actor de outro tenant e aprova somente arquivo autorizado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Storage SQL permite apenas arquivo atualmente vinculado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Storage SQL não expõe arquivo de outra organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Storage SQL recusa upload em organização alheia",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Cota de 100 objetos por tenant bloqueia upload adicional",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 98\nSET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Histórico e trilha recusam UPDATE/DELETE até pelo owner",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nt\n"
+    },
+    {
+      "teste": "Hash chain tem sequência contínua e predecessor correto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Duas atualizações simultâneas aceitam somente uma versão",
+      "passou": true,
+      "respostas": [
+        {
+          "aceitos": [],
+          "recusados": [
+            {
+              "id": "00000000-0000-0000-0000-000000000835",
+              "motivo": "VERSAO_CONFLITANTE",
+              "versaoNoServidor": 2
+            }
+          ]
+        },
+        {
+          "aceitos": [
+            "00000000-0000-0000-0000-000000000836"
+          ],
+          "recusados": []
+        }
+      ]
+    },
+    {
+      "teste": "Concorrência gravou versão 2 exatamente uma vez",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Worker de evidências tem somente os dois RPCs e não acessa tabelas",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Reserva é idempotente e rejeita ator, sessão, tamanho e hash incompatíveis",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Upload JPEG sem reserva é recusado por RLS",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Objeto reservado fica em quarentena inclusive para seu ator",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Retry troca caminho de quarentena sem aprovar bytes antigos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\nRESET\nt\n"
+    },
+    {
+      "teste": "Worker recusa aprovação com caminho anterior e aprova somente bytes atuais",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nDO\nRESET\nt\n"
+    },
+    {
+      "teste": "Ator baixa evidência aprovada antes do vínculo",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Equipe não baixa pré-vínculo e outro tenant não acessa evidência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\nRESET\nSET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "NC válida conserva vínculo da evidência à visita",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Vínculo à resposta permite leitura autorizada por visita",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nUPDATE 1\nUPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Pai excluído oculta evidência e resposta em RLS, view e snapshot",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Pai restaurado recupera evidência aprovada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "NC legada com pai em outra unidade é ocultada mesmo para gestor",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nINSERT 0 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Grant etiquetagem lê produto/lote somente na unidade sem liberar escrita validades",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Grant rotulagem lê nutrição e fichas sem preços nem escrita fichas",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Dependência de leitura não amplia permissão de update operacional",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Metadados aprovados não mudam nem pelo owner",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nt\n"
+    },
+    {
+      "teste": "Sync não vincula anexo inexistente e aceita evidência aprovada da visita",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cota de reservas bloqueia milésima primeira evidência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nINSERT 0 999\nSET\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Cota de objetos conta também quarentena e bloqueia após 1000",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nINSERT 0 998\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Cota de bytes de evidências bloqueia acima de 1 GiB",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nINSERT 0 1\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Fim das fixtures de evidências restaura módulos de documentos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 2\nt\n"
+    },
+    {
+      "teste": "Stripe worker não acessa tabelas e JWT não executa worker",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Stripe worker não tem superuser ou bypass RLS",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Stripe status é exclusivo gestor da organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Cozinha não lê status financeiro",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe worker reserva intenção idempotente e vincula customer",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe eventos exigem lease, rejeitam replay e recebem estado canônico",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe manager recebe estado da própria conta",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Stripe cliente não lê tabelas financeiras nem histórico de eventos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Stripe entitlement verifica pertença e vigência da assinatura",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe assinatura vencida não autoriza operação",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão revogada bloqueia imediatamente tabelas, perfil próprio e permissões",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DELETE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão revogada bloqueia todos os RPCs de conta, sync e trilha",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Sessão revogada bloqueia metadata, bytes e nova reserva de evidência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\nRESET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Sessão revogada não altera display_name do próprio perfil",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Nova sessão válida restaura acesso autorizado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão vencida não permite leitura mesmo com JWT existente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão revalidada encerra fixture de revogação",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Carga: 20 tenants, 200 unidades, 100 mil registros e 50 usuários fictícios",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 50\nINSERT 0 50\nINSERT 0 20\nINSERT 0 50\nINSERT 0 200\nSELECT 100000\nINSERT 0 100000\nINSERT 0 100000\nDROP TABLE\nANALYZE\nANALYZE\nANALYZE\nt\n"
+    },
+    {
+      "teste": "Carga SQL: isolamento, zero erros e p95 <= 2 s",
+      "passou": true,
+      "resumo": {
+        "passou": true,
+        "dataset": {
+          "organizacoes": 20,
+          "unidades_por_organizacao": 10,
+          "registros_por_organizacao": 5000,
+          "registros": 100000,
+          "usuarios_concorrentes": 50
+        },
+        "criterio": "Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.",
+        "limites": "SQL localhost postgres (PostgreSQL) 18.4, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.",
+        "fases": [
+          {
+            "fase": "primeira_rodada",
+            "leituras": 50,
+            "erros": 0,
+            "duracao_segundos": 3.207,
+            "leituras_por_segundo": 15.592,
+            "sql_ms": {
+              "p50": 416.665,
+              "p95": 1077.266,
+              "p99": 1170.775,
+              "max": 1170.775
+            },
+            "psql_com_conexao_ms": {
+              "p50": 2122.718,
+              "p95": 3143.311,
+              "p99": 3175.566
+            },
+            "amostras": [
+              {
+                "user": 1,
+                "tenant": 1,
+                "iteration": 0,
+                "wall_ms": 2122.718,
+                "bytes": 2733967,
+                "sql_ms": 383.41,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 2,
+                "tenant": 2,
+                "iteration": 0,
+                "wall_ms": 2495.109,
+                "bytes": 2733968,
+                "sql_ms": 356.227,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 3,
+                "tenant": 3,
+                "iteration": 0,
+                "wall_ms": 3143.311,
+                "bytes": 2733967,
+                "sql_ms": 402.549,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 4,
+                "tenant": 4,
+                "iteration": 0,
+                "wall_ms": 1292.258,
+                "bytes": 2733968,
+                "sql_ms": 359.047,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 5,
+                "tenant": 5,
+                "iteration": 0,
+                "wall_ms": 1561.81,
+                "bytes": 2733968,
+                "sql_ms": 336.595,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 6,
+                "tenant": 6,
+                "iteration": 0,
+                "wall_ms": 1728.747,
+                "bytes": 2733968,
+                "sql_ms": 498.105,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 7,
+                "tenant": 7,
+                "iteration": 0,
+                "wall_ms": 2426.318,
+                "bytes": 2733968,
+                "sql_ms": 700.876,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 8,
+                "tenant": 8,
+                "iteration": 0,
+                "wall_ms": 1177.753,
+                "bytes": 2733968,
+                "sql_ms": 327.703,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 9,
+                "tenant": 9,
+                "iteration": 0,
+                "wall_ms": 993.18,
+                "bytes": 2733968,
+                "sql_ms": 268.235,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 10,
+                "tenant": 10,
+                "iteration": 0,
+                "wall_ms": 2870.181,
+                "bytes": 2733968,
+                "sql_ms": 584.671,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 11,
+                "tenant": 11,
+                "iteration": 0,
+                "wall_ms": 3115.906,
+                "bytes": 2733968,
+                "sql_ms": 555.818,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 12,
+                "tenant": 12,
+                "iteration": 0,
+                "wall_ms": 1360.088,
+                "bytes": 2733968,
+                "sql_ms": 408.891,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 13,
+                "tenant": 13,
+                "iteration": 0,
+                "wall_ms": 1322.7,
+                "bytes": 2733968,
+                "sql_ms": 489.873,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 14,
+                "tenant": 14,
+                "iteration": 0,
+                "wall_ms": 2587.857,
+                "bytes": 2733968,
+                "sql_ms": 539.753,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 15,
+                "tenant": 15,
+                "iteration": 0,
+                "wall_ms": 2929.903,
+                "bytes": 2733968,
+                "sql_ms": 340.694,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 16,
+                "tenant": 16,
+                "iteration": 0,
+                "wall_ms": 2338.086,
+                "bytes": 2733968,
+                "sql_ms": 477.478,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 17,
+                "tenant": 17,
+                "iteration": 0,
+                "wall_ms": 1222.542,
+                "bytes": 2733967,
+                "sql_ms": 416.665,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 18,
+                "tenant": 18,
+                "iteration": 0,
+                "wall_ms": 1616.075,
+                "bytes": 2733968,
+                "sql_ms": 517.79,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 19,
+                "tenant": 19,
+                "iteration": 0,
+                "wall_ms": 2302.284,
+                "bytes": 2733968,
+                "sql_ms": 635.96,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 20,
+                "tenant": 20,
+                "iteration": 0,
+                "wall_ms": 2029.602,
+                "bytes": 2733968,
+                "sql_ms": 304.036,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 21,
+                "tenant": 1,
+                "iteration": 0,
+                "wall_ms": 1031.976,
+                "bytes": 2733968,
+                "sql_ms": 430.117,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 22,
+                "tenant": 2,
+                "iteration": 0,
+                "wall_ms": 1997.477,
+                "bytes": 2733968,
+                "sql_ms": 429.692,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 23,
+                "tenant": 3,
+                "iteration": 0,
+                "wall_ms": 2395.342,
+                "bytes": 2733968,
+                "sql_ms": 406.483,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 24,
+                "tenant": 4,
+                "iteration": 0,
+                "wall_ms": 2906.291,
+                "bytes": 2733967,
+                "sql_ms": 319.037,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 25,
+                "tenant": 5,
+                "iteration": 0,
+                "wall_ms": 901.79,
+                "bytes": 2733968,
+                "sql_ms": 294.085,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 26,
+                "tenant": 6,
+                "iteration": 0,
+                "wall_ms": 3080.584,
+                "bytes": 2733968,
+                "sql_ms": 1005.679,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 27,
+                "tenant": 7,
+                "iteration": 0,
+                "wall_ms": 2680.309,
+                "bytes": 2733968,
+                "sql_ms": 1077.266,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 28,
+                "tenant": 8,
+                "iteration": 0,
+                "wall_ms": 2675.875,
+                "bytes": 2733968,
+                "sql_ms": 296.549,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 29,
+                "tenant": 9,
+                "iteration": 0,
+                "wall_ms": 1442.502,
+                "bytes": 2733968,
+                "sql_ms": 614.507,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 30,
+                "tenant": 10,
+                "iteration": 0,
+                "wall_ms": 1571.336,
+                "bytes": 2733968,
+                "sql_ms": 454.971,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 31,
+                "tenant": 11,
+                "iteration": 0,
+                "wall_ms": 3175.566,
+                "bytes": 2733968,
+                "sql_ms": 982.424,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 32,
+                "tenant": 12,
+                "iteration": 0,
+                "wall_ms": 2972.856,
+                "bytes": 2733967,
+                "sql_ms": 339.72,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 33,
+                "tenant": 13,
+                "iteration": 0,
+                "wall_ms": 1418.953,
+                "bytes": 2733968,
+                "sql_ms": 471.236,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 34,
+                "tenant": 14,
+                "iteration": 0,
+                "wall_ms": 2044.565,
+                "bytes": 2733968,
+                "sql_ms": 322.88,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 35,
+                "tenant": 15,
+                "iteration": 0,
+                "wall_ms": 1226.637,
+                "bytes": 2733968,
+                "sql_ms": 419.089,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 36,
+                "tenant": 16,
+                "iteration": 0,
+                "wall_ms": 1525.981,
+                "bytes": 2733968,
+                "sql_ms": 439.432,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 37,
+                "tenant": 17,
+                "iteration": 0,
+                "wall_ms": 2358.928,
+                "bytes": 2733968,
+                "sql_ms": 490.031,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 38,
+                "tenant": 18,
+                "iteration": 0,
+                "wall_ms": 2112.039,
+                "bytes": 2733967,
+                "sql_ms": 301.732,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 39,
+                "tenant": 19,
+                "iteration": 0,
+                "wall_ms": 2451.564,
+                "bytes": 2733968,
+                "sql_ms": 574.317,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 40,
+                "tenant": 20,
+                "iteration": 0,
+                "wall_ms": 1020.898,
+                "bytes": 2733968,
+                "sql_ms": 279.36,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 41,
+                "tenant": 1,
+                "iteration": 0,
+                "wall_ms": 1507.324,
+                "bytes": 2733968,
+                "sql_ms": 572.842,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 42,
+                "tenant": 2,
+                "iteration": 0,
+                "wall_ms": 2204.708,
+                "bytes": 2733968,
+                "sql_ms": 568.761,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 43,
+                "tenant": 3,
+                "iteration": 0,
+                "wall_ms": 2999.37,
+                "bytes": 2733968,
+                "sql_ms": 1170.775,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 44,
+                "tenant": 4,
+                "iteration": 0,
+                "wall_ms": 1463.807,
+                "bytes": 2733968,
+                "sql_ms": 384.899,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 45,
+                "tenant": 5,
+                "iteration": 0,
+                "wall_ms": 2750.732,
+                "bytes": 2733968,
+                "sql_ms": 372.417,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 46,
+                "tenant": 6,
+                "iteration": 0,
+                "wall_ms": 2012.344,
+                "bytes": 2733968,
+                "sql_ms": 342.914,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 47,
+                "tenant": 7,
+                "iteration": 0,
+                "wall_ms": 3153.84,
+                "bytes": 2733968,
+                "sql_ms": 1127.757,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 48,
+                "tenant": 8,
+                "iteration": 0,
+                "wall_ms": 2714.817,
+                "bytes": 2733967,
+                "sql_ms": 344.021,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 49,
+                "tenant": 9,
+                "iteration": 0,
+                "wall_ms": 2163.487,
+                "bytes": 2733967,
+                "sql_ms": 322.612,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 50,
+                "tenant": 10,
+                "iteration": 0,
+                "wall_ms": 3097.251,
+                "bytes": 2733968,
+                "sql_ms": 285.7,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "fase": "dados_aquecidos",
+            "leituras": 150,
+            "erros": 0,
+            "duracao_segundos": 9.077,
+            "leituras_por_segundo": 16.525,
+            "sql_ms": {
+              "p50": 342.249,
+              "p95": 526.714,
+              "p99": 715.391,
+              "max": 795.435
+            },
+            "psql_com_conexao_ms": {
+              "p50": 2762.481,
+              "p95": 3766.346,
+              "p99": 3997.343
+            },
+            "amostras": [
+              {
+                "user": 1,
+                "tenant": 1,
+                "iteration": 0,
+                "wall_ms": 3006.103,
+                "bytes": 2733968,
+                "sql_ms": 795.435,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 1,
+                "tenant": 1,
+                "iteration": 1,
+                "wall_ms": 2929.48,
+                "bytes": 2733968,
+                "sql_ms": 343.57,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 1,
+                "tenant": 1,
+                "iteration": 2,
+                "wall_ms": 2423.765,
+                "bytes": 2733968,
+                "sql_ms": 319.808,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 2,
+                "tenant": 2,
+                "iteration": 0,
+                "wall_ms": 2831.035,
+                "bytes": 2733968,
+                "sql_ms": 286.132,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 2,
+                "tenant": 2,
+                "iteration": 1,
+                "wall_ms": 2559.007,
+                "bytes": 2733968,
+                "sql_ms": 352.733,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 2,
+                "tenant": 2,
+                "iteration": 2,
+                "wall_ms": 2467.707,
+                "bytes": 2733968,
+                "sql_ms": 269.066,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 3,
+                "tenant": 3,
+                "iteration": 0,
+                "wall_ms": 3766.346,
+                "bytes": 2733968,
+                "sql_ms": 285.71,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 3,
+                "tenant": 3,
+                "iteration": 1,
+                "wall_ms": 3125.377,
+                "bytes": 2733967,
+                "sql_ms": 337.696,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 3,
+                "tenant": 3,
+                "iteration": 2,
+                "wall_ms": 2056.6,
+                "bytes": 2733967,
+                "sql_ms": 313.894,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 4,
+                "tenant": 4,
+                "iteration": 0,
+                "wall_ms": 3929.32,
+                "bytes": 2733968,
+                "sql_ms": 284.143,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 4,
+                "tenant": 4,
+                "iteration": 1,
+                "wall_ms": 3055.431,
+                "bytes": 2733968,
+                "sql_ms": 455.604,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 4,
+                "tenant": 4,
+                "iteration": 2,
+                "wall_ms": 1931.588,
+                "bytes": 2733968,
+                "sql_ms": 313.017,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 5,
+                "tenant": 5,
+                "iteration": 0,
+                "wall_ms": 1015.418,
+                "bytes": 2733968,
+                "sql_ms": 256.306,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 5,
+                "tenant": 5,
+                "iteration": 1,
+                "wall_ms": 2937.121,
+                "bytes": 2733968,
+                "sql_ms": 284.434,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 5,
+                "tenant": 5,
+                "iteration": 2,
+                "wall_ms": 2820.855,
+                "bytes": 2733968,
+                "sql_ms": 455.787,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 6,
+                "tenant": 6,
+                "iteration": 0,
+                "wall_ms": 3338.309,
+                "bytes": 2733968,
+                "sql_ms": 375.257,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 6,
+                "tenant": 6,
+                "iteration": 1,
+                "wall_ms": 2778.629,
+                "bytes": 2733968,
+                "sql_ms": 335.536,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 6,
+                "tenant": 6,
+                "iteration": 2,
+                "wall_ms": 2017.571,
+                "bytes": 2733968,
+                "sql_ms": 358.784,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 7,
+                "tenant": 7,
+                "iteration": 0,
+                "wall_ms": 3079.026,
+                "bytes": 2733968,
+                "sql_ms": 646.6,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 7,
+                "tenant": 7,
+                "iteration": 1,
+                "wall_ms": 2425.709,
+                "bytes": 2733968,
+                "sql_ms": 316.02,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 7,
+                "tenant": 7,
+                "iteration": 2,
+                "wall_ms": 2241.258,
+                "bytes": 2733968,
+                "sql_ms": 314.852,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 8,
+                "tenant": 8,
+                "iteration": 0,
+                "wall_ms": 1509.139,
+                "bytes": 2733968,
+                "sql_ms": 353.176,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 8,
+                "tenant": 8,
+                "iteration": 1,
+                "wall_ms": 2380.929,
+                "bytes": 2733968,
+                "sql_ms": 308.135,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 8,
+                "tenant": 8,
+                "iteration": 2,
+                "wall_ms": 2547.835,
+                "bytes": 2733968,
+                "sql_ms": 353.675,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 9,
+                "tenant": 9,
+                "iteration": 0,
+                "wall_ms": 2830.721,
+                "bytes": 2733968,
+                "sql_ms": 292.692,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 9,
+                "tenant": 9,
+                "iteration": 1,
+                "wall_ms": 2763.385,
+                "bytes": 2733968,
+                "sql_ms": 350.312,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 9,
+                "tenant": 9,
+                "iteration": 2,
+                "wall_ms": 2391.492,
+                "bytes": 2733968,
+                "sql_ms": 501.776,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 10,
+                "tenant": 10,
+                "iteration": 0,
+                "wall_ms": 3340.148,
+                "bytes": 2733968,
+                "sql_ms": 468.262,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 10,
+                "tenant": 10,
+                "iteration": 1,
+                "wall_ms": 3409.468,
+                "bytes": 2733968,
+                "sql_ms": 445.208,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 10,
+                "tenant": 10,
+                "iteration": 2,
+                "wall_ms": 2043.804,
+                "bytes": 2733966,
+                "sql_ms": 400.674,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 11,
+                "tenant": 11,
+                "iteration": 0,
+                "wall_ms": 3337.177,
+                "bytes": 2733968,
+                "sql_ms": 285.372,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 11,
+                "tenant": 11,
+                "iteration": 1,
+                "wall_ms": 3019.017,
+                "bytes": 2733967,
+                "sql_ms": 295.082,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 11,
+                "tenant": 11,
+                "iteration": 2,
+                "wall_ms": 2385.146,
+                "bytes": 2733968,
+                "sql_ms": 515.096,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 12,
+                "tenant": 12,
+                "iteration": 0,
+                "wall_ms": 1741.864,
+                "bytes": 2733968,
+                "sql_ms": 456.936,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 12,
+                "tenant": 12,
+                "iteration": 1,
+                "wall_ms": 3541.64,
+                "bytes": 2733968,
+                "sql_ms": 368.401,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 12,
+                "tenant": 12,
+                "iteration": 2,
+                "wall_ms": 2374.473,
+                "bytes": 2733968,
+                "sql_ms": 357.0,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 13,
+                "tenant": 13,
+                "iteration": 0,
+                "wall_ms": 1099.528,
+                "bytes": 2733968,
+                "sql_ms": 274.148,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 13,
+                "tenant": 13,
+                "iteration": 1,
+                "wall_ms": 3220.837,
+                "bytes": 2733968,
+                "sql_ms": 312.181,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 13,
+                "tenant": 13,
+                "iteration": 2,
+                "wall_ms": 2878.443,
+                "bytes": 2733968,
+                "sql_ms": 306.908,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 14,
+                "tenant": 14,
+                "iteration": 0,
+                "wall_ms": 2838.876,
+                "bytes": 2733968,
+                "sql_ms": 302.671,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 14,
+                "tenant": 14,
+                "iteration": 1,
+                "wall_ms": 2650.112,
+                "bytes": 2733968,
+                "sql_ms": 377.637,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 14,
+                "tenant": 14,
+                "iteration": 2,
+                "wall_ms": 3354.135,
+                "bytes": 2733968,
+                "sql_ms": 342.848,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 15,
+                "tenant": 15,
+                "iteration": 0,
+                "wall_ms": 3611.388,
+                "bytes": 2733968,
+                "sql_ms": 332.665,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 15,
+                "tenant": 15,
+                "iteration": 1,
+                "wall_ms": 2798.363,
+                "bytes": 2733968,
+                "sql_ms": 337.433,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 15,
+                "tenant": 15,
+                "iteration": 2,
+                "wall_ms": 2331.024,
+                "bytes": 2733968,
+                "sql_ms": 292.055,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 16,
+                "tenant": 16,
+                "iteration": 0,
+                "wall_ms": 2164.065,
+                "bytes": 2733968,
+                "sql_ms": 410.01,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 16,
+                "tenant": 16,
+                "iteration": 1,
+                "wall_ms": 2890.44,
+                "bytes": 2733968,
+                "sql_ms": 294.2,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 16,
+                "tenant": 16,
+                "iteration": 2,
+                "wall_ms": 2521.701,
+                "bytes": 2733968,
+                "sql_ms": 455.134,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 17,
+                "tenant": 17,
+                "iteration": 0,
+                "wall_ms": 1737.45,
+                "bytes": 2733968,
+                "sql_ms": 405.506,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 17,
+                "tenant": 17,
+                "iteration": 1,
+                "wall_ms": 3188.763,
+                "bytes": 2733968,
+                "sql_ms": 388.706,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 17,
+                "tenant": 17,
+                "iteration": 2,
+                "wall_ms": 2456.597,
+                "bytes": 2733968,
+                "sql_ms": 364.743,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 18,
+                "tenant": 18,
+                "iteration": 0,
+                "wall_ms": 3191.323,
+                "bytes": 2733967,
+                "sql_ms": 523.228,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 18,
+                "tenant": 18,
+                "iteration": 1,
+                "wall_ms": 2774.038,
+                "bytes": 2733968,
+                "sql_ms": 353.965,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 18,
+                "tenant": 18,
+                "iteration": 2,
+                "wall_ms": 1946.196,
+                "bytes": 2733968,
+                "sql_ms": 268.38,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 19,
+                "tenant": 19,
+                "iteration": 0,
+                "wall_ms": 2948.147,
+                "bytes": 2733968,
+                "sql_ms": 329.988,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 19,
+                "tenant": 19,
+                "iteration": 1,
+                "wall_ms": 2784.521,
+                "bytes": 2733968,
+                "sql_ms": 320.797,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 19,
+                "tenant": 19,
+                "iteration": 2,
+                "wall_ms": 2859.015,
+                "bytes": 2733966,
+                "sql_ms": 371.296,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 20,
+                "tenant": 20,
+                "iteration": 0,
+                "wall_ms": 2474.028,
+                "bytes": 2733968,
+                "sql_ms": 347.488,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 20,
+                "tenant": 20,
+                "iteration": 1,
+                "wall_ms": 2764.347,
+                "bytes": 2733967,
+                "sql_ms": 299.73,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 20,
+                "tenant": 20,
+                "iteration": 2,
+                "wall_ms": 2200.522,
+                "bytes": 2733968,
+                "sql_ms": 308.939,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 21,
+                "tenant": 1,
+                "iteration": 0,
+                "wall_ms": 2876.295,
+                "bytes": 2733968,
+                "sql_ms": 314.626,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 21,
+                "tenant": 1,
+                "iteration": 1,
+                "wall_ms": 2856.053,
+                "bytes": 2733968,
+                "sql_ms": 382.334,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 21,
+                "tenant": 1,
+                "iteration": 2,
+                "wall_ms": 2251.691,
+                "bytes": 2733968,
+                "sql_ms": 258.249,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 22,
+                "tenant": 2,
+                "iteration": 0,
+                "wall_ms": 3450.848,
+                "bytes": 2733968,
+                "sql_ms": 398.512,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 22,
+                "tenant": 2,
+                "iteration": 1,
+                "wall_ms": 2656.372,
+                "bytes": 2733968,
+                "sql_ms": 315.11,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 22,
+                "tenant": 2,
+                "iteration": 2,
+                "wall_ms": 2166.026,
+                "bytes": 2733968,
+                "sql_ms": 377.686,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 23,
+                "tenant": 3,
+                "iteration": 0,
+                "wall_ms": 1111.454,
+                "bytes": 2733968,
+                "sql_ms": 279.241,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 23,
+                "tenant": 3,
+                "iteration": 1,
+                "wall_ms": 2840.61,
+                "bytes": 2733968,
+                "sql_ms": 308.341,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 23,
+                "tenant": 3,
+                "iteration": 2,
+                "wall_ms": 2617.045,
+                "bytes": 2733968,
+                "sql_ms": 426.959,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 24,
+                "tenant": 4,
+                "iteration": 0,
+                "wall_ms": 2455.514,
+                "bytes": 2733968,
+                "sql_ms": 412.526,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 24,
+                "tenant": 4,
+                "iteration": 1,
+                "wall_ms": 3540.208,
+                "bytes": 2733968,
+                "sql_ms": 356.566,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 24,
+                "tenant": 4,
+                "iteration": 2,
+                "wall_ms": 2134.906,
+                "bytes": 2733967,
+                "sql_ms": 391.654,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 25,
+                "tenant": 5,
+                "iteration": 0,
+                "wall_ms": 1773.26,
+                "bytes": 2733968,
+                "sql_ms": 511.559,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 25,
+                "tenant": 5,
+                "iteration": 1,
+                "wall_ms": 3211.565,
+                "bytes": 2733968,
+                "sql_ms": 301.939,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 25,
+                "tenant": 5,
+                "iteration": 2,
+                "wall_ms": 2276.385,
+                "bytes": 2733968,
+                "sql_ms": 340.767,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 26,
+                "tenant": 6,
+                "iteration": 0,
+                "wall_ms": 3185.952,
+                "bytes": 2733968,
+                "sql_ms": 521.194,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 26,
+                "tenant": 6,
+                "iteration": 1,
+                "wall_ms": 2798.997,
+                "bytes": 2733968,
+                "sql_ms": 335.573,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 26,
+                "tenant": 6,
+                "iteration": 2,
+                "wall_ms": 2066.495,
+                "bytes": 2733967,
+                "sql_ms": 314.453,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 27,
+                "tenant": 7,
+                "iteration": 0,
+                "wall_ms": 2134.349,
+                "bytes": 2733968,
+                "sql_ms": 257.437,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 27,
+                "tenant": 7,
+                "iteration": 1,
+                "wall_ms": 3123.847,
+                "bytes": 2733968,
+                "sql_ms": 324.422,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 27,
+                "tenant": 7,
+                "iteration": 2,
+                "wall_ms": 2356.917,
+                "bytes": 2733968,
+                "sql_ms": 352.685,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 28,
+                "tenant": 8,
+                "iteration": 0,
+                "wall_ms": 2219.375,
+                "bytes": 2733968,
+                "sql_ms": 420.027,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 28,
+                "tenant": 8,
+                "iteration": 1,
+                "wall_ms": 2467.415,
+                "bytes": 2733968,
+                "sql_ms": 309.592,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 28,
+                "tenant": 8,
+                "iteration": 2,
+                "wall_ms": 2373.575,
+                "bytes": 2733968,
+                "sql_ms": 288.554,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 29,
+                "tenant": 9,
+                "iteration": 0,
+                "wall_ms": 2876.7,
+                "bytes": 2733968,
+                "sql_ms": 328.94,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 29,
+                "tenant": 9,
+                "iteration": 1,
+                "wall_ms": 3470.748,
+                "bytes": 2733968,
+                "sql_ms": 460.846,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 29,
+                "tenant": 9,
+                "iteration": 2,
+                "wall_ms": 2212.924,
+                "bytes": 2733968,
+                "sql_ms": 323.627,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 30,
+                "tenant": 10,
+                "iteration": 0,
+                "wall_ms": 1875.512,
+                "bytes": 2733968,
+                "sql_ms": 401.986,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 30,
+                "tenant": 10,
+                "iteration": 1,
+                "wall_ms": 2983.085,
+                "bytes": 2733968,
+                "sql_ms": 413.681,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 30,
+                "tenant": 10,
+                "iteration": 2,
+                "wall_ms": 3763.724,
+                "bytes": 2733968,
+                "sql_ms": 715.391,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 31,
+                "tenant": 11,
+                "iteration": 0,
+                "wall_ms": 1383.471,
+                "bytes": 2733968,
+                "sql_ms": 412.095,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 31,
+                "tenant": 11,
+                "iteration": 1,
+                "wall_ms": 2928.29,
+                "bytes": 2733968,
+                "sql_ms": 273.396,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 31,
+                "tenant": 11,
+                "iteration": 2,
+                "wall_ms": 3031.129,
+                "bytes": 2733968,
+                "sql_ms": 410.051,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 32,
+                "tenant": 12,
+                "iteration": 0,
+                "wall_ms": 1875.971,
+                "bytes": 2733967,
+                "sql_ms": 415.579,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 32,
+                "tenant": 12,
+                "iteration": 1,
+                "wall_ms": 2845.915,
+                "bytes": 2733968,
+                "sql_ms": 309.569,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 32,
+                "tenant": 12,
+                "iteration": 2,
+                "wall_ms": 3956.801,
+                "bytes": 2733967,
+                "sql_ms": 342.249,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 33,
+                "tenant": 13,
+                "iteration": 0,
+                "wall_ms": 1304.425,
+                "bytes": 2733968,
+                "sql_ms": 488.969,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 33,
+                "tenant": 13,
+                "iteration": 1,
+                "wall_ms": 2730.683,
+                "bytes": 2733968,
+                "sql_ms": 322.334,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 33,
+                "tenant": 13,
+                "iteration": 2,
+                "wall_ms": 4186.737,
+                "bytes": 2733968,
+                "sql_ms": 530.217,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 34,
+                "tenant": 14,
+                "iteration": 0,
+                "wall_ms": 3313.424,
+                "bytes": 2733968,
+                "sql_ms": 386.615,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 34,
+                "tenant": 14,
+                "iteration": 1,
+                "wall_ms": 3097.828,
+                "bytes": 2733968,
+                "sql_ms": 549.383,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 34,
+                "tenant": 14,
+                "iteration": 2,
+                "wall_ms": 2249.611,
+                "bytes": 2733968,
+                "sql_ms": 332.159,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 35,
+                "tenant": 15,
+                "iteration": 0,
+                "wall_ms": 1559.0,
+                "bytes": 2733968,
+                "sql_ms": 375.096,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 35,
+                "tenant": 15,
+                "iteration": 1,
+                "wall_ms": 3077.099,
+                "bytes": 2733968,
+                "sql_ms": 388.88,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 35,
+                "tenant": 15,
+                "iteration": 2,
+                "wall_ms": 2625.172,
+                "bytes": 2733967,
+                "sql_ms": 426.099,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 36,
+                "tenant": 16,
+                "iteration": 0,
+                "wall_ms": 1125.184,
+                "bytes": 2733968,
+                "sql_ms": 294.095,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 36,
+                "tenant": 16,
+                "iteration": 1,
+                "wall_ms": 2818.788,
+                "bytes": 2733968,
+                "sql_ms": 302.048,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 36,
+                "tenant": 16,
+                "iteration": 2,
+                "wall_ms": 2797.531,
+                "bytes": 2733968,
+                "sql_ms": 320.3,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 37,
+                "tenant": 17,
+                "iteration": 0,
+                "wall_ms": 1751.959,
+                "bytes": 2733968,
+                "sql_ms": 492.895,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 37,
+                "tenant": 17,
+                "iteration": 1,
+                "wall_ms": 2969.017,
+                "bytes": 2733967,
+                "sql_ms": 295.641,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 37,
+                "tenant": 17,
+                "iteration": 2,
+                "wall_ms": 3892.627,
+                "bytes": 2733968,
+                "sql_ms": 340.528,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 38,
+                "tenant": 18,
+                "iteration": 0,
+                "wall_ms": 1721.285,
+                "bytes": 2733968,
+                "sql_ms": 383.845,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 38,
+                "tenant": 18,
+                "iteration": 1,
+                "wall_ms": 2564.127,
+                "bytes": 2733968,
+                "sql_ms": 383.877,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 38,
+                "tenant": 18,
+                "iteration": 2,
+                "wall_ms": 2915.599,
+                "bytes": 2733967,
+                "sql_ms": 313.777,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 39,
+                "tenant": 19,
+                "iteration": 0,
+                "wall_ms": 1520.428,
+                "bytes": 2733968,
+                "sql_ms": 524.005,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 39,
+                "tenant": 19,
+                "iteration": 1,
+                "wall_ms": 2984.135,
+                "bytes": 2733968,
+                "sql_ms": 291.159,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 39,
+                "tenant": 19,
+                "iteration": 2,
+                "wall_ms": 3997.343,
+                "bytes": 2733968,
+                "sql_ms": 320.528,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 40,
+                "tenant": 20,
+                "iteration": 0,
+                "wall_ms": 1560.597,
+                "bytes": 2733968,
+                "sql_ms": 341.33,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 40,
+                "tenant": 20,
+                "iteration": 1,
+                "wall_ms": 2917.785,
+                "bytes": 2733968,
+                "sql_ms": 295.363,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 40,
+                "tenant": 20,
+                "iteration": 2,
+                "wall_ms": 2865.314,
+                "bytes": 2733968,
+                "sql_ms": 508.381,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 41,
+                "tenant": 1,
+                "iteration": 0,
+                "wall_ms": 2455.527,
+                "bytes": 2733968,
+                "sql_ms": 342.296,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 41,
+                "tenant": 1,
+                "iteration": 1,
+                "wall_ms": 3986.72,
+                "bytes": 2733968,
+                "sql_ms": 589.382,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 41,
+                "tenant": 1,
+                "iteration": 2,
+                "wall_ms": 2017.101,
+                "bytes": 2733968,
+                "sql_ms": 388.213,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 42,
+                "tenant": 2,
+                "iteration": 0,
+                "wall_ms": 1312.5,
+                "bytes": 2733968,
+                "sql_ms": 291.793,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 42,
+                "tenant": 2,
+                "iteration": 1,
+                "wall_ms": 3122.545,
+                "bytes": 2733967,
+                "sql_ms": 427.946,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 42,
+                "tenant": 2,
+                "iteration": 2,
+                "wall_ms": 2335.493,
+                "bytes": 2733968,
+                "sql_ms": 353.668,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 43,
+                "tenant": 3,
+                "iteration": 0,
+                "wall_ms": 2020.825,
+                "bytes": 2733968,
+                "sql_ms": 526.714,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 43,
+                "tenant": 3,
+                "iteration": 1,
+                "wall_ms": 3208.268,
+                "bytes": 2733968,
+                "sql_ms": 285.039,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 43,
+                "tenant": 3,
+                "iteration": 2,
+                "wall_ms": 3729.812,
+                "bytes": 2733968,
+                "sql_ms": 301.151,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 44,
+                "tenant": 4,
+                "iteration": 0,
+                "wall_ms": 3010.733,
+                "bytes": 2733967,
+                "sql_ms": 410.566,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 44,
+                "tenant": 4,
+                "iteration": 1,
+                "wall_ms": 2643.731,
+                "bytes": 2733967,
+                "sql_ms": 276.712,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 44,
+                "tenant": 4,
+                "iteration": 2,
+                "wall_ms": 2341.119,
+                "bytes": 2733967,
+                "sql_ms": 347.873,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 45,
+                "tenant": 5,
+                "iteration": 0,
+                "wall_ms": 1876.21,
+                "bytes": 2733968,
+                "sql_ms": 272.046,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 45,
+                "tenant": 5,
+                "iteration": 1,
+                "wall_ms": 2762.481,
+                "bytes": 2733968,
+                "sql_ms": 463.864,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 45,
+                "tenant": 5,
+                "iteration": 2,
+                "wall_ms": 3118.518,
+                "bytes": 2733968,
+                "sql_ms": 408.732,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 46,
+                "tenant": 6,
+                "iteration": 0,
+                "wall_ms": 2499.483,
+                "bytes": 2733968,
+                "sql_ms": 332.874,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 46,
+                "tenant": 6,
+                "iteration": 1,
+                "wall_ms": 2844.134,
+                "bytes": 2733968,
+                "sql_ms": 283.07,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 46,
+                "tenant": 6,
+                "iteration": 2,
+                "wall_ms": 3650.473,
+                "bytes": 2733968,
+                "sql_ms": 275.392,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 47,
+                "tenant": 7,
+                "iteration": 0,
+                "wall_ms": 1990.721,
+                "bytes": 2733968,
+                "sql_ms": 315.791,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 47,
+                "tenant": 7,
+                "iteration": 1,
+                "wall_ms": 2670.535,
+                "bytes": 2733968,
+                "sql_ms": 367.898,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 47,
+                "tenant": 7,
+                "iteration": 2,
+                "wall_ms": 3838.445,
+                "bytes": 2733968,
+                "sql_ms": 280.418,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 48,
+                "tenant": 8,
+                "iteration": 0,
+                "wall_ms": 1526.85,
+                "bytes": 2733968,
+                "sql_ms": 538.335,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 48,
+                "tenant": 8,
+                "iteration": 1,
+                "wall_ms": 2810.582,
+                "bytes": 2733968,
+                "sql_ms": 305.433,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 48,
+                "tenant": 8,
+                "iteration": 2,
+                "wall_ms": 2679.695,
+                "bytes": 2733968,
+                "sql_ms": 459.757,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 49,
+                "tenant": 9,
+                "iteration": 0,
+                "wall_ms": 2720.56,
+                "bytes": 2733968,
+                "sql_ms": 348.383,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 49,
+                "tenant": 9,
+                "iteration": 1,
+                "wall_ms": 2813.675,
+                "bytes": 2733968,
+                "sql_ms": 318.784,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 49,
+                "tenant": 9,
+                "iteration": 2,
+                "wall_ms": 3345.557,
+                "bytes": 2733968,
+                "sql_ms": 294.491,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 50,
+                "tenant": 10,
+                "iteration": 0,
+                "wall_ms": 995.755,
+                "bytes": 2733968,
+                "sql_ms": 251.425,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 50,
+                "tenant": 10,
+                "iteration": 1,
+                "wall_ms": 2694.285,
+                "bytes": 2733968,
+                "sql_ms": 270.95,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              },
+              {
+                "user": 50,
+                "tenant": 10,
+                "iteration": 2,
+                "wall_ms": 2725.491,
+                "bytes": 2733966,
+                "sql_ms": 417.676,
+                "records": 5000,
+                "isolated": true,
+                "ok": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "teste": "Integração HTTP com PostgreSQL local",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "{\"casos\":38,\"falhas\":[],\"carga\":{\"usuarios_simultaneos\":50,\"tenants\":20,\"unidades\":200,\"registros_total\":100000,\"registros_por_tenant\":5000,\"p50_ms\":3177.73,\"p95_ms\":3746.9,\"max_ms\":3776.43,\"duracao_ms\":3781.03,\"erros\":0,\"vazamentos_ou_incompletos\":0,\"alvo_p95_ms\":5000,\"passou\":true}}\n",
+      "evidencia": "docs\\auditoria-producao-2026-10-03\\rodada-3\\api-postgres-local.json"
+    },
+    {
+      "teste": "Cluster isolado encerrado",
+      "passou": true,
+      "exit_code": 0
+    }
+  ],
+  "carga": {
+    "passou": true,
+    "dataset": {
+      "organizacoes": 20,
+      "unidades_por_organizacao": 10,
+      "registros_por_organizacao": 5000,
+      "registros": 100000,
+      "usuarios_concorrentes": 50
+    },
+    "criterio": "Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.",
+    "limites": "SQL localhost postgres (PostgreSQL) 18.4, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.",
+    "fases": [
+      {
+        "fase": "primeira_rodada",
+        "leituras": 50,
+        "erros": 0,
+        "duracao_segundos": 3.207,
+        "leituras_por_segundo": 15.592,
+        "sql_ms": {
+          "p50": 416.665,
+          "p95": 1077.266,
+          "p99": 1170.775,
+          "max": 1170.775
+        },
+        "psql_com_conexao_ms": {
+          "p50": 2122.718,
+          "p95": 3143.311,
+          "p99": 3175.566
+        },
+        "amostras": [
+          {
+            "user": 1,
+            "tenant": 1,
+            "iteration": 0,
+            "wall_ms": 2122.718,
+            "bytes": 2733967,
+            "sql_ms": 383.41,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 2,
+            "tenant": 2,
+            "iteration": 0,
+            "wall_ms": 2495.109,
+            "bytes": 2733968,
+            "sql_ms": 356.227,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 3,
+            "tenant": 3,
+            "iteration": 0,
+            "wall_ms": 3143.311,
+            "bytes": 2733967,
+            "sql_ms": 402.549,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 4,
+            "tenant": 4,
+            "iteration": 0,
+            "wall_ms": 1292.258,
+            "bytes": 2733968,
+            "sql_ms": 359.047,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 5,
+            "tenant": 5,
+            "iteration": 0,
+            "wall_ms": 1561.81,
+            "bytes": 2733968,
+            "sql_ms": 336.595,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 6,
+            "tenant": 6,
+            "iteration": 0,
+            "wall_ms": 1728.747,
+            "bytes": 2733968,
+            "sql_ms": 498.105,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 7,
+            "tenant": 7,
+            "iteration": 0,
+            "wall_ms": 2426.318,
+            "bytes": 2733968,
+            "sql_ms": 700.876,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 8,
+            "tenant": 8,
+            "iteration": 0,
+            "wall_ms": 1177.753,
+            "bytes": 2733968,
+            "sql_ms": 327.703,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 9,
+            "tenant": 9,
+            "iteration": 0,
+            "wall_ms": 993.18,
+            "bytes": 2733968,
+            "sql_ms": 268.235,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 10,
+            "tenant": 10,
+            "iteration": 0,
+            "wall_ms": 2870.181,
+            "bytes": 2733968,
+            "sql_ms": 584.671,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 11,
+            "tenant": 11,
+            "iteration": 0,
+            "wall_ms": 3115.906,
+            "bytes": 2733968,
+            "sql_ms": 555.818,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 12,
+            "tenant": 12,
+            "iteration": 0,
+            "wall_ms": 1360.088,
+            "bytes": 2733968,
+            "sql_ms": 408.891,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 13,
+            "tenant": 13,
+            "iteration": 0,
+            "wall_ms": 1322.7,
+            "bytes": 2733968,
+            "sql_ms": 489.873,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 14,
+            "tenant": 14,
+            "iteration": 0,
+            "wall_ms": 2587.857,
+            "bytes": 2733968,
+            "sql_ms": 539.753,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 15,
+            "tenant": 15,
+            "iteration": 0,
+            "wall_ms": 2929.903,
+            "bytes": 2733968,
+            "sql_ms": 340.694,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 16,
+            "tenant": 16,
+            "iteration": 0,
+            "wall_ms": 2338.086,
+            "bytes": 2733968,
+            "sql_ms": 477.478,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 17,
+            "tenant": 17,
+            "iteration": 0,
+            "wall_ms": 1222.542,
+            "bytes": 2733967,
+            "sql_ms": 416.665,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 18,
+            "tenant": 18,
+            "iteration": 0,
+            "wall_ms": 1616.075,
+            "bytes": 2733968,
+            "sql_ms": 517.79,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 19,
+            "tenant": 19,
+            "iteration": 0,
+            "wall_ms": 2302.284,
+            "bytes": 2733968,
+            "sql_ms": 635.96,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 20,
+            "tenant": 20,
+            "iteration": 0,
+            "wall_ms": 2029.602,
+            "bytes": 2733968,
+            "sql_ms": 304.036,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 21,
+            "tenant": 1,
+            "iteration": 0,
+            "wall_ms": 1031.976,
+            "bytes": 2733968,
+            "sql_ms": 430.117,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 22,
+            "tenant": 2,
+            "iteration": 0,
+            "wall_ms": 1997.477,
+            "bytes": 2733968,
+            "sql_ms": 429.692,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 23,
+            "tenant": 3,
+            "iteration": 0,
+            "wall_ms": 2395.342,
+            "bytes": 2733968,
+            "sql_ms": 406.483,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 24,
+            "tenant": 4,
+            "iteration": 0,
+            "wall_ms": 2906.291,
+            "bytes": 2733967,
+            "sql_ms": 319.037,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 25,
+            "tenant": 5,
+            "iteration": 0,
+            "wall_ms": 901.79,
+            "bytes": 2733968,
+            "sql_ms": 294.085,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 26,
+            "tenant": 6,
+            "iteration": 0,
+            "wall_ms": 3080.584,
+            "bytes": 2733968,
+            "sql_ms": 1005.679,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 27,
+            "tenant": 7,
+            "iteration": 0,
+            "wall_ms": 2680.309,
+            "bytes": 2733968,
+            "sql_ms": 1077.266,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 28,
+            "tenant": 8,
+            "iteration": 0,
+            "wall_ms": 2675.875,
+            "bytes": 2733968,
+            "sql_ms": 296.549,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 29,
+            "tenant": 9,
+            "iteration": 0,
+            "wall_ms": 1442.502,
+            "bytes": 2733968,
+            "sql_ms": 614.507,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 30,
+            "tenant": 10,
+            "iteration": 0,
+            "wall_ms": 1571.336,
+            "bytes": 2733968,
+            "sql_ms": 454.971,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 31,
+            "tenant": 11,
+            "iteration": 0,
+            "wall_ms": 3175.566,
+            "bytes": 2733968,
+            "sql_ms": 982.424,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 32,
+            "tenant": 12,
+            "iteration": 0,
+            "wall_ms": 2972.856,
+            "bytes": 2733967,
+            "sql_ms": 339.72,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 33,
+            "tenant": 13,
+            "iteration": 0,
+            "wall_ms": 1418.953,
+            "bytes": 2733968,
+            "sql_ms": 471.236,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 34,
+            "tenant": 14,
+            "iteration": 0,
+            "wall_ms": 2044.565,
+            "bytes": 2733968,
+            "sql_ms": 322.88,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 35,
+            "tenant": 15,
+            "iteration": 0,
+            "wall_ms": 1226.637,
+            "bytes": 2733968,
+            "sql_ms": 419.089,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 36,
+            "tenant": 16,
+            "iteration": 0,
+            "wall_ms": 1525.981,
+            "bytes": 2733968,
+            "sql_ms": 439.432,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 37,
+            "tenant": 17,
+            "iteration": 0,
+            "wall_ms": 2358.928,
+            "bytes": 2733968,
+            "sql_ms": 490.031,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 38,
+            "tenant": 18,
+            "iteration": 0,
+            "wall_ms": 2112.039,
+            "bytes": 2733967,
+            "sql_ms": 301.732,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 39,
+            "tenant": 19,
+            "iteration": 0,
+            "wall_ms": 2451.564,
+            "bytes": 2733968,
+            "sql_ms": 574.317,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 40,
+            "tenant": 20,
+            "iteration": 0,
+            "wall_ms": 1020.898,
+            "bytes": 2733968,
+            "sql_ms": 279.36,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 41,
+            "tenant": 1,
+            "iteration": 0,
+            "wall_ms": 1507.324,
+            "bytes": 2733968,
+            "sql_ms": 572.842,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 42,
+            "tenant": 2,
+            "iteration": 0,
+            "wall_ms": 2204.708,
+            "bytes": 2733968,
+            "sql_ms": 568.761,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 43,
+            "tenant": 3,
+            "iteration": 0,
+            "wall_ms": 2999.37,
+            "bytes": 2733968,
+            "sql_ms": 1170.775,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 44,
+            "tenant": 4,
+            "iteration": 0,
+            "wall_ms": 1463.807,
+            "bytes": 2733968,
+            "sql_ms": 384.899,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 45,
+            "tenant": 5,
+            "iteration": 0,
+            "wall_ms": 2750.732,
+            "bytes": 2733968,
+            "sql_ms": 372.417,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 46,
+            "tenant": 6,
+            "iteration": 0,
+            "wall_ms": 2012.344,
+            "bytes": 2733968,
+            "sql_ms": 342.914,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 47,
+            "tenant": 7,
+            "iteration": 0,
+            "wall_ms": 3153.84,
+            "bytes": 2733968,
+            "sql_ms": 1127.757,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 48,
+            "tenant": 8,
+            "iteration": 0,
+            "wall_ms": 2714.817,
+            "bytes": 2733967,
+            "sql_ms": 344.021,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 49,
+            "tenant": 9,
+            "iteration": 0,
+            "wall_ms": 2163.487,
+            "bytes": 2733967,
+            "sql_ms": 322.612,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 50,
+            "tenant": 10,
+            "iteration": 0,
+            "wall_ms": 3097.251,
+            "bytes": 2733968,
+            "sql_ms": 285.7,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "fase": "dados_aquecidos",
+        "leituras": 150,
+        "erros": 0,
+        "duracao_segundos": 9.077,
+        "leituras_por_segundo": 16.525,
+        "sql_ms": {
+          "p50": 342.249,
+          "p95": 526.714,
+          "p99": 715.391,
+          "max": 795.435
+        },
+        "psql_com_conexao_ms": {
+          "p50": 2762.481,
+          "p95": 3766.346,
+          "p99": 3997.343
+        },
+        "amostras": [
+          {
+            "user": 1,
+            "tenant": 1,
+            "iteration": 0,
+            "wall_ms": 3006.103,
+            "bytes": 2733968,
+            "sql_ms": 795.435,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 1,
+            "tenant": 1,
+            "iteration": 1,
+            "wall_ms": 2929.48,
+            "bytes": 2733968,
+            "sql_ms": 343.57,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 1,
+            "tenant": 1,
+            "iteration": 2,
+            "wall_ms": 2423.765,
+            "bytes": 2733968,
+            "sql_ms": 319.808,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 2,
+            "tenant": 2,
+            "iteration": 0,
+            "wall_ms": 2831.035,
+            "bytes": 2733968,
+            "sql_ms": 286.132,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 2,
+            "tenant": 2,
+            "iteration": 1,
+            "wall_ms": 2559.007,
+            "bytes": 2733968,
+            "sql_ms": 352.733,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 2,
+            "tenant": 2,
+            "iteration": 2,
+            "wall_ms": 2467.707,
+            "bytes": 2733968,
+            "sql_ms": 269.066,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 3,
+            "tenant": 3,
+            "iteration": 0,
+            "wall_ms": 3766.346,
+            "bytes": 2733968,
+            "sql_ms": 285.71,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 3,
+            "tenant": 3,
+            "iteration": 1,
+            "wall_ms": 3125.377,
+            "bytes": 2733967,
+            "sql_ms": 337.696,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 3,
+            "tenant": 3,
+            "iteration": 2,
+            "wall_ms": 2056.6,
+            "bytes": 2733967,
+            "sql_ms": 313.894,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 4,
+            "tenant": 4,
+            "iteration": 0,
+            "wall_ms": 3929.32,
+            "bytes": 2733968,
+            "sql_ms": 284.143,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 4,
+            "tenant": 4,
+            "iteration": 1,
+            "wall_ms": 3055.431,
+            "bytes": 2733968,
+            "sql_ms": 455.604,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 4,
+            "tenant": 4,
+            "iteration": 2,
+            "wall_ms": 1931.588,
+            "bytes": 2733968,
+            "sql_ms": 313.017,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 5,
+            "tenant": 5,
+            "iteration": 0,
+            "wall_ms": 1015.418,
+            "bytes": 2733968,
+            "sql_ms": 256.306,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 5,
+            "tenant": 5,
+            "iteration": 1,
+            "wall_ms": 2937.121,
+            "bytes": 2733968,
+            "sql_ms": 284.434,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 5,
+            "tenant": 5,
+            "iteration": 2,
+            "wall_ms": 2820.855,
+            "bytes": 2733968,
+            "sql_ms": 455.787,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 6,
+            "tenant": 6,
+            "iteration": 0,
+            "wall_ms": 3338.309,
+            "bytes": 2733968,
+            "sql_ms": 375.257,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 6,
+            "tenant": 6,
+            "iteration": 1,
+            "wall_ms": 2778.629,
+            "bytes": 2733968,
+            "sql_ms": 335.536,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 6,
+            "tenant": 6,
+            "iteration": 2,
+            "wall_ms": 2017.571,
+            "bytes": 2733968,
+            "sql_ms": 358.784,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 7,
+            "tenant": 7,
+            "iteration": 0,
+            "wall_ms": 3079.026,
+            "bytes": 2733968,
+            "sql_ms": 646.6,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 7,
+            "tenant": 7,
+            "iteration": 1,
+            "wall_ms": 2425.709,
+            "bytes": 2733968,
+            "sql_ms": 316.02,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 7,
+            "tenant": 7,
+            "iteration": 2,
+            "wall_ms": 2241.258,
+            "bytes": 2733968,
+            "sql_ms": 314.852,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 8,
+            "tenant": 8,
+            "iteration": 0,
+            "wall_ms": 1509.139,
+            "bytes": 2733968,
+            "sql_ms": 353.176,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 8,
+            "tenant": 8,
+            "iteration": 1,
+            "wall_ms": 2380.929,
+            "bytes": 2733968,
+            "sql_ms": 308.135,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 8,
+            "tenant": 8,
+            "iteration": 2,
+            "wall_ms": 2547.835,
+            "bytes": 2733968,
+            "sql_ms": 353.675,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 9,
+            "tenant": 9,
+            "iteration": 0,
+            "wall_ms": 2830.721,
+            "bytes": 2733968,
+            "sql_ms": 292.692,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 9,
+            "tenant": 9,
+            "iteration": 1,
+            "wall_ms": 2763.385,
+            "bytes": 2733968,
+            "sql_ms": 350.312,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 9,
+            "tenant": 9,
+            "iteration": 2,
+            "wall_ms": 2391.492,
+            "bytes": 2733968,
+            "sql_ms": 501.776,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 10,
+            "tenant": 10,
+            "iteration": 0,
+            "wall_ms": 3340.148,
+            "bytes": 2733968,
+            "sql_ms": 468.262,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 10,
+            "tenant": 10,
+            "iteration": 1,
+            "wall_ms": 3409.468,
+            "bytes": 2733968,
+            "sql_ms": 445.208,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 10,
+            "tenant": 10,
+            "iteration": 2,
+            "wall_ms": 2043.804,
+            "bytes": 2733966,
+            "sql_ms": 400.674,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 11,
+            "tenant": 11,
+            "iteration": 0,
+            "wall_ms": 3337.177,
+            "bytes": 2733968,
+            "sql_ms": 285.372,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 11,
+            "tenant": 11,
+            "iteration": 1,
+            "wall_ms": 3019.017,
+            "bytes": 2733967,
+            "sql_ms": 295.082,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 11,
+            "tenant": 11,
+            "iteration": 2,
+            "wall_ms": 2385.146,
+            "bytes": 2733968,
+            "sql_ms": 515.096,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 12,
+            "tenant": 12,
+            "iteration": 0,
+            "wall_ms": 1741.864,
+            "bytes": 2733968,
+            "sql_ms": 456.936,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 12,
+            "tenant": 12,
+            "iteration": 1,
+            "wall_ms": 3541.64,
+            "bytes": 2733968,
+            "sql_ms": 368.401,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 12,
+            "tenant": 12,
+            "iteration": 2,
+            "wall_ms": 2374.473,
+            "bytes": 2733968,
+            "sql_ms": 357.0,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 13,
+            "tenant": 13,
+            "iteration": 0,
+            "wall_ms": 1099.528,
+            "bytes": 2733968,
+            "sql_ms": 274.148,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 13,
+            "tenant": 13,
+            "iteration": 1,
+            "wall_ms": 3220.837,
+            "bytes": 2733968,
+            "sql_ms": 312.181,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 13,
+            "tenant": 13,
+            "iteration": 2,
+            "wall_ms": 2878.443,
+            "bytes": 2733968,
+            "sql_ms": 306.908,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 14,
+            "tenant": 14,
+            "iteration": 0,
+            "wall_ms": 2838.876,
+            "bytes": 2733968,
+            "sql_ms": 302.671,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 14,
+            "tenant": 14,
+            "iteration": 1,
+            "wall_ms": 2650.112,
+            "bytes": 2733968,
+            "sql_ms": 377.637,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 14,
+            "tenant": 14,
+            "iteration": 2,
+            "wall_ms": 3354.135,
+            "bytes": 2733968,
+            "sql_ms": 342.848,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 15,
+            "tenant": 15,
+            "iteration": 0,
+            "wall_ms": 3611.388,
+            "bytes": 2733968,
+            "sql_ms": 332.665,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 15,
+            "tenant": 15,
+            "iteration": 1,
+            "wall_ms": 2798.363,
+            "bytes": 2733968,
+            "sql_ms": 337.433,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 15,
+            "tenant": 15,
+            "iteration": 2,
+            "wall_ms": 2331.024,
+            "bytes": 2733968,
+            "sql_ms": 292.055,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 16,
+            "tenant": 16,
+            "iteration": 0,
+            "wall_ms": 2164.065,
+            "bytes": 2733968,
+            "sql_ms": 410.01,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 16,
+            "tenant": 16,
+            "iteration": 1,
+            "wall_ms": 2890.44,
+            "bytes": 2733968,
+            "sql_ms": 294.2,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 16,
+            "tenant": 16,
+            "iteration": 2,
+            "wall_ms": 2521.701,
+            "bytes": 2733968,
+            "sql_ms": 455.134,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 17,
+            "tenant": 17,
+            "iteration": 0,
+            "wall_ms": 1737.45,
+            "bytes": 2733968,
+            "sql_ms": 405.506,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 17,
+            "tenant": 17,
+            "iteration": 1,
+            "wall_ms": 3188.763,
+            "bytes": 2733968,
+            "sql_ms": 388.706,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 17,
+            "tenant": 17,
+            "iteration": 2,
+            "wall_ms": 2456.597,
+            "bytes": 2733968,
+            "sql_ms": 364.743,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 18,
+            "tenant": 18,
+            "iteration": 0,
+            "wall_ms": 3191.323,
+            "bytes": 2733967,
+            "sql_ms": 523.228,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 18,
+            "tenant": 18,
+            "iteration": 1,
+            "wall_ms": 2774.038,
+            "bytes": 2733968,
+            "sql_ms": 353.965,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 18,
+            "tenant": 18,
+            "iteration": 2,
+            "wall_ms": 1946.196,
+            "bytes": 2733968,
+            "sql_ms": 268.38,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 19,
+            "tenant": 19,
+            "iteration": 0,
+            "wall_ms": 2948.147,
+            "bytes": 2733968,
+            "sql_ms": 329.988,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 19,
+            "tenant": 19,
+            "iteration": 1,
+            "wall_ms": 2784.521,
+            "bytes": 2733968,
+            "sql_ms": 320.797,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 19,
+            "tenant": 19,
+            "iteration": 2,
+            "wall_ms": 2859.015,
+            "bytes": 2733966,
+            "sql_ms": 371.296,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 20,
+            "tenant": 20,
+            "iteration": 0,
+            "wall_ms": 2474.028,
+            "bytes": 2733968,
+            "sql_ms": 347.488,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 20,
+            "tenant": 20,
+            "iteration": 1,
+            "wall_ms": 2764.347,
+            "bytes": 2733967,
+            "sql_ms": 299.73,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 20,
+            "tenant": 20,
+            "iteration": 2,
+            "wall_ms": 2200.522,
+            "bytes": 2733968,
+            "sql_ms": 308.939,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 21,
+            "tenant": 1,
+            "iteration": 0,
+            "wall_ms": 2876.295,
+            "bytes": 2733968,
+            "sql_ms": 314.626,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 21,
+            "tenant": 1,
+            "iteration": 1,
+            "wall_ms": 2856.053,
+            "bytes": 2733968,
+            "sql_ms": 382.334,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 21,
+            "tenant": 1,
+            "iteration": 2,
+            "wall_ms": 2251.691,
+            "bytes": 2733968,
+            "sql_ms": 258.249,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 22,
+            "tenant": 2,
+            "iteration": 0,
+            "wall_ms": 3450.848,
+            "bytes": 2733968,
+            "sql_ms": 398.512,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 22,
+            "tenant": 2,
+            "iteration": 1,
+            "wall_ms": 2656.372,
+            "bytes": 2733968,
+            "sql_ms": 315.11,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 22,
+            "tenant": 2,
+            "iteration": 2,
+            "wall_ms": 2166.026,
+            "bytes": 2733968,
+            "sql_ms": 377.686,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 23,
+            "tenant": 3,
+            "iteration": 0,
+            "wall_ms": 1111.454,
+            "bytes": 2733968,
+            "sql_ms": 279.241,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 23,
+            "tenant": 3,
+            "iteration": 1,
+            "wall_ms": 2840.61,
+            "bytes": 2733968,
+            "sql_ms": 308.341,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 23,
+            "tenant": 3,
+            "iteration": 2,
+            "wall_ms": 2617.045,
+            "bytes": 2733968,
+            "sql_ms": 426.959,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 24,
+            "tenant": 4,
+            "iteration": 0,
+            "wall_ms": 2455.514,
+            "bytes": 2733968,
+            "sql_ms": 412.526,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 24,
+            "tenant": 4,
+            "iteration": 1,
+            "wall_ms": 3540.208,
+            "bytes": 2733968,
+            "sql_ms": 356.566,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 24,
+            "tenant": 4,
+            "iteration": 2,
+            "wall_ms": 2134.906,
+            "bytes": 2733967,
+            "sql_ms": 391.654,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 25,
+            "tenant": 5,
+            "iteration": 0,
+            "wall_ms": 1773.26,
+            "bytes": 2733968,
+            "sql_ms": 511.559,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 25,
+            "tenant": 5,
+            "iteration": 1,
+            "wall_ms": 3211.565,
+            "bytes": 2733968,
+            "sql_ms": 301.939,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 25,
+            "tenant": 5,
+            "iteration": 2,
+            "wall_ms": 2276.385,
+            "bytes": 2733968,
+            "sql_ms": 340.767,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 26,
+            "tenant": 6,
+            "iteration": 0,
+            "wall_ms": 3185.952,
+            "bytes": 2733968,
+            "sql_ms": 521.194,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 26,
+            "tenant": 6,
+            "iteration": 1,
+            "wall_ms": 2798.997,
+            "bytes": 2733968,
+            "sql_ms": 335.573,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 26,
+            "tenant": 6,
+            "iteration": 2,
+            "wall_ms": 2066.495,
+            "bytes": 2733967,
+            "sql_ms": 314.453,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 27,
+            "tenant": 7,
+            "iteration": 0,
+            "wall_ms": 2134.349,
+            "bytes": 2733968,
+            "sql_ms": 257.437,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 27,
+            "tenant": 7,
+            "iteration": 1,
+            "wall_ms": 3123.847,
+            "bytes": 2733968,
+            "sql_ms": 324.422,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 27,
+            "tenant": 7,
+            "iteration": 2,
+            "wall_ms": 2356.917,
+            "bytes": 2733968,
+            "sql_ms": 352.685,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 28,
+            "tenant": 8,
+            "iteration": 0,
+            "wall_ms": 2219.375,
+            "bytes": 2733968,
+            "sql_ms": 420.027,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 28,
+            "tenant": 8,
+            "iteration": 1,
+            "wall_ms": 2467.415,
+            "bytes": 2733968,
+            "sql_ms": 309.592,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 28,
+            "tenant": 8,
+            "iteration": 2,
+            "wall_ms": 2373.575,
+            "bytes": 2733968,
+            "sql_ms": 288.554,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 29,
+            "tenant": 9,
+            "iteration": 0,
+            "wall_ms": 2876.7,
+            "bytes": 2733968,
+            "sql_ms": 328.94,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 29,
+            "tenant": 9,
+            "iteration": 1,
+            "wall_ms": 3470.748,
+            "bytes": 2733968,
+            "sql_ms": 460.846,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 29,
+            "tenant": 9,
+            "iteration": 2,
+            "wall_ms": 2212.924,
+            "bytes": 2733968,
+            "sql_ms": 323.627,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 30,
+            "tenant": 10,
+            "iteration": 0,
+            "wall_ms": 1875.512,
+            "bytes": 2733968,
+            "sql_ms": 401.986,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 30,
+            "tenant": 10,
+            "iteration": 1,
+            "wall_ms": 2983.085,
+            "bytes": 2733968,
+            "sql_ms": 413.681,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 30,
+            "tenant": 10,
+            "iteration": 2,
+            "wall_ms": 3763.724,
+            "bytes": 2733968,
+            "sql_ms": 715.391,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 31,
+            "tenant": 11,
+            "iteration": 0,
+            "wall_ms": 1383.471,
+            "bytes": 2733968,
+            "sql_ms": 412.095,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 31,
+            "tenant": 11,
+            "iteration": 1,
+            "wall_ms": 2928.29,
+            "bytes": 2733968,
+            "sql_ms": 273.396,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 31,
+            "tenant": 11,
+            "iteration": 2,
+            "wall_ms": 3031.129,
+            "bytes": 2733968,
+            "sql_ms": 410.051,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 32,
+            "tenant": 12,
+            "iteration": 0,
+            "wall_ms": 1875.971,
+            "bytes": 2733967,
+            "sql_ms": 415.579,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 32,
+            "tenant": 12,
+            "iteration": 1,
+            "wall_ms": 2845.915,
+            "bytes": 2733968,
+            "sql_ms": 309.569,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 32,
+            "tenant": 12,
+            "iteration": 2,
+            "wall_ms": 3956.801,
+            "bytes": 2733967,
+            "sql_ms": 342.249,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 33,
+            "tenant": 13,
+            "iteration": 0,
+            "wall_ms": 1304.425,
+            "bytes": 2733968,
+            "sql_ms": 488.969,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 33,
+            "tenant": 13,
+            "iteration": 1,
+            "wall_ms": 2730.683,
+            "bytes": 2733968,
+            "sql_ms": 322.334,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 33,
+            "tenant": 13,
+            "iteration": 2,
+            "wall_ms": 4186.737,
+            "bytes": 2733968,
+            "sql_ms": 530.217,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 34,
+            "tenant": 14,
+            "iteration": 0,
+            "wall_ms": 3313.424,
+            "bytes": 2733968,
+            "sql_ms": 386.615,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 34,
+            "tenant": 14,
+            "iteration": 1,
+            "wall_ms": 3097.828,
+            "bytes": 2733968,
+            "sql_ms": 549.383,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 34,
+            "tenant": 14,
+            "iteration": 2,
+            "wall_ms": 2249.611,
+            "bytes": 2733968,
+            "sql_ms": 332.159,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 35,
+            "tenant": 15,
+            "iteration": 0,
+            "wall_ms": 1559.0,
+            "bytes": 2733968,
+            "sql_ms": 375.096,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 35,
+            "tenant": 15,
+            "iteration": 1,
+            "wall_ms": 3077.099,
+            "bytes": 2733968,
+            "sql_ms": 388.88,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 35,
+            "tenant": 15,
+            "iteration": 2,
+            "wall_ms": 2625.172,
+            "bytes": 2733967,
+            "sql_ms": 426.099,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 36,
+            "tenant": 16,
+            "iteration": 0,
+            "wall_ms": 1125.184,
+            "bytes": 2733968,
+            "sql_ms": 294.095,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 36,
+            "tenant": 16,
+            "iteration": 1,
+            "wall_ms": 2818.788,
+            "bytes": 2733968,
+            "sql_ms": 302.048,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 36,
+            "tenant": 16,
+            "iteration": 2,
+            "wall_ms": 2797.531,
+            "bytes": 2733968,
+            "sql_ms": 320.3,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 37,
+            "tenant": 17,
+            "iteration": 0,
+            "wall_ms": 1751.959,
+            "bytes": 2733968,
+            "sql_ms": 492.895,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 37,
+            "tenant": 17,
+            "iteration": 1,
+            "wall_ms": 2969.017,
+            "bytes": 2733967,
+            "sql_ms": 295.641,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 37,
+            "tenant": 17,
+            "iteration": 2,
+            "wall_ms": 3892.627,
+            "bytes": 2733968,
+            "sql_ms": 340.528,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 38,
+            "tenant": 18,
+            "iteration": 0,
+            "wall_ms": 1721.285,
+            "bytes": 2733968,
+            "sql_ms": 383.845,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 38,
+            "tenant": 18,
+            "iteration": 1,
+            "wall_ms": 2564.127,
+            "bytes": 2733968,
+            "sql_ms": 383.877,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 38,
+            "tenant": 18,
+            "iteration": 2,
+            "wall_ms": 2915.599,
+            "bytes": 2733967,
+            "sql_ms": 313.777,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 39,
+            "tenant": 19,
+            "iteration": 0,
+            "wall_ms": 1520.428,
+            "bytes": 2733968,
+            "sql_ms": 524.005,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 39,
+            "tenant": 19,
+            "iteration": 1,
+            "wall_ms": 2984.135,
+            "bytes": 2733968,
+            "sql_ms": 291.159,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 39,
+            "tenant": 19,
+            "iteration": 2,
+            "wall_ms": 3997.343,
+            "bytes": 2733968,
+            "sql_ms": 320.528,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 40,
+            "tenant": 20,
+            "iteration": 0,
+            "wall_ms": 1560.597,
+            "bytes": 2733968,
+            "sql_ms": 341.33,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 40,
+            "tenant": 20,
+            "iteration": 1,
+            "wall_ms": 2917.785,
+            "bytes": 2733968,
+            "sql_ms": 295.363,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 40,
+            "tenant": 20,
+            "iteration": 2,
+            "wall_ms": 2865.314,
+            "bytes": 2733968,
+            "sql_ms": 508.381,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 41,
+            "tenant": 1,
+            "iteration": 0,
+            "wall_ms": 2455.527,
+            "bytes": 2733968,
+            "sql_ms": 342.296,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 41,
+            "tenant": 1,
+            "iteration": 1,
+            "wall_ms": 3986.72,
+            "bytes": 2733968,
+            "sql_ms": 589.382,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 41,
+            "tenant": 1,
+            "iteration": 2,
+            "wall_ms": 2017.101,
+            "bytes": 2733968,
+            "sql_ms": 388.213,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 42,
+            "tenant": 2,
+            "iteration": 0,
+            "wall_ms": 1312.5,
+            "bytes": 2733968,
+            "sql_ms": 291.793,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 42,
+            "tenant": 2,
+            "iteration": 1,
+            "wall_ms": 3122.545,
+            "bytes": 2733967,
+            "sql_ms": 427.946,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 42,
+            "tenant": 2,
+            "iteration": 2,
+            "wall_ms": 2335.493,
+            "bytes": 2733968,
+            "sql_ms": 353.668,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 43,
+            "tenant": 3,
+            "iteration": 0,
+            "wall_ms": 2020.825,
+            "bytes": 2733968,
+            "sql_ms": 526.714,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 43,
+            "tenant": 3,
+            "iteration": 1,
+            "wall_ms": 3208.268,
+            "bytes": 2733968,
+            "sql_ms": 285.039,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 43,
+            "tenant": 3,
+            "iteration": 2,
+            "wall_ms": 3729.812,
+            "bytes": 2733968,
+            "sql_ms": 301.151,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 44,
+            "tenant": 4,
+            "iteration": 0,
+            "wall_ms": 3010.733,
+            "bytes": 2733967,
+            "sql_ms": 410.566,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 44,
+            "tenant": 4,
+            "iteration": 1,
+            "wall_ms": 2643.731,
+            "bytes": 2733967,
+            "sql_ms": 276.712,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 44,
+            "tenant": 4,
+            "iteration": 2,
+            "wall_ms": 2341.119,
+            "bytes": 2733967,
+            "sql_ms": 347.873,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 45,
+            "tenant": 5,
+            "iteration": 0,
+            "wall_ms": 1876.21,
+            "bytes": 2733968,
+            "sql_ms": 272.046,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 45,
+            "tenant": 5,
+            "iteration": 1,
+            "wall_ms": 2762.481,
+            "bytes": 2733968,
+            "sql_ms": 463.864,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 45,
+            "tenant": 5,
+            "iteration": 2,
+            "wall_ms": 3118.518,
+            "bytes": 2733968,
+            "sql_ms": 408.732,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 46,
+            "tenant": 6,
+            "iteration": 0,
+            "wall_ms": 2499.483,
+            "bytes": 2733968,
+            "sql_ms": 332.874,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 46,
+            "tenant": 6,
+            "iteration": 1,
+            "wall_ms": 2844.134,
+            "bytes": 2733968,
+            "sql_ms": 283.07,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 46,
+            "tenant": 6,
+            "iteration": 2,
+            "wall_ms": 3650.473,
+            "bytes": 2733968,
+            "sql_ms": 275.392,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 47,
+            "tenant": 7,
+            "iteration": 0,
+            "wall_ms": 1990.721,
+            "bytes": 2733968,
+            "sql_ms": 315.791,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 47,
+            "tenant": 7,
+            "iteration": 1,
+            "wall_ms": 2670.535,
+            "bytes": 2733968,
+            "sql_ms": 367.898,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 47,
+            "tenant": 7,
+            "iteration": 2,
+            "wall_ms": 3838.445,
+            "bytes": 2733968,
+            "sql_ms": 280.418,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 48,
+            "tenant": 8,
+            "iteration": 0,
+            "wall_ms": 1526.85,
+            "bytes": 2733968,
+            "sql_ms": 538.335,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 48,
+            "tenant": 8,
+            "iteration": 1,
+            "wall_ms": 2810.582,
+            "bytes": 2733968,
+            "sql_ms": 305.433,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 48,
+            "tenant": 8,
+            "iteration": 2,
+            "wall_ms": 2679.695,
+            "bytes": 2733968,
+            "sql_ms": 459.757,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 49,
+            "tenant": 9,
+            "iteration": 0,
+            "wall_ms": 2720.56,
+            "bytes": 2733968,
+            "sql_ms": 348.383,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 49,
+            "tenant": 9,
+            "iteration": 1,
+            "wall_ms": 2813.675,
+            "bytes": 2733968,
+            "sql_ms": 318.784,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 49,
+            "tenant": 9,
+            "iteration": 2,
+            "wall_ms": 3345.557,
+            "bytes": 2733968,
+            "sql_ms": 294.491,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 50,
+            "tenant": 10,
+            "iteration": 0,
+            "wall_ms": 995.755,
+            "bytes": 2733968,
+            "sql_ms": 251.425,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 50,
+            "tenant": 10,
+            "iteration": 1,
+            "wall_ms": 2694.285,
+            "bytes": 2733968,
+            "sql_ms": 270.95,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          },
+          {
+            "user": 50,
+            "tenant": 10,
+            "iteration": 2,
+            "wall_ms": 2725.491,
+            "bytes": 2733966,
+            "sql_ms": 417.676,
+            "records": 5000,
+            "isolated": true,
+            "ok": true
+          }
+        ]
+      }
+    ]
+  }
+}

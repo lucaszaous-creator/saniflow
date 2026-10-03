@@ -25,7 +25,7 @@ export function stripeConfiguration(env){
   if(env.STRIPE_AUTOMATIC_TAX&&!['true','false'].includes(env.STRIPE_AUTOMATIC_TAX))throw new Error('STRIPE_AUTOMATIC_TAX inválido.');
   const tax=env.STRIPE_AUTOMATIC_TAX==='true';
   if(tax&&env.STRIPE_TAX_REGISTRATION_CONFIRMED!=='true')throw new Error('Tax exige registro tributário confirmado.');
-  const base=new URL(env.STRIPE_PORTAL_RETURN_URL||'');
+  let base;try{base=new URL(env.STRIPE_PORTAL_RETURN_URL||'');}catch{throw new Error('STRIPE_PORTAL_RETURN_URL inválida.');}
   const origins=(env.WEB_ORIGINS||'').split(',').map(value=>value.trim());
   if(!origins.includes(base.origin)||base.username||base.password||base.hash||base.search||
     (env.NODE_ENV==='production'&&base.protocol!=='https:'))throw new Error('STRIPE_PORTAL_RETURN_URL deve pertencer ao portal.');

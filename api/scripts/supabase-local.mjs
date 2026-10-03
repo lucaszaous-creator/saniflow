@@ -1,9 +1,10 @@
 // Integration against the complete local Supabase stack, never a cloud project.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { randomUUID, randomBytes } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { PDFDocument } from 'pdf-lib';
+import jpeg from 'jpeg-js';
 import pg from 'pg';
 import { buildApp } from '../src/server.js';
 
@@ -31,7 +32,7 @@ const safeAuthDiagnostic=error=>error?{
   name:typeof error.name==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(error.name)?error.name:null
 }:undefined;
 const check=(name,condition,diagnostic)=>{cases.push({teste:name,passou:Boolean(condition),...(!condition&&diagnostic?{diagnostico:diagnostic}:{})});if(!condition)throw new Error(name);};
-const ids={orgA:randomUUID(),orgB:randomUUID(),unitA:randomUUID(),unitB:randomUUID(),insumo:randomUUID(),insumoB:randomUUID(),doc:randomUUID(),product:randomUUID()};
+const ids={orgA:randomUUID(),orgB:randomUUID(),unitA:randomUUID(),unitB:randomUUID(),insumo:randomUUID(),insumoB:randomUUID(),doc:randomUUID(),product:randomUUID(),visit:randomUUID(),attachment:randomUUID()};
 const actors=[];
 const newChange=(entity,record,body,type='CRIACAO',version=0)=>({id:randomUUID(),entidade:entity,registroId:record,tipo:type,corpo:JSON.stringify(body),criadaEmMillis:Date.now(),versaoBase:version});
 try{
@@ -45,7 +46,7 @@ try{
   await pool.query("insert into public.units(id,organization_id,name,segment) values($1,$2,'Unidade A','restaurante'),($3,$4,'Unidade B','restaurante')",[ids.unitA,ids.orgA,ids.unitB,ids.orgB]);
   for(const actor of actors){
     await pool.query('insert into public.organization_memberships(organization_id,user_id,role) values($1,$2,$3)',[actor.org,actor.id,actor.role]);
-    if(actor.role==='cliente')await pool.query("insert into public.unit_memberships(organization_id,unit_id,user_id,modules) values($1,$2,$3,array['fichas','documentos'])",[actor.org,actor.unit,actor.id]);
+    if(actor.role==='cliente')await pool.query("insert into public.unit_memberships(organization_id,unit_id,user_id,modules) values($1,$2,$3,array['fichas','documentos','visitas'])",[actor.org,actor.unit,actor.id]);
     const {data,error}=await actor.client.auth.signInWithPassword({email:actor.email,password});
     check('Auth local autentica usuário '+actor.role,!error&&Boolean(data.session),safeAuthDiagnostic(error));
     actor.token=data.session.access_token;
@@ -59,8 +60,11 @@ try{
   const validatorPassword=randomBytes(24).toString('hex');
   await pool.query(`alter role saniflow_document_validator login password '${validatorPassword}'`);
   const validatorUrl=new URL(settings.DB_URL);validatorUrl.username='saniflow_document_validator';validatorUrl.password=validatorPassword;validatorUrl.search='';
+  const evidencePassword=randomBytes(24).toString('hex');
+  await pool.query(`alter role saniflow_evidence_validator login password '${evidencePassword}'`);
+  const evidenceUrl=new URL(settings.DB_URL);evidenceUrl.username='saniflow_evidence_validator';evidenceUrl.password=evidencePassword;evidenceUrl.search='';
   app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:settings.API_URL,SUPABASE_PUBLIC_KEY:publicKey,
-    WEB_ORIGINS:origin,PASSWORD_RECOVERY_URL:origin+'/portal/',COOKIE_SECURE:'true',DOCUMENT_DATABASE_URL:validatorUrl.href},logger:false});
+    WEB_ORIGINS:origin,PASSWORD_RECOVERY_URL:origin+'/portal/',COOKIE_SECURE:'true',DOCUMENT_DATABASE_URL:validatorUrl.href,EVIDENCE_DATABASE_URL:evidenceUrl.href},logger:false});
   await app.listen({host:'127.0.0.1',port:0});const base=`http://127.0.0.1:${app.server.address().port}`;
   const request=async(actor,path,body)=>{
     const response=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{authorization:`Bearer ${actor.token}`,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
@@ -126,6 +130,42 @@ try{
   check('URL assinada autorizada entrega o PDF correto',signedResponse.status===200&&Buffer.from(await signedResponse.arrayBuffer()).equals(bytes));
   const outsider=await actors[1].client.storage.from('saniflow-documentos').createSignedUrl(uploaded.caminho,60);
   check('Outro tenant não gera URL assinada do PDF aprovado',Boolean(outsider.error));
+
+  const visit=newChange('visita',ids.visit,{id:ids.visit,unidadeId:ids.unitA,roteiroId:'roteiro-rdc216',donoId:actors[0].id,iniciadaEmMillis:Date.now(),situacao:'EM_ANDAMENTO'});
+  const visitCreated=await request(actors[0],'/v1/sincronizacao/alteracoes',[visit]);
+  check('Visita de evidência é criada pelo RPC real',visitCreated.data.aceitos.includes(visit.id));
+  const image=Buffer.from(jpeg.encode({width:8,height:8,data:Buffer.alloc(8*8*4,180)},80).data),sha256=createHash('sha256').update(image).digest('hex');
+  const imageBody={unidadeId:ids.unitA.toUpperCase(),visitaId:ids.visit.toUpperCase(),tipo:'image/jpeg',capturadoEmMillis:Date.now(),sha256,conteudo:image.toString('base64')};
+  const imageUploaded=await request(actors[0],`/v1/anexos/${ids.attachment.toUpperCase()}/arquivo`,imageBody);
+  check('JPEG com UUID Swift maiúsculo é validado e aprovado pelo worker real',imageUploaded.status===201&&imageUploaded.data.id===ids.attachment&&imageUploaded.data.sha256===sha256);
+  const imageReplay=await request(actors[0],`/v1/anexos/${ids.attachment}/arquivo`,imageBody);
+  const attachmentVersions=await pool.query("select count(*)::int as total from public.record_versions where organization_id=$1 and entity='anexo' and record_id=$2",[ids.orgA,ids.attachment]);
+  check('Retry de JPEG é idempotente no Storage e histórico',imageReplay.status===200&&imageReplay.data.caminho===imageUploaded.data.caminho&&attachmentVersions.rows[0].total===1);
+  const actorImage=await fetch(base+`/v1/anexos/${ids.attachment}/arquivo`,{headers:{authorization:`Bearer ${actors[0].token}`}});
+  check('Ator lê imagem aprovada antes do vínculo, byte a byte',actorImage.status===200&&actorImage.headers.get('x-saniflow-file-revision')===sha256&&Buffer.from(await actorImage.arrayBuffer()).equals(image));
+  const unlinkedClientImage=await fetch(base+`/v1/anexos/${ids.attachment}/arquivo`,{headers:{authorization:`Bearer ${actors[2].token}`}});
+  check('Cliente não lê evidência sem vínculo ao checklist',unlinkedClientImage.status===404);
+  const responseChange=newChange('resposta_de_visita','rdc216-01',{visitaId:ids.visit,itemId:'rdc216-01',resposta:'CONFORME',comentario:'Evidência fictícia',anexos:[ids.attachment],respondidoEmMillis:Date.now()},'ATUALIZACAO',0);
+  const responseSaved=await request(actors[0],'/v1/sincronizacao/alteracoes',[responseChange]);
+  check('Resposta de checklist vincula somente JPEG aprovado',responseSaved.data.aceitos.includes(responseChange.id));
+  const clientImage=await fetch(base+`/v1/anexos/${ids.attachment}/arquivo`,{headers:{authorization:`Bearer ${actors[2].token}`}});
+  check('Cliente autorizado lê bytes exatos de evidência vinculada',clientImage.status===200&&Buffer.from(await clientImage.arrayBuffer()).equals(image));
+  const foreignImage=await fetch(base+`/v1/anexos/${ids.attachment}/arquivo`,{headers:{authorization:`Bearer ${actors[1].token}`}});
+  const foreignStorage=await actors[1].client.storage.from('saniflow-evidencias').download(imageUploaded.data.caminho);
+  check('Outro tenant não lê evidência por API ou Storage direto',foreignImage.status===404&&Boolean(foreignStorage.error));
+  const foreignImageUpload=await request(actors[1],`/v1/anexos/${randomUUID()}/arquivo`,imageBody);
+  const clientImageUpload=await request(actors[2],`/v1/anexos/${randomUUID()}/arquivo`,imageBody);
+  check('Outro tenant e perfil cliente não enviam evidência para visita',foreignImageUpload.status===403&&clientImageUpload.status===403);
+  const fakeImage=Buffer.from([255,216,1,2,3,255,217]);
+  const invalidImage=await request(actors[0],`/v1/anexos/${randomUUID()}/arquivo`,{...imageBody,sha256:createHash('sha256').update(fakeImage).digest('hex'),conteudo:fakeImage.toString('base64')});
+  check('JPEG com assinatura falsa não recebe confirmação',invalidImage.status===400);
+  const noObject=await pool.query("select count(*)::int as total from storage.objects where bucket_id='saniflow-evidencias'");
+  check('Uploads recusados não adicionaram bytes ao Storage',noObject.rows[0].total===1);
+  const visitDeleted=await request(actors[0],'/v1/sincronizacao/alteracoes',[newChange('visita',ids.visit,{unidadeId:ids.unitA},'EXCLUSAO',1)]);
+  check('Tombstone da visita é confirmado pelo banco real',visitDeleted.data.aceitos.length===1);
+  const removedImage=await fetch(base+`/v1/anexos/${ids.attachment}/arquivo`,{headers:{authorization:`Bearer ${actors[0].token}`}});
+  const removedStorage=await actors[0].client.storage.from('saniflow-evidencias').download(imageUploaded.data.caminho);
+  check('Visita removida recusa imagem inclusive ao próprio ator',removedImage.status===404&&Boolean(removedStorage.error));
   const currentSession=(await actors[2].client.auth.getSession()).data.session;
   const renewals=await Promise.all([1,2].map(()=>request(actors[2],'/v1/acesso/renovar',{renovacao:currentSession.refresh_token})));
   check('Renovação concorrente usa rotação real do Auth',renewals.every(result=>result.status===200&&typeof result.data.token==='string'&&typeof result.data.renovacao==='string')

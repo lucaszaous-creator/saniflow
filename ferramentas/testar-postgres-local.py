@@ -130,6 +130,8 @@ def main():
     parser.add_argument('--load',action='store_true',help='100 mil registros, 20 organizações e 50 sessões SQL simultâneas')
     parser.add_argument('--api-hook',type=Path,help='Script Node de testes HTTP/SQL após fixtures e carga; recebe DSN temporária somente por env')
     args=parser.parse_args()
+    args.output=args.output.resolve()
+    args.output.parent.mkdir(exist_ok=True,parents=True)
     (ROOT/'tmp').mkdir(exist_ok=True)
     workspace=Path(tempfile.mkdtemp(prefix='postgres-audit-',dir=ROOT/'tmp'))
     data=workspace/'data'
@@ -202,7 +204,7 @@ grant execute on function auth.uid() to authenticated,anon,service_role;
 grant execute on function auth.jwt() to authenticated,anon,service_role;
 create schema storage;
 create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text,metadata jsonb default '{}');
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text,metadata jsonb default '{}',unique(bucket_id,name));
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant select,insert on storage.objects to authenticated;
@@ -432,6 +434,137 @@ from public.audit_events) chain;""",expected='t')
                 and sum(any(value.get('motivo')=='VERSAO_CONFLITANTE' for value in response.get('recusados',[])) for response in responses)==1,
             'respostas':responses})
         execute('Concorrência gravou versão 2 exatamente uma vez',sql=actor(1)+f"select (select version from public.synced_records where record_id='{uid(201)}')=2 and (select count(*) from public.record_versions where record_id='{uid(201)}')=2;",expected='t')
+        if (ROOT/'infra/supabase/migrations/20261003011000_evidence_access.sql').exists():
+            reserve=f"app_private.reserve_evidence_upload('{uid(1)}','{uid(500001)}','{uid(11)}','{uid(303)}','{uid(501)}',repeat('a',64),100,1791000002000)"
+            approve=f"app_private.approve_evidence_upload('{uid(501)}','{uid(1)}','{uid(500001)}',repeat('a',64),100,current_path)"
+            execute('Worker de evidências tem somente os dois RPCs e não acessa tabelas',sql="""
+select not has_table_privilege('saniflow_evidence_validator','app_private.evidence_uploads','SELECT')
+and not has_table_privilege('saniflow_evidence_validator','storage.objects','SELECT')
+and not has_table_privilege('saniflow_evidence_validator','public.synced_records','INSERT')
+and not has_function_privilege('authenticated','app_private.reserve_evidence_upload(uuid,uuid,uuid,uuid,uuid,text,bigint,bigint)','EXECUTE')
+and not has_function_privilege('authenticated','app_private.approve_evidence_upload(uuid,uuid,uuid,text,bigint,text)','EXECUTE')
+and not has_function_privilege('saniflow_evidence_validator','app_private.evidence_actor(uuid,uuid)','EXECUTE')
+and not rolsuper and not rolbypassrls and not rolcreaterole from pg_roles where rolname='saniflow_evidence_validator';""",expected='t')
+            execute('Reserva é idempotente e rejeita ator, sessão, tamanho e hash incompatíveis',sql=f"""
+set role saniflow_evidence_validator;
+do $$ declare first_result jsonb; second_result jsonb; begin
+first_result:={reserve}; second_result:={reserve};
+if first_result<>second_result or first_result->>'approved'<>'false' then raise exception 'Reserva não idempotente'; end if;
+begin perform app_private.reserve_evidence_upload('{uid(4)}','{uid(500004)}','{uid(11)}','{uid(303)}','{uid(502)}',repeat('a',64),100,1791000002000);
+raise exception 'Outro tenant autorizado'; exception when insufficient_privilege then null; end;
+begin perform app_private.reserve_evidence_upload('{uid(1)}','{uid(500004)}','{uid(11)}','{uid(303)}','{uid(502)}',repeat('a',64),100,1791000002000);
+raise exception 'Sessão falsa autorizada'; exception when insufficient_privilege then null; end;
+begin perform app_private.reserve_evidence_upload('{uid(1)}','{uid(500001)}','{uid(11)}','{uid(303)}','{uid(502)}',repeat('a',64),5242881,1791000002000);
+raise exception 'Tamanho excessivo autorizado'; exception when invalid_parameter_value then null; end;
+begin perform app_private.reserve_evidence_upload('{uid(1)}','{uid(500001)}','{uid(11)}','{uid(303)}','{uid(501)}',repeat('b',64),100,1791000002000);
+raise exception 'Hash substituído'; exception when invalid_parameter_value then null; end;
+end $$; select true;""",expected='t')
+            execute('Upload JPEG sem reserva é recusado por RLS',sql=actor(1)+f"""
+do $$ begin begin insert into storage.objects(bucket_id,name,metadata) values('saniflow-evidencias','{uid(10)}/{uid(11)}/{uid(303)}/'||repeat('a',32)||'.jpg','{{"size":100}}');
+raise exception 'Upload sem reserva permitido'; exception when insufficient_privilege then null; end; end $$; select true;""",expected='t')
+            execute('Objeto reservado fica em quarentena inclusive para seu ator',sql=f"""
+insert into storage.objects(bucket_id,name,metadata) select 'saniflow-evidencias',path,'{{"size":100}}' from app_private.evidence_uploads where id='{uid(501)}';
+{actor(1)}
+select (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=0 and not app_private.can_read_evidence('{uid(501)}');""",expected='t')
+            execute('Retry troca caminho de quarentena sem aprovar bytes antigos',sql=f"""
+set role saniflow_evidence_validator; select ({reserve})->>'approved'='false'; reset role;
+select not exists(select 1 from storage.objects o join app_private.evidence_uploads a on a.path=o.name where a.id='{uid(501)}')
+and (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=1;""",expected='t')
+            execute('Worker recusa aprovação com caminho anterior e aprova somente bytes atuais',sql=f"""
+insert into storage.objects(bucket_id,name,metadata) select 'saniflow-evidencias',path,'{{"size":100}}' from app_private.evidence_uploads where id='{uid(501)}';
+do $$ declare current_path text; previous_path text; begin
+select path into current_path from app_private.evidence_uploads where id='{uid(501)}';
+select name into previous_path from storage.objects where bucket_id='saniflow-evidencias' and name<>current_path limit 1;
+set local role saniflow_evidence_validator;
+begin perform app_private.approve_evidence_upload('{uid(501)}','{uid(1)}','{uid(500001)}',repeat('a',64),100,previous_path);
+raise exception 'Bytes de caminho rotacionado aprovados'; exception when serialization_failure then null; end;
+if ({approve})->>'approved'<>'true' or ({approve})->>'approved'<>'true' then raise exception 'Aprovação falhou'; end if;
+begin perform app_private.approve_evidence_upload('{uid(501)}','{uid(1)}','{uid(500001)}',repeat('b',64),100,current_path);
+raise exception 'Hash alterado aprovado'; exception when insufficient_privilege then null; end;
+end $$; reset role;
+select (select count(*) from public.record_versions where entity='anexo' and record_id='{uid(501)}')=1
+and (select count(*) from public.audit_events where entity='anexo' and record_id='{uid(501)}')=1;""",expected='t')
+            execute('Ator baixa evidência aprovada antes do vínculo',sql=actor(1)+f"select public.evidence_metadata('{uid(501)}')->>'approved'='true' and (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=1;",expected='t')
+            execute('Equipe não baixa pré-vínculo e outro tenant não acessa evidência',sql=actor(3)+f"""
+select not app_private.can_read_evidence('{uid(501)}') and (select count(*) from public.accessible_synced_records where entity='anexo')=0;
+reset role; {actor(4)}
+do $$ begin begin perform public.evidence_metadata('{uid(501)}'); raise exception 'IDOR de evidência'; exception when insufficient_privilege then null; end; end $$;
+select (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=0;""",expected='t')
+            nc_with_evidence=specific(5601,561,'nao_conformidade',{'unidadeId':uid(11),'visitaId':uid(303),
+                'descricao':'Não conformidade com foto aprovada','fechada':False,'anexos':[uid(501)]})
+            execute('NC válida conserva vínculo da evidência à visita',sql=actor(1)+f"select jsonb_array_length({rpc([nc_with_evidence])}->'aceitos')=1;",expected='t')
+            execute('Vínculo à resposta permite leitura autorizada por visita',sql=f"""
+update public.synced_records set body=body||jsonb_build_object('anexos',jsonb_build_array('{uid(501)}')) where entity='resposta_de_visita' and unit_id='{uid(11)}';
+update public.organization_memberships set status='active' where user_id='{uid(2)}';
+update public.unit_memberships set modules=array['visitas'] where user_id='{uid(2)}';
+{actor(2)}
+select public.evidence_metadata('{uid(501)}')->>'id'='{uid(501)}'
+and (select count(*) from public.accessible_synced_records where entity='anexo')=1
+and jsonb_array_length(public.portal_snapshot()->'registros'->'anexo')=1
+and (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=1;""",expected='t')
+            execute('Pai excluído oculta evidência e resposta em RLS, view e snapshot',sql=f"""
+update public.synced_records set is_deleted=true where entity='visita' and record_id='{uid(303)}';
+{actor(1)}
+select (select count(*) from public.synced_records where entity in('anexo','resposta_de_visita','nao_conformidade') and unit_id='{uid(11)}')=0
+and (select count(*) from public.record_versions where entity in('anexo','resposta_de_visita','nao_conformidade') and unit_id='{uid(11)}')=0
+and (select count(*) from public.accessible_synced_records where entity in('anexo','resposta_de_visita','nao_conformidade') and unit_id='{uid(11)}')=0
+and not(public.portal_snapshot()->'registros' ? 'anexo') and not(public.portal_snapshot()->'registros' ? 'resposta_de_visita')
+and not(public.portal_snapshot()->'registros' ? 'nao_conformidade')
+and (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=0;""",expected='t')
+            execute('Pai restaurado recupera evidência aprovada',sql=f"update public.synced_records set is_deleted=false where entity='visita' and record_id='{uid(303)}';"+actor(2)+f"select app_private.can_read_evidence('{uid(501)}');",expected='t')
+            execute('NC legada com pai em outra unidade é ocultada mesmo para gestor',sql=f"""
+insert into public.record_versions(organization_id,unit_id,entity,record_id,version,change_id,change_type,body,submitted_body,is_deleted,actor_id,client_created_at,request_hash)
+values('{uid(10)}','{uid(12)}','nao_conformidade','{uid(562)}',1,'{uid(5602)}','criacao','{{"visitaId":"{uid(303)}"}}','{{}}',false,'{uid(1)}',now(),repeat('a',64));
+insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)
+values('{uid(10)}','{uid(12)}','nao_conformidade','{uid(562)}',1,'{{"visitaId":"{uid(303)}"}}','{uid(5602)}','{uid(1)}');
+{actor(1)}
+select not exists(select 1 from public.synced_records where record_id='{uid(562)}')
+and not exists(select 1 from public.accessible_synced_records where record_id='{uid(562)}')
+and not exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'registros'->'nao_conformidade') row where row->>'id'='{uid(562)}');""",expected='t')
+            execute('Grant etiquetagem lê produto/lote somente na unidade sem liberar escrita validades',sql=f"update public.unit_memberships set modules=array['etiquetagem'] where user_id='{uid(3)}';"+actor(3)+f"""
+select app_private.can_read_record('{uid(11)}','produto') and app_private.can_read_record('{uid(11)}','lote')
+and not app_private.can_read_record('{uid(12)}','produto') and not app_private.can_read_record('{uid(11)}','insumo')
+and (select count(*) from public.accessible_synced_records where entity='lote')=1
+and not((public.portal_snapshot()->'registros'->'lote'->0->'corpo') ? 'baixaCustoEstimado');""",expected='t')
+            execute('Grant rotulagem lê nutrição e fichas sem preços nem escrita fichas',sql=f"update public.unit_memberships set modules=array['rotulagem'] where user_id='{uid(3)}';"+actor(3)+f"""
+select app_private.can_read_record('{uid(11)}','insumo') and app_private.can_read_record('{uid(11)}','ficha_tecnica')
+and not app_private.can_read_record('{uid(12)}','insumo') and not app_private.can_read_record('{uid(11)}','lote')
+and (public.portal_snapshot()->'registros'->'insumo'->0->'corpo'->'composicaoPor100'->>'proteina')='10'
+and not((public.portal_snapshot()->'registros'->'insumo'->0->'corpo') ? 'precoCentavos');""",expected='t')
+            execute('Dependência de leitura não amplia permissão de update operacional',sql=f"update public.unit_memberships set modules=array['etiquetagem'] where user_id='{uid(3)}';"+actor(3)+f"select {rpc([specific(5701,301,'lote',{'unidadeId':uid(11),'observacao':'Tentativa sem validades'},kind='ATUALIZACAO',base=2,author=3)])}->'recusados'->0->>'motivo'='SEM_PERMISSAO';",expected='t')
+            execute('Metadados aprovados não mudam nem pelo owner',sql=f"""
+do $$ begin
+begin update app_private.evidence_uploads set sha256=repeat('c',64) where id='{uid(501)}';
+raise exception 'Metadados mutáveis'; exception when sqlstate '55000' then null; end;
+begin delete from app_private.evidence_uploads where id='{uid(501)}';
+raise exception 'Metadados removidos'; exception when sqlstate '55000' then null; end;
+end $$; select true;""",expected='t')
+            linked_response={**response_item,'id':uid(5801),'versaoBase':1,'corpo':json.dumps({**response,'anexos':[uid(501)]})}
+            invalid_attachment={**linked_response,'id':uid(5802),'corpo':json.dumps({**response,'anexos':[uid(599)]})}
+            execute('Sync não vincula anexo inexistente e aceita evidência aprovada da visita',sql=actor(1)+f"""
+select {rpc([invalid_attachment])}->'recusados'->0->>'motivo'='ANEXO_NAO_APROVADO'
+and jsonb_array_length({rpc([linked_response])}->'aceitos')=1;""",expected='t')
+            execute('Cota de reservas bloqueia milésima primeira evidência',sql=f"""
+begin;
+insert into app_private.evidence_uploads(id,organization_id,unit_id,visit_id,actor_id,path,sha256,size,captured_ms)
+select md5('quota-reserve:'||n)::uuid,'{uid(10)}','{uid(11)}','{uid(303)}','{uid(1)}','quota-reserve/'||n,repeat('a',64),1,1791000002000 from generate_series(1,999) n;
+set local role saniflow_evidence_validator;
+do $$ begin begin perform app_private.reserve_evidence_upload('{uid(1)}','{uid(500001)}','{uid(11)}','{uid(303)}','{uid(598)}',repeat('a',64),100,1791000002000);
+raise exception 'Cota de reservas excedida'; exception when sqlstate '54000' then null; end; end $$;
+select true; rollback;""",expected='t')
+            execute('Cota de objetos conta também quarentena e bloqueia após 1000',sql=f"""
+begin;
+insert into storage.objects(bucket_id,name,metadata) select 'saniflow-evidencias','{uid(10)}/{uid(11)}/{uid(303)}/'||lpad(to_hex(n),32,'0')||'.jpg','{{"size":100}}' from generate_series(1,998) n;
+do $$ begin begin insert into storage.objects(bucket_id,name,metadata) values('saniflow-evidencias','{uid(10)}/{uid(11)}/{uid(303)}/'||lpad(to_hex(999),32,'0')||'.jpg','{{"size":100}}');
+raise exception 'Cota de objetos excedida'; exception when sqlstate '54000' then null; end; end $$;
+select true; rollback;""",expected='t')
+            execute('Cota de bytes de evidências bloqueia acima de 1 GiB',sql=f"""
+begin;
+insert into storage.objects(bucket_id,name,metadata) values('saniflow-evidencias','{uid(10)}/{uid(11)}/{uid(303)}/quota-bytes.jpg','{{"size":1073741624}}');
+do $$ begin begin insert into storage.objects(bucket_id,name,metadata) values('saniflow-evidencias','{uid(10)}/{uid(11)}/{uid(303)}/quota-extra.jpg','{{"size":1}}');
+raise exception 'Cota de bytes excedida'; exception when sqlstate '54000' then null; end; end $$;
+select true; rollback;""",expected='t')
+            execute('Fim das fixtures de evidências restaura módulos de documentos',sql=f"update public.unit_memberships set modules=array['fichas','documentos'] where user_id in('{uid(2)}','{uid(3)}'); select true;",expected='t')
         if (ROOT/'infra/supabase/migrations/20261003010000_stripe_billing.sql').exists():
             execute('Stripe worker não acessa tabelas e JWT não executa worker',sql=actor(1)+"""
 select not has_function_privilege('authenticated','app_private.billing_worker(text,jsonb)','EXECUTE')
@@ -497,6 +630,12 @@ begin perform public.apply_sync_batch('[]'); raise exception 'Sync revogado aces
 begin perform public.apply_portal_change('{}'); raise exception 'Portal revogado acessível'; exception when sqlstate '28000' then null; end;
 begin perform public.append_audit_events('[]'); raise exception 'Trilha revogada acessível'; exception when sqlstate '28000' then null; end;
 end $$; select true;""",expected='t')
+        if (ROOT/'infra/supabase/migrations/20261003011000_evidence_access.sql').exists():
+            execute('Sessão revogada bloqueia metadata, bytes e nova reserva de evidência',sql=actor(1)+f"""
+select not app_private.can_read_evidence('{uid(501)}') and (select count(*) from storage.objects where bucket_id='saniflow-evidencias')=0;
+reset role; set role saniflow_evidence_validator;
+do $$ begin begin perform app_private.reserve_evidence_upload('{uid(1)}','{uid(500001)}','{uid(11)}','{uid(303)}','{uid(590)}',repeat('a',64),100,1791000002000);
+raise exception 'Sessão revogada reservou'; exception when insufficient_privilege then null; end; end $$; select true;""",expected='t')
         execute('Sessão revogada não altera display_name do próprio perfil',sql=actor(1)+f"with changed as (update public.profiles set display_name='Alteração proibida' where id='{uid(1)}' returning id) select count(*)=0 from changed;",expected='t')
         execute('Nova sessão válida restaura acesso autorizado',sql=f"insert into auth.sessions(id,user_id,not_after) values('{uid(500001)}','{uid(1)}',now()+interval '1 day');"+actor(1)+f"select public.account_context()->>'id'='{uid(1)}';",expected='t')
         execute('Sessão vencida não permite leitura mesmo com JWT existente',sql=f"update auth.sessions set not_after=now()-interval '1 hour' where id='{uid(500001)}';"+actor(1)+"select (select count(*) from public.units)=0 and not app_private.has_active_session();",expected='t')

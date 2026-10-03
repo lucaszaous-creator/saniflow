@@ -152,4 +152,30 @@ test('subscription must belong to the signed customer, and malformed DSN does no
   assert.equal(response.statusCode,400);
   assert.equal(calls.some(call=>call.kind==='store'&&call.action==='event'),false);
   assert.throws(()=>stripeConfiguration({...env,STRIPE_DATABASE_URL:'sensitive-value'}),error=>!error.message.includes('sensitive-value'));
+  assert.throws(()=>stripeConfiguration({...env,STRIPE_PORTAL_RETURN_URL:'sensitive-return-value'}),error=>!error.message.includes('sensitive-return-value'));
+});
+test('billing reads require verified session and Origin, mutations reject CSRF before customer access',async t=>{
+  const {app,calls,headers}=await setup(t);
+  for(const url of ['/v1/portal/assinatura','/v1/portal/assinatura/faturas']){
+    assert.equal((await app.inject({url,headers:{...headers,authorization:''}})).statusCode,401);
+    assert.equal((await app.inject({url,headers:{...headers,origin:'https://foreign.invalid'}})).statusCode,403);
+  }
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/assinatura/portal',headers:{...headers,'x-csrf-token':''},payload:{}})).statusCode,403);
+  assert.equal(calls.length,0);
+});
+test('missing webhook signature and oversized signed body never reach persistence',async t=>{
+  const {app,calls}=await setup(t);
+  assert.equal((await app.inject({method:'POST',url:'/v1/stripe/webhook',headers:{'content-type':'application/json'},payload:JSON.stringify(event())})).statusCode,400);
+  const huge=event(undefined,{data:{object:{id:'sub_fixture',customer:'cus_tenantA',fixture:'x'.repeat(256*1024)}}});
+  assert.equal((await deliver(app,huge)).statusCode,413);
+  assert.equal(calls.length,0);
+});
+test('worker lease must be reserved before retrieving canonical state',async t=>{
+  const {app,calls}=await setup(t);
+  assert.equal((await deliver(app,event())).statusCode,200);
+  const begin=calls.findIndex(call=>call.kind==='store'&&call.action==='event_begin');
+  const retrieve=calls.findIndex(call=>call.kind==='subscription');
+  const commit=calls.findIndex(call=>call.kind==='store'&&call.action==='event');
+  assert.ok(begin>=0&&begin<retrieve&&retrieve<commit);
+  assert.equal(calls[commit].data.lease,'00000000-0000-0000-0000-000000000099');
 });

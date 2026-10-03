@@ -8,6 +8,8 @@ Implementação local: Payments via Checkout hospedado, Billing recorrente, port
 
 Não existia integração Stripe no repositório. O comando solicitado `codex plugin add stripe@openai-curated` falhou porque este CLI não tem o subcomando `add`. O plugin oficial foi localizado e oferecido. O servidor MCP foi adicionado e a autenticação OAuth terminou com sucesso. As ferramentas Stripe e `stripe_implementation_planner` continuam ausentes do conjunto de ferramentas desta sessão; uma sessão nova precisa carregar o MCP. Após conferir os passos de instalação/conexão, o fallback solicitado `npx skills add https://docs.stripe.com --agent codex --yes --global` instalou as orientações oficiais. Este plano foi elaborado com essas orientações e documentação oficial; ainda não é um resultado do planner.
 
+A Stripe CLI 1.53.0 foi instalada nesta máquina. A verificação `stripe whoami --format json`, capturada sem imprimir dados da conta, indica CLI sem autenticação. Nenhuma variável Stripe está configurada no processo atual, e não há configuração nos caminhos convencionais da CLI ou nos arquivos `.env` da raiz e de `api`. A autenticação OAuth do MCP não configura uma chave privada no backend. Para o teste integrado com a Stripe, forneça pelo cofre uma chave restrita de um sandbox separado; não envie a chave no chat. Não foi criado Customer, Price ou pagamento na Stripe nesta rodada.
+
 ## Configuração
 
 Configure fora do Git:
@@ -64,12 +66,24 @@ Eventos de risco ficam registrados e aparecem no contador `riskEvents` do status
 
 ## Testes e critérios para ativação
 
-Execute `npm test` dentro de `api` e os testes PostgreSQL locais. Os testes Stripe usam assinatura real do SDK em eventos fictícios; Stripe HTTP e o armazenamento são simulados para não gerar cobranças. Os testes do banco verificam permissões, isolamento, replay e lease separadamente.
+Execute `npm test` dentro de `api` e os testes PostgreSQL locais. Os 15 testes de módulo Stripe usam assinatura real do SDK em eventos fictícios; Stripe HTTP e o armazenamento são simulados para não gerar cobranças. Eles cobrem Origin, CSRF, perfil, allowlist, escopo de faturas, assinatura, tamanho do body, modo, versão, replay e ordem de reserva da lease antes da leitura canônica.
+
+`api/test/stripe-postgres.integration.mjs` combina os handlers Fastify, o SDK que assina/verifica webhooks e a persistência PostgreSQL real usando a conexão da role `saniflow_billing_worker`. As verificações cobrem duas empresas, idempotência do checkout, isolamento financeiro, ausência de acesso direto às tabelas, disputa pela lease entre dois webhooks, replay sem nova leitura Stripe, recuperação da entrega concorrente, evento atrasado, entitlement e faturas. Auth e chamadas HTTP à Stripe são fixtures nessa suíte; o resultado não demonstra uma cobrança ou um login na Stripe.
+
+O módulo exporta `runStripePostgresChecks({databaseUrl})` para ser incorporado ao runner HTTP. Para executá-lo isoladamente sobre um banco temporário com fixtures, use o runner abaixo com `--output` absoluto e uma pasta existente:
+
+```text
+python ferramentas/testar-postgres-local.py --api-hook api/test/stripe-postgres.integration.mjs --output CAMINHO_ABSOLUTO/stripe-postgres/base.json
+```
+
+O runner encerra o PostgreSQL depois dos testes e guarda somente resultados sem senha ou DSN. Não execute esse hook em um banco persistente: ele reativa uma membership de fixture, limpa as contas financeiras fictícias e provisiona uma senha temporária para a role de teste.
+
+Rodada de 2026-10-03: **25/25 cenários Stripe com PostgreSQL real passaram**, junto dos **97/97 casos do runner SQL**, em PostgreSQL 18 isolado no localhost. Evidência: `docs/auditoria-producao-2026-10-03/rodada-2/stripe-postgres/api-postgres-local.json` e `stripe-postgres/base.json`. Isso comprova a integração local dos handlers com o banco e suas permissões; o Supabase completo alvo usa PostgreSQL 15, e o fluxo remoto Stripe permanece pendente.
 
 Antes de usar dinheiro real, falta concluir no sandbox autenticado:
 
 1. Criar Products e Prices definitivos, confirmar os preços e cadastrar seus IDs na allowlist.
-2. Habilitar o Customer Portal, com produtos e operações permitidos; conferir cancelamento e prorrateio.
+2. Habilitar o Customer Portal, com produtos e Prices correspondentes à allowlist do servidor; conferir cancelamento e prorrateio. Mudanças de plano permitidas no Dashboard precisam respeitar essa mesma política. Os webhooks recebem o estado canônico de assinaturas vinculadas ao Customer, incluindo alterações administrativas realizadas na Stripe.
 3. Usar Stripe CLI `stripe listen --forward-to localhost:8080/v1/stripe/webhook`, salvar o segredo do listener no ambiente local e cadastrar os tipos de evento listados.
 4. Completar Checkout no sandbox e validar assinatura, cobrança inicial, renovação, falha de pagamento, cancelamento, recuperação, replay, entrega fora de ordem e faturas entre dois tenants.
 5. Simular disputa, reembolso e alerta de fraude; validar registro e rotina de acompanhamento.

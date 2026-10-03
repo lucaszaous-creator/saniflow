@@ -12,8 +12,10 @@ import { accountLimiter } from './account-limit.js';
 import { validatedPdf } from './pdf-validation.js';
 import { registerStripe } from './stripe-billing.js';
 import { postgresDocumentStore } from './document-store.js';
+import { postgresEvidenceStore } from './evidence-store.js';
+import { registerEvidence } from './evidence.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,documentStoreImplementation}={}){
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,documentStoreImplementation,evidenceStoreImplementation}={}){
 validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
@@ -51,6 +53,8 @@ const app=Fastify({
 });
 const documentStore=documentStoreImplementation??postgresDocumentStore(env);
 if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
+const evidenceStore=evidenceStoreImplementation??postgresEvidenceStore(env);
+if(evidenceStore)app.addHook('onClose',async()=>evidenceStore.close?.());
 
 app.addHook('onRequest',async(_request,reply)=>{reply.header('Cache-Control','no-store');});
 await app.register(cookie);
@@ -59,6 +63,7 @@ await app.register(cors,{
   credentials:true,
   methods:['GET','POST','OPTIONS'],
   allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],
+  exposedHeaders:['X-Saniflow-File-Revision'],
   origin(origin,callback){
     if(!origin||webOrigins.has(origin))return callback(null,true);
     return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);
@@ -848,14 +853,15 @@ app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,bod
   return reply.header('Cache-Control','no-store').send({url:data.signedUrl,expiraEmSegundos:60});
 });
 
+await registerEvidence(app,{evidenceStore,requireBearer,requireWebSession,requireWebOrigin,requireCsrf});
 await registerStripe(app,{env,requireWebSession,requireWebOrigin,requireCsrf,
   stripeClient:stripeClientImplementation,billingStore:billingStoreImplementation});
 
 app.setErrorHandler((error,request,reply)=>{
   if(reply.sent)return;
-  const status=error.statusCode&&error.statusCode>=400&&error.statusCode<500?error.statusCode:500;
+  const status=Number.isInteger(error.statusCode)&&error.statusCode>=400&&error.statusCode<600?error.statusCode:500;
   if(status>=500)request.log.error({name:error.name},'Falha inesperada na API');
-  const message=error.code==='FST_ERR_HANDLER_TIMEOUT'?'O serviço demorou para responder. Tente novamente.':status===500?'Serviço temporariamente indisponível.':error.validation?'Revise os campos enviados.':error.message;
+  const message=error.code==='FST_ERR_HANDLER_TIMEOUT'?'O serviço demorou para responder. Tente novamente.':status>=500?'Serviço temporariamente indisponível.':error.validation?'Revise os campos enviados.':error.message;
   return reply.code(status).send({erro:message});
 });
 

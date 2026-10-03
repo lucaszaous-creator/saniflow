@@ -40,6 +40,7 @@ ser aplicadas e verificadas no Supabase antes do uso em produção.
 | Rota | Cliente | Função |
 |---|---|---|
 | `GET /health` | monitoramento | estado do processo sem informação de configuração |
+| `GET /ready` | monitoramento | disponibilidade de Auth e estruturas necessárias do banco; retorna 503 quando indisponível |
 | `POST /v1/acesso/entrar` | Android/iOS | autentica e devolve o contrato móvel `{token, expiraEmMillis, profissionalId, nome, registroProfissional, perfil, renovacao}` |
 | `POST /v1/acesso/renovar` | Android | troca o refresh token por uma sessão rotacionada |
 | `POST /v1/acesso/sair` | Android | revoga a sessão e o refresh token quando a rede permite |
@@ -66,7 +67,8 @@ ser aplicadas e verificadas no Supabase antes do uso em produção.
 }
 ```
 
-`versaoBase` pode ser omitida, nula ou zero para criação. A API exige cookie de sessão,
+`versaoBase` pode ser omitida, nula ou zero para criação; atualização e exclusão
+exigem a versão atual recebida no snapshot. A API exige cookie de sessão,
 `Origin` permitido e `X-CSRF-Token`, valida o objeto com o mesmo sanitizer do sync móvel e
 injeta o autor autenticado no contrato de sync. Também substitui `autorId`, `autorNome` e
 `autorRegistro` quando esses campos de negócio aparecem no corpo JSON. Sucesso retorna HTTP 200 e
@@ -95,14 +97,14 @@ contém `nome`, `precoCentavos`, `precoPorQuantidade`, `precoPorUnidade`,
 `densidade`, `alergenicos`, `podeConter`, `origemDaComposicao`,
 `referenciaDaComposicao` e `transgenico`. O RPC valida preço, unidade, densidade
 e composição antes de incluir a linha no snapshot compartilhado com Android e web.
-No snapshot móvel, `precoCentavos` e `precoPorQuantidade` são enviados como nulos
-com `custoOculto: true` para perfis sem permissão de custo; o cliente pode
+No snapshot móvel e na projeção do banco, campos financeiros são removidos
+recursivamente para perfis sem permissão de custo, com `custoOculto: true` no insumo; o cliente pode
 consultar composição e alergênicos sem receber os valores de compra.
 
 ## Desenvolvimento
 
 1. Copie `.env.example` para `.env` e configure o URL do projeto Supabase e uma chave pública (publishable/anon). Não use `service_role`.
-2. Aplique as migrações com o Supabase CLI usando `--workdir ../infra/supabase`.
+2. Aplique as migrações com o Supabase CLI usando `--workdir ../infra` nesta pasta.
 3. Execute `npm install` e `npm start`.
 
 O portal web chama `https://api.saniflow.com.br`; em desenvolvimento, altere temporariamente `API_BASE` em `site/portal/portal-api.js` para o host local.
@@ -113,6 +115,17 @@ O portal web chama `https://api.saniflow.com.br`; em desenvolvimento, altere tem
 - Escritas via cookie exigem token CSRF de dupla submissão e origem permitida. CORS é restrito às origens do painel.
 - A edição de portal usa `apply_portal_change`, que delega validação de entidade, versão e módulos ao `apply_sync_batch`; gravação e evento auditável pertencem à mesma transação PostgreSQL.
 - As rotas móveis validam o bearer token no Auth e executam RPCs como o usuário autenticado. O banco deriva ator e organização das memberships; os campos de identidade enviados pelo cliente não concedem acesso.
+- `account_context()` resolve perfil e organização de forma atômica. Leituras de
+  registro usam `accessible_synced_records`; o banco também mascara custos no
+  snapshot e restringe histórico/auditoria a gestores técnicos.
+- RLS e RPCs exigem uma sessão existente e não expirada em `auth.sessions`,
+  bloqueando o JWT depois da revogação. Esse controle precisa de homologação no Auth real.
+- PDFs exigem `DOCUMENT_DATABASE_URL` com a role dedicada `saniflow_document_validator`.
+  A API valida o PDF antes de aprovar o objeto; a role só executa aprovação e não
+  consulta tabelas. Upload direto sem aprovação fica em quarentena, com cota por organização.
+- Cobrança Stripe usa `STRIPE_DATABASE_URL` com `saniflow_billing_worker`, separada
+  da sessão do usuário e da aprovação de documentos. A configuração e homologação
+  sandbox seguem o [plano Stripe](../docs/integracao-stripe.md).
 - Lotes têm tamanho limitado, validação e limites de requisição. A instância precisa ficar atrás do TLS e da borda de rate limiting/WAF da hospedagem.
 - Recuperação de senha, arquivos PDF do acervo, unidades e acessos por unidade têm rotas implementadas. Precisam de homologação com Supabase; convites e criação inicial de organização/conta continuam fora desse fluxo.
 - Não há projeto Supabase, credenciais de produção nem DNS configurados neste repositório; portanto, não existe ainda endpoint disponível para contas reais.
@@ -134,11 +147,13 @@ contadores por processo; múltiplas réplicas precisam de proteção compartilha
 `/health` verifica somente que o processo responde. O limite de 30 segundos
 configurado no servidor é para recebimento da requisição; não é um prazo total
 das consultas externas. SIGTERM/SIGINT encerram o Fastify com prazo de 15 segundos.
-Monitoramento de dependências, testes de carga e recuperação ainda são necessários.
+`/ready` verifica Auth e o contrato de estruturas do banco sem divulgar configuração.
+Monitoramento no ambiente e ensaios de recuperação ainda são necessários.
 
 Consulte a [auditoria de produção](../docs/auditoria-producao-2026-10-03/relatorio.html)
-para os bloqueios e os critérios de aceite, incluindo a exposição de custos
-reproduzida no PostgreSQL local. As alterações locais não liberam produção.
+para o histórico e os critérios de aceite. A exposição de custos reproduzida
+na primeira rodada foi corrigida e seus testes passaram. As alterações locais
+não liberam produção.
 
 ### Portal em localhost
 
@@ -150,5 +165,10 @@ ao Supabase. Permite conferir login, sessão, navegação e logout; não valida
 gravações persistentes, entrega de e-mail ou arquivos reais. Pare com Ctrl+C.
 
 Para testar SQL real separadamente, na raiz do projeto execute
-`python ferramentas/testar-postgres-local.py`. O resultado atual é vermelho
-pelos três caminhos de leitura indevida de custos, preservados como regressão.
+`python ferramentas/testar-postgres-local.py --load --api-hook api/scripts/test-api-postgres.mjs`.
+A rodada em PostgreSQL 18.4 passou nas 12 migrations, 99 verificações SQL e
+13 verificações HTTP com PostgreSQL real e Auth/PostgREST simulados. Para
+20 organizações, 200 unidades, 100 mil registros e 50 usuários simultâneos,
+o p95 foi 692 ms no snapshot SQL aquecido e 4.014 ms no snapshot HTTP completo.
+Evidências estão em `docs/auditoria-producao-2026-10-03/rodada-2/`. Os workflows
+preparam PostgreSQL 15 e Supabase real; sua execução ainda está pendente.

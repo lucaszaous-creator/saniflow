@@ -4,6 +4,7 @@ import pg from 'pg';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { buildApp } from '../src/server.js';
+import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs';
 
 const pool=new pg.Pool({connectionString:process.env.SANIFLOW_TEST_DATABASE_URL,max:20,connectionTimeoutMillis:5000,statement_timeout:10000});
 const output=process.env.SANIFLOW_TEST_OUTPUT;
@@ -145,7 +146,8 @@ try{
     alvo_p95_ms:5000,passou:loads.every(item=>item.status===200&&item.isolated)&&pct(.95)<=5000};
   check('50 snapshots HTTP simultâneos com 5 mil registros preservam escopo',load.erros===0&&load.vazamentos_ou_incompletos===0);
   check('Carga HTTP local atende referência p95 <= 5s',load.passou);
-  await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth e transporte REST simulados',limites:['Não executa GoTrue/PostgREST/Storage reais','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));
+  cases.push(...await runStripePostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
+  await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados',limites:['Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));
   console.log(JSON.stringify({casos:cases.length,falhas:cases.filter(item=>!item.passou).map(item=>item.teste),carga:load}));
   process.exitCode=cases.every(item=>item.passou)?0:1;
 }finally{await app?.close();await pool.end();}
