@@ -75,13 +75,21 @@ try{
   await pool.query(`alter role saniflow_evidence_validator login password '${evidencePassword}'`);
   const evidenceUrl=new URL(settings.DB_URL);evidenceUrl.username='saniflow_evidence_validator';evidenceUrl.password=evidencePassword;evidenceUrl.search='';
   let lastSyncRpc;
+  const authStages=[];
+  const diagnosticEndpoints=new Map([['/auth/v1/user','auth_user'],['/rest/v1/rpc/account_context','account_context'],['/rest/v1/rpc/apply_sync_batch','apply_sync_batch']]);
   const diagnosticFetch=async(input,options)=>{
-    const response=await fetch(input,options);
-    if(new URL(input instanceof Request?input.url:input).pathname==='/rest/v1/rpc/apply_sync_batch'){
-      lastSyncRpc={status:response.status,code:null};
-      if(!response.ok){
-        try{const body=await response.clone().json();if(typeof body.code==='string'&&/^[A-Za-z0-9_]{1,40}$/.test(body.code))lastSyncRpc.code=body.code;}catch{}
-      }
+    const endpoint=diagnosticEndpoints.get(new URL(input instanceof Request?input.url:input).pathname);
+    let response;
+    try{response=await fetch(input,options);}catch(error){
+      if(endpoint)authStages.push({endpoint,status:null,code:null,aborted:options?.signal?.aborted===true,
+        name:typeof error.name==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(error.name)?error.name:null});
+      throw error;
+    }
+    if(endpoint){
+      const stage={endpoint,status:response.status,code:null,aborted:options?.signal?.aborted===true};
+      if(!response.ok){try{const body=await response.clone().json();if(typeof body.code==='string'&&/^[A-Za-z0-9_]{1,40}$/.test(body.code))stage.code=body.code;}catch{}}
+      authStages.push(stage);
+      if(endpoint==='apply_sync_batch')lastSyncRpc={status:stage.status,code:stage.code};
     }
     return response;
   };
@@ -111,8 +119,10 @@ try{
   const projected=await actors[2].client.rpc('portal_snapshot');
   check('RPC direto preserva composição e oculta custos',!projected.error&&projected.data.registros.insumo[0].corpo.precoCentavos==null&&projected.data.registros.insumo[0].corpo.composicaoPor100.proteina===10);
   const product=newChange('produto',ids.product,{unidadeId:ids.unitA,nome:'Produto local',ativo:true,regras:{}});
+  authStages.length=0;
   const created=await request(actors[0],'/v1/sincronizacao/alteracoes',[product]);
-  check('Escrita HTTP passa pelo PostgREST e banco reais',created.status===200&&created.data.aceitos?.includes(product.id),safeSyncDiagnostic(created,lastSyncRpc));
+  check('Escrita HTTP passa pelo PostgREST e banco reais',created.status===200&&created.data.aceitos?.includes(product.id),
+    {...safeSyncDiagnostic(created,lastSyncRpc),authStages:authStages.slice(-10)});
   const repeated=await request(actors[0],'/v1/sincronizacao/alteracoes',[product]);
   const persisted=await pool.query("select version,(select count(*)::int from public.record_versions where organization_id=$1 and change_id=$2) as effects from public.synced_records where organization_id=$1 and entity='produto' and record_id=$3",[ids.orgA,product.id,ids.product]);
   check('Repetição real é idempotente no histórico e na versão',repeated.status===200&&repeated.data.aceitos.includes(product.id)&&persisted.rows.length===1&&Number(persisted.rows[0].version)===1&&persisted.rows[0].effects===1);

@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { validateEnvironment } from './environment.js';
-import { scopedFetch } from './network.js';
+import { bindRequestSignal, scopedFetch } from './network.js';
 import { accountLimiter } from './account-limit.js';
 import { validatedPdf } from './pdf-validation.js';
 import { registerStripe } from './stripe-billing.js';
@@ -56,7 +56,10 @@ if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
 const evidenceStore=evidenceStoreImplementation??postgresEvidenceStore(env);
 if(evidenceStore)app.addHook('onClose',async()=>evidenceStore.close?.());
 
-app.addHook('onRequest',async(_request,reply)=>{reply.header('Cache-Control','no-store');});
+app.addHook('onRequest',async(request,reply)=>{
+  request.serviceSignal=bindRequestSignal(request,reply);
+  reply.header('Cache-Control','no-store');
+});
 await app.register(cookie);
 await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});
 await app.register(cors,{
@@ -130,7 +133,7 @@ async function requireBearer(request){
   const match=header.match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/);
   if(!match)throw Object.assign(new Error('Autenticação necessária.'),{statusCode:401});
   const token=match[1];
-  const supabase=client({Authorization:`Bearer ${token}`},request.signal);
+  const supabase=client({Authorization:`Bearer ${token}`},request.serviceSignal);
   const {data,error}=await supabase.auth.getUser(token);
   if(error||!data?.user)throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   return {supabase,user:data.user,token};
@@ -140,7 +143,7 @@ async function requireWebSession(request,reply){
   const access=request.cookies[COOKIE_ACCESS];
   const refresh=request.cookies[COOKIE_REFRESH];
   if(!access||!refresh){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
-  const supabase=client({},request.signal);
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.setSession({access_token:access,refresh_token:refresh});
   if(error||!data?.session){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   const session=data.session;
@@ -481,8 +484,8 @@ app.get('/health',async()=>({status:'ok'}));
 app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_request,reply)=>{
   try{
     const [database,auth]=await Promise.all([
-      client({},_request.signal).rpc('api_readiness'),
-      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.signal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}})
+      client({},_request.serviceSignal).rpc('api_readiness'),
+      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.serviceSignal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}})
     ]);
     await auth.body?.cancel();
     if(database.error||database.data!==true||!auth.ok)return reply.code(503).send({status:'unavailable'});
@@ -492,7 +495,7 @@ app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_requ
 
 app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
   const email=request.body.email.trim().toLowerCase();
-  const supabase=client({},request.signal);
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}
@@ -500,7 +503,7 @@ app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,con
 });
 
 app.post('/v1/acesso/renovar',{schema:refreshSchema,config:{rateLimit:{max:20,timeWindow:'15 minutes'}}},async(request,reply)=>{
-  const supabase=client({},request.signal);
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.refreshSession({refresh_token:request.body.renovacao});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'Sessão inválida ou expirada.'});
   return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));
@@ -510,7 +513,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
   const refresh=request.body.renovacao;
   const bearer=(request.headers.authorization||'').match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/)?.[1];
   if(refresh){
-    const supabase=client({},request.signal);
+    const supabase=client({},request.serviceSignal);
     let session=null;
     try{
       if(bearer){
@@ -649,7 +652,7 @@ app.post('/v1/web/acesso/recuperar',{
   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
   requireWebOrigin(request);
-  const {error}=await client({},request.signal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
+  const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
   if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
   return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
 });
@@ -661,7 +664,7 @@ app.post('/v1/web/acesso/redefinir',{
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
   requireWebOrigin(request);
-  const supabase=client({},request.signal);
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.verifyOtp({token_hash:request.body.tokenHash,type:'recovery'});
   if(error||!data?.session)return reply.code(400).send({erro:'Este link expirou ou já foi utilizado. Solicite uma nova recuperação.'});
   let passwordChanged=false;
@@ -678,7 +681,7 @@ app.post('/v1/web/acesso/redefinir',{
 
 app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);
-  const supabase=client({},request.signal);
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email:request.body.email.trim().toLowerCase(),password:request.body.senha});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
   const {data:verified,error:verifyError}=await supabase.auth.getUser(data.session.access_token);
