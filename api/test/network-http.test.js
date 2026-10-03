@@ -84,3 +84,27 @@ test('API por HTTP real verifica bearer e perfil antes de aplicar POST sem cance
   assert.deepEqual(await response.json(),{aceitos:[changeId],recusados:[]});
   assert.deepEqual(calls,['/auth/v1/user','/rest/v1/rpc/account_context','/rest/v1/rpc/apply_sync_batch']);
 });
+
+test('API por HTTP real renova formato legado GoTrue de 12 caracteres e recusa token curto',async t=>{
+  const userId='00000000-0000-0000-0000-000000000001',calls=[];
+  const token=[{alg:'HS256',typ:'JWT'},{sub:userId,exp:Math.floor(Date.now()/1000)+3600},'fixture'].map(part=>
+    Buffer.from(typeof part==='string'?part:JSON.stringify(part)).toString('base64url')).join('.');
+  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://127.0.0.1:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_test'},logger:false,
+    fetchImplementation:async(input,options)=>{
+      const target=new URL(input instanceof Request?input.url:input);calls.push(target.pathname);
+      const body=target.pathname==='/auth/v1/token'?{access_token:token,refresh_token:'abcdef012345',token_type:'bearer',expires_in:3600,user:{id:userId,email:'fixture@example.invalid'}}:
+        {id:userId,nome:'Fixture',perfil:'cliente',organizacao:{id:'00000000-0000-0000-0000-000000000003'}};
+      if(target.pathname==='/auth/v1/token'){
+        assert.equal(target.searchParams.get('grant_type'),'refresh_token');
+        assert.equal(JSON.parse(options.body).refresh_token,'012345abcdef');
+      }
+      return new Response(JSON.stringify(body),{headers:{'content-type':'application/json'}});
+    }});
+  const base=await listening(t,app);
+  const response=await fetch(base+'/v1/acesso/renovar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({renovacao:'012345abcdef'})});
+  assert.equal(response.status,200);
+  const renewed=await response.json();assert.equal(renewed.token,token);assert.equal(renewed.renovacao,'abcdef012345');
+  assert.deepEqual(calls,['/auth/v1/token','/rest/v1/rpc/account_context']);
+  const short=await fetch(base+'/v1/acesso/renovar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({renovacao:'012345abcde'})});
+  assert.equal(short.status,400);assert.equal(calls.length,2);
+});

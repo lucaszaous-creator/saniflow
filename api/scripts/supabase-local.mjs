@@ -206,7 +206,10 @@ try{
   const currentSession=(await actors[2].client.auth.getSession()).data.session;
   const renewals=await Promise.all([1,2].map(()=>request(actors[2],'/v1/acesso/renovar',{renovacao:currentSession.refresh_token})));
   check('Renovação concorrente usa rotação real do Auth',renewals.every(result=>result.status===200&&typeof result.data.token==='string'&&typeof result.data.renovacao==='string')
-    &&renewals.some(result=>result.data.renovacao!==currentSession.refresh_token));
+    &&renewals.some(result=>result.data.renovacao!==currentSession.refresh_token),
+    {legacyRefreshFormat:typeof currentSession.refresh_token==='string'&&/^[a-z0-9]{12}$/.test(currentSession.refresh_token),
+      renewals:renewals.map(result=>({status:result.status,tokenPresent:typeof result.data.token==='string',refreshPresent:typeof result.data.renovacao==='string',
+        rotated:typeof result.data.renovacao==='string'&&result.data.renovacao!==currentSession.refresh_token}))});
   for(const renewed of renewals){
     const refreshedSnapshot=await request({...actors[2],token:renewed.data.token},'/v1/sincronizacao/snapshot');
     check('Sessão renovada mantém acesso somente ao tenant original',refreshedSnapshot.status===200&&refreshedSnapshot.data.unidades.length===1&&refreshedSnapshot.data.unidades[0].id===ids.unitA

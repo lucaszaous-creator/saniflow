@@ -78,7 +78,8 @@ const jsonObject={type:'object',additionalProperties:false};
 const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'},senha:{type:'string',minLength:8,maxLength:128}}}};
 const limitLoginAccount=accountLimiter();
 const loginPreHandler=async(request,reply)=>limitLoginAccount(request,reply);
-const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:16,maxLength:4096}}}};
+// GoTrue supports legacy 12-character tokens as well as its newer format.
+const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:12,maxLength:4096}}}};
 const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};
 
 function authCookies(reply,session){

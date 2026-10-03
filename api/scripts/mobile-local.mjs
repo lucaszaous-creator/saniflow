@@ -10,7 +10,7 @@ export async function runMobileLocal({base,actors,password,documentId}){
   if(process.platform==='win32')throw new Error('O gate móvel integrado usa o runner Linux configurado.');
   const phases=new Set(['login','snapshot','produto','lote','medicao','visita','jpeg','vinculo','pdf','refresh','logout']);
   let lastPhase=null,tail='',spawnFailed=false,timedOut=false;
-  const child=spawn('bash',['./gradlew','testDebugUnitTest','--tests','br.com.saniflow.MobileSupabaseLocalTest','--no-daemon'],{
+  const child=spawn('bash',['./gradlew','testDebugUnitTest','--tests','br.com.saniflow.MobileSupabaseLocalTest','--rerun-tasks','--no-daemon'],{
     cwd:fileURLToPath(root),detached:true,stdio:['ignore','pipe','pipe'],env:{...process.env,
       SANIFLOW_LOCAL_API:base,SANIFLOW_LOCAL_EMAIL_A:actors[0].email,
       SANIFLOW_LOCAL_EMAIL_B:actors[1].email,SANIFLOW_LOCAL_EMAIL_CLIENT:actors[2].email,
@@ -22,15 +22,19 @@ export async function runMobileLocal({base,actors,password,documentId}){
   };
   child.stdout.on('data',capture);child.stderr.on('data',capture);
   const exitCode=await new Promise(resolve=>{
+    let killTimer;
     const timer=setTimeout(()=>{
       timedOut=true;
       try{process.kill(-child.pid,'SIGTERM');}catch{}
+      killTimer=setTimeout(()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}},5000);
+      killTimer.unref();
     },8*60*1000);
-    child.once('error',()=>{spawnFailed=true;clearTimeout(timer);resolve(null);});
-    child.once('close',code=>{clearTimeout(timer);resolve(code);});
+    child.once('error',()=>{spawnFailed=true;clearTimeout(timer);clearTimeout(killTimer);resolve(null);});
+    child.once('close',code=>{clearTimeout(timer);clearTimeout(killTimer);resolve(code);});
   });
   // Never publish Gradle output or response bodies; only safe typed test metadata.
   let xml='';try{xml=await readFile(report,'utf8');}catch{}
+  capture(xml);
   const suite=xml.match(/<testsuite\b[^>]*>/)?.[0]||'';
   const count=name=>{const value=suite.match(new RegExp(`\\b${name}="(\\d+)"`));return value?Number(value[1]):null;};
   const failureType=xml.match(/<failure\b[^>]*\btype="([A-Za-z0-9_.$]+)"/)?.[1]||null;
