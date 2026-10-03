@@ -42,7 +42,9 @@ enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 
 [auth.email]
-enable_signup = false
+# This selects the email/password provider. Public signup remains disabled by
+# [auth].enable_signup=false; turning this provider off also disables login.
+enable_signup = true
 enable_confirmations = true
 secure_password_change = true
 

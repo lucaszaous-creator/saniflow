@@ -25,7 +25,12 @@ const supabase=(key=publicKey)=>createClient(settings.API_URL,key,{auth:{persist
 const admin=supabase(adminKey),pool=new pg.Pool({connectionString:settings.DB_URL,max:5});
 const origin='http://localhost:4173',password='LocalFixture123!';
 const cases=[];let app;
-const check=(name,condition)=>{cases.push({teste:name,passou:Boolean(condition)});if(!condition)throw new Error(name);};
+const safeAuthDiagnostic=error=>error?{
+  code:typeof error.code==='string'&&/^[a-z0-9_]{1,80}$/.test(error.code)?error.code:null,
+  status:Number.isInteger(error.status)&&error.status>=100&&error.status<=599?error.status:null,
+  name:typeof error.name==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(error.name)?error.name:null
+}:undefined;
+const check=(name,condition,diagnostic)=>{cases.push({teste:name,passou:Boolean(condition),...(!condition&&diagnostic?{diagnostico:diagnostic}:{})});if(!condition)throw new Error(name);};
 const ids={orgA:randomUUID(),orgB:randomUUID(),unitA:randomUUID(),unitB:randomUUID(),insumo:randomUUID(),insumoB:randomUUID(),doc:randomUUID(),product:randomUUID()};
 const actors=[];
 const newChange=(entity,record,body,type='CRIACAO',version=0)=>({id:randomUUID(),entidade:entity,registroId:record,tipo:type,corpo:JSON.stringify(body),criadaEmMillis:Date.now(),versaoBase:version});
@@ -33,7 +38,7 @@ try{
   for(const [name,role,org,unit] of [['gestora-a','responsavelTecnica',ids.orgA,ids.unitA],['gestora-b','nutricionista',ids.orgB,ids.unitB],['cliente-a','cliente',ids.orgA,ids.unitA]]){
     const email=`${name}@example.invalid`;
     const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name}});
-    check('Auth local cria usuário fictício '+name,!error&&Boolean(data.user));
+    check('Auth local cria usuário fictício '+name,!error&&Boolean(data.user),safeAuthDiagnostic(error));
     actors.push({id:data.user.id,email,role,org,unit,client:supabase()});
   }
   await pool.query("insert into public.organizations(id,name,slug) values($1,'Empresa A fictícia','teste-a'),($2,'Empresa B fictícia','teste-b')",[ids.orgA,ids.orgB]);
@@ -42,7 +47,7 @@ try{
     await pool.query('insert into public.organization_memberships(organization_id,user_id,role) values($1,$2,$3)',[actor.org,actor.id,actor.role]);
     if(actor.role==='cliente')await pool.query("insert into public.unit_memberships(organization_id,unit_id,user_id,modules) values($1,$2,$3,array['fichas','documentos'])",[actor.org,actor.unit,actor.id]);
     const {data,error}=await actor.client.auth.signInWithPassword({email:actor.email,password});
-    check('Auth local autentica usuário '+actor.role,!error&&Boolean(data.session));
+    check('Auth local autentica usuário '+actor.role,!error&&Boolean(data.session),safeAuthDiagnostic(error));
     actor.token=data.session.access_token;
   }
   const purchase={nome:'Insumo fictício',precoCentavos:4999,precoPorQuantidade:1000,precoPorUnidade:'GRAMA',composicaoPor100:{proteina:10,energiaKcal:120}};
