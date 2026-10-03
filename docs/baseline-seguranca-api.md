@@ -18,7 +18,23 @@ uma chave pública do Supabase e o JWT de cada usuário; recusa chave `service_r
 `infra/supabase/migrations/20260927000000_security_foundation.sql` prepara organizações,
 associações, registros versionados, RLS e trilha append-only. Esses arquivos não foram aplicados
 a um projeto Supabase nem implantados. A primeira configuração de conta/organização continua sendo
-manual e não há fluxo de cadastro ou recuperação de senha.
+manual. A recuperação de senha já tem fluxo no portal/API, com configuração de
+SMTP e template ainda necessária; não há cadastro público de organização.
+
+### Verificação local em 03/10/2026
+
+As quatro migrations executaram em PostgreSQL 18.4 isolado no loopback, com
+interfaces SQL mínimas de Auth e Storage. Dos 18 cenários de segurança/comportamento,
+15 passaram e três reproduziram exposição de custos ao perfil CLIENTE pela leitura
+direta, histórico e RPC. **Esse bloqueio permanece aberto.** Não houve implantação
+no Supabase. O alvo do config é PostgreSQL 15, que ainda precisa de verificação.
+
+A API passou em 12 testes automatizados com Auth simulado. O navegador em localhost
+validou recusa de senha, login, recarga da sessão e logout com dados fictícios.
+Foram corrigidos o erro 500 no rate limit e na restauração de sessão com duração
+fracionária de cookie, além de reforços de configuração e cache. Esses resultados
+não substituem integração com Auth/PostgREST/Storage reais. Consulte a
+[auditoria e evidências](auditoria-producao-2026-10-03/relatorio.html).
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
 campos; os contratos móveis de autenticação e sincronização existem no código da API, mas não

@@ -7,6 +7,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** Versão confirmada do corpo que foi importado, compartilhada por todos os módulos. */
+@Entity(tableName = "versao_de_registro", primaryKeys = ["entidade", "registroId"])
+data class VersaoDeRegistroEntidade(val entidade: String, val registroId: String, val versao: Long)
+
 /** Cópia imutável do PDF emitido; permanece local mesmo após importar snapshots. */
 @Entity(tableName = "relatorio_arquivado")
 data class RelatorioArquivadoEntidade(

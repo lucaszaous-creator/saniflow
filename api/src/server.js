@@ -5,8 +5,16 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { validateEnvironment } from './environment.js';
+import { scopedFetch } from './network.js';
+import { accountLimiter } from './account-limit.js';
+import { validatedPdf } from './pdf-validation.js';
+import { registerStripe } from './stripe-billing.js';
+import { postgresDocumentStore } from './document-store.js';
 
-const env=process.env;
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,documentStoreImplementation}={}){
+validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.saniflow.com.br').split(',').map(value=>value.trim()).filter(Boolean));
@@ -26,19 +34,25 @@ if(env.SUPABASE_SERVICE_ROLE_KEY||publicKey.startsWith('sb_secret_'))throw new E
 if(!secureCookies&&env.NODE_ENV==='production')throw new Error('COOKIE_SECURE precisa ser true em produção.');
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('API_PORT inválida.');
 
-function client(headers={}){
+function client(headers={},signal){
   return createClient(supabaseUrl,publicKey,{
     auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
-    global:Object.keys(headers).length?{headers}:undefined
+    global:{headers,fetch:scopedFetch(supabaseUrl,fetchImplementation,{signal})}
   });
 }
 
 const app=Fastify({
   bodyLimit:512*1024,
-  logger:{redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
-  trustProxy:false
+  ajv:{customOptions:{removeAdditional:false,coerceTypes:false}},
+  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0],remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
+  requestTimeout:30000,
+  handlerTimeout:30000,
+  trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false
 });
+const documentStore=documentStoreImplementation??postgresDocumentStore(env);
+if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
 
+app.addHook('onRequest',async(_request,reply)=>{reply.header('Cache-Control','no-store');});
 await app.register(cookie);
 await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});
 await app.register(cors,{
@@ -47,19 +61,21 @@ await app.register(cors,{
   allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],
   origin(origin,callback){
     if(!origin||webOrigins.has(origin))return callback(null,true);
-    return callback(new Error('Origem não permitida.'),false);
+    return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);
   }
 });
-await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({erro:'Muitas requisições. Aguarde e tente novamente.'})});
+await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});
 
 const jsonObject={type:'object',additionalProperties:false};
-const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254},senha:{type:'string',minLength:8,maxLength:128}}}};
+const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'},senha:{type:'string',minLength:8,maxLength:128}}}};
+const limitLoginAccount=accountLimiter();
+const loginPreHandler=async(request,reply)=>limitLoginAccount(request,reply);
 const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:16,maxLength:4096}}}};
 const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};
 
 function authCookies(reply,session){
   const options={path:'/',secure:secureCookies,httpOnly:true,sameSite:'lax'};
-  const accessAge=Math.max(1,Number(session.expires_in)||3600);
+  const accessAge=Math.max(1,Math.floor(Number(session.expires_in)||3600));
   reply.setCookie(COOKIE_ACCESS,session.access_token,{...options,maxAge:accessAge});
   reply.setCookie(COOKIE_REFRESH,session.refresh_token,{...options,maxAge:SESSION_MAX_AGE});
   return accessAge;
@@ -95,30 +111,13 @@ function orgIdFor(membership){return membership?.organizacao_id||membership?.org
 function orgNameFor(organization){return String(organization?.nome||organization?.name||organization?.legal_name||'Saniflow');}
 
 async function accountFor(supabase,user){
-  // Estas consultas sempre usam o JWT do usuário; o RLS limita linhas ao próprio
-  // perfil e às organizações das memberships ativas.
-  const [{data:profile,error:profileError},{data:memberships,error:membershipError}]=await Promise.all([
-    supabase.from('profiles').select('*').eq('id',user.id).maybeSingle(),
-    supabase.from('organization_memberships').select('*').eq('user_id',user.id).eq('status','active').order('created_at',{ascending:true}).limit(100)
-  ]);
-  if(profileError||membershipError)throw new Error('Não foi possível carregar o perfil autenticado.');
-  if(!profile)throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
-  const organizationIds=[...new Set((memberships||[]).map(orgIdFor).filter(Boolean))];
-  const {data:organizations,error:organizationError}=organizationIds.length
-    ?await supabase.from('organizations').select('id,name').in('id',organizationIds).eq('status','active')
-    :{data:[],error:null};
-  if(organizationError)throw new Error('Não foi possível carregar a organização.');
-  const organizationsById=new Map((organizations||[]).map(item=>[item.id,item]));
-  const membership=(memberships||[]).find(item=>organizationsById.has(orgIdFor(item)));
-  if(!membership)throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
-  const organizationId=orgIdFor(membership);
-  const organization=organizationsById.get(organizationId)||null;
-  const nome=profileName(profile,user);
-  return {
-    id:user.id,nome,email:user.email||'',perfil:profileRole(profile,membership),
-    registroProfissional:profileRegistration(profile),
-    organizacao:organization?{id:organizationId,nome:orgNameFor(organization)}:null
-  };
+  // Uma consulta determina perfil e tenant no mesmo snapshot do banco.
+  const {data,error}=await supabase.rpc('account_context');
+  if(error)throw Object.assign(new Error(error.code==='28000'?'Sessão inválida ou expirada.':'Não foi possível carregar o perfil autenticado.'),{statusCode:error.code==='28000'?401:503});
+  const account=Array.isArray(data)?data[0]:data;
+  if(!account||account.id!==user.id||!account.organizacao?.id||!['responsavelTecnica','nutricionista','equipeCozinha','cliente'].includes(account.perfil))throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
+  return {id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
+    registroProfissional:account.registroProfissional??null,organizacao:account.organizacao};
 }
 
 async function requireBearer(request){
@@ -126,7 +125,7 @@ async function requireBearer(request){
   const match=header.match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/);
   if(!match)throw Object.assign(new Error('Autenticação necessária.'),{statusCode:401});
   const token=match[1];
-  const supabase=client({Authorization:`Bearer ${token}`});
+  const supabase=client({Authorization:`Bearer ${token}`},request.signal);
   const {data,error}=await supabase.auth.getUser(token);
   if(error||!data?.user)throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   return {supabase,user:data.user,token};
@@ -136,7 +135,7 @@ async function requireWebSession(request,reply){
   const access=request.cookies[COOKIE_ACCESS];
   const refresh=request.cookies[COOKIE_REFRESH];
   if(!access||!refresh){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
-  const supabase=client();
+  const supabase=client({},request.signal);
   const {data,error}=await supabase.auth.setSession({access_token:access,refresh_token:refresh});
   if(error||!data?.session){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   const session=data.session;
@@ -474,10 +473,21 @@ async function projectPortalData(supabase,account,snapshot){
 }
 
 app.get('/health',async()=>({status:'ok'}));
+app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_request,reply)=>{
+  try{
+    const [database,auth]=await Promise.all([
+      client({},_request.signal).rpc('api_readiness'),
+      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.signal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}})
+    ]);
+    await auth.body?.cancel();
+    if(database.error||database.data!==true||!auth.ok)return reply.code(503).send({status:'unavailable'});
+    return {status:'ready'};
+  }catch{return reply.code(503).send({status:'unavailable'});}
+});
 
-app.post('/v1/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
   const email=request.body.email.trim().toLowerCase();
-  const supabase=client();
+  const supabase=client({},request.signal);
   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}
@@ -485,7 +495,7 @@ app.post('/v1/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeW
 });
 
 app.post('/v1/acesso/renovar',{schema:refreshSchema,config:{rateLimit:{max:20,timeWindow:'15 minutes'}}},async(request,reply)=>{
-  const supabase=client();
+  const supabase=client({},request.signal);
   const {data,error}=await supabase.auth.refreshSession({refresh_token:request.body.renovacao});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'Sessão inválida ou expirada.'});
   return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));
@@ -495,7 +505,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
   const refresh=request.body.renovacao;
   const bearer=(request.headers.authorization||'').match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/)?.[1];
   if(refresh){
-    const supabase=client();
+    const supabase=client({},request.signal);
     let session=null;
     try{
       if(bearer){
@@ -547,7 +557,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   if(!organizationId)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
 
   const manager=['responsavelTecnica','nutricionista'].includes(account.perfil);
-  const {data:ownGrants,error:ownGrantError}=await supabase.from('unit_memberships')
+  const {data:ownGrants,error:ownGrantError}=manager?{data:[],error:null}:await supabase.from('unit_memberships')
     .select('unit_id,modules,active').eq('organization_id',organizationId).eq('user_id',user.id).eq('active',true);
   if(ownGrantError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   const assignedIds=[...new Set((ownGrants||[]).map(row=>row.unit_id))];
@@ -634,7 +644,7 @@ app.post('/v1/web/acesso/recuperar',{
   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
   requireWebOrigin(request);
-  const {error}=await client().auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
+  const {error}=await client({},request.signal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
   if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
   return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
 });
@@ -642,11 +652,11 @@ app.post('/v1/web/acesso/recuperar',{
 app.post('/v1/web/acesso/redefinir',{
   schema:{body:{...jsonObject,required:['tokenHash','senha'],properties:{
     tokenHash:{type:'string',minLength:20,maxLength:512,pattern:'^[A-Za-z0-9_-]+$'},
-    senha:{type:'string',minLength:8,maxLength:128}
+    senha:{type:'string',minLength:12,maxLength:128,pattern:'^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$'}
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
   requireWebOrigin(request);
-  const supabase=client();
+  const supabase=client({},request.signal);
   const {data,error}=await supabase.auth.verifyOtp({token_hash:request.body.tokenHash,type:'recovery'});
   if(error||!data?.session)return reply.code(400).send({erro:'Este link expirou ou já foi utilizado. Solicite uma nova recuperação.'});
   let passwordChanged=false;
@@ -661,9 +671,9 @@ app.post('/v1/web/acesso/redefinir',{
   }
 });
 
-app.post('/v1/web/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);
-  const supabase=client();
+  const supabase=client({},request.signal);
   const {data,error}=await supabase.auth.signInWithPassword({email:request.body.email.trim().toLowerCase(),password:request.body.senha});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
   const {data:verified,error:verifyError}=await supabase.auth.getUser(data.session.access_token);
@@ -789,12 +799,12 @@ app.post('/v1/portal/alteracao',{
 });
 
 async function documentFor(context,id){
-  const {data,error}=await context.supabase.from('synced_records').select('record_id,organization_id,unit_id,body,version')
+  const {data,error}=await context.supabase.from('accessible_synced_records').select('record_id,organization_id,unit_id,body,version')
     .eq('record_id',id).eq('entity','documento').eq('organization_id',context.account.organizacao?.id).eq('is_deleted',false).maybeSingle();
   if(error||!data)throw Object.assign(new Error('Documento indisponível para esta conta.'),{statusCode:404});
   return data;
 }
-const documentParams={type:'object',required:['id'],properties:{id:{type:'string',pattern:'^[0-9a-fA-F-]{36}$'}}};
+const documentParams={type:'object',required:['id'],properties:{id:{type:'string',format:'uuid'}}};
 app.get('/v1/documentos/:id/arquivo',{schema:{params:documentParams},config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
   const context=await requireBearer(request);
   context.account=await accountFor(context.supabase,context.user);
@@ -816,11 +826,16 @@ app.post('/v1/portal/documentos/:id/arquivo',{
 },async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);
-  const content=Buffer.from(request.body.conteudo,'base64');
-  if(content.length>10*1024*1024||content.subarray(0,5).toString('ascii')!=='%PDF-')return reply.code(400).send({erro:'Selecione um PDF de até 10 MB.'});
+  if(!documentStore)return reply.code(503).send({erro:'O envio de documentos está indisponível. Tente novamente em alguns minutos.'});
+  let sessionId;
+  try{sessionId=JSON.parse(Buffer.from(context.session.access_token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
+  if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
+  const content=await validatedPdf(request.body.conteudo,request.body.nome);
   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString('hex')}.pdf`;
   const {error}=await context.supabase.storage.from('saniflow-documentos').upload(path,content,{contentType:'application/pdf',upsert:false});
   if(error)return reply.code(403).send({erro:'Não foi possível enviar o PDF. Confira sua permissão e a configuração do armazenamento.'});
+  await documentStore.approve({actorId:context.user.id,organizationId:document.organization_id,unitId:document.unit_id,
+    recordId:document.record_id,path,sessionId,sha256:createHash('sha256').update(content).digest('hex')});
   return reply.code(201).send({caminho:path,nome:request.body.nome.replace(/[\x00-\x1f\x7f/\\]/g,'_')});
 });
 app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,body:jsonObject}},async(request,reply)=>{
@@ -833,13 +848,32 @@ app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,bod
   return reply.header('Cache-Control','no-store').send({url:data.signedUrl,expiraEmSegundos:60});
 });
 
+await registerStripe(app,{env,requireWebSession,requireWebOrigin,requireCsrf,
+  stripeClient:stripeClientImplementation,billingStore:billingStoreImplementation});
+
 app.setErrorHandler((error,request,reply)=>{
   if(reply.sent)return;
   const status=error.statusCode&&error.statusCode>=400&&error.statusCode<500?error.statusCode:500;
   if(status>=500)request.log.error({name:error.name},'Falha inesperada na API');
-  const message=status===500?'Serviço temporariamente indisponível.':error.message;
+  const message=error.code==='FST_ERR_HANDLER_TIMEOUT'?'O serviço demorou para responder. Tente novamente.':status===500?'Serviço temporariamente indisponível.':error.validation?'Revise os campos enviados.':error.message;
   return reply.code(status).send({erro:message});
 });
 
-await app.listen({port,host});
-app.log.info({host,port,origins:[...webOrigins]},'API Saniflow pronta');
+return app;
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const app=await buildApp();
+  const port=Number(process.env.API_PORT||8080),host=process.env.API_HOST||'0.0.0.0';
+  await app.listen({port,host});
+  let closing=false;
+  const shutdown=async()=>{
+    if(closing)return;
+    closing=true;
+    const deadline=setTimeout(()=>process.exit(1),15000).unref();
+    try{await app.close();clearTimeout(deadline);}
+    catch{app.log.error('Falha ao encerrar a API');process.exitCode=1;}
+  };
+  process.once('SIGTERM',shutdown);
+  process.once('SIGINT',shutdown);
+}

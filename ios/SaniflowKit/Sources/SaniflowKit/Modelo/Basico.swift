@@ -18,6 +18,17 @@ public enum Perfil: String, Codable, CaseIterable, Sendable {
     case equipeCozinha
     case cliente
 
+    /// Contrato da API; valores novos nunca ganham permissão de escrita.
+    public static func recebidoDaApi(_ valor: String) -> Perfil {
+        switch valor {
+        case "RESPONSAVEL_TECNICA", "responsavelTecnica": .responsavelTecnica
+        case "NUTRICIONISTA", "nutricionista": .nutricionista
+        case "EQUIPE_COZINHA", "equipeCozinha": .equipeCozinha
+        case "CLIENTE", "cliente": .cliente
+        default: .cliente
+        }
+    }
+
     public var rotulo: String {
         switch self {
         case .responsavelTecnica: "Responsável técnica"

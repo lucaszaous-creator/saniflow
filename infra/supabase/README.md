@@ -162,9 +162,13 @@ DTO do portal e não expõe a estrutura interna do banco ao navegador.
 
 ## Inicialização local
 
-Docker precisa estar instalado e ativo. A CLI Supabase está disponível neste
-ambiente, mas Docker não; por isso a migração ainda não foi aplicada nem
-validada com PostgreSQL em execução.
+Para a stack completa do Supabase, Docker precisa estar instalado e ativo.
+As quatro migrations foram exercitadas em PostgreSQL 18.4 local e isolado em
+03/10/2026 por `python ferramentas/testar-postgres-local.py` na raiz. O script
+usa fixtures SQL mínimas para Auth/Storage, encerra seu cluster e não toca no
+serviço PostgreSQL existente. Ele não substitui a stack Supabase nem valida a
+versão 15 declarada neste config. Três testes de proteção de custos falham e
+bloqueiam produção; veja a auditoria em `docs/auditoria-producao-2026-10-03/`.
 
 Na raiz do repositório:
 
@@ -218,5 +222,7 @@ Não habilite contas reais até passar o gate da baseline de segurança.
 - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco
   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou
   âncora externa antes de apresentar a trilha como prova inviolável.
-- A migration não foi executada por ausência de Docker. Faça revisão SQL e
-  validação de RLS/RPC em stack descartável antes de produção.
+- A stack Supabase completa ainda não foi executada nesta auditoria. A verificação
+  SQL local confirmou as migrations e parte das políticas/RPCs, mas também
+  reproduziu leitura indevida de custos por clientes. Corrija esse caminho e
+  complete a validação em stack descartável antes de produção.

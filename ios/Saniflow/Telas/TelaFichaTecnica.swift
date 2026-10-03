@@ -148,7 +148,7 @@ struct TelaFichaTecnica: View {
                 .replacingOccurrences(of: ".", with: ",")
             partes[0] += " bruto · FC \(fator)"
         }
-        if let insumo = linha.insumo { partes.append(insumo.preco.rotulo) }
+        if mostraCusto, let insumo = linha.insumo { partes.append(insumo.preco.rotulo) }
         return partes.joined(separator: " · ")
     }
 

@@ -1,0 +1,26 @@
+{
+  "sha": "75cbb3c044f30b3e87455e5626bf06dc42143273",
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/36405101884",
+  "jobs": [
+    {
+      "nome": "DomÃ­nio iOS (Swift)",
+      "conclusao": "success"
+    },
+    {
+      "nome": "Android (Kotlin e Compose)",
+      "conclusao": "success"
+    },
+    {
+      "nome": "NÃºcleo (Kotlin)",
+      "conclusao": "success"
+    },
+    {
+      "nome": "ConferÃªncias rÃ¡pidas",
+      "conclusao": "failure"
+    },
+    {
+      "nome": "Aplicativo iOS (SwiftUI)",
+      "conclusao": "success"
+    }
+  ]
+}

@@ -361,11 +361,11 @@
     if(action==='new-appointment')return canWrite('agenda')&&data.units.some(item=>item.id)&&data.team.some(item=>item.id);
     if(action==='new-temperature')return canWrite('temperaturas')&&data.equipment.some(item=>item.id&&item.active&&Number.isFinite(item.minimum)&&Number.isFinite(item.maximum));
     if(action==='new-label')return canWrite('validades')&&data.products.some(item=>item._recordId&&item._unitId);
-    if(action==='new-product')return canWrite('validades')&&data.units.some(item=>item.id);
-    if(action==='new-insumo')return canWrite('fichas')&&data.units.some(item=>item.id);
-    if(action==='new-ficha'||action.startsWith('revise-ficha:'))return canWrite('fichas')&&data.units.some(item=>item.id)&&data.insumos.some(item=>item._recordId&&item._unitId);
+    if(action==='new-product')return account.canManageUnits===true&&canWrite('validades')&&data.units.some(item=>item.id);
+    if(action==='new-insumo')return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id);
+    if(action==='new-ficha'||action.startsWith('revise-ficha:'))return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id)&&data.insumos.some(item=>item._recordId&&item._unitId);
     if(action==='new-issue')return canWrite('visitas')&&data.routines.some(item=>item._recordId&&item._unitId);
-    if(action==='new-checkin')return canWrite('visitas')&&data.units.some(item=>item.id)&&data.team.some(item=>item.id===account.id);
+    if(action==='new-checkin')return account.canManageUnits===true&&canWrite('visitas')&&data.units.some(item=>item.id)&&data.team.some(item=>item.id===account.id);
     if(action==='new-disposal')return canWrite('validades')&&data.lots.some(item=>item.status!=='Baixado'&&item._recordId);
     if(action.startsWith('dispose-lot:')){const lot=data.lots.find(item=>item.id===action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
     return false;
@@ -373,6 +373,7 @@
   const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,labels:renderLabels,team:renderTeam};
   function render(view=currentView, moveFocus=false) {
     updateIdentity();
+    document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
     root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status">Sua conta está conectada. Os formulários habilitados para seu acesso gravam com validação e trilha no servidor. Perfis técnicos e equipe da cozinha com acesso a visitas podem preencher e corrigir respostas em visitas abertas; anexos e encerramento continuam no Android. Edição de roteiros, convites e impressoras aguardam integração.</div>':'')+renderUnitContext()+renderers[currentView]();
     if(account){
@@ -464,7 +465,7 @@
     dialog.innerHTML=`<div class="dialog-head"><div><span>${escapeHtml(kicker)}</span><h2 id="dialog-title">${escapeHtml(title)}</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div><form class="dialog-form" id="record-form">${fields}<p class="login-error" role="alert" data-form-error hidden></p>${hint?`<p class="dialog-hint">${escapeHtml(hint)}</p>`:''}<div class="dialog-actions"><button class="button button-secondary button-small" type="button" data-action="close-dialog">Cancelar</button><button class="button button-primary button-small" type="submit">${escapeHtml(submit)}</button></div></form>`;
     dialog.showModal();
     dialog.querySelector('form').addEventListener('submit',async event=>{
-      event.preventDefault();const formError=event.currentTarget.querySelector('[data-form-error]');if(formError)formError.hidden=true;const submitButton=event.currentTarget.querySelector('[type=submit]');submitButton.disabled=true;submitButton.textContent='Salvando…';
+      event.preventDefault();const submitButton=event.currentTarget.querySelector('[type=submit]');if(submitButton.disabled)return;const formError=event.currentTarget.querySelector('[data-form-error]');if(formError)formError.hidden=true;submitButton.disabled=true;submitButton.textContent='Salvando…';
       try{await onSubmit(new FormData(event.currentTarget));dialog.close();}
       catch(error){submitButton.disabled=false;submitButton.textContent=submit;if(formError){formError.textContent=error.message||'Revise os campos e tente novamente.';formError.hidden=false;}else toast(error.message||'Revise os campos e tente novamente.','error');}
     });
@@ -789,7 +790,7 @@
     if(!item)form.elements.unit.addEventListener('change',updatePeople);
   }
   function openPasswordRecovery(reset=false) {
-    const fields=reset?`${field('Nova senha','senha','password','Mínimo de 8 caracteres',true,'autocomplete="new-password" minlength="8" maxlength="128"')}${field('Confirme a nova senha','confirmacao','password','Repita a senha',true,'autocomplete="new-password" minlength="8" maxlength="128"')}`:
+    const fields=reset?`${field('Nova senha','senha','password','12 caracteres, maiúscula, minúscula, número e símbolo',true,'autocomplete="new-password" minlength="12" maxlength="128"')}${field('Confirme a nova senha','confirmacao','password','Repita a senha',true,'autocomplete="new-password" minlength="12" maxlength="128"')}`:
       field('E-mail da conta','email','email','voce@empresa.com.br',true,'autocomplete="email" maxlength="254"',document.getElementById('login-email').value);
     dialog.innerHTML=`<div class="dialog-head"><div><span>ACESSO À CONTA</span><h2 id="dialog-title">${reset?'Definir nova senha':'Recuperar senha'}</h2></div><button class="dialog-close" type="button" data-action="close-dialog" aria-label="Fechar">×</button></div><form class="dialog-form">${fields}<p class="login-error" role="alert" data-recovery-error hidden></p><p role="status" data-recovery-status></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-action="close-dialog">Voltar</button><button class="button button-primary" type="submit">${reset?'Salvar nova senha':'Enviar instruções'}</button></div></form>`;
     const form=dialog.querySelector('form'),submit=form.querySelector('[type="submit"]'),error=form.querySelector('[data-recovery-error]'),status=form.querySelector('[data-recovery-status]');
@@ -814,7 +815,32 @@
     });
     dialog.showModal();
   }
+  async function openSubscription(){
+    if(!account?.canManageUnits)return;
+    dialog.innerHTML='<div class="dialog-head"><h2 id="dialog-title">Assinatura da empresa</h2><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div><div class="dialog-form" data-billing-content><p role="status">Consultando assinatura…</p></div>';
+    dialog.showModal();
+    const content=dialog.querySelector('[data-billing-content]');
+    try{
+      const [state,invoices]=await Promise.all([api.loadSubscription(),api.loadInvoices()]);
+      const statuses={none:'Sem assinatura',active:'Ativa',trialing:'Período de avaliação',past_due:'Pagamento pendente',canceled:'Cancelada',unpaid:'Pagamento não concluído',paused:'Pausada',incomplete:'Aguardando pagamento',incomplete_expired:'Pagamento expirado'};
+      const status=String(state.assinatura?.status||'none');
+      const canSubscribe=['none','canceled','incomplete_expired'].includes(status);
+      const safeLink=value=>{try{const url=new URL(value);return url.protocol==='https:'&&['invoice.stripe.com','pay.stripe.com','files.stripe.com'].includes(url.hostname)?url.href:'';}catch{return '';}};
+      content.innerHTML=`<p><b>Situação:</b> ${escapeHtml(statuses[status]||'Indisponível')}</p>${state.modo==='test'?'<p class="callout">Ambiente de testes. Os pagamentos usam o sandbox da Stripe.</p>':''}${canSubscribe?`<label class="field-label">Plano<select data-billing-plan>${(state.planos||[]).map(plan=>`<option value="${escapeHtml(plan)}">${escapeHtml(plan)}</option>`).join('')}</select></label><button class="button button-primary button-small" type="button" data-billing-checkout>Escolher plano</button>`:''}<button class="button button-secondary button-small" type="button" data-billing-portal>Gerenciar pagamentos e assinatura</button><p role="alert" data-billing-error hidden></p><h3>Faturas recentes</h3>${(invoices.faturas||[]).map(invoice=>{const href=safeLink(invoice.url);return `<p>${escapeHtml(formatMoney(Number(invoice.total)/100))} · ${escapeHtml(invoice.status||'Pendente')}${href?` · <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Abrir fatura</a>`:''}</p>`;}).join('')||'<p>Nenhuma fatura disponível.</p>'}`;
+      const redirect=async(button,operation,host)=>{
+        if(button.disabled)return;
+        button.disabled=true;const error=content.querySelector('[data-billing-error]');error.hidden=true;
+        try{const result=await operation(),url=new URL(result.url);if(url.protocol!=='https:'||url.hostname!==host||url.username||url.password)throw new Error('Não foi possível abrir o pagamento.');location.assign(url.href);}
+        catch(reason){button.disabled=false;error.textContent=reason.message||'Tente novamente em alguns minutos.';error.hidden=false;}
+      };
+      const checkout=content.querySelector('[data-billing-checkout]');
+      checkout?.addEventListener('click',()=>redirect(checkout,()=>api.startCheckout(content.querySelector('[data-billing-plan]').value),'checkout.stripe.com'));
+      const portalButton=content.querySelector('[data-billing-portal]');
+      portalButton.addEventListener('click',()=>redirect(portalButton,()=>api.openBillingPortal(),'billing.stripe.com'));
+    }catch{content.innerHTML='<p role="alert">A gestão da assinatura está indisponível no momento. Tente novamente em alguns minutos.</p>';}
+  }
   function handleAction(action) {
+    if(action==='billing'){void openSubscription();return;}
     if(action==='temperature-clear'){Object.assign(temperatureFilters,{equipment:'all',from:'',to:'',status:'all'});render('temperatures');return;}
     if(action==='export:temperatures'&&account){
       if(temperatureFilters.from&&temperatureFilters.to&&temperatureFilters.from>temperatureFilters.to){toast('Revise o período antes de exportar.','error');return;}

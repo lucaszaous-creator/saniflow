@@ -8,6 +8,7 @@ import br.com.saniflow.core.sync.TipoDeAlteracao
 import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
 import br.com.saniflow.dados.local.EventoDeTrilhaEntidade
 import br.com.saniflow.dados.local.SincronizacaoDao
+import br.com.saniflow.dados.local.ChaveDeVersao
 import java.time.Instant
 
 /**
@@ -48,7 +49,8 @@ class Auditoria(
                 criadaEm = autoria.em,
                 autorId = autoria.profissionalId.valor,
                 autorNome = autoria.nome,
-                versaoBase = versaoBase
+                versaoBase = versaoBase ?: if (tipo == TipoDeAlteracao.CRIACAO) 0
+                    else dao.versaoConfirmada(entidade.name, ChaveDeVersao.registro(entidade.name, registroId.valor, corpo))
             )
         )
         dao.registrarNaTrilha(

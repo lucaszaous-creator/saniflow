@@ -1,0 +1,42 @@
+[
+  {
+    "comando": "python ferramentas\\conferir-design.py",
+    "exit_code": 0,
+    "saida": "✓ 20 cores, 3 raios e 3 famílias iguais no site, no Android e no iOS.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-espelho.py",
+    "exit_code": 0,
+    "saida": "✓ Entrada e credencial: 7 frases idênticas nos dois lados\n✓ Permissões: 8 frases idênticas nos dois lados\n✓ Cadastro de produto: 8 frases idênticas nos dois lados\n✓ Textos da etiqueta: 2 frases idênticas nos dois lados\n\nKotlin e Swift dizem a mesma coisa.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-etiqueta.py",
+    "exit_code": 0,
+    "saida": "Etiqueta · campos desenhados\n────────────────────────────\n  ✓ Android\n  ✓ iOS\n\nTela de conferência\n───────────────────\n  ✓ Android\n  ✓ iOS\n\nRótulos do site\n───────────────\n  ✓ MANIPULAÇÃO\n  ✓ VALIDADE\n  ✓ CONSERVAÇÃO\n  ✓ LOTE\n  ✓ RESPONSÁVEL\n\nEspelho das frases\n──────────────────\n  ✓ 19 frases idênticas nos dois lados\n\n✓ 43 conferências: a etiqueta desenha o que a norma exige,\n  nas duas plataformas, com os rótulos do site.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-kotlin.py",
+    "exit_code": 0,
+    "saida": "✓ 116 arquivos Kotlin sem import ambíguo, repetido ou faltando.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-layout.py",
+    "exit_code": 0,
+    "saida": "✓ Nenhuma caixa de largura fixa nem coluna numérica sem limite de linha.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-promessas.py",
+    "exit_code": 0,
+    "saida": "\nMódulos anunciados (R01–R09)\n────────────────────────────\n  ✓ R01 Etiquetagem\n  ✓ R01 · impressão em lote\n  ✓ R01 · QR rastreável\n  ✓ R02 Validades\n  ✓ R02 · alerta escalonado\n  ✓ R02 · baixa com justificativa\n  ✓ R02 · relatório de perdas\n  ✓ R02 · bloqueio de lote vencido\n  ✓ R03 Visitas técnicas\n  ✓ R03 · foto com carimbo\n  ✓ R03 · assinatura na tela\n  ✓ R03 · score de conformidade\n  ✓ R03 · comparativo entre visitas\n  ✓ R04 Temperaturas\n  ✓ R04 · resfriamento\n  ✓ R04 · ação corretiva\n  ✓ R05 Documentos\n  ✓ R05 · alerta de renovação\n  ✓ R05 · dossiê exportável\n  ✓ R06 Equipe e carteira\n  ✓ R06 · permissões por unidade\n  ✓ R07 Fichas técnicas\n  ✓ R07 · custo por porção\n  ✓ R07 · folha de produção\n  ✓ R08 Rotulagem nutricional\n  ✓ R08 · declaração frontal\n  ✓ R08 · vertical e horizontal\n  ✓ R09 Agenda e roteiro\n  ✓ R09 · recorrência contratual\n\nAs doze telas\n─────────────\n  ✓ Início\n  ✓ Nova etiqueta\n  ✓ Fila de impressão\n  ✓ Validades\n  ✓ Rastreio\n  ✓ Checklist\n  ✓ Item do roteiro\n  ✓ Apontamento\n  ✓ Temperaturas\n  ✓ Encerramento\n  ✓ Agenda\n  ✓ Ficha técnica\n\nFora do aplicativo\n──────────────────\n  ✓ iOS · Live Activity\n  ✓ iOS · Dynamic Island\n  ✓ iOS · widgets\n  ✓ Android · Live Update\n  ✓ Android · alerta de vencimento\n\nAs 46 promessas do site têm quem as cumpra nos dois aplicativos.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-swift.py",
+    "exit_code": 0,
+    "saida": "✓ 67 arquivos Swift sem membro declarado duas vezes no mesmo tipo.\n"
+  },
+  {
+    "comando": "python ferramentas\\conferir-telas.py",
+    "exit_code": 0,
+    "saida": "✓ Quatro prévias móveis publicadas, navegáveis e ligadas às telas Android e iOS.\n"
+  }
+]

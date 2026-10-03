@@ -13,7 +13,7 @@
     let response;
     try {
       response = await fetch(`${API_BASE}${path}`, {
-        method, headers, credentials:'include', cache:'no-store',
+        method, headers, credentials:'include', cache:'no-store', signal:AbortSignal.timeout(35000),
         body:body === undefined ? undefined : JSON.stringify(body),
         redirect:'error', referrerPolicy:'strict-origin-when-cross-origin'
       });
@@ -54,6 +54,10 @@
   }
 
   const api = {
+    async loadSubscription(){return request('/v1/portal/assinatura');},
+    async loadInvoices(){return request('/v1/portal/assinatura/faturas');},
+    async startCheckout(plan){return request('/v1/portal/assinatura/checkout',{method:'POST',body:{plano:plan}});},
+    async openBillingPortal(){return request('/v1/portal/assinatura/portal',{method:'POST',body:{}});},
     async saveAccess(payload) { return request('/v1/portal/acessos',{method:'POST',body:payload}); },
     async saveUnit(payload) { return request('/v1/portal/unidades',{method:'POST',body:payload}); },
     async uploadDocument(id,file) {

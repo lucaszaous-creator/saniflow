@@ -251,14 +251,14 @@ struct TelaTemperaturas: View {
     private func iniciarResfriamento() {
         guard let unidade = sessao.unidadeAtual else { return }
 
-        let resfriamento = Repositorio(contexto: contexto).iniciarResfriamento(
+        guard let resfriamento = Repositorio(contexto: contexto).iniciarResfriamento(
             unidadeId: unidade,
             loteId: nil,
             nomeDoProduto: "Preparação quente",
             codigoDoLote: nil,
             temperaturaInicial: 80,
             autoria: sessao.autoria()
-        )
+        ) else { return }
 
         if let atividade = GerenteDeAtividades.compartilhado.iniciarResfriamento(
             resfriamento, nomeDaUnidade: sessao.nomeDaUnidadeAtual

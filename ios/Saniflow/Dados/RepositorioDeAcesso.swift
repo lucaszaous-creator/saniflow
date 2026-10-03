@@ -21,12 +21,14 @@ final class RepositorioDeAcesso {
     private let cofre: Cofre
     private let sessao: Sessao
     private let repositorio: Repositorio
+    private let banco: BancoLocal
 
-    init(api: ApiSaniflow, cofre: Cofre, sessao: Sessao, repositorio: Repositorio) {
+    init(api: ApiSaniflow, cofre: Cofre, sessao: Sessao, repositorio: Repositorio, banco: BancoLocal) {
         self.api = api
         self.cofre = cofre
         self.sessao = sessao
         self.repositorio = repositorio
+        self.banco = banco
     }
 
     /// Entra com e-mail e senha.
@@ -42,6 +44,14 @@ final class RepositorioDeAcesso {
             let entrada = try await api.entrar(pedido)
             guard cofre.guardar(entrada.credencial) else {
                 return .recusado([.servidorIndisponivel])
+            }
+            do { try banco.ativarConta(entrada.credencial.profissionalId) }
+            catch { cofre.limpar(); return .recusado([.servidorIndisponivel]) }
+            let token = entrada.credencial.token
+            let cliente = ApiSaniflow(base: api.base, token: { token })
+            if let dados = try? await cliente.baixarSnapshot() {
+                do { try ImportadorDeSnapshot.aplicar(dados, em: banco.contêiner.mainContext, profissionalId: entrada.credencial.profissionalId) }
+                catch { cofre.limpar(); try? banco.fecharSessao(); return .recusado([.servidorIndisponivel]) }
             }
             sessao.entrar(
                 profissionalId: Id(entrada.credencial.profissionalId),
@@ -66,7 +76,9 @@ final class RepositorioDeAcesso {
     /// Sai quando a autenticação de produção entrar. Está listada como pendência
     /// no `README.md`.
     func entrarEmDemonstracao() -> Resultado {
-        guard let profissional = repositorio.profissionais().first else {
+        do { try banco.ativarDemonstracao() }
+        catch { return .recusado([.servidorIndisponivel]) }
+        guard let profissional = Repositorio(contexto: banco.contêiner.mainContext).profissionais().first else {
             return .recusado([.servidorIndisponivel])
         }
         cofre.limpar()
@@ -88,6 +100,7 @@ final class RepositorioDeAcesso {
     func sair() {
         cofre.limpar()
         sessao.sair()
+        try? banco.fecharSessao()
     }
 
     private func motivo(de erro: Error) -> ErroDeEntrada {
@@ -112,6 +125,6 @@ final class RepositorioDeAcesso {
     /// antigo: quem vê custo de insumo e quem assina laudo é decisão que erra
     /// para o lado seguro.
     private func perfil(de bruto: String) -> Perfil {
-        Perfil(rawValue: bruto) ?? .equipeCozinha
+        Perfil.recebidoDaApi(bruto)
     }
 }

@@ -12,11 +12,81 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: verificacao-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  api:
+    name: API (contratos e segurança)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  banco:
+    name: PostgreSQL 15 (isolamento, contratos e carga local)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: api
+      # Ubuntu 24.04 inclui PostgreSQL 16. Instala a versão de produção pelo
+      # repositório oficial; o runner cria e encerra seu próprio cluster isolado.
+      - name: Instalar PostgreSQL 15 pelo repositório oficial
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          printf '%s\n' \
+            'Types: deb' \
+            'URIs: https://apt.postgresql.org/pub/repos/apt' \
+            'Suites: noble-pgdg' \
+            'Components: main' \
+            'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
+            | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-15
+          /usr/lib/postgresql/15/bin/postgres --version
+      - name: Testar RLS, RPCs, arquivos, sessões e carga SQL/HTTP
+        run: >-
+          python3 ferramentas/testar-postgres-local.py
+          --bin /usr/lib/postgresql/15/bin --load
+          --api-hook api/scripts/test-api-postgres.mjs
+          --output docs/auditoria-producao-2026-10-03/rodada-2/postgres-ci.json
+      - name: Guardar somente evidências sem credenciais
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: postgres-15-resultados
+          path: |
+            docs/auditoria-producao-2026-10-03/rodada-2/postgres-ci.json
+            docs/auditoria-producao-2026-10-03/rodada-2/api-postgres-local.json
+          if-no-files-found: ignore
+
   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
   # não vale gastar quatro máquinas para descobrir isso depois.
   espelho:

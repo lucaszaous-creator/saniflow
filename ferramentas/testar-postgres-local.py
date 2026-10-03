@@ -1,0 +1,520 @@
+"""Testa migrations e RLS em cluster PostgreSQL descartável no loopback.
+
+Não usa o serviço PostgreSQL existente nem Supabase remoto. Reproduz somente
+as interfaces SQL mínimas de auth/storage; não testa GoTrue, PostgREST ou Storage
+HTTP. A pasta fica em tmp/ para inspeção e o cluster é parado ao final.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+import math
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def claimed_actor(user_id,session_id):
+    claims=json.dumps({'sub':user_id,'session_id':session_id})
+    return f"set role authenticated; set request.jwt.claim.sub='{user_id}'; set request.jwt.claims='{claims}'; "
+
+
+def run_load(run,psql,workspace,execute,uid,actor,postgres_version):
+    """Mede snapshots SQL reais; não estima throughput de VPS/HTTP/Supabase."""
+    sql=f"""
+insert into auth.users(id,email)
+select (lpad(to_hex(20000+n),32,'0'))::uuid,'load'||n||'@example.invalid' from generate_series(1,50) n;
+insert into auth.sessions(id,user_id,not_after)
+select (lpad(to_hex(520000+n),32,'0'))::uuid,(lpad(to_hex(20000+n),32,'0'))::uuid,now()+interval '1 day' from generate_series(1,50) n;
+insert into public.organizations(id,name,slug)
+select (lpad(to_hex(10000+n),32,'0'))::uuid,'Empresa de carga '||n,'carga-'||n from generate_series(1,20) n;
+insert into public.organization_memberships(organization_id,user_id,role)
+select (lpad(to_hex(10000+((n-1)%20)+1),32,'0'))::uuid,(lpad(to_hex(20000+n),32,'0'))::uuid,'nutricionista'
+from generate_series(1,50) n;
+insert into public.units(id,organization_id,name,segment)
+select (lpad(to_hex(30000+o*10+u),32,'0'))::uuid,(lpad(to_hex(10000+o),32,'0'))::uuid,'Cozinha de carga '||u,'restaurante'
+from generate_series(1,20) o cross join generate_series(1,10) u;
+create temporary table load_seed as
+select (lpad(to_hex(10000+o),32,'0'))::uuid as organization_id,
+(lpad(to_hex(30000+o*10+((n-1)%10)+1),32,'0'))::uuid as unit_id,
+md5('load-record:'||o||':'||n)::uuid as record_id,md5('load-change:'||o||':'||n)::uuid as change_id,
+(lpad(to_hex(20000+o),32,'0'))::uuid as actor_id,
+jsonb_build_object('nome','Insumo de carga '||n,'unidadeId',(lpad(to_hex(30000+o*10+((n-1)%10)+1),32,'0'))::uuid,
+'precoCentavos',4999,'precoPorQuantidade',1000,'precoPorUnidade','GRAMA','densidade',1,
+'composicaoPor100',jsonb_build_object('energiaKcal',120,'proteina',10,'sodio',4,'carboidratos',25),
+'alergenicos',jsonb_build_array('LEITE'),'podeConter','[]'::jsonb,'origemDaComposicao','ESTIMADA','transgenico',false) as body
+from generate_series(1,20) o cross join generate_series(1,5000) n;
+insert into public.record_versions(organization_id,unit_id,entity,record_id,version,change_id,change_type,body,submitted_body,is_deleted,actor_id,client_created_at,request_hash)
+select organization_id,unit_id,'insumo',record_id,1,change_id,'criacao',body,body,false,actor_id,now(),repeat('a',64) from load_seed;
+insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)
+select organization_id,unit_id,'insumo',record_id,1,body,change_id,actor_id from load_seed;
+drop table load_seed;
+analyze public.synced_records; analyze public.units; analyze public.organization_memberships;
+select true;
+"""
+    if not execute('Carga: 20 tenants, 200 unidades, 100 mil registros e 50 usuários fictícios',sql=sql,expected='t'):
+        return {'passou':False,'motivo':'Falha ao criar dataset de carga'}
+    def phase(name,repetitions):
+        barrier=threading.Barrier(50)
+        def worker(number):
+            organization=(number-1)%20+1
+            allowed=[uid(30000+organization*10+u) for u in range(1,11)]
+            unit_list=','.join("'"+value+"'" for value in allowed)
+            query=actor(20000+number)+f"""
+with beginning as materialized(select clock_timestamp() as started),
+snapshot as materialized(select public.portal_snapshot() as data from beginning)
+select jsonb_build_object('sql_ms',extract(epoch from (clock_timestamp()-beginning.started))*1000,
+'records',jsonb_array_length(snapshot.data->'registros'->'insumo'),
+'isolated',not exists(select 1 from jsonb_array_elements(snapshot.data->'registros'->'insumo') r
+where r->>'unidadeId' not in ({unit_list})),
+'bytes',octet_length(snapshot.data::text)) from beginning,snapshot;
+"""
+            path=workspace/f'load-{name}-{number:02}.sql';path.write_text(query,encoding='utf-8')
+            barrier.wait(timeout=30)
+            measurements=[]
+            for iteration in range(repetitions):
+                started=time.perf_counter()
+                try:
+                    result=run([*psql,'-f',path],timeout=60)
+                    elapsed=(time.perf_counter()-started)*1000
+                    lines=[line for line in result.stdout.splitlines() if line.startswith('{')]
+                    value=json.loads(lines[-1]) if lines and result.returncode==0 else {}
+                    measurements.append({'user':number,'tenant':organization,'iteration':iteration,
+                        'wall_ms':round(elapsed,3),**value,
+                        'ok':result.returncode==0 and value.get('isolated') is True and value.get('records')==5000,
+                        **({'error':result.stderr[:300]} if result.returncode else {})})
+                except subprocess.TimeoutExpired:
+                    measurements.append({'user':number,'tenant':organization,'iteration':iteration,'ok':False,'error':'timeout60s'})
+            return measurements
+        started=time.perf_counter()
+        with ThreadPoolExecutor(max_workers=50) as pool:
+            measurements=[value for group in pool.map(worker,range(1,51)) for value in group]
+        duration=time.perf_counter()-started
+        def percentile(values,p):
+            ordered=sorted(values)
+            return round(ordered[max(0,math.ceil(len(ordered)*p)-1)],3) if ordered else None
+        sql_values=[float(value['sql_ms']) for value in measurements if 'sql_ms' in value]
+        wall_values=[float(value['wall_ms']) for value in measurements if 'wall_ms' in value]
+        return {'fase':name,'leituras':len(measurements),'erros':sum(not value['ok'] for value in measurements),
+            'duracao_segundos':round(duration,3),'leituras_por_segundo':round(len(measurements)/duration,3),
+            'sql_ms':{'p50':percentile(sql_values,.50),'p95':percentile(sql_values,.95),'p99':percentile(sql_values,.99),'max':max(sql_values,default=None)},
+            'psql_com_conexao_ms':{'p50':percentile(wall_values,.50),'p95':percentile(wall_values,.95),'p99':percentile(wall_values,.99)},
+            'amostras':measurements}
+    phases=[]
+    for name,repetitions in [('primeira_rodada',1),('dados_aquecidos',3)]:
+        print('Carga SQL: '+name+' com 50 sessões concorrentes',flush=True)
+        phases.append(phase(name,repetitions))
+    return {'passou':all(phase['erros']==0 and phase['sql_ms']['p95'] is not None and phase['sql_ms']['p95']<=2000 for phase in phases),
+        'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50},
+        'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
+        'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
+        'fases':phases}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    default_bin=Path('C:/Program Files/PostgreSQL/18/bin') if os.name=='nt' else Path('/usr/lib/postgresql/15/bin')
+    if os.name!='nt' and shutil.which('pg_config'):
+        default_bin=Path(subprocess.check_output(['pg_config','--bindir'],text=True).strip())
+    parser.add_argument('--bin',type=Path,default=default_bin)
+    parser.add_argument('--output',type=Path,default=ROOT/'docs/auditoria-producao-2026-10-03/rodada-2/postgres-local.json')
+    parser.add_argument('--load',action='store_true',help='100 mil registros, 20 organizações e 50 sessões SQL simultâneas')
+    parser.add_argument('--api-hook',type=Path,help='Script Node de testes HTTP/SQL após fixtures e carga; recebe DSN temporária somente por env')
+    args=parser.parse_args()
+    (ROOT/'tmp').mkdir(exist_ok=True)
+    workspace=Path(tempfile.mkdtemp(prefix='postgres-audit-',dir=ROOT/'tmp'))
+    data=workspace/'data'
+    password=secrets.token_urlsafe(32)
+    pwfile=workspace/'password'
+    pwfile.write_text(password,encoding='ascii')
+    env={**os.environ,'PGPASSWORD':password,'PGCLIENTENCODING':'UTF8','LC_MESSAGES':'C'}
+    flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
+    executable=lambda name:args.bin/(name+('.exe' if os.name=='nt' else ''))
+    def run(command,**kwargs):
+        return subprocess.run([str(x) for x in command],capture_output=True,text=True,
+            encoding='utf-8',errors='replace',env=env,creationflags=flags,**kwargs)
+    postgres_version=run([executable('postgres'),'--version']).stdout.strip()
+    def control(*command):
+        # No Windows o servidor pode herdar pipes do pg_ctl e impedir communicate
+        # de terminar mesmo depois de pg_ctl sair. Arquivo mantém o log inspecionável.
+        log=workspace/'control.log'
+        with log.open('a',encoding='utf-8') as output:
+            return subprocess.run([str(executable('pg_ctl')),'-D',str(data),*map(str,command)],
+                stdout=output,stderr=subprocess.STDOUT,env=env,creationflags=flags,timeout=40)
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+    result=run([executable('initdb'),'-D',data,'-U','saniflow_test','--pwfile',pwfile,
+        '--auth-host=scram-sha-256','--auth-local=scram-sha-256','--encoding=UTF8','--locale=C'])
+    pwfile.unlink()
+    if result.returncode:
+        raise RuntimeError('initdb falhou: '+result.stderr)
+    results=[]; started=False; load_result=None
+    psql=[executable('psql'),'-X','-w','-h','127.0.0.1','-p',str(port),'-U','saniflow_test','-d','postgres','-v','ON_ERROR_STOP=1','-At']
+    def execute(label,sql=None,path=None,expected=None):
+        if path is None:
+            path=workspace/f'case-{len(results):02}.sql';path.write_text(sql,encoding='utf-8')
+        r=run([*psql,'-f',path],timeout=40)
+        passed=r.returncode==0 and (expected is None or expected in r.stdout.splitlines())
+        results.append({'teste':label,'passou':passed,'exit_code':r.returncode,'saida':r.stdout+r.stderr})
+        print(label+': '+('PASSOU' if passed else 'FALHOU'),flush=True)
+        return passed
+    uid=lambda n:str(uuid.UUID(int=n))
+    actor=lambda n:claimed_actor(uid(n),uid(n+500000))
+    try:
+        started=True
+        r=control('-l',workspace/'postgres.log','-o',f'-h 127.0.0.1 -p {port}','-w','start')
+        if r.returncode:raise RuntimeError('pg_ctl falhou; consulte control.log no cluster de teste.')
+        bootstrap='''
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id),not_after timestamptz);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)$$;
+grant usage on schema auth to authenticated,anon,service_role;
+grant execute on function auth.uid() to authenticated,anon,service_role;
+grant execute on function auth.jwt() to authenticated,anon,service_role;
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text,metadata jsonb default '{}');
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant select,insert on storage.objects to authenticated;
+'''
+        if not execute('Interfaces SQL locais de Auth e Storage',sql=bootstrap):return 1
+        for migration in sorted((ROOT/'infra/supabase/migrations').glob('*.sql')):
+            if not execute('Migration '+migration.name,path=migration):return 1
+        seed=f"""
+insert into auth.users(id,email) values {','.join(f"('{uid(i)}','test{i}@example.invalid')" for i in range(1,6))};
+insert into auth.sessions(id,user_id,not_after) values {','.join(f"('{uid(i+500000)}','{uid(i)}',now()+interval '1 day')" for i in range(1,6))};
+insert into public.organizations(id,name,slug) values ('{uid(10)}','Empresa A fictícia','empresa-a'),('{uid(20)}','Empresa B fictícia','empresa-b');
+insert into public.organization_memberships(organization_id,user_id,role) values
+('{uid(10)}','{uid(1)}','responsavelTecnica'),('{uid(10)}','{uid(2)}','cliente'),('{uid(10)}','{uid(3)}','equipeCozinha'),('{uid(20)}','{uid(4)}','responsavelTecnica'),
+('{uid(10)}','{uid(5)}','cliente'),('{uid(20)}','{uid(5)}','nutricionista');
+insert into public.units(id,organization_id,name,segment) values
+('{uid(11)}','{uid(10)}','Unidade A','restaurante'),('{uid(12)}','{uid(10)}','Unidade A restrita','restaurante'),('{uid(21)}','{uid(20)}','Unidade B','restaurante');
+insert into public.unit_memberships(organization_id,unit_id,user_id,modules) values
+('{uid(10)}','{uid(11)}','{uid(2)}',array['fichas','documentos']),('{uid(10)}','{uid(11)}','{uid(3)}',array['fichas','documentos']),
+('{uid(10)}','{uid(11)}','{uid(5)}',array['fichas']);
+"""
+        for org,unit,owner,record in [(10,11,1,101),(10,12,1,102),(20,21,4,103)]:
+            body=json.dumps({'nome':'Insumo fictício','precoCentavos':4999,'precoPorQuantidade':1000,
+                'precoPorUnidade':'GRAMA','composicaoPor100':{'proteina':10,'energiaKcal':120},
+                'extras':[{'detalhes':{'custoTotal':6000,'quantidade':2}}]})
+            seed+=f"""
+insert into public.record_versions(organization_id,unit_id,entity,record_id,version,change_id,change_type,body,submitted_body,is_deleted,actor_id,client_created_at,request_hash)
+values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{uid(record+1000)}','criacao','{body}','{body}',false,'{uid(owner)}',now(),repeat('a',64));
+insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)
+values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(record+1000)}','{uid(owner)}');
+"""
+        if not execute('Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant',sql=seed):return 1
+        checks=[
+            ('Cliente vê somente unidade atribuída na projeção',actor(2)+"select count(*)=1 from public.accessible_synced_records;",'t'),
+            ('Técnica A não lê organização B',actor(1)+"select count(*)=2 from public.synced_records;",'t'),
+            ('Técnica B não lê organização A',actor(4)+"select count(*)=1 from public.synced_records;",'t'),
+            ('Snapshot respeita filtro de unidades',actor(2)+"select jsonb_array_length(public.portal_snapshot()->'registros'->'insumo')=1;",'t'),
+            ('Cliente não escreve diretamente na tabela',actor(2)+"select not has_table_privilege(current_user,'public.synced_records','INSERT');",'t'),
+            ('Anon não executa sync',"set role anon; select not has_function_privilege(current_user,'public.apply_sync_batch(jsonb)','EXECUTE');",'t'),
+            ('Trilha não concede UPDATE ou DELETE',actor(1)+"select not has_table_privilege(current_user,'public.audit_events','UPDATE') and not has_table_privilege(current_user,'public.audit_events','DELETE');",'t'),
+            ('Custos ocultos na leitura direta do cliente',actor(2)+"select not exists(select 1 from public.synced_records where body ? 'precoCentavos');",'t'),
+            ('Custos ocultos no histórico do cliente',actor(2)+"select not exists(select 1 from public.record_versions where body ? 'precoCentavos' or submitted_body ? 'precoCentavos');",'t'),
+            ('Custos ocultos no RPC direto do cliente',actor(2)+"select not ((public.portal_snapshot()->'registros'->'insumo'->0->'corpo') ? 'precoCentavos');",'t'),
+            ('Cliente não tem leitura das tabelas brutas ou histórico',actor(2)+"select (select count(*) from public.synced_records)=0 and (select count(*) from public.record_versions)=0 and (select count(*) from public.audit_events)=0;",'t'),
+            ('Cozinha recebe dados nutricionais e custo aninhado é removido',actor(3)+"select count(*)=1 and bool_and(body->'composicaoPor100'->>'proteina'='10') and bool_and(not ((body->'extras'->0->'detalhes') ? 'custoTotal')) from public.accessible_synced_records;",'t'),
+            ('Manager mantém preço e histórico da própria organização',actor(1)+"select count(*)=2 and bool_and(body->>'precoCentavos'='4999') from public.record_versions;",'t'),
+            ('Projeção preserva ID, unidade e versão',actor(3)+f"select version=1 and record_id='{uid(101)}' and unit_id='{uid(11)}' from public.accessible_synced_records;",'t'),
+            ('Anon não lê projeção',"set role anon; select not has_table_privilege(current_user,'public.accessible_synced_records','SELECT');",'t'),
+            ('Função interna de sync não é executável pelo cliente',actor(1)+"select not has_function_privilege(current_user,'app_private.apply_sync_batch_internal(jsonb)','EXECUTE');",'t'),
+            ('Papéis distintos por organização não promovem acesso financeiro',actor(5)+f"select bool_and(case when organization_id='{uid(10)}' then not (body ? 'precoCentavos') else body->>'precoCentavos'='4999' end) and count(*)=2 from public.accessible_synced_records;",'t'),
+            ('Sem JWT snapshot é recusado',"set role authenticated; do $$ begin begin perform public.portal_snapshot(); raise exception 'Snapshot sem sessão'; exception when sqlstate '28000' then null; end; end $$; select true;",'t'),
+            ('Account context contém apenas perfil próprio e organização autorizada',actor(3)+f"select public.account_context()->>'id'='{uid(3)}' and public.account_context()->>'perfil'='equipeCozinha' and public.account_context()->'organizacao'->>'id'='{uid(10)}';",'t'),
+            ('Account context seleciona deterministicamente primeiro tenant',actor(5)+f"select public.account_context()->>'perfil'='cliente' and public.account_context()->'organizacao'->>'id'='{uid(10)}';",'t'),
+            ('Account context sem JWT não revela perfil',"set role authenticated; do $$ begin begin perform public.account_context(); raise exception 'Perfil sem sessão'; exception when sqlstate '28000' then null; end; end $$; select true;",'t'),
+            ('Anon não executa account context',"set role anon; select not has_function_privilege(current_user,'public.account_context()','EXECUTE');",'t'),
+            ('Cliente não administra unidade',actor(2)+f"""do $$ begin
+begin perform public.save_portal_unit('{uid(10)}','{uid(11)}','{uid(900)}',1,'{{"nome":"Unidade alterada","segmento":"restaurante","fuso":"America/Sao_Paulo"}}');
+raise exception 'Autorização indevida'; exception when insufficient_privilege then null; end; end $$;
+select true;""",'t'),
+            ('Usuário suspenso perde leitura',f"update public.organization_memberships set status='suspended' where user_id='{uid(2)}';"+actor(2)+"select count(*)=0 from public.synced_records;",'t'),
+            ('Account context suspenso não libera organização',actor(2)+"select public.account_context() is null;",'t'),
+        ]
+        for label,sql,expected in checks:execute(label,sql=sql,expected=expected)
+        execute('Remoção de módulo bloqueia dados sem remover vínculo',sql=f"update public.unit_memberships set modules=array['documentos'] where user_id='{uid(3)}';"+actor(3)+"select count(*)=0 from public.accessible_synced_records;",expected='t')
+        execute('Módulo restaurado restaura projeção',sql=f"update public.unit_memberships set modules=array['fichas','documentos'] where user_id='{uid(3)}';"+actor(3)+"select count(*)=1 from public.accessible_synced_records;",expected='t')
+        execute('Organização suspensa some de snapshot e projeção',sql=f"update public.organizations set status='suspended' where id='{uid(20)}';"+actor(4)+"select public.portal_snapshot()->'registros'='{}'::jsonb and (select count(*) from public.accessible_synced_records)=0;",expected='t')
+        execute('Organização reativada volta ao snapshot',sql=f"update public.organizations set status='active' where id='{uid(20)}';"+actor(4)+"select jsonb_array_length(public.portal_snapshot()->'registros'->'insumo')=1;",expected='t')
+        def change(change_id,record_id,kind='CRIACAO',unit=11,base=0,author=1,name='Produto seguro'):
+            item={'id':uid(change_id),'registroId':uid(record_id),'entidade':'produto','tipo':kind,
+                'corpo':json.dumps({'unidadeId':uid(unit),'nome':name,'ativo':True,'regras':{}}),
+                'criadaEmMillis':1791000000000,'autorId':uid(author)}
+            if base is not None:item['versaoBase']=base
+            return item
+        def rpc(items):
+            return "public.apply_sync_batch('"+json.dumps(items).replace("'","''")+"'::jsonb)"
+        created=change(2001,201)
+        execute('Sync cria registro e replay idempotente não duplica versão',sql=actor(1)+f"""
+do $$ declare result jsonb; begin
+result:={rpc([created])}; if jsonb_array_length(result->'aceitos')<>1 then raise exception 'Criação recusada: %',result; end if;
+result:={rpc([created])}; if jsonb_array_length(result->'aceitos')<>1 then raise exception 'Replay recusado: %',result; end if;
+if (select count(*) from public.record_versions where record_id='{uid(201)}')<>1 then raise exception 'Replay duplicado'; end if;
+end $$; select true;""",expected='t')
+        execute('Sync rejeita update sem versão, conflito e autoria forjada',sql=actor(1)+f"""
+select {rpc([change(2002,201,'ATUALIZACAO',base=None)])}->'recusados'->0->>'motivo'='VERSAO_BASE_AUSENTE'
+and {rpc([change(2003,201,'ATUALIZACAO',base=99)])}->'recusados'->0->>'motivo'='VERSAO_CONFLITANTE'
+and {rpc([change(2004,201,'ATUALIZACAO',base=1,author=4)])}->'recusados'->0->>'motivo'='AUTORIA_INVALIDA';""",expected='t')
+        execute('IDOR de escrita não altera organização alheia',sql=actor(4)+f"select jsonb_array_length({rpc([change(2005,201,'ATUALIZACAO',base=1,author=4)])}->'aceitos')=0;",expected='t')
+        execute('Reuso de ID com payload diferente é recusado',sql=actor(1)+f"select {rpc([change(2001,201,name='Payload modificado')])}->'recusados'->0->>'motivo'='ID_REUTILIZADO';",expected='t')
+        execute('Cliente não cria dados nem escolhe tenant',sql=actor(2)+f"select jsonb_array_length({rpc([change(2006,202,author=2)])}->'aceitos')=0;",expected='t')
+        protected=[]
+        for number,entity in enumerate(['produto','equipamento','local','insumo','ficha_tecnica','visita']):
+            item=change(2200+number,2300+number,author=3)
+            item['entidade']=entity
+            protected.append(item)
+        execute('Cozinha com módulos não modifica catálogos, custos, fichas ou visita técnica',sql=f"update public.unit_memberships set modules=array['fichas','documentos','validades','etiquetagem','visitas','temperaturas'] where user_id='{uid(3)}';"+actor(3)+f"""
+with result as (select {rpc(protected)} as data)
+select jsonb_array_length(data->'aceitos')=0 and jsonb_array_length(data->'recusados')=6
+and not exists(select 1 from jsonb_array_elements(data->'recusados') rejection where rejection->>'motivo'<>'SEM_PERMISSAO') from result;
+""",expected='t')
+        def specific(change_id,record_id,entity,body,kind='CRIACAO',base=0,author=1):
+            item=change(change_id,record_id,kind=kind,base=base,author=author)
+            item['entidade']=entity;item['corpo']=json.dumps(body)
+            return item
+        lote={'unidadeId':uid(11),'produtoId':uid(201),'nomeDoProduto':'Produto seguro',
+            'codigo':'L-TESTE','manipuladoEmIso':'2026-10-03T09:00:00','venceEmIso':'2026-10-04T23:59:00',
+            'conservacao':'RESFRIADO','quantidade':2,'unidadeDeMedida':'QUILO','regraSugerida':False,
+            'autorId':uid(1),'baixaCustoEstimado':1777}
+        documento={'unidadeId':uid(11),'titulo':'POP de teste','tipo':'POP','versao':1,'emitidoEmIso':'2026-10-03','venceEmIso':None}
+        visita={'unidadeId':uid(11),'roteiroId':'roteiro-rdc216','donoId':uid(1),'iniciadaEmMillis':1791000000000,
+            'encerradaEmMillis':None,'situacao':'EM_ANDAMENTO','score':None}
+        compromisso={'unidadeId':uid(11),'profissionalId':uid(1),'quando':'2026-10-03T10:00:00',
+            'duracaoEmMinutos':90,'tipo':'VISITA_TECNICA','situacao':'AGENDADA','observacao':'Visita planejada'}
+        examples=[specific(3001,301,'lote',lote),specific(3002,302,'documento',documento),
+            specific(3003,303,'visita',visita),specific(3004,304,'compromisso',compromisso)]
+        execute('Contratos reais permitem lote, documento, visita e compromisso válidos',sql=actor(1)+f"select jsonb_array_length({rpc(examples)}->'aceitos')=4;",expected='t')
+        invalid_examples=[
+            ('Produto não aceita regra de validade negativa','PRODUTO_INVALIDO',specific(3101,311,'produto',{'unidadeId':uid(11),'nome':'Produto teste','ativo':True,'regras':{'RESFRIADO':{'quantidade':-1,'unidade':'DIAS','base':'MANIPULACAO'}}})),
+            ('Lote não aceita quantidade negativa','LOTE_INVALIDO',specific(3102,312,'lote',{**lote,'quantidade':-3})),
+            ('Lote não referencia produto de outra unidade','LOTE_INVALIDO',specific(3103,313,'lote',{**lote,'unidadeId':uid(12)})),
+            ('Validade de lote não antecede manipulação','LOTE_INVALIDO',specific(3104,314,'lote',{**lote,'venceEmIso':'2026-10-01'})),
+            ('Documento não aceita número de versão como texto','DOCUMENTO_INVALIDO',specific(3105,315,'documento',{**documento,'versao':'1'})),
+            ('Documento não aceita data inexistente','DOCUMENTO_INVALIDO',specific(3106,316,'documento',{**documento,'emitidoEmIso':'2026-02-30'})),
+            ('Agenda não referencia profissional de outro tenant','COMPROMISSO_INVALIDO',specific(3107,317,'compromisso',{**compromisso,'profissionalId':uid(4)})),
+            ('Agenda não aceita duração como texto','COMPROMISSO_INVALIDO',specific(3108,318,'compromisso',{**compromisso,'duracaoEmMinutos':'90'})),
+            ('Visita não aceita score maior que 100','VISITA_INVALIDA',specific(3109,319,'visita',{**visita,'score':101})),
+            ('Visita não permite trocar autoria do dono','SEM_PERMISSAO',specific(3110,320,'visita',{**visita,'donoId':uid(4)})),
+        ]
+        for label,reason,item in invalid_examples:
+            execute(label,sql=actor(1)+f"select {rpc([item])}->'recusados'->0->>'motivo'='{reason}';",expected='t')
+        execute('Cozinha não injeta custo e null não apaga custo existente',sql=actor(3)+f"""
+select {rpc([specific(3201,301,'lote',{'unidadeId':uid(11),'baixaCustoEstimado':50},kind='ATUALIZACAO',base=1,author=3)])}->'recusados'->0->>'motivo'='CAMPO_FINANCEIRO_NAO_PERMITIDO'
+and jsonb_array_length({rpc([specific(3202,301,'lote',{'unidadeId':uid(11),'baixaCustoEstimado':None,'observacao':'Registro operacional'},kind='ATUALIZACAO',base=1,author=3)])}->'aceitos')=1;""",expected='t')
+        execute('Custo autorizado permanece preservado após update operacional',sql=actor(1)+f"select body->>'baixaCustoEstimado'='1777' and version=2 from public.synced_records where entity='lote' and record_id='{uid(301)}';",expected='t')
+        response={'visitaId':uid(303),'itemId':'rdc216-01','resposta':'CONFORME','comentario':None,'anexos':[],'respondidoEmMillis':1791000001000}
+        response_item=specific(3301,333,'resposta_de_visita',response,kind='ATUALIZACAO',base=0)
+        response_item['registroId']='rdc216-01'
+        execute('Resposta de checklist válida deriva unidade e ID composto',sql=actor(1)+f"select jsonb_array_length({rpc([response_item])}->'aceitos')=1;",expected='t')
+        bad_response={**response_item,'id':uid(3302),'registroId':'rdc216-02','corpo':json.dumps({**response,'itemId':'rdc216-02','resposta':'VALOR_INVENTADO'})}
+        execute('Resposta de checklist rejeita valor fora do enum',sql=actor(1)+f"select {rpc([bad_response])}->'recusados'->0->>'motivo'='RESPOSTA_INVALIDA';",expected='t')
+        execute('Gestora altera unidade, audita e replay não duplica',sql=actor(1)+f"""
+do $$ declare r jsonb; begin
+  perform public.save_portal_unit('{uid(10)}','{uid(11)}','{uid(901)}',1,'{{"nome":"Unidade A atualizada","segmento":"restaurante","fuso":"America/Sao_Paulo"}}');
+  perform public.save_portal_unit('{uid(10)}','{uid(11)}','{uid(901)}',1,'{{"nome":"Unidade A atualizada","segmento":"restaurante","fuso":"America/Sao_Paulo"}}');
+  if (select version from public.units where id='{uid(11)}')<>2 then raise exception 'Versão incorreta'; end if;
+  if (select count(*) from public.audit_events where id='{uid(901)}')<>1 then raise exception 'Auditoria ausente ou duplicada'; end if;
+end $$; select true;
+""",expected='t')
+        execute('Gestora de outra organização não altera unidade',sql=actor(4)+f"""
+do $$ begin
+begin perform public.save_portal_unit('{uid(10)}','{uid(11)}','{uid(902)}',2,'{{"nome":"Tentativa indevida","segmento":"restaurante","fuso":"America/Sao_Paulo"}}');
+raise exception 'Alteração indevida'; exception when insufficient_privilege then null; end; end $$; select true;
+""",expected='t')
+        execute('Versão concorrente é recusada',sql=actor(1)+f"""
+do $$ begin
+begin perform public.save_portal_unit('{uid(10)}','{uid(11)}','{uid(903)}',1,'{{"nome":"Versão antiga","segmento":"restaurante","fuso":"America/Sao_Paulo"}}');
+raise exception 'Conflito não detectado'; exception when serialization_failure then null; end; end $$; select true;
+""",expected='t')
+        path=f'{uid(10)}/{uid(11)}/{uid(104)}/'+('a'*32)+'.pdf'
+        orphan=f'{uid(10)}/{uid(11)}/{uid(104)}/'+('b'*32)+'.pdf'
+        execute('Fixture de arquivos vinculados e órfãos',sql=f"""
+insert into public.record_versions(organization_id,unit_id,entity,record_id,version,change_id,change_type,body,submitted_body,is_deleted,actor_id,client_created_at,request_hash)
+values ('{uid(10)}','{uid(11)}','documento','{uid(104)}',1,'{uid(1104)}','criacao','{{"arquivoCaminho":"{path}"}}','{{}}',false,'{uid(1)}',now(),repeat('a',64));
+insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)
+values ('{uid(10)}','{uid(11)}','documento','{uid(104)}',1,'{{"arquivoCaminho":"{path}"}}','{uid(1104)}','{uid(1)}');
+insert into storage.objects(bucket_id,name) values ('saniflow-documentos','{path}'),('saniflow-documentos','{orphan}');
+""")
+        if (ROOT/'infra/supabase/migrations/20261003004000_document_approval.sql').exists():
+            execute('Arquivo vinculado sem aprovação permanece em quarentena',sql=actor(3)+"select count(*)=0 from storage.objects;",expected='t')
+            execute('JWT não aprova arquivo e validator não tem acesso bruto',sql=actor(3)+"""
+select not has_function_privilege(current_user,'app_private.approve_document_upload(uuid,uuid,uuid,uuid,text,text,uuid)','EXECUTE')
+and not has_table_privilege('saniflow_document_validator','storage.objects','SELECT')
+and not has_table_privilege('saniflow_document_validator','app_private.document_approvals','SELECT');""",expected='t')
+            execute('Validator recusa actor de outro tenant e aprova somente arquivo autorizado',sql=f"""
+set role saniflow_document_validator;
+do $$ begin
+begin perform app_private.approve_document_upload('{uid(4)}','{uid(10)}','{uid(11)}','{uid(104)}','{path}',repeat('a',64),'{uid(500004)}');
+raise exception 'Actor de outro tenant aprovado'; exception when insufficient_privilege then null; end;
+begin perform app_private.approve_document_upload('{uid(1)}','{uid(10)}','{uid(11)}','{uid(104)}','{path}',repeat('a',64),'{uid(500004)}');
+raise exception 'Sessão de outro actor aprovada'; exception when insufficient_privilege then null; end;
+perform app_private.approve_document_upload('{uid(1)}','{uid(10)}','{uid(11)}','{uid(104)}','{path}',repeat('a',64),'{uid(500001)}');
+perform app_private.approve_document_upload('{uid(1)}','{uid(10)}','{uid(11)}','{uid(104)}','{path}',repeat('a',64),'{uid(500001)}');
+begin perform app_private.approve_document_upload('{uid(1)}','{uid(10)}','{uid(11)}','{uid(104)}','{path}',repeat('b',64),'{uid(500001)}');
+raise exception 'Hash de arquivo alterado'; exception when invalid_parameter_value then null; end;
+end $$; select true;""",expected='t')
+        execute('Storage SQL permite apenas arquivo atualmente vinculado',sql=actor(3)+"select count(*)=1 from storage.objects;",expected='t')
+        execute('Storage SQL não expõe arquivo de outra organização',sql=actor(4)+"select count(*)=0 from storage.objects;",expected='t')
+        execute('Storage SQL recusa upload em organização alheia',sql=actor(4)+f"""
+do $$ begin
+begin insert into storage.objects(bucket_id,name) values ('saniflow-documentos','{path}');
+raise exception 'Upload indevido'; exception when insufficient_privilege then null; end; end $$; select true;
+""",expected='t')
+        if (ROOT/'infra/supabase/migrations/20261003004000_document_approval.sql').exists():
+            execute('Cota de 100 objetos por tenant bloqueia upload adicional',sql=f"""
+insert into storage.objects(bucket_id,name)
+select 'saniflow-documentos','{uid(10)}/{uid(11)}/{uid(104)}/'||lpad(to_hex(n),32,'0')||'.pdf' from generate_series(1,98) n;
+{actor(3)}
+do $$ begin begin insert into storage.objects(bucket_id,name)
+values('saniflow-documentos','{uid(10)}/{uid(11)}/{uid(104)}/'||lpad(to_hex(99),32,'0')||'.pdf');
+raise exception 'Cota excedida'; exception when sqlstate '54000' then null; end; end $$; select true;""",expected='t')
+        execute('Histórico e trilha recusam UPDATE/DELETE até pelo owner',sql=f"""
+do $$ begin
+begin update public.record_versions set body='{{}}' where record_id='{uid(101)}';
+raise exception 'Histórico mutável'; exception when sqlstate '55000' then null; end;
+begin delete from public.audit_events where id='{uid(901)}';
+raise exception 'Trilha mutável'; exception when sqlstate '55000' then null; end;
+begin truncate public.audit_events;
+raise exception 'Trilha truncável'; exception when sqlstate '55000' then null; end;
+end $$; select true;""",expected='t')
+        execute('Hash chain tem sequência contínua e predecessor correto',sql=actor(1)+"""
+select bool_and(organization_sequence=expected_sequence and previous_hash is not distinct from expected_hash
+    and event_hash ~ '^[0-9a-f]{64}$') from (
+select organization_sequence,previous_hash,event_hash,
+row_number() over(partition by organization_id order by organization_sequence) as expected_sequence,
+lag(event_hash) over(partition by organization_id order by organization_sequence) as expected_hash
+from public.audit_events) chain;""",expected='t')
+        barrier=threading.Barrier(2)
+        def competing_update(number):
+            sql=actor(1)+f"select {rpc([change(2100+number,201,'ATUALIZACAO',base=1,name='Concorrente '+str(number))])};"
+            path=workspace/f'concurrent-update-{number}.sql';path.write_text(sql,encoding='utf-8')
+            barrier.wait(timeout=10)
+            r=run([*psql,'-f',path],timeout=40)
+            lines=[line for line in r.stdout.splitlines() if line.startswith('{')]
+            return json.loads(lines[-1]) if lines and r.returncode==0 else {'erro':r.stderr}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses=list(pool.map(competing_update,[1,2]))
+        results.append({'teste':'Duas atualizações simultâneas aceitam somente uma versão',
+            'passou':sum(len(response.get('aceitos',[])) for response in responses)==1
+                and sum(any(value.get('motivo')=='VERSAO_CONFLITANTE' for value in response.get('recusados',[])) for response in responses)==1,
+            'respostas':responses})
+        execute('Concorrência gravou versão 2 exatamente uma vez',sql=actor(1)+f"select (select version from public.synced_records where record_id='{uid(201)}')=2 and (select count(*) from public.record_versions where record_id='{uid(201)}')=2;",expected='t')
+        if (ROOT/'infra/supabase/migrations/20261003010000_stripe_billing.sql').exists():
+            execute('Stripe worker não acessa tabelas e JWT não executa worker',sql=actor(1)+"""
+select not has_function_privilege('authenticated','app_private.billing_worker(text,jsonb)','EXECUTE')
+and not has_table_privilege('saniflow_billing_worker','app_private.billing_accounts','SELECT')
+and not has_table_privilege('saniflow_billing_worker','public.synced_records','SELECT')
+and has_function_privilege('saniflow_billing_worker','app_private.billing_worker(text,jsonb)','EXECUTE');""",expected='t')
+            execute('Stripe worker não tem superuser ou bypass RLS',sql="select not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb from pg_roles where rolname='saniflow_billing_worker';",expected='t')
+            execute('Stripe status é exclusivo gestor da organização',sql=actor(4)+f"""
+do $$ begin begin perform public.billing_status('{uid(10)}');
+raise exception 'Billing de outro tenant acessível'; exception when insufficient_privilege then null; end; end $$;
+select public.billing_status('{uid(20)}')->>'status'='none';""",expected='t')
+            execute('Cozinha não lê status financeiro',sql=actor(3)+f"""
+do $$ begin begin perform public.billing_status('{uid(10)}');
+raise exception 'Billing acessível à cozinha'; exception when insufficient_privilege then null; end; end $$; select true;""",expected='t')
+            execute('Stripe worker reserva intenção idempotente e vincula customer',sql=f"""
+set role saniflow_billing_worker;
+do $$ declare first_result jsonb; second_result jsonb; begin
+first_result:=app_private.billing_worker('reserve','{{"organization":"{uid(10)}","plan":"basico"}}');
+second_result:=app_private.billing_worker('reserve','{{"organization":"{uid(10)}","plan":"basico"}}');
+if first_result->>'checkout_intent' is distinct from second_result->>'checkout_intent' then raise exception 'Intenção duplicada'; end if;
+perform app_private.billing_worker('customer','{{"organization":"{uid(10)}","customer":"cus_LocalA"}}');
+begin perform app_private.billing_worker('customer','{{"organization":"{uid(10)}","customer":"cus_Outro"}}');
+raise exception 'Customer remapeado'; exception when invalid_parameter_value then null; end;
+end $$; select true;""",expected='t')
+            execute('Stripe eventos exigem lease, rejeitam replay e recebem estado canônico',sql=f"""
+set role saniflow_billing_worker;
+do $$ declare result jsonb; event jsonb; begin
+event:='{{"id":"evt_Local1","type":"customer.subscription.updated","customer":"cus_LocalA","created":100,"subscription":"sub_LocalA","status":"active","price":"price_LocalA","periodEnd":4102444800}}';
+begin perform app_private.billing_worker('event',event);
+raise exception 'Evento sem lease aceito'; exception when lock_not_available then null; end;
+result:=app_private.billing_worker('event_begin',event);
+event:=event||jsonb_build_object('lease',result->>'lease');
+begin perform app_private.billing_worker('event_begin','{{"id":"evt_LocalConcurrent","type":"customer.subscription.updated","customer":"cus_LocalA","created":200}}');
+raise exception 'Concorrência sem serialização'; exception when lock_not_available then null; end;
+perform app_private.billing_worker('event',event);
+result:=app_private.billing_worker('event',event);
+if result->>'duplicate' is distinct from 'true' then raise exception 'Evento duplicado'; end if;
+-- The server retrieves canonical current state under the lease, even when the
+-- event was delivered out of chronological order. Do not replay its old payload.
+event:='{{"id":"evt_Local2","type":"customer.subscription.updated","customer":"cus_LocalA","created":90,"subscription":"sub_LocalA","status":"active","price":"price_LocalA","periodEnd":4102444800}}';
+result:=app_private.billing_worker('event_begin',event);
+perform app_private.billing_worker('event',event||jsonb_build_object('lease',result->>'lease'));
+result:=app_private.billing_worker('get','{{"organization":"{uid(10)}"}}');
+if result->>'status' is distinct from 'active' then raise exception 'Estado canônico incorreto'; end if;
+end $$; select true;""",expected='t')
+            execute('Stripe manager recebe estado da própria conta',sql=actor(1)+f"select public.billing_status('{uid(10)}')->>'status'='active';",expected='t')
+            execute('Stripe cliente não lê tabelas financeiras nem histórico de eventos',sql=actor(3)+"select not has_table_privilege(current_user,'app_private.billing_accounts','SELECT') and not has_table_privilege(current_user,'app_private.billing_events','SELECT');",expected='t')
+            execute('Stripe entitlement verifica pertença e vigência da assinatura',sql=actor(3)+f"""
+do $$ begin begin perform public.billing_entitled('{uid(20)}');
+raise exception 'Entitlement de outro tenant acessível'; exception when insufficient_privilege then null; end; end $$;
+select public.billing_entitled('{uid(10)}');""",expected='t')
+            execute('Stripe assinatura vencida não autoriza operação',sql=f"update app_private.billing_accounts set period_end=1 where organization_id='{uid(10)}';"+actor(3)+f"select not public.billing_entitled('{uid(10)}');",expected='t')
+        execute('Sessão revogada bloqueia imediatamente tabelas, perfil próprio e permissões',sql=f"delete from auth.sessions where id='{uid(500001)}';"+actor(1)+f"""
+select (select count(*) from public.synced_records)=0 and (select count(*) from public.accessible_synced_records)=0
+and (select count(*) from public.profiles)=0 and (select count(*) from public.organization_memberships)=0
+and not app_private.has_active_session()
+and not has_function_privilege(current_user,'app_private.can_write_unit(uuid,text)','EXECUTE');""",expected='t')
+        execute('Sessão revogada bloqueia todos os RPCs de conta, sync e trilha',sql=actor(1)+"""
+do $$ begin
+begin perform public.account_context(); raise exception 'Contexto revogado acessível'; exception when sqlstate '28000' then null; end;
+begin perform public.portal_snapshot(); raise exception 'Snapshot revogado acessível'; exception when sqlstate '28000' then null; end;
+begin perform public.apply_sync_batch('[]'); raise exception 'Sync revogado acessível'; exception when sqlstate '28000' then null; end;
+begin perform public.apply_portal_change('{}'); raise exception 'Portal revogado acessível'; exception when sqlstate '28000' then null; end;
+begin perform public.append_audit_events('[]'); raise exception 'Trilha revogada acessível'; exception when sqlstate '28000' then null; end;
+end $$; select true;""",expected='t')
+        execute('Sessão revogada não altera display_name do próprio perfil',sql=actor(1)+f"with changed as (update public.profiles set display_name='Alteração proibida' where id='{uid(1)}' returning id) select count(*)=0 from changed;",expected='t')
+        execute('Nova sessão válida restaura acesso autorizado',sql=f"insert into auth.sessions(id,user_id,not_after) values('{uid(500001)}','{uid(1)}',now()+interval '1 day');"+actor(1)+f"select public.account_context()->>'id'='{uid(1)}';",expected='t')
+        execute('Sessão vencida não permite leitura mesmo com JWT existente',sql=f"update auth.sessions set not_after=now()-interval '1 hour' where id='{uid(500001)}';"+actor(1)+"select (select count(*) from public.units)=0 and not app_private.has_active_session();",expected='t')
+        execute('Sessão revalidada encerra fixture de revogação',sql=f"update auth.sessions set not_after=now()+interval '1 day' where id='{uid(500001)}';"+actor(1)+"select app_private.has_active_session();",expected='t')
+        if args.load:
+            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version)
+            results.append({'teste':'Carga SQL: isolamento, zero erros e p95 <= 2 s',
+                'passou':load_result['passou'],'resumo':load_result})
+        if args.api_hook:
+            hook_path=args.api_hook.resolve()
+            if not hook_path.is_file():
+                raise RuntimeError('Script --api-hook não encontrado.')
+            hook_output=args.output.parent/'api-postgres-local.json'
+            hook_env={**env,'SANIFLOW_TEST_DATABASE_URL':f'postgresql://saniflow_test:{password}@127.0.0.1:{port}/postgres',
+                'SANIFLOW_TEST_OUTPUT':str(hook_output)}
+            hook=subprocess.run(['node',str(hook_path)],cwd=ROOT,capture_output=True,text=True,
+                encoding='utf-8',errors='replace',env=hook_env,creationflags=flags,timeout=180)
+            print('Integração HTTP com PostgreSQL local: '+('PASSOU' if hook.returncode==0 else 'FALHOU'),flush=True)
+            # Never include DSN/password in persisted diagnostic output.
+            safe_output=(hook.stdout+hook.stderr).replace(password,'[REDACTED]')
+            results.append({'teste':'Integração HTTP com PostgreSQL local','passou':hook.returncode==0,
+                'exit_code':hook.returncode,'saida':safe_output,'evidencia':str(hook_output.relative_to(ROOT))})
+        return 0 if all(r['passou'] for r in results) else 1
+    finally:
+        if started:
+            r=control('-m','fast','-w','stop')
+            results.append({'teste':'Cluster isolado encerrado','passou':r.returncode==0,'exit_code':r.returncode})
+        output=args.output
+        output.parent.mkdir(exist_ok=True,parents=True)
+        output.write_text(json.dumps({'postgres_bin':str(args.bin),'versao':postgres_version,
+            'host':'127.0.0.1','porta':port,'ambiente':'Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto',
+            'limite':f'{postgres_version} local; config Supabase alvo declara PostgreSQL 15. As interfaces Auth/Storage deste runner são SQL mínimas; não testa equivalência completa do provedor.',
+            'resultados':results,'carga':load_result},ensure_ascii=False,indent=2),encoding='utf-8')
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

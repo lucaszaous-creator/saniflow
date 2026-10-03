@@ -393,8 +393,10 @@ class RepositorioDeCadastro(
                 )
             }),
             SecaoDoDossieExportavel("Movimentações dos lotes", movimentos.size, movimentos.map { movimento ->
+                val nomeDoLote = lotesPorId[movimento.loteId]?.let { "${it.nomeDoProduto} · lote ${it.codigo}" }
+                    ?: "Lote ${movimento.loteId.take(8)}"
                 ItemDoDossieExportavel(
-                    "${lotesPorId[movimento.loteId]?.let { "${it.nomeDoProduto} · lote ${it.codigo}" } ?: "Lote ${movimento.loteId.take(8)}"} · " +
+                    "$nomeDoLote · " +
                         runCatching { br.com.saniflow.core.modelo.TipoDeMovimento.valueOf(movimento.tipo).rotulo }
                             .getOrDefault(movimento.tipo),
                     listOfNotNull(

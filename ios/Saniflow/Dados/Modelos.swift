@@ -2,6 +2,13 @@ import Foundation
 import SwiftData
 import SaniflowKit
 
+@Model
+final class VersaoDeRegistroLocal {
+    @Attribute(.unique) var chave: String
+    var versao: Int
+    init(chave: String, versao: Int) { self.chave = chave; self.versao = versao }
+}
+
 /// Tabelas do banco local.
 ///
 /// O banco do aparelho não é cache: é a fonte da verdade enquanto não há sinal.
@@ -62,6 +69,8 @@ final class ProfissionalLocal {
     var modulos: [String]
     var ativo: Bool
 
+    var modulosPorUnidadeJson: String = "{}"
+
     init(
         identificador: String, nome: String, email: String, perfil: String,
         registroProfissional: String? = nil, unidades: [String] = [],
@@ -75,7 +84,7 @@ final class ProfissionalLocal {
     var dominio: Profissional {
         Profissional(
             id: Id(identificador), nome: nome, email: email,
-            perfil: Perfil(rawValue: perfil) ?? .equipeCozinha,
+            perfil: Perfil.recebidoDaApi(perfil),
             registroProfissional: registroProfissional,
             unidades: Set(unidades.map(Id.init)),
             modulos: Set(modulos.compactMap(Modulo.init(rawValue:))),

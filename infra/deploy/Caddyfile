@@ -1,0 +1,35 @@
+{
+    email {$ACME_EMAIL}
+    admin off
+}
+
+(static_security) {
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://{$API_DOMAIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    }
+}
+
+{$API_DOMAIN} {
+    header -Server
+    reverse_proxy api:8080
+}
+
+{$PORTAL_DOMAIN} {
+    import static_security
+    header Cache-Control no-store
+    redir / /portal/ 302
+    root * /srv/site
+    file_server
+}
+
+{$SITE_DOMAIN} {
+    import static_security
+    root * /srv/site
+    file_server
+}

@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -28,7 +30,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            buildConfigField("String", "API_BASE", "\"https://api-staging.saniflow.com.br\"")
+            val apiDeTeste = providers.gradleProperty("saniflow.apiBase").getOrElse("https://api-staging.saniflow.com.br")
+            val uri = URI(apiDeTeste)
+            require(uri.userInfo == null && uri.query == null && uri.fragment == null && uri.path in listOf("", "/") &&
+                (uri.scheme == "https" || (uri.scheme == "http" && uri.host in setOf("localhost", "127.0.0.1", "10.0.2.2")))) {
+                "saniflow.apiBase precisa ser HTTPS ou localhost."
+            }
+            buildConfigField("String", "API_BASE", "\"${apiDeTeste.trimEnd('/')}\"")
         }
         release {
             isMinifyEnabled = true
@@ -80,6 +88,7 @@ android {
     sourceSets["main"].java.srcDir("src/main/kotlin")
     sourceSets["test"].java.srcDir("src/test/kotlin")
     sourceSets["androidTest"].java.srcDir("src/androidTest/kotlin")
+    sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
 }
 
 dependencies {

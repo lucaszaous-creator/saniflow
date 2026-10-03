@@ -8,89 +8,55 @@ import SaniflowKit
 /// etiqueta, a Live Activity e o widget. Todas chegam como URL e são convertidas
 /// em rota antes de a interface assumir.
 @main
+@MainActor
 struct SaniflowApp: App {
 
     @State private var sessao = Sessao()
     @State private var rota = Rota()
 
-    /// Contêiner do SwiftData.
-    ///
-    /// Sem migração destrutiva. A opção existe e é tentadora, mas aqui ela
-    /// significaria apagar registro de campo que ainda não subiu — etiqueta
-    /// emitida, foto de não conformidade, medição de câmara. Migração quebrada tem
-    /// que falhar alto, na atualização, e não sumir com evidência sanitária em
-    /// silêncio.
-    private let contêiner: ModelContainer = {
-        let esquema = Schema([
-            UnidadeLocal.self, ProfissionalLocal.self, ProdutoLocal.self, EquipamentoLocal.self,
-            LoteLocal.self, MovimentoLocal.self, MedicaoLocal.self, ResfriamentoLocal.self,
-            RoteiroLocal.self, VisitaLocal.self, RespostaLocal.self, NaoConformidadeLocal.self,
-            DocumentoLocal.self, CompromissoLocal.self, InsumoLocal.self, FichaLocal.self,
-            ImpressoraLocal.self, TrabalhoDeImpressaoLocal.self,
-            AlteracaoPendenteLocal.self, EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self
-        ])
+    @State private var banco: BancoLocal
+    @Environment(\.scenePhase) private var fase
 
-        /*
-         O banco fica no grupo compartilhado para que a extensão possa ler o que
-         precisar sem duplicar dado.
-
-         O grupo é verificado antes de ser pedido. Sem a verificação, um perfil
-         de provisionamento sem o App Group derruba o aplicativo na abertura —
-         e derrubava mesmo: é o que acontecia ao rodar sem assinatura. Cair para
-         o domínio privado custa o widget, que passa a mostrar o último resumo
-         publicado; matar o aplicativo custa a vistoria inteira.
-
-         A verificação é do contêiner, não do banco. Se o grupo existe e mesmo
-         assim a abertura falha, o problema é migração, e aí o erro precisa ser
-         alto: apagar e recriar o banco significaria perder etiqueta emitida,
-         foto de não conformidade e medição de câmara que ainda não subiram.
-         */
-        let grupoDisponivel = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: Sessao.grupo) != nil
-
-        let configuracao =
-            grupoDisponivel
-            ? ModelConfiguration(
-                schema: esquema,
-                groupContainer: .identifier(Sessao.grupo),
-                cloudKitDatabase: .none
-            )
-            : ModelConfiguration(schema: esquema, cloudKitDatabase: .none)
-
-        do {
-            return try ModelContainer(for: esquema, configurations: configuracao)
-        } catch {
-            fatalError("Não foi possível abrir o banco local: \(error)")
+    init() {
+        let sessao = Sessao()
+        _sessao = State(initialValue: sessao)
+        let banco = BancoLocal(sessao: sessao)
+        _banco = State(initialValue: banco)
+        Sincronizacao.registrar {
+            Sincronizacao(repositorio: Repositorio(contexto: banco.contêiner.mainContext), sessao: sessao)
         }
-    }()
+    }
 
     var body: some Scene {
         WindowGroup {
             PortaoDeAcesso()
                 .environment(sessao)
                 .environment(rota)
+                .environment(banco)
                 .temaSaniflow()
-                .modelContainer(contêiner)
+                .modelContainer(banco.contêiner)
+                .id(banco.escopo)
                 .onOpenURL { rota.abrir($0) }
-                .task { await preparar() }
+                .task(id: banco.escopo) { await preparar() }
+                .task(id: fase) {
+                    guard fase == .active else { return }
+                    while !Task.isCancelled {
+                        let sync = Sincronizacao(repositorio: Repositorio(contexto: banco.contêiner.mainContext), sessao: sessao)
+                        await sync.enviarPendentes()
+                        if sessao.autenticado, !sessao.emDemonstracao { sync.agendar() }
+                        do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                    }
+                }
+                .onChange(of: banco.escopo) { rota.pilha = []; rota.aba = .inicio }
         }
     }
 
     /// Preparação da abertura.
     ///
-    /// Planta os dados de demonstração na primeira execução, entra com o perfil
-    /// semeado enquanto a autenticação de produção não existe, publica o resumo
-    /// para o widget e encerra Live Activities órfãs — as que ficaram de pé porque
-    /// o aplicativo morreu no meio de um processo.
+    /// Publica o resumo desta conta e encerra atividades órfãs.
     @MainActor
     private func preparar() async {
-        let repositorio = Repositorio(contexto: contêiner.mainContext)
-
-        if !sessao.dadosDeDemonstracao {
-            Semente.plantar(em: contêiner.mainContext)
-            sessao.marcarDadosDeDemonstracao()
-        }
-
+        let repositorio = Repositorio(contexto: banco.contêiner.mainContext)
 
         publicarResumoParaWidget(repositorio: repositorio)
 

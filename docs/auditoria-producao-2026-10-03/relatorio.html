@@ -1,0 +1,1704 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saniflow · Auditoria de produção · 03/10/2026</title><style>
+:root{--ink:#152b2d;--muted:#51666a;--line:#d7e3df;--brand:#176348;--bad:#a12525}*{box-sizing:border-box}body{margin:0;background:#f5f8f6;color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:52px 28px 90px}header{border-top:5px solid var(--brand);padding:25px 0}.eyebrow{text-transform:uppercase;font-size:12px;letter-spacing:.12em;font-weight:750;color:var(--brand)}h1{font-size:clamp(30px,5vw,52px);line-height:1.1;max-width:850px}h2{font-size:28px;margin-top:48px}h3{font-size:22px;margin:8px 0}a{color:#125b75;text-underline-offset:3px}p{max-width:960px}.lead{font-size:20px}.notice{padding:20px 24px;background:#fff3e4;border-left:4px solid #ae6e24}.critical{border-left-color:var(--bad);background:#fff0ed}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:25px 0}.stats div{border-top:2px solid var(--line);padding-top:12px}.stats b{font-size:28px;display:block}.stats span,.muted{color:var(--muted)}nav{display:flex;gap:18px;flex-wrap:wrap;padding:18px 0}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;background:white;font-size:14px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#eaf1ed}article{padding:28px;background:white;border-top:3px solid var(--line);margin:24px 0;scroll-margin-top:18px}article[data-priority=P0]{border-top-color:var(--bad)}.status{font-weight:650;color:var(--muted)}dt{font-weight:750;margin-top:14px}dd{margin-left:0}details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-size:14px;overflow-wrap:anywhere}pre{font-size:12px;background:#f5f8f6;padding:15px;overflow:auto;max-height:380px}code{background:#eaf1ed;padding:2px 5px}.review{font-size:14px;color:var(--muted)}.ok{color:var(--brand);font-weight:750}.bad{color:var(--bad);font-weight:750}img{max-width:100%;border:1px solid var(--line)}li{margin:10px 0}.phase{border-left:3px solid var(--brand);padding-left:20px;margin:24px 0}footer{font-size:13px;margin-top:50px;border-top:1px solid var(--line);padding-top:20px}@media print{body{background:white}main{padding:0}nav{display:none}article{break-inside:avoid}details{display:none}a{color:inherit}.table-wrap{overflow:visible}}
+</style></head><body><main>
+<header><div class="eyebrow">Saniflow / preparação para produção / 03 outubro 2026</div>
+<h1>O que falta além do banco e da VPS</h1>
+<p class="lead">O projeto ainda tem bloqueios para receber contas reais. A auditoria encontrou pendências de segurança, integração, operação, distribuição e validação em campo, além de corrigir defeitos da API durante os testes locais.</p>
+<p>Base auditada: <code>75cbb3c</code>, com alterações locais ainda não publicadas. Foram inventariados 359 arquivos versionados e inspecionados os componentes críticos e seus contratos. O inventário não significa revisão linha a linha de todos os arquivos.</p>
+<nav><a href="#resultado">Resultado</a><a href="#local">Testes locais</a><a href="#sequencia">Ordem de execução</a><a href="#matriz">32 achados</a><a href="#fontes">Fontes</a></nav></header>
+<section id="resultado"><h2>Decisão de lançamento</h2>
+<div class="notice critical"><strong>Não liberar contas reais ainda.</strong> Foram reproduzidas três leituras indevidas de custos no PostgreSQL local. No iOS, persistência/sincronização e conversão de perfis ainda bloqueiam o uso real. Não há comprovação de restauração integral nem homologação da stack completa.</div>
+<div class="stats"><div><b>32</b><span>achados com evidência e critério de aceite</span></div><div><b>12 / 12</b><span>testes automatizados da API passaram</span></div><div><b>15 / 18</b><span>cenários SQL passaram; 3 falharam</span></div><div><b>8 / 8</b><span>conferências estáticas passaram</span></div></div>
+<p><strong>A meta de 90% em tudo não foi demonstrada.</strong> O Jev classificou todos os diagnósticos como sustentados, com confiança individual entre 63% e 90% nas revisões registradas. Esses números não são uma probabilidade calibrada de completude, segurança ou sucesso do lançamento. A reprodução de uma falha é evidência mais forte que uma nota do modelo, mas não prova ausência de outras falhas.</p>
+<p>Foram preservadas a revisão inicial e a revisão complementar após os testes locais. Os achados P01, P05 e P16 abaixo usam a atualização local; P32 foi acrescentado após reproduzir o defeito da sessão. Existência de domínio, conta de loja ou política fora do repositório permanece não verificada.</p>
+<h3>O que avançou nesta auditoria</h3><ul>
+<li>Correção de HTTP 500 no limite de tentativas: agora retorna 429.</li>
+<li>Correção de HTTP 500 na restauração de sessão: duração do cookie convertida para segundos inteiros.</li>
+<li>Recusa de chave administrativa legada, HTTPS em produção, validação de origens, lista explícita de proxies e respostas sem cache.</li>
+<li>Encerramento do Fastify por sinal, contexto Docker sem arquivos de ambiente e job de CI para API.</li>
+<li>Correção local da causa do CI vermelho: falso positivo do conferidor em uma string Kotlin aninhada. A compilação Android do commit base já estava verde.</li>
+<li>Suíte reproduzível de PostgreSQL isolado e servidor de localhost para conferir o portal com Auth simulado.</li>
+</ul>
+<p>Recuperação de senha, PDF do acervo e gestão de unidades/acessos já têm código. Suas pendências são configuração e validação real; não devem ser contadas como funcionalidades inteiramente inexistentes. Um piloto pode usar contratação e provisionamento manuais, desde que controlados. Não é necessário acrescentar um gateway de pagamento apenas para lançar esse piloto.</p></section>
+<section id="local"><h2>Testes em localhost, antes de qualquer Supabase remoto</h2>
+<p><strong>Nenhum deploy ou alteração foi feito no Supabase.</strong> O PostgreSQL já instalado foi usado para criar um cluster separado, com dados fictícios e escuta somente em 127.0.0.1. O serviço PostgreSQL existente não foi alterado e o cluster da auditoria foi encerrado ao final.</p>
+<ul><li><strong>SQL real:</strong> quatro migrations aplicadas em PostgreSQL 18.4. Foram 18 cenários de comportamento, mais preparação e encerramento. Interfaces SQL mínimas de Auth/Storage são fixtures. A versão 15 declarada no config e os serviços HTTP do Supabase continuam sem homologação.</li>
+<li><strong>API real, dependências simuladas:</strong> 12 testes cobrem configuração, cookies, origem, CSRF, rate limit, corpo excessivo, login, restauração e logout. Não fazem chamada ao provedor.</li>
+<li><strong>Navegador real:</strong> portal e API em localhost. Senha incorreta, login, snapshot, recarregamento e logout passaram com a conta fictícia. CRUD persistente, upload e e-mail reais não foram exercitados nesse servidor.</li>
+<li><strong>Dependências:</strong> npm audit da API retornou zero vulnerabilidades conhecidas nesta consulta. Não é auditoria de SDKs móveis ou da imagem do servidor.</li></ul>
+<div class="notice"><strong>O teste SQL fica vermelho de propósito enquanto o defeito existir.</strong> As três verificações exigem que CLIENTE não receba custos por tabela, histórico e RPC. Todas falharam; a suite não transforma essa exposição em sucesso esperado.</div>
+<div class="table-wrap"><table><thead><tr><th>Verificação PostgreSQL local</th><th>Resultado</th></tr></thead><tbody><tr><td>Interfaces SQL locais de Auth e Storage</td><td class="ok">Passou</td></tr><tr><td>Migration 20260927000000_security_foundation.sql</td><td class="ok">Passou</td></tr><tr><td>Migration 20260928000000_document_storage.sql</td><td class="ok">Passou</td></tr><tr><td>Migration 20260928010000_unit_administration.sql</td><td class="ok">Passou</td></tr><tr><td>Migration 20260928020000_unit_access.sql</td><td class="ok">Passou</td></tr><tr><td>Fixtures de duas organizações e quatro perfis</td><td class="ok">Passou</td></tr><tr><td>Cliente vê somente unidade atribuída</td><td class="ok">Passou</td></tr><tr><td>Técnica A não lê organização B</td><td class="ok">Passou</td></tr><tr><td>Técnica B não lê organização A</td><td class="ok">Passou</td></tr><tr><td>Snapshot respeita filtro de unidades</td><td class="ok">Passou</td></tr><tr><td>Cliente não escreve diretamente na tabela</td><td class="ok">Passou</td></tr><tr><td>Anon não executa sync</td><td class="ok">Passou</td></tr><tr><td>Trilha não concede UPDATE ou DELETE</td><td class="ok">Passou</td></tr><tr><td>Custos ocultos na leitura direta do cliente</td><td class="bad">Falhou</td></tr><tr><td>Custos ocultos no histórico do cliente</td><td class="bad">Falhou</td></tr><tr><td>Custos ocultos no RPC direto do cliente</td><td class="bad">Falhou</td></tr><tr><td>Cliente não administra unidade</td><td class="ok">Passou</td></tr><tr><td>Usuário suspenso perde leitura</td><td class="ok">Passou</td></tr><tr><td>Gestora altera unidade, audita e replay não duplica</td><td class="ok">Passou</td></tr><tr><td>Gestora de outra organização não altera unidade</td><td class="ok">Passou</td></tr><tr><td>Versão concorrente é recusada</td><td class="ok">Passou</td></tr><tr><td>Fixture de arquivos vinculados e órfãos</td><td class="ok">Passou</td></tr><tr><td>Storage SQL permite apenas arquivo atualmente vinculado</td><td class="ok">Passou</td></tr><tr><td>Storage SQL não expõe arquivo de outra organização</td><td class="ok">Passou</td></tr><tr><td>Storage SQL recusa upload em organização alheia</td><td class="ok">Passou</td></tr><tr><td>Cluster isolado encerrado</td><td class="ok">Passou</td></tr></tbody></table></div>
+<h3>Reproduzir</h3><pre>cd api
+npm ci --ignore-scripts
+npm test
+npm run local:simulado
+
+# Em outro terminal, na raiz do projeto:
+python ferramentas/testar-postgres-local.py</pre>
+<p>Portal: <a href="http://localhost:4173/portal/">http://localhost:4173/portal/</a>. API: <a href="http://localhost:8080/health">localhost:8080/health</a>. Conta de fixture: <code>teste@example.invalid</code>; senha exclusivamente de teste: <code>LocalTeste123!</code>. Pare o servidor manual com Ctrl+C. O script SQL usa o PostgreSQL em <code>C:/Program Files/PostgreSQL/18/bin</code>; outro caminho pode ser passado em <code>--bin</code>.</p>
+<figure><img src="localhost-painel.png" alt="Portal em localhost com organização, conta e unidade fictícias"><figcaption>Painel local após login e recarregamento. API real; Auth/REST simulados.</figcaption></figure>
+<p>Evidências: <a href="postgres-local.json">SQL</a>, <a href="verificacoes-api.json">API</a>, <a href="navegador-local.json">navegador</a>, <a href="verificacoes-locais.json">conferências estáticas</a>, <a href="ci-base.json">CI do commit base</a>.</p></section>
+<section id="sequencia"><h2>Ordem proposta de execução</h2>
+<div class="phase"><h3>1. Fechar os bloqueios locais</h3><p>Corrigir a autorização de custos na origem, incluindo histórico e RPCs; fazer os três testes vermelhos passarem sem ocultar composição nutricional legítima. Corrigir contrato de perfis iOS e isolamento local. Se iOS não fizer parte do piloto, registrar formalmente essa limitação. Completar testes de sincronização, recusas, anexos e perda de conexão.</p></div>
+<div class="phase"><h3>2. Homologar a integração local completa</h3><p>Executar a stack Supabase local quando Docker estiver disponível, ou serviços equivalentes em ambiente descartável, na versão alvo. Usar duas organizações e quatro perfis. Verificar JWT inválido/expirado/revogado, cookies reais, recuperação de senha, replay e concorrência, downloads, uploads e indisponibilidade de dependências. Uma simulação de Auth não encerra esse gate.</p></div>
+<div class="phase"><h3>3. Preparar operação e distribuição</h3><p>Definir DNS/TLS, SMTP, cofre, acessos administrativos, backups de dados e arquivos, RPO/RTO, alertas, responsáveis e rollback. Ensaiar restauração. Produzir releases assinados e testar atualização em aparelhos reais e impressoras suportadas. Aprovar contratos, privacidade e regras sanitárias com os responsáveis.</p></div>
+<div class="phase"><h3>4. Piloto controlado e liberação</h3><p>Somente após os testes locais e os bloqueios críticos fechados, levar à homologação no Supabase. Conferir configuração efetiva e repetir os testes de autorização. O piloto precisa de escopo por plataforma, responsáveis, suporte, critérios de sucesso e retorno à versão anterior. CI verde deve corresponder ao SHA publicado.</p></div>
+<h3>Critérios de liberação</h3><ul><li>Nenhum bloqueio P0 aberto dentro do escopo entregue; todos os P1 aplicáveis têm aceite comprovado.</li><li>Isolamento por organização/unidade/perfil verificado por API e acesso direto ao provedor; custos e arquivos respeitam as mesmas regras.</li><li>Backup restaurado, alertas exercitados, responsável acionável e rollback ensaiado.</li><li>Versão assinada testada em aparelhos e impressoras reais; funções não homologadas excluídas das promessas do lançamento.</li><li>Responsável técnica e negócio aprovam regras, conteúdo público, atendimento e tratamento de dados.</li></ul></section>
+<section id="matriz"><h2>Matriz de pendências</h2><p>P0: bloqueia contas reais no escopo afetado. P1: fechar antes do lançamento aplicável. P2: preparação comercial/manutenção; alguns itens podem ser escalonados no piloto. A prioridade é uma avaliação técnica desta auditoria, não uma certificação externa.</p>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Prioridade</th><th>Área</th><th>Achado</th><th>Estado</th><th>Jev</th></tr></thead><tbody><tr><td><a href="#P01">P01</a></td><td>P0</td><td>Segurança</td><td><a href="#P01">Custos indevidos reproduzidos no PostgreSQL local</a></td><td>Confirmado em execução local; bloqueio aberto</td><td>75%</td></tr><tr><td><a href="#P02">P02</a></td><td>P0</td><td>iOS</td><td><a href="#P02">Dados locais e sincronização iOS</a></td><td>Pendente</td><td>67%</td></tr><tr><td><a href="#P05">P05</a></td><td>P0</td><td>Homologação</td><td><a href="#P05">Migrations e autorização parcialmente verificadas localmente</a></td><td>Homologação SQL parcial; três falhas abertas</td><td>76%</td></tr><tr><td><a href="#P12">P12</a></td><td>P0</td><td>Continuidade</td><td><a href="#P12">Backup e restauração integral</a></td><td>Pendente</td><td>84%</td></tr><tr><td><a href="#P31">P31</a></td><td>P0</td><td>iOS</td><td><a href="#P31">Contrato de perfis iOS incompatível com a API</a></td><td>Pendente</td><td>90%</td></tr><tr><td><a href="#P03">P03</a></td><td>P1</td><td>Sincronização</td><td><a href="#P03">Conflitos e recusas offline</a></td><td>Pendente</td><td>68%</td></tr><tr><td><a href="#P04">P04</a></td><td>P1</td><td>Arquivos</td><td><a href="#P04">Evidências e relatórios ainda locais</a></td><td>Pendente</td><td>63%</td></tr><tr><td><a href="#P06">P06</a></td><td>P1</td><td>Identidade</td><td><a href="#P06">Provisionamento e e-mail transacional</a></td><td>Pendente</td><td>67%</td></tr><tr><td><a href="#P07">P07</a></td><td>P1</td><td>API</td><td><a href="#P07">Proteções de configuração e cache</a></td><td>Corrigido localmente; validar deploy</td><td>83%</td></tr><tr><td><a href="#P08">P08</a></td><td>P1</td><td>API</td><td><a href="#P08">Limites e proxy</a></td><td>Correção parcial local</td><td>86%</td></tr><tr><td><a href="#P09">P09</a></td><td>P1</td><td>Infraestrutura</td><td><a href="#P09">DNS, TLS e hospedagem estática</a></td><td>Pendente</td><td>83%</td></tr><tr><td><a href="#P10">P10</a></td><td>P1</td><td>Ambientes</td><td><a href="#P10">Separação de homologação e produção</a></td><td>Pendente</td><td>84%</td></tr><tr><td><a href="#P11">P11</a></td><td>P1</td><td>Operação</td><td><a href="#P11">Custódia de segredos e acessos</a></td><td>Pendente</td><td>86%</td></tr><tr><td><a href="#P13">P13</a></td><td>P1</td><td>Operação</td><td><a href="#P13">Monitoramento e alertas</a></td><td>Pendente</td><td>63%</td></tr><tr><td><a href="#P14">P14</a></td><td>P1</td><td>Entrega</td><td><a href="#P14">Release, migração e rollback</a></td><td>Encerramento gracioso implementado; entrega pendente</td><td>63%</td></tr><tr><td><a href="#P15">P15</a></td><td>P1</td><td>Capacidade</td><td><a href="#P15">Carga e crescimento dos snapshots</a></td><td>Pendente</td><td>65%</td></tr><tr><td><a href="#P16">P16</a></td><td>P1</td><td>Qualidade</td><td><a href="#P16">HTTP, navegador e SQL testados em camadas locais</a></td><td>Avanço local comprovado; integração completa pendente</td><td>78%</td></tr><tr><td><a href="#P17">P17</a></td><td>P1</td><td>Qualidade</td><td><a href="#P17">CI vermelho no commit auditado</a></td><td>Causa corrigida localmente; CI remoto pendente</td><td>63%</td></tr><tr><td><a href="#P18">P18</a></td><td>P1</td><td>Android</td><td><a href="#P18">Pacote assinado e distribuição Android</a></td><td>Pendente</td><td>66%</td></tr><tr><td><a href="#P19">P19</a></td><td>P1</td><td>iOS</td><td><a href="#P19">Assinatura e requisitos de distribuição iOS</a></td><td>Pendente</td><td>72%</td></tr><tr><td><a href="#P20">P20</a></td><td>P1</td><td>Campo</td><td><a href="#P20">Homologação com aparelhos e impressoras</a></td><td>Pendente</td><td>71%</td></tr><tr><td><a href="#P21">P21</a></td><td>P1</td><td>Integração</td><td><a href="#P21">QR e links de aplicativo</a></td><td>Pendente</td><td>74%</td></tr><tr><td><a href="#P22">P22</a></td><td>P1</td><td>Privacidade</td><td><a href="#P22">Privacidade, termos e direitos dos titulares</a></td><td>Pendente</td><td>73%</td></tr><tr><td><a href="#P23">P23</a></td><td>P1</td><td>Operação</td><td><a href="#P23">Suporte e resposta a incidentes</a></td><td>Pendente</td><td>74%</td></tr><tr><td><a href="#P25">P25</a></td><td>P1</td><td>Domínio sanitário</td><td><a href="#P25">Validação técnica das regras e promessas</a></td><td>Pendente</td><td>68%</td></tr><tr><td><a href="#P27">P27</a></td><td>P1</td><td>Storage</td><td><a href="#P27">Validação, cotas e arquivos órfãos</a></td><td>Pendente</td><td>69%</td></tr><tr><td><a href="#P28">P28</a></td><td>P1</td><td>Sessões</td><td><a href="#P28">Revogação e dados offline em aparelho compartilhado</a></td><td>Pendente</td><td>68%</td></tr><tr><td><a href="#P32">P32</a></td><td>P1</td><td>API</td><td><a href="#P32">Restauração de sessão corrigida</a></td><td>Corrigido e testado localmente</td><td>78%</td></tr><tr><td><a href="#P24">P24</a></td><td>P2</td><td>Comercial</td><td><a href="#P24">Modelo comercial e operação inicial</a></td><td>Pendente</td><td>70%</td></tr><tr><td><a href="#P26">P26</a></td><td>P2</td><td>Site</td><td><a href="#P26">Lançamento público, acessibilidade e SEO</a></td><td>Pendente</td><td>68%</td></tr><tr><td><a href="#P29">P29</a></td><td>P2</td><td>Manutenção</td><td><a href="#P29">Dependências e atualizações contínuas</a></td><td>Audit API limpo; processo contínuo pendente</td><td>65%</td></tr><tr><td><a href="#P30">P30</a></td><td>P2</td><td>Documentação</td><td><a href="#P30">Documentação de prontidão inconsistente</a></td><td>Pendente</td><td>67%</td></tr></tbody></table></div>
+<article id="P01" data-priority="P0">
+<div class="eyebrow">P01 · P0 · Segurança</div>
+<h3>Custos indevidos reproduzidos no PostgreSQL local</h3><p class="status">Confirmado em execução local; bloqueio aberto</p>
+<p>Em PostgreSQL 18.4 isolado, as quatro migrations foram aplicadas e uma conta CLIENTE com acesso a fichas leu precoCentavos por synced_records, record_versions e portal_snapshot. Três testes de ocultação de custos falharam. O isolamento de organização e unidade passou nos mesmos fixtures. Nenhum acesso a Supabase remoto foi feito.</p>
+<dl><dt>Próximo trabalho</dt><dd>Restringir colunas sensíveis na origem, incluindo histórico e auditoria; manter uma projeção autorizada para composição nutricional. Não basta filtrar o JSON na API.</dd>
+<dt>Como encerrar a pendência</dt><dd>JWT de cozinha/cliente consulta REST, RPC, versões e auditoria diretamente sem receber custos; técnica autorizada continua recebendo custos.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 75% no diagnóstico delimitado. <a href="revisao-local/jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>infra/supabase/migrations/20260927000000_security_foundation.sql · linha 274</summary><pre>271:                             when &#x27;produto&#x27; then &#x27;validades&#x27;
+272:                             when &#x27;equipamento&#x27; then &#x27;temperaturas&#x27;
+273:                             when &#x27;local&#x27; then &#x27;etiquetagem&#x27;
+274:                             when &#x27;insumo&#x27; then &#x27;fichas&#x27;
+275:                             when &#x27;unidade&#x27; then &#x27;equipe&#x27;
+276:                             when &#x27;profissional&#x27; then &#x27;equipe&#x27;
+277:                             when &#x27;ficha_tecnica&#x27; then &#x27;fichas&#x27;
+278:                             when &#x27;lote&#x27; then &#x27;validades&#x27;
+279:                             when &#x27;movimento_de_lote&#x27; then &#x27;validades&#x27;
+280:                             when &#x27;medicao&#x27; then &#x27;temperaturas&#x27;
+281:                             when &#x27;resfriamento&#x27; then &#x27;temperaturas&#x27;
+282:                             when &#x27;visita&#x27; then &#x27;visitas&#x27;
+283:                             when &#x27;resposta_de_visita&#x27; then &#x27;visitas&#x27;
+284:                             when &#x27;nao_conformidade&#x27; then &#x27;visitas&#x27;
+285:                             when &#x27;documento&#x27; then &#x27;documentos&#x27;
+286:                             when &#x27;anexo&#x27; then &#x27;documentos&#x27;
+287:                             when &#x27;compromisso&#x27; then &#x27;agenda&#x27;
+288:                             else null
+289:                         end) = any(um.modules)
+290:                   )
+291:               )
+292:           )
+293:     );</pre></details><details><summary>infra/supabase/migrations/20260927000000_security_foundation.sql · linha 614</summary><pre>611: revoke all on table public.organizations, public.profiles, public.organization_memberships,
+612:     public.units, public.unit_memberships, public.synced_records, public.record_versions,
+613:     public.audit_events from public, anon, authenticated, service_role;
+614: grant select on table public.organizations, public.profiles, public.organization_memberships,
+615:     public.units, public.unit_memberships, public.synced_records, public.record_versions,
+616:     public.audit_events to authenticated;
+617: grant update (display_name) on public.profiles to authenticated;
+618: 
+619: -- Helper execution is intentionally limited to authenticated policy evaluation and owner RPCs.
+620: revoke all on all functions in schema app_private from public, anon, authenticated, service_role;
+621: grant execute on function app_private.is_organization_member(uuid) to authenticated;
+622: grant execute on function app_private.is_organization_manager(uuid) to authenticated;
+623: grant execute on function app_private.can_read_unit(uuid) to authenticated;
+624: grant execute on function app_private.can_read_record(uuid, text) to authenticated;
+625: grant execute on function app_private.can_read_profile(uuid) to authenticated;
+626: 
+627: create or replace function public.apply_sync_batch(p_changes jsonb)
+628: returns jsonb
+629: language plpgsql security definer
+630: set search_path = &#x27;&#x27;
+631: as $$
+632: declare
+633:     v_actor uuid := auth.uid();</pre></details><details><summary>docs/auditoria-producao-2026-10-03/postgres-local.json · linha 1</summary><pre>{&quot;postgres_bin&quot;: &quot;C:\\Program Files\\PostgreSQL\\18\\bin&quot;, &quot;versao&quot;: &quot;postgres (PostgreSQL) 18.4&quot;, &quot;host&quot;: &quot;127.0.0.1&quot;, &quot;porta&quot;: 64394, &quot;ambiente&quot;: &quot;Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto&quot;, &quot;limite&quot;: &quot;PostgreSQL 18 local; config Supabase alvo declara PostgreSQL 15. Não testa equivalência completa do provedor.&quot;, &quot;resultados&quot;: [{&quot;teste&quot;: &quot;Interfaces SQL locais de Auth e Storage&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;CREATE ROLE\nCREATE ROLE\nCREATE ROLE\nCREATE SCHEMA\nCREATE TABLE\nCREATE FUNCTION\nGRANT\nGRANT\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nALTER TABLE\nGRANT\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260927000000_security_foundation.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;CREATE SCHEMA\nCREATE EXTENSION\nCREATE SCHEMA\nREVOKE\nGRANT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nALTER TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nREVOKE\nGRANT\nGRANT\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\nGRANT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928000000_document_storage.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 1\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928010000_unit_administration.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928020000_unit_access.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Fixtures de duas organizações e quatro perfis&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 4\nINSERT 0 2\nINSERT 0 4\nINSERT 0 3\nINSERT 0 2\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\n&quot;}, {&quot;teste&quot;: &quot;Cliente vê somente unidade atribuída&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Técnica A não lê organização B&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Técnica B não lê organização A&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Snapshot respeita filtro de unidades&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Cliente não escreve diretamente na tabela&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Anon não executa sync&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nt\n&quot;}, {&quot;teste&quot;: &quot;Trilha não concede UPDATE ou DELETE&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos na leitura direta do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos no histórico do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos no RPC direto do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Cliente não administra unidade&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Usuário suspenso perde leitura&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;UPDATE 1\nSET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Gestora altera unidade, audita e replay não duplica&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Gestora de outra organização não altera unidade&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Versão concorrente é recusada&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Fixture de arquivos vinculados e órfãos&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 1\nINSERT 0 1\nINSERT 0 2\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL permite apenas arquivo atualmente vinculado&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL não expõe arquivo de outra organização&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL recusa upload em organização alheia&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Cluster isolado encerrado&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0}]}</pre></details></article><article id="P02" data-priority="P0">
+<div class="eyebrow">P02 · P0 · iOS</div>
+<h3>Dados locais e sincronização iOS</h3><p class="status">Pendente</p>
+<p>O iOS abre um ModelContainer único e planta Semente nele; o login real não importa snapshot nem troca contêiner por conta. O código de sincronização existe, mas sua ligação no início do aplicativo não está demonstrada. Bloqueia disponibilizar iOS para contas reais.</p>
+<dl><dt>Próximo trabalho</dt><dd>Separar demonstração e cada conta, importar dados reais, conectar envio e trilha, renovação e revogação de sessão, validar identidade do token.</dd>
+<dt>Como encerrar a pendência</dt><dd>Alternar demo/A/B sem dados cruzados; modo avião e retomada preservam fila, anexos e autoria; revogação e expiração exercitadas.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 67% no diagnóstico delimitado. <a href="jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>ios/Saniflow/SaniflowApp.swift · linha 23</summary><pre>20:     /// emitida, foto de não conformidade, medição de câmara. Migração quebrada tem
+21:     /// que falhar alto, na atualização, e não sumir com evidência sanitária em
+22:     /// silêncio.
+23:     private let contêiner: ModelContainer = {
+24:         let esquema = Schema([
+25:             UnidadeLocal.self, ProfissionalLocal.self, ProdutoLocal.self, EquipamentoLocal.self,
+26:             LoteLocal.self, MovimentoLocal.self, MedicaoLocal.self, ResfriamentoLocal.self,
+27:             RoteiroLocal.self, VisitaLocal.self, RespostaLocal.self, NaoConformidadeLocal.self,
+28:             DocumentoLocal.self, CompromissoLocal.self, InsumoLocal.self, FichaLocal.self,
+29:             ImpressoraLocal.self, TrabalhoDeImpressaoLocal.self,
+30:             AlteracaoPendenteLocal.self, EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self
+31:         ])
+32: 
+33:         /*
+34:          O banco fica no grupo compartilhado para que a extensão possa ler o que
+35:          precisar sem duplicar dado.
+36: 
+37:          O grupo é verificado antes de ser pedido. Sem a verificação, um perfil
+38:          de provisionamento sem o App Group derruba o aplicativo na abertura —
+39:          e derrubava mesmo: é o que acontecia ao rodar sem assinatura. Cair para
+40:          o domínio privado custa o widget, que passa a mostrar o último resumo
+41:          publicado; matar o aplicativo custa a vistoria inteira.
+42: </pre></details><details><summary>ios/Saniflow/SaniflowApp.swift · linha 90</summary><pre>87:         let repositorio = Repositorio(contexto: contêiner.mainContext)
+88: 
+89:         if !sessao.dadosDeDemonstracao {
+90:             Semente.plantar(em: contêiner.mainContext)
+91:             sessao.marcarDadosDeDemonstracao()
+92:         }
+93: 
+94: 
+95:         publicarResumoParaWidget(repositorio: repositorio)
+96: 
+97:         await GerenteDeAtividades.compartilhado.encerrarOrfas(
+98:             resfriamentosAtivos: repositorio.todosResfriamentosAtivos().map(\.id),
+99:             trabalhosAtivos: repositorio
+100:                 .buscarModelos(TrabalhoDeImpressaoLocal.self, onde: #Predicate { $0.concluidoEm == nil })
+101:                 .map { Id($0.identificador) }
+102:         )
+103:     }
+104: 
+105:     @MainActor
+106:     private func publicarResumoParaWidget(repositorio: Repositorio) {
+107:         guard let unidade = sessao.unidadeAtual else { return }
+108: 
+109:         let agora = Date.now</pre></details><details><summary>ios/Saniflow/Dados/RepositorioDeAcesso.swift · linha 37</summary><pre>34:     /// A validação local vem antes da rede: recusar uma senha de seis caracteres
+35:     /// sem sair do aparelho é mais rápido e não expõe o servidor a tentativa que
+36:     /// já se sabe inválida.
+37:     func entrar(_ pedido: PedidoDeEntrada) async -&gt; Resultado {
+38:         let errosLocais = ValidacaoDeEntrada.validar(pedido)
+39:         guard errosLocais.isEmpty else { return .recusado(errosLocais) }
+40: 
+41:         do {
+42:             let entrada = try await api.entrar(pedido)
+43:             guard cofre.guardar(entrada.credencial) else {
+44:                 return .recusado([.servidorIndisponivel])
+45:             }
+46:             sessao.entrar(
+47:                 profissionalId: Id(entrada.credencial.profissionalId),
+48:                 nome: entrada.nome,
+49:                 registroProfissional: entrada.registroProfissional,
+50:                 perfil: perfil(de: entrada.perfilBruto)
+51:             )
+52:             return .entrou
+53:         } catch {
+54:             return .recusado([motivo(de: error)])
+55:         }
+56:     }</pre></details><details><summary>ios/Saniflow/Dados/Sincronizacao.swift · linha 61</summary><pre>58:     /// aceito é o que evita perder registro de campo por causa de um vizinho
+59:     /// problemático.
+60:     @discardableResult
+61:     func enviarPendentes() async -&gt; Bool {
+62:         guard !sessao.emDemonstracao,
+63:               let profissionalId = sessao.profissionalId?.valor,
+64:               let token = await api.token()?.trimmingCharacters(in: .whitespacesAndNewlines),
+65:               !token.isEmpty
+66:         else { return true }
+67: 
+68:         let fila = repositorio.alteracoesPendentes()
+69:         let pendentes = fila.filter { $0.autoria.profissionalId.valor == profissionalId }
+70:         guard !pendentes.isEmpty else {
+71:             if fila.isEmpty { sessao.registrarSincronizacao(em: .now) }
+72:             return true
+73:         }
+74: 
+75:         let lote = FilaDeSaida.proximoLote(
+76:             FilaDeSaida.colapsarCadastros(pendentes),
+77:             agora: .now
+78:         )
+79:         guard !lote.isEmpty else { return false }
+80: </pre></details></article><article id="P05" data-priority="P0">
+<div class="eyebrow">P05 · P0 · Homologação</div>
+<h3>Migrations e autorização parcialmente verificadas localmente</h3><p class="status">Homologação SQL parcial; três falhas abertas</p>
+<p>As quatro migrations executaram em PostgreSQL 18.4 no loopback com fixtures SQL de auth/storage. Isolamento básico, suspensão, bloqueio de escrita direta, administração, conflito de versão, replay e políticas SQL de arquivos foram exercitados. Três testes de custo falharam. Não foi validada a stack HTTP Supabase nem a versão 15 declarada no config.</p>
+<dl><dt>Próximo trabalho</dt><dd>Criar ambiente descartável e testes de autorização pelas APIs e diretamente no Supabase; exercitar migrations de instalação e atualização.</dd>
+<dt>Como encerrar a pendência</dt><dd>Duas organizações, unidades distintas, quatro perfis, suspensões e custos; todas as leituras, escritas, exports, arquivos e RPCs negam acessos indevidos.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 76% no diagnóstico delimitado. <a href="revisao-local/jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>infra/supabase/README.md · linha 221</summary><pre>218: - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco
+219:   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou
+220:   âncora externa antes de apresentar a trilha como prova inviolável.
+221: - A migration não foi executada por ausência de Docker. Faça revisão SQL e
+222:   validação de RLS/RPC em stack descartável antes de produção.</pre></details><details><summary>infra/supabase/migrations/20260927000000_security_foundation.sql · linha 601</summary><pre>598: for select to authenticated using (
+599:     user_id = auth.uid() or app_private.is_organization_manager(organization_id)
+600: );
+601: create policy synced_records_unit_read on public.synced_records
+602: for select to authenticated using (app_private.can_read_record(unit_id, entity));
+603: create policy record_versions_unit_read on public.record_versions
+604: for select to authenticated using (app_private.can_read_record(unit_id, entity));
+605: create policy audit_events_scope_read on public.audit_events
+606: for select to authenticated using (
+607:     (unit_id is not null and app_private.can_read_record(unit_id, entity))
+608:     or (unit_id is null and app_private.is_organization_member(organization_id))
+609: );
+610: 
+611: revoke all on table public.organizations, public.profiles, public.organization_memberships,
+612:     public.units, public.unit_memberships, public.synced_records, public.record_versions,
+613:     public.audit_events from public, anon, authenticated, service_role;
+614: grant select on table public.organizations, public.profiles, public.organization_memberships,
+615:     public.units, public.unit_memberships, public.synced_records, public.record_versions,
+616:     public.audit_events to authenticated;
+617: grant update (display_name) on public.profiles to authenticated;
+618: 
+619: -- Helper execution is intentionally limited to authenticated policy evaluation and owner RPCs.
+620: revoke all on all functions in schema app_private from public, anon, authenticated, service_role;</pre></details><details><summary>docs/auditoria-producao-2026-10-03/postgres-local.json · linha 1</summary><pre>{&quot;postgres_bin&quot;: &quot;C:\\Program Files\\PostgreSQL\\18\\bin&quot;, &quot;versao&quot;: &quot;postgres (PostgreSQL) 18.4&quot;, &quot;host&quot;: &quot;127.0.0.1&quot;, &quot;porta&quot;: 64394, &quot;ambiente&quot;: &quot;Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto&quot;, &quot;limite&quot;: &quot;PostgreSQL 18 local; config Supabase alvo declara PostgreSQL 15. Não testa equivalência completa do provedor.&quot;, &quot;resultados&quot;: [{&quot;teste&quot;: &quot;Interfaces SQL locais de Auth e Storage&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;CREATE ROLE\nCREATE ROLE\nCREATE ROLE\nCREATE SCHEMA\nCREATE TABLE\nCREATE FUNCTION\nGRANT\nGRANT\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nALTER TABLE\nGRANT\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260927000000_security_foundation.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;CREATE SCHEMA\nCREATE EXTENSION\nCREATE SCHEMA\nREVOKE\nGRANT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nALTER TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nREVOKE\nGRANT\nGRANT\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\nGRANT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928000000_document_storage.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 1\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928010000_unit_administration.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928020000_unit_access.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Fixtures de duas organizações e quatro perfis&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 4\nINSERT 0 2\nINSERT 0 4\nINSERT 0 3\nINSERT 0 2\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\n&quot;}, {&quot;teste&quot;: &quot;Cliente vê somente unidade atribuída&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Técnica A não lê organização B&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Técnica B não lê organização A&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Snapshot respeita filtro de unidades&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Cliente não escreve diretamente na tabela&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Anon não executa sync&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nt\n&quot;}, {&quot;teste&quot;: &quot;Trilha não concede UPDATE ou DELETE&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos na leitura direta do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos no histórico do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos no RPC direto do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Cliente não administra unidade&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Usuário suspenso perde leitura&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;UPDATE 1\nSET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Gestora altera unidade, audita e replay não duplica&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Gestora de outra organização não altera unidade&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Versão concorrente é recusada&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Fixture de arquivos vinculados e órfãos&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 1\nINSERT 0 1\nINSERT 0 2\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL permite apenas arquivo atualmente vinculado&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL não expõe arquivo de outra organização&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL recusa upload em organização alheia&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Cluster isolado encerrado&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0}]}</pre></details></article><article id="P12" data-priority="P0">
+<div class="eyebrow">P12 · P0 · Continuidade</div>
+<h3>Backup e restauração integral</h3><p class="status">Pendente</p>
+<p>Não há automação/runbook de backup e restauração no inventário. Dados e metadados do banco não bastam para restaurar PDFs/fotos do Storage. O que ainda está apenas offline no aparelho não está no backup do servidor.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir RPO/RTO, retenção, cópia externa e recuperação conjunta de banco, Auth/configuração, Storage e chaves necessárias.</dd>
+<dt>Como encerrar a pendência</dt><dd>Restauração ensaiada em ambiente isolado dentro dos prazos definidos, conferindo usuários, arquivos, hashes e vínculos; perda do aparelho tem procedimento.</dd>
+<dt>Responsável sugerido</dt><dd>Infraestrutura e Operação</dd></dl>
+<p class="review">Jev: sustentado, confiança 84% no diagnóstico delimitado. <a href="jev/lote-02-resultado.json">Resposta original</a>.</p>
+<details><summary>infra/supabase/README.md · linha 182</summary><pre>179: ## Implantação
+180: 
+181: Crie primeiro o projeto Supabase no ambiente e região aprovados, configure Auth,
+182: backup e retenção, e guarde URL/chaves no cofre do servidor. Este repositório
+183: não define ref, URL, senha, chave pública nem segredo de produção.
+184: 
+185: Depois da revisão da migração e do backup do ambiente alvo, vincule e aplique:
+186: 
+187: ```powershell
+188: supabase link --workdir infra/supabase --project-ref &lt;PROJECT_REF&gt;
+189: supabase db push --workdir infra/supabase
+190: ```
+191: 
+192: Esses comandos não foram executados. Aplique primeiro em staging e valide o
+193: `portal_snapshot()` e os dois RPCs com contas e memberships representativos.
+194: Não habilite contas reais até passar o gate da baseline de segurança.
+195: 
+196: ## Integração e decisões pendentes
+197: 
+198: - Esta migração não provisiona organização/unidade, convite, suspensão ou
+199:   atribuição de papel/módulo. Isso exige API administrativa auditada; não permita
+200:   autoinscrição em organização.
+201: - `/v1/acesso/entrar` continua como adaptador da API: autentica no Supabase Auth</pre></details><details><summary>android/app/src/main/res/xml/regras_de_extracao.xml · linha 9</summary><pre>6:         autorizada é a do servidor, na região brasileira. O que fica no aparelho
+7:         é cache de trabalho mais a fila do que ainda não subiu.
+8:     --&gt;
+9:     &lt;cloud-backup&gt;
+10:         &lt;exclude domain=&quot;root&quot; /&gt;
+11:         &lt;exclude domain=&quot;database&quot; /&gt;
+12:         &lt;exclude domain=&quot;sharedpref&quot; /&gt;
+13:         &lt;exclude domain=&quot;file&quot; /&gt;
+14:         &lt;exclude domain=&quot;external&quot; /&gt;
+15:     &lt;/cloud-backup&gt;
+16:     &lt;device-transfer&gt;
+17:         &lt;exclude domain=&quot;root&quot; /&gt;
+18:         &lt;exclude domain=&quot;database&quot; /&gt;
+19:         &lt;exclude domain=&quot;sharedpref&quot; /&gt;
+20:         &lt;exclude domain=&quot;file&quot; /&gt;
+21:         &lt;exclude domain=&quot;external&quot; /&gt;
+22:     &lt;/device-transfer&gt;
+23: &lt;/data-extraction-rules&gt;</pre></details></article><article id="P31" data-priority="P0">
+<div class="eyebrow">P31 · P0 · iOS</div>
+<h3>Contrato de perfis iOS incompatível com a API</h3><p class="status">Pendente</p>
+<p>A API devolve perfis móveis em maiúsculas, como CLIENTE e RESPONSAVEL_TECNICA. O enum Swift usa raw values camelCase e o repositório faz Perfil(rawValue: bruto) ?? .equipeCozinha. Assim, CLIENTE retornado pela API cai localmente em equipeCozinha; as permissões do servidor continuam sendo autoridade, mas o cliente está incorreto. Não foi testado em aparelho.</p>
+<dl><dt>Próximo trabalho</dt><dd>Mapear explicitamente todos os perfis de rede no Swift e usar cliente como fallback mais restrito; testar o contrato do login.</dd>
+<dt>Como encerrar a pendência</dt><dd>Os quatro perfis retornados pela API produzem o perfil correto no iOS; perfil desconhecido não adquire escrita. CI Swift e teste real de conta CLIENTE passam.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 90% no diagnóstico delimitado. <a href="jev/lote-06-resultado.json">Resposta original</a>.</p>
+<details><summary>api/src/server.js · linha 155</summary><pre>153: }
+154: 
+155: function mobileSessionBody(session,account){
+156:   const roles={responsavelTecnica:&#x27;RESPONSAVEL_TECNICA&#x27;,nutricionista:&#x27;NUTRICIONISTA&#x27;,equipeCozinha:&#x27;EQUIPE_COZINHA&#x27;,cliente:&#x27;CLIENTE&#x27;};
+157:   return {
+158:     token:session.access_token,
+159:     expiraEmMillis:(Number(session.expires_at)||Math.floor(Date.now()/1000)+(Number(session.expires_in)||3600))*1000,
+160:     profissionalId:account.id,
+161:     nome:account.nome,
+162:     registroProfissional:account.registroProfissional,
+163:     perfil:roles[account.perfil]||&#x27;CLIENTE&#x27;,
+164:     renovacao:session.refresh_token
+165:   };
+166: }
+167: function sanitizeChanges(value,user){
+168:   if(!Array.isArray(value)||value.length&gt;50)throw Object.assign(new Error(&#x27;O lote excede o limite permitido.&#x27;),{statusCode:413});
+169:   return value.map(item=&gt;{
+170:     const timestamp=item?.criadaEmMillis;
+171:     const version=item?.versaoBase;
+172:     const allowed=[&#x27;id&#x27;,&#x27;entidade&#x27;,&#x27;registroId&#x27;,&#x27;tipo&#x27;,&#x27;corpo&#x27;,&#x27;criadaEmMillis&#x27;,&#x27;autorId&#x27;,&#x27;versaoBase&#x27;];
+173:     if(!item||typeof item!==&#x27;object&#x27;||Array.isArray(item)||typeof item.id!==&#x27;string&#x27;||item.id.length&gt;128||typeof item.entidade!==&#x27;string&#x27;||item.entidade.length&gt;80||typeof item.registroId!==&#x27;string&#x27;||item.registroId.length&gt;128||typeof item.tipo!==&#x27;string&#x27;||item.tipo.length&gt;80||typeof item.corpo!==&#x27;string&#x27;||Buffer.byteLength(item.corpo,&#x27;utf8&#x27;)&gt;256*1024||!Number.isSafeInteger(timestamp)||timestamp&lt;0||(version!==undefined&amp;&amp;version!==null&amp;&amp;(!Number.isSafeInteger(version)||version&lt;0))||Object.keys(item).some(key=&gt;!allowed.includes(key)))throw Object.assign(new Error(&#x27;Uma alteração está fora do contrato.&#x27;),{statusCode:400});
+174:     return {id:item.id,entidade:item.entidade,registroId:item.registroId,tipo:item.tipo,corpo:item.corpo,criadaEmMillis:timestamp,autorId:user.id,...(version===undefined?{}:{versaoBase:version})};</pre></details><details><summary>ios/Saniflow/Dados/RepositorioDeAcesso.swift · linha 114</summary><pre>112:     /// antigo: quem vê custo de insumo e quem assina laudo é decisão que erra
+113:     /// para o lado seguro.
+114:     private func perfil(de bruto: String) -&gt; Perfil {
+115:         Perfil(rawValue: bruto) ?? .equipeCozinha
+116:     }
+117: }</pre></details><details><summary>ios/SaniflowKit/Sources/SaniflowKit/Modelo/Basico.swift · linha 15</summary><pre>13: 
+14: /// Perfil de acesso. O mesmo aplicativo serve à nutricionista em campo e à equipe da cozinha.
+15: public enum Perfil: String, Codable, CaseIterable, Sendable {
+16:     case responsavelTecnica
+17:     case nutricionista
+18:     case equipeCozinha
+19:     case cliente
+20: 
+21:     public var rotulo: String {
+22:         switch self {
+23:         case .responsavelTecnica: &quot;Responsável técnica&quot;
+24:         case .nutricionista: &quot;Nutricionista&quot;
+25:         case .equipeCozinha: &quot;Equipe da cozinha&quot;
+26:         case .cliente: &quot;Portal do cliente&quot;
+27:         }
+28:     }
+29: 
+30:     /// Quem pode conduzir visita técnica e assinar relatório.
+31:     public var conduzVisita: Bool { self == .responsavelTecnica || self == .nutricionista }
+32: 
+33:     /// Quem enxerga custo de insumo e margem.
+34:     public var veCusto: Bool { self == .responsavelTecnica || self == .nutricionista }</pre></details></article><article id="P03" data-priority="P1">
+<div class="eyebrow">P03 · P1 · Sincronização</div>
+<h3>Conflitos e recusas offline</h3><p class="status">Pendente</p>
+<p>O cliente Android decodifica recusados, mas enviar devolve apenas aceitos; o iOS também devolve apenas aceitos. A documentação admite atualizações sem versaoBase com last-write-wins. É necessário fechar o tratamento de recusas permanentes e concorrência antes do uso em campo.</p>
+<dl><dt>Próximo trabalho</dt><dd>Propagar versão e motivo da recusa até a fila/tela; definir reconciliação sem apagar pendências.</dd>
+<dt>Como encerrar a pendência</dt><dd>Duas edições offline concorrentes, replay idêntico, ID repetido com conteúdo diferente, conta suspensa, erro permanente e reinício não perdem dados nem deixam falha invisível.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 68% no diagnóstico delimitado. <a href="jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>android/app/src/main/kotlin/br/com/saniflow/dados/rede/ApiSaniflow.kt · linha 282</summary><pre>279: 
+280:         when (resposta.status) {
+281:             HttpStatusCode.OK, HttpStatusCode.Accepted -&gt;
+282:                 resposta.body&lt;RespostaDeEnvio&gt;().aceitos.filter { it in idsEnviados }.distinct()
+283:             HttpStatusCode.Unauthorized -&gt;
+284:                 error(&quot;Sessão expirada. Entre novamente para retomar a sincronização.&quot;)
+285:             else -&gt; error(&quot;O servidor respondeu ${resposta.status.value}&quot;)
+286:         }
+287:     }
+288: 
+289:     suspend fun enviarTrilha(
+290:         eventos: List&lt;EventoDeTrilhaEntidade&gt;,
+291:         credencial: Credencial
+292:     ): Result&lt;Unit&gt; = runCatching {
+293:         require(eventos.all { it.autorId == credencial.profissionalId }) {
+294:             &quot;A trilha contém eventos de outra conta.&quot;
+295:         }
+296:         val resposta = cliente.post(&quot;$base/v1/sincronizacao/trilha&quot;) {
+297:             autorizar(credencial)
+298:             setBody(
+299:                 eventos.map { evento -&gt;
+300:                     EventoParaEnvio(
+301:                         id = evento.id,</pre></details><details><summary>ios/Saniflow/Dados/Sincronizacao.swift · linha 270</summary><pre>267: 
+268:         switch http.statusCode {
+269:         case 200, 202:
+270:             return try JSONDecoder().decode(RespostaDeEnvio.self, from: dados).aceitos
+271:         case 401:
+272:             throw ErroDaApi.sessaoExpirada
+273:         default:
+274:             throw ErroDaApi.respostaInesperada(http.statusCode)
+275:         }
+276:     }
+277: }</pre></details><details><summary>infra/supabase/README.md · linha 95</summary><pre>92: UUID com conteúdo diferente é recusado. Criação aceita base nula ou zero. Se
+93: `versaoBase` vier em update/delete, precisa ser exatamente a versão atual.
+94: Update sem `versaoBase` é serializado pelo lock da organização, aceito como nova
+95: versão e tem semântica last-write-wins; as versões anteriores permanecem em
+96: `record_versions`. Exclusão sem base é recusada.
+97: 
+98: Nesta primeira fatia, `unidade`, `profissional` e `anexo` são gerenciados pelo
+99: servidor e recusados no sync genérico. Upload seguro de anexos ainda não está
+100: definido.
+101: 
+102: ### `public.apply_portal_change(p_change jsonb) -&gt; jsonb`
+103: 
+104: Recebe um único objeto de alteração do portal. O wire não aceita `autorId`: a
+105: API valida o objeto, injeta o usuário autenticado e o RPC o substitui por
+106: `auth.uid()` novamente. Os campos permitidos são `id`, `entidade`, `registroId`,
+107: `tipo`, `corpo`, `criadaEmMillis` e `versaoBase` opcional. `corpo` é uma string
+108: JSON, como no sync móvel. A API exige cookie de sessão, origem permitida e CSRF
+109: antes de chamar este RPC.
+110: 
+111: O wrapper chama `apply_sync_batch` com somente essa alteração, reutilizando suas
+112: regras de formato, entidade, versão, organização, unidade e módulo. Uma recusa
+113: retorna os arrays `aceitos` e `recusados` sem evento de auditoria. Uma alteração
+114: aceita acrescenta `audit_events` na mesma transação, com ator e escopo derivados</pre></details></article><article id="P04" data-priority="P1">
+<div class="eyebrow">P04 · P1 · Arquivos</div>
+<h3>Evidências e relatórios ainda locais</h3><p class="status">Pendente</p>
+<p>PDFs do acervo têm Storage privado preparado. Evidências de visitas continuam locais segundo o contrato; o relatório de visita Android é arquivado em arquivo local com hash. Perda do aparelho exige estratégia explícita para recuperar esses binários.</p>
+<dl><dt>Próximo trabalho</dt><dd>Concluir persistência remota dos documentos prometidos, retenção e restauração; limitar o escopo do lançamento enquanto faltar.</dd>
+<dt>Como encerrar a pendência</dt><dd>Trocar de aparelho e restaurar fotos, assinatura e PDF original com hash, autorização e referências válidas.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 63% no diagnóstico delimitado. <a href="jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>infra/supabase/README.md · linha 213</summary><pre>210: - Clientes iOS atualizados incluem `visitaId` no payload de sync da resposta,
+211:   sem alterar o modelo de domínio. Versões antigas que omitam o campo serão
+212:   recusadas com `IDENTIFICADOR_RESPOSTA_INVALIDO` até serem atualizadas.
+213: - Evidências de visitas (`anexo`) continuam locais. A migração
+214:   `20260928000000_document_storage.sql` acrescenta bucket privado e políticas
+215:   para PDFs do acervo de documentos. Upload e download estão conectados no portal;
+216:   aplicação da migração e validação de RLS ainda estão pendentes. Veja
+217:   `docs/arquivos-de-documentos.md` para o contrato e as limitações.
+218: - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco
+219:   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou
+220:   âncora externa antes de apresentar a trilha como prova inviolável.
+221: - A migration não foi executada por ausência de Docker. Faça revisão SQL e
+222:   validação de RLS/RPC em stack descartável antes de produção.</pre></details><details><summary>android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeVisitas.kt · linha 496</summary><pre>493:     }
+494: 
+495:     /** Reabre a cópia emitida sem recalcular o roteiro nem substituir a assinatura. */
+496:     suspend fun pdfArquivado(visitaId: Id, profissionalId: Id): java.io.File? {
+497:         permissaoDeEscrita.exigirAutoria(profissionalId)
+498:         val registro = visitaDao.relatorioArquivado(visitaId.valor) ?: return null
+499:         require(registro.profissionalId == profissionalId.valor) { &quot;Entre com a conta que emitiu este relatório.&quot; }
+500:         permissaoDeEscrita.exigirModulo(Id(registro.unidadeId), &quot;visitas&quot;)
+501:         val arquivo = java.io.File(registro.caminho)
+502:         check(arquivo.isFile &amp;&amp; hashDoRelatorio(arquivo) == registro.sha256) {
+503:             &quot;O PDF arquivado está ausente ou danificado neste aparelho. A visita permanece encerrada.&quot;
+504:         }
+505:         permissaoDeEscrita.exigirAutoria(profissionalId)
+506:         return arquivo
+507:     }
+508: 
+509:     private suspend fun hashDoRelatorio(arquivo: java.io.File): String =
+510:         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+511:             val hash = java.security.MessageDigest.getInstance(&quot;SHA-256&quot;)
+512:             arquivo.inputStream().use { entrada -&gt;
+513:                 val buffer = ByteArray(8192)
+514:                 var tamanho = entrada.read(buffer)
+515:                 while (tamanho != -1) {</pre></details></article><article id="P06" data-priority="P1">
+<div class="eyebrow">P06 · P1 · Identidade</div>
+<h3>Provisionamento e e-mail transacional</h3><p class="status">Pendente</p>
+<p>Recuperação de senha já está implementada. Ainda exige SMTP, template específico e redirects do Auth. Signup está desabilitado no config local; criação inicial de organização/usuário continua exigindo procedimento controlado. Não foi consultado painel de produção.</p>
+<dl><dt>Próximo trabalho</dt><dd>Configurar remetente e autenticação de domínio, template, entrega e limites; documentar criação, convite, suspensão e desligamento das contas.</dd>
+<dt>Como encerrar a pendência</dt><dd>Primeira conta entra na organização correta; e-mail chega; link expirado/usado é recusado; redefinição e desligamento têm efeito validado.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia e Operação</dd></dl>
+<p class="review">Jev: sustentado, confiança 67% no diagnóstico delimitado. <a href="jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>docs/recuperacao-de-senha.md · linha 10</summary><pre>7: 
+8: ## Configuração necessária
+9: 
+10: 1. Configure SMTP no projeto Supabase.
+11: 2. Defina `PASSWORD_RECOVERY_URL=https://app.saniflow.com.br/` na API e inclua essa
+12:    URL entre os redirecionamentos permitidos do Supabase Auth.
+13: 3. Substitua o template **Reset Password** pelo conteúdo de
+14:    `infra/supabase/templates/recovery.html`. O template padrão não atende a este fluxo.
+15: 4. Implante a API e os arquivos atualizados do portal juntos.
+16: 
+17: O link carrega apenas o hash de recuperação no fragmento. O portal remove o
+18: fragmento do histórico e mantém o valor apenas em memória. O hash só é consumido
+19: quando a pessoa envia a nova senha e sua confirmação. A API verifica o OTP de tipo
+20: `recovery`, atualiza a senha e encerra a sessão de recuperação. Nenhum JWT é enviado
+21: ao JavaScript do portal. O usuário entra novamente após a conclusão.
+22: 
+23: Links inválidos, expirados ou usados exibem uma mensagem para solicitar outro.
+24: Se o Auth rejeitar a senha após consumir o link, também será necessário outro link.
+25: As regras de complexidade adicionais seguem a configuração de senha do Supabase.
+26: 
+27: ## Estado da entrega
+28: 
+29: Fluxo implementado no código; envio de e-mail, expiração e redefinição real ainda</pre></details><details><summary>infra/supabase/config.toml · linha 37</summary><pre>34: enabled = true
+35: site_url = &quot;http://localhost:3000&quot;
+36: additional_redirect_urls = [&quot;http://127.0.0.1:3000&quot;]
+37: enable_signup = false
+38: 
+39: [analytics]
+40: enabled = false</pre></details><details><summary>infra/supabase/README.md · linha 163</summary><pre>160: `GET /v1/portal/snapshot` em `api/src/server.js` projeta essa resposta para o
+161: DTO do portal e não expõe a estrutura interna do banco ao navegador.
+162: 
+163: ## Inicialização local
+164: 
+165: Docker precisa estar instalado e ativo. A CLI Supabase está disponível neste
+166: ambiente, mas Docker não; por isso a migração ainda não foi aplicada nem
+167: validada com PostgreSQL em execução.
+168: 
+169: Na raiz do repositório:
+170: 
+171: ```powershell
+172: supabase start --workdir infra/supabase
+173: supabase db reset --workdir infra/supabase
+174: ```
+175: 
+176: `db reset` recria o banco local e aplica `migrations/`. Não há seed de pessoas,
+177: organizações ou registros demonstrativos.
+178: 
+179: ## Implantação
+180: 
+181: Crie primeiro o projeto Supabase no ambiente e região aprovados, configure Auth,
+182: backup e retenção, e guarde URL/chaves no cofre do servidor. Este repositório</pre></details></article><article id="P07" data-priority="P1">
+<div class="eyebrow">P07 · P1 · API</div>
+<h3>Proteções de configuração e cache</h3><p class="status">Corrigido localmente; validar deploy</p>
+<p>A revisão local acrescentou recusa de JWT service_role legado, HTTPS em produção, origens exatas e Cache-Control no-store. Os testes de configuração e HTTP passaram; a configuração implantada continua sem validação.</p>
+<dl><dt>Próximo trabalho</dt><dd>Usar as novas validações na implantação e executar smoke tests sobre TLS/cookies no host real.</dd>
+<dt>Como encerrar a pendência</dt><dd>A API recusa segredo administrativo e HTTP em produção; respostas autenticadas e erros não são cacheados.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 83% no diagnóstico delimitado. <a href="jev/lote-02-resultado.json">Resposta original</a>.</p>
+<details><summary>api/src/environment.js · linha 4</summary><pre>1: import { isIP } from &#x27;node:net&#x27;;
+2: 
+3: // Valida apenas configuração; a assinatura de tokens de usuário pertence ao Auth.
+4: export function validateEnvironment(env){
+5:   const key=env.SUPABASE_PUBLIC_KEY||&#x27;&#x27;;
+6:   if(env.SUPABASE_SERVICE_ROLE_KEY||key.startsWith(&#x27;sb_secret_&#x27;))throw new Error(&#x27;Use somente uma chave pública Supabase.&#x27;);
+7:   if(!key.startsWith(&#x27;sb_publishable_&#x27;)){
+8:     let payload;
+9:     try{payload=JSON.parse(Buffer.from(key.split(&#x27;.&#x27;)[1]||&#x27;&#x27;,&#x27;base64url&#x27;).toString(&#x27;utf8&#x27;));}catch{}
+10:     if(key.split(&#x27;.&#x27;).length!==3||payload?.role!==&#x27;anon&#x27;)throw new Error(&#x27;SUPABASE_PUBLIC_KEY precisa ser publishable ou JWT anon; service_role é proibida.&#x27;);
+11:   }
+12:   const origins=(env.WEB_ORIGINS||&#x27;https://app.saniflow.com.br&#x27;).split(&#x27;,&#x27;).map(value=&gt;value.trim());
+13:   for(const value of [env.SUPABASE_URL,...origins]){
+14:     let url;
+15:     try{url=new URL(value);}catch{throw new Error(&#x27;URL de Supabase/origem inválida.&#x27;);}
+16:     if(![&#x27;http:&#x27;,&#x27;https:&#x27;].includes(url.protocol)||url.username||url.password||url.search||url.hash||url.pathname!==&#x27;/&#x27;)throw new Error(&#x27;Configure URLs de origem sem credenciais, caminho ou parâmetros.&#x27;);
+17:     if(env.NODE_ENV===&#x27;production&#x27;&amp;&amp;url.protocol!==&#x27;https:&#x27;)throw new Error(&#x27;HTTPS obrigatório em produção.&#x27;);
+18:   }
+19:   if(env.TRUSTED_PROXIES){
+20:     for(const value of env.TRUSTED_PROXIES.split(&#x27;,&#x27;).map(value=&gt;value.trim())){
+21:       const [address,prefix,...extra]=value.split(&#x27;/&#x27;);
+22:       const version=isIP(address);
+23:       if(!version||extra.length||(prefix!==undefined&amp;&amp;(!/^\d+$/.test(prefix)||Number(prefix)&lt;1||Number(prefix)&gt;(version===4?32:128))))throw new Error(&#x27;TRUSTED_PROXIES aceita apenas IPs/CIDRs explícitos, sem curinga ou /0.&#x27;);</pre></details><details><summary>api/src/server.js · linha 46</summary><pre>43:   trustProxy:env.TRUSTED_PROXIES?.split(&#x27;,&#x27;).map(value=&gt;value.trim()).filter(Boolean)||false
+44: });
+45: 
+46: app.addHook(&#x27;onRequest&#x27;,async(_request,reply)=&gt;{reply.header(&#x27;Cache-Control&#x27;,&#x27;no-store&#x27;);});
+47: await app.register(cookie);
+48: await app.register(helmet,{crossOriginResourcePolicy:{policy:&#x27;cross-origin&#x27;}});
+49: await app.register(cors,{
+50:   credentials:true,
+51:   methods:[&#x27;GET&#x27;,&#x27;POST&#x27;,&#x27;OPTIONS&#x27;],
+52:   allowedHeaders:[&#x27;Content-Type&#x27;,&#x27;Authorization&#x27;,&#x27;X-CSRF-Token&#x27;,&#x27;X-Saniflow-Cliente&#x27;],
+53:   origin(origin,callback){
+54:     if(!origin||webOrigins.has(origin))return callback(null,true);
+55:     return callback(Object.assign(new Error(&#x27;Origem não permitida.&#x27;),{statusCode:403}),false);
+56:   }
+57: });
+58: await app.register(rateLimit,{global:true,max:120,timeWindow:&#x27;1 minute&#x27;,errorResponseBuilder:()=&gt;({statusCode:429,message:&#x27;Muitas requisições. Aguarde e tente novamente.&#x27;})});
+59: 
+60: const jsonObject={type:&#x27;object&#x27;,additionalProperties:false};
+61: const signInSchema={body:{...jsonObject,required:[&#x27;email&#x27;,&#x27;senha&#x27;],properties:{email:{type:&#x27;string&#x27;,minLength:3,maxLength:254},senha:{type:&#x27;string&#x27;,minLength:8,maxLength:128}}}};
+62: const refreshSchema={body:{...jsonObject,required:[&#x27;renovacao&#x27;],properties:{renovacao:{type:&#x27;string&#x27;,minLength:16,maxLength:4096}}}};
+63: const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:&#x27;string&#x27;,minLength:1,maxLength:4096},{type:&#x27;null&#x27;}]}}}};
+64: 
+65: function authCookies(reply,session){</pre></details><details><summary>api/test/security.test.js · linha 15</summary><pre>12:   return app;
+13: }
+14: 
+15: test(&#x27;configuração recusa service_role antiga e nova, aceita anon pública&#x27;,()=&gt;{
+16:   for(const key of [&#x27;sb_secret_example&#x27;,jwt({role:&#x27;service_role&#x27;}),&#x27;invalid&#x27;]){
+17:     assert.throws(()=&gt;validateEnvironment({...env,SUPABASE_PUBLIC_KEY:key}));
+18:   }
+19:   assert.doesNotThrow(()=&gt;validateEnvironment({...env,SUPABASE_PUBLIC_KEY:jwt({role:&#x27;anon&#x27;})}));
+20: });
+21: test(&#x27;produção exige HTTPS e origens exatas&#x27;,()=&gt;{
+22:   for(const change of [{SUPABASE_URL:&#x27;http://example.com&#x27;},{WEB_ORIGINS:&#x27;http://example.com&#x27;},{WEB_ORIGINS:&#x27;*&#x27;},{WEB_ORIGINS:origin+&#x27;/path&#x27;},{SUPABASE_URL:&#x27;https://user:password@example.com&#x27;}]){
+23:     assert.throws(()=&gt;validateEnvironment({...env,...change}));
+24:   }
+25: });
+26: test(&#x27;proxy exige lista explícita e produção exige cookies seguros&#x27;,async()=&gt;{
+27:   for(const value of [&#x27;true&#x27;,&#x27;*&#x27;,&#x27;0.0.0.0/0&#x27;,&#x27;::/0&#x27;,&#x27;127.0.0.1/99&#x27;,&#x27;localhost&#x27;])assert.throws(()=&gt;validateEnvironment({...env,TRUSTED_PROXIES:value}));
+28:   assert.doesNotThrow(()=&gt;validateEnvironment({...env,TRUSTED_PROXIES:&#x27;127.0.0.1,::1,10.0.0.0/24&#x27;}));
+29:   await assert.rejects(buildApp({env:{...env,COOKIE_SECURE:&#x27;false&#x27;},logger:false}));
+30: });
+31: test(&#x27;health informa vida do processo e proíbe cache&#x27;,async t=&gt;{
+32:   const app=await setup(t);
+33:   const response=await app.inject(&#x27;/health&#x27;);
+34:   assert.equal(response.statusCode,200);</pre></details></article><article id="P08" data-priority="P1">
+<div class="eyebrow">P08 · P1 · API</div>
+<h3>Limites e proxy</h3><p class="status">Correção parcial local</p>
+<p>Foi reproduzido e corrigido localmente o retorno 500 quando o limite de login deveria gerar 429. TRUSTED_PROXIES passou a aceitar lista explícita. O limitador permanece em memória por instância; não há configuração versionada de limite compartilhado ou por conta.</p>
+<dl><dt>Próximo trabalho</dt><dd>Configurar proxy confiável com firewall; definir controle de abuso por conta/organização e borda antes de escalar réplicas.</dd>
+<dt>Como encerrar a pendência</dt><dd>429 com Retry-After; IP forjado não contorna limite; usuários atrás do proxy não compartilham um único bloqueio; comportamento documentado com múltiplas instâncias.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 86% no diagnóstico delimitado. <a href="jev/lote-02-resultado.json">Resposta original</a>.</p>
+<details><summary>api/src/server.js · linha 58</summary><pre>55:     return callback(Object.assign(new Error(&#x27;Origem não permitida.&#x27;),{statusCode:403}),false);
+56:   }
+57: });
+58: await app.register(rateLimit,{global:true,max:120,timeWindow:&#x27;1 minute&#x27;,errorResponseBuilder:()=&gt;({statusCode:429,message:&#x27;Muitas requisições. Aguarde e tente novamente.&#x27;})});
+59: 
+60: const jsonObject={type:&#x27;object&#x27;,additionalProperties:false};
+61: const signInSchema={body:{...jsonObject,required:[&#x27;email&#x27;,&#x27;senha&#x27;],properties:{email:{type:&#x27;string&#x27;,minLength:3,maxLength:254},senha:{type:&#x27;string&#x27;,minLength:8,maxLength:128}}}};
+62: const refreshSchema={body:{...jsonObject,required:[&#x27;renovacao&#x27;],properties:{renovacao:{type:&#x27;string&#x27;,minLength:16,maxLength:4096}}}};
+63: const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:&#x27;string&#x27;,minLength:1,maxLength:4096},{type:&#x27;null&#x27;}]}}}};
+64: 
+65: function authCookies(reply,session){
+66:   const options={path:&#x27;/&#x27;,secure:secureCookies,httpOnly:true,sameSite:&#x27;lax&#x27;};
+67:   const accessAge=Math.max(1,Number(session.expires_in)||3600);
+68:   reply.setCookie(COOKIE_ACCESS,session.access_token,{...options,maxAge:accessAge});
+69:   reply.setCookie(COOKIE_REFRESH,session.refresh_token,{...options,maxAge:SESSION_MAX_AGE});
+70:   return accessAge;
+71: }
+72: function csrfCookie(reply,value){
+73:   reply.setCookie(COOKIE_CSRF,value,{path:&#x27;/&#x27;,secure:secureCookies,httpOnly:false,sameSite:&#x27;strict&#x27;,maxAge:SESSION_MAX_AGE});
+74: }
+75: function clearAuthCookies(reply){
+76:   const options={path:&#x27;/&#x27;,secure:secureCookies,sameSite:&#x27;lax&#x27;};
+77:   reply.clearCookie(COOKIE_ACCESS,options);</pre></details><details><summary>api/test/security.test.js · linha 108</summary><pre>105:   assert.ok(seen.includes(&#x27;/auth/v1/token&#x27;));
+106: });
+107: 
+108: test(&#x27;IP encaminhado só participa do rate limit quando proxy é confiável&#x27;,async t=&gt;{
+109:   const rejectLogin=async()=&gt;new Response(JSON.stringify({msg:&#x27;Invalid credentials&#x27;}),{status:400,headers:{&#x27;content-type&#x27;:&#x27;application/json&#x27;}});
+110:   for(const trusted of [false,true]){
+111:     const app=await setup(t,trusted?{TRUSTED_PROXIES:&#x27;127.0.0.1&#x27;}:{},rejectLogin);
+112:     for(let i=0;i&lt;6;i++){
+113:       const response=await app.inject({method:&#x27;POST&#x27;,url:&#x27;/v1/web/acesso/entrar&#x27;,remoteAddress:&#x27;127.0.0.1&#x27;,headers:{origin,&#x27;x-forwarded-for&#x27;:`192.0.2.${i+1}`},payload:{email:&#x27;test@example.invalid&#x27;,senha:&#x27;FakePassword123!&#x27;}});
+114:       assert.equal(response.statusCode,!trusted&amp;&amp;i===5?429:401);
+115:     }
+116:   }
+117: });</pre></details><details><summary>api/src/environment.js · linha 19</summary><pre>16:     if(![&#x27;http:&#x27;,&#x27;https:&#x27;].includes(url.protocol)||url.username||url.password||url.search||url.hash||url.pathname!==&#x27;/&#x27;)throw new Error(&#x27;Configure URLs de origem sem credenciais, caminho ou parâmetros.&#x27;);
+17:     if(env.NODE_ENV===&#x27;production&#x27;&amp;&amp;url.protocol!==&#x27;https:&#x27;)throw new Error(&#x27;HTTPS obrigatório em produção.&#x27;);
+18:   }
+19:   if(env.TRUSTED_PROXIES){
+20:     for(const value of env.TRUSTED_PROXIES.split(&#x27;,&#x27;).map(value=&gt;value.trim())){
+21:       const [address,prefix,...extra]=value.split(&#x27;/&#x27;);
+22:       const version=isIP(address);
+23:       if(!version||extra.length||(prefix!==undefined&amp;&amp;(!/^\d+$/.test(prefix)||Number(prefix)&lt;1||Number(prefix)&gt;(version===4?32:128))))throw new Error(&#x27;TRUSTED_PROXIES aceita apenas IPs/CIDRs explícitos, sem curinga ou /0.&#x27;);
+24:     }
+25:   }
+26: }</pre></details></article><article id="P09" data-priority="P1">
+<div class="eyebrow">P09 · P1 · Infraestrutura</div>
+<h3>DNS, TLS e hospedagem estática</h3><p class="status">Pendente</p>
+<p>Há Dockerfile da API e arquivos estáticos, mas não há configuração de reverse proxy/TLS/deploy do site no inventário. Os clientes usam api.saniflow.com.br; o portal precisa ser servido em app.saniflow.com.br. Existência externa de domínios não foi verificada.</p>
+<dl><dt>Próximo trabalho</dt><dd>Configurar DNS, certificados renováveis, redirect HTTPS, cabeçalhos do site/portal, portas privadas e limite de upload.</dd>
+<dt>Como encerrar a pendência</dt><dd>Site, portal, API, recovery e downloads funcionam nas origens finais; certificado renovável; nenhum segredo/arquivo interno publicado.</dd>
+<dt>Responsável sugerido</dt><dd>Infraestrutura</dd></dl>
+<p class="review">Jev: sustentado, confiança 83% no diagnóstico delimitado. <a href="jev/lote-02-resultado.json">Resposta original</a>.</p>
+<details><summary>api/Dockerfile · linha 1</summary><pre>1: FROM node:22-alpine
+2: ENV NODE_ENV=production
+3: WORKDIR /app
+4: COPY package.json package-lock.json ./
+5: RUN npm ci --omit=dev --ignore-scripts &amp;&amp; npm cache clean --force
+6: COPY --chown=node:node src ./src
+7: USER node
+8: EXPOSE 8080
+9: CMD [&quot;node&quot;, &quot;src/server.js&quot;]</pre></details><details><summary>site/portal/portal-api.js · linha 6</summary><pre>3: 
+4:   // URL pública da API. Somente cookies HttpOnly autenticam o portal; esta
+5:   // configuração não contém chave ou segredo de cliente.
+6:   const API_BASE = &#x27;https://api.saniflow.com.br&#x27;;
+7:   let csrfToken = &#x27;&#x27;;
+8: 
+9:   async function request(path, {method=&#x27;GET&#x27;, body, csrf=true, allowConflict=false}={}) {
+10:     const headers = new Headers({Accept:&#x27;application/json&#x27;});
+11:     if (body !== undefined) headers.set(&#x27;Content-Type&#x27;,&#x27;application/json&#x27;);
+12:     if (csrf &amp;&amp; csrfToken) headers.set(&#x27;X-CSRF-Token&#x27;,csrfToken);
+13:     let response;
+14:     try {
+15:       response = await fetch(`${API_BASE}${path}`, {
+16:         method, headers, credentials:&#x27;include&#x27;, cache:&#x27;no-store&#x27;,
+17:         body:body === undefined ? undefined : JSON.stringify(body),
+18:         redirect:&#x27;error&#x27;, referrerPolicy:&#x27;strict-origin-when-cross-origin&#x27;
+19:       });
+20:     } catch {
+21:       throw new Error(&#x27;Não foi possível conectar à API do Saniflow. Tente novamente quando o serviço estiver disponível.&#x27;);
+22:     }
+23:     const payload = await response.json().catch(()=&gt;({}));
+24:     if (allowConflict&amp;&amp;Array.isArray(payload.aceitos)&amp;&amp;Array.isArray(payload.recusados)) return payload;
+25:     if (!response.ok) {</pre></details></article><article id="P10" data-priority="P1">
+<div class="eyebrow">P10 · P1 · Ambientes</div>
+<h3>Separação de homologação e produção</h3><p class="status">Pendente</p>
+<p>Android Debug aponta para api-staging; portal e cliente iOS têm URL da API fixa de produção. Falta definir e comprovar um conjunto coerente de configurações de homologação, cookies e redirects para todas as superfícies.</p>
+<dl><dt>Próximo trabalho</dt><dd>Parametrizar configurações públicas por ambiente e garantir dados/credenciais separados.</dd>
+<dt>Como encerrar a pendência</dt><dd>Testar todo o fluxo em homologação sem acessar produção; artefatos de release apontam para o destino correto.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 84% no diagnóstico delimitado. <a href="jev/lote-02-resultado.json">Resposta original</a>.</p>
+<details><summary>android/app/build.gradle.kts · linha 31</summary><pre>28:         debug {
+29:             applicationIdSuffix = &quot;.debug&quot;
+30:             versionNameSuffix = &quot;-debug&quot;
+31:             buildConfigField(&quot;String&quot;, &quot;API_BASE&quot;, &quot;\&quot;https://api-staging.saniflow.com.br\&quot;&quot;)
+32:         }
+33:         release {
+34:             isMinifyEnabled = true
+35:             isShrinkResources = true
+36:             proguardFiles(getDefaultProguardFile(&quot;proguard-android-optimize.txt&quot;), &quot;proguard-rules.pro&quot;)
+37:         }
+38:     }
+39: 
+40:     compileOptions {
+41:         sourceCompatibility = JavaVersion.VERSION_17
+42:         targetCompatibility = JavaVersion.VERSION_17
+43:     }
+44: 
+45:     kotlinOptions {
+46:         jvmTarget = &quot;17&quot;
+47:     }
+48: 
+49:     buildFeatures {
+50:         compose = true</pre></details><details><summary>site/portal/portal-api.js · linha 6</summary><pre>3: 
+4:   // URL pública da API. Somente cookies HttpOnly autenticam o portal; esta
+5:   // configuração não contém chave ou segredo de cliente.
+6:   const API_BASE = &#x27;https://api.saniflow.com.br&#x27;;
+7:   let csrfToken = &#x27;&#x27;;
+8: 
+9:   async function request(path, {method=&#x27;GET&#x27;, body, csrf=true, allowConflict=false}={}) {
+10:     const headers = new Headers({Accept:&#x27;application/json&#x27;});
+11:     if (body !== undefined) headers.set(&#x27;Content-Type&#x27;,&#x27;application/json&#x27;);
+12:     if (csrf &amp;&amp; csrfToken) headers.set(&#x27;X-CSRF-Token&#x27;,csrfToken);
+13:     let response;
+14:     try {
+15:       response = await fetch(`${API_BASE}${path}`, {
+16:         method, headers, credentials:&#x27;include&#x27;, cache:&#x27;no-store&#x27;,
+17:         body:body === undefined ? undefined : JSON.stringify(body),
+18:         redirect:&#x27;error&#x27;, referrerPolicy:&#x27;strict-origin-when-cross-origin&#x27;
+19:       });
+20:     } catch {
+21:       throw new Error(&#x27;Não foi possível conectar à API do Saniflow. Tente novamente quando o serviço estiver disponível.&#x27;);
+22:     }
+23:     const payload = await response.json().catch(()=&gt;({}));
+24:     if (allowConflict&amp;&amp;Array.isArray(payload.aceitos)&amp;&amp;Array.isArray(payload.recusados)) return payload;
+25:     if (!response.ok) {</pre></details><details><summary>ios/Saniflow/Dados/Sincronizacao.swift · linha 117</summary><pre>114:     let token: @Sendable () async -&gt; String?
+115: 
+116:     init(
+117:         base: URL = URL(string: &quot;https://api.saniflow.com.br&quot;)!,
+118:         token: @escaping @Sendable () async -&gt; String? = { nil }
+119:     ) {
+120:         self.base = base
+121:         self.token = token
+122:     }
+123: 
+124:     private struct AlteracaoParaEnvio: Encodable {
+125:         let id: String
+126:         let entidade: String
+127:         let registroId: String
+128:         let tipo: String
+129:         let corpo: String
+130:         let criadaEmMillis: Int
+131:         let autorId: String
+132:         let versaoBase: Int?
+133:     }
+134: 
+135:     private struct RespostaDeEnvio: Decodable {
+136:         let aceitos: [String]</pre></details></article><article id="P11" data-priority="P1">
+<div class="eyebrow">P11 · P1 · Operação</div>
+<h3>Custódia de segredos e acessos</h3><p class="status">Pendente</p>
+<p>O repositório ignora arquivos de segredos e a API exige chave pública. Não há evidência versionada de responsáveis, rotação, MFA de consoles, acesso emergencial ou inventário de credenciais operacionais. Não significa que esses controles inexistan fora do Git.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir responsáveis e menor privilégio para DNS, Supabase, VPS, GitHub, e-mail e lojas; guardar segredos em cofre com rotação e recuperação.</dd>
+<dt>Como encerrar a pendência</dt><dd>Revisão de acessos registrada; desligar um operador revoga seu acesso; equipe consegue recuperar credenciais e assinaturas sem compartilhamento informal.</dd>
+<dt>Responsável sugerido</dt><dd>Operação</dd></dl>
+<p class="review">Jev: sustentado, confiança 86% no diagnóstico delimitado. <a href="jev/lote-02-resultado.json">Resposta original</a>.</p>
+<details><summary>.gitignore · linha 16</summary><pre>13: .expo-shared/
+14: *.tsbuildinfo
+15: 
+16: # Ambiente e segredos — nunca versionar
+17: .env
+18: .env.*
+19: !.env.example
+20: *.pem
+21: *.p12
+22: *.mobileprovision
+23: *.keystore
+24: *.jks
+25: google-services.json
+26: GoogleService-Info.plist
+27: service-account*.json
+28: 
+29: # Mobile nativo
+30: ios/Pods/
+31: ios/build/
+32: ios/*.xcodeproj/
+33: ios/*.xcworkspace/
+34: ios/DerivedData/
+35: ios/SaniflowKit/.build/</pre></details></article><article id="P13" data-priority="P1">
+<div class="eyebrow">P13 · P1 · Operação</div>
+<h3>Monitoramento e alertas</h3><p class="status">Pendente</p>
+<p>A API tem logs e /health que retorna status ok do processo. O inventário não traz monitores externos, alertas de falha de sincronização/e-mail, métricas ou procedimento de escalonamento. /health não testa banco/Auth/Storage.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir sondas de dependências, uptime externo, erros e latência, filas atrasadas, disco, backup e orçamento; alertas com responsáveis.</dd>
+<dt>Como encerrar a pendência</dt><dd>Induzir falha e demonstrar detecção, alerta e recuperação; logs não contêm tokens, senha, documento ou dados pessoais desnecessários.</dd>
+<dt>Responsável sugerido</dt><dd>Operação</dd></dl>
+<p class="review">Jev: sustentado, confiança 63% no diagnóstico delimitado. <a href="jev/lote-03-resultado.json">Resposta original</a>.</p>
+<details><summary>api/src/server.js · linha 481</summary><pre>478:   return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,models,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null};
+479: }
+480: 
+481: app.get(&#x27;/health&#x27;,async()=&gt;({status:&#x27;ok&#x27;}));
+482: 
+483: app.post(&#x27;/v1/acesso/entrar&#x27;,{schema:signInSchema,config:{rateLimit:{max:5,timeWindow:&#x27;15 minutes&#x27;}}},async(request,reply)=&gt;{
+484:   const email=request.body.email.trim().toLowerCase();
+485:   const supabase=client();
+486:   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
+487:   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:&#x27;E-mail ou senha não conferem.&#x27;});
+488:   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}
+489:   catch(error){await supabase.auth.signOut({scope:&#x27;local&#x27;}).catch(()=&gt;{});throw error;}
+490: });
+491: 
+492: app.post(&#x27;/v1/acesso/renovar&#x27;,{schema:refreshSchema,config:{rateLimit:{max:20,timeWindow:&#x27;15 minutes&#x27;}}},async(request,reply)=&gt;{
+493:   const supabase=client();
+494:   const {data,error}=await supabase.auth.refreshSession({refresh_token:request.body.renovacao});
+495:   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:&#x27;Sessão inválida ou expirada.&#x27;});
+496:   return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));
+497: });
+498: 
+499: app.post(&#x27;/v1/acesso/sair&#x27;,{schema:logoutSchema},async(request,reply)=&gt;{
+500:   const refresh=request.body.renovacao;</pre></details><details><summary>api/src/server.js · linha 41</summary><pre>38: 
+39: const app=Fastify({
+40:   bodyLimit:512*1024,
+41:   logger:logger??{redact:[&#x27;req.headers.authorization&#x27;,&#x27;req.headers.cookie&#x27;,&#x27;req.body.senha&#x27;,&#x27;req.body.renovacao&#x27;,&#x27;req.body.tokenHash&#x27;,&#x27;req.body.conteudo&#x27;,&#x27;res.headers.set-cookie&#x27;]},
+42:   requestTimeout:30000,
+43:   trustProxy:env.TRUSTED_PROXIES?.split(&#x27;,&#x27;).map(value=&gt;value.trim()).filter(Boolean)||false
+44: });
+45: 
+46: app.addHook(&#x27;onRequest&#x27;,async(_request,reply)=&gt;{reply.header(&#x27;Cache-Control&#x27;,&#x27;no-store&#x27;);});
+47: await app.register(cookie);
+48: await app.register(helmet,{crossOriginResourcePolicy:{policy:&#x27;cross-origin&#x27;}});
+49: await app.register(cors,{
+50:   credentials:true,
+51:   methods:[&#x27;GET&#x27;,&#x27;POST&#x27;,&#x27;OPTIONS&#x27;],
+52:   allowedHeaders:[&#x27;Content-Type&#x27;,&#x27;Authorization&#x27;,&#x27;X-CSRF-Token&#x27;,&#x27;X-Saniflow-Cliente&#x27;],
+53:   origin(origin,callback){
+54:     if(!origin||webOrigins.has(origin))return callback(null,true);
+55:     return callback(Object.assign(new Error(&#x27;Origem não permitida.&#x27;),{statusCode:403}),false);
+56:   }
+57: });
+58: await app.register(rateLimit,{global:true,max:120,timeWindow:&#x27;1 minute&#x27;,errorResponseBuilder:()=&gt;({statusCode:429,message:&#x27;Muitas requisições. Aguarde e tente novamente.&#x27;})});
+59: 
+60: const jsonObject={type:&#x27;object&#x27;,additionalProperties:false};</pre></details></article><article id="P14" data-priority="P1">
+<div class="eyebrow">P14 · P1 · Entrega</div>
+<h3>Release, migração e rollback</h3><p class="status">Encerramento gracioso implementado; entrega pendente</p>
+<p>O workflow atual compila/testa aplicativos e agora testa a API; não existe pipeline versionado de deploy/rollback. O Dockerfile constrói a API, mas não define restart/healthcheck do serviço nem restauração de release.</p>
+<dl><dt>Próximo trabalho</dt><dd>Criar artefato imutável por versão, implantação controlada, smoke test, reinício automático e rollback compatível com schema. SIGTERM agora chama close com prazo de 15 s.</dd>
+<dt>Como encerrar a pendência</dt><dd>Publicar em homologação, falhar propositalmente e voltar à versão anterior sem perda; ensaiar migração e compatibilidade de clientes antigos.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 63% no diagnóstico delimitado. <a href="jev/lote-03-resultado.json">Resposta original</a>.</p>
+<details><summary>.github/workflows/verificacao.yml · linha 19</summary><pre>16:   group: verificacao-${{ github.ref }}
+17:   cancel-in-progress: true
+18: 
+19: jobs:
+20:   api:
+21:     name: API (contratos e segurança)
+22:     runs-on: ubuntu-latest
+23:     permissions:
+24:       contents: read
+25:     defaults:
+26:       run:
+27:         working-directory: api
+28:     steps:
+29:       - uses: actions/checkout@v5
+30:       - uses: actions/setup-node@v5
+31:         with:
+32:           node-version: &#x27;22&#x27;
+33:           cache: npm
+34:           cache-dependency-path: api/package-lock.json
+35:       - run: npm ci --ignore-scripts
+36:       - run: npm run check
+37:       - run: npm test
+38:       - run: npm audit --omit=dev --audit-level=high</pre></details><details><summary>api/Dockerfile · linha 9</summary><pre>6: COPY --chown=node:node src ./src
+7: USER node
+8: EXPOSE 8080
+9: CMD [&quot;node&quot;, &quot;src/server.js&quot;]</pre></details><details><summary>api/src/server.js · linha 857</summary><pre>854:   const port=Number(process.env.API_PORT||8080),host=process.env.API_HOST||&#x27;0.0.0.0&#x27;;
+855:   await app.listen({port,host});
+856:   let closing=false;
+857:   const shutdown=async()=&gt;{
+858:     if(closing)return;
+859:     closing=true;
+860:     const deadline=setTimeout(()=&gt;process.exit(1),15000).unref();
+861:     try{await app.close();clearTimeout(deadline);}
+862:     catch{app.log.error(&#x27;Falha ao encerrar a API&#x27;);process.exitCode=1;}
+863:   };
+864:   process.once(&#x27;SIGTERM&#x27;,shutdown);
+865:   process.once(&#x27;SIGINT&#x27;,shutdown);
+866: }</pre></details></article><article id="P15" data-priority="P1">
+<div class="eyebrow">P15 · P1 · Capacidade</div>
+<h3>Carga e crescimento dos snapshots</h3><p class="status">Pendente</p>
+<p>portal_snapshot agrega todos os registros autorizados em JSON sem paginação explícita; Android substitui o snapshot completo preservando pendências. Não há testes de carga no inventário. Limites reais de tamanho/latência não foram medidos.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir volume esperado, usuários concorrentes e limites; medir e decidir paginação/sync incremental ou limite operacional documentado.</dd>
+<dt>Como encerrar a pendência</dt><dd>Carga representativa mede p95, memória, CPU e consumo de rede; timeout e pico de uploads não derrubam a operação.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 65% no diagnóstico delimitado. <a href="jev/lote-03-resultado.json">Resposta original</a>.</p>
+<details><summary>infra/supabase/migrations/20260927000000_security_foundation.sql · linha 1664</summary><pre>1661: comment on function public.append_audit_events(jsonb) is
+1662: &#x27;Atomic, idempotent append to the organization hash chain. Actor and organization are derived server-side; client actor name is ignored.&#x27;;
+1663: 
+1664: create or replace function public.portal_snapshot()
+1665: returns jsonb
+1666: language sql stable security invoker
+1667: set search_path = &#x27;&#x27;
+1668: as $$
+1669:     select pg_catalog.jsonb_build_object(
+1670:         &#x27;geradoEm&#x27;, pg_catalog.statement_timestamp(),
+1671:         &#x27;registros&#x27;, coalesce(
+1672:             (
+1673:                 select pg_catalog.jsonb_object_agg(g.entity, g.items)
+1674:                   from (
+1675:                       select r.entity,
+1676:                              pg_catalog.jsonb_agg(
+1677:                                  pg_catalog.jsonb_build_object(
+1678:                                      &#x27;id&#x27;, r.record_id,
+1679:                                      &#x27;unidadeId&#x27;, r.unit_id,
+1680:                                      &#x27;versao&#x27;, r.version,
+1681:                                      &#x27;corpo&#x27;, r.body,
+1682:                                      &#x27;atualizadoEm&#x27;, r.updated_at
+1683:                                  ) order by r.updated_at desc, r.record_id</pre></details><details><summary>android/app/src/main/kotlin/br/com/saniflow/dados/local/ImportadorDeSnapshot.kt · linha 76</summary><pre>73:             val temperaturas = banco.temperaturaDao()
+74:             val visitas = banco.visitaDao()
+75: 
+76:             // O snapshot é completo e não contém tombstones. A substituição só
+77:             // pode concluir se todos os registros conhecidos forem importáveis;
+78:             // qualquer falha abaixo desfaz também estas remoções.
+79:             cadastro.limparUnidadesDoSnapshot()
+80:             cadastro.limparProfissionaisDoSnapshot()
+81:             cadastro.limparProdutosConfirmados()
+82:             cadastro.limparEquipamentosDoSnapshot()
+83:             cadastro.limparLocaisDoSnapshot()
+84:             cadastro.limparDocumentosDoSnapshot()
+85:             cadastro.limparCompromissosDoSnapshot()
+86:             cadastro.limparInsumosDoSnapshot()
+87:             cadastro.limparFichasConfirmadas()
+88:             lotes.limparLotesConfirmados()
+89:             lotes.limparMovimentosConfirmados()
+90:             temperaturas.limparMedicoesConfirmadas()
+91:             temperaturas.limparResfriamentosConfirmados()
+92:             visitas.limparVisitasConfirmadas()
+93:             visitas.limparRespostasConfirmadas()
+94:             visitas.limparNaoConformidadesConfirmadas()
+95: </pre></details></article><article id="P16" data-priority="P1">
+<div class="eyebrow">P16 · P1 · Qualidade</div>
+<h3>HTTP, navegador e SQL testados em camadas locais</h3><p class="status">Avanço local comprovado; integração completa pendente</p>
+<p>A suíte da API contém 12 testes passando, incluindo restauração de sessão e logout. Navegador em localhost passou por senha incorreta, login, recarga e logout usando Auth/REST simulados. O SQL foi testado em processo separado com PostgreSQL real. Isso ainda não é integração ponta a ponta entre navegador, Auth real, PostgREST e Storage.</p>
+<dl><dt>Próximo trabalho</dt><dd>Automatizar login, sessão, recovery, permissões, CRUD, sync, arquivos, export e regressão da integração; guardar resultados por release.</dd>
+<dt>Como encerrar a pendência</dt><dd>Jornadas críticas passam com duas organizações reais de homologação, navegador e app; dependência indisponível e reconexão têm comportamento validado.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 78% no diagnóstico delimitado. <a href="revisao-local/jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>api/test/security.test.js · linha 78</summary><pre>75:   assert.equal(response.statusCode,413);
+76: });
+77: 
+78: test(&#x27;login web entrega cookies seguros, sem JWT no corpo&#x27;,async t=&gt;{
+79:   const user={id:&#x27;00000000-0000-0000-0000-000000000001&#x27;,email:&#x27;test@example.invalid&#x27;};
+80:   const access=jwt({sub:user.id,exp:Math.floor(Date.now()/1000)+3600});
+81:   const seen=[];
+82:   const app=await setup(t,{},async(input,options)=&gt;{
+83:     const url=new URL(input instanceof Request?input.url:input);seen.push(url.pathname);
+84:     let data;
+85:     if(url.pathname===&#x27;/auth/v1/token&#x27;)data={access_token:access,refresh_token:&#x27;fake-refresh-token-for-test&#x27;,token_type:&#x27;bearer&#x27;,expires_in:3600,user};
+86:     else if(url.pathname===&#x27;/auth/v1/user&#x27;)data=user;
+87:     else if(url.pathname===&#x27;/rest/v1/profiles&#x27;)data={id:user.id,display_name:&#x27;Teste&#x27;};
+88:     else if(url.pathname===&#x27;/rest/v1/organization_memberships&#x27;)data=[{organization_id:&#x27;test-org&#x27;,role:&#x27;nutricionista&#x27;,status:&#x27;active&#x27;}];
+89:     else if(url.pathname===&#x27;/rest/v1/organizations&#x27;)data=[{id:&#x27;test-org&#x27;,name:&#x27;Organização fictícia&#x27;}];
+90:     else throw new Error(&#x27;Rota inesperada &#x27;+url.pathname);
+91:     return new Response(JSON.stringify(data),{status:200,headers:{&#x27;content-type&#x27;:&#x27;application/json&#x27;}});
+92:   });
+93:   const response=await app.inject({method:&#x27;POST&#x27;,url:&#x27;/v1/web/acesso/entrar&#x27;,headers:{origin},payload:{email:user.email,senha:&#x27;FakePassword123!&#x27;}});
+94:   assert.equal(response.statusCode,200,response.body);
+95:   assert.equal(response.json().usuario.id,user.id);
+96:   assert.ok(response.json().csrfToken);
+97:   assert.ok(!response.body.includes(access));</pre></details><details><summary>.github/workflows/verificacao.yml · linha 21</summary><pre>18: 
+19: jobs:
+20:   api:
+21:     name: API (contratos e segurança)
+22:     runs-on: ubuntu-latest
+23:     permissions:
+24:       contents: read
+25:     defaults:
+26:       run:
+27:         working-directory: api
+28:     steps:
+29:       - uses: actions/checkout@v5
+30:       - uses: actions/setup-node@v5
+31:         with:
+32:           node-version: &#x27;22&#x27;
+33:           cache: npm
+34:           cache-dependency-path: api/package-lock.json
+35:       - run: npm ci --ignore-scripts
+36:       - run: npm run check
+37:       - run: npm test
+38:       - run: npm audit --omit=dev --audit-level=high
+39: 
+40:   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,</pre></details><details><summary>docs/auditoria-producao-2026-10-03/postgres-local.json · linha 1</summary><pre>{&quot;postgres_bin&quot;: &quot;C:\\Program Files\\PostgreSQL\\18\\bin&quot;, &quot;versao&quot;: &quot;postgres (PostgreSQL) 18.4&quot;, &quot;host&quot;: &quot;127.0.0.1&quot;, &quot;porta&quot;: 64394, &quot;ambiente&quot;: &quot;Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto&quot;, &quot;limite&quot;: &quot;PostgreSQL 18 local; config Supabase alvo declara PostgreSQL 15. Não testa equivalência completa do provedor.&quot;, &quot;resultados&quot;: [{&quot;teste&quot;: &quot;Interfaces SQL locais de Auth e Storage&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;CREATE ROLE\nCREATE ROLE\nCREATE ROLE\nCREATE SCHEMA\nCREATE TABLE\nCREATE FUNCTION\nGRANT\nGRANT\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nALTER TABLE\nGRANT\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260927000000_security_foundation.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;CREATE SCHEMA\nCREATE EXTENSION\nCREATE SCHEMA\nREVOKE\nGRANT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nALTER TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nREVOKE\nGRANT\nGRANT\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\nGRANT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928000000_document_storage.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 1\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928010000_unit_administration.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Migration 20260928020000_unit_access.sql&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n&quot;}, {&quot;teste&quot;: &quot;Fixtures de duas organizações e quatro perfis&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 4\nINSERT 0 2\nINSERT 0 4\nINSERT 0 3\nINSERT 0 2\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\n&quot;}, {&quot;teste&quot;: &quot;Cliente vê somente unidade atribuída&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Técnica A não lê organização B&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Técnica B não lê organização A&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Snapshot respeita filtro de unidades&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Cliente não escreve diretamente na tabela&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Anon não executa sync&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nt\n&quot;}, {&quot;teste&quot;: &quot;Trilha não concede UPDATE ou DELETE&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos na leitura direta do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos no histórico do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Custos ocultos no RPC direto do cliente&quot;, &quot;passou&quot;: false, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nf\n&quot;}, {&quot;teste&quot;: &quot;Cliente não administra unidade&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Usuário suspenso perde leitura&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;UPDATE 1\nSET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Gestora altera unidade, audita e replay não duplica&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Gestora de outra organização não altera unidade&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Versão concorrente é recusada&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Fixture de arquivos vinculados e órfãos&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;INSERT 0 1\nINSERT 0 1\nINSERT 0 2\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL permite apenas arquivo atualmente vinculado&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL não expõe arquivo de outra organização&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nt\n&quot;}, {&quot;teste&quot;: &quot;Storage SQL recusa upload em organização alheia&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0, &quot;saida&quot;: &quot;SET\nSET\nDO\nt\n&quot;}, {&quot;teste&quot;: &quot;Cluster isolado encerrado&quot;, &quot;passou&quot;: true, &quot;exit_code&quot;: 0}]}</pre></details><details><summary>docs/auditoria-producao-2026-10-03/verificacoes-api.json · linha 1</summary><pre>✔ configuração recusa service_role antiga e nova, aceita anon pública (1.295ms)
+✔ produção exige HTTPS e origens exatas (0.2365ms)
+✔ proxy exige lista explícita e produção exige cookies seguros (5.3039ms)
+✔ health informa vida do processo e proíbe cache (208.0779ms)
+✔ origem externa recebe 403 sem permissão CORS (27.6719ms)
+✔ preflight permite somente origem autorizada com credenciais (19.7161ms)
+✔ leituras privadas exigem sessão ou bearer (29.5527ms)
+✔ logout web recusa CSRF ausente ou diferente antes de acessar Auth (25.2212ms)
+✔ login recusa corpo inválido antes de acessar Auth (19.7644ms)
+✔ limite de corpo rejeita carga excessiva (20.8429ms)
+✔ login web entrega cookies seguros, sem JWT no corpo (48.3305ms)
+✔ IP encaminhado só participa do rate limit quando proxy é confiável (49.1479ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 774.4607
+</pre></details></article><article id="P17" data-priority="P1">
+<div class="eyebrow">P17 · P1 · Qualidade</div>
+<h3>CI vermelho no commit auditado</h3><p class="status">Causa corrigida localmente; CI remoto pendente</p>
+<p>O run 36405101884 do commit 75cbb3c falhou na conferência textual Kotlin; os jobs de build/teste Android, núcleo, Swift e iOS passaram. Era falso positivo causado por strings aninhadas no texto de um lote. A expressão foi simplificada e as oito conferências locais passaram. Não há nova execução remota desta alteração.</p>
+<dl><dt>Próximo trabalho</dt><dd>Enviar a alteração para revisão e exigir CI verde no commit de release.</dd>
+<dt>Como encerrar a pendência</dt><dd>Workflow completo verde para o SHA exato publicado, incluindo a API.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 63% no diagnóstico delimitado. <a href="jev/lote-03-resultado.json">Resposta original</a>.</p>
+<details><summary>android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeCadastro.kt · linha 396</summary><pre>393:                 )
+394:             }),
+395:             SecaoDoDossieExportavel(&quot;Movimentações dos lotes&quot;, movimentos.size, movimentos.map { movimento -&gt;
+396:                 val nomeDoLote = lotesPorId[movimento.loteId]?.let { &quot;${it.nomeDoProduto} · lote ${it.codigo}&quot; }
+397:                     ?: &quot;Lote ${movimento.loteId.take(8)}&quot;
+398:                 ItemDoDossieExportavel(
+399:                     &quot;$nomeDoLote · &quot; +
+400:                         runCatching { br.com.saniflow.core.modelo.TipoDeMovimento.valueOf(movimento.tipo).rotulo }
+401:                             .getOrDefault(movimento.tipo),
+402:                     listOfNotNull(
+403:                         &quot;${fmtDataHora(movimento.em)} · lote ${movimento.loteId}&quot;,
+404:                         movimento.detalhe?.let { &quot;Detalhe: $it&quot; },
+405:                         movimento.temperatura?.let { &quot;Temperatura registrada: $it °C&quot; },
+406:                         &quot;Responsável: ${movimento.autorNome}&quot;,
+407:                         if (movimento.latitude != null &amp;&amp; movimento.longitude != null) {
+408:                             &quot;Localização registrada: ${Coordenada(movimento.latitude, movimento.longitude).rotulo()}&quot;
+409:                         } else null
+410:                     )
+411:                 )
+412:             }),
+413:             SecaoDoDossieExportavel(&quot;Trilha de auditoria&quot;, eventos.size, eventos.map { evento -&gt;
+414:                 ItemDoDossieExportavel(
+415:                     &quot;${evento.acao.rotulo} · ${evento.entidade}&quot;,</pre></details><details><summary>docs/auditoria-producao-2026-10-03/verificacoes-locais.json · linha 18</summary><pre>15:     &quot;saida&quot;: &quot;Etiqueta · campos desenhados\n────────────────────────────\n  ✓ Android\n  ✓ iOS\n\nTela de conferência\n───────────────────\n  ✓ Android\n  ✓ iOS\n\nRótulos do site\n───────────────\n  ✓ MANIPULAÇÃO\n  ✓ VALIDADE\n  ✓ CONSERVAÇÃO\n  ✓ LOTE\n  ✓ RESPONSÁVEL\n\nEspelho das frases\n──────────────────\n  ✓ 19 frases idênticas nos dois lados\n\n✓ 43 conferências: a etiqueta desenha o que a norma exige,\n  nas duas plataformas, com os rótulos do site.\n&quot;
+16:   },
+17:   {
+18:     &quot;comando&quot;: &quot;python ferramentas\\conferir-kotlin.py&quot;,
+19:     &quot;exit_code&quot;: 0,
+20:     &quot;saida&quot;: &quot;✓ 116 arquivos Kotlin sem import ambíguo, repetido ou faltando.\n&quot;
+21:   },
+22:   {
+23:     &quot;comando&quot;: &quot;python ferramentas\\conferir-layout.py&quot;,
+24:     &quot;exit_code&quot;: 0,
+25:     &quot;saida&quot;: &quot;✓ Nenhuma caixa de largura fixa nem coluna numérica sem limite de linha.\n&quot;
+26:   },
+27:   {
+28:     &quot;comando&quot;: &quot;python ferramentas\\conferir-promessas.py&quot;,
+29:     &quot;exit_code&quot;: 0,
+30:     &quot;saida&quot;: &quot;\nMódulos anunciados (R01–R09)\n────────────────────────────\n  ✓ R01 Etiquetagem\n  ✓ R01 · impressão em lote\n  ✓ R01 · QR rastreável\n  ✓ R02 Validades\n  ✓ R02 · alerta escalonado\n  ✓ R02 · baixa com justificativa\n  ✓ R02 · relatório de perdas\n  ✓ R02 · bloqueio de lote vencido\n  ✓ R03 Visitas técnicas\n  ✓ R03 · foto com carimbo\n  ✓ R03 · assinatura na tela\n  ✓ R03 · score de conformidade\n  ✓ R03 · comparativo entre visitas\n  ✓ R04 Temperaturas\n  ✓ R04 · resfriamento\n  ✓ R04 · ação corretiva\n  ✓ R05 Documentos\n  ✓ R05 · alerta de renovação\n  ✓ R05 · dossiê exportável\n  ✓ R06 Equipe e carteira\n  ✓ R06 · permissões por unidade\n  ✓ R07 Fichas técnicas\n  ✓ R07 · custo por porção\n  ✓ R07 · folha de produção\n  ✓ R08 Rotulagem nutricional\n  ✓ R08 · declaração frontal\n  ✓ R08 · vertical e horizontal\n  ✓ R09 Agenda e roteiro\n  ✓ R09 · recorrência contratual\n\nAs doze telas\n─────────────\n  ✓ Início\n  ✓ Nova etiqueta\n  ✓ Fila de impressão\n  ✓ Validades\n  ✓ Rastreio\n  ✓ Checklist\n  ✓ Item do roteiro\n  ✓ Apontamento\n  ✓ Temperaturas\n  ✓ Encerramento\n  ✓ Agenda\n  ✓ Ficha técnica\n\nFora do aplicativo\n──────────────────\n  ✓ iOS · Live Activity\n  ✓ iOS · Dynamic Island\n  ✓ iOS · widgets\n  ✓ Android · Live Update\n  ✓ Android · alerta de vencimento\n\nAs 46 promessas do site têm quem as cumpra nos dois aplicativos.\n&quot;
+31:   },
+32:   {
+33:     &quot;comando&quot;: &quot;python ferramentas\\conferir-swift.py&quot;,
+34:     &quot;exit_code&quot;: 0,
+35:     &quot;saida&quot;: &quot;✓ 67 arquivos Swift sem membro declarado duas vezes no mesmo tipo.\n&quot;
+36:   },
+37:   {</pre></details></article><article id="P18" data-priority="P1">
+<div class="eyebrow">P18 · P1 · Android</div>
+<h3>Pacote assinado e distribuição Android</h3><p class="status">Pendente</p>
+<p>Release tem otimização, mas não há signingConfig no build; workflow monta assembleDebug. O inventário não prova conta Play, chave de upload, AAB assinado, ficha de privacidade ou teste fechado.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir distribuição, custodiar chave, produzir e testar AAB release, preencher ficha e fornecer conta de revisão.</dd>
+<dt>Como encerrar a pendência</dt><dd>Instalação e atualização do release preservam banco/pendências; permissões e backup revisados; distribuição autorizada pela loja ou canal corporativo.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia e titular da loja</dd></dl>
+<p class="review">Jev: sustentado, confiança 66% no diagnóstico delimitado. <a href="jev/lote-03-resultado.json">Resposta original</a>.</p>
+<details><summary>android/app/build.gradle.kts · linha 33</summary><pre>30:             versionNameSuffix = &quot;-debug&quot;
+31:             buildConfigField(&quot;String&quot;, &quot;API_BASE&quot;, &quot;\&quot;https://api-staging.saniflow.com.br\&quot;&quot;)
+32:         }
+33:         release {
+34:             isMinifyEnabled = true
+35:             isShrinkResources = true
+36:             proguardFiles(getDefaultProguardFile(&quot;proguard-android-optimize.txt&quot;), &quot;proguard-rules.pro&quot;)
+37:         }
+38:     }
+39: 
+40:     compileOptions {
+41:         sourceCompatibility = JavaVersion.VERSION_17
+42:         targetCompatibility = JavaVersion.VERSION_17
+43:     }
+44: 
+45:     kotlinOptions {
+46:         jvmTarget = &quot;17&quot;
+47:     }
+48: 
+49:     buildFeatures {
+50:         compose = true
+51:         buildConfig = true
+52:     }</pre></details><details><summary>.github/workflows/verificacao.yml · linha 138</summary><pre>135: 
+136:       - name: Montar o aplicativo de depuração
+137:         working-directory: android
+138:         run: ./gradlew assembleDebug --no-daemon
+139: 
+140:       # O APK sai separado dos relatórios de propósito: quem vai instalar no
+141:       # celular para testar não precisa baixar vinte megabytes de relatório de
+142:       # lint junto. O identificador é `br.com.saniflow.debug`, então convive com
+143:       # uma futura versão de loja no mesmo aparelho.
+144:       - name: Guardar o aplicativo para instalar
+145:         if: success()
+146:         uses: actions/upload-artifact@v6
+147:         with:
+148:           name: saniflow-android-debug
+149:           path: android/app/build/outputs/apk/debug/*.apk
+150:           if-no-files-found: warn
+151: 
+152:       - name: Guardar os relatórios
+153:         if: always()
+154:         uses: actions/upload-artifact@v6
+155:         with:
+156:           name: relatorios-android
+157:           path: android/app/build/reports</pre></details></article><article id="P19" data-priority="P1">
+<div class="eyebrow">P19 · P1 · iOS</div>
+<h3>Assinatura e requisitos de distribuição iOS</h3><p class="status">Pendente</p>
+<p>DEVELOPMENT_TEAM está vazio; CI usa CODE_SIGNING_ALLOWED=NO e simulador. AppIcon declara imagem 1024 sem filename. Não há PrivacyInfo.xcprivacy no inventário. Publicação requer completar e validar esses itens conforme APIs usadas.</p>
+<dl><dt>Próximo trabalho</dt><dd>Configurar conta/time, certificados, App Groups e capacidades, ícone final, privacidade e manifesto aplicável; archive real e TestFlight.</dd>
+<dt>Como encerrar a pendência</dt><dd>Archive validado no App Store Connect e instalado em aparelho, widget e permissões funcionam; cumprir P02 antes de liberar contas reais.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia e titular da loja</dd></dl>
+<p class="review">Jev: sustentado, confiança 72% no diagnóstico delimitado. <a href="jev/lote-04-resultado.json">Resposta original</a>.</p>
+<details><summary>ios/project.yml · linha 22</summary><pre>19: settings:
+20:   base:
+21:     SWIFT_VERSION: &quot;5.9&quot;
+22:     DEVELOPMENT_TEAM: &quot;&quot;
+23:     CODE_SIGN_STYLE: Automatic
+24:     SWIFT_STRICT_CONCURRENCY: complete
+25:     ENABLE_USER_SCRIPT_SANDBOXING: YES
+26:     MARKETING_VERSION: &quot;0.1.0&quot;
+27:     CURRENT_PROJECT_VERSION: &quot;1&quot;
+28:     # O aplicativo é em português do Brasil e não tem tradução: forçar a base
+29:     # evita que um iPhone em inglês misture o texto do sistema com o nosso.
+30:     DEVELOPMENT_LANGUAGE: pt-BR
+31: 
+32: packages:
+33:   SaniflowKit:
+34:     path: SaniflowKit
+35: 
+36: targets:
+37:   Saniflow:
+38:     type: application
+39:     platform: iOS
+40:     sources:
+41:       - path: Saniflow</pre></details><details><summary>ios/Saniflow/Recursos/Assets.xcassets/AppIcon.appiconset/Contents.json · linha 2</summary><pre>1: {
+2:   &quot;images&quot;: [
+3:     { &quot;idiom&quot;: &quot;universal&quot;, &quot;platform&quot;: &quot;ios&quot;, &quot;size&quot;: &quot;1024x1024&quot; }
+4:   ],
+5:   &quot;info&quot;: { &quot;author&quot;: &quot;xcode&quot;, &quot;version&quot;: 1 }
+6: }</pre></details><details><summary>.github/workflows/verificacao.yml · linha 213</summary><pre>210:             -scheme Saniflow \
+211:             -destination &#x27;platform=iOS Simulator,name=iPhone 16,OS=latest&#x27; \
+212:             -derivedDataPath build \
+213:             CODE_SIGNING_ALLOWED=NO \
+214:             | xcbeautify --renderer github-actions
+215: 
+216:       # Sem `--renderer github-actions` aqui, e de propósito.
+217:       #
+218:       # Em `xcodebuild test` a saída de **execução** do aplicativo entra no mesmo
+219:       # cano que os diagnósticos do compilador: o CoreData do simulador imprime
+220:       # `Failed to stat path .../default.store` na primeira abertura, porque o
+221:       # arquivo ainda não existe, e o renderizador transformava cada uma dessas
+222:       # linhas em anotação de erro. Dez erros vermelhos numa execução verde, toda
+223:       # vez — e anotação de erro contra a qual ninguém pode agir é o que ensina a
+224:       # próxima pessoa a ignorar a que importa.
+225:       #
+226:       # O passo de compilação acima continua com o renderizador: ali a anotação
+227:       # aponta arquivo e linha de verdade. Aqui a falha de teste continua
+228:       # derrubando a execução pelo `pipefail` e sai escrita no registro.
+229:       - name: Testar o alvo do aplicativo
+230:         working-directory: ios
+231:         run: |
+232:           set -o pipefail</pre></details></article><article id="P20" data-priority="P1">
+<div class="eyebrow">P20 · P1 · Campo</div>
+<h3>Homologação com aparelhos e impressoras</h3><p class="status">Pendente</p>
+<p>README registra ausência de execução em aparelho real com impressora térmica. Compilação e testes de simulador já existem; não provam Bluetooth, câmera, permissões, bateria e legibilidade da etiqueta no equipamento real.</p>
+<dl><dt>Próximo trabalho</dt><dd>Executar matriz dos aparelhos/OS e impressoras suportados, acessibilidade e modo avião em cozinha; restringir suporte ao que for aprovado.</dd>
+<dt>Como encerrar a pendência</dt><dd>Etiqueta real tem QR legível, medidas corretas e dados conferidos; sem rede, bateria baixa, reinício e falta de papel têm recuperação.</dd>
+<dt>Responsável sugerido</dt><dd>QA e responsável técnica</dd></dl>
+<p class="review">Jev: sustentado, confiança 71% no diagnóstico delimitado. <a href="jev/lote-04-resultado.json">Resposta original</a>.</p>
+<details><summary>README.md · linha 175</summary><pre>172: 
+173: &gt; **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois
+174: &gt; aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do
+175: &gt; iOS inclusive sobe no simulador. Nenhum dos dois foi executado em aparelho real, com
+176: &gt; impressora térmica de verdade e com sinal de cozinha industrial, e é lá que moram as
+177: &gt; surpresas de Bluetooth, de câmera e de bateria.
+178: 
+179: ### Pendências antes de publicar nas lojas
+180: 
+181: - **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o
+182:   cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:
+183:   `api.saniflow.com.br` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
+184:   separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.
+185: - **Sincronização contínua no Android e iOS.** No Android, o login autenticado baixa um snapshot
+186:   por bearer e o importa no Room particionado por UUID de conta; o WorkManager atualiza a carteira
+187:   a cada quinze minutos quando há rede e após envios. A demonstração usa arquivo separado. Fichas
+188:   e insumos agora entram no snapshot Android; responsáveis técnicas e nutricionistas podem cadastrar
+189:   insumos e criar fichas técnicas pelo Android ou pelo portal. O iOS ainda não baixa snapshot e
+190:   anexos binários não entram na sincronização móvel.
+191: - **Validação das normas por profissional habilitado.** Prazos de validade sugeridos, valores
+192:   diários da IN 75/2020, regras de arredondamento, escopo da lupa da RDC 429/2020 e o texto
+193:   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente
+194:   para poderem ser corrigidos sem reescrever código — a lista está no fim de</pre></details></article><article id="P21" data-priority="P1">
+<div class="eyebrow">P21 · P1 · Integração</div>
+<h3>QR e links de aplicativo</h3><p class="status">Pendente</p>
+<p>Android declara autoVerify e iOS trata URL app.saniflow.com.br/l/id. O inventário não contém assetlinks.json nem apple-app-site-association, e site não possui rota de rastreio dedicada /l/. Destino externo não foi verificado.</p>
+<dl><dt>Próximo trabalho</dt><dd>Publicar associações de domínio, definir rota/fallback e política de dados visíveis sem login; validar QR dos releases assinados.</dd>
+<dt>Como encerrar a pendência</dt><dd>QR abre lote correto com app instalado e página autorizada sem app; lote de outra organização não é exposto.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 74% no diagnóstico delimitado. <a href="jev/lote-04-resultado.json">Resposta original</a>.</p>
+<details><summary>android/app/src/main/AndroidManifest.xml · linha 74</summary><pre>71:                 Leitura do QR da etiqueta pela câmera do sistema: o link abre
+72:                 direto na tela de rastreio do lote, sem passar pelo navegador.
+73:             --&gt;
+74:             &lt;intent-filter android:autoVerify=&quot;true&quot;&gt;
+75:                 &lt;action android:name=&quot;android.intent.action.VIEW&quot; /&gt;
+76:                 &lt;category android:name=&quot;android.intent.category.DEFAULT&quot; /&gt;
+77:                 &lt;category android:name=&quot;android.intent.category.BROWSABLE&quot; /&gt;
+78:                 &lt;data android:scheme=&quot;https&quot; android:host=&quot;app.saniflow.com.br&quot; android:pathPrefix=&quot;/l/&quot; /&gt;
+79:             &lt;/intent-filter&gt;
+80:         &lt;/activity&gt;
+81: 
+82:         &lt;!--
+83:             A fila de impressão fala com a impressora pareada e não pode ser
+84:             interrompida no meio de um lote de quarenta etiquetas: metade do
+85:             lote impresso sem registro é pior que nenhuma etiqueta.
+86:         --&gt;
+87:         &lt;service
+88:             android:name=&quot;.impressao.ServicoDeImpressao&quot;
+89:             android:exported=&quot;false&quot;
+90:             android:foregroundServiceType=&quot;connectedDevice&quot; /&gt;
+91: 
+92:         &lt;!--
+93:             O cronômetro de resfriamento precisa continuar contando com a tela</pre></details><details><summary>ios/Saniflow/SaniflowApp.swift · linha 193</summary><pre>190:         let componentes = url.pathComponents.filter { $0 != &quot;/&quot; }
+191: 
+192:         if url.scheme == &quot;https&quot;, url.host() == &quot;app.saniflow.com.br&quot;,
+193:            componentes.first == &quot;l&quot;, let identificador = componentes.dropFirst().first {
+194:             return .rastreio(Id(identificador))
+195:         }
+196: 
+197:         guard url.scheme == &quot;saniflow&quot; else { return nil }
+198:         let alvo = url.host() ?? componentes.first
+199:         let argumento = url.host() != nil ? componentes.first : componentes.dropFirst().first
+200: 
+201:         switch alvo {
+202:         case &quot;rastreio&quot;: return argumento.map { .rastreio(Id($0)) }
+203:         case &quot;resfriamento&quot;: return argumento.map { .resfriamento(Id($0)) }
+204:         case &quot;impressao&quot;: return argumento.map { .impressao(Id($0)) }
+205:         case &quot;checklist&quot;: return argumento.map { .checklist(Id($0)) }
+206:         case &quot;validades&quot;: return .validades
+207:         case &quot;agenda&quot;: return .agenda
+208:         default: return nil
+209:         }
+210:     }
+211: }</pre></details></article><article id="P22" data-priority="P1">
+<div class="eyebrow">P22 · P1 · Privacidade</div>
+<h3>Privacidade, termos e direitos dos titulares</h3><p class="status">Pendente</p>
+<p>README registra ausência de páginas de privacidade/termos e o inventário confirma ausência desses artefatos. Há coleta de identidade, localização, fotos e assinaturas. Base legal, retenção e responsabilidades não foram auditadas juridicamente.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir controlador/operador e contratos, inventário de dados, canal de titulares, retenção/exportação/exclusão e informações das lojas; avaliar exigência de exclusão conforme criação de conta e canal de distribuição.</dd>
+<dt>Como encerrar a pendência</dt><dd>Políticas e contratos aprovados, acessíveis no site/app; pedido de titular executado respeitando retenções justificadas; práticas reais correspondem ao texto.</dd>
+<dt>Responsável sugerido</dt><dd>Responsável pelo negócio e jurídico</dd></dl>
+<p class="review">Jev: sustentado, confiança 73% no diagnóstico delimitado. <a href="jev/lote-04-resultado.json">Resposta original</a>.</p>
+<details><summary>README.md · linha 208</summary><pre>205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+209:   não há canal comercial autorizado nem páginas de privacidade e termos.
+210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
+211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
+212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.
+213: 
+214: ---
+215: 
+216: ## Não pode haver achismo
+217: 
+218: &gt; **Não dá para prometer X e vender Y.**
+219: 
+220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.
+221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma
+222: verificação que **falha** quando a conformidade se quebra — não de uma frase
+223: escrita por quem fez o trabalho.
+224: 
+225: A regra tem três partes:
+226: 
+227: 1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e</pre></details><details><summary>ios/project.yml · linha 92</summary><pre>89:         NSCameraUsageDescription: &gt;-
+90:           A câmera é usada para fotografar a não conformidade encontrada na visita
+91:           técnica. A foto recebe data, hora e localização gravadas na imagem.
+92:         NSLocationWhenInUseUsageDescription: &gt;-
+93:           A localização é gravada na foto da não conformidade e no registro da
+94:           visita, para comprovar onde a vistoria aconteceu.
+95:         NSBluetoothAlwaysUsageDescription: &gt;-
+96:           O Bluetooth é usado para enviar a etiqueta do manipulado direto para a
+97:           impressora térmica, sem depender de internet.
+98:         NSPhotoLibraryAddUsageDescription: &gt;-
+99:           Usado apenas quando você escolhe salvar uma foto de evidência ou o
+100:           relatório da visita no aparelho.
+101:         NSFaceIDUsageDescription: &gt;-
+102:           Usado para desbloquear o aplicativo quando o aparelho é compartilhado
+103:           entre a equipe da cozinha.
+104:         UIBackgroundModes:
+105:           - fetch
+106:           - processing
+107:           - bluetooth-central
+108:         BGTaskSchedulerPermittedIdentifiers:
+109:           - br.com.saniflow.sincronizacao
+110:           - br.com.saniflow.alertas
+111:         # O QR da etiqueta é uma URL: funciona no navegador de quem não tem o</pre></details></article><article id="P23" data-priority="P1">
+<div class="eyebrow">P23 · P1 · Operação</div>
+<h3>Suporte e resposta a incidentes</h3><p class="status">Pendente</p>
+<p>Não foi localizado no inventário procedimento de suporte, incidente, comunicação, escalonamento ou plantão. Isso é ausência de evidência no repositório, sem conclusão sobre documentos externos.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir canal e horário de suporte, responsáveis, severidades, mitigação, comunicação e registro de incidentes; treinar atendimento.</dd>
+<dt>Como encerrar a pendência</dt><dd>Ensaio de indisponibilidade e suspeita de acesso indevido com responsáveis acionáveis, restauração e comunicação avaliadas.</dd>
+<dt>Responsável sugerido</dt><dd>Operação e negócio</dd></dl>
+<p class="review">Jev: sustentado, confiança 74% no diagnóstico delimitado. <a href="jev/lote-04-resultado.json">Resposta original</a>.</p>
+<details><summary>README.md · linha 208</summary><pre>205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+209:   não há canal comercial autorizado nem páginas de privacidade e termos.
+210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
+211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
+212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.
+213: 
+214: ---
+215: 
+216: ## Não pode haver achismo
+217: 
+218: &gt; **Não dá para prometer X e vender Y.**
+219: 
+220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.
+221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma
+222: verificação que **falha** quando a conformidade se quebra — não de uma frase
+223: escrita por quem fez o trabalho.
+224: 
+225: A regra tem três partes:
+226: 
+227: 1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e</pre></details></article><article id="P25" data-priority="P1">
+<div class="eyebrow">P25 · P1 · Domínio sanitário</div>
+<h3>Validação técnica das regras e promessas</h3><p class="status">Pendente</p>
+<p>README lista validação por profissional habilitado como pendência para validade sugerida, composição nutricional, arredondamento, lupa e checklist. Conferidores de promessa são textuais e não certificam conformidade sanitária.</p>
+<dl><dt>Próximo trabalho</dt><dd>Obter revisão técnica documentada das regras aplicáveis ao público e jurisdição; revisar alegações de trilha inviolável e validade jurídica de assinatura.</dd>
+<dt>Como encerrar a pendência</dt><dd>Responsável habilitado aprova casos de referência e limites de uso; etiquetas/relatórios reais são conferidos; marketing corresponde ao escopo validado.</dd>
+<dt>Responsável sugerido</dt><dd>Responsável técnica e negócio</dd></dl>
+<p class="review">Jev: sustentado, confiança 68% no diagnóstico delimitado. <a href="jev/lote-05-resultado.json">Resposta original</a>.</p>
+<details><summary>README.md · linha 191</summary><pre>188:   e insumos agora entram no snapshot Android; responsáveis técnicas e nutricionistas podem cadastrar
+189:   insumos e criar fichas técnicas pelo Android ou pelo portal. O iOS ainda não baixa snapshot e
+190:   anexos binários não entram na sincronização móvel.
+191: - **Validação das normas por profissional habilitado.** Prazos de validade sugeridos, valores
+192:   diários da IN 75/2020, regras de arredondamento, escopo da lupa da RDC 429/2020 e o texto
+193:   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente
+194:   para poderem ser corrigidos sem reescrever código — a lista está no fim de
+195:   `docs/regras-de-dominio.md`.
+196: - **Conta Apple Developer de organização.** Exige número D-U-N-S, que leva de uma a duas
+197:   semanas.
+198: - **Ícones e capturas de tela** das duas lojas.
+199: - **Índices do SwiftData no iOS.** A macro `#Index` é iOS 18 e o piso do aplicativo é
+200:   o iOS 17. Decidir se o piso sobe — a mesma geração de iPhone roda as duas versões,
+201:   então o custo é só de quem não atualizou — ou se as consultas ficam sem índice.
+202: 
+203: ### Pendências no site
+204: 
+205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+209:   não há canal comercial autorizado nem páginas de privacidade e termos.
+210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os</pre></details><details><summary>ferramentas/conferir-promessas.py · linha 11</summary><pre>8: fiscal que o dossiê que ela prometeu não existe.
+9: 
+10: Esta ferramenta lê as promessas do próprio `site/index.html` e confere cada uma
+11: contra um artefato real do código. Não valida comportamento: valida que existe
+12: alguém encarregado de cumprir a promessa, nos dois aplicativos. O resto é
+13: responsabilidade dos testes.
+14: 
+15: O mapa abaixo é escrito à mão de propósito. Adivinhar a correspondência por
+16: semelhança de nome daria falso verde no dia em que alguém renomeasse um arquivo.
+17: 
+18:     python3 ferramentas/conferir-promessas.py
+19: &quot;&quot;&quot;
+20: import html
+21: import re
+22: import sys
+23: from pathlib import Path
+24: 
+25: RAIZ = Path(__file__).resolve().parent.parent
+26: SITE = RAIZ / &quot;site&quot; / &quot;index.html&quot;
+27: 
+28: # Onde procurar. Um símbolo precisa existir nos dois aplicativos, ou no núcleo
+29: # quando é regra compartilhada.
+30: ANDROID = RAIZ / &quot;android/app/src/main/kotlin&quot;</pre></details></article><article id="P27" data-priority="P1">
+<div class="eyebrow">P27 · P1 · Storage</div>
+<h3>Validação, cotas e arquivos órfãos</h3><p class="status">Pendente</p>
+<p>Upload verifica tamanho e prefixo %PDF-, depois cria caminho aleatório no bucket. Vínculo ao documento é alteração separada. Políticas não concedem UPDATE/DELETE. Não há análise de conteúdo, cota por organização nem limpeza de órfãos implementada no trecho/inventário.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir validação de PDF e tratamento de conteúdo ativo/malicioso, quotas, fluxo de finalização, limpeza segura e retenção.</dd>
+<dt>Como encerrar a pendência</dt><dd>Arquivo inválido ou malicioso é recusado/isolado; upload interrompido não acumula objetos sem controle; revogação e URL expirada impedem download.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 69% no diagnóstico delimitado. <a href="jev/lote-05-resultado.json">Resposta original</a>.</p>
+<details><summary>api/src/server.js · linha 825</summary><pre>822:   requireWebOrigin(request);requireCsrf(request);
+823:   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);
+824:   const content=Buffer.from(request.body.conteudo,&#x27;base64&#x27;);
+825:   if(content.length&gt;10*1024*1024||content.subarray(0,5).toString(&#x27;ascii&#x27;)!==&#x27;%PDF-&#x27;)return reply.code(400).send({erro:&#x27;Selecione um PDF de até 10 MB.&#x27;});
+826:   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString(&#x27;hex&#x27;)}.pdf`;
+827:   const {error}=await context.supabase.storage.from(&#x27;saniflow-documentos&#x27;).upload(path,content,{contentType:&#x27;application/pdf&#x27;,upsert:false});
+828:   if(error)return reply.code(403).send({erro:&#x27;Não foi possível enviar o PDF. Confira sua permissão e a configuração do armazenamento.&#x27;});
+829:   return reply.code(201).send({caminho:path,nome:request.body.nome.replace(/[\x00-\x1f\x7f/\\]/g,&#x27;_&#x27;)});
+830: });
+831: app.post(&#x27;/v1/portal/documentos/:id/download&#x27;,{schema:{params:documentParams,body:jsonObject}},async(request,reply)=&gt;{
+832:   requireWebOrigin(request);requireCsrf(request);
+833:   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);
+834:   const path=document.body.arquivoCaminho,prefix=`${document.organization_id}/${document.unit_id}/${document.record_id}/`;
+835:   if(typeof path!==&#x27;string&#x27;||!path.startsWith(prefix)||!new RegExp(&#x27;^[0-9a-f]{32}\\.pdf$&#x27;).test(path.slice(prefix.length)))return reply.code(404).send({erro:&#x27;Este documento ainda não tem um PDF disponível.&#x27;});
+836:   const {data,error}=await context.supabase.storage.from(&#x27;saniflow-documentos&#x27;).createSignedUrl(path,60,{download:true});
+837:   if(error||!data?.signedUrl)return reply.code(404).send({erro:&#x27;O arquivo não está disponível. Atualize o acervo e tente novamente.&#x27;});
+838:   return reply.header(&#x27;Cache-Control&#x27;,&#x27;no-store&#x27;).send({url:data.signedUrl,expiraEmSegundos:60});
+839: });
+840: 
+841: app.setErrorHandler((error,request,reply)=&gt;{
+842:   if(reply.sent)return;
+843:   const status=error.statusCode&amp;&amp;error.statusCode&gt;=400&amp;&amp;error.statusCode&lt;500?error.statusCode:500;
+844:   if(status&gt;=500)request.log.error({name:error.name},&#x27;Falha inesperada na API&#x27;);</pre></details><details><summary>infra/supabase/migrations/20260928000000_document_storage.sql · linha 28</summary><pre>25: using (bucket_id=&#x27;saniflow-documentos&#x27; and app_private.can_access_document_file(name,false));
+26: create policy saniflow_document_insert on storage.objects for insert to authenticated
+27: with check (bucket_id=&#x27;saniflow-documentos&#x27; and app_private.can_access_document_file(name,true));
+28: -- Sem UPDATE/DELETE: uma nova versão de arquivo ganha outro caminho.</pre></details></article><article id="P28" data-priority="P1">
+<div class="eyebrow">P28 · P1 · Sessões</div>
+<h3>Revogação e dados offline em aparelho compartilhado</h3><p class="status">Pendente</p>
+<p>Android mantém dados por UUID e valida/renova credencial; regras excluem backup de aparelho. iOS apenas limpa Keychain/sessão no logout. Não há prova de homologação de prazo de acesso offline após suspensão, perda do aparelho e revogação de JWT/refresh.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir prazo e política offline, bloqueio local, retenção e expurgo com preservação de pendências; testar revogação real e troca de perfil.</dd>
+<dt>Como encerrar a pendência</dt><dd>Conta suspensa não sincroniza/consulta servidor; acesso offline respeita política aprovada; troca de usuário não expõe dados anteriores e pendências têm dono.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 68% no diagnóstico delimitado. <a href="jev/lote-05-resultado.json">Resposta original</a>.</p>
+<details><summary>android/app/src/main/kotlin/br/com/saniflow/SaniflowApp.kt · linha 180</summary><pre>177:     suspend fun credencialDeSincronizacao(): Credencial? {
+178:         val sessaoAtual = estadoDaSessao()
+179:         if (sessaoAtual.emDemonstracao) return null
+180:         val profissionalAtual = sessaoAtual.profissionalId?.valor ?: return null
+181:         val guardada=cofre.ler()?.takeIf {
+182:             it.token.isNotBlank() &amp;&amp; it.profissionalId == profissionalAtual
+183:         } ?: return null
+184:         val agora=Instant.now()
+185:         if (!guardada.precisaRenovar(agora, Duration.ofMinutes(5))) return guardada
+186: 
+187:         val renovada=api.renovar(guardada).getOrNull()
+188:         if (renovada!=null &amp;&amp; renovada.profissionalId==profissionalAtual &amp;&amp; renovada.valida(agora)) {
+189:             cofre.guardar(renovada)
+190:             return renovada
+191:         }
+192:         // Uma falha de rede poucos minutos antes da expiração não impede esta
+193:         // tentativa de sync; se a sessão venceu, exige nova entrada.
+194:         return guardada.takeIf { it.valida(agora) }
+195:     }
+196: 
+197:     private companion object {
+198:         const val ETIQUETA = &quot;Saniflow&quot;
+199:     }</pre></details><details><summary>ios/Saniflow/Dados/RepositorioDeAcesso.swift · linha 88</summary><pre>85:     /// Limpa o cofre e a sessão, e não o banco. O que foi registrado em campo e
+86:     /// ainda não subiu continua no aparelho: apagar seria perder etiqueta emitida
+87:     /// e foto de não conformidade porque alguém trocou de turno.
+88:     func sair() {
+89:         cofre.limpar()
+90:         sessao.sair()
+91:     }
+92: 
+93:     private func motivo(de erro: Error) -&gt; ErroDeEntrada {
+94:         if let falha = erro as? ApiSaniflow.FalhaDeEntrada { return falha.motivo }
+95:         let urlErro = erro as NSError
+96:         if urlErro.domain == NSURLErrorDomain {
+97:             switch urlErro.code {
+98:             case NSURLErrorNotConnectedToInternet,
+99:                  NSURLErrorNetworkConnectionLost,
+100:                  NSURLErrorTimedOut:
+101:                 return .semRede
+102:             default:
+103:                 return .servidorIndisponivel
+104:             }
+105:         }
+106:         return .servidorIndisponivel
+107:     }</pre></details></article><article id="P32" data-priority="P1">
+<div class="eyebrow">P32 · P1 · API</div>
+<h3>Restauração de sessão corrigida</h3><p class="status">Corrigido e testado localmente</p>
+<p>Teste de restaurar sessão após login reproduziu HTTP 500: Supabase setSession calculou expires_in fracionário e a serialização do cookie recusou maxAge não inteiro. authCookies agora arredonda para baixo e preserva mínimo 1 segundo. Teste automatizado e fluxo no navegador local passaram após a correção, com Auth simulado.</p>
+<dl><dt>Próximo trabalho</dt><dd>Manter teste de regressão e repetir com Auth real na homologação.</dd>
+<dt>Como encerrar a pendência</dt><dd>Recarregar sessão em qualquer fração de segundo não gera HTTP 500; login, renovação e logout passam com cookies seguros.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 78% no diagnóstico delimitado. <a href="revisao-local/jev/lote-01-resultado.json">Resposta original</a>.</p>
+<details><summary>api/src/server.js · linha 67</summary><pre>function authCookies(reply,session){
+  const options={path:&#x27;/&#x27;,secure:secureCookies,httpOnly:true,sameSite:&#x27;lax&#x27;};
+  const accessAge=Math.max(1,Math.floor(Number(session.expires_in)||3600));
+  reply.setCookie(COOKIE_ACCESS,session.access_token,{...options,maxAge:accessAge});
+  reply.setCookie(COOKIE_REFRESH,session.refresh_token,{...options,maxAge:SESSION_MAX_AGE});
+  return accessAge;
+}
+function csrfCookie(reply,value){</pre></details><details><summary>docs/auditoria-producao-2026-10-03/verificacoes-api.json · linha 1</summary><pre>✔ configuração recusa service_role antiga e nova, aceita anon pública (1.295ms)
+✔ produção exige HTTPS e origens exatas (0.2365ms)
+✔ proxy exige lista explícita e produção exige cookies seguros (5.3039ms)
+✔ health informa vida do processo e proíbe cache (208.0779ms)
+✔ origem externa recebe 403 sem permissão CORS (27.6719ms)
+✔ preflight permite somente origem autorizada com credenciais (19.7161ms)
+✔ leituras privadas exigem sessão ou bearer (29.5527ms)
+✔ logout web recusa CSRF ausente ou diferente antes de acessar Auth (25.2212ms)
+✔ login recusa corpo inválido antes de acessar Auth (19.7644ms)
+✔ limite de corpo rejeita carga excessiva (20.8429ms)
+✔ login web entrega cookies seguros, sem JWT no corpo (48.3305ms)
+✔ IP encaminhado só participa do rate limit quando proxy é confiável (49.1479ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 774.4607
+</pre></details><details><summary>docs/auditoria-producao-2026-10-03/navegador-local.json · linha 1</summary><pre>{&quot;url&quot;: &quot;http://localhost:4173/portal/&quot;, &quot;api&quot;: &quot;http://localhost:8080&quot;, &quot;ambiente&quot;: &quot;Navegador real + API Fastify real em loopback; Auth e respostas REST simulados, com dados fictícios; sem envio a Supabase remoto&quot;, &quot;resultados&quot;: [{&quot;teste&quot;: &quot;Senha incorreta recusada na interface&quot;, &quot;passou&quot;: true}, {&quot;teste&quot;: &quot;Login com conta fictícia local&quot;, &quot;passou&quot;: true}, {&quot;teste&quot;: &quot;Snapshot renderizado com organização e unidade fictícias&quot;, &quot;passou&quot;: true}, {&quot;teste&quot;: &quot;Recarregamento preserva sessão&quot;, &quot;passou&quot;: true}, {&quot;teste&quot;: &quot;Logout retorna à entrada&quot;, &quot;passou&quot;: true}, {&quot;teste&quot;: &quot;Recarregamento após logout continua sem sessão&quot;, &quot;passou&quot;: true}], &quot;imagem&quot;: &quot;localhost-painel.png&quot;, &quot;limites&quot;: &quot;Não exercita CRUD persistente, e-mail real, upload real, Supabase HTTP nem aplicativo nativo.&quot;}</pre></details></article><article id="P24" data-priority="P2">
+<div class="eyebrow">P24 · P2 · Comercial</div>
+<h3>Modelo comercial e operação inicial</h3><p class="status">Pendente</p>
+<p>README informa preços e contato não definidos. Os botões levam à demonstração. Falta evidência de condições de contratação, limites e processo de cobrança/suporte; gateway automático não é obrigatório para um piloto contratado manualmente.</p>
+<dl><dt>Próximo trabalho</dt><dd>Definir plano, escopo por plataforma, preço, onboarding, cobrança/faturamento e cancelamento; aprovar contato e conteúdo público.</dd>
+<dt>Como encerrar a pendência</dt><dd>Primeiro cliente consegue contratar, receber acesso e suporte com responsabilidades e limites claros.</dd>
+<dt>Responsável sugerido</dt><dd>Negócio</dd></dl>
+<p class="review">Jev: sustentado, confiança 70% no diagnóstico delimitado. <a href="jev/lote-04-resultado.json">Resposta original</a>.</p>
+<details><summary>README.md · linha 208</summary><pre>205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+209:   não há canal comercial autorizado nem páginas de privacidade e termos.
+210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
+211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
+212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.
+213: 
+214: ---
+215: 
+216: ## Não pode haver achismo
+217: 
+218: &gt; **Não dá para prometer X e vender Y.**
+219: 
+220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.
+221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma
+222: verificação que **falha** quando a conformidade se quebra — não de uma frase
+223: escrita por quem fez o trabalho.
+224: 
+225: A regra tem três partes:
+226: 
+227: 1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e</pre></details></article><article id="P26" data-priority="P2">
+<div class="eyebrow">P26 · P2 · Site</div>
+<h3>Lançamento público, acessibilidade e SEO</h3><p class="status">Pendente</p>
+<p>Landing está noindex e usa Google Fonts. README registra ausência de metadados finais e sitemap. Os conferidores locais verificam composição; desempenho e acessibilidade no navegador real não foram demonstrados nesta auditoria.</p>
+<dl><dt>Próximo trabalho</dt><dd>Concluir contato/legal, capturas reais e metadados; liberar indexação apenas na landing aprovada; avaliar carregamento, teclado, leitor de tela, zoom e dependências externas.</dd>
+<dt>Como encerrar a pendência</dt><dd>Landing indexável e portal privado permanece noindex; links sem erro, layout e fluxos usáveis em mobile/desktop e tecnologias assistivas.</dd>
+<dt>Responsável sugerido</dt><dd>Produto e engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 68% no diagnóstico delimitado. <a href="jev/lote-05-resultado.json">Resposta original</a>.</p>
+<details><summary>site/index.html · linha 10</summary><pre>7:   &lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+8:   &lt;title&gt;Software de segurança alimentar para nutricionistas | Saniflow&lt;/title&gt;
+9:   &lt;meta name=&quot;description&quot; content=&quot;Conheça o Saniflow: uma proposta de software para organizar visitas técnicas, checklists, não conformidades, ações corretivas e etiquetas por unidade.&quot;&gt;
+10:   &lt;meta name=&quot;robots&quot; content=&quot;noindex,follow&quot;&gt;
+11:   &lt;meta property=&quot;og:type&quot; content=&quot;website&quot;&gt;
+12:   &lt;meta property=&quot;og:locale&quot; content=&quot;pt_BR&quot;&gt;
+13:   &lt;meta property=&quot;og:site_name&quot; content=&quot;Saniflow&quot;&gt;
+14:   &lt;meta property=&quot;og:title&quot; content=&quot;Software de segurança alimentar para nutricionistas | Saniflow&quot;&gt;
+15:   &lt;meta property=&quot;og:description&quot; content=&quot;Conheça o Saniflow: uma proposta de software para organizar visitas técnicas, checklists, não conformidades, ações corretivas e etiquetas por unidade.&quot;&gt;
+16:   &lt;meta name=&quot;twitter:card&quot; content=&quot;summary&quot;&gt;
+17:   &lt;meta name=&quot;twitter:title&quot; content=&quot;Software de segurança alimentar para nutricionistas | Saniflow&quot;&gt;
+18:   &lt;meta name=&quot;twitter:description&quot; content=&quot;Conheça a proposta Saniflow para organizar rotinas, registros, ações e etiquetas em serviços de alimentação.&quot;&gt;
+19:   &lt;link rel=&quot;icon&quot; type=&quot;image/png&quot; href=&quot;saniflow-mark.png&quot;&gt;
+20:   &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+21:   &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin&gt;
+22:   &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+23:   &lt;link rel=&quot;stylesheet&quot; href=&quot;design-tokens.css&quot;&gt;
+24:   &lt;link rel=&quot;stylesheet&quot; href=&quot;site-v2.css&quot;&gt;
+25:   &lt;link rel=&quot;stylesheet&quot; href=&quot;site-unified.css&quot;&gt;
+26:   &lt;link rel=&quot;stylesheet&quot; href=&quot;manager-site.css&quot;&gt;
+27: &lt;/head&gt;
+28: &lt;body&gt;
+29:   &lt;a class=&quot;skip-link&quot; href=&quot;#conteudo&quot;&gt;Pular para o conteúdo&lt;/a&gt;</pre></details><details><summary>site/index.html · linha 20</summary><pre>17:   &lt;meta name=&quot;twitter:title&quot; content=&quot;Software de segurança alimentar para nutricionistas | Saniflow&quot;&gt;
+18:   &lt;meta name=&quot;twitter:description&quot; content=&quot;Conheça a proposta Saniflow para organizar rotinas, registros, ações e etiquetas em serviços de alimentação.&quot;&gt;
+19:   &lt;link rel=&quot;icon&quot; type=&quot;image/png&quot; href=&quot;saniflow-mark.png&quot;&gt;
+20:   &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+21:   &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin&gt;
+22:   &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+23:   &lt;link rel=&quot;stylesheet&quot; href=&quot;design-tokens.css&quot;&gt;
+24:   &lt;link rel=&quot;stylesheet&quot; href=&quot;site-v2.css&quot;&gt;
+25:   &lt;link rel=&quot;stylesheet&quot; href=&quot;site-unified.css&quot;&gt;
+26:   &lt;link rel=&quot;stylesheet&quot; href=&quot;manager-site.css&quot;&gt;
+27: &lt;/head&gt;
+28: &lt;body&gt;
+29:   &lt;a class=&quot;skip-link&quot; href=&quot;#conteudo&quot;&gt;Pular para o conteúdo&lt;/a&gt;
+30:   &lt;header class=&quot;site-header&quot; id=&quot;topo&quot;&gt;
+31:     &lt;div class=&quot;container header-inner&quot;&gt;
+32:       &lt;a class=&quot;brand&quot; href=&quot;#topo&quot; aria-label=&quot;Saniflow, voltar ao início&quot;&gt;&lt;img src=&quot;saniflow-mark.png&quot; alt=&quot;&quot; width=&quot;36&quot; height=&quot;36&quot;&gt;&lt;span&gt;saniflow&lt;span class=&quot;brand-period&quot;&gt;.&lt;/span&gt;&lt;/span&gt;&lt;/a&gt;
+33:       &lt;noscript&gt;&lt;nav class=&quot;no-script-nav&quot; aria-label=&quot;Navegação principal&quot;&gt;&lt;a href=&quot;#plataforma&quot;&gt;Plataforma&lt;/a&gt;&lt;a href=&quot;#gestao&quot;&gt;Gestão&lt;/a&gt;&lt;a href=&quot;#app&quot;&gt;Android e iOS&lt;/a&gt;&lt;a href=&quot;#recursos&quot;&gt;Recursos&lt;/a&gt;&lt;a href=&quot;#etiquetas&quot;&gt;Etiquetas&lt;/a&gt;&lt;a href=&quot;#comercial&quot;&gt;Apresentação&lt;/a&gt;&lt;a href=&quot;portal/index.html&quot;&gt;Área do cliente&lt;/a&gt;&lt;a href=&quot;demo.html&quot;&gt;Explorar a demo ↗&lt;/a&gt;&lt;/nav&gt;&lt;/noscript&gt;
+34:       &lt;nav class=&quot;desktop-nav&quot; aria-label=&quot;Navegação principal&quot;&gt;&lt;a href=&quot;#plataforma&quot;&gt;Plataforma&lt;/a&gt;&lt;a href=&quot;#gestao&quot;&gt;Gestão&lt;/a&gt;&lt;a href=&quot;#app&quot;&gt;Android e iOS&lt;/a&gt;&lt;a href=&quot;#recursos&quot;&gt;Recursos&lt;/a&gt;&lt;a href=&quot;#etiquetas&quot;&gt;Etiquetas&lt;/a&gt;&lt;a href=&quot;#comercial&quot;&gt;Apresentação&lt;/a&gt;&lt;/nav&gt;
+35:       &lt;a class=&quot;portal-link&quot; href=&quot;portal/index.html&quot;&gt;Área do cliente&lt;/a&gt;
+36:       &lt;a class=&quot;header-cta&quot; href=&quot;demo.html&quot;&gt;Explorar a demo &lt;span aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;&lt;/a&gt;
+37:       &lt;button class=&quot;menu-toggle&quot; type=&quot;button&quot; aria-controls=&quot;mobile-nav&quot; aria-expanded=&quot;false&quot; aria-label=&quot;Abrir menu&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;/button&gt;
+38:     &lt;/div&gt;
+39:     &lt;nav class=&quot;mobile-nav&quot; id=&quot;mobile-nav&quot; aria-label=&quot;Navegação móvel&quot; hidden&gt;&lt;a href=&quot;#plataforma&quot;&gt;Plataforma&lt;/a&gt;&lt;a href=&quot;#gestao&quot;&gt;Gestão&lt;/a&gt;&lt;a href=&quot;#app&quot;&gt;Android e iOS&lt;/a&gt;&lt;a href=&quot;#recursos&quot;&gt;Recursos&lt;/a&gt;&lt;a href=&quot;#etiquetas&quot;&gt;Etiquetas&lt;/a&gt;&lt;a href=&quot;#comercial&quot;&gt;Apresentação&lt;/a&gt;&lt;a href=&quot;portal/index.html&quot;&gt;Área do cliente&lt;/a&gt;&lt;a href=&quot;demo.html&quot;&gt;Explorar a demo ↗&lt;/a&gt;&lt;/nav&gt;</pre></details><details><summary>README.md · linha 205</summary><pre>202: 
+203: ### Pendências no site
+204: 
+205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
+206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
+207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
+208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
+209:   não há canal comercial autorizado nem páginas de privacidade e termos.
+210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
+211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
+212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.
+213: 
+214: ---
+215: 
+216: ## Não pode haver achismo
+217: 
+218: &gt; **Não dá para prometer X e vender Y.**
+219: 
+220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.
+221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma
+222: verificação que **falha** quando a conformidade se quebra — não de uma frase
+223: escrita por quem fez o trabalho.
+224: </pre></details></article><article id="P29" data-priority="P2">
+<div class="eyebrow">P29 · P2 · Manutenção</div>
+<h3>Dependências e atualizações contínuas</h3><p class="status">Audit API limpo; processo contínuo pendente</p>
+<p>npm audit --omit=dev retornou zero vulnerabilidades conhecidas na API nesta consulta. Isso não cobre Android/iOS, imagem base ou falhas desconhecidas. Workflow agora inclui audit da API; inventário não traz Dependabot/renovação programada de versões.</p>
+<dl><dt>Próximo trabalho</dt><dd>Manter inventário de componentes/licenças, revisar advisories, imagem base, SDKs e compatibilidade; definir prazo de atualização e responsável.</dd>
+<dt>Como encerrar a pendência</dt><dd>Release registra versões e revisão de riscos; processo de atualização ensaiado e componentes críticos acompanhados.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia</dd></dl>
+<p class="review">Jev: sustentado, confiança 65% no diagnóstico delimitado. <a href="jev/lote-05-resultado.json">Resposta original</a>.</p>
+<details><summary>api/package.json · linha 12</summary><pre>9:     &quot;check&quot;: &quot;node --check src/server.js &amp;&amp; node --check src/environment.js&quot;,
+10:     &quot;test&quot;: &quot;node --test&quot;
+11:   },
+12:   &quot;dependencies&quot;: {
+13:     &quot;@fastify/cookie&quot;: &quot;^11.0.2&quot;,
+14:     &quot;@fastify/cors&quot;: &quot;^11.1.0&quot;,
+15:     &quot;@fastify/helmet&quot;: &quot;^13.0.2&quot;,
+16:     &quot;@fastify/rate-limit&quot;: &quot;^10.3.0&quot;,
+17:     &quot;@supabase/supabase-js&quot;: &quot;^2.95.0&quot;,
+18:     &quot;fastify&quot;: &quot;^5.12.5&quot;
+19:   }
+20: }</pre></details><details><summary>api/Dockerfile · linha 1</summary><pre>1: FROM node:22-alpine
+2: ENV NODE_ENV=production
+3: WORKDIR /app
+4: COPY package.json package-lock.json ./
+5: RUN npm ci --omit=dev --ignore-scripts &amp;&amp; npm cache clean --force
+6: COPY --chown=node:node src ./src
+7: USER node
+8: EXPOSE 8080
+9: CMD [&quot;node&quot;, &quot;src/server.js&quot;]</pre></details><details><summary>.github/workflows/verificacao.yml · linha 38</summary><pre>35:       - run: npm ci --ignore-scripts
+36:       - run: npm run check
+37:       - run: npm test
+38:       - run: npm audit --omit=dev --audit-level=high
+39: 
+40:   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
+41:   # não vale gastar quatro máquinas para descobrir isso depois.
+42:   espelho:
+43:     name: Conferências rápidas
+44:     runs-on: ubuntu-latest
+45:     steps:
+46:       - uses: actions/checkout@v5
+47: 
+48:       # Um token para web, Android e iOS; a etapa falha em qualquer divergência.
+49:       - name: Conferir o design system nas três plataformas
+50:         run: python3 ferramentas/conferir-design.py
+51: 
+52:       # As prévias móveis precisam apontar para telas e componentes reais.
+53:       - name: Conferir as prévias contra os aplicativos
+54:         run: python3 ferramentas/conferir-telas.py
+55: 
+56:       - name: Conferir as frases compartilhadas
+57:         run: python3 ferramentas/conferir-espelho.py</pre></details></article><article id="P30" data-priority="P2">
+<div class="eyebrow">P30 · P2 · Documentação</div>
+<h3>Documentação de prontidão inconsistente</h3><p class="status">Pendente</p>
+<p>Baseline afirma não haver recuperação de senha e menciona controles como ainda ausentes; código e documento específico de recuperação já implementam o fluxo. Gestão de unidades e acessos também existe na API. Não é correto contabilizar tudo isso como feature inexistente.</p>
+<dl><dt>Próximo trabalho</dt><dd>Usar esta auditoria como índice de bloqueios e revisar documentos antigos; separar implementado, testado localmente e validado em produção.</dd>
+<dt>Como encerrar a pendência</dt><dd>Checklist por release com evidência, responsável e aceite; nenhum item encerrado só porque compilou.</dd>
+<dt>Responsável sugerido</dt><dd>Engenharia e produto</dd></dl>
+<p class="review">Jev: sustentado, confiança 67% no diagnóstico delimitado. <a href="jev/lote-05-resultado.json">Resposta original</a>.</p>
+<details><summary>docs/baseline-seguranca-api.md · linha 21</summary><pre>18: `infra/supabase/migrations/20260927000000_security_foundation.sql` prepara organizações,
+19: associações, registros versionados, RLS e trilha append-only. Esses arquivos não foram aplicados
+20: a um projeto Supabase nem implantados. A primeira configuração de conta/organização continua sendo
+21: manual e não há fluxo de cadastro ou recuperação de senha.
+22: 
+23: Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
+24: campos; os contratos móveis de autenticação e sincronização existem no código da API, mas não
+25: estão disponíveis em produção. A entrada de demonstração é separada, rotulada e não armazena
+26: credenciais no cofre do aparelho. No Android, o worker captura
+27: uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token
+28: vazio, mas ainda não confere validade nem identidade do token. Essas proteções locais não substituem
+29: autenticação e autorização no servidor. O sincronismo automático de fundo do iOS ainda não está
+30: ligado. A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload
+31: ou sessão web.
+32: 
+33: No Android, uma entrada autenticada chama `GET /v1/sincronizacao/snapshot` com bearer e importa a
+34: carga em uma transação Room. O WorkManager atualiza a carteira a cada quinze minutos com rede e
+35: após envios de alterações, preservando linhas com alterações ainda pendentes. A demonstração usa o
+36: banco legado separado; contas reais usam um arquivo Room por UUID e mantêm seus dados offline ao
+37: sair. O iOS ainda não baixa snapshot. O Android importa fichas técnicas e insumos; anexos binários
+38: ainda não são baixados pela projeção móvel. A rota e o banco não foram implantados, então esses contratos ainda
+39: precisam ser verificados no ambiente Supabase antes do uso real.
+40: </pre></details><details><summary>docs/recuperacao-de-senha.md · linha 29</summary><pre>26: 
+27: ## Estado da entrega
+28: 
+29: Fluxo implementado no código; envio de e-mail, expiração e redefinição real ainda
+30: dependem de configuração e verificação no projeto Supabase. Não foram enviados
+31: e-mails durante a implementação.
+32: 
+33: Referências: [recuperação de senha](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail),
+34: [verificação de OTP](https://supabase.com/docs/reference/javascript/auth-verifyotp) e
+35: [templates](https://supabase.com/docs/guides/auth/auth-email-templates).</pre></details><details><summary>api/src/server.js · linha 729</summary><pre>726:   return reply.send(data);
+727: });
+728: 
+729: app.post(&#x27;/v1/portal/unidades&#x27;,{
+730:   schema:{body:{type:&#x27;object&#x27;,additionalProperties:false,required:[&#x27;id&#x27;,&#x27;operacaoId&#x27;,&#x27;versaoBase&#x27;,&#x27;dados&#x27;],properties:{
+731:     id:{type:&#x27;string&#x27;,format:&#x27;uuid&#x27;},operacaoId:{type:&#x27;string&#x27;,format:&#x27;uuid&#x27;},
+732:     versaoBase:{type:&#x27;integer&#x27;,minimum:0,maximum:Number.MAX_SAFE_INTEGER},
+733:     dados:{type:&#x27;object&#x27;,additionalProperties:false,required:[&#x27;nome&#x27;,&#x27;segmento&#x27;,&#x27;fuso&#x27;],properties:{
+734:       nome:{type:&#x27;string&#x27;,minLength:2,maxLength:160},segmento:{type:&#x27;string&#x27;,enum:[&#x27;cozinha_industrial&#x27;,&#x27;restaurante&#x27;,&#x27;alimentacao_escolar&#x27;,&#x27;hospital&#x27;,&#x27;padaria&#x27;,&#x27;hotelaria&#x27;,&#x27;rede&#x27;,&#x27;catering&#x27;]},
+735:       cnpj:{type:&#x27;string&#x27;,pattern:&#x27;^([0-9]{14})?$&#x27;},municipio:{type:&#x27;string&#x27;,maxLength:120},
+736:       uf:{type:&#x27;string&#x27;,pattern:&#x27;^([A-Z]{2})?$&#x27;},responsavel:{type:&#x27;string&#x27;,maxLength:160},fuso:{type:&#x27;string&#x27;,minLength:1,maxLength:80}
+737:     }}
+738:   }}},config:{rateLimit:{max:30,timeWindow:&#x27;15 minutes&#x27;}}
+739: },async(request,reply)=&gt;{
+740:   requireWebOrigin(request);requireCsrf(request);
+741:   const context=await requireWebSession(request,reply);
+742:   const {data,error}=await context.supabase.rpc(&#x27;save_portal_unit&#x27;,{
+743:     p_organization_id:context.account.organizacao.id,p_id:request.body.id,
+744:     p_request_id:request.body.operacaoId,p_base_version:request.body.versaoBase,p_body:request.body.dados
+745:   });
+746:   if(error){
+747:     const status=error.code===&#x27;42501&#x27;?403:[&#x27;40001&#x27;,&#x27;23505&#x27;].includes(error.code)?409:400;
+748:     return reply.code(status).send({erro:status===403?&#x27;Seu perfil não pode administrar unidades.&#x27;:status===409?&#x27;A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.&#x27;:&#x27;Não foi possível salvar. Revise os dados e a configuração do serviço.&#x27;});</pre></details></article></section>
+<section id="fontes"><h2>Referências externas consultadas</h2>
+<ul><li><a href="https://supabase.com/docs/guides/deployment/going-into-prod">Supabase: checklist de produção</a> — configuração de autenticação, SMTP, RLS e operação.</li>
+<li><a href="https://supabase.com/docs/guides/platform/backups">Supabase: backups</a> — backup do banco não contém os objetos do Storage; é preciso tratar os arquivos separadamente.</li>
+<li><a href="https://fastify.dev/docs/latest/Reference/Server/">Fastify: servidor</a> — proxy confiável, recebimento de requisições e encerramento.</li>
+<li><a href="https://developer.apple.com/app-store/review/">Apple: preparação para revisão</a> e <a href="https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy">informações de privacidade</a> — conferir conta de teste, metadados e práticas reais antes da submissão.</li>
+<li><a href="https://developer.apple.com/support/offering-account-deletion-in-your-app">Apple: exclusão de conta</a> e <a href="https://support.google.com/googleplay/android-developer/answer/13327111?hl=en-EN">Google Play: exclusão de conta</a> — requisitos dependem do fluxo de criação de conta oferecido. A ausência de autocadastro foi considerada; não se presume obrigatoriedade de uma nova feature sem analisar o caso.</li>
+<li><a href="https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-publica-guia-de-seguranca-para-agentes-de-tratamento-de-pequeno-porte">ANPD: guia de segurança</a> e <a href="https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis">incidentes</a> — base para encaminhar responsabilidades e procedimentos à revisão competente. Este relatório não emite parecer jurídico.</li></ul></section>
+<footer>Fontes primárias da auditoria: código, migrations, CI e testes locais. Os trechos preservam o estado observado na coleta; documentos e código podem receber correções posteriores. Pedidos e respostas Jev estão em <code>jev/</code> e <code>revisao-local/jev/</code>, com hash SHA-256 do pedido. Chave mantida fora do repositório. Nenhum dado de cliente foi usado. Relatório reproduzível por <code>python ferramentas/gerar-relatorio-producao.py</code>.</footer>
+</main></body></html>

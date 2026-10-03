@@ -1,0 +1,318 @@
+{
+  "generatedAt": "2026-10-03T18:10:53.641539+00:00",
+  "scope": "Android/iOS/core local production readiness; no remote database migration or deployment",
+  "releaseDecision": "BLOCKED_PENDING_GATES",
+  "confidence": "No percentage claimed; execution evidence is limited to the platforms and tests listed.",
+  "verification": {
+    "coreJvm": {
+      "tests": 195,
+      "failures": 0,
+      "errors": 0,
+      "suites": [
+        {
+          "suite": "br.com.saniflow.core.BloqueioDeLoteTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.BloqueioDeLoteTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.CadastroDeProdutoTest",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.CadastroDeProdutoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.ComparativoTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.ComparativoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.CredencialTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.CredencialTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.DocumentoTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.DocumentoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.EntradaTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.EntradaTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.EtiquetaTest",
+          "tests": 29,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.EtiquetaTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.FichaTecnicaTest",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.FichaTecnicaTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.FolhaDeProducaoTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.FolhaDeProducaoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.PermissaoTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.PermissaoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.QuantidadeFormatadaTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.QuantidadeFormatadaTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.RecorrenciaTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.RecorrenciaTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.RotulagemTest",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.RotulagemTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.SincronizacaoTest",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.SincronizacaoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.TemperaturaTest",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.TemperaturaTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.ValidadeTest",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.ValidadeTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.core.VisitaTest",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "core/build/test-results/test/TEST-br.com.saniflow.core.VisitaTest.xml"
+        }
+      ]
+    },
+    "androidJvm": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "suites": [
+        {
+          "suite": "br.com.saniflow.ChaveDeVersaoTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.ChaveDeVersaoTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.ConversoresTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.ConversoresTest.xml"
+        },
+        {
+          "suite": "br.com.saniflow.SincronizacaoLocalhostTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.SincronizacaoLocalhostTest.xml"
+        }
+      ]
+    },
+    "androidInstrumented": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "suites": [
+        {
+          "suite": "br.com.saniflow.IsolamentoESnapshotTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "report": "android/app/build/outputs/androidTest-results/connected/debug/TEST-SaniflowLocalQA(AVD) - 17-_app-.xml"
+        }
+      ]
+    },
+    "androidRelease": {
+      "result": "PASS",
+      "command": "gradlew testDebugUnitTest connectedDebugAndroidTest assembleRelease -Pandroid.testInstrumentationRunnerArguments.class=br.com.saniflow.IsolamentoESnapshotTest --no-daemon",
+      "java": "17",
+      "device": "SaniflowLocalQA emulator-5560, Android 17/API 37 preview, x86_64",
+      "includes": [
+        "Kotlin compilation",
+        "Room migration validation",
+        "R8",
+        "lintVitalRelease"
+      ],
+      "artifact": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "distributionSigned": false
+    },
+    "swiftLocal": {
+      "result": "NOT_EXECUTED",
+      "reason": "Windows environment has no Swift/Xcode runtime",
+      "newTests": 11,
+      "staticDeclarations": {
+        "result": "PASS",
+        "files": 70
+      },
+      "required": "Run SaniflowKit swift test plus Xcode build/test on macOS CI"
+    }
+  },
+  "matrix": [
+    {
+      "function": "Account separation and demo data",
+      "android": "PASS instrumented two separate Room account stores",
+      "ios": "Implemented separate hashed account stores, isolated demo and unsigned in-memory context; XCTest awaiting macOS",
+      "evidence": [
+        "IsolamentoESnapshotTest.contasDiferentesNaoCompartilhamFilaOuMetadados",
+        "IsolamentoESnapshotTests.testContaDemoEBNaoLeemFilaOuUnidadeDaContaA"
+      ]
+    },
+    {
+      "function": "Offline writes and concurrent edits",
+      "android": "PASS snapshot preserves queued record, original base version, transaction rollback and migration queue",
+      "ios": "Implemented transactional importer, pending-record protection, generic version metadata; XCTest awaiting macOS",
+      "evidence": [
+        "IsolamentoESnapshotTest.snapshotPreservaPendenciaEAVersaoOriginal",
+        "IsolamentoESnapshotTest.snapshotMalformadoDesfazRemocoesEmTransacao",
+        "IsolamentoESnapshotTest.migracaoDoBanco11PreservaFilaOffline"
+      ]
+    },
+    {
+      "function": "Visit response version identity",
+      "android": "PASS JVM canonical server id and legacy item wire id resolve same visit:item version key; different visits stay separate",
+      "ios": "Implemented visit:item metadata key; requires macOS execution",
+      "evidence": [
+        "ChaveDeVersaoTest.respostaTemVersaoDaVisitaSemUsarIdCanonicoDoSnapshot"
+      ]
+    },
+    {
+      "function": "Synchronization acceptance, failures and identity",
+      "android": "PASS four localhost HTTP/identity tests, reject contradictions, preserve rejected rows/reasons and filter foreign acknowledgments",
+      "ios": "Implemented bearer pinning, account guard, refresh, audit upload, snapshot and BG expiration cancellation; no native network execution yet",
+      "evidence": [
+        "SincronizacaoLocalhostTest"
+      ]
+    },
+    {
+      "function": "Profile and write permissions",
+      "android": "Unknown server profile defaults to CLIENTE; existing central permission enforcement retained",
+      "ios": "Implemented uppercase/camelCase role mapping, read-only unknown fallback, account/unit/module/author checks before business actions; XCTest awaiting macOS",
+      "evidence": [
+        "ContratoDaApiTests.testPerfisDaApiPreservamPermissoesEValorNovoFicaSomenteLeitura",
+        "IsolamentoESnapshotTests.testClienteNaoGravaTemperaturaNemEnfileiraEvento"
+      ]
+    },
+    {
+      "function": "Lots, equipment, temperature, visits and products API parity",
+      "android": "Existing wire contract plus new generic versions compiled; date-only lot import supported",
+      "ios": "Implemented flattening Codable ids, dates, enum dictionaries, equipment fields, responses, full product body, corrective-action timestamp, visit closure score; contract tests awaiting macOS",
+      "evidence": [
+        "CorpoDeSincronizacao.swift",
+        "ContratoDaApiTests"
+      ]
+    },
+    {
+      "function": "Unauthorized ingredient costs",
+      "android": "Hidden server price marker accepted while price UI follows role",
+      "ios": "Hidden marker accepted; ingredient price subtitle now follows role",
+      "evidence": [
+        "ImportadorDeSnapshot.kt",
+        "ImportadorDeSnapshot.swift",
+        "TelaFichaTecnica.swift"
+      ]
+    },
+    {
+      "function": "Documents PDF and attachment bytes",
+      "android": "PDF authenticated download code exists; not exercised on native device against production-equivalent backend in this task; attachment upload remains missing",
+      "ios": "Document metadata import exists; PDF download and evidence bytes upload/download remain missing",
+      "evidence": [
+        "ApiSaniflow.baixarPdfDocumento",
+        "ImportadorDeSnapshot.swift local/anexo branch"
+      ]
+    },
+    {
+      "function": "Physical label printing, background operation and full UI journeys",
+      "android": "No thermal printer hardware or full multi-user operational journey tested",
+      "ios": "No device/thermal printer/background execution tested",
+      "evidence": []
+    }
+  ],
+  "releaseGates": [
+    "Run macOS Swift/Xcode CI and repair all compilation/test failures before release.",
+    "Execute mobile-to-real-local-Supabase multi-tenant journeys: tenant A/B, revoked grants, token refresh/logout, offline retries and concurrent conflicts.",
+    "Provide conflict-resolution UX and handling for legacy queued updates without a base version; queues are preserved and errors/backoff retained.",
+    "Complete attachment byte upload/download and iOS document PDF download; validate authorization, content, revision, offline storage and evidence recovery.",
+    "Provide recoverable ownership-validated migration/recovery for the former shared iOS store; old shared data is preserved on disk and not automatically adopted.",
+    "Confirm module dependency grants: etiquetagem requires catalog/validades access and rotulagem requires fichas/insumos access.",
+    "Run supported Android API versions and iOS device coverage; current Android instrumentation used preview API 37 only.",
+    "Validate printer hardware, interrupted sends, background expiration, notification/widget behavior and local disk write failures.",
+    "Configure release signing certificates/keystore, developer account/provisioning and application store delivery metadata."
+  ],
+  "localAndroidApi": {
+    "build": "gradlew assembleDebug -Psaniflow.apiBase=http://127.0.0.1:8080",
+    "emulatorTunnel": "adb -s <device> reverse tcp:8080 tcp:8080",
+    "security": "Cleartext permitted only for debug loopback hosts; release API stays HTTPS"
+  },
+  "cleanup": "Only the isolated task emulator emulator-5560 was stopped after the tests. Its AVD resides under ignored tmp/avds."
+}

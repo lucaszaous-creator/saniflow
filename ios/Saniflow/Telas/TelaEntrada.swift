@@ -13,6 +13,7 @@ import SaniflowKit
 struct TelaEntrada: View {
     @Environment(\.cores) private var cores
     @Environment(Sessao.self) private var sessao
+    @Environment(BancoLocal.self) private var banco
     @Environment(\.modelContext) private var contexto
 
     @State private var email = ""
@@ -25,7 +26,8 @@ struct TelaEntrada: View {
             api: ApiSaniflow(),
             cofre: Cofre(),
             sessao: sessao,
-            repositorio: Repositorio(contexto: contexto)
+            repositorio: Repositorio(contexto: contexto),
+            banco: banco
         )
     }
 
@@ -125,6 +127,7 @@ struct TelaEntrada: View {
     }
 
     private func entrar() async {
+        guard !enviando else { return }
         enviando = true
         erros = []
         tratar(await acesso.entrar(PedidoDeEntrada(email: email, senha: senha)))

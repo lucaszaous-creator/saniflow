@@ -114,5 +114,41 @@ O portal web chama `https://api.saniflow.com.br`; em desenvolvimento, altere tem
 - A edição de portal usa `apply_portal_change`, que delega validação de entidade, versão e módulos ao `apply_sync_batch`; gravação e evento auditável pertencem à mesma transação PostgreSQL.
 - As rotas móveis validam o bearer token no Auth e executam RPCs como o usuário autenticado. O banco deriva ator e organização das memberships; os campos de identidade enviados pelo cliente não concedem acesso.
 - Lotes têm tamanho limitado, validação e limites de requisição. A instância precisa ficar atrás do TLS e da borda de rate limiting/WAF da hospedagem.
-- Uploads, convites, recuperação de senha e cadastro de organização permanecem rotas distintas e não são habilitados por este serviço inicial.
+- Recuperação de senha, arquivos PDF do acervo, unidades e acessos por unidade têm rotas implementadas. Precisam de homologação com Supabase; convites e criação inicial de organização/conta continuam fora desse fluxo.
 - Não há projeto Supabase, credenciais de produção nem DNS configurados neste repositório; portanto, não existe ainda endpoint disponível para contas reais.
+
+## Verificação de produção — 03/10/2026
+
+Execute `npm ci --ignore-scripts`, `npm run check` e `npm test`. Os testes usam
+Auth simulado e cobrem contratos HTTP, cookies, CSRF, configuração e limites;
+não substituem testes de RLS, Storage ou autenticação real. O CI também executa
+`npm audit --omit=dev --audit-level=high`.
+
+A API exige URL HTTPS em produção e chave `sb_publishable_*` ou JWT de papel
+`anon`; chaves administrativas são recusadas. Respostas têm `Cache-Control:
+no-store`. `TRUSTED_PROXIES`, quando necessário, deve conter somente os IPs/CIDRs
+dos proxies controlados; primeiro restrinja a entrada de rede ao proxy. Nunca
+confie em um cabeçalho encaminhado por qualquer origem. O limitador atual guarda
+contadores por processo; múltiplas réplicas precisam de proteção compartilhada.
+
+`/health` verifica somente que o processo responde. O limite de 30 segundos
+configurado no servidor é para recebimento da requisição; não é um prazo total
+das consultas externas. SIGTERM/SIGINT encerram o Fastify com prazo de 15 segundos.
+Monitoramento de dependências, testes de carga e recuperação ainda são necessários.
+
+Consulte a [auditoria de produção](../docs/auditoria-producao-2026-10-03/relatorio.html)
+para os bloqueios e os critérios de aceite, incluindo a exposição de custos
+reproduzida no PostgreSQL local. As alterações locais não liberam produção.
+
+### Portal em localhost
+
+Execute `npm run local:simulado` nesta pasta. Abre o portal em
+`http://localhost:4173/portal/` e a API em `http://localhost:8080/health`.
+A conta fictícia é `teste@example.invalid`, senha de teste `LocalTeste123!`.
+O script usa a API real com respostas Auth/REST simuladas e não envia chamadas
+ao Supabase. Permite conferir login, sessão, navegação e logout; não valida
+gravações persistentes, entrega de e-mail ou arquivos reais. Pare com Ctrl+C.
+
+Para testar SQL real separadamente, na raiz do projeto execute
+`python ferramentas/testar-postgres-local.py`. O resultado atual é vermelho
+pelos três caminhos de leitura indevida de custos, preservados como regressão.

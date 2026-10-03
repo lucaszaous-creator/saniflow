@@ -1,0 +1,59 @@
+name: Supabase localhost
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: supabase-local-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+      - run: npm ci --ignore-scripts
+        working-directory: api
+      - name: Iniciar Supabase somente no localhost do runner
+        run: |
+          mkdir -p tmp
+          umask 077
+          # O CLI imprime chaves locais ao iniciar. Elas ficam apenas no arquivo
+          # temporário, que não integra os artifacts nem o log público do job.
+          if ! supabase start --workdir infra > tmp/supabase-start.log 2>&1; then
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+          print('O stack Supabase local não iniciou.')
+          for line in Path('tmp/supabase-start.log').read_text(errors='replace').splitlines():
+              if re.search(r'error|failed|invalid|unhealthy|exited',line,re.I) and not re.search(r'key|token|secret|password|credential|postgres(?:ql)?://',line,re.I):
+                  print(line[:500])
+          PY
+            exit 1
+          fi
+      - name: Preparar configuração de testes sem imprimir credenciais
+        run: |
+          mkdir -p tmp
+          umask 077
+          supabase status --workdir infra -o json > tmp/supabase-local.json
+      - name: Verificar integração com Auth, REST e Storage reais
+        run: node api/scripts/supabase-local.mjs
+      - name: Guardar somente resultados sem tokens
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: supabase-local-resultados
+          path: docs/auditoria-producao-2026-10-03/rodada-2/supabase-local.json
+          if-no-files-found: ignore
+      - name: Encerrar somente stack local
+        if: always()
+        run: supabase stop --workdir infra --no-backup

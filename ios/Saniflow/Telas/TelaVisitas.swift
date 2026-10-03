@@ -92,12 +92,12 @@ struct TelaVisitas: View {
         let repositorio = Repositorio(contexto: contexto)
         let roteiro = repositorio.roteiro(RoteiroRdc216.roteiro().id) ?? RoteiroRdc216.roteiro()
 
-        let visita = repositorio.abrirVisita(
+        guard let visita = repositorio.abrirVisita(
             unidadeId: unidade,
             nomeDaUnidade: sessao.nomeDaUnidadeAtual,
             roteiro: roteiro,
             autoria: sessao.autoria()
-        )
+        ) else { return }
 
         GerenteDeAtividades.compartilhado.iniciarVisita(visita, totalDeItens: roteiro.itens.count)
         carregar()

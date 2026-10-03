@@ -58,6 +58,7 @@ extension Repositorio {
         nomeDoLocal: String? = nil,
         autoria: Autoria
     ) -> (lote: Lote, etiqueta: EtiquetaDeManipulado)? {
+        guard podeRegistrar(em: unidadeId, modulo: .validades, autoria: autoria), quantidade.isFinite, quantidade > 0, produto.unidadeId == unidadeId else { return nil }
         let validade = previsaoDeValidade(
             produtoId: produto.id, conservacao: conservacao, manipuladoEm: manipuladoEm
         )
@@ -137,6 +138,8 @@ extension Repositorio {
         autoria: Autoria,
         temperatura: Double? = nil
     ) {
+        guard let lote = lote(loteId), podeRegistrar(em: lote.unidadeId, modulo: .validades, autoria: autoria) else { return }
+        if let temperatura, !temperatura.isFinite || !(-100...300).contains(temperatura) { return }
         contexto.insert(
             MovimentoLocal(
                 identificador: Id.novo().valor,
@@ -169,6 +172,7 @@ extension Repositorio {
             LoteLocal.self, onde: #Predicate { $0.identificador == chave }
         ), linha.ativo else { return }
 
+        guard podeRegistrar(em: Id(linha.unidadeId), modulo: .validades, autoria: autoria), linha.quantidade.isFinite, linha.quantidade > 0 else { return }
         linha.baixaMotivo = motivo.rawValue
         linha.baixaQuantidade = linha.quantidade
         linha.baixaObservacao = observacao
@@ -206,9 +210,10 @@ extension Repositorio {
 
     func contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) {
         let chave = loteId.valor
-        if let linha = primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == chave }) {
-            linha.etiquetasImpressas += quantidade
-        }
+        guard quantidade > 0, quantidade <= 10_000,
+              let linha = primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == chave }),
+              podeRegistrar(em: Id(linha.unidadeId), modulo: .validades, autoria: autoria) else { return }
+        linha.etiquetasImpressas += quantidade
         apenasTrilha(
             entidade: .lote,
             registroId: loteId,
@@ -296,7 +301,8 @@ extension Repositorio {
         equipamento: Equipamento,
         leitura: Double,
         autoria: Autoria
-    ) -> MedicaoDeTemperatura {
+    ) -> MedicaoDeTemperatura? {
+        guard podeRegistrar(em: unidadeId, modulo: .temperaturas, autoria: autoria), equipamento.unidadeId == unidadeId, leitura.isFinite, (-100...300).contains(leitura) else { return nil }
         let turno = Turno.de(hora: Calendar.brasileiro.component(.hour, from: autoria.em))
         let medicao = MedicaoDeTemperatura(
             unidadeId: unidadeId, equipamentoId: equipamento.id,
@@ -341,10 +347,11 @@ extension Repositorio {
         descricao: String,
         autoria: Autoria
     ) {
+        guard podeRegistrar(em: unidadeId, modulo: .temperaturas, autoria: autoria), descricao.trimmingCharacters(in: .whitespacesAndNewlines).count >= 4 else { return }
         let chave = medicaoId.valor
         guard let linha = primeiroModelo(
             MedicaoLocal.self, onde: #Predicate { $0.identificador == chave }
-        ) else { return }
+        ), linha.unidadeId == unidadeId.valor else { return }
 
         linha.acaoCorretiva = descricao
         linha.acaoCorretivaEm = autoria.em
@@ -355,7 +362,8 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .alteracao,
             descricao: "Ação corretiva registrada",
-            corpo: Serializacao.texto(["medicaoId": medicaoId.valor, "acaoCorretiva": descricao]),
+            corpo: Serializacao.texto(AcaoCorretivaParaSync(unidadeId: unidadeId, acaoCorretiva: descricao,
+                acaoCorretivaEmMillis: Int64(autoria.em.timeIntervalSince1970 * 1000))),
             autoria: autoria,
             unidadeId: unidadeId,
             valorNovo: descricao
@@ -373,7 +381,8 @@ extension Repositorio {
         temperaturaAlvo: Double = 4,
         limiteEmHoras: Int = 6,
         autoria: Autoria
-    ) -> Resfriamento {
+    ) -> Resfriamento? {
+        guard podeRegistrar(em: unidadeId, modulo: .temperaturas, autoria: autoria), temperaturaInicial.isFinite, temperaturaAlvo.isFinite, limiteEmHoras > 0 else { return nil }
         let resfriamento = Resfriamento(
             unidadeId: unidadeId, loteId: loteId, nomeDoProduto: nomeDoProduto,
             codigoDoLote: codigoDoLote, iniciadoEm: autoria.em,
@@ -427,6 +436,7 @@ extension Repositorio {
             ResfriamentoLocal.self, onde: #Predicate { $0.identificador == chave }
         ) else { return nil }
 
+        guard podeRegistrar(em: Id(linha.unidadeId), modulo: .temperaturas, autoria: autoria), temperatura.isFinite, (-100...300).contains(temperatura) else { return nil }
         var leituras = Serializacao.leituras(de: linha.leiturasJson)
         leituras.append(LeituraDeResfriamento(em: autoria.em, temperatura: temperatura))
         linha.leiturasJson = Serializacao.texto(leituras)
@@ -472,7 +482,8 @@ extension Repositorio {
         nomeDaUnidade: String,
         roteiro: Roteiro,
         autoria: Autoria
-    ) -> Visita {
+    ) -> Visita? {
+        guard podeRegistrar(em: unidadeId, modulo: .visitas, autoria: autoria, tecnico: true) else { return nil }
         let visita = Visita(
             unidadeId: unidadeId, nomeDaUnidade: nomeDaUnidade, roteiroId: roteiro.id,
             nomeDoRoteiro: roteiro.nome, donoId: autoria.profissionalId,
@@ -514,6 +525,7 @@ extension Repositorio {
     ) {
         guard let visitaLocal = visita(visitaId) else { return }
 
+        guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria) else { return }
         let itemChave = itemId.valor
         if let existente = visitaLocal.respostas.first(where: { $0.itemId == itemChave }) {
             existente.resposta = resposta.rawValue
@@ -561,6 +573,7 @@ extension Repositorio {
     ) -> NaoConformidade? {
         guard let visitaLocal = visita(visitaId) else { return nil }
 
+        guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria, tecnico: true) else { return nil }
         let apontamento = NaoConformidade(
             visitaId: visitaId, itemId: itemId, descricao: descricao, gravidade: gravidade,
             prazo: prazo, responsavel: responsavel, anexos: anexos, abertaEm: autoria.em
@@ -613,6 +626,7 @@ extension Repositorio {
               let roteiro = roteiro(Id(visitaLocal.roteiroId))
         else { return nil }
 
+        guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria, tecnico: true), visitaLocal.donoId == autoria.profissionalId.valor else { return nil }
         var emAndamento = visitaLocal.dominio
         emAndamento.assinatura = assinatura
 
@@ -629,6 +643,9 @@ extension Repositorio {
 
         let encerrada = visitaLocal.dominio
         let score = ScoreDeConformidade.de(visita: encerrada, roteiro: roteiro)
+        guard var corpo = (try? JSONSerialization.jsonObject(with: Data(Serializacao.texto(encerrada).utf8))) as? [String: Any] else { return nil }
+        corpo["score"] = score.percentual
+        guard let dados = try? JSONSerialization.data(withJSONObject: corpo, options: [.sortedKeys]) else { return nil }
 
         registrar(
             entidade: .visita,
@@ -636,7 +653,7 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .assinatura,
             descricao: "Relatório assinado · \(visitaLocal.nomeDaUnidade) · \(score.percentual)%",
-            corpo: Serializacao.texto(encerrada),
+            corpo: String(decoding: dados, as: UTF8.self),
             autoria: autoria,
             unidadeId: Id(visitaLocal.unidadeId),
             valorAnterior: SituacaoDaVisita.emAndamento.rawValue,
@@ -740,6 +757,7 @@ extension Repositorio {
         perfil: Perfil,
         em agora: Date = .now
     ) -> ResultadoDoProduto {
+        guard podeRegistrar(em: rascunho.unidadeId, modulo: .validades, autoria: autoria, tecnico: true) else { return .semPermissao }
         guard perfil.editaCadastro else { return .semPermissao }
 
         let erros = ValidacaoDeProduto.validar(rascunho)
@@ -781,7 +799,7 @@ extension Repositorio {
             descricao: anterior == nil
                 ? "Produto criado: \(produto.nome)"
                 : "Produto alterado: \(produto.nome)",
-            corpo: Serializacao.texto(regras: produto.regras),
+            corpo: Serializacao.texto(produto),
             autoria: autoria,
             unidadeId: produto.unidadeId,
             valorAnterior: anterior.map(Repositorio.descrever),
@@ -803,4 +821,10 @@ extension Repositorio {
         }
         return partes.isEmpty ? produto.nome : partes.joined(separator: " · ")
     }
+}
+
+private struct AcaoCorretivaParaSync: Encodable {
+    let unidadeId: Id
+    let acaoCorretiva: String
+    let acaoCorretivaEmMillis: Int64
 }

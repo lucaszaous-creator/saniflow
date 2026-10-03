@@ -91,8 +91,17 @@ class TrabalhoDeSincronizacao(
         val resposta = api.enviar(lote, credencial)
 
         return resposta.fold(
-            onSuccess = { aceitos ->
-                dao.remover(aceitos)
+            onSuccess = { recebida ->
+                dao.remover(recebida.aceitos)
+                val faltantes = lote.map { it.id.valor }.toSet() - recebida.aceitos.toSet()
+                faltantes.forEach { id ->
+                    val recusa = recebida.recusados.firstOrNull { it.id == id }
+                    dao.registrarFalha(listOf(id), Instant.now(), recusa?.motivo ?: "Servidor não confirmou o registro.")
+                }
+                if (faltantes.isNotEmpty()) aplicacao.sessao.registrarFalhaDeSincronizacao(
+                    credencial.profissionalId,
+                    "Há registros recusados pelo servidor. Confira os motivos na fila antes de continuar."
+                )
                 val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
                 // Ainda há fila: pede outra rodada em vez de esperar o período.
                 val restamDoUsuario = dao.pendentes().any { it.autorId == credencial.profissionalId }

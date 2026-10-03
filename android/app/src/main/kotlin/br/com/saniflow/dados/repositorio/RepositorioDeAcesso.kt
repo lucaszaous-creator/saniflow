@@ -146,5 +146,5 @@ class RepositorioDeAcesso(
      */
     private fun perfilDe(bruto: String): Perfil =
         Perfil.entries.firstOrNull { it.name.equals(bruto, ignoreCase = true) }
-            ?: Perfil.EQUIPE_COZINHA
+            ?: Perfil.CLIENTE
 }

@@ -38,16 +38,16 @@ interface CadastroDao {
     // removemos apenas cópias confirmadas; filas offline continuam no aparelho.
     @Query("DELETE FROM unidade") suspend fun limparUnidadesDoSnapshot()
     @Query("DELETE FROM profissional") suspend fun limparProfissionaisDoSnapshot()
-    @Query("DELETE FROM produto WHERE pendente = 0") suspend fun limparProdutosConfirmados()
-    @Query("DELETE FROM equipamento") suspend fun limparEquipamentosDoSnapshot()
-    @Query("DELETE FROM local_armazenamento") suspend fun limparLocaisDoSnapshot()
-    @Query("DELETE FROM documento") suspend fun limparDocumentosDoSnapshot()
-    @Query("DELETE FROM compromisso WHERE pendente = 0") suspend fun limparCompromissosDoSnapshot()
+    @Query("DELETE FROM produto WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'PRODUTO' AND a.registroId = produto.id)") suspend fun limparProdutosConfirmados()
+    @Query("DELETE FROM equipamento WHERE NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'EQUIPAMENTO' AND a.registroId = equipamento.id)") suspend fun limparEquipamentosDoSnapshot()
+    @Query("DELETE FROM local_armazenamento WHERE NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'LOCAL' AND a.registroId = local_armazenamento.id)") suspend fun limparLocaisDoSnapshot()
+    @Query("DELETE FROM documento WHERE NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'DOCUMENTO' AND a.registroId = documento.id)") suspend fun limparDocumentosDoSnapshot()
+    @Query("DELETE FROM compromisso WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'COMPROMISSO' AND a.registroId = compromisso.id)") suspend fun limparCompromissosDoSnapshot()
 
     @Query("SELECT * FROM compromisso WHERE id = :id")
     suspend fun compromissoAgora(id: String): CompromissoEntidade?
-    @Query("DELETE FROM insumo WHERE pendente = 0") suspend fun limparInsumosDoSnapshot()
-    @Query("DELETE FROM ficha_tecnica WHERE pendente = 0") suspend fun limparFichasConfirmadas()
+    @Query("DELETE FROM insumo WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'INSUMO' AND a.registroId = insumo.id)") suspend fun limparInsumosDoSnapshot()
+    @Query("DELETE FROM ficha_tecnica WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'FICHA_TECNICA' AND a.registroId = ficha_tecnica.id)") suspend fun limparFichasConfirmadas()
 
     @Query("SELECT * FROM unidade WHERE ativa = 1 ORDER BY nome")
     fun unidades(): Flow<List<UnidadeEntidade>>
@@ -131,8 +131,8 @@ interface CadastroDao {
 @Dao
 interface LoteDao {
 
-    @Query("DELETE FROM lote WHERE pendente = 0") suspend fun limparLotesConfirmados()
-    @Query("DELETE FROM movimento_de_lote WHERE pendente = 0") suspend fun limparMovimentosConfirmados()
+    @Query("DELETE FROM lote WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'LOTE' AND a.registroId = lote.id)") suspend fun limparLotesConfirmados()
+    @Query("DELETE FROM movimento_de_lote WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'MOVIMENTO_DE_LOTE' AND a.registroId = movimento_de_lote.id)") suspend fun limparMovimentosConfirmados()
 
     @Upsert suspend fun salvar(lote: LoteEntidade)
     @Upsert suspend fun salvarTodos(lotes: List<LoteEntidade>)
@@ -226,8 +226,8 @@ interface LoteDao {
 @Dao
 interface TemperaturaDao {
 
-    @Query("DELETE FROM medicao WHERE pendente = 0") suspend fun limparMedicoesConfirmadas()
-    @Query("DELETE FROM resfriamento WHERE pendente = 0") suspend fun limparResfriamentosConfirmados()
+    @Query("DELETE FROM medicao WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'MEDICAO' AND a.registroId = medicao.id)") suspend fun limparMedicoesConfirmadas()
+    @Query("DELETE FROM resfriamento WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'RESFRIAMENTO' AND a.registroId = resfriamento.id)") suspend fun limparResfriamentosConfirmados()
 
     @Query("SELECT * FROM medicao WHERE id = :id")
     suspend fun medicaoAgora(id: String): MedicaoEntidade?
@@ -279,9 +279,9 @@ interface VisitaDao {
     @Query("SELECT * FROM relatorio_arquivado WHERE visitaId = :visitaId")
     suspend fun relatorioArquivado(visitaId: String): RelatorioArquivadoEntidade?
 
-    @Query("DELETE FROM visita WHERE pendente = 0") suspend fun limparVisitasConfirmadas()
-    @Query("DELETE FROM resposta_de_visita WHERE pendente = 0") suspend fun limparRespostasConfirmadas()
-    @Query("DELETE FROM nao_conformidade WHERE pendente = 0") suspend fun limparNaoConformidadesConfirmadas()
+    @Query("DELETE FROM visita WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'VISITA' AND a.registroId = visita.id)") suspend fun limparVisitasConfirmadas()
+    @Query("DELETE FROM resposta_de_visita WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'RESPOSTA_DE_VISITA' AND a.registroId = resposta_de_visita.itemId)") suspend fun limparRespostasConfirmadas()
+    @Query("DELETE FROM nao_conformidade WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'NAO_CONFORMIDADE' AND a.registroId = nao_conformidade.id)") suspend fun limparNaoConformidadesConfirmadas()
 
     @Upsert suspend fun salvar(visita: VisitaEntidade)
     @Upsert suspend fun salvarResposta(resposta: RespostaEntidade)
@@ -484,6 +484,11 @@ interface ImpressaoDao {
 
 @Dao
 interface SincronizacaoDao {
+
+    @Upsert suspend fun salvarVersao(versao: VersaoDeRegistroEntidade)
+
+    @Query("SELECT versao FROM versao_de_registro WHERE entidade = :entidade AND registroId = :registroId")
+    suspend fun versaoConfirmada(entidade: String, registroId: String): Long?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun enfileirar(alteracao: AlteracaoPendenteEntidade)

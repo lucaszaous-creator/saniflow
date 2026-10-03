@@ -151,7 +151,14 @@ object ImportadorDeSnapshot {
                             else -> false
                         }
                     }.fold(
-                        onSuccess = { if (it) importados++ else invalidos++ },
+                        onSuccess = {
+                            if (it) {
+                                banco.sincronizacaoDao().salvarVersao(
+                                    VersaoDeRegistroEntidade(tipo.uppercase(), ChaveDeVersao.registro(tipo, registro.id, registro.corpo.toString()), registro.versao)
+                                )
+                                importados++
+                            } else invalidos++
+                        },
                         onFailure = { erro ->
                             if (erro is CancellationException) throw erro
                             throw IllegalStateException("Atualização incompleta: registro de $tipo inválido. A cópia local foi preservada.", erro)
@@ -438,7 +445,7 @@ object ImportadorDeSnapshot {
         require(quantidadeDoPreco.isFinite() && quantidadeDoPreco > 0.0) {
             "A quantidade de compra do insumo precisa ser positiva."
         }
-        val unidadeDoPreco = texto(body, "precoPorUnidade") ?: error("Unidade de compra do insumo ausente")
+        val unidadeDoPreco = texto(body, "precoPorUnidade") ?: if (custoOculto) "GRAMA" else error("Unidade de compra do insumo ausente")
         require(unidadeDoPreco in setOf("GRAMA", "QUILO", "MILILITRO", "LITRO", "UNIDADE")) {
             "Unidade de compra do insumo desconhecida: $unidadeDoPreco"
         }

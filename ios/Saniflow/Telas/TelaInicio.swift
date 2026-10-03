@@ -13,6 +13,7 @@ struct TelaInicio: View {
     @Environment(\.cores) private var cores
     @Environment(Sessao.self) private var sessao
     @Environment(Rota.self) private var rota
+    @Environment(BancoLocal.self) private var banco
 
     @State private var resumo: ResumoDaUnidade?
     @State private var estadoDaFila: EstadoDaSincronizacao?
@@ -25,6 +26,15 @@ struct TelaInicio: View {
             // é a única coisa que muda o significado de tudo o que está abaixo
             // dela, e trocar de cozinha não podia depender de sair da sessão.
             FaixaDeUnidade(nome: sessao.nomeDaUnidadeAtual) { sessao.trocarDeUnidade() }
+            Button("Sair da conta") {
+                let credencial = Cofre().ler()
+                Cofre().limpar()
+                sessao.sair()
+                try? banco.fecharSessao()
+                if let credencial { Task { await ApiSaniflow().sair(credencial) } }
+            }
+            .font(Tipografia.miudo)
+            .padding(.horizontal, Medidas.margem)
 
             CabecalhoDeTela(
                 titulo: sessao.nomeDaUnidadeAtual.isEmpty ? "Saniflow" : sessao.nomeDaUnidadeAtual,

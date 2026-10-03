@@ -37,7 +37,7 @@ final class Sessao {
     private(set) var profissionalId: Id?
     private(set) var nome: String = ""
     private(set) var registroProfissional: String?
-    private(set) var perfil: Perfil = .equipeCozinha
+    private(set) var perfil: Perfil = .cliente
     private(set) var unidadeAtual: Id?
     private(set) var nomeDaUnidadeAtual: String = ""
     private(set) var ultimaSincronizacao: Date?
@@ -59,7 +59,7 @@ final class Sessao {
         nome = armazenamento.string(forKey: Chave.profissionalNome) ?? ""
         registroProfissional = armazenamento.string(forKey: Chave.profissionalRegistro)
         perfil = armazenamento.string(forKey: Chave.perfil)
-            .flatMap(Perfil.init(rawValue:)) ?? .equipeCozinha
+            .map(Perfil.recebidoDaApi) ?? .cliente
         unidadeAtual = armazenamento.string(forKey: Chave.unidadeAtual).map(Id.init)
         nomeDaUnidadeAtual = armazenamento.string(forKey: Chave.nomeDaUnidadeAtual) ?? ""
         let sincronizacao = armazenamento.double(forKey: Chave.ultimaSincronizacao)
@@ -71,6 +71,11 @@ final class Sessao {
     }
 
     func entrar(profissionalId: Id, nome: String, registroProfissional: String?, perfil: Perfil, emDemonstracao: Bool = false) {
+        // Unidade, impressora e estado da fila pertencem à conta anterior.
+        if self.profissionalId != profissionalId || self.emDemonstracao != emDemonstracao {
+            [Chave.unidadeAtual, Chave.nomeDaUnidadeAtual, Chave.ultimaSincronizacao,
+             Chave.impressoraPadrao].forEach(armazenamento.removeObject(forKey:))
+        }
         armazenamento.set(profissionalId.valor, forKey: Chave.profissionalId)
         armazenamento.set(nome, forKey: Chave.profissionalNome)
         armazenamento.set(registroProfissional, forKey: Chave.profissionalRegistro)
@@ -127,9 +132,11 @@ final class Sessao {
     /// evidência que ninguém mais tem. A sessão é limpa, os dados ficam, e a
     /// próxima entrada do mesmo profissional reencontra a fila onde parou.
     func sair() {
+        UserDefaults(suiteName: ResumoParaWidget.grupo)?.removeObject(forKey: ResumoParaWidget.chave)
         [
             Chave.profissionalId, Chave.profissionalNome, Chave.profissionalRegistro,
-            Chave.perfil, Chave.sessaoDeDemonstracao, Chave.unidadeAtual, Chave.nomeDaUnidadeAtual
+            Chave.perfil, Chave.sessaoDeDemonstracao, Chave.unidadeAtual, Chave.nomeDaUnidadeAtual,
+            Chave.ultimaSincronizacao, Chave.impressoraPadrao
         ].forEach(armazenamento.removeObject(forKey:))
         recarregar()
     }

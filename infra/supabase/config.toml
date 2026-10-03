@@ -1,5 +1,5 @@
 # Supabase CLI project config. Run commands from the repository root with
-# --workdir infra/supabase so the migration path stays unambiguous.
+# --workdir infra so the CLI finds supabase/config.toml and migrations/.
 project_id = "saniflow-local"
 
 [api]
@@ -32,9 +32,23 @@ enabled = true
 
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://127.0.0.1:3000"]
+site_url = "http://localhost:4173/portal/"
+additional_redirect_urls = ["http://127.0.0.1:4173/portal/"]
 enable_signup = false
+minimum_password_length = 12
+password_requirements = "lower_upper_letters_digits_symbols"
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+secure_password_change = true
+
+[auth.email.template.recovery]
+subject = "Redefinir sua senha no Saniflow"
+content_path = "./supabase/templates/recovery.html"
 
 [analytics]
 enabled = false

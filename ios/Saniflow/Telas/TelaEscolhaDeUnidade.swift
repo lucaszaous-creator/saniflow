@@ -57,7 +57,7 @@ struct TelaEscolhaDeUnidade: View {
             }
         }
         .background(cores.papel)
-        .task { unidades = Repositorio(contexto: contexto).unidades() }
+        .task(id: sessao.ultimaSincronizacao) { unidades = Repositorio(contexto: contexto).unidades() }
     }
 }
 

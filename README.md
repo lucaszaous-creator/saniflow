@@ -176,6 +176,14 @@ verificação antes de receber dados reais.
 > impressora térmica de verdade e com sinal de cozinha industrial, e é lá que moram as
 > surpresas de Bluetooth, de câmera e de bateria.
 
+### Auditoria de produção — 03/10/2026
+
+O [relatório de produção](docs/auditoria-producao-2026-10-03/relatorio.html)
+consolida os bloqueios além de banco/VPS, evidências, revisão pelo Jev,
+responsáveis sugeridos e critérios de aceite. Inclui testes locais da API e
+pendências que precisam de homologação real. Os percentuais do Jev avaliam
+diagnósticos individuais e não certificam prontidão nem completude da auditoria.
+
 ### Pendências antes de publicar nas lojas
 
 - **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o
