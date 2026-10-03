@@ -29,7 +29,8 @@ class RepositorioDeAcesso(
     private val api: ApiSaniflow,
     private val cofre: CofreDeCredencial,
     private val sessao: Sessao,
-    private val bancoAtual: () -> BancoLocal
+    private val bancoAtual: () -> BancoLocal,
+    private val prepararFaixas: () -> Unit = {}
 ) {
 
     /** O que a tela de entrada recebe de volta. */
@@ -80,6 +81,7 @@ class RepositorioDeAcesso(
                 )
             }
         }
+        prepararFaixas()
         return Resultado.Entrou
     }
 

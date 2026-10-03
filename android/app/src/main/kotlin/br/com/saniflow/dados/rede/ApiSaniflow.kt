@@ -108,7 +108,8 @@ class ApiSaniflow(
         val cnpj: String? = null,
         val municipio: String? = null,
         val uf: String? = null,
-        val responsavelLocal: String? = null
+        val responsavelLocal: String? = null,
+        val timeZone: String = "America/Sao_Paulo"
     )
 
     @Serializable
@@ -129,7 +130,8 @@ class ApiSaniflow(
         val unidadeId: String,
         val versao: Long,
         val corpo: JsonObject,
-        val atualizadoEm: String
+        val atualizadoEm: String,
+        val timeZone: String? = null
     )
 
     @Serializable

@@ -176,11 +176,29 @@ gravações persistentes, entrega de e-mail ou arquivos reais. Pare com Ctrl+C.
 
 Para testar SQL real separadamente, na raiz do projeto execute
 `python ferramentas/testar-postgres-local.py --load --api-hook api/scripts/test-api-postgres.mjs`.
-A rodada 3 em PostgreSQL 18.4 passou nas 13 migrations, 123 verificações SQL e
-38 verificações HTTP com PostgreSQL real e Auth/PostgREST simulados. Para
-20 organizações, 200 unidades, 100 mil registros e 50 usuários simultâneos,
-o p95 foi 527 ms no snapshot SQL aquecido e 3.747 ms no snapshot HTTP completo.
-Evidências estão em `docs/auditoria-producao-2026-10-03/rodada-3/`, com as rodadas
-anteriores preservadas. No CI PostgreSQL 15.19, os cenários SQL funcionais passaram,
-mas a carga excedeu o alvo de p95 SQL de 2 segundos. O snapshot novo usa `jit=off`;
-a nova medição e o aceite do stack Supabase real ainda estão pendentes.
+No checkpoint `17692f4`, PostgreSQL18.4 local passou em151 verificações
+SQL e39 casos HTTP/PG. A carga mista usa20 organizações,200 unidades,
+100 mil registros e50 usuários (17 nutricionistas,17 clientes,16 cozinha).
+No CI PostgreSQL15.19/Linux com2 CPUs, os cenários funcionais passaram,
+mas p95 SQL2628/2416ms e HTTP5465ms excederam os alvos de2s/5s.
+Nenhum erro ou vazamento de organização foi detectado. Auth/PostgREST são
+simulados nesse benchmark; a VPS ainda requer medição no ambiente alvo.
+
+Separadamente, Supabase completo **local** no runner (GoTrue,PostgREST e
+Storage reais) passou em55 cenários, incluindo Ktor Android real, JPEG/PDF,
+isolamento, conflitos, refresh e revogação. Nenhum Supabase remoto foi alterado.
+Câmera, impressora e distribuição precisam de homologação em campo.
+Evidências: `docs/auditoria-producao-2026-10-03/rodada-6/17692f4/` e
+`rodada-8/ci17692f4/`. Correções posteriores, inclusive reserva de lote P33,
+exigem novo checkpoint e novos testes.
+
+Na raiz:
+
+```powershell
+python ferramentas/testar-postgres-local.py --load-mixed --profile --api-hook api/scripts/test-api-postgres.mjs
+```
+
+O runner cria e encerra um cluster descartável e não toca no serviço
+PostgreSQL existente. Colunas STORED requerem backfill e espaço/janela de
+manutenção em banco populado; alterar a função de máscara exige recomputar
+as projeções existentes por migration. A stack Supabase local requer Docker.

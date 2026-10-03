@@ -78,7 +78,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
         val produtos: List<Produto> = emptyList(),
         val produtoEscolhido: Produto? = null,
         val conservacao: Conservacao = Conservacao.CONGELADO,
-        val manipuladoEm: LocalDateTime = LocalDateTime.now(),
+        val manipuladoEm: LocalDateTime = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")),
         val quantidade: Int = 12,
         val quantidadeDoLote: String = "12",
         val unidadeDoLote: String = "un.",
@@ -107,11 +107,14 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
     private val interno = MutableStateFlow(Estado())
     val estado: StateFlow<Estado> = interno.asStateFlow()
     private var calculo: Job? = null
+    private var fusoDaUnidade = java.time.ZoneId.of("America/Sao_Paulo")
 
     init {
         viewModelScope.launch {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
+            fusoDaUnidade = aplicacao.fusoDoLote(unidade.valor)
+            interno.value = interno.value.copy(manipuladoEm = LocalDateTime.now(fusoDaUnidade))
             val impressora = aplicacao.repositorioDeImpressao.impressoraPadrao()
 
             aplicacao.repositorioDeCadastro.produtos(unidade).collect { produtos ->
@@ -151,7 +154,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
 
     fun agoraComoManipulacao() {
         if (interno.value.imprimindo || interno.value.enviado) return
-        interno.value = interno.value.copy(manipuladoEm = LocalDateTime.now())
+        interno.value = interno.value.copy(manipuladoEm = LocalDateTime.now(fusoDaUnidade))
         recalcular()
     }
 
@@ -250,6 +253,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
                 val impressora = requireNotNull(impressao.impressoraPadrao()) {
                     "Nenhuma impressora pareada. Configure em Impressoras."
                 }
+                if (!sessao.emDemonstracao) aplicacao.prepararFaixa(unidade.valor, atual.manipuladoEm.toLocalDate())
                 val trabalho = banco.withTransaction {
                     val ativa = aplicacao.estadoDaSessao()
                     check(ativa.profissionalId == sessao.profissionalId && ativa.unidadeAtual == unidade &&
@@ -283,7 +287,7 @@ class ModeloDeNovaEtiqueta(private val aplicacao: SaniflowApp) : ViewModel() {
 
     fun iniciarOutroLote() {
         if (interno.value.imprimindo || !interno.value.enviado) return
-        interno.value = interno.value.copy(enviado = false, erro = null, manipuladoEm = LocalDateTime.now())
+        interno.value = interno.value.copy(enviado = false, erro = null, manipuladoEm = LocalDateTime.now(fusoDaUnidade))
         recalcular()
     }
 
@@ -403,8 +407,8 @@ fun TelaNovaEtiqueta(
                         Text(
                             buildString {
                                 append("Regra aplicada: ")
-                                append(validade.regraAplicada.rotulo())
-                                validade.regraAplicada.normaReferencia?.let {
+                                append(validade.regraAplicada?.rotulo() ?: "Origem indisponível")
+                                validade.regraAplicada?.normaReferencia?.let {
                                     append(" · ")
                                     append(it)
                                 }

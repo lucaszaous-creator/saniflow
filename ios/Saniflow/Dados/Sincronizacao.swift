@@ -113,10 +113,13 @@ final class Sincronizacao {
         let arquivos = SincronizadorDeAnexos(repositorio: repositorio, sessao: sessao, api: cliente)
         let anexosEnviados = await arquivos.enviar(profissionalId: profissionalId)
         let fila = repositorio.alteracoesPendentes()
-        let pendentes = fila.filter { $0.autoria.profissionalId.valor == profissionalId }
+        let daConta = fila.filter { $0.autoria.profissionalId.valor == profissionalId }
+        let semReserva = Repositorio.bloqueiosDeLotesSemReserva(daConta)
+        if !semReserva.isEmpty { repositorio.registrarFalhaDeEnvio(Array(semReserva), erro: Repositorio.motivoLoteSemReserva, em: .now) }
+        let pendentes = daConta.filter { !semReserva.contains($0.id.valor) }
         guard !pendentes.isEmpty else {
             let atualizou = await atualizar(cliente, profissionalId: profissionalId, trilhaConfirmada: trilhaConfirmada)
-            return trilhaConfirmada && atualizou && anexosEnviados
+            return trilhaConfirmada && atualizou && anexosEnviados && semReserva.isEmpty
         }
 
         let lote = FilaDeSaida.proximoLote(
@@ -149,6 +152,7 @@ final class Sincronizacao {
             let dados = try await api.baixarSnapshot()
             guard !sessao.emDemonstracao, sessao.profissionalId?.valor == profissionalId else { return false }
             try ImportadorDeSnapshot.aplicar(dados, em: repositorio.contexto, profissionalId: profissionalId)
+            await repositorio.prepararFaixasDeHoje(sessao: sessao, api: api)
             if let unidade = sessao.unidadeAtual, repositorio.unidade(unidade) == nil { sessao.trocarDeUnidade() }
             let baixou = await SincronizadorDeAnexos(repositorio: repositorio, sessao: sessao, api: api).baixar(profissionalId: profissionalId)
             if baixou, trilhaConfirmada, repositorio.alteracoesPendentes().isEmpty,

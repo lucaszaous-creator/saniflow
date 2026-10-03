@@ -1,9 +1,10 @@
 # Pacote de implantação
 
 Preparação para uma única API atrás do Caddy com TLS, portal e site estáticos.
-Este pacote ainda precisa de execução em Docker e homologação na VPS. Não houve publicação.
+O CI executou configuração, build, Caddy e API em Docker. A homologação na VPS
+e a verificação das imagens do checkpoint final continuam pendentes. Não houve publicação.
 
-1. Concluir o gate documentado em `docs/auditoria-producao-2026-10-03/rodada-2`.
+1. Concluir os critérios do relatório em `docs/auditoria-producao-2026-10-03/relatorio.html`.
 2. Configurar DNS dos três domínios, regras de entrada 80/443 e a rede privada.
 3. Guardar configuração em `/etc/saniflow/api.env` fora do checkout, com leitura restrita. A API usa JWT do usuário; workers de cobrança/documentos usam roles dedicadas.
 4. Configurar o compose com um arquivo externo baseado em `.env.example`.
@@ -26,7 +27,9 @@ A política CSP permite estilos locais e fontes do Google; scripts são locais.
 - Configurar SMTP real e comprovar recuperação/convite com tokens de uso único.
 - Manter imagem anterior para rollback da API. Migrations exigem compatibilidade e plano específico de reversão, sem apagar dados.
 - Definir retenção de documentos/auditoria, termos, privacidade e procedimento de suporte/incidentes.
-- Fixar os digests das imagens aprovadas antes da implantação. As tags deste template ainda precisam ser resolvidas e validadas.
+- Node e Caddy estão fixados por digest. Conferir o scanner do SHA a implantar;
+  atualizar os digests por revisão quando houver correções. A imagem da API
+  remove npm/yarn/corepack após instalar as dependências, pois não os utiliza em execução.
 - Validar backups dos volumes Caddy e do acervo; dados Storage não estão nos volumes deste compose.
 
 Limites de memória/CPU são uma configuração inicial do template. O teste localhost

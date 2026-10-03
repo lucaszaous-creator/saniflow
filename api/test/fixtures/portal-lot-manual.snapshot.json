@@ -1,0 +1,15 @@
+{
+  "geradoEm": "2026-10-03T12:00:00Z",
+  "unidades": [{"id":"00000000-0000-0000-0000-000000000011","nome":"Unidade fictícia","segmento":"RESTAURANTE","timeZone":"America/Sao_Paulo"}],
+  "profissionais": [{"id":"00000000-0000-0000-0000-000000000001","nome":"Profissional fictício","email":"fixture@example.invalid","perfil":"responsavelTecnica","unidades":["00000000-0000-0000-0000-000000000011"],"modulos":["VALIDADES","ETIQUETAGEM"]}],
+  "registros": {
+    "produto": [{
+      "id":"00000000-0000-0000-0000-000000000801","unidadeId":"00000000-0000-0000-0000-000000000011","versao":1,"atualizadoEm":"2026-10-03T12:00:00Z",
+      "corpo":{"id":"00000000-0000-0000-0000-000000000801","unidadeId":"00000000-0000-0000-0000-000000000011","nome":"Produto fictício do portal","ativo":true,"regras":{}}
+    }],
+    "lote": [{
+      "id":"00000000-0000-0000-0000-000000000802","unidadeId":"00000000-0000-0000-0000-000000000011","versao":1,"atualizadoEm":"2026-10-03T12:00:00Z","timeZone":"America/Sao_Paulo",
+      "corpo":{"id":"00000000-0000-0000-0000-000000000802","unidadeId":"00000000-0000-0000-0000-000000000011","produtoId":"00000000-0000-0000-0000-000000000801","nomeDoProduto":"Produto fictício do portal","codigo":"L-0310-01","reservaId":"00000000-0000-0000-0000-000000000901","manipuladoEmIso":"2026-10-03","venceEmIso":"2026-10-06","conservacao":"RESFRIADO","regra":{},"regraSugerida":false,"quantidade":1,"unidadeDeMedida":"UNIDADE","autorId":"00000000-0000-0000-0000-000000000001","autorNome":"Profissional fictício","criadoEmMillis":1791028800000,"etiquetasImpressas":0}
+    }]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "integration": "success",
+  "vpsTemplateJob": 111276434221,
+  "vpsTemplateAndImageScans": "success",
+  "passedCases": 55,
+  "failedCases": [],
+  "limits": [
+    "Stack localhost descartável; nenhum deploy remoto.",
+    "Teste Android JVM/Ktor; sem prova de câmera/Room/WorkManager em dispositivo.",
+    "CI deste SHA precede a correção de timeout do gancho móvel feita após revisão.",
+    "Snapshots completos: capacidade local medida não equivale à VPS.",
+    "Stripe sandbox externo não executado."
+  ],
+  "integrationJob": 111276433940,
+  "nativeAndroidKtorMandatory": true,
+  "review": {
+    "generatedColumnFutureMaskChangesRequireBackfill": true,
+    "storedColumnMigrationRewritesAndLocksTable": true,
+    "migrations": [
+      "20261003014000_record_read_projection.sql",
+      "20261003015000_snapshot_single_body.sql"
+    ],
+    "authorizationRegressionFound": false
+  },
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37148220103",
+  "runId": 37148220103,
+  "sha": "17692f4d6368be0f42bc2d76df53ac9975f72e1a"
+}

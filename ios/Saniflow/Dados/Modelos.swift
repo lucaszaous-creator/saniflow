@@ -37,16 +37,18 @@ final class UnidadeLocal {
     var municipio: String?
     var uf: String?
     var responsavelLocal: String?
+    var timeZone: String?
     var ativa: Bool
     var atualizadoEm: Date
 
     init(
         identificador: String, nome: String, segmento: String, municipio: String? = nil,
-        uf: String? = nil, responsavelLocal: String? = nil, ativa: Bool = true, atualizadoEm: Date
+        uf: String? = nil, responsavelLocal: String? = nil, ativa: Bool = true, atualizadoEm: Date, timeZone: String? = nil
     ) {
         self.identificador = identificador; self.nome = nome; self.segmento = segmento
         self.municipio = municipio; self.uf = uf; self.responsavelLocal = responsavelLocal
         self.ativa = ativa; self.atualizadoEm = atualizadoEm
+        self.timeZone = timeZone
     }
 
     var dominio: Unidade {
@@ -156,6 +158,8 @@ final class LoteLocal {
     var produtoId: String
     var nomeDoProduto: String
     var codigo: String
+    var reservaId: String?
+    var timeZone: String?
     var manipuladoEm: Date
     var venceEm: Date
     var conservacao: String
@@ -185,7 +189,7 @@ final class LoteLocal {
         regraJson: String, regraSugerida: Bool, quantidade: Double, unidadeDeMedida: String,
         nomeDoLocal: String? = nil, autorId: String, autorNome: String,
         autorRegistro: String? = nil, criadoEm: Date, etiquetasImpressas: Int = 0,
-        alertasEnviados: [String] = [], pendente: Bool = true
+        alertasEnviados: [String] = [], pendente: Bool = true, reservaId: String? = nil, timeZone: String? = nil
     ) {
         self.identificador = identificador; self.unidadeId = unidadeId; self.produtoId = produtoId
         self.nomeDoProduto = nomeDoProduto; self.codigo = codigo; self.manipuladoEm = manipuladoEm
@@ -195,13 +199,14 @@ final class LoteLocal {
         self.autorId = autorId; self.autorNome = autorNome; self.autorRegistro = autorRegistro
         self.criadoEm = criadoEm; self.etiquetasImpressas = etiquetasImpressas
         self.alertasEnviados = alertasEnviados; self.pendente = pendente
+        self.reservaId = reservaId
+        self.timeZone = timeZone
     }
 
     var ativo: Bool { baixaEm == nil }
 
     var dominio: Lote {
         let regra = Serializacao.regra(de: regraJson)
-            ?? RegraDeValidade.sugestao(para: Conservacao(rawValue: conservacao) ?? .resfriado)
         let autoria = Autoria(
             profissionalId: Id(autorId), nome: autorNome,
             registroProfissional: autorRegistro, em: criadoEm
@@ -216,7 +221,7 @@ final class LoteLocal {
             validade: ValidadeCalculada(
                 manipuladoEm: manipuladoEm, venceEm: venceEm, regraAplicada: regra,
                 conservacao: Conservacao(rawValue: conservacao) ?? .resfriado,
-                regraSugerida: regraSugerida
+                regraSugerida: regra != nil && regraSugerida
             ),
             quantidade: quantidade,
             unidadeDeMedida: unidadeDeMedida,
@@ -882,9 +887,16 @@ final class FaixaDeSequencialLocal {
     var inicio: Int
     var fim: Int
     var proximo: Int
+    var reservaId: String?
+    var requestId: String?
+    var deviceId: String?
+    var timeZone: String?
 
-    init(chave: String, unidadeId: String, data: Date, inicio: Int, fim: Int, proximo: Int) {
+    init(chave: String, unidadeId: String, data: Date, inicio: Int, fim: Int, proximo: Int,
+         reservaId: String? = nil, requestId: String? = nil, deviceId: String? = nil, timeZone: String? = nil) {
         self.chave = chave; self.unidadeId = unidadeId; self.data = data
         self.inicio = inicio; self.fim = fim; self.proximo = proximo
+        self.reservaId = reservaId; self.requestId = requestId; self.deviceId = deviceId
+        self.timeZone = timeZone
     }
 }

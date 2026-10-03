@@ -32,6 +32,8 @@ import br.com.saniflow.dados.local.SincronizacaoDao
 import br.com.saniflow.dados.local.degrausJaEnviados
 import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.dados.local.paraEntidade
+import br.com.saniflow.dados.local.RegraJson
+import br.com.saniflow.dados.local.paraJson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -43,9 +45,9 @@ import java.time.LocalTime
 /**
  * Etiquetagem, controle de validade e rastreio.
  *
- * Toda a operação acontece contra o banco local. A rede não é consultada em
- * nenhum caminho desta classe: etiquetar é o gesto mais repetido do produto e
- * acontece na câmara fria do subsolo, onde não há sinal.
+ * A criação consome uma faixa aprovada guardada no banco local. Sem faixa,
+ * reserva códigos pela API antes de iniciar a transação de criação. Os códigos
+ * restantes da faixa permitem etiquetar mesmo na câmara fria sem sinal.
  */
 class RepositorioDeLotes(
     private val banco: BancoLocal,
@@ -53,22 +55,26 @@ class RepositorioDeLotes(
     private val cadastroDao: CadastroDao,
     private val sincronizacaoDao: SincronizacaoDao,
     private val auditoria: Auditoria,
-    private val permissaoDeEscrita: PermissaoDeEscrita
+    private val permissaoDeEscrita: PermissaoDeEscrita,
+    private val emDemonstracao: suspend () -> Boolean,
+    private val prepararFaixa: suspend (String, LocalDate) -> Unit
 ) {
 
     @Serializable
-    private data class LoteParaEnvio(
+    internal data class LoteParaEnvio(
         val id: String,
         val unidadeId: String,
         val produtoId: String,
         val nomeDoProduto: String,
         val codigo: String,
+        val reservaId: String?,
         val manipuladoEmIso: String,
         val venceEmIso: String,
         val conservacao: String,
         val quantidade: Double,
         val unidadeDeMedida: String,
         val localId: String?,
+        val regra: RegraJson?,
         val regraSugerida: Boolean,
         val autorId: String,
         val autorNome: String,
@@ -151,9 +157,8 @@ class RepositorioDeLotes(
      * Cria o lote e devolve a etiqueta pronta para impressão.
      *
      * O código de lote sai da faixa reservada para este aparelho no dia. Quando a
-     * faixa acaba — quarenta etiquetas por aparelho por dia é raro, mas acontece
-     * em produção de escola — o aparelho continua a partir do maior sequencial já
-     * usado na unidade, aceitando o risco de colisão em vez de travar a cozinha.
+     * faixa acaba, uma nova reserva exige conexão. A demonstração usa uma faixa
+     * local e respeita o mesmo limite de 999 códigos por dia.
      */
     suspend fun etiquetar(
         unidadeId: Id,
@@ -167,12 +172,17 @@ class RepositorioDeLotes(
         nomeDoLocal: String?,
         autoria: Autoria,
         nomeDaUnidade: String
-    ): Pair<Lote, EtiquetaDeManipulado> = banco.withTransaction {
+    ): Pair<Lote, EtiquetaDeManipulado> {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "validades")
+        val demo = emDemonstracao()
+        if (!demo && !banco.inTransaction()) prepararFaixa(unidadeId.valor, manipuladoEm.toLocalDate())
+        return banco.withTransaction {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         permissaoDeEscrita.exigirModulo(unidadeId, "validades")
         require(quantidade.isFinite() && quantidade > 0) { "Informe uma quantidade maior que zero." }
         val validade = previsaoDeValidade(produtoId, conservacao, manipuladoEm)
-        val codigo = proximoCodigo(unidadeId, manipuladoEm.toLocalDate())
+        val (codigo, reservaId) = proximoCodigo(unidadeId, manipuladoEm.toLocalDate(), demo)
 
         val lote = Lote(
             unidadeId = unidadeId,
@@ -187,14 +197,15 @@ class RepositorioDeLotes(
             autoria = autoria
         )
 
-        loteDao.salvar(lote.paraEntidade())
+        loteDao.salvar(lote.paraEntidade().copy(reservaId = reservaId,
+            timeZone = sincronizacaoDao.faixa(unidadeId.valor, manipuladoEm.toLocalDate())?.timeZone))
         auditoria.registrar(
             entidade = Entidade.LOTE,
             registroId = lote.id,
             tipo = TipoDeAlteracao.CRIACAO,
             acao = AcaoDeTrilha.CRIACAO,
             descricao = "Etiqueta emitida · ${lote.codigo}",
-            corpo = JsonDoAplicativo.encodeToString(paraEnvio(lote)),
+            corpo = JsonDoAplicativo.encodeToString(paraEnvio(lote, reservaId)),
             autoria = autoria,
             unidadeId = unidadeId,
             valorNovo = lote.codigo
@@ -205,6 +216,7 @@ class RepositorioDeLotes(
         lote to EtiquetaDeManipulado.de(
             lote, nomeDaUnidade, autoria, normasDaUnidade(unidadeId)
         )
+        }
     }
 
     /**
@@ -250,7 +262,7 @@ class RepositorioDeLotes(
                 custoEstimado = custoEstimado
             )
         )
-        loteDao.salvar(comBaixa.paraEntidade().copy(alertasEnviados = entidade.alertasEnviados))
+        loteDao.salvar(comBaixa.paraEntidade().copy(alertasEnviados = entidade.alertasEnviados, reservaId = entidade.reservaId, timeZone = entidade.timeZone))
         registrarMovimento(loteId, TipoDeMovimento.BAIXA, motivo.rotulo, autoria)
 
         auditoria.registrar(
@@ -370,11 +382,11 @@ class RepositorioDeLotes(
 
     // ── Sequencial ────────────────────────────────────────────────────────
 
-    private suspend fun proximoCodigo(unidadeId: Id, data: LocalDate): String {
+    private suspend fun proximoCodigo(unidadeId: Id, data: LocalDate, demo: Boolean): Pair<String, String?> {
         val chave = "${unidadeId.valor}:$data"
         val guardada = sincronizacaoDao.faixa(unidadeId.valor, data)
 
-        val faixa = guardada?.let {
+        val faixa = guardada?.takeIf { demo || it.reservaId != null }?.let {
             FaixaDeSequencial(it.data, it.inicio, it.fim, it.proximo)
         }
 
@@ -382,29 +394,22 @@ class RepositorioDeLotes(
         if (consumida != null) {
             val (codigo, restante) = consumida
             sincronizacaoDao.salvarFaixa(
-                FaixaDeSequencialEntidade(
-                    chave = chave,
-                    unidadeId = unidadeId.valor,
-                    data = restante.data,
-                    inicio = restante.inicio,
-                    fim = restante.fim,
-                    proximo = restante.proximo
-                )
+                requireNotNull(guardada).copy(proximo = restante.proximo)
             )
-            return codigo
+            return codigo to guardada?.reservaId
         }
 
-        // Sem faixa válida — primeira etiqueta do dia ou faixa esgotada. Continua
-        // do maior sequencial já emitido na unidade naquele dia.
+        check(demo) { "Conecte-se para reservar códigos de lote antes de emitir uma etiqueta." }
         val doDia = loteDao.codigosDoDia(
             unidadeId.valor,
             data.atStartOfDay(),
             data.atTime(LocalTime.MAX)
         )
         val sequencial = GeradorDeLote.proximoSequencial(doDia)
+        check(sequencial <= 999) { "Os 999 códigos de lote deste dia já foram usados." }
         val novaFaixa = FaixaDeSequencial(data, sequencial, minOf(sequencial + 98, 999), sequencial)
         val (codigo, restante) = novaFaixa.consumir()
-            ?: return GeradorDeLote.gerar(data, sequencial.coerceAtMost(999))
+            ?: error("Os códigos de lote deste dia já foram usados.")
 
         sincronizacaoDao.salvarFaixa(
             FaixaDeSequencialEntidade(
@@ -416,21 +421,24 @@ class RepositorioDeLotes(
                 proximo = restante.proximo
             )
         )
-        return codigo
+        return codigo to null
     }
 
-    private fun paraEnvio(lote: Lote) = LoteParaEnvio(
+    companion object {
+    internal fun paraEnvio(lote: Lote, reservaId: String?) = LoteParaEnvio(
         id = lote.id.valor,
         unidadeId = lote.unidadeId.valor,
         produtoId = lote.produtoId.valor,
         nomeDoProduto = lote.nomeDoProduto,
         codigo = lote.codigo,
+        reservaId = reservaId,
         manipuladoEmIso = lote.validade.manipuladoEm.toString(),
         venceEmIso = lote.validade.venceEm.toString(),
         conservacao = lote.validade.conservacao.name,
         quantidade = lote.quantidade,
         unidadeDeMedida = unidadeDoLoteNoContrato(lote.unidadeDeMedida),
         localId = lote.localId?.valor,
+        regra = lote.validade.regraAplicada?.paraJson(),
         regraSugerida = lote.validade.regraSugerida,
         autorId = lote.autoria.profissionalId.valor,
         autorNome = lote.autoria.nome,
@@ -443,4 +451,5 @@ class RepositorioDeLotes(
         baixaAutorId = lote.baixa?.autoria?.profissionalId?.valor,
         baixaAutorNome = lote.baixa?.autoria?.nome
     )
+    }
 }

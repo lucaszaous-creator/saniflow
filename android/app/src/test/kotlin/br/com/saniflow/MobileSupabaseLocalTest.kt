@@ -11,6 +11,12 @@ import br.com.saniflow.dados.rede.enviarFoto
 import br.com.saniflow.dados.rede.baixarFoto
 import br.com.saniflow.dados.rede.hashDeAnexo
 import br.com.saniflow.dados.rede.unidadeDoLoteNoContrato
+import br.com.saniflow.dados.rede.PedidoDeFaixa
+import br.com.saniflow.dados.rede.reservarFaixa
+import br.com.saniflow.core.lote.GeradorDeLote
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
 import java.net.URI
 import java.time.Instant
 import java.util.Base64
@@ -60,15 +66,46 @@ class MobileSupabaseLocalTest {
             }.toString())
             enviar(criacao); enviar(criacao)
             etapa("lote")
+            val dia = br.com.saniflow.dados.rede.dataDaUnidade(Instant.now(), carteira.unidades.single().timeZone)
+            val pedidoFaixa = PedidoDeFaixa(unit, UUID.randomUUID().toString(), dia.toString(), UUID.randomUUID().toString())
+            val faixa = api.reservarFaixa(pedidoFaixa, a.credencial)
+            assertEquals(faixa, api.reservarFaixa(pedidoFaixa, a.credencial))
+            val outroPedido = pedidoFaixa.copy(deviceId = UUID.randomUUID().toString(), requestId = UUID.randomUUID().toString())
+            val outraFaixa = api.reservarFaixa(outroPedido, a.credencial)
+            assertTrue(faixa.fim < outraFaixa.inicio || outraFaixa.fim < faixa.inicio)
+            assertTrue(runCatching { api.reservarFaixa(pedidoFaixa.copy(requestId = UUID.randomUUID().toString()), b.credencial) }.isFailure)
+            assertTrue(runCatching { api.reservarFaixa(pedidoFaixa.copy(requestId = UUID.randomUUID().toString()), cliente.credencial) }.isFailure)
             enviar(evento(Entidade.LOTE, lote, buildJsonObject {
-                put("unidadeId", unit); put("produtoId", produto); put("nomeDoProduto", "Produto Ktor local"); put("codigo", "Ktor-$lote")
-                put("manipuladoEmIso", "2026-10-03"); put("venceEmIso", "2026-10-04"); put("conservacao", "RESFRIADO")
+                put("unidadeId", unit); put("produtoId", produto); put("nomeDoProduto", "Produto Ktor local")
+                put("codigo", GeradorDeLote.gerar(dia, faixa.inicio)); put("reservaId", faixa.reservaId)
+                put("manipuladoEmIso", dia.toString()); put("venceEmIso", dia.plusDays(1).toString()); put("conservacao", "RESFRIADO")
                 put("quantidade", 1); put("unidadeDeMedida", unidadeDoLoteNoContrato("un.")); put("regraSugerida", true)
+                put("regra", buildJsonObject { put("quantidade",1); put("unidade","DIAS"); put("base","MANIPULACAO"); put("venceNoFimDoDia",true) })
                 put("autorId", autor.profissionalId.valor); put("autorNome", autor.nome); put("criadoEmMillis", Instant.now().toEpochMilli())
             }.toString()), evento(Entidade.MOVIMENTO_DE_LOTE, movimento, buildJsonObject {
                 put("unidadeId", unit); put("loteId", lote); put("tipo", "ETIQUETA_EMITIDA"); put("detalhe", "Jornada móvel local")
                 put("autorId", autor.profissionalId.valor); put("autorNome", autor.nome); put("emMillis", Instant.now().toEpochMilli())
             }.toString()))
+            val segundoLote = Id.novo().valor
+            val segundoCorpo = buildJsonObject {
+                put("unidadeId", unit); put("produtoId", produto); put("nomeDoProduto", "Produto Ktor local")
+                put("codigo", GeradorDeLote.gerar(dia, outraFaixa.inicio)); put("reservaId", outraFaixa.reservaId)
+                put("manipuladoEmIso", dia.toString()); put("venceEmIso", dia.plusDays(1).toString()); put("conservacao", "RESFRIADO")
+                put("quantidade", 1); put("unidadeDeMedida", "UNIDADE"); put("autorId", autor.profissionalId.valor)
+                put("autorNome", autor.nome); put("criadoEmMillis", Instant.now().toEpochMilli())
+            }.toString()
+            enviar(evento(Entidade.LOTE, segundoLote, segundoCorpo))
+            val duplicado = evento(Entidade.LOTE, Id.novo().valor, segundoCorpo)
+            assertTrue(api.enviar(listOf(duplicado), a.credencial).getOrThrow().recusados.isNotEmpty())
+            val antesDaBaixa = api.baixarSnapshot(a.credencial).getOrThrow().registros.getValue("lote").first { it.id == lote }
+            enviar(evento(Entidade.LOTE,lote,buildJsonObject {
+                put("unidadeId",unit);put("baixaMotivo","CONSUMO");put("baixaQuantidade",1)
+                put("baixaEmMillis",Instant.now().toEpochMilli());put("baixaAutorId",autor.profissionalId.valor);put("baixaAutorNome",autor.nome)
+            }.toString(),TipoDeAlteracao.ATUALIZACAO,antesDaBaixa.versao))
+            val depoisDaBaixa = api.baixarSnapshot(a.credencial).getOrThrow().registros.getValue("lote").first { it.id == lote }
+            assertEquals(antesDaBaixa.id,depoisDaBaixa.id);assertEquals(antesDaBaixa.timeZone,depoisDaBaixa.timeZone)
+            for(chave in listOf("codigo","reservaId","manipuladoEmIso","venceEmIso","autorId","regra")) assertEquals(antesDaBaixa.corpo[chave],depoisDaBaixa.corpo[chave])
+            assertEquals("CONSUMO",depoisDaBaixa.corpo["baixaMotivo"]!!.jsonPrimitive.content)
             etapa("medicao")
             enviar(evento(Entidade.EQUIPAMENTO, equipamento, buildJsonObject {
                 put("unidadeId", unit); put("nome", "Câmara Ktor local"); put("ativo", true); put("minimo", 0); put("maximo", 5); put("turnos", buildJsonArray { add("MANHA") })

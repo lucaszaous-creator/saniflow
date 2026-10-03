@@ -303,7 +303,7 @@ def conferir(caminho: Path, indice: dict[str, set[str]] | None = None) -> list[s
     for i in imports:
         porNomeFinal.setdefault(i.rsplit(".", 1)[-1], set()).add(i)
     for nome, caminhos in porNomeFinal.items():
-        if len(caminhos) > 1 and nome[0].isupper():
+        if nome and len(caminhos) > 1 and nome[0].isupper():
             problemas.append(
                 f"{relativo}: `{nome}` importado de {len(caminhos)} lugares — "
                 + ", ".join(sorted(caminhos))

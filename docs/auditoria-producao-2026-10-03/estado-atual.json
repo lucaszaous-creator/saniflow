@@ -1,0 +1,228 @@
+{
+  "data": "2026-10-03",
+  "checkpoint": "17692f4; correções P33/P34 em validação local",
+  "liberacao": "BLOQUEADA",
+  "rodada_sql": "rodada-14/postgres-local.json",
+  "rodada_http": "rodada-11/verificacao-final/api-postgres-local.json",
+  "rodada_mobile": "rodada-9/mobile-p33.json",
+  "ci": "rodada-8/ci17692f4/resumo.json",
+  "revisao_jev": "revisao-checkpoint-f5424ca",
+  "pr": "https://github.com/lucaszaous-creator/saniflow/pull/7",
+  "bloqueios": [
+    "Concluir testes P33/P34 nos três clientes: reserva exclusiva por unidade/data/aparelho, fuso de origem imutável e importação de regras ausentes sem inventar validade. Pendentes antigos sem reserva exigem revisão explícita.",
+    "Cumprir carga de 50 usuários e 100 mil registros no PostgreSQL 15/Linux: checkpoint 17692f4 excedeu p95 SQL de 2s e HTTP de 5s, embora sem erros ou vazamentos.",
+    "Configurar chave restrita, Prices e Portal Stripe e executar sandbox real; planner requer uma sessão com ferramentas carregadas. Connect permanece futuro.",
+    "Comprovar DNS/TLS, SMTP, cofre, restauração de banco e Storage, alertas, rollback e suporte no ambiente de homologação.",
+    "Aprovar builds assinadas em aparelhos e impressoras suportados, com regras sanitárias, política de retenção, termos e política comercial homologados."
+  ],
+  "achados": {
+    "P01": "Corrigido nos cenários locais: leitura financeira segregada no banco; repetir no serviço alvo.",
+    "P02": "Persistência, fila e snapshot por conta validados; SwiftUI compilou e passou 24 XCTest no checkpoint 17692f4. Dispositivos e jornada iOS real em campo pendentes.",
+    "P03": "Versões base, fila e tela de revisão preservam alterações recusadas; validar cenários integrados e legado.",
+    "P04": "JPEG/PDF e hash de download validados na stack Supabase completa local com Ktor Android real; homologação de câmera e relatórios em campo pendente.",
+    "P05": "151 verificações SQL locais e 55 cenários Supabase completos locais passaram no checkpoint 17692f4; carga Linux ainda excede alvo.",
+    "P06": "Provisionamento manual e recuperação implementados; SMTP efetivo e operação de contas não demonstrados.",
+    "P07": "Chaves administrativas recusadas, produção exige TLS/origens/cookies seguros e no-store; configuração publicada pendente.",
+    "P08": "Rate limit por IP/conta e proxy explícito; template usa uma réplica. Validar limites na VPS e compartilhamento se escalar.",
+    "P09": "Compose/Caddy/CSP preparados e testados em CI; DNS, titularidade e TLS público não verificados.",
+    "P10": "Separação operacional de sandbox/homologação/produção e acessos precisa ser comprovada fora do Git.",
+    "P11": "Exemplos sem valores secretos e workers dedicados; cofre, acessos, rotação e configuração real pendentes.",
+    "P12": "Restauração integral de DB, Storage e segredos não demonstrada; bloqueio para dados reais.",
+    "P13": "Health/readiness e logs redigidos implementados; alertas, painéis e acionamento de responsável pendentes.",
+    "P14": "Template e encerramento preparados; sequência de migrations, backup e rollback precisam de ensaio.",
+    "P15": "Carga mista:17 nutricionistas,17 clientes,16 cozinha. Linux 2CPU p95 SQL 2628/2416ms e HTTP 5465ms, acima dos alvos. Zero erros, vazamentos ou divergências detectados.",
+    "P16": "73 testes unitários API passaram na implementação P33/P34; 55 cenários Supabase completo no checkpoint anterior 17692f4. Novo CI integrado pendente.",
+    "P17": "CI API, Kotlin, Android, Swift, SwiftUI e Supabase completo passaram; gate PG 15 de capacidade reprovou e bloqueia liberação.",
+    "P18": "Android debug e release sem assinatura compilados; chave de assinatura/distribuição e atualização reais pendentes.",
+    "P19": "SwiftUI compilado em simulador e 24 testes passaram; domínio SaniflowKit 161/161. Assinatura e distribuição pendentes.",
+    "P20": "Room em emulador passou; câmera, Bluetooth, impressoras e iPhone real exigem homologação em campo.",
+    "P21": "QR/links existentes exigem validação com domínios e aplicativos assinados na implantação.",
+    "P22": "Privacidade, termos, retenção e atendimento aos direitos precisam de aceite e operação comprovados.",
+    "P23": "Responsáveis, atendimento, incidentes e escalonamento precisam ser definidos e exercitados.",
+    "P24": "Assinatura implementada e fixtures validadas. OAuth MCP concluído; não fornece chave backend. Planner não carregou nesta sessão. Sandbox real, Prices, Portal e política comercial pendentes; Connect futuro, Tax desativado.",
+    "P25": "Prazos persistidos não são recalculados. Regra de lote ausente fica explicitamente indisponível; validade manual exige homologação técnica. Testes estruturais não são aprovação sanitária.",
+    "P26": "Conferências de layout/promessas passaram; acessibilidade prática, SEO/domínios e conteúdo público precisam de revisão.",
+    "P27": "Quarentena, roles, hash, validação e cotas provados via Supabase Storage local real; limpeza e retenção operacional ainda pendentes.",
+    "P28": "Revogação no servidor e bancos por conta implementados; dados offline/legado e aparelho compartilhado exigem política e testes.",
+    "P29": "API/Caddy sem vulnerabilidades HIGH/CRITICAL no scanner;130 dependências Maven empacotadas consultadas no OSV, sem alertas conhecidos. Monitoramento e atualização contínuos necessários.",
+    "P30": "Relatório atual acompanha evidências, com histórico preservado; revisar documentos após checkpoint final.",
+    "P31": "Contrato de perfis iOS corrigido e testado no domínio; fallback conservador e jornada integrada em revisão.",
+    "P32": "Cookie maxAge corrigido e teste de sessão passou; HTTPS publicado permanece gate de implantação.",
+    "P33": "Reserva atômica persistida por unidade/data/aparelho, origem obrigatória, identidade imutável e esgotamento explícito implementados. SQL 204/204 e API 73/73 locais; Android e iOS aguardam prova CI do novo checkpoint. Legado sem reserva preservado para revisão.",
+    "P34": "Datas ISO com offset e regras ausentes impediam importação correta entre Android, iOS e portal. Parsers por fuso de origem, regra explicitamente desconhecida e patches de baixa em validação; CI Mac e jornada integrada pendentes."
+  },
+  "seguranca": [
+    [
+      "1",
+      "Ambiente exposto",
+      "Exemplos sem segredos, contexto Docker reduzido e rejeição de service_role",
+      "Cofre/acessos/rotação reais"
+    ],
+    [
+      "2",
+      "Validação frontend",
+      "Campos, limites e estados de envio preparados nas interfaces",
+      "Jornada completa e acessibilidade de todas as telas"
+    ],
+    [
+      "3",
+      "Validação backend",
+      "AJV estrito e contratos SQL para entidades/estados/versões",
+      "Supabase local completo aprovado no checkpoint17692f4; novos contratos P33 exigem nova execução."
+    ],
+    [
+      "4",
+      "SQL injection",
+      "Parâmetros vinculados; roles sem acesso direto ao banco privado",
+      "Verificar credenciais/permissões efetivas da implantação"
+    ],
+    [
+      "5",
+      "Autenticação fraca",
+      "getUser, conta verificada, sessões ativas e recuperação com senha forte",
+      "SMTP/recuperação reais e controle dos administradores"
+    ],
+    [
+      "6",
+      "IDOR",
+      "RLS, RPC, API e arquivos verificam tenant/unidade/perfil/vínculo",
+      "Homologar configuração e casos representativos no serviço alvo; teste local completo aprovado."
+    ],
+    [
+      "7",
+      "Senhas no banco",
+      "Senha pertence ao provedor Auth; tabelas do Saniflow não armazenam senha",
+      "Configuração efetiva e gestão de acessos ao Auth"
+    ],
+    [
+      "8",
+      "Força bruta",
+      "Limites por conta e IP, HMAC e resposta genérica",
+      "Limites distribuídos se houver réplicas e alertas operacionais"
+    ],
+    [
+      "9",
+      "Bloquear durante envio",
+      "Estados de envio e idempotência persistida em sync/Checkout/upload",
+      "Testes de retry, conflito e rede ruim nos apps"
+    ],
+    [
+      "10",
+      "CSRF",
+      "Origin e token nas mutações web; cookie SameSite",
+      "Navegador HTTPS do ambiente publicado"
+    ],
+    [
+      "11",
+      "Upload",
+      "Decoder JPEG/PDF, tamanho/hash, workers limitados e quarentena privada",
+      "Storage local real aprovado; limpeza, restauração e retenção operacionais pendentes."
+    ],
+    [
+      "12",
+      "XSS e informação",
+      "Saída codificada, CSP/cabeçalhos, erros genéricos e logs redigidos",
+      "CSP efetiva e observabilidade sem dados sensíveis"
+    ],
+    [
+      "13",
+      "Dependências",
+      "Lockfile, ações/imagens fixadas, npm audit e Trivy",
+      "OSV Android e scanners API/Caddy aprovados; revisão contínua e imagem final necessários."
+    ],
+    [
+      "14",
+      "Tokens",
+      "Cookies HttpOnly e cofre móvel; rotação e sessão ativa",
+      "Refresh e revogação provados com Auth local real; política de acesso offline e operação pendentes."
+    ],
+    [
+      "15",
+      "Rate limit",
+      "Limites de rota/conta/IP, corpo/pool/worker e cotas por tenant",
+      "Dimensionar na VPS e compartilhar entre réplicas quando necessário"
+    ],
+    [
+      "16",
+      "Dados sensíveis",
+      "Projeção financeira, Storage privado e logs sem tokens",
+      "Retenção, backup, acesso operacional e dados offline"
+    ],
+    [
+      "17",
+      "SSRF",
+      "Origem fixa de Supabase, sem redirects, deadline e URLs autorizadas",
+      "Configuração/rede efetiva dos serviços"
+    ],
+    [
+      "18",
+      "Cookies",
+      "__Host, Secure, HttpOnly, SameSite e sem JWT no corpo web",
+      "TLS/Caddy/cliente navegador efetivos"
+    ],
+    [
+      "19",
+      "CORS",
+      "Lista exata de origens e 403 para origem externa",
+      "Domínios reais coincidem com a lista e fluxos autorizados"
+    ]
+  ],
+  "funcoes": [
+    [
+      "Login, refresh, logout, recuperação",
+      "API e apps implementados",
+      "Login, refresh e revogação passaram com GoTrue local real; SMTP e recuperação por e-mail em serviço publicado pendentes."
+    ],
+    [
+      "Unidades, profissionais, acessos e cadastros",
+      "Portal/API e snapshots móveis",
+      "Contratos e isolamento passaram localmente; provisionamento inicial manual, operação de acessos exige homologação."
+    ],
+    [
+      "Lotes, baixas/perdas e movimentos",
+      "Android/iOS presentes",
+      "Reserva P33 e contrato P34 implementados; origem/fuso e datas preservados. SQL/API locais aprovados, interoperabilidade móvel e stack real aguardam CI atualizado."
+    ],
+    [
+      "Temperaturas e resfriamento",
+      "Android/iOS e regras do domínio",
+      "Domínio validado e medição de temperatura sincronizada no Ktor real; notificações e Live Activities exigem aparelhos."
+    ],
+    [
+      "Fichas técnicas, insumos e custos",
+      "Android/iOS, snapshot com projeção por perfil",
+      "Custos e composição segregados e preservados nos três perfis; capacidade Linux ainda reprovada."
+    ],
+    [
+      "Visitas, respostas, NC e ação corretiva",
+      "Portal/apps/API e vínculos SQL",
+      "JPEG, respostas, NC e vínculos validados com Storage local real; regras sanitárias e campo precisam de aceite."
+    ],
+    [
+      "Documentos, PDF, evidências e dossiê",
+      "Transporte e exportação presentes",
+      "Upload/download de PDF e hash aprovados com serviço local real; relatório/exportação e impressão exigem campo."
+    ],
+    [
+      "Etiquetas, QR e impressão",
+      "Android/iOS implementados",
+      "Reserva e esgotamento explícitos implementados; lote manual identifica regra indisponível. Reimpressão e baixa em teste; impressoras e QR publicado exigem homologação."
+    ],
+    [
+      "Assinatura e faturas",
+      "Stripe SaaS implementada",
+      "25 casos Stripe com PostgreSQL real, HTTP Stripe simulado; chave, Prices, sandbox real e política comercial pendentes."
+    ]
+  ],
+  "supabase_local": "rodada-6/17692f4/supabase-local/supabase-local.json",
+  "titulos_adicionais": {
+    "P33": "Unicidade do código de lote entre aparelhos offline e limite diário",
+    "P34": "Importação de lotes entre plataformas: datas, regras e medidas"
+  },
+  "revisoes_jev": [
+    "revisao-checkpoint-f5424ca",
+    "revisao-p33-em-desenvolvimento"
+  ],
+  "rodada_carga": "rodada-11/verificacao-final/postgres-local.json",
+  "resumo_carga": "A rodada 11 local comparou o medidor legado e a decodificação única na mesma base/máquina, sem alterar dados, perfis, concorrência ou metas. Contém uma falha funcional de assertion depois corrigida na rodada 14 (204/204 SQL). HTTP 51/51 na rodada 11; código final ainda exige CI integrado. O checkpoint publicado 17692f4 excedeu as metas no Linux."
+}

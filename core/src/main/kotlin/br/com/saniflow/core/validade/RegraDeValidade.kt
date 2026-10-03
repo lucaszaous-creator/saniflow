@@ -101,7 +101,7 @@ data class RegraDeValidade(
 data class ValidadeCalculada(
     val manipuladoEm: LocalDateTime,
     val venceEm: LocalDateTime,
-    val regraAplicada: RegraDeValidade,
+    val regraAplicada: RegraDeValidade?,
     val conservacao: Conservacao,
     /** Verdadeiro quando a regra veio da sugestão do sistema, e não do cadastro da unidade. */
     val regraSugerida: Boolean = false

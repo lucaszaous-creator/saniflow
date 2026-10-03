@@ -14,6 +14,7 @@ final class Repositorio {
 
     let contexto: ModelContext
     private let sessaoInformada: Sessao?
+    var emDemonstracao: Bool { (sessaoInformada ?? Sessao()).emDemonstracao }
 
     init(contexto: ModelContext, sessao: Sessao? = nil) {
         self.contexto = contexto

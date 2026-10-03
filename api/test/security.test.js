@@ -51,9 +51,27 @@ test('readiness diferencia processo vivo de dependências indisponíveis',async 
   assert.deepEqual(unavailable.json(),{status:'unavailable'});
   const ready=await setup(t,{},async input=>{
     const path=new URL(input instanceof Request?input.url:input).pathname;
-    return new Response(JSON.stringify(path==='/rest/v1/rpc/api_readiness'?true:{}),{headers:{'content-type':'application/json'}});
+    return new Response(JSON.stringify(path==='/rest/v1/rpc/api_readiness_v2'?true:{}),{headers:{'content-type':'application/json'}});
   });
   assert.deepEqual((await ready.inject('/ready')).json(),{status:'ready'});
+});
+
+test('readiness recusa banco antigo mesmo quando Auth funciona e a função anterior retorna true',async t=>{
+  const seen=[];
+  const app=await setup(t,{},async input=>{
+    const path=new URL(input instanceof Request?input.url:input).pathname;
+    seen.push(path);
+    if(path==='/rest/v1/rpc/api_readiness_v2')return Response.json({code:'PGRST202',message:'Function not found'},{status:404});
+    if(path==='/rest/v1/rpc/api_readiness')return Response.json(true);
+    if(path==='/auth/v1/settings')return Response.json({external:{email:true}});
+    throw new Error('Rede não esperada neste teste');
+  });
+  const response=await app.inject('/ready');
+  assert.equal(response.statusCode,503);
+  assert.deepEqual(response.json(),{status:'unavailable'});
+  assert.ok(seen.includes('/auth/v1/settings'));
+  assert.ok(seen.includes('/rest/v1/rpc/api_readiness_v2'));
+  assert.ok(!seen.includes('/rest/v1/rpc/api_readiness'));
 });
 test('preflight permite somente origem autorizada com credenciais',async t=>{
   const app=await setup(t);

@@ -24,11 +24,15 @@ struct TelaNovaEtiqueta: View {
     @State private var erro: String?
     @State private var mostrandoImpressoras = false
     @State private var previa: EtiquetaDeManipulado?
+    @State private var preparandoFaixa = false
 
-    private var repositorio: Repositorio { Repositorio(contexto: contexto) }
+    private var repositorio: Repositorio { Repositorio(contexto: contexto, sessao: sessao) }
+    private var calendarioDaUnidade: Calendar {
+        sessao.unidadeAtual.map { repositorio.calendarioDoLote($0, instante: manipuladoEm) } ?? ReservadorDeFaixas.calendario("America/Sao_Paulo")
+    }
 
     private var podeImprimir: Bool {
-        produtoEscolhido != nil && validade != nil && quantidade > 0 && impressora != nil
+        !preparandoFaixa && produtoEscolhido != nil && validade != nil && quantidade > 0 && impressora != nil
     }
 
     var body: some View {
@@ -118,19 +122,19 @@ struct TelaNovaEtiqueta: View {
     @ViewBuilder
     private var secaoDeValidade: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CampoDeLeitura(rotulo: "Manipulação", valor: FormatoBr.curto(manipuladoEm), mono: true)
+            CampoDeLeitura(rotulo: "Manipulação", valor: FormatoBr.curto(manipuladoEm, calendario: calendarioDaUnidade), mono: true)
             Regua()
             CampoDeLeitura(
                 rotulo: "Validade",
-                valor: validade.map { FormatoBr.data($0.venceEm) } ?? "—",
+                valor: validade.map { FormatoBr.data($0.venceEm, calendario: calendarioDaUnidade) } ?? "—",
                 mono: true,
                 corDoValor: cores.acento
             )
 
             if let validade {
                 Text(
-                    "Regra aplicada: \(validade.regraAplicada.rotulo)"
-                        + (validade.regraAplicada.normaReferencia.map { " · \($0)" } ?? "")
+                    "Regra aplicada: \(validade.regraAplicada?.rotulo ?? "Origem indisponível")"
+                        + (validade.regraAplicada?.normaReferencia.map { " · \($0)" } ?? "")
                 )
                 .font(Tipografia.monoMiudo)
                 .foregroundStyle(cores.tinta3)
@@ -255,7 +259,7 @@ struct TelaNovaEtiqueta: View {
             // A norma estadual vem da unidade, e não do padrão do modelo.
             normas: NormasDaEtiqueta.para(uf: repositorio.unidade(unidadeId)?.uf),
             quantidade: "\(quantidade) un.",
-            urlDoQr: ""
+            urlDoQr: "", timeZone: calendarioDaUnidade.timeZone.identifier
         )
     }
 
@@ -266,6 +270,7 @@ struct TelaNovaEtiqueta: View {
     /// reimpressa — o inverso, imprimir sem registrar, produz etiqueta que não
     /// existe no sistema.
     private func etiquetarEImprimir() {
+        guard !preparandoFaixa else { return }
         guard let unidade = sessao.unidadeAtual,
               let produto = produtoEscolhido,
               let impressora
@@ -275,16 +280,23 @@ struct TelaNovaEtiqueta: View {
         }
 
         let repositorio = self.repositorio
+        preparandoFaixa = true
+        let dataDoLote = manipuladoEm, conservacaoDoLote = conservacao, quantidadeDoLote = quantidade
+        let autoria = sessao.autoria(), nomeDaUnidade = sessao.nomeDaUnidadeAtual
+        Task { @MainActor in
+        defer { preparandoFaixa = false }
+        do { try await repositorio.prepararFaixa(unidade: unidade, data: dataDoLote, sessao: sessao) }
+        catch { erro = error.localizedDescription; return }
         guard let resultado = repositorio.etiquetar(
             unidadeId: unidade,
-            nomeDaUnidade: sessao.nomeDaUnidadeAtual,
+            nomeDaUnidade: nomeDaUnidade,
             produto: produto,
-            conservacao: conservacao,
-            manipuladoEm: manipuladoEm,
-            quantidade: Double(quantidade),
-            autoria: sessao.autoria()
+            conservacao: conservacaoDoLote,
+            manipuladoEm: dataDoLote,
+            quantidade: Double(quantidadeDoLote),
+            autoria: autoria
         ) else {
-            erro = "Não foi possível gerar o código do lote."
+            erro = "Conecte-se para reservar códigos de lote. Confira também o acesso e o limite de 999 códigos deste dia."
             return
         }
 
@@ -294,7 +306,7 @@ struct TelaNovaEtiqueta: View {
             nome: "Etiquetagem · \(produto.nome)",
             impressora: impressora,
             pedidos: [
-                .init(loteId: resultado.lote.id, etiqueta: resultado.etiqueta, copias: quantidade)
+                .init(loteId: resultado.lote.id, etiqueta: resultado.etiqueta, copias: quantidadeDoLote)
             ]
         )
 
@@ -315,6 +327,7 @@ struct TelaNovaEtiqueta: View {
             }
         case let .failure(falha):
             erro = falha.localizedDescription
+        }
         }
     }
 }

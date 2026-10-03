@@ -1,0 +1,45 @@
+{
+  "escopo": "AST somente do setup argparse; não executa filesystem/PG/carga",
+  "casos": [
+    {
+      "teste": "Comando PG15 exato do workflow",
+      "passou": true,
+      "exit_code": 0,
+      "sem_cluster": true,
+      "load": true
+    },
+    {
+      "teste": "Mixed com hook sem load explícito",
+      "passou": true,
+      "exit_code": 0,
+      "sem_cluster": true,
+      "load": true
+    },
+    {
+      "teste": "Load com hook",
+      "passou": true,
+      "exit_code": 0,
+      "sem_cluster": true,
+      "load": true
+    },
+    {
+      "teste": "Hook sem dataset",
+      "passou": true,
+      "exit_code": 2,
+      "sem_cluster": true
+    },
+    {
+      "teste": "Comparativo sem dataset",
+      "passou": true,
+      "exit_code": 2,
+      "sem_cluster": true
+    },
+    {
+      "teste": "Profile sem dataset",
+      "passou": true,
+      "exit_code": 2,
+      "sem_cluster": true
+    }
+  ],
+  "passou": true
+}

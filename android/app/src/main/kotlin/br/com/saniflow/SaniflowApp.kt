@@ -10,6 +10,7 @@ import br.com.saniflow.dados.Semente
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.rede.ApiSaniflow
+import br.com.saniflow.dados.rede.reservarFaixa
 import br.com.saniflow.dados.repositorio.Auditoria
 import br.com.saniflow.dados.repositorio.RepositorioDeAcesso
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
@@ -56,13 +57,63 @@ class SaniflowApp : Application() {
     private val auditoria: Auditoria get() = Auditoria(banco.sincronizacaoDao(), permissaoDeEscrita)
 
     val cofre: CofreDeCredencial by lazy { CofreDeCredencial(this) }
+    private val identidadeDoAparelho by lazy { br.com.saniflow.dados.IdentidadeDoAparelho(this) }
+
+    suspend fun prepararFaixa(unidadeId: String, data: java.time.LocalDate) {
+        val estado = estadoDaSessao()
+        if (estado.emDemonstracao) return
+        permissaoDeEscrita.exigirModulo(br.com.saniflow.core.modelo.Id(unidadeId), "validades")
+        val conta = requireNotNull(estado.profissionalId).valor
+        val bancoDaConta = BancoLocal.obter(this, conta)
+        val dao = bancoDaConta.sincronizacaoDao()
+        br.com.saniflow.dados.repositorio.ReservadorDeFaixas(
+            identidadeDoAparelho::obter, dao::faixa, dao::salvarFaixa,
+            reservar = { pedido ->
+                val credencial = requireNotNull(credencialDeSincronizacao()) {
+                    "Conecte-se para reservar códigos de lote antes de emitir uma etiqueta."
+                }
+                check(credencial.profissionalId == conta)
+                api.reservarFaixa(pedido, credencial)
+            },
+            exigirContaAtiva = {
+                val atual = estadoDaSessao()
+                check(!atual.emDemonstracao && atual.profissionalId?.valor == conta && banco === bancoDaConta) {
+                    "A conta mudou durante a reserva. Tente novamente."
+                }
+            }
+        ).garantir(unidadeId, data)
+    }
+
+    suspend fun prepararFaixasDeHoje() {
+        val estado = estadoDaSessao()
+        if (!estado.autenticado || estado.emDemonstracao || estado.perfil.somenteLeitura) return
+        val pessoa = banco.cadastroDao().profissional(estado.profissionalId!!.valor) ?: return
+        for (unidade in pessoa.unidades) {
+            try {
+                val fuso = banco.cadastroDao().unidade(unidade)?.timeZone ?: continue
+                prepararFaixa(unidade, br.com.saniflow.dados.rede.dataDaUnidade(Instant.now(), fuso))
+            }
+            catch (cancelada: kotlinx.coroutines.CancellationException) { throw cancelada }
+            catch (_: Exception) { /* A tela exige a reserva quando não há faixa disponível. */ }
+        }
+    }
+
+    suspend fun fusoDoLote(unidadeId: String, instante: Instant = Instant.now()): java.time.ZoneId {
+        val aparelho = identidadeDoAparelho.obter()
+        val aprovada = banco.sincronizacaoDao().faixasDaUnidade(unidadeId).firstOrNull {
+            it.deviceId == aparelho && it.reservaId != null && it.timeZone != null && it.proximo in it.inicio..it.fim &&
+                it.data == br.com.saniflow.dados.rede.dataDaUnidade(instante, it.timeZone)
+        }
+        return java.time.ZoneId.of(aprovada?.timeZone ?: banco.cadastroDao().unidade(unidadeId)?.timeZone ?: "America/Sao_Paulo")
+    }
 
     val repositorioDeAcesso: RepositorioDeAcesso get() =
         RepositorioDeAcesso(
             api = api,
             cofre = cofre,
             sessao = sessao,
-            bancoAtual = { banco }
+            bancoAtual = { banco },
+            prepararFaixas = { escopo.launch { prepararFaixasDeHoje() } }
         )
 
     val repositorioDeLotes: RepositorioDeLotes get() =
@@ -72,7 +123,9 @@ class SaniflowApp : Application() {
             cadastroDao = banco.cadastroDao(),
             sincronizacaoDao = banco.sincronizacaoDao(),
             auditoria = auditoria,
-            permissaoDeEscrita = permissaoDeEscrita
+            permissaoDeEscrita = permissaoDeEscrita,
+            emDemonstracao = { estadoDaSessao().emDemonstracao },
+            prepararFaixa = ::prepararFaixa
         )
 
     val repositorioDeVisitas: RepositorioDeVisitas get() =

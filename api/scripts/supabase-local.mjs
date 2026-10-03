@@ -26,7 +26,7 @@ if(!publicKey||!adminKey)throw new Error('Configuração local de testes incompl
 const supabase=(key=publicKey)=>createClient(settings.API_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const admin=supabase(adminKey),pool=new pg.Pool({connectionString:settings.DB_URL,max:5});
 const origin='http://localhost:4173',password='LocalFixture123!';
-const cases=[];let app;
+const cases=[];let app,portalLotFixture;
 const safeAuthDiagnostic=error=>error?{
   code:typeof error.code==='string'&&/^[a-z0-9_]{1,80}$/.test(error.code)?error.code:null,
   status:Number.isInteger(error.status)&&error.status>=100&&error.status<=599?error.status:null,
@@ -37,7 +37,8 @@ const syncReasons=new Set(['SEM_PERMISSAO','VERSAO_BASE_AUSENTE','VERSAO_BASE_IN
   'UNIDADE_INVALIDA','REGISTRO_AMBIGUO','REGISTRO_PAI_NAO_ENCONTRADO','UNIDADE_NAO_ENCONTRADA','REGISTRO_NAO_ENCONTRADO','UNIDADE_NAO_PODE_MUDAR',
   'UNIDADE_OBRIGATORIA','ID_REUTILIZADO','REGISTRO_JA_EXISTE','REGISTRO_EXCLUIDO','MEDICAO_IMUTAVEL','CORRECAO_INVALIDA','EQUIPAMENTO_INVALIDO',
   'ACAO_CORRETIVA_INVALIDA','BAIXA_JA_REGISTRADA','BAIXA_INVALIDA','DOCUMENTO_INVALIDO','COMPROMISSO_INVALIDO','FICHA_INVALIDA','FICHA_REFERENCIA_INVALIDA',
-  'INSUMO_INVALIDO','PRODUTO_INVALIDO','LOTE_INVALIDO','VISITA_INVALIDA','VISITA_ENCERRADA','RESPOSTA_INVALIDA','ANEXO_INVALIDO','ANEXO_NAO_APROVADO']);
+  'INSUMO_INVALIDO','PRODUTO_INVALIDO','LOTE_INVALIDO','FAIXA_DE_LOTE_OBRIGATORIA','FAIXA_DE_LOTE_INVALIDA','LOTE_CODIGO_DUPLICADO','LOTE_IDENTIDADE_IMUTAVEL',
+  'VISITA_INVALIDA','VISITA_ENCERRADA','RESPOSTA_INVALIDA','ANEXO_INVALIDO','ANEXO_NAO_APROVADO']);
 const safeSyncDiagnostic=(result,rpc)=>({status:result.status,
   aceitosLength:Array.isArray(result.data?.aceitos)?result.data.aceitos.length:null,
   recusadosLength:Array.isArray(result.data?.recusados)?result.data.recusados.length:null,
@@ -108,6 +109,7 @@ try{
     const ownRecord=actor.org===ids.orgA?ids.insumo:ids.insumoB;
     const tenantUsers=new Set(actors.filter(other=>other.org===actor.org).map(other=>other.id));
     check('Snapshot real contém dados e fica no tenant do perfil '+actor.role,snapshot.status===200&&snapshot.data.unidades.length===1&&snapshot.data.unidades[0].id===actor.unit
+      &&snapshot.data.unidades[0].timeZone==='America/Sao_Paulo'
       &&snapshot.data.profissionais.some(profile=>profile.id===actor.id)&&snapshot.data.profissionais.every(profile=>tenantUsers.has(profile.id))
       &&snapshot.data.registros.insumo?.some(row=>row.id===ownRecord)&&Object.values(snapshot.data.registros).flat().every(row=>row.unidadeId===actor.unit));
     if(actor.role!=='cliente'){
@@ -119,6 +121,12 @@ try{
   check('REST direto não expõe custos para cliente',!raw.error&&raw.data.length===0);
   const projected=await actors[2].client.rpc('portal_snapshot');
   check('RPC direto preserva composição e oculta custos',!projected.error&&projected.data.registros.insumo[0].corpo.precoCentavos==null&&projected.data.registros.insumo[0].corpo.composicaoPor100.proteina===10);
+  let invalidZoneSnapshot;
+  try{
+    await pool.query("update public.units set time_zone='invalid/Fixture' where id=$1",[ids.unitA]);
+    invalidZoneSnapshot=await request(actors[0],'/v1/sincronizacao/snapshot');
+  }finally{await pool.query("update public.units set time_zone='America/Sao_Paulo' where id=$1",[ids.unitA]);}
+  check('Snapshot recusa fuso inválido sem aplicar fuso do aparelho',invalidZoneSnapshot?.status===503);
   const product=newChange('produto',ids.product,{unidadeId:ids.unitA,nome:'Produto local',ativo:true,regras:{}});
   authStages.length=0;
   const created=await request(actors[0],'/v1/sincronizacao/alteracoes',[product]);
@@ -131,6 +139,57 @@ try{
   check('Escrita em outro tenant é recusada no stack real',foreign.data.aceitos.length===0&&foreign.data.recusados.length===1);
   const readonly=await request(actors[2],'/v1/sincronizacao/alteracoes',[newChange('produto',randomUUID(),{unidadeId:ids.unitA,nome:'Cliente tenta gravar',ativo:true,regras:{}})]);
   check('Cliente não grava no stack real',readonly.data.aceitos.length===0);
+  const lotDate=(await pool.query('select (statement_timestamp() at time zone time_zone)::date::text as date from public.units where id=$1',[ids.unitA])).rows[0].date;
+  const lotRequests=[1,2].map(()=>({unidadeId:ids.unitA,deviceId:randomUUID(),data:lotDate,requestId:randomUUID()}));
+  const lotRanges=await Promise.all(lotRequests.map(body=>request(actors[0],'/v1/lotes/faixa',body)));
+  const validRange=result=>result.status===200&&result.data.unidadeId===ids.unitA&&result.data.data===lotDate
+    &&result.data.timeZone==='America/Sao_Paulo'
+    &&typeof result.data.reservaId==='string'&&Number.isInteger(result.data.inicio)&&Number.isInteger(result.data.fim)
+    &&result.data.inicio>=1&&result.data.fim<=999&&result.data.fim-result.data.inicio+1===99;
+  check('Dois dispositivos recebem faixas de lote distintas por RPC real',lotRanges.every(validRange)
+    &&(lotRanges[0].data.fim<lotRanges[1].data.inicio||lotRanges[1].data.fim<lotRanges[0].data.inicio),
+    {statuses:lotRanges.map(result=>result.status)});
+  const lotReplay=await request(actors[0],'/v1/lotes/faixa',lotRequests[0]);
+  check('Reserva de lote repetida devolve a mesma faixa sem novo incremento',lotReplay.status===200
+    &&JSON.stringify(lotReplay.data)===JSON.stringify(lotRanges[0].data));
+  const lotForeign=await request(actors[1],'/v1/lotes/faixa',{...lotRequests[0],requestId:randomUUID()});
+  const lotReadonly=await request(actors[2],'/v1/lotes/faixa',{...lotRequests[0],requestId:randomUUID()});
+  check('Faixas de lote recusam tenant alheio e perfil cliente',lotForeign.status===403&&lotReadonly.status===403);
+  const invalidLotDate=await request(actors[0],'/v1/lotes/faixa',{...lotRequests[0],data:'2026-02-30'});
+  const injectedLotOwner=await request(actors[0],'/v1/lotes/faixa',{...lotRequests[0],organizationId:ids.orgB});
+  check('Faixas de lote recusam data impossível e tenant fornecido pelo cliente',invalidLotDate.status===400&&injectedLotOwner.status===400);
+  const lotBody=range=>({unidadeId:ids.unitA,produtoId:ids.product,nomeDoProduto:'Produto local',
+    codigo:`L-${lotDate.slice(8,10)}${lotDate.slice(5,7)}-${String(range.inicio).padStart(range.inicio>99?3:2,'0')}`,
+    reservaId:range.reservaId,manipuladoEmIso:lotDate,venceEmIso:lotDate,conservacao:'RESFRIADO',regraSugerida:true,quantidade:1,unidadeDeMedida:'UNIDADE'});
+  const lotChanges=lotRanges.map(range=>newChange('lote',randomUUID(),lotBody(range.data)));
+  const issuedLots=await Promise.all(lotChanges.map(change=>request(actors[0],'/v1/sincronizacao/alteracoes',[change])));
+  check('Lotes de dois dispositivos usam reserva real e códigos distintos',issuedLots.every((result,index)=>result.status===200&&result.data.aceitos?.includes(lotChanges[index].id))
+    &&lotBody(lotRanges[0].data).codigo!==lotBody(lotRanges[1].data).codigo,issuedLots.find(result=>result.status!==200||!result.data.aceitos?.length)
+      ?safeSyncDiagnostic(issuedLots.find(result=>result.status!==200||!result.data.aceitos?.length)):undefined);
+  const utcLotNextDay=(await pool.query('select ($1::date+1)::text as date',[lotDate])).rows[0].date;
+  const frozenLotBody={...lotBody(lotRanges[0].data),
+    codigo:`L-${lotDate.slice(8,10)}${lotDate.slice(5,7)}-${String(lotRanges[0].data.inicio+1).padStart(lotRanges[0].data.inicio+1>99?3:2,'0')}`,
+    manipuladoEmIso:`${utcLotNextDay}T02:30:00Z`,venceEmIso:`${utcLotNextDay}T12:00:00Z`};
+  const frozenLotChange=newChange('lote',randomUUID(),frozenLotBody);
+  let frozenLotReplay,frozenLotResponse;
+  try{
+    await pool.query("update public.units set time_zone='UTC' where id=$1",[ids.unitA]);
+    frozenLotReplay=await request(actors[0],'/v1/lotes/faixa',lotRequests[0]);
+    frozenLotResponse=await request(actors[0],'/v1/sincronizacao/alteracoes',[frozenLotChange]);
+  }finally{
+    await pool.query("update public.units set time_zone='America/Sao_Paulo' where id=$1",[ids.unitA]);
+  }
+  check('Reserva mantém seu fuso e dia original quando a unidade muda de fuso',frozenLotReplay.status===200
+    &&JSON.stringify(frozenLotReplay.data)===JSON.stringify(lotRanges[0].data)
+    &&frozenLotResponse.status===200&&frozenLotResponse.data.aceitos?.includes(frozenLotChange.id),safeSyncDiagnostic(frozenLotResponse));
+  const missingReservation=lotBody(lotRanges[0].data);delete missingReservation.reservaId;
+  const missingLot=await request(actors[0],'/v1/sincronizacao/alteracoes',[newChange('lote',randomUUID(),missingReservation)]);
+  check('Lote novo sem prova de faixa é recusado pelo banco',missingLot.status===200&&missingLot.data.recusados?.some(row=>row.motivo==='FAIXA_DE_LOTE_OBRIGATORIA'));
+  const lotDateB=(await pool.query('select (statement_timestamp() at time zone time_zone)::date::text as date from public.units where id=$1',[ids.unitB])).rows[0].date;
+  const otherTenantRange=await request(actors[1],'/v1/lotes/faixa',{...lotRequests[0],unidadeId:ids.unitB,data:lotDateB,requestId:randomUUID()});
+  check('Empresa B reserva códigos somente para sua unidade',otherTenantRange.status===200&&otherTenantRange.data.unidadeId===ids.unitB);
+  const foreignLot=await request(actors[0],'/v1/sincronizacao/alteracoes',[newChange('lote',randomUUID(),{...lotBody(lotRanges[0].data),reservaId:otherTenantRange.data.reservaId})]);
+  check('Reserva de outro ator e unidade não cria lote no tenant A',foreignLot.status===200&&foreignLot.data.recusados?.some(row=>row.motivo==='FAIXA_DE_LOTE_INVALIDA'));
   const doc=newChange('documento',ids.doc,{id:ids.doc,unidadeId:ids.unitA,titulo:'Documento fictício',tipo:'POP',versao:1,emitidoEmIso:'2026-10-03',venceEmIso:null,substituiVersao:null});
   const documentCreated=await request(actors[0],'/v1/sincronizacao/alteracoes',[doc]);
   check('Documento é criado por RPC real',documentCreated.data.aceitos.includes(doc.id));
@@ -149,6 +208,41 @@ try{
   const login=await fetch(base+'/v1/web/acesso/entrar',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:actors[0].email,senha:password})});
   const logged=await login.json(),cookies=login.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ');
   check('Login web com Auth real entrega sessão em cookies',login.status===200&&Boolean(logged.csrfToken)&&!logged.token);
+  let reprintedSnapshot,reprintedData,reprintedRawSnapshot;
+  try{
+    await pool.query("update public.units set time_zone='UTC' where id=$1",[ids.unitA]);
+    reprintedSnapshot=await fetch(base+'/v1/portal/snapshot',{headers:{origin,cookie:cookies}});
+    reprintedData=await reprintedSnapshot.json();
+    reprintedRawSnapshot=await request(actors[0],'/v1/sincronizacao/snapshot');
+  }finally{
+    await pool.query("update public.units set time_zone='America/Sao_Paulo' where id=$1",[ids.unitA]);
+  }
+  const reprintedLot=reprintedData.dados?.lots?.find(row=>row._recordId===frozenLotChange.registroId);
+  const reprintedLabel=reprintedData.dados?.labels?.find(row=>row.id===frozenLotBody.codigo);
+  const reprintedRawLot=reprintedRawSnapshot.data.registros?.lote?.find(row=>row.id===frozenLotChange.registroId);
+  check('Portal reimprime dia da reserva após mudança de fuso e preserva timestamp original',reprintedSnapshot.status===200
+    &&reprintedLot?.timeZone==='America/Sao_Paulo'&&reprintedLot.prepared===lotDate
+    &&reprintedLabel?.timeZone==='America/Sao_Paulo'&&reprintedLabel.prepared===lotDate
+    &&reprintedRawSnapshot.status===200&&reprintedRawLot?.timeZone==='America/Sao_Paulo'
+    &&reprintedRawLot.corpo.manipuladoEmIso===frozenLotBody.manipuladoEmIso,
+    {status:reprintedSnapshot.status});
+  const webLotRequest={unidadeId:ids.unitA,deviceId:randomUUID(),data:lotDate,requestId:randomUUID()};
+  const webLotReserve=await fetch(base+'/v1/portal/lotes/faixa',{method:'POST',headers:{origin,cookie:cookies,'x-csrf-token':logged.csrfToken,'content-type':'application/json'},body:JSON.stringify(webLotRequest)});
+  const webLotRange=await webLotReserve.json();
+  check('Portal reserva faixa real com cookie HttpOnly e CSRF, sem JWT no corpo',webLotReserve.status===200&&webLotRange.unidadeId===ids.unitA
+    &&typeof webLotRange.reservaId==='string'&&!webLotRange.token);
+  const webLot=newChange('lote',randomUUID(),{...lotBody(webLotRange),regra:{},regraSugerida:false});
+  const webLotSaved=await fetch(base+'/v1/portal/alteracao',{method:'POST',headers:{origin,cookie:cookies,'x-csrf-token':logged.csrfToken,'content-type':'application/json'},body:JSON.stringify(webLot)});
+  const webLotResult=await webLotSaved.json();
+  check('Portal cria lote com a mesma prova de reserva validada no banco',webLotSaved.status===200&&webLotResult.aceitos?.includes(webLot.id),safeSyncDiagnostic({status:webLotSaved.status,data:webLotResult}));
+  const portalLotSnapshot=await request(actors[0],'/v1/sincronizacao/snapshot');
+  const manualLot=portalLotSnapshot.data.registros?.lote?.find(row=>row.id===webLot.registroId);
+  check('Lote manual do portal mantém regra vazia e datas literais no contrato móvel',portalLotSnapshot.status===200
+    &&manualLot?.corpo.manipuladoEmIso===lotDate&&manualLot.corpo.venceEmIso===lotDate
+    &&manualLot.corpo.regraSugerida===false&&manualLot.corpo.regra&&Object.keys(manualLot.corpo.regra).length===0);
+  portalLotFixture={geradoEm:portalLotSnapshot.data.geradoEm,unidades:portalLotSnapshot.data.unidades,
+    profissionais:portalLotSnapshot.data.profissionais,
+    registros:{produto:portalLotSnapshot.data.registros.produto.filter(row=>row.id===ids.product),lote:[manualLot]}};
   const pdf=await PDFDocument.create();pdf.addPage();const bytes=Buffer.from(await pdf.save());
   const upload=await fetch(base+`/v1/portal/documentos/${ids.doc}/arquivo`,{method:'POST',headers:{origin,cookie:cookies,'x-csrf-token':logged.csrfToken,'content-type':'application/json'},body:JSON.stringify({nome:'ficticio.pdf',conteudo:bytes.toString('base64')})});
   const uploaded=await upload.json();check('PDF validado pela API é aprovado pelo worker restrito',upload.status===201&&Boolean(uploaded.caminho));
@@ -238,6 +332,7 @@ try{
   await app?.close();await pool.end();
   const target=process.env.SANIFLOW_LOCAL_RESULT||'docs/auditoria-producao-2026-10-03/rodada-2/supabase-local.json';
   await mkdir(dirname(target),{recursive:true});
+  if(portalLotFixture)await writeFile(dirname(target)+'/portal-lot-manual.snapshot.json',JSON.stringify(portalLotFixture,null,2));
   await writeFile(target,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'API HTTP + Supabase Auth/PostgREST/Storage/PostgreSQL localhost reais',casos:cases,passou:cases.length>0&&cases.every(item=>item.passou),limites:['Não testa VPS/TLS público','Stripe usa testes de módulos separados; não realiza cobrança','Usuários e arquivos fictícios; ambiente local descartável']},null,2));
   console.log(JSON.stringify({casos:cases.length,falhas:cases.filter(item=>!item.passou)}));
 }

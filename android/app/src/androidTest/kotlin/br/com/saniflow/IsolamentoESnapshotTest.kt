@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.dados.local.BancoLocal
+import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.dados.local.ImportadorDeSnapshot
 import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
 import br.com.saniflow.dados.local.VersaoDeRegistroEntidade
@@ -16,11 +17,13 @@ import br.com.saniflow.dados.rede.ApiSaniflow
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,13 +38,26 @@ class IsolamentoESnapshotTest {
             execSQL("INSERT INTO alteracao_pendente (id,entidade,registroId,tipo,corpo,criadaEm,autorId,autorNome,tentativas) VALUES ('fila','PRODUTO','produto','ATUALIZACAO','{}',1000,'pessoa','A',3)")
             close()
         }
-        val banco = migracao.runMigrationsAndValidate(nome, 13, true, BancoLocal.MIGRACAO_11_12, BancoLocal.MIGRACAO_12_13)
+        val banco = migracao.runMigrationsAndValidate(nome, 14, true, BancoLocal.MIGRACAO_11_12, BancoLocal.MIGRACAO_12_13, BancoLocal.MIGRACAO_13_14)
         banco.query("SELECT id, tentativas FROM alteracao_pendente").use { cursor ->
             assertTrue(cursor.moveToFirst()); assertEquals("fila", cursor.getString(0)); assertEquals(3, cursor.getInt(1))
         }
         banco.query("SELECT count(*) FROM versao_de_registro").use { cursor -> assertTrue(cursor.moveToFirst()); assertEquals(0, cursor.getInt(0)) }
         banco.close()
         ApplicationProvider.getApplicationContext<Context>().deleteDatabase(nome)
+    }
+
+    @Test fun migracao13PreservaFaixaLegadaSemInventarOrigem() {
+        val nome = "teste-faixa-${UUID.randomUUID()}"
+        migracao.createDatabase(nome, 13).apply {
+            execSQL("INSERT INTO faixa_de_sequencial (chave,unidadeId,data,inicio,fim,proximo) VALUES ('u:2026-10-03','u',20729,1,99,7)")
+            close()
+        }
+        val banco = migracao.runMigrationsAndValidate(nome, 14, true, BancoLocal.MIGRACAO_13_14)
+        banco.query("SELECT proximo,reservaId,requestId,deviceId FROM faixa_de_sequencial").use {
+            assertTrue(it.moveToFirst()); assertEquals(7, it.getInt(0)); assertTrue(it.isNull(1)); assertTrue(it.isNull(2)); assertTrue(it.isNull(3))
+        }
+        banco.close(); ApplicationProvider.getApplicationContext<Context>().deleteDatabase(nome)
     }
 
     @Test fun snapshotPreservaPendenciaEAVersaoOriginal() = runBlocking {
@@ -115,7 +131,70 @@ class IsolamentoESnapshotTest {
     }
 
     private fun memoria() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), BancoLocal::class.java).build()
+    @Test fun loteIosImportaInstantesNoFusoDeOrigemEBaixaPreservaIdentidade() = runBlocking {
+        val banco = memoria()
+        try {
+            fun corpo(invalida: Boolean = false, baixa: Boolean = false) = buildJsonObject {
+                put("produtoId", "produto-a"); put("nomeDoProduto", "Produto local"); put("codigo", "L-0210-01")
+                put("manipuladoEmIso", if(invalida) "data-invalida" else "2026-10-03T00:30:00Z")
+                put("venceEmIso", "2026-10-04T03:59:00Z"); put("conservacao", "RESFRIADO"); put("quantidade", 1)
+                put("unidadeDeMedida", "UNIDADE"); put("autorId", "pessoa-a"); put("autorNome", "A"); put("criadoEmMillis", 1000)
+                if(baixa) { put("baixaMotivo", "CONSUMO"); put("baixaQuantidade", 1); put("baixaEmMillis", 2000) }
+            }
+            fun carteira(versao: Long, invalida: Boolean = false, baixa: Boolean = false) = snapshot("P", 1).copy(
+                unidades = listOf(ApiSaniflow.UnidadeDoSnapshot("unit-a", "A", "RESTAURANTE", timeZone = "Asia/Tokyo")),
+                registros = mapOf("lote" to listOf(ApiSaniflow.RegistroDoSnapshot("lote-ios", "unit-a", versao, corpo(invalida, baixa), "2030-01-01T00:00:00Z", "America/Manaus"))))
+            aplicar(banco, carteira(1))
+            val lote = banco.loteDao().buscar("lote-ios")!!
+            assertEquals(java.time.LocalDateTime.of(2026,10,2,20,30), lote.manipuladoEm)
+            assertEquals(java.time.LocalDateTime.of(2026,10,3,23,59), lote.venceEm)
+            assertEquals("America/Manaus", lote.timeZone)
+            val etiqueta = br.com.saniflow.core.etiqueta.EtiquetaDeManipulado.de(lote.paraDominio(), "A")
+            assertTrue(etiqueta.linhaDeManipulacao().contains("02/10/2026"))
+            aplicar(banco, carteira(2, baixa = true))
+            val baixado = banco.loteDao().buscar("lote-ios")!!
+            assertEquals(lote.id, baixado.id); assertEquals(lote.codigo, baixado.codigo)
+            assertEquals(lote.manipuladoEm, baixado.manipuladoEm); assertEquals(lote.venceEm, baixado.venceEm)
+            assertEquals("CONSUMO", baixado.baixaMotivo)
+            assertTrue(runCatching { aplicar(banco, carteira(3, invalida = true)) }.isFailure)
+            assertEquals(2L, banco.sincronizacaoDao().versaoConfirmada("LOTE", "lote-ios"))
+            assertEquals(lote.manipuladoEm, banco.loteDao().buscar("lote-ios")!!.manipuladoEm)
+        } finally { banco.close() }
+    }
     private suspend fun aplicar(banco: BancoLocal, snapshot: ApiSaniflow.RespostaDeSnapshot) = ImportadorDeSnapshot.aplicar(banco, snapshot, "pessoa-a", "A", "teste@example.invalid", Perfil.NUTRICIONISTA, null)
+    @Test fun fixturesCrossPlatformPreservamDatasRegraEMedidas() = runBlocking {
+        val contexto = InstrumentationRegistry.getInstrumentation().context
+        for (nome in listOf("android-lot.snapshot.json", "ios-lot.snapshot.json", "portal-lot-manual.snapshot.json")) {
+            val banco = memoria()
+            try {
+                val texto = contexto.assets.open(nome).bufferedReader().use { it.readText() }
+                val carteira = br.com.saniflow.dados.local.JsonDoAplicativo.decodeFromString<ApiSaniflow.RespostaDeSnapshot>(texto)
+                aplicar(banco, carteira)
+                val lote = banco.loteDao().buscar("00000000-0000-0000-0000-000000000802")!!
+                assertEquals("un.", lote.unidadeDeMedida)
+                when(nome) {
+                    "portal-lot-manual.snapshot.json" -> {
+                        assertNull(lote.paraDominio().validade.regraAplicada); assertFalse(lote.regraSugerida)
+                        assertEquals(java.time.LocalDateTime.of(2026,10,3,0,0),lote.manipuladoEm)
+                        assertEquals(java.time.LocalDateTime.of(2026,10,6,0,0),lote.venceEm)
+                    }
+                    "android-lot.snapshot.json" -> {
+                        assertEquals(1,lote.paraDominio().validade.regraAplicada!!.quantidade)
+                        assertEquals(java.time.LocalDateTime.of(2026,10,3,0,30),lote.manipuladoEm)
+                    }
+                    else -> {
+                        assertEquals(1,lote.paraDominio().validade.regraAplicada!!.quantidade)
+                        assertEquals(java.time.LocalDateTime.of(2026,10,2,20,30),lote.manipuladoEm)
+                    }
+                }
+                val linha = carteira.registros.getValue("lote").single()
+                val invalida = carteira.copy(registros=mapOf("lote" to listOf(linha.copy(versao=2,corpo=kotlinx.serialization.json.JsonObject(linha.corpo+mapOf("regra" to kotlinx.serialization.json.JsonPrimitive("manual")))))))
+                assertTrue(runCatching { aplicar(banco,invalida) }.isFailure)
+                assertEquals(1L,banco.sincronizacaoDao().versaoConfirmada("LOTE",lote.id))
+                assertEquals(lote.manipuladoEm,banco.loteDao().buscar(lote.id)!!.manipuladoEm)
+            } finally { banco.close() }
+        }
+    }
     private fun snapshot(nome: String, versao: Long) = ApiSaniflow.RespostaDeSnapshot(
         "2026-10-03T12:00:00Z", unidades = listOf(ApiSaniflow.UnidadeDoSnapshot("unit-a", "A", "RESTAURANTE")),
         registros = mapOf("produto" to listOf(ApiSaniflow.RegistroDoSnapshot("produto-a", "unit-a", versao,

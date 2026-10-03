@@ -564,4 +564,7 @@ interface SincronizacaoDao {
 
     @Query("SELECT * FROM faixa_de_sequencial WHERE unidadeId = :unidadeId AND data = :data")
     suspend fun faixa(unidadeId: String, data: LocalDate): FaixaDeSequencialEntidade?
+
+    @Query("SELECT * FROM faixa_de_sequencial WHERE unidadeId = :unidadeId")
+    suspend fun faixasDaUnidade(unidadeId: String): List<FaixaDeSequencialEntidade>
 }

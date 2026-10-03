@@ -14,6 +14,8 @@ import { registerStripe } from './stripe-billing.js';
 import { postgresDocumentStore } from './document-store.js';
 import { postgresEvidenceStore } from './evidence-store.js';
 import { registerEvidence } from './evidence.js';
+import { registerLotRanges } from './lot-ranges.js';
+import { projectLotDates } from './lot-dates.js';
 
 export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,documentStoreImplementation,evidenceStoreImplementation}={}){
 validateEnvironment(env);
@@ -75,6 +77,16 @@ await app.register(cors,{
 await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});
 
 const jsonObject={type:'object',additionalProperties:false};
+const validUnitZones=new Set();
+function unitTimeZone(unit){
+  const zone=unit.time_zone;
+  if(typeof zone!=='string'||zone.length>100)throw Object.assign(new Error('Fuso da unidade indisponível.'),{statusCode:503});
+  if(!validUnitZones.has(zone)){
+    try{new Intl.DateTimeFormat('en-US',{timeZone:zone});}catch{throw Object.assign(new Error('Fuso da unidade indisponível.'),{statusCode:503});}
+    validUnitZones.add(zone);
+  }
+  return zone;
+}
 const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'},senha:{type:'string',minLength:8,maxLength:128}}}};
 const limitLoginAccount=accountLimiter();
 const loginPreHandler=async(request,reply)=>limitLoginAccount(request,reply);
@@ -194,6 +206,7 @@ function portalRecords(snapshot,entity){
     unitId:row.unidadeId,
     version:Number(row.versao)||1,
     updatedAt:row.atualizadoEm,
+    timeZone:entity==='lote'?row.timeZone:undefined,
     body:row.corpo&&typeof row.corpo==='object'?row.corpo:{}
   })):[];
 }
@@ -360,7 +373,7 @@ async function projectPortalData(supabase,account,snapshot){
     const recent=[...visits,...issues,...lots,...portalRecords(snapshot,'medicao'),...portalRecords(snapshot,'documento')]
       .filter(row=>row.unitId===unit.id).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
     const location=[unit.municipality,unit.state_code].filter(Boolean).join(' · ')||'Localização não informada';
-    return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unit.time_zone,_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length};
+    return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unitTimeZone(unit),_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length};
   });
   const routineRows=visits.map(row=>({time:localTime(row.body.iniciadaEmMillis),name:row.body.nomeDoRoteiro||`Visita · ${(row.body.roteiroId||'').slice(0,8)}`,unit:unitName(row.unitId),person:personName(row.body.donoId),done:answersByVisit.get(row.id)?.length||0,total:null,score:row.body.score==null?null:Number(row.body.score),status:portalStatus(row.body.situacao),answers:answersByVisit.get(row.id)||[],_canEditResponses:canWriteVisitsInUnit(row.unitId),_date:localDate(row.body.iniciadaEmMillis),_unitId:row.unitId,_recordId:row.id,_version:row.version,_roteiroId:row.body.roteiroId||''}));
   const issueRows=issues.map(row=>{
@@ -371,10 +384,8 @@ async function projectPortalData(supabase,account,snapshot){
     return {id:row.id,title:row.body.descricao||'Não conformidade registrada',unit:unitName(row.unitId),section:row.body.secao||(row.body.itemId?'Item de roteiro':'Visita'),person:row.body.responsavel||personName(row.body.autorId),date:localDate(row.body.abertaEmMillis||row.updatedAt),status,severity:({ALTA:'Alta',MEDIA:'Média',BAIXA:'Baixa'})[row.body.gravidade]||'Sem classificação',due:row.body.prazoIso||'',source:`NC #${row.id}`,_unitId:row.unitId,_recordId:row.id,_version:row.version,_visitId:row.body.visitaId||'',_itemId:row.body.itemId||'',_actionStatus:actionStatus||(closed?'CONCLUIDA':'PENDENTE'),_actionText:row.body.acaoCorretiva||'',_execution:row.body.execucaoDescricao||'',_executionAt:row.body.execucaoEmMillis||null,_efficacy:row.body.resultadoEficacia||'',_verification:row.body.verificacaoDescricao||'',_verificationAt:row.body.verificacaoEmMillis||null};
   });
   const lotRows=lots.map(row=>{
-    const expires=localDate(row.body.venceEmIso),today=localDate(Date.now());
-    const delta=expires?Math.round((new Date(`${expires}T12:00:00Z`)-new Date(`${today}T12:00:00Z`))/86400000):9999;
-    const status=row.body.baixaMotivo?'Baixado':!expires?'Sem validade':delta<0?'Vencido':delta===0?'Vence hoje':delta===1?'Vence em 1 dia':'No prazo';
-    return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),prepared:localDate(row.body.manipuladoEmIso),expires,owner:row.body.autorNome||'—',status,_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade)};
+    const dates=projectLotDates(row.body,row.timeZone);
+    return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),...dates,owner:row.body.autorNome||'—',_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade)};
   });
   const temperatureRows=portalRecords(snapshot,'medicao').filter(row=>unitsById.has(row.unitId)).map(row=>({date:localDate(row.body.emMillis),correction:row.body.acaoCorretiva||'',correctionAt:row.body.acaoCorretivaEmMillis||null,correctionBy:row.body.acaoAutorNome||'',minimum:row.body.minimo??null,maximum:row.body.maximo??null,time:localTime(row.body.emMillis),equipment:row.body.nomeDoEquipamento||equipment.get(row.body.equipamentoId)||'Equipamento',unit:unitName(row.unitId),value:row.body.leitura==null?null:Number(row.body.leitura),person:row.body.autorNome||personName(row.body.autorId),status:typeof row.body.dentroDaFaixa==='boolean'?(row.body.dentroDaFaixa?'Dentro da faixa':'Acompanhar'):'Sem avaliação',_unitId:row.unitId,_recordId:row.id,_version:row.version,_equipmentId:row.body.equipamentoId||''}));
   const documentRows=portalRecords(snapshot,'documento').filter(row=>unitsById.has(row.unitId)).map(row=>({name:row.body.titulo||'Documento',kind:row.body.tipo||'Documento',unit:unitName(row.unitId),version:`v. ${row.body.versao||'—'}`,validity:row.body.venceEmIso?(row.body.venceEmIso<localDate(Date.now())?'Vencido':'Vigente'):'Sem vencimento',review:localDate(row.body.venceEmIso),_unitId:row.unitId,_recordId:row.id,_version:row.version,documentVersion:Number(row.body.versao)||1,issued:row.body.emitidoEmIso||'',replaces:row.body.substituiVersao||null,hasFile:Boolean(row.body.arquivoCaminho),fileName:row.body.arquivoNome||'Documento.pdf'}));
@@ -470,7 +481,7 @@ async function projectPortalData(supabase,account,snapshot){
       _unitId:row.unitId,_recordId:row.id,_version:row.version,_fichaId:ficha?.id||fichaId||'',_regras:row.body.regras||{}};
   });
   const actions=issueRows.map(row=>({id:`A-${row.id}`,title:row._actionText||'Ação ainda não definida',issueTitle:row.title,unit:row.unit,person:row.person,due:row.due,status:row.status,source:row.source,_unitId:row._unitId,_recordId:row._recordId,_version:row._version,_actionStatus:row._actionStatus,_actionText:row._actionText,_execution:row._execution,_executionAt:row._executionAt,_efficacy:row._efficacy,_verification:row._verification,_verificationAt:row._verificationAt}));
-  const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,person:row.owner,_unitId:row._unitId}));
+  const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,timeZone:row.timeZone,validityOrigin:row.validityOrigin,person:row.owner,_unitId:row._unitId}));
   const visibleMemberships=(memberships||[]).filter(member=>manager||member.user_id===account.id||(grantsByUser.get(member.user_id)||[]).some(grant=>unitsById.has(grant.unit_id)));
   const team=visibleMemberships.map(member=>{
     const grants=grantsByUser.get(member.user_id)||[];
@@ -485,7 +496,7 @@ app.get('/health',async()=>({status:'ok'}));
 app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_request,reply)=>{
   try{
     const [database,auth]=await Promise.all([
-      client({},_request.serviceSignal).rpc('api_readiness'),
+      client({},_request.serviceSignal).rpc('api_readiness_v2'),
       scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.serviceSignal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}})
     ]);
     await auth.body?.cancel();
@@ -537,6 +548,8 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
   return reply.code(204).send();
 });
 
+await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
+
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);
   const account=await accountFor(supabase,user);
@@ -571,7 +584,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   if(ownGrantError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   const assignedIds=[...new Set((ownGrants||[]).map(row=>row.unit_id))];
   let unitQuery=supabase.from('units')
-    .select('id,name,segment,cnpj,municipality,state_code,local_responsible,active')
+    .select('id,name,segment,cnpj,municipality,state_code,local_responsible,time_zone,active')
     .eq('organization_id',organizationId).eq('active',true).order('name');
   if(!manager){
     if(!assignedIds.length)return reply.send({geradoEm:new Date().toISOString(),unidades:[],profissionais:[{
@@ -630,7 +643,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
     geradoEm:snapshot.geradoEm||new Date().toISOString(),
     unidades:unitRows.map(unit=>({
       id:unit.id,nome:unit.name,segmento:unit.segment,cnpj:unit.cnpj,
-      municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible
+      municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible,timeZone:unitTimeZone(unit)
     })),
     profissionais:professionals,
     // portal_snapshot_json respeita o escopo, mas uma conta pode participar de mais de

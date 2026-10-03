@@ -5,6 +5,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { buildApp } from '../src/server.js';
 import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs';
+import { runLotRangePostgresChecks } from '../test/lot-range-postgres.integration.mjs';
 
 const pool=new pg.Pool({connectionString:process.env.SANIFLOW_TEST_DATABASE_URL,max:20,connectionTimeoutMillis:5000,statement_timeout:10000});
 const output=process.env.SANIFLOW_TEST_OUTPUT;
@@ -55,6 +56,15 @@ async function adapter(input,options={}){
     if(body.email!=='test1@example.invalid'||body.password!=='LocalFixture123!')return json({msg:'Invalid credentials'},400);
     return json({access_token:token(1),refresh_token:'local-fixture-refresh-token',token_type:'bearer',expires_in:3600,user:{id:uid(1),email:body.email}});
   }
+  if(path==='/rest/v1/rpc/api_readiness_v2'){
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN; SET LOCAL ROLE anon');
+      const result=(await client.query('select public.api_readiness_v2() as value')).rows[0].value;
+      await client.query('COMMIT');return json(result);
+    }catch(error){await client.query('ROLLBACK');return json({code:error.code||'FIXTURE_FAILURE'},400);}
+    finally{client.release();}
+  }
   if(!claims)return json({message:'Unauthorized'},401);
   if(path==='/auth/v1/user')return json({id:claims.sub,email:`test${BigInt('0x'+claims.sub.replaceAll('-',''))}@example.invalid`});
   try{
@@ -69,6 +79,10 @@ async function adapter(input,options={}){
     if(path==='/rest/v1/rpc/apply_sync_batch'){
       const body=JSON.parse(options.body);
       return json(await asActor(claims.sub,async client=>(await client.query('select public.apply_sync_batch($1::jsonb) as value',[JSON.stringify(body.p_changes)])).rows[0].value));
+    }
+    if(path==='/rest/v1/rpc/reserve_lot_range'){
+      const body=JSON.parse(options.body);
+      return json(await asActor(claims.sub,async client=>(await client.query('select public.reserve_lot_range($1::uuid,$2::uuid,$3::date,$4::uuid) as value',[body.p_unit_id,body.p_device_id,body.p_date,body.p_request_id])).rows[0].value));
     }
     const table=path.replace('/rest/v1/',''),allowed=tableColumns[table];
     if(!allowed)throw new Error('Table outside fixture');
@@ -160,6 +174,7 @@ try{
   check('Carga HTTP mantém composição e remove custos por perfil',load.integridade_custos_e_nutricao);
   check('Carga HTTP local atende referência p95 <= 5s',load.passou);
   cases.push(...await runStripePostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
+  cases.push(...await runLotRangePostgresChecks({request,pool,uid}));
   await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados',limites:['Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));
   console.log(JSON.stringify({casos:cases.length,falhas:cases.filter(item=>!item.passou).map(item=>item.teste),carga:load}));
   process.exitCode=cases.every(item=>item.passou)?0:1;

@@ -114,7 +114,7 @@ public struct RegraDeValidade: Hashable, Codable, Sendable {
 public struct ValidadeCalculada: Hashable, Codable, Sendable {
     public let manipuladoEm: Date
     public let venceEm: Date
-    public let regraAplicada: RegraDeValidade
+    public let regraAplicada: RegraDeValidade?
     public let conservacao: Conservacao
     /// Verdadeiro quando a regra veio da sugestão do sistema, e não do cadastro da unidade.
     public let regraSugerida: Bool
@@ -122,7 +122,7 @@ public struct ValidadeCalculada: Hashable, Codable, Sendable {
     public init(
         manipuladoEm: Date,
         venceEm: Date,
-        regraAplicada: RegraDeValidade,
+        regraAplicada: RegraDeValidade?,
         conservacao: Conservacao,
         regraSugerida: Bool = false
     ) {

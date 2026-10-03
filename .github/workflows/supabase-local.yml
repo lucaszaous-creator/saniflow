@@ -140,7 +140,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: supabase-local-resultados
-          path: tmp/ci-supabase/supabase-local.json
+          path: |
+            tmp/ci-supabase/supabase-local.json
+            tmp/ci-supabase/portal-lot-manual.snapshot.json
           if-no-files-found: ignore
       - name: Encerrar somente stack local
         if: always()

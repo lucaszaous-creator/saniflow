@@ -349,20 +349,20 @@ public enum FormatoBr {
     }
 
     /// `26/08/2026`
-    public static func data(_ data: Date) -> String {
-        let p = calendario.dateComponents([.day, .month, .year], from: data)
+    public static func data(_ data: Date, calendario: Calendar? = nil) -> String {
+        let p = (calendario ?? self.calendario).dateComponents([.day, .month, .year], from: data)
         return String(format: "%02d/%02d/%04d", p.day ?? 0, p.month ?? 0, p.year ?? 0)
     }
 
     /// `26/08 14:20`
-    public static func curto(_ data: Date) -> String {
-        let p = calendario.dateComponents([.day, .month, .hour, .minute], from: data)
+    public static func curto(_ data: Date, calendario: Calendar? = nil) -> String {
+        let p = (calendario ?? self.calendario).dateComponents([.day, .month, .hour, .minute], from: data)
         return String(format: "%02d/%02d %02d:%02d", p.day ?? 0, p.month ?? 0, p.hour ?? 0, p.minute ?? 0)
     }
 
     /// `26/08/2026 · 14:20`
-    public static func completo(_ data: Date) -> String {
-        let p = calendario.dateComponents([.day, .month, .year, .hour, .minute], from: data)
+    public static func completo(_ data: Date, calendario: Calendar? = nil) -> String {
+        let p = (calendario ?? self.calendario).dateComponents([.day, .month, .year, .hour, .minute], from: data)
         return String(
             format: "%02d/%02d/%04d · %02d:%02d",
             p.day ?? 0, p.month ?? 0, p.year ?? 0, p.hour ?? 0, p.minute ?? 0

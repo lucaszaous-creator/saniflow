@@ -9,6 +9,21 @@ final class TransporteDeArquivosTests: XCTestCase {
     private let visita = Id("44444444-4444-4444-8444-444444444444")
     private let foto = Data([0xff, 0xd8, 0xff, 0xd9])
 
+    func testReservaEnviaPedidoIdempotenteEValidaAck() async throws {
+        let pedido = PedidoDeFaixa(unidadeId: unidade.valor, deviceId: visita.valor, data: "2026-10-03", requestId: id.valor)
+        let api = cliente { requisicao in
+            XCTAssertEqual(requisicao.url?.path, "/v1/lotes/faixa")
+            XCTAssertEqual(requisicao.value(forHTTPHeaderField: "Authorization"), "Bearer token-local")
+            let objeto = try JSONDecoder().decode(PedidoDeFaixa.self, from: ProtocoloDeArquivo.corpo(requisicao))
+            XCTAssertEqual(objeto.requestId, pedido.requestId); XCTAssertEqual(objeto.deviceId, pedido.deviceId)
+            return (201, ["Content-Type":"application/json"], try JSONEncoder().encode(ReservaDeFaixa(reservaId: pedido.requestId, unidadeId: pedido.unidadeId, data: pedido.data, inicio: 1, fim: 99)))
+        }
+        let faixa = try await api.reservarFaixa(pedido)
+        XCTAssertEqual(faixa.inicio, 1); XCTAssertEqual(faixa.fim, 99)
+        let errada = cliente { _ in (200, [:], try JSONEncoder().encode(ReservaDeFaixa(reservaId: pedido.requestId, unidadeId: pedido.deviceId, data: pedido.data, inicio: 1, fim: 99))) }
+        do { _ = try await errada.reservarFaixa(pedido); XCTFail() } catch { XCTAssertTrue(error is FalhaDeFaixa) }
+    }
+
     func testUploadEnviaSomenteBytesHashEIdsAutorizados() async throws {
         let hash = ApiSaniflow.sha256(foto)
         let id = id.valor, unidade = unidade.valor, visita = visita.valor, foto = foto

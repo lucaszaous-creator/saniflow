@@ -120,7 +120,11 @@ assumidas no projeto:
   preenchendo a mesma vistoria sem sinal não têm mesclagem automática, porque
   mesclar vistoria é inventar resposta.
 - **Etiqueta com faixa de sequencial reservada.** Cada aparelho consome a sua
-  faixa do dia, então dois celulares da mesma cozinha não geram o mesmo lote.
+  faixa aprovada por `POST /v1/lotes/faixa`, então dois celulares da mesma cozinha
+  não geram o mesmo código. A reserva inicial exige conexão e fica disponível
+  offline naquele dia. Ao esgotar a faixa, conecte-se para reservar outra; o limite
+  é 999 códigos por unidade e dia. Faixas locais antigas não são consideradas
+  reservas aprovadas. Códigos já impressos permanecem preservados para revisão.
 
 Ao entrar com uma conta, o Android chama `GET /v1/sincronizacao/snapshot` com o
 bearer recebido em `/v1/acesso/entrar`. A resposta reúne a RPC `portal_snapshot`,

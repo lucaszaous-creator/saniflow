@@ -11,3 +11,6 @@ fun unidadeDoLoteNoContrato(valor: String): String {
         it.name.equals(limpa, ignoreCase = true) || it.sigla.equals(limpa, ignoreCase = true)
     }) { "Selecione uma unidade de medida válida para o lote." }.name
 }
+
+fun unidadeDoLoteParaExibicao(valor: String): String =
+    UnidadeDeMedida.valueOf(unidadeDoLoteNoContrato(valor)).sigla

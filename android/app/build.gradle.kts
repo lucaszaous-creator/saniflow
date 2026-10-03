@@ -89,6 +89,8 @@ android {
     sourceSets["test"].java.srcDir("src/test/kotlin")
     sourceSets["androidTest"].java.srcDir("src/androidTest/kotlin")
     sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
+    sourceSets["test"].resources.srcDir("$projectDir/../../api/test/fixtures")
+    sourceSets["androidTest"].assets.srcDir("$projectDir/../../api/test/fixtures")
 }
 
 dependencies {

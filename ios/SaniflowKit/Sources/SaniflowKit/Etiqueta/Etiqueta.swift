@@ -17,26 +17,29 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
     public let normas: String
     public let quantidade: String?
     public let urlDoQr: String
+    public let timeZone: String
 
     public static let baseDoQr = "https://app.saniflow.com.br/l/"
 
     public init(
         loteId: Id, nomeDaUnidade: String, nomeDoProduto: String, manipuladoEm: Date,
         venceEm: Date, conservacao: Conservacao, codigoDoLote: String, responsavel: String,
-        normas: String = NormasDaEtiqueta.federal, quantidade: String? = nil, urlDoQr: String
+        normas: String = NormasDaEtiqueta.federal, quantidade: String? = nil, urlDoQr: String, timeZone: String = TimeZone.current.identifier
     ) {
         self.loteId = loteId; self.nomeDaUnidade = nomeDaUnidade
         self.nomeDoProduto = nomeDoProduto; self.manipuladoEm = manipuladoEm
         self.venceEm = venceEm; self.conservacao = conservacao
         self.codigoDoLote = codigoDoLote; self.responsavel = responsavel
         self.normas = normas; self.quantidade = quantidade; self.urlDoQr = urlDoQr
+        self.timeZone = timeZone
     }
 
     public init(
         lote: Lote,
         nomeDaUnidade: String,
         autoria: Autoria? = nil,
-        normas: String = NormasDaEtiqueta.federal
+        normas: String = NormasDaEtiqueta.federal,
+        timeZone: String = TimeZone.current.identifier
     ) {
         self.init(
             loteId: lote.id,
@@ -49,18 +52,23 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
             responsavel: (autoria ?? lote.autoria).rotuloEtiqueta,
             normas: normas,
             quantidade: Self.formataQuantidade(lote.quantidade, lote.unidadeDeMedida),
-            urlDoQr: Self.baseDoQr + lote.id.valor
+            urlDoQr: Self.baseDoQr + lote.id.valor, timeZone: timeZone
         )
     }
 
     /// `MANIPULAÇÃO 26/08/2026 · 14:20`
-    public var linhaDeManipulacao: String { FormatoBr.completo(manipuladoEm) }
+    private var calendario: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: timeZone) ?? TimeZone(identifier: "America/Sao_Paulo")!
+        return c
+    }
+    public var linhaDeManipulacao: String { FormatoBr.completo(manipuladoEm, calendario: calendario) }
 
     /// Validade em dia cheio; o horário só aparece quando o prazo é contado em horas.
     public var linhaDeValidade: String {
-        let partes = Calendar.brasileiro.dateComponents([.hour, .minute], from: venceEm)
-        if partes.hour == 23 && partes.minute == 59 { return FormatoBr.data(venceEm) }
-        return FormatoBr.completo(venceEm)
+        let partes = calendario.dateComponents([.hour, .minute], from: venceEm)
+        if partes.hour == 23 && partes.minute == 59 { return FormatoBr.data(venceEm, calendario: calendario) }
+        return FormatoBr.completo(venceEm, calendario: calendario)
     }
 
     private static func formataQuantidade(_ valor: Double, _ unidade: String) -> String {

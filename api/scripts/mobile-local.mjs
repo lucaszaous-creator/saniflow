@@ -22,15 +22,17 @@ export async function runMobileLocal({base,actors,password,documentId}){
   };
   child.stdout.on('data',capture);child.stderr.on('data',capture);
   const exitCode=await new Promise(resolve=>{
-    let killTimer;
+    let killTimer,finished=false;
+    const finish=code=>{if(finished)return;finished=true;clearTimeout(timer);clearTimeout(killTimer);resolve(code);};
     const timer=setTimeout(()=>{
       timedOut=true;
       try{process.kill(-child.pid,'SIGTERM');}catch{}
-      killTimer=setTimeout(()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}},5000);
-      killTimer.unref();
+      // A shell can close while Java descendants are still shutting down.
+      // Finish only after the group has received the final kill on timeout.
+      killTimer=setTimeout(()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}finish(null);},5000);
     },8*60*1000);
-    child.once('error',()=>{spawnFailed=true;clearTimeout(timer);clearTimeout(killTimer);resolve(null);});
-    child.once('close',code=>{clearTimeout(timer);clearTimeout(killTimer);resolve(code);});
+    child.once('error',()=>{spawnFailed=true;finish(null);});
+    child.once('close',code=>{if(!timedOut)finish(code);});
   });
   // Never publish Gradle output or response bodies; only safe typed test metadata.
   let xml='';try{xml=await readFile(report,'utf8');}catch{}
@@ -39,6 +41,6 @@ export async function runMobileLocal({base,actors,password,documentId}){
   const count=name=>{const value=suite.match(new RegExp(`\\b${name}="(\\d+)"`));return value?Number(value[1]):null;};
   const failureType=xml.match(/<failure\b[^>]*\btype="([A-Za-z0-9_.$]+)"/)?.[1]||null;
   const tests=count('tests'),failures=count('failures'),errors=count('errors'),skipped=count('skipped');
-  return {passou:exitCode===0&&tests===1&&failures===0&&errors===0&&skipped===0,
+  return {passou:!timedOut&&!spawnFailed&&exitCode===0&&tests===1&&failures===0&&errors===0&&skipped===0,
     exitCode,tests,failures,errors,skipped,lastPhase,failureType,spawnFailed,timedOut};
 }

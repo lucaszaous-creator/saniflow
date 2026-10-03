@@ -10,7 +10,7 @@ uma rota para alteração única com cookie, origem/CSRF, versão e auditoria at
 expõe gravações selecionadas, incluindo etapas de ação corretiva vinculadas à NC. A migration
 valida os estados e as evidências de execução/verificação e exige perfil técnico para confirmar
 eficácia. Convites ainda não foram habilitados. PDFs do acervo e evidências JPEG de visitas
-têm fluxo implementado com Storage privado, pendente de homologação real e implantação.
+têm fluxo implementado com Storage privado, validados com Storage local real; homologação em campo e implantação pendentes.
 O botão “Explorar espaço demonstrativo” cria apenas uma
 marca temporária em `sessionStorage`; alterações da prévia ficam em `localStorage` neste navegador
 e não representam conta ou persistência real.
@@ -25,26 +25,25 @@ SMTP e template ainda necessária; não há cadastro público de organização.
 
 ### Verificação local em 03/10/2026
 
-Na rodada 3, as 13 migrations executaram em PostgreSQL 18.4 isolado no loopback, com
-interfaces SQL mínimas de Auth e Storage: **123 verificações passaram**. A exposição
-de custos reproduzida na primeira rodada foi corrigida no banco: tabelas de
-registros, histórico e auditoria restringem leitura a gestores técnicos; a view
-`accessible_synced_records` e o snapshot removem campos financeiros recursivamente
-para os demais perfis, preservando composição nutricional e versões. Sessões
-precisam existir em `auth.sessions`; remoção ou expiração bloqueia RLS e RPCs.
-As evidências iniciais permanecem preservadas como histórico.
+No checkpoint `17692f4`, foram aprovadas 151 verificações SQL locais e
+39 HTTP com PostgreSQL real (Auth/PostgREST simulados). A leitura financeira
+é segregada no banco e composição nutricional e versões são preservadas.
+Sessão removida ou expirada bloqueia RLS e RPCs; as evidências iniciais
+permanecem no histórico.
 
-O teste HTTP da API conectado ao PostgreSQL isolado passou em 38 verificações,
-com Auth e transporte PostgREST simulados. Com 20 organizações, 200 unidades,
-100 mil registros e 50 usuários simultâneos, o p95 foi 527 ms no snapshot SQL
-aquecido e 3.747 ms no snapshot HTTP completo. São referências localhost,
-sem comprovar capacidade da VPS. Os resultados estão em
-`auditoria-producao-2026-10-03/rodada-3/`. A rodada 2 preserva o checkpoint anterior
-de 12 migrations e 99 verificações. O CI já executou os testes SQL em PostgreSQL 15.19:
-os cenários funcionais passaram, mas o p95 de carga excedeu o alvo de 2 segundos.
-A migration nova desativa JIT apenas no snapshot; a nova medição e o aceite do
-stack Supabase real ainda estão pendentes. Não houve implantação remota.
-Esses resultados não substituem integração com Auth/PostgREST/Storage reais. Consulte a
+Supabase completo **local** no CI passou em 55 cenários, com GoTrue,
+PostgREST e Storage reais e Ktor Android obrigatório. JPEG/PDF, download com
+hash, isolamento, conflitos, refresh e revogação passaram. Android e SwiftUI
+compilaram; SwiftUI passou em 24 testes e SaniflowKit em 161. Equipamentos
+físicos, distribuição, SMTP e implantação ainda exigem homologação.
+
+A carga mista de 20 organizações, 200 unidades, 100 mil registros e 50
+usuários não passou no runner PG15/Linux com 2 CPUs: p95 SQL de
+2628/2416 ms e HTTP de 5465 ms, acima dos alvos de 2s/5s. Nenhum erro,
+vazamento ou divergência financeira/nutricional foi detectado. Isso não
+comprova capacidade da VPS. A colisão de códigos de lote entre aparelhos
+(P33) foi reproduzida e sua correção está em desenvolvimento. Nenhum
+ambiente remoto foi alterado. Consulte a
 [auditoria e evidências](auditoria-producao-2026-10-03/relatorio.html).
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos

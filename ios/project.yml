@@ -156,6 +156,12 @@ targets:
     platform: iOS
     sources:
       - path: SaniflowTests
+      - path: ../api/test/fixtures/portal-lot-manual.snapshot.json
+        buildPhase: resources
+      - path: ../api/test/fixtures/android-lot.snapshot.json
+        buildPhase: resources
+      - path: ../api/test/fixtures/ios-lot.snapshot.json
+        buildPhase: resources
     dependencies:
       - target: Saniflow
       - package: SaniflowKit

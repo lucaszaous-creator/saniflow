@@ -5,6 +5,55 @@
   // configuração não contém chave ou segredo de cliente.
   const API_BASE = 'https://api.saniflow.com.br';
   let csrfToken = '';
+  const lotStates=new Map();
+  const lotLocks=new Map();
+  const lotUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const newLotId=()=>{
+    if(!globalThis.crypto?.randomUUID)throw new Error('Este navegador precisa de conexão segura para reservar códigos de lote.');
+    return globalThis.crypto.randomUUID();
+  };
+
+  async function allocateLotCode({accountId,unidadeId,data}){
+    if(!lotUuid.test(accountId)||!lotUuid.test(unidadeId)||!/^\d{4}-\d{2}-\d{2}$/.test(data))throw new Error('Selecione a unidade e a data do preparo.');
+    const key=`sf-lot-range:v1:${accountId.toLowerCase()}:${unidadeId.toLowerCase()}:${data}`;
+    const shared=Boolean(navigator.locks?.request);
+    const read=()=>{
+      if(shared){
+        try{return JSON.parse(localStorage.getItem(key));}
+        catch{throw new Error('Não foi possível ler a reserva neste navegador. Restabeleça o armazenamento antes de emitir a etiqueta.');}
+      }
+      return lotStates.get(key);
+    };
+    const write=state=>{
+      lotStates.set(key,state);
+      if(shared){try{localStorage.setItem(key,JSON.stringify(state));}catch{throw new Error('Não foi possível guardar a reserva neste navegador. Libere espaço antes de emitir a etiqueta.');}}
+    };
+    const consume=async()=>{
+      let state=read();
+      const valid=range=>range&&lotUuid.test(range.reservaId)&&range.unidadeId===unidadeId.toLowerCase()&&range.data===data
+        &&typeof range.timeZone==='string'&&(()=>{try{new Intl.DateTimeFormat('en-US',{timeZone:range.timeZone});return true;}catch{return false;}})()
+        &&Number.isInteger(range.inicio)&&Number.isInteger(range.fim)&&range.inicio>=1&&range.fim<=999&&range.fim>=range.inicio&&range.fim-range.inicio+1<=99;
+      if(!state||!lotUuid.test(state.deviceId)||!lotUuid.test(state.requestId))state={deviceId:newLotId(),requestId:newLotId()};
+      if(!valid(state.range)||!Number.isInteger(state.next)||state.next<state.range.inicio||state.next>state.range.fim){
+        if(state.range)state={deviceId:state.deviceId,requestId:newLotId()};
+        // Save the operation ID before HTTP: a lost response retries the same reservation.
+        write(state);
+        const range=await request('/v1/portal/lotes/faixa',{method:'POST',body:{unidadeId:unidadeId.toLowerCase(),deviceId:state.deviceId,data,requestId:state.requestId}});
+        if(!valid(range))throw new Error('A reserva de códigos não foi confirmada. Tente novamente.');
+        state={...state,range,next:range.inicio};
+      }
+      const sequence=state.next++;
+      // Persist consumption before returning a code, including across browser tabs.
+      write(state);
+      return {reservaId:state.range.reservaId,timeZone:state.range.timeZone,codigo:`L-${data.slice(8,10)}${data.slice(5,7)}-${String(sequence).padStart(sequence>99?3:2,'0')}`};
+    };
+    // Without cross-tab locks, use only this page's reservations; separate pages
+    // reserve disjoint blocks on the server rather than sharing a local counter.
+    if(shared)return navigator.locks.request(key,consume);
+    const previous=lotLocks.get(key)||Promise.resolve();
+    const operation=previous.catch(()=>{}).then(consume);lotLocks.set(key,operation);
+    return operation.finally(()=>{if(lotLocks.get(key)===operation)lotLocks.delete(key);});
+  }
 
   async function request(path, {method='GET', body, csrf=true, allowConflict=false}={}) {
     const headers = new Headers({Accept:'application/json'});
@@ -54,6 +103,7 @@
   }
 
   const api = {
+    allocateLotCode,
     async loadSubscription(){return request('/v1/portal/assinatura');},
     async loadInvoices(){return request('/v1/portal/assinatura/faturas');},
     async startCheckout(plan){return request('/v1/portal/assinatura/checkout',{method:'POST',body:{plano:plan}});},

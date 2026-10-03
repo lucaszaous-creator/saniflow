@@ -4,6 +4,17 @@ import SaniflowKit
 
 /// Wire payload for sync. The domain model remains visit-agnostic, while the
 /// server needs the visit ID to derive a stable response key per visit/item.
+private struct BaixaDeLoteParaSync: Encodable {
+    let unidadeId: String
+    let baixaMotivo: String
+    let baixaQuantidade: Double
+    let baixaObservacao: String?
+    let baixaCustoEstimado: Int?
+    let baixaEmMillis: Int
+    let baixaAutorId: String
+    let baixaAutorNome: String
+}
+
 private struct RespostaDeVisitaParaSync: Encodable {
     let visitaId: Id
     let itemId: Id
@@ -34,10 +45,12 @@ extension Repositorio {
         conservacao: Conservacao,
         manipuladoEm: Date
     ) -> ValidadeCalculada {
-        CalculadoraDeValidade.calcular(
+        let produtoDaUnidade = produto(produtoId)
+        return CalculadoraDeValidade.calcular(
             manipuladoEm: manipuladoEm,
             conservacao: conservacao,
-            regraDoProduto: produto(produtoId)?.regra(para: conservacao)
+            regraDoProduto: produtoDaUnidade?.regra(para: conservacao),
+            calendario: produtoDaUnidade.map { calendarioDoLote($0.unidadeId, instante: manipuladoEm) } ?? ReservadorDeFaixas.calendario("America/Sao_Paulo")
         )
     }
 
@@ -59,10 +72,10 @@ extension Repositorio {
         autoria: Autoria
     ) -> (lote: Lote, etiqueta: EtiquetaDeManipulado)? {
         guard podeRegistrar(em: unidadeId, modulo: .validades, autoria: autoria), quantidade.isFinite, quantidade > 0, produto.unidadeId == unidadeId else { return nil }
-        let validade = previsaoDeValidade(
-            produtoId: produto.id, conservacao: conservacao, manipuladoEm: manipuladoEm
-        )
-        guard let codigo = proximoCodigo(unidadeId: unidadeId, data: manipuladoEm) else { return nil }
+        guard let emissao = proximoCodigo(unidadeId: unidadeId, data: manipuladoEm) else { return nil }
+        let codigo = emissao.codigo
+        let validade = CalculadoraDeValidade.calcular(manipuladoEm: manipuladoEm, conservacao: conservacao,
+            regraDoProduto: produto.regra(para: conservacao), calendario: ReservadorDeFaixas.calendario(emissao.timeZone))
 
         let lote = Lote(
             unidadeId: unidadeId,
@@ -94,7 +107,7 @@ extension Repositorio {
                 autorId: autoria.profissionalId.valor,
                 autorNome: autoria.nome,
                 autorRegistro: autoria.registroProfissional,
-                criadoEm: autoria.em
+                criadoEm: autoria.em, reservaId: emissao.reservaId, timeZone: emissao.timeZone
             )
         )
 
@@ -104,7 +117,7 @@ extension Repositorio {
             tipo: .criacao,
             acao: .criacao,
             descricao: "Etiqueta emitida · \(codigo)",
-            corpo: Serializacao.texto(lote),
+            corpo: corpoDoLote(lote, reservaId: emissao.reservaId),
             autoria: autoria,
             unidadeId: unidadeId,
             valorNovo: codigo
@@ -121,7 +134,8 @@ extension Repositorio {
                 lote: lote,
                 nomeDaUnidade: nomeDaUnidade,
                 autoria: autoria,
-                normas: NormasDaEtiqueta.para(uf: unidade(unidadeId)?.uf)
+                normas: NormasDaEtiqueta.para(uf: unidade(unidadeId)?.uf),
+                timeZone: emissao.timeZone
             )
         )
     }
@@ -184,7 +198,9 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .baixa,
             descricao: "Baixa · \(linha.nomeDoProduto) · \(motivo.rotulo)",
-            corpo: Serializacao.texto(linha.dominio),
+            corpo: Serializacao.texto(BaixaDeLoteParaSync(unidadeId: linha.unidadeId, baixaMotivo: motivo.rawValue.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1_$2", options: .regularExpression).uppercased(),
+                baixaQuantidade: linha.quantidade, baixaObservacao: observacao, baixaCustoEstimado: linha.baixaCustoEstimado,
+                baixaEmMillis: Int(autoria.em.timeIntervalSince1970 * 1000), baixaAutorId: autoria.profissionalId.valor, baixaAutorNome: autoria.nome)),
             autoria: autoria,
             unidadeId: Id(linha.unidadeId),
             valorAnterior: "ativo",
@@ -247,37 +263,50 @@ extension Repositorio {
 
     /// Próximo código de lote do dia para esta unidade.
     ///
-    /// Consome a faixa reservada para este aparelho. Quando a faixa acaba — raro,
-    /// mas acontece em produção de escola — continua a partir do maior sequencial
-    /// já usado na unidade, aceitando o risco de colisão em vez de travar a
-    /// cozinha.
-    private func proximoCodigo(unidadeId: Id, data: Date) -> String? {
-        let calendario = Calendar.brasileiro
-        let dia = calendario.startOfDay(for: data)
-        let chave = "\(unidadeId.valor):\(dia.timeIntervalSince1970)"
+    /// Consome apenas a faixa aprovada para este aparelho. A tela reserva outra
+    /// online ao esgotar. A demonstração usa códigos locais até o limite de 999.
+    private func corpoDoLote(_ lote: Lote, reservaId: String?) -> String {
+        let original = Serializacao.texto(lote)
+        guard let reservaId, var objeto = try? JSONSerialization.jsonObject(with: Data(original.utf8)) as? [String: Any] else { return original }
+        objeto["reservaId"] = reservaId
+        guard let dados = try? JSONSerialization.data(withJSONObject: objeto, options: [.sortedKeys]) else { return original }
+        return String(decoding: dados, as: UTF8.self)
+    }
 
-        if let guardada = primeiroModelo(
-            FaixaDeSequencialLocal.self, onde: #Predicate { $0.chave == chave }
-        ),
-           let faixa = FaixaDeSequencial(
+    private func proximoCodigo(unidadeId: Id, data: Date) -> (codigo: String, reservaId: String?, timeZone: String)? {
+        var calendario = calendarioDaUnidade(unidadeId)
+        let dia = calendario.startOfDay(for: data)
+        let chave = ReservadorDeFaixas.chave(unidadeId.valor, data, timeZone: calendario.timeZone.identifier)
+        let guardada: FaixaDeSequencialLocal?
+        if emDemonstracao { guardada = primeiroModelo(FaixaDeSequencialLocal.self, onde: #Predicate { $0.chave == chave }) }
+        else {
+            guard let aparelho = try? IdentidadeDoAparelho().obter() else { return nil }
+            guardada = try? ReservadorDeFaixas.aprovada(contexto, unidade: unidadeId.valor, instante: data, deviceId: aparelho)
+        }
+        if let guardada {
+            if let fuso = guardada.timeZone { calendario = ReservadorDeFaixas.calendario(fuso) }
+            if let faixa = FaixaDeSequencial(
                data: guardada.data, inicio: guardada.inicio,
                fim: guardada.fim, proximo: guardada.proximo
            ),
-           let consumida = faixa.consumir() {
+           let consumida = faixa.consumir(calendario: calendario) {
             guardada.proximo = consumida.restante.proximo
-            salvar()
-            return consumida.codigo
+            do { try contexto.save() } catch { contexto.rollback(); return nil }
+            return (consumida.codigo, guardada.reservaId, calendario.timeZone.identifier)
+            }
         }
 
-        let codigosDoDia = lotesAtivos(daUnidade: unidadeId)
+        guard emDemonstracao else { return nil }
+        let codigosDoDia = buscarModelos(LoteLocal.self).filter { $0.unidadeId == unidadeId.valor }.map(\.dominio)
             .filter { calendario.isDate($0.validade.manipuladoEm, inSameDayAs: dia) }
             .map(\.codigo)
 
         let sequencial = GeradorDeLote.proximoSequencial(codigosDoDia: codigosDoDia)
+        guard sequencial <= 999 else { return nil }
         guard let faixa = FaixaDeSequencial(
             data: dia, inicio: sequencial, fim: min(sequencial + 98, 999), proximo: sequencial
-        ), let consumida = faixa.consumir() else {
-            return GeradorDeLote.gerar(data: dia, sequencial: min(sequencial, 999))
+        ), let consumida = faixa.consumir(calendario: calendario) else {
+            return nil
         }
 
         contexto.insert(
@@ -288,7 +317,7 @@ extension Repositorio {
             )
         )
         salvar()
-        return consumida.codigo
+        return (consumida.codigo, nil, calendario.timeZone.identifier)
     }
 
     // MARK: - Temperatura

@@ -48,7 +48,7 @@ final class RepositorioDeAcesso {
             do { try banco.ativarConta(entrada.credencial.profissionalId) }
             catch { cofre.limpar(); return .recusado([.servidorIndisponivel]) }
             let token = entrada.credencial.token
-            let cliente = ApiSaniflow(base: api.base, token: { token })
+            let cliente = ApiSaniflow(base: api.base, token: { token }, sessaoDeRede: api.sessaoDeRede)
             if let dados = try? await cliente.baixarSnapshot() {
                 do { try ImportadorDeSnapshot.aplicar(dados, em: banco.contêiner.mainContext, profissionalId: entrada.credencial.profissionalId) }
                 catch { cofre.limpar(); try? banco.fecharSessao(); return .recusado([.servidorIndisponivel]) }
@@ -59,6 +59,9 @@ final class RepositorioDeAcesso {
                 registroProfissional: entrada.registroProfissional,
                 perfil: perfil(de: entrada.perfilBruto)
             )
+            let atualizado = Repositorio(contexto: banco.contêiner.mainContext, sessao: sessao)
+            let sessaoAtual = sessao
+            Task { await atualizado.prepararFaixasDeHoje(sessao: sessaoAtual, api: cliente) }
             return .entrou
         } catch {
             return .recusado([motivo(de: error)])

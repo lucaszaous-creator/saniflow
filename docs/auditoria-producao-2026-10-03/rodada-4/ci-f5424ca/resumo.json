@@ -1,0 +1,66 @@
+{
+  "commit": "f5424ca",
+  "run_verificacao": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37146541580",
+  "run_docker": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37146541590",
+  "scanner": {
+    "trivy-api.json": {
+      "sha256": "aa1a8118ae30da7a1e5403e622d9fc66497c0b3ad2b4427885f307081d2c4ffd",
+      "high_critical": 0
+    },
+    "trivy-caddy.json": {
+      "sha256": "69375528e3c7aa22060ad3cd99c5da8053e1ddc4d4444f53a673f9237387119f",
+      "high_critical": 0
+    }
+  },
+  "postgres_version": "postgres (PostgreSQL) 15.19 (Ubuntu 15.19-1.pgdg24.04+2)",
+  "cpus": {
+    "sistema": "Linux",
+    "arquitetura": "x86_64",
+    "cpus_logicos": 2
+  },
+  "sql_falhas": [
+    "Carga SQL: isolamento, zero erros e p95 <= 2 s",
+    "IntegraÃ§Ã£o HTTP com PostgreSQL local"
+  ],
+  "sql_fases": [
+    {
+      "fase": "primeira_rodada",
+      "sql_ms": {
+        "p50": 2099.4,
+        "p95": 2436.888,
+        "p99": 2478.73,
+        "max": 2478.73
+      },
+      "erros": 0
+    },
+    {
+      "fase": "dados_aquecidos",
+      "sql_ms": {
+        "p50": 2111.117,
+        "p95": 2298.868,
+        "p99": 2328.181,
+        "max": 2338.31
+      },
+      "erros": 0
+    }
+  ],
+  "http": {
+    "usuarios_simultaneos": 50,
+    "tenants": 20,
+    "unidades": 200,
+    "registros_total": 100000,
+    "registros_por_tenant": 5000,
+    "p50_ms": 4650.95,
+    "p95_ms": 5026.5,
+    "max_ms": 5072.46,
+    "duracao_ms": 5082.2,
+    "erros": 0,
+    "vazamentos_ou_incompletos": 0,
+    "alvo_p95_ms": 5000,
+    "passou": false
+  },
+  "http_casos": 38,
+  "http_falhas": [
+    "Carga HTTP local atende referÃªncia p95 <= 5s"
+  ]
+}

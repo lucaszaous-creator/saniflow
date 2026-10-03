@@ -1,0 +1,17 @@
+{
+  "geradoEm": "2026-10-03T19:38:00Z",
+  "checkpoint": "17692f4",
+  "metodo": "Java17 executou GeradorDeLote/FaixaDeSequencial já compilados do core Kotlin. Parâmetros reproduzem proximoCodigo Android/iOS quando dois aparelhos têm o mesmo snapshot local sem faixa.",
+  "mesmoDia": "2026-10-03",
+  "codigoA": "L-0310-01",
+  "codigoB": "L-0310-01",
+  "codigoDuplicado": true,
+  "androidApos999RejeitaConstrutor": true,
+  "iosApos999": "Pelo código: FaixaDeSequencial opcional falha, fallback gerar(min(sequencial,999)) repete código999; não executado nesse experimento Kotlin.",
+  "fonteFaixa": "Cada repositório reserva faixa local inicio=maxLocal+1/fim=inicio+98. Snapshot/API não entrega reserva disjunta por aparelho.",
+  "impacto": "UUID do lote e QR mantêm registros diferentes. Código impresso e busca humana por código podem ficar ambíguos; após esgotar999, há rejeição Android/repetição iOS.",
+  "criterioFalhou": "Dois aparelhos da mesma unidade e dia não geram o mesmo código de lote conforme README Android/iOS.",
+  "correcaoCompativelProposta": "Reserva atômica e idempotente no servidor por unidade/dia/aparelho, com faixas não sobrepostas e limites explícitos. Cliente consome apenas reserva existente e pede nova reserva; ao esgotar deve bloquear emissão desse formato ou usar formato alternativo previamente acordado e distinto. Preservar códigos já emitidos e UUIDs.",
+  "implementacaoAlterada": false,
+  "liberacao": "Gate de unicidade de código de lote pendente"
+}

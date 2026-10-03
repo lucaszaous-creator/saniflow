@@ -1,6 +1,7 @@
 package br.com.saniflow.dados.local
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.Instant
@@ -45,7 +46,8 @@ data class UnidadeEntidade(
     val uf: String?,
     val responsavelLocal: String?,
     val ativa: Boolean = true,
-    val atualizadoEm: Instant
+    val atualizadoEm: Instant,
+    @ColumnInfo(defaultValue = "'America/Sao_Paulo'") val timeZone: String = "America/Sao_Paulo"
 )
 
 @Entity(tableName = "profissional")
@@ -141,7 +143,9 @@ data class LoteEntidade(
     val baixaAutorRegistro: String? = null,
     /** Degraus de alerta já disparados: evita repetir o aviso a cada abertura. */
     val alertasEnviados: List<String> = emptyList(),
-    val pendente: Boolean = true
+    val pendente: Boolean = true,
+    val reservaId: String? = null,
+    val timeZone: String? = null
 )
 
 @Entity(
@@ -496,5 +500,9 @@ data class FaixaDeSequencialEntidade(
     val data: LocalDate,
     val inicio: Int,
     val fim: Int,
-    val proximo: Int
+    val proximo: Int,
+    val reservaId: String? = null,
+    val requestId: String? = null,
+    val deviceId: String? = null,
+    val timeZone: String? = null
 )

@@ -1,0 +1,119 @@
+{
+  "checkpoint": "17692f4d6368be0f42bc2d76df53ac9975f72e1a",
+  "sql_fases": [
+    {
+      "fase": "primeira_rodada",
+      "leituras": 50,
+      "erros": 0,
+      "duracao_segundos": 11.111,
+      "leituras_por_segundo": 4.5,
+      "sql_ms": {
+        "p50": 2162.033,
+        "p95": 2628.358,
+        "p99": 2664.963,
+        "max": 2664.963
+      },
+      "psql_com_conexao_ms": {
+        "p50": 10746.252,
+        "p95": 11050.145,
+        "p99": 11086.718
+      },
+      "por_perfil": [
+        {
+          "papel": "nutricionista",
+          "leituras": 17,
+          "erros": 0,
+          "p95_sql_ms": 2655.33
+        },
+        {
+          "papel": "cliente",
+          "leituras": 17,
+          "erros": 0,
+          "p95_sql_ms": 2628.358
+        },
+        {
+          "papel": "equipeCozinha",
+          "leituras": 16,
+          "erros": 0,
+          "p95_sql_ms": 2664.963
+        }
+      ]
+    },
+    {
+      "fase": "dados_aquecidos",
+      "leituras": 150,
+      "erros": 0,
+      "duracao_segundos": 33.254,
+      "leituras_por_segundo": 4.511,
+      "sql_ms": {
+        "p50": 2246.699,
+        "p95": 2415.899,
+        "p99": 2463.35,
+        "max": 2504.636
+      },
+      "psql_com_conexao_ms": {
+        "p50": 10505.907,
+        "p95": 11927.053,
+        "p99": 12367.132
+      },
+      "por_perfil": [
+        {
+          "papel": "nutricionista",
+          "leituras": 51,
+          "erros": 0,
+          "p95_sql_ms": 2456.507
+        },
+        {
+          "papel": "cliente",
+          "leituras": 51,
+          "erros": 0,
+          "p95_sql_ms": 2316.8
+        },
+        {
+          "papel": "equipeCozinha",
+          "leituras": 48,
+          "erros": 0,
+          "p95_sql_ms": 2323.853
+        }
+      ]
+    }
+  ],
+  "http": {
+    "usuarios_simultaneos": 50,
+    "tenants": 20,
+    "unidades": 200,
+    "registros_total": 100000,
+    "registros_por_tenant": 5000,
+    "p50_ms": 4909.38,
+    "p95_ms": 5464.95,
+    "max_ms": 5522.37,
+    "duracao_ms": 5532.56,
+    "erros": 0,
+    "vazamentos_ou_incompletos": 0,
+    "integridade_custos_e_nutricao": true,
+    "por_perfil": [
+      {
+        "papel": "nutricionista",
+        "usuarios": 17,
+        "p95_ms": 5429.99,
+        "erros": 0
+      },
+      {
+        "papel": "cliente",
+        "usuarios": 17,
+        "p95_ms": 5522.37,
+        "erros": 0
+      },
+      {
+        "papel": "equipeCozinha",
+        "usuarios": 16,
+        "p95_ms": 5446.95,
+        "erros": 0
+      }
+    ],
+    "alvo_p95_ms": 5000,
+    "passou": false
+  },
+  "fonte": "ci-metadata.json",
+  "veredito": "Gate de carga ainda reprovado. Nenhum erro, vazamento ou divergência financeira/nutricional detectado. Não autoriza produção."
+}

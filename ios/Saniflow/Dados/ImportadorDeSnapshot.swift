@@ -12,6 +12,7 @@ enum ImportadorDeSnapshot {
         let versao: Int
         let corpo: [String: Any]
         let atualizadoEm: String
+        let timeZone: String?
     }
 
     static func aplicar(_ dados: Data, em contexto: ModelContext, profissionalId: String) throws {
@@ -33,9 +34,11 @@ enum ImportadorDeSnapshot {
             for velha in try contexto.fetch(FetchDescriptor<UnidadeLocal>()) { contexto.delete(velha) }
             for velha in try contexto.fetch(FetchDescriptor<ProfissionalLocal>()) { contexto.delete(velha) }
             for unidade in unidades {
+                let fuso = texto(unidade, "timeZone") ?? "America/Sao_Paulo"
+                guard TimeZone(identifier: fuso) != nil else { throw Falha.campo("timeZone") }
                 contexto.insert(UnidadeLocal(identificador: try exigir(unidade, "id"), nome: try exigir(unidade, "nome"),
                     segmento: enumSwift(try exigir(unidade, "segmento")), municipio: texto(unidade, "municipio"),
-                    uf: texto(unidade, "uf"), responsavelLocal: texto(unidade, "responsavelLocal"), atualizadoEm: .now))
+                    uf: texto(unidade, "uf"), responsavelLocal: texto(unidade, "responsavelLocal"), atualizadoEm: .now, timeZone: fuso))
             }
             for pessoa in pessoas {
                 let profissional = ProfissionalLocal(identificador: try exigir(pessoa, "id"), nome: try exigir(pessoa, "nome"),
@@ -59,7 +62,7 @@ enum ImportadorDeSnapshot {
             for tipo in ordem {
                 for linha in tipos[tipo] ?? [] {
                     guard let corpo = linha["corpo"] as? [String: Any], let versao = linha["versao"] as? Int, versao > 0 else { throw Falha.formato }
-                    let registro = Registro(id: try exigir(linha, "id"), unidade: try exigir(linha, "unidadeId"), versao: versao, corpo: corpo, atualizadoEm: try exigir(linha, "atualizadoEm"))
+                    let registro = Registro(id: try exigir(linha, "id"), unidade: try exigir(linha, "unidadeId"), versao: versao, corpo: corpo, atualizadoEm: try exigir(linha, "atualizadoEm"), timeZone: texto(linha, "timeZone"))
                     guard autorizadas.contains(registro.unidade) else { throw Falha.unidade }
                     let chave = chave(entidade: enumSwift(tipo), id: registro.id, corpo: json(corpo))
                     guard !chavesPendentes.contains(chave) else { continue }
@@ -111,16 +114,30 @@ enum ImportadorDeSnapshot {
                 turnos: lista(b, "turnos").map(enumSwift), ativo: b["ativo"] as? Bool ?? true))
         case "lote":
             try excluir(LoteLocal.self, #Predicate { $0.identificador == id })
+            let unidadeDoLote = r.unidade
+            let unidadeLocal = try c.fetch(FetchDescriptor<UnidadeLocal>(predicate: #Predicate { $0.identificador == unidadeDoLote })).first
+            let fuso = r.timeZone ?? unidadeLocal?.timeZone ?? "America/Sao_Paulo"
+            let manipulado = try DataHoraDoLote.interpretar(exigir(b, "manipuladoEmIso"), timeZone: fuso)
+            let vence = try DataHoraDoLote.interpretar(exigir(b, "venceEmIso"), timeZone: fuso)
+            guard vence > manipulado else { throw Falha.campo("venceEmIso") }
             let regraJson = json(normalizar(b["regra"] ?? [:]))
-            guard Serializacao.regra(de: regraJson) != nil else { throw Falha.campo("regra") }
+            let regraAusente = b["regra"] == nil || b["regra"] is NSNull || (b["regra"] as? [String: Any])?.isEmpty == true
+            if !regraAusente {
+                guard let regra = Serializacao.regra(de: regraJson), regra.quantidade > 0 else { throw Falha.campo("regra") }
+            }
+            let medidaRecebida = try exigir(b, "unidadeDeMedida")
+            guard let medida = UnidadeDeMedida.allCases.first(where: { $0.rawValue == enumSwift(medidaRecebida) || $0.sigla.lowercased() == medidaRecebida.lowercased() }) else { throw Falha.campo("unidadeDeMedida") }
             let l = LoteLocal(identificador: id, unidadeId: r.unidade, produtoId: try exigir(b, "produtoId"), nomeDoProduto: try exigir(b, "nomeDoProduto"),
-                codigo: try exigir(b, "codigo"), manipuladoEm: try data(b, "manipuladoEmIso"), venceEm: try data(b, "venceEmIso"),
+                codigo: try exigir(b, "codigo"), manipuladoEm: manipulado, venceEm: vence,
                 conservacao: enumSwift(try exigir(b, "conservacao")), regraJson: regraJson,
-                regraSugerida: b["regraSugerida"] as? Bool ?? false, quantidade: try exigirNumero(b, "quantidade"),
-                unidadeDeMedida: texto(b, "unidadeDeMedida") ?? "un.", nomeDoLocal: texto(b, "nomeDoLocal"),
+                regraSugerida: !regraAusente && (b["regraSugerida"] as? Bool ?? false), quantidade: try exigirNumero(b, "quantidade"),
+                unidadeDeMedida: medida.sigla, nomeDoLocal: texto(b, "nomeDoLocal"),
                 autorId: try exigir(b, "autorId"), autorNome: try exigir(b, "autorNome"), autorRegistro: texto(b, "autorRegistro"),
                 criadoEm: try data(b, "criadoEmMillis"), etiquetasImpressas: (b["etiquetasImpressas"] as? Int) ?? 0, pendente: false)
             l.baixaMotivo = texto(b, "baixaMotivo").map(enumSwift); l.baixaQuantidade = numero(b, "baixaQuantidade")
+            l.reservaId = texto(b, "reservaId")
+            l.timeZone = fuso
+            if let fuso = l.timeZone, TimeZone(identifier: fuso) == nil { throw Falha.campo("timeZone") }
             l.baixaObservacao = texto(b, "baixaObservacao"); l.baixaCustoEstimado = b["baixaCustoEstimado"] as? Int
             l.baixaEm = try dataOpcional(b, "baixaEmMillis"); c.insert(l)
         case "movimento_de_lote":

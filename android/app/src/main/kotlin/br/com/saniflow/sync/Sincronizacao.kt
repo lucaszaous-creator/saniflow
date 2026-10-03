@@ -75,6 +75,12 @@ class TrabalhoDeSincronizacao(
             pendentes = dao.pendentes().map { it.paraDominio() }.filter { it.autoria.profissionalId.valor == credencial.profissionalId }
         }
         val anexosEnviados = arquivos.enviar(pendentes)
+        val semReserva = br.com.saniflow.dados.repositorio.bloqueiosDeLotesSemReserva(pendentes)
+        if (semReserva.isNotEmpty()) {
+            dao.registrarFalha(semReserva.toList(), Instant.now(), br.com.saniflow.dados.repositorio.MOTIVO_LOTE_SEM_RESERVA)
+            pendentes = pendentes.filter { it.id.valor !in semReserva }
+            aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId, br.com.saniflow.dados.repositorio.MOTIVO_LOTE_SEM_RESERVA)
+        }
         if (!anexosEnviados) aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
             "Há fotos aguardando envio. As respostas com evidências continuam preservadas no aparelho.")
         val trilha = dao.trilhaNaoEnviada(credencial.profissionalId)
@@ -94,8 +100,8 @@ class TrabalhoDeSincronizacao(
             "A trilha de auditoria ainda aguarda envio. O aplicativo tentará novamente quando houver conexão.")
         if (pendentes.isEmpty()) {
             val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
-            if (!falhaNaTrilha && !falhaNoSnapshot && anexosEnviados) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
-            return if (falhaNaTrilha || falhaNoSnapshot || !anexosEnviados) Result.retry() else Result.success()
+            if (!falhaNaTrilha && !falhaNoSnapshot && anexosEnviados && semReserva.isEmpty()) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
+            return if (falhaNaTrilha || falhaNoSnapshot || !anexosEnviados || semReserva.isNotEmpty()) Result.retry() else Result.success()
         }
 
         val agora = Instant.now()
@@ -176,6 +182,7 @@ class TrabalhoDeSincronizacao(
             if (resultado.registrosInvalidos > 0) {
                 Log.w("SaniflowSync", "Snapshot contém ${resultado.registrosInvalidos} registro(s) de tipos ainda não suportados.")
             }
+            aplicacao.prepararFaixasDeHoje()
             SincronizadorDeAnexos(applicationContext, banco, api, credencial) {
                 val atual = aplicacao.estadoDaSessao()
                 atual.autenticado && !atual.emDemonstracao && atual.profissionalId?.valor == credencial.profissionalId

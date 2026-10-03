@@ -1,0 +1,75 @@
+{
+  "geradoEm": "2026-10-03T20:46:39.062445+00:00",
+  "base": "17692f4d6368be0f42bc2d76df53ac9975f72e1a",
+  "arquivos": 558,
+  "igualdade_chave_jev": 0,
+  "candidatos": [
+    {
+      "arquivo": "api/test/document-store.test.js",
+      "linha": 5,
+      "fixture": true,
+      "sha256_linha": "4fdc1531ca02f52ed55e7018706095cd77e0934785e967369602634e441266ba"
+    },
+    {
+      "arquivo": "api/test/document-store.test.js",
+      "linha": 9,
+      "fixture": true,
+      "sha256_linha": "fc3a1e6bef7af7bcb3e19f4fb4642e8c862fc187382c98963ede55bcfecf2d3d"
+    },
+    {
+      "arquivo": "api/test/document-store.test.js",
+      "linha": 11,
+      "fixture": true,
+      "sha256_linha": "01afdd296f518a459c51ea66296fb262649dd446f02c394e74e3cbbb43c8c758"
+    },
+    {
+      "arquivo": "api/test/evidence.test.js",
+      "linha": 62,
+      "fixture": true,
+      "sha256_linha": "444e86a590359554410608b044adc1ff0916fcba75c1d55ee011e57a2ba4eeb8"
+    },
+    {
+      "arquivo": "api/test/evidence.test.js",
+      "linha": 63,
+      "fixture": true,
+      "sha256_linha": "25ce8d98d00c1d4e0fa1627d033244f15ff8102d5bcd350cb15a85fe35323d7e"
+    },
+    {
+      "arquivo": "api/test/evidence.test.js",
+      "linha": 66,
+      "fixture": true,
+      "sha256_linha": "135ee0523d760fea0185c12a232d3bef6bcd187875faeacb66da0b9d50198847"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 9,
+      "fixture": true,
+      "sha256_linha": "eaadfa15dbe3330142265d79b3deb86b15d830e5883365c8b30c83db3d5f43ba"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 46,
+      "fixture": true,
+      "sha256_linha": "da429c395373eb9d23433eb5f3f7eb6b4daefe5440a31733312e507ecbdcb096"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 47,
+      "fixture": true,
+      "sha256_linha": "95b19cfa9e889b1900747d3d4e542d55872eee8b3c0da1b932bb8ced009eb305"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 48,
+      "fixture": true,
+      "sha256_linha": "0d951ef4211eff0340fd83db36ae008578c79861cc70fd9277916c026adc0d7b"
+    },
+    {
+      "arquivo": "ferramentas/testar-postgres-local.py",
+      "linha": 992,
+      "fixture": true,
+      "sha256_linha": "cecdce13c76f25514158870b37cf7f05784a0f356b4129d705d7527f1420c918"
+    }
+  ],
+  "limites": "Somente arquivos tracked e untracked não ignorados atuais. Padrões não cobrem todo segredo, histórico ou configuração externa. Valores não persistidos."
+}

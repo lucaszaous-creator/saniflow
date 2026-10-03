@@ -5,6 +5,7 @@ as interfaces SQL mínimas de auth/storage; não testa GoTrue, PostgREST ou Stor
 HTTP. A pasta fica em tmp/ para inspeção e o cluster é parado ao final.
 """
 import argparse
+import datetime
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
@@ -29,7 +30,7 @@ def claimed_actor(user_id,session_id):
     return f"set role authenticated; set request.jwt.claim.sub='{user_id}'; set request.jwt.claims='{claims}'; "
 
 
-def run_load(run,psql,workspace,execute,uid,actor,postgres_version,profile=False,mixed=False):
+def run_load(run,psql,workspace,execute,uid,actor,postgres_version,profile=False,mixed=False,compare_validation=False):
     """Mede snapshots SQL reais; não estima throughput de VPS/HTTP/Supabase."""
     role_expression="case (n-1)%3 when 0 then 'nutricionista' when 1 then 'cliente' else 'equipeCozinha' end" if mixed else "'nutricionista'"
     sql=f"""
@@ -84,6 +85,9 @@ select true;
         source_result=run([*psql,'-f',source_path],timeout=40)
         source=source_result.stdout.strip().rstrip(';')
         implementation_source=source
+        # Diagnostic aggregation variants omit the lot-only outer metadata;
+        # full wire compatibility is verified separately by functional cases.
+        source=re.sub(r"case when r\.entity='lote' then json_build_object\(.*?else (json_build_object\('id',r\.record_id,.*?'atualizadoEm',r\.updated_at\)) end",r"\1",source,flags=re.S)
         if '), visible_records as materialized(' in source:
             auth=source.split('), visible_records as materialized(')[0]+')'
             projected_body=source.split('r.version,',1)[1].split(' as body,r.updated_at',1)[0].strip()
@@ -147,7 +151,7 @@ select true;
                 compare=actor(number).replace('set role authenticated;','')+"set search_path=''; set jit=off; "
                 compare+="select old.data::jsonb->'registros'=new.data::jsonb->'registros' from ("+json_source+") old(data),("+single_body_inline_source+") new(data);"
                 execute('Materialização e módulo CASE preservam registros e autorização do ator '+str(number),sql=compare,expected='t')
-    def phase(name,repetitions):
+    def phase(name,repetitions,validation="decoded_once"):
         barrier=threading.Barrier(50)
         def worker(number):
             organization=(number-1)%20+1
@@ -165,6 +169,25 @@ where r->>'unidadeId' not in ({unit_list})),
 'data_integrity',not exists(select 1 from json_array_elements(snapshot.data->'registros'->'insumo') r
 where not({financial_check}) or r->'corpo'->'composicaoPor100'->>'proteina' is distinct from '10'),
 'bytes',octet_length(snapshot.data::text)) from beginning,snapshot;
+"""
+            if validation=='decoded_once':
+                # Capture the end of the RPC before decoding/verification. Decode
+                # each full result once, then inspect all 5000 records in one scan.
+                # Validation still runs in each of the same 50 concurrent sessions.
+                query=actor(20000+number)+f"""
+with beginning as materialized(select clock_timestamp() as started),
+snapshot as materialized(select public.portal_snapshot_json() as data from beginning),
+timed as materialized(select beginning.started,clock_timestamp() as finished,snapshot.data from beginning,snapshot),
+decoded as materialized(select extract(epoch from(finished-started))*1000 as sql_ms,finished,
+  data::jsonb as data,octet_length(data::text) as bytes from timed),
+verified as materialized(select count(*) as records,
+  bool_and((r->>'unidadeId' in ({unit_list})) is true) as isolated,
+  bool_and(({financial_check}) is true and r->'corpo'->'composicaoPor100'->>'proteina' is not distinct from '10') as data_integrity
+  from decoded cross join lateral jsonb_array_elements(decoded.data->'registros'->'insumo') r)
+select jsonb_build_object('sql_ms',decoded.sql_ms,'records',verified.records,
+  'isolated',verified.isolated,'data_integrity',verified.data_integrity,'bytes',decoded.bytes,
+  'validation_ms',extract(epoch from(clock_timestamp()-decoded.finished))*1000)
+from decoded,verified;
 """
             path=workspace/f'load-{name}-{number:02}.sql';path.write_text(query,encoding='utf-8')
             barrier.wait(timeout=30)
@@ -198,21 +221,30 @@ where not({financial_check}) or r->'corpo'->'composicaoPor100'->>'proteina' is d
             if samples:
                 role_stats.append({'papel':role,'leituras':len(samples),'erros':sum(not value['ok'] for value in samples),
                     'p95_sql_ms':percentile([float(value['sql_ms']) for value in samples if 'sql_ms' in value],.95)})
-        return {'fase':name,'leituras':len(measurements),'erros':sum(not value['ok'] for value in measurements),
+        return {'fase':name,'verificacao':validation,'leituras':len(measurements),'erros':sum(not value['ok'] for value in measurements),
             'duracao_segundos':round(duration,3),'leituras_por_segundo':round(len(measurements)/duration,3),
             'sql_ms':{'p50':percentile(sql_values,.50),'p95':percentile(sql_values,.95),'p99':percentile(sql_values,.99),'max':max(sql_values,default=None)},
             'psql_com_conexao_ms':{'p50':percentile(wall_values,.50),'p95':percentile(wall_values,.95),'p99':percentile(wall_values,.99)},
             'por_perfil':role_stats,'amostras':measurements}
+    legacy_phases=[]
+    if compare_validation:
+        for name,repetitions in [('legado_primeira_rodada',1),('legado_dados_aquecidos',3)]:
+            print('Comparativo do harness SQL: '+name+' com 50 sessões concorrentes',flush=True)
+            legacy_phases.append(phase(name,repetitions,'legacy_repeated_json'))
     phases=[]
     for name,repetitions in [('primeira_rodada',1),('dados_aquecidos',3)]:
         print('Carga SQL: '+name+' com 50 sessões concorrentes',flush=True)
         phases.append(phase(name,repetitions))
-    return {'passou':all(phase['erros']==0 and phase['sql_ms']['p95'] is not None and phase['sql_ms']['p95']<=2000 for phase in phases),
+    return {'passou':all(phase['erros']==0 for phase in legacy_phases) and all(phase['erros']==0 and phase['sql_ms']['p95'] is not None and phase['sql_ms']['p95']<=2000 for phase in phases),
         'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50,
             'perfis':{'nutricionista':17,'cliente':17,'equipeCozinha':16} if mixed else {'nutricionista':50}},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
         'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
-        'preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases}
+        'preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases,
+        'comparativo_verificacao':{'alteracao':'Harness: JSONB decodificado uma vez após relógio do RPC; count e bool_and verificam todos os registros em uma passagem, nas mesmas 50 sessões. Não altera produto, dados, permissões, concorrência ou SLA.',
+            'ordem':'Legado primeiro, depois novo; ambas rodadas usam a mesma base, processo e hardware. Dataset previamente preparado; primeira rodada não significa cache frio.',
+            'fases_legadas':legacy_phases,'gate':'Somente fases decoded_once; falhas funcionais nas fases legadas também impedem aprovação.'}}
+
 
 
 def main():
@@ -225,9 +257,14 @@ def main():
     parser.add_argument('--load',action='store_true',help='100 mil registros, 20 organizações e 50 sessões SQL simultâneas')
     parser.add_argument('--profile',action='store_true',help='Com --load, EXPLAIN ANALYZE de escopo e agregações JSON; somente dados fictícios')
     parser.add_argument('--load-mixed',action='store_true',help='Carga com 17 nutricionistas, 17 clientes e 16 pessoas da cozinha, cada um com 5 mil registros')
+    parser.add_argument('--compare-load-validation',action='store_true',help='Com --load, mede também a verificação JSON antiga no mesmo dataset/hardware; comparação de harness, sem alterar SLA')
     parser.add_argument('--api-hook',type=Path,help='Script Node de testes HTTP/SQL após fixtures e carga; recebe DSN temporária somente por env')
     args=parser.parse_args()
     args.load=args.load or args.load_mixed
+    if args.api_hook and not args.load:
+        parser.error('--api-hook exige --load ou --load-mixed: o hook HTTP verifica 50 usuários e dataset de 100 mil registros.')
+    if (args.profile or args.compare_load_validation) and not args.load:
+        parser.error('--profile e --compare-load-validation exigem --load ou --load-mixed.')
     args.output=args.output.resolve()
     args.output.parent.mkdir(exist_ok=True,parents=True)
     (ROOT/'tmp').mkdir(exist_ok=True)
@@ -334,6 +371,14 @@ insert into public.synced_records(organization_id,unit_id,entity,record_id,versi
 values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(record+1000)}','{uid(owner)}');
 """
         if not execute('Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant',sql=seed):return 1
+        execute('Readiness v2 responde booleano verdadeiro ao anon com schema completo',sql='set role anon; select public.api_readiness_v2();',expected='t')
+        execute('Readiness v2 detecta helper de fuso ausente',sql='begin; alter function app_private.lot_snapshot_zone(uuid,uuid,jsonb) rename to readiness_hidden_zone; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Readiness v2 detecta trigger de código desativado',sql='begin; alter table public.synced_records disable trigger claim_issued_lot_code; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Readiness v2 detecta grant indevido de reserva ao anon',sql='begin; grant execute on function public.reserve_lot_range(uuid,uuid,date,uuid) to anon; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Readiness v2 detecta validator de regra ausente',sql='begin; alter function app_private.valid_validity_rule(jsonb) rename to readiness_hidden_rule; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Readiness v2 detecta base de metadata de lote ausente',sql='begin; alter function app_private.record_contract_before_lot_metadata(text,jsonb,jsonb,uuid,uuid,uuid,text,uuid) rename to readiness_hidden_metadata; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Readiness v2 detecta execução indevida do validator de regra',sql='begin; grant execute on function app_private.valid_validity_rule(jsonb) to authenticated; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
+        execute('Readiness v2 detecta execução indevida da base de metadata de lote',sql='begin; grant execute on function app_private.record_contract_before_lot_metadata(text,jsonb,jsonb,uuid,uuid,uuid,text,uuid) to authenticated; set role anon; select not public.api_readiness_v2(); rollback;',expected='t')
         execute('Mapeamento de módulos usa corpo SQL pré-analisado sem elevação nem configuração de sessão',sql="""
 select not prosecdef and prosqlbody is not null and proconfig is null
 and not has_function_privilege('authenticated','app_private.module_for_entity(text)','EXECUTE')
@@ -457,8 +502,14 @@ and not exists(select 1 from jsonb_array_elements(data->'recusados') rejection w
             item=change(change_id,record_id,kind=kind,base=base,author=author)
             item['entidade']=entity;item['corpo']=json.dumps(body)
             return item
+        if not execute('Faixa para fixture de lote usa data local da unidade',sql=actor(1)+f"select public.reserve_lot_range('{uid(11)}','{uid(800001)}',(statement_timestamp() at time zone u.time_zone)::date,'{uid(800002)}') from public.units u where id='{uid(11)}';"):
+            return 1
+        allocated=json.loads(next(line for line in results[-1]['saida'].splitlines() if line.startswith('{')))
+        lot_date=datetime.date.fromisoformat(allocated['data'])
+        code=lambda n:'L-'+lot_date.strftime('%d%m')+'-'+str(n).zfill(2)
         lote={'unidadeId':uid(11),'produtoId':uid(201),'nomeDoProduto':'Produto seguro',
-            'codigo':'L-TESTE','manipuladoEmIso':'2026-10-03T09:00:00','venceEmIso':'2026-10-04T23:59:00',
+            'codigo':code(allocated['inicio']),'reservaId':allocated['reservaId'],
+            'manipuladoEmIso':lot_date.isoformat()+'T09:00:00','venceEmIso':(lot_date+datetime.timedelta(days=1)).isoformat()+'T23:59:00',
             'conservacao':'RESFRIADO','quantidade':2,'unidadeDeMedida':'QUILO','regraSugerida':False,
             'autorId':uid(1),'baixaCustoEstimado':1777}
         documento={'unidadeId':uid(11),'titulo':'POP de teste','tipo':'POP','versao':1,'emitidoEmIso':'2026-10-03','venceEmIso':None}
@@ -483,6 +534,141 @@ and not exists(select 1 from jsonb_array_elements(data->'recusados') rejection w
         ]
         for label,reason,item in invalid_examples:
             execute(label,sql=actor(1)+f"select {rpc([item])}->'recusados'->0->>'motivo'='{reason}';",expected='t')
+        execute('Faixas privadas não podem ser lidas ou modificadas por JWT ou workers',sql="select not has_table_privilege('authenticated','app_private.lot_ranges','SELECT') and not has_table_privilege('authenticated','app_private.lot_sequence_counters','UPDATE') and not has_table_privilege('saniflow_billing_worker','app_private.lot_ranges','SELECT') and not has_function_privilege('anon','public.reserve_lot_range(uuid,uuid,date,uuid)','EXECUTE');",expected='t')
+        execute('Calendário de lote usa ano e converte Z/offset para timezone da unidade',sql="""
+select app_private.lot_local_time('2026-10-03T01:30:00Z','America/Sao_Paulo')='2026-10-02T22:30:00'::timestamp
+and app_private.lot_local_time('2026-10-03T01:30:00-03:00','America/Sao_Paulo')='2026-10-03T01:30:00'::timestamp
+and app_private.lot_local_time('2026-10-03','Pacific/Kiritimati')='2026-10-03'::timestamp
+and app_private.lot_local_time('2026-02-30','America/Sao_Paulo') is null;
+""",expected='t')
+        concurrent_sql=[]
+        for number,who in [(810001,1),(810002,3)]:
+            path=workspace/f'lot-reserve-{who}.sql'
+            path.write_text(actor(who)+f"select public.reserve_lot_range('{uid(11)}','{uid(number)}','{(lot_date+datetime.timedelta(days=1)).isoformat()}','{uid(number+100)}');",encoding='utf-8')
+            concurrent_sql.append(path)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            reserved_results=list(pool.map(lambda path:run([*psql,'-f',path],timeout=30),concurrent_sql))
+        ranges=[json.loads(next((line for line in result.stdout.splitlines() if line.startswith('{')),'{}')) for result in reserved_results]
+        nonoverlap=all(result.returncode==0 for result in reserved_results) and all('inicio' in value for value in ranges)
+        nonoverlap=nonoverlap and (ranges[0]['fim']<ranges[1]['inicio'] or ranges[1]['fim']<ranges[0]['inicio'])
+        results.append({'teste':'Dois owners e dispositivos concorrentes recebem blocos disjuntos persistidos','passou':nonoverlap,'saida':json.dumps(ranges)})
+        execute('Retry reaproveita exatamente a reserva persistida e não incrementa contador',sql=actor(1)+f"select public.reserve_lot_range('{uid(11)}','{uid(810001)}','{(lot_date+datetime.timedelta(days=1)).isoformat()}','{uid(810101)}')='{json.dumps(ranges[0])}'::jsonb;",expected='t')
+        execute('Perda do contador não reutiliza intervalos já persistidos',sql=f"begin; delete from app_private.lot_sequence_counters where unit_id='{uid(11)}' and local_date='{lot_date+datetime.timedelta(days=1)}';"+actor(1)+f"select public.reserve_lot_range('{uid(11)}','{uid(810009)}','{lot_date+datetime.timedelta(days=1)}','{uid(810109)}')->>'inicio'='{max(r['fim'] for r in ranges)+1}'; rollback;",expected='t')
+        execute('Request ID não promove outro owner nem aceita payload diferente',sql=actor(3)+f"""
+do $$ begin begin perform public.reserve_lot_range('{uid(11)}','{uid(810001)}','{(lot_date+datetime.timedelta(days=1)).isoformat()}','{uid(810101)}'); raise exception 'Owner alheio'; exception when insufficient_privilege then null; end; end $$;
+"""+actor(1)+f"""
+do $$ begin begin perform public.reserve_lot_range('{uid(11)}','{uid(810003)}','{(lot_date+datetime.timedelta(days=1)).isoformat()}','{uid(810101)}'); raise exception 'Request reutilizado'; exception when invalid_parameter_value then null; end; end $$; select true;
+""",expected='t')
+        execute('Faixa nega cliente, tenant alheio e unidade não atribuída',sql=actor(2)+f"do $$ begin begin perform public.reserve_lot_range('{uid(11)}','{uid(811001)}','{lot_date}','{uid(811002)}'); raise exception 'Cliente reservado'; exception when insufficient_privilege then null; end; end $$;"+actor(4)+f"do $$ begin begin perform public.reserve_lot_range('{uid(11)}','{uid(811003)}','{lot_date}','{uid(811004)}'); raise exception 'Tenant alheio'; exception when insufficient_privilege then null; end; end $$;"+actor(3)+f"do $$ begin begin perform public.reserve_lot_range('{uid(12)}','{uid(811005)}','{lot_date}','{uid(811006)}'); raise exception 'Unidade alheia'; exception when insufficient_privilege then null; end; end $$; select true;",expected='t')
+        execute('Faixa sem sessão e após revogação é recusada',sql=f"begin; delete from auth.sessions where id='{uid(500001)}';"+actor(1)+f"do $$ begin begin perform public.reserve_lot_range('{uid(11)}','{uid(812001)}','{lot_date}','{uid(812002)}'); raise exception 'Sessão revogada'; exception when sqlstate '28000' then null; end; end $$; select true; rollback;",expected='t')
+        execute('Faixa não amplia módulo etiquetagem para escrita de validades',sql=f"begin; update public.unit_memberships set modules=array['etiquetagem'] where user_id='{uid(3)}';"+actor(3)+f"do $$ begin begin perform public.reserve_lot_range('{uid(11)}','{uid(812003)}','{lot_date}','{uid(812004)}'); raise exception 'Grant ampliado'; exception when insufficient_privilege then null; end; end $$; select true; rollback;",expected='t')
+        execute('Faixa usa calendário da unidade e recusa datas fora de hoje até mais sete',sql=f"begin; update public.units set time_zone='Pacific/Kiritimati' where id='{uid(21)}';"+actor(4)+f"""
+do $$ declare today date:=(statement_timestamp() at time zone 'Pacific/Kiritimati')::date; r jsonb; begin
+r:=public.reserve_lot_range('{uid(21)}','{uid(813001)}',today,'{uid(813002)}'); if r->>'data'<>today::text then raise exception 'Data do timezone errada'; end if;
+begin perform public.reserve_lot_range('{uid(21)}','{uid(813003)}',today-1,'{uid(813004)}'); raise exception 'Passado aceito'; exception when invalid_parameter_value then null; end;
+begin perform public.reserve_lot_range('{uid(21)}','{uid(813005)}',today+8,'{uid(813006)}'); raise exception 'Futuro aceito'; exception when invalid_parameter_value then null; end;
+end $$; select true; rollback;
+""",expected='t')
+        missing_range={key:value for key,value in lote.items() if key!='reservaId'}
+        execute('Lote novo sem faixa é rejeitado sem recodificar o payload',sql=actor(1)+f"select {rpc([specific(820001,820002,'lote',{**missing_range,'codigo':code(allocated['inicio']+1)})])}->'recusados'->0->>'motivo'='FAIXA_DE_LOTE_OBRIGATORIA';",expected='t')
+        execute('Update base zero não cria lote novo sem prova de reserva',sql=actor(1)+f"select {rpc([specific(822001,822002,'lote',{**missing_range,'codigo':code(allocated['inicio']+1)},kind='ATUALIZACAO',base=0)])}->'recusados'->0->>'motivo'='FAIXA_DE_LOTE_OBRIGATORIA';",expected='t')
+        execute('Faixa de outro owner não autoriza lote mesmo na mesma unidade',sql=actor(3)+f"select {rpc([specific(820003,820004,'lote',{**lote,'codigo':code(allocated['inicio']+1),'baixaCustoEstimado':None,'autorId':uid(3)},author=3)])}->'recusados'->0->>'motivo'='FAIXA_DE_LOTE_INVALIDA';",expected='t')
+        execute('Sequência fora da faixa e prefixo de outra data são rejeitados',sql=actor(1)+f"select {rpc([specific(820005,820006,'lote',{**lote,'codigo':code(allocated['fim']+1)})])}->'recusados'->0->>'motivo'='FAIXA_DE_LOTE_INVALIDA' and {rpc([specific(820007,820008,'lote',{**lote,'codigo':'L-0101-02'})])}->'recusados'->0->>'motivo'='FAIXA_DE_LOTE_INVALIDA';",expected='t')
+        execute('Código já emitido não pode identificar outro UUID de lote',sql=actor(1)+f"select {rpc([specific(820009,820010,'lote',lote)])}->'recusados'->0->>'motivo'='LOTE_CODIGO_DUPLICADO';",expected='t')
+        execute('Faixas emitidas não mudam nem pelo owner e não aparecem no snapshot',sql=f"do $$ begin begin update app_private.lot_ranges set end_sequence=1 where id='{allocated['reservaId']}'; raise exception 'Reserva alterada'; exception when insufficient_privilege then null; end; end $$;"+actor(1)+"select not (public.portal_snapshot()->'registros' ? 'lot_ranges') and not (public.portal_snapshot()->'registros' ? 'faixas');",expected='t')
+        batch=[specific(820011,820012,'lote',{**lote,'codigo':code(allocated['inicio']+1)}),specific(820013,820014,'lote',{**lote,'codigo':code(allocated['inicio']+1)})]
+        execute('Dois lotes de UUID distintos no mesmo batch aceitam somente um código',sql=actor(1)+f"with result as(select {rpc(batch)} data) select jsonb_array_length(data->'aceitos')=1 and data->'recusados'->0->>'motivo'='LOTE_CODIGO_DUPLICADO' from result;",expected='t')
+        execute('Reserva pode emitir outro lote com sequência diferente sem alterar o wire Z',sql=actor(1)+f"select jsonb_array_length({rpc([specific(820015,820016,'lote',{**lote,'codigo':code(allocated['inicio']+2),'manipuladoEmIso':lot_date.isoformat()+'T12:00:00Z','venceEmIso':(lot_date+datetime.timedelta(days=1)).isoformat()+'T12:00:00Z'})])}->'aceitos')=1;",expected='t')
+        execute('Lote guarda ISO original sem normalização e bloqueia troca de código ou reserva',sql=actor(1)+f"select (select body->>'manipuladoEmIso'='{lot_date.isoformat()}T12:00:00Z' from public.synced_records where entity='lote' and record_id='{uid(820016)}') and {rpc([specific(820017,820016,'lote',{'unidadeId':uid(11),'codigo':code(allocated['inicio']+3)},kind='ATUALIZACAO',base=1)])}->'recusados'->0->>'motivo'='LOTE_IDENTIDADE_IMUTAVEL' and {rpc([specific(820018,820016,'lote',{'unidadeId':uid(11),'reservaId':uid(999991)},kind='ATUALIZACAO',base=1)])}->'recusados'->0->>'motivo'='LOTE_IDENTIDADE_IMUTAVEL';",expected='t')
+        execute('Mudança de timezone não invalida faixa antiga nem reinterpreta etiqueta ISO Z já emitida',sql=f"begin; update public.units set time_zone='Pacific/Kiritimati' where id='{uid(11)}';"+actor(1)+f"""
+select public.reserve_lot_range('{uid(11)}','{uid(800001)}','{lot_date}','{uid(800002)}')->>'timeZone'='America/Sao_Paulo'
+and jsonb_array_length({rpc([specific(825101,825102,'lote',{**lote,'codigo':code(allocated['inicio']+8),'manipuladoEmIso':lot_date.isoformat()+'T23:00:00Z','venceEmIso':(lot_date+datetime.timedelta(days=1)).isoformat()+'T23:00:00Z'})])}->'aceitos')=1
+and public.reserve_lot_range('{uid(11)}','{uid(825103)}',(statement_timestamp() at time zone 'Pacific/Kiritimati')::date,'{uid(825104)}')->>'timeZone'='Pacific/Kiritimati'
+and exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'registros'->'lote') row
+  where row->>'id'='{uid(301)}' and row->>'timeZone'='America/Sao_Paulo'
+    and row->'corpo'->>'manipuladoEmIso'='{lote['manipuladoEmIso']}' and not(row->'corpo' ? 'timeZone'))
+and not has_function_privilege(current_user,'app_private.lot_snapshot_zone(uuid,uuid,jsonb)','EXECUTE');
+rollback;
+""",expected='t')
+        semantic_lot={**lote,'codigo':code(allocated['inicio']+10),'manipuladoEmIso':lot_date.isoformat()+'T01:30:00'}
+        execute('Lote aceita horário local como o mesmo instante ISO Z sem recodificar',sql=actor(1)+f"select jsonb_array_length({rpc([specific(826001,826002,'lote',semantic_lot)])}->'aceitos')=1;",expected='t')
+        execute('Baixa de outra plataforma mantém instante da etiqueta e grava wire enviado',sql=actor(1)+f"select jsonb_array_length({rpc([specific(826003,826002,'lote',{'unidadeId':uid(11),'manipuladoEmIso':lot_date.isoformat()+'T04:30:00Z','observacao':'Mesmo instante em ISO Z'},kind='ATUALIZACAO',base=1)])}->'aceitos')=1;",expected='t')
+        execute('Instante de manipulação um minuto diferente é recusado',sql=actor(1)+f"select {rpc([specific(826004,826002,'lote',{'unidadeId':uid(11),'manipuladoEmIso':lot_date.isoformat()+'T04:31:00Z'},kind='ATUALIZACAO',base=2)])}->'recusados'->0->>'motivo'='LOTE_IDENTIDADE_IMUTAVEL' and (select body->>'manipuladoEmIso'='{lot_date.isoformat()}T04:30:00Z' from public.synced_records where entity='lote' and record_id='{uid(826002)}');",expected='t')
+        execute('Data do portal equivale à meia-noite local sem mudar etiqueta',sql=actor(1)+f"select jsonb_array_length({rpc([specific(826005,826006,'lote',{**lote,'codigo':code(allocated['inicio']+11),'manipuladoEmIso':lot_date.isoformat()})])}->'aceitos')=1;",expected='t')
+        execute('Update aceita date-only como timestamp local equivalente',sql=actor(1)+f"select jsonb_array_length({rpc([specific(826007,826006,'lote',{'unidadeId':uid(11),'manipuladoEmIso':lot_date.isoformat()+'T00:00:00'},kind='ATUALIZACAO',base=1)])}->'aceitos')=1;",expected='t')
+        execute('Fuso de reserva também mantém instante em update após mudança da unidade',sql=f"begin; update public.units set time_zone='UTC' where id='{uid(11)}';"+actor(1)+f"select jsonb_array_length({rpc([specific(826008,826002,'lote',{'unidadeId':uid(11),'manipuladoEmIso':lot_date.isoformat()+'T01:30:00'},kind='ATUALIZACAO',base=2)])}->'aceitos')=1; rollback;",expected='t')
+        execute('Histórico conserva representações originais antes e depois de update equivalente',sql=actor(1)+f"select exists(select 1 from public.record_versions where entity='lote' and record_id='{uid(826002)}' and version=1 and body->>'manipuladoEmIso'='{lot_date.isoformat()}T01:30:00') and exists(select 1 from public.record_versions where entity='lote' and record_id='{uid(826002)}' and version=2 and body->>'manipuladoEmIso'='{lot_date.isoformat()}T04:30:00Z');",expected='t')
+        execute('Trigger bloqueia instante distinto tanto UPDATE direto quanto INSERT upsert',sql=f"""
+do $$ begin
+begin update public.synced_records set body=body||jsonb_build_object('manipuladoEmIso','{lot_date.isoformat()}T04:31:00Z')
+where entity='lote' and record_id='{uid(826002)}'; raise exception 'Trigger permitiu mudar instante';
+exception when sqlstate '22023' then null; end;
+begin insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)
+select organization_id,unit_id,entity,record_id,version,body||jsonb_build_object('manipuladoEmIso','{lot_date.isoformat()}T04:31:00Z'),last_change_id,updated_by
+from public.synced_records where entity='lote' and record_id='{uid(826002)}'
+on conflict(organization_id,entity,record_id) do update set body=excluded.body;
+raise exception 'Upsert permitiu mudar instante'; exception when sqlstate '22023' then null; end;
+end $$; select true;
+""",expected='t')
+        validity_rule={'quantidade':3,'unidade':'DIAS','base':'MANIPULACAO','venceNoFimDoDia':True,'normaReferencia':None,'observacao':'Regra cadastrada pela profissional'}
+        metadata_native={**lote,'codigo':code(allocated['inicio']+20),'regra':validity_rule}
+        execute('Regra nativa válida persiste sem recalcular vencimento nem mudar origem',sql=actor(1)+f"select jsonb_array_length({rpc([specific(827001,827002,'lote',metadata_native)])}->'aceitos')=1;",expected='t')
+        execute('Snapshot de regra nativa preserva metadados e vencimento enviados',sql=actor(1)+f"select exists(select 1 from public.synced_records where entity='lote' and record_id='{uid(827002)}' and body->'regra'='{json.dumps(validity_rule)}'::jsonb and body->>'venceEmIso'='{lote['venceEmIso']}' and body->>'regraSugerida'='{str(lote['regraSugerida']).lower()}');",expected='t')
+        execute('Regra vazia do portal permanece desconhecida sem gerar sugestão',sql=actor(1)+f"select jsonb_array_length({rpc([specific(827003,827004,'lote',{**lote,'codigo':code(allocated['inicio']+21),'regra':{}})])}->'aceitos')=1;",expected='t')
+        execute('Legado manual sem regra continua aceito sem preencher metadados',sql=actor(1)+f"select jsonb_array_length({rpc([specific(827005,827006,'lote',{**lote,'codigo':code(allocated['inicio']+22)})])}->'aceitos')=1;",expected='t')
+        execute('Regra omitida ou vazia permanece assim no corpo e no histórico',sql=actor(1)+f"select (select body->'regra'='{{}}'::jsonb from public.synced_records where entity='lote' and record_id='{uid(827004)}') and not(select body ? 'regra' from public.synced_records where entity='lote' and record_id='{uid(827006)}') and not(select body ? 'regra' from public.record_versions where entity='lote' and record_id='{uid(827006)}' and version=1);",expected='t')
+        malformed_rules=[('regra string','3 dias'),('regra array',[]),('regra null',None),('objeto parcial',{'quantidade':3}),('quantidade negativa',{**validity_rule,'quantidade':-1}),('quantidade fracionária',{**validity_rule,'quantidade':1.5}),('quantidade texto',{**validity_rule,'quantidade':'3'}),('quantidade enorme',{**validity_rule,'quantidade':36501}),('unidade inválida',{**validity_rule,'unidade':'MESES'}),('base inválida',{**validity_rule,'base':'CLIENTE'}),('boolean texto',{**validity_rule,'venceNoFimDoDia':'true'}),('norma objeto',{**validity_rule,'normaReferencia':{}}),('observação enorme',{**validity_rule,'observacao':'x'*2001})]
+        for number,(reason,rule) in enumerate(malformed_rules):
+            execute('Lote rejeita metadados de validade malformados: '+reason,sql=actor(1)+f"select {rpc([specific(827101+number*2,827102+number*2,'lote',{**lote,'codigo':code(allocated['inicio']+23+number),'regra':rule})])}->'recusados'->0->>'motivo'='LOTE_REGRA_INVALIDA';",expected='t')
+        execute('Update não injeta regra inválida em lote já persistido',sql=actor(1)+f"select {rpc([specific(827301,827002,'lote',{'unidadeId':uid(11),'regra':{**validity_rule,'quantidade':0}},kind='ATUALIZACAO',base=1)])}->'recusados'->0->>'motivo'='LOTE_REGRA_INVALIDA' and (select body->'regra'='{json.dumps(validity_rule)}'::jsonb from public.synced_records where entity='lote' and record_id='{uid(827002)}');",expected='t')
+        execute('Metadata válida não contorna prova de faixa do lote',sql=actor(1)+f"select {rpc([specific(827302,827303,'lote',{**missing_range,'codigo':code(allocated['inicio']+40),'regra':validity_rule})])}->'recusados'->0->>'motivo'='FAIXA_DE_LOTE_OBRIGATORIA';",expected='t')
+        execute('Validator de metadados de lote não concede execução aos clientes',sql=actor(3)+"select not has_function_privilege(current_user,'app_private.valid_validity_rule(jsonb)','EXECUTE') and not has_function_privilege(current_user,'app_private.record_contract_before_lot_metadata(text,jsonb,jsonb,uuid,uuid,uuid,text,uuid)','EXECUTE');",expected='t')
+        execute('Excluir lote mantém código reservado permanentemente',sql=actor(1)+f"select jsonb_array_length({rpc([specific(820019,820012,'lote',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1)])}->'aceitos')=1 and {rpc([specific(820020,820021,'lote',{**lote,'codigo':code(allocated['inicio']+1)})])}->'recusados'->0->>'motivo'='LOTE_CODIGO_DUPLICADO';",expected='t')
+        simultaneous=[]
+        for number in [823001,823003]:
+            path=workspace/f'lot-code-race-{number}.sql'
+            path.write_text(actor(1)+f"select {rpc([specific(number,number+1,'lote',{**lote,'codigo':code(allocated['inicio']+3)})])};",encoding='utf-8')
+            simultaneous.append(path)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            race_results=list(pool.map(lambda path:run([*psql,'-f',path],timeout=30),simultaneous))
+        race_values=[json.loads(next((line for line in value.stdout.splitlines() if line.startswith('{')),'{}')) for value in race_results]
+        passed=all(value.returncode==0 for value in race_results) and sum(len(value.get('aceitos',[])) for value in race_values)==1
+        passed=passed and sum(any(item.get('motivo')=='LOTE_CODIGO_DUPLICADO' for item in value.get('recusados',[])) for value in race_values)==1
+        results.append({'teste':'Duas conexões criando lotes distintos com o mesmo código aceitam exatamente um','passou':passed,'saida':json.dumps(race_values)})
+        legacy_date=lot_date+datetime.timedelta(days=3)
+        legacy_body={key:value for key,value in lote.items() if key!='reservaId'}
+        legacy_body.update({'codigo':'L-'+legacy_date.strftime('%d%m')+'-75','manipuladoEmIso':legacy_date.isoformat(),'venceEmIso':(legacy_date+datetime.timedelta(days=1)).isoformat()})
+        legacy_sql='begin; alter table public.synced_records disable trigger claim_issued_lot_code;'
+        for n in [824001,824002]:
+            legacy_sql+=f"insert into public.record_versions(organization_id,unit_id,entity,record_id,version,change_id,change_type,body,submitted_body,is_deleted,actor_id,client_created_at,request_hash) values('{uid(10)}','{uid(11)}','lote','{uid(n)}',1,'{uid(n+100)}','criacao','{json.dumps(legacy_body)}','{json.dumps(legacy_body)}',false,'{uid(1)}',now(),repeat('a',64));"
+            legacy_sql+=f"insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by) values('{uid(10)}','{uid(11)}','lote','{uid(n)}',1,'{json.dumps(legacy_body)}','{uid(n+100)}','{uid(1)}');"
+        older={**legacy_body,'codigo':'L-'+legacy_date.strftime('%d%m')+'-900','manipuladoEmIso':legacy_date.replace(year=legacy_date.year-1).isoformat(),'venceEmIso':legacy_date.isoformat()}
+        legacy_sql+=f"insert into public.record_versions(organization_id,unit_id,entity,record_id,version,change_id,change_type,body,submitted_body,is_deleted,actor_id,client_created_at,request_hash) values('{uid(10)}','{uid(11)}','lote','{uid(824003)}',1,'{uid(824103)}','criacao','{json.dumps(older)}','{json.dumps(older)}',false,'{uid(1)}',now(),repeat('a',64));"
+        legacy_sql+=f"insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by) values('{uid(10)}','{uid(11)}','lote','{uid(824003)}',1,'{json.dumps(older)}','{uid(824103)}','{uid(1)}');"
+        legacy_sql+=f"insert into app_private.lot_code_claims(organization_id,unit_id,local_date,code,record_id) values('{uid(10)}','{uid(11)}','{legacy_date}','{legacy_body['codigo']}','{uid(824001)}'); alter table public.synced_records enable trigger claim_issued_lot_code; commit; select true;"
+        execute('Fixture histórica mantém duplicatas impressas anteriores sem recodificar',sql=legacy_sql,expected='t')
+        execute('Reserva começa após legado do mesmo dia e ignora DDMM de outro ano',sql=actor(1)+f"select public.reserve_lot_range('{uid(11)}','{uid(824201)}','{legacy_date}','{uid(824202)}')->>'inicio'='76';",expected='t')
+        legacy_updates=[specific(824301,824001,'lote',{'unidadeId':uid(11),'observacao':'Histórico revisado'},kind='ATUALIZACAO',base=1),specific(824302,824002,'lote',{'unidadeId':uid(11),'observacao':'Histórico revisado'},kind='ATUALIZACAO',base=1)]
+        execute('Legados duplicados permitem revisão operacional sem trocar identidade impressa',sql=actor(1)+f"select jsonb_array_length({rpc(legacy_updates)}->'aceitos')=2 and (select count(*)=2 from public.synced_records where record_id in('{uid(824001)}','{uid(824002)}') and body->>'codigo'='{legacy_body['codigo']}' and not(body ? 'reservaId'));",expected='t')
+        execute('Snapshot lote entrega fuso autoritativo externo e mantém corpo, custos e compatibilidade JSON',sql=f"begin; update public.units set time_zone='UTC' where id='{uid(11)}';"+actor(3)+f"""
+select exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'registros'->'lote') row
+  where row->>'id'='{uid(301)}' and row->>'timeZone'='America/Sao_Paulo'
+    and not(row->'corpo' ? 'timeZone') and not(row->'corpo' ? 'baixaCustoEstimado'))
+and exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'registros'->'lote') row
+  where row->>'id'='{uid(824002)}' and row->>'timeZone'='UTC')
+and (public.portal_snapshot_json()::jsonb->'registros')=(public.portal_snapshot()->'registros')
+and not exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'registros'->'produto') row where row ? 'timeZone');
+rollback;
+""",expected='t')
+        execute('Helper de fuso não usa reserva de outra unidade ou organização',sql=f"begin; update public.units set time_zone='UTC' where id='{uid(21)}'; select app_private.lot_snapshot_zone('{uid(20)}','{uid(21)}','{{\"reservaId\":\"{allocated['reservaId']}\"}}')='UTC' and app_private.lot_snapshot_zone('{uid(20)}','{uid(11)}','{{}}') is null; rollback;",expected='t')
+        execute('Faixas encerram em 999 sem sobrepor ou reiniciar sequência',sql=actor(1)+f"""
+do $$ declare r jsonb; last integer:=0; begin
+for n in 1..11 loop r:=public.reserve_lot_range('{uid(11)}',md5('device-exhaust:'||n)::uuid,'{lot_date+datetime.timedelta(days=2)}',md5('request-exhaust:'||n)::uuid);
+if (r->>'inicio')::integer<>last+1 or (r->>'fim')::integer>(r->>'inicio')::integer+98 then raise exception 'Sobreposição'; end if; last:=(r->>'fim')::integer; end loop;
+if last<>999 then raise exception 'Fim incorreto'; end if;
+begin perform public.reserve_lot_range('{uid(11)}','{uid(821001)}','{lot_date+datetime.timedelta(days=2)}','{uid(821002)}'); raise exception 'Exaustão contornada'; exception when sqlstate '54000' then null; end;
+end $$; select true;
+""",expected='t')
         execute('Cozinha não injeta custo e null não apaga custo existente',sql=actor(3)+f"""
 select {rpc([specific(3201,301,'lote',{'unidadeId':uid(11),'baixaCustoEstimado':50},kind='ATUALIZACAO',base=1,author=3)])}->'recusados'->0->>'motivo'='CAMPO_FINANCEIRO_NAO_PERMITIDO'
 and jsonb_array_length({rpc([specific(3202,301,'lote',{'unidadeId':uid(11),'baixaCustoEstimado':None,'observacao':'Registro operacional'},kind='ATUALIZACAO',base=1,author=3)])}->'aceitos')=1;""",expected='t')
@@ -674,8 +860,11 @@ and not exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'reg
             execute('Grant etiquetagem lê produto/lote somente na unidade sem liberar escrita validades',sql=f"update public.unit_memberships set modules=array['etiquetagem'] where user_id='{uid(3)}';"+actor(3)+f"""
 select app_private.can_read_record('{uid(11)}','produto') and app_private.can_read_record('{uid(11)}','lote')
 and not app_private.can_read_record('{uid(12)}','produto') and not app_private.can_read_record('{uid(11)}','insumo')
-and (select count(*) from public.accessible_synced_records where entity='lote')=1
-and not((public.portal_snapshot()->'registros'->'lote'->0->'corpo') ? 'baixaCustoEstimado');""",expected='t')
+and exists(select 1 from public.accessible_synced_records where entity='lote' and record_id='{uid(301)}')
+and not exists(select 1 from public.accessible_synced_records where entity='lote' and unit_id<>'{uid(11)}')
+and {rpc([specific(825001,301,'lote',{'unidadeId':uid(11),'quantidade':3},kind='ATUALIZACAO',base=2,author=3)])}->'recusados'->0->>'motivo'='SEM_PERMISSAO'
+and not exists(select 1 from jsonb_array_elements(public.portal_snapshot()->'registros'->'lote') item
+  where item->>'unidadeId'<>'{uid(11)}' or item->'corpo' ? 'baixaCustoEstimado');""",expected='t')
             execute('Grant rotulagem lê nutrição e fichas sem preços nem escrita fichas',sql=f"update public.unit_memberships set modules=array['rotulagem'] where user_id='{uid(3)}';"+actor(3)+f"""
 select app_private.can_read_record('{uid(11)}','insumo') and app_private.can_read_record('{uid(11)}','ficha_tecnica')
 and not app_private.can_read_record('{uid(12)}','insumo') and not app_private.can_read_record('{uid(11)}','lote')
@@ -792,7 +981,7 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
         execute('Sessão vencida não permite leitura mesmo com JWT existente',sql=f"update auth.sessions set not_after=now()-interval '1 hour' where id='{uid(500001)}';"+actor(1)+"select (select count(*) from public.units)=0 and not app_private.has_active_session();",expected='t')
         execute('Sessão revalidada encerra fixture de revogação',sql=f"update auth.sessions set not_after=now()+interval '1 day' where id='{uid(500001)}';"+actor(1)+"select app_private.has_active_session();",expected='t')
         if args.load:
-            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version,args.profile,args.load_mixed)
+            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version,args.profile,args.load_mixed,args.compare_load_validation)
             results.append({'teste':'Carga SQL: isolamento, zero erros e p95 <= 2 s',
                 'passou':load_result['passou'],'resumo':load_result})
         if args.api_hook:

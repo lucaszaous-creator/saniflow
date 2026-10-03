@@ -74,7 +74,7 @@ jobs:
       - name: Testar RLS, RPCs, arquivos, sessões e carga SQL/HTTP
         run: >-
           python3 ferramentas/testar-postgres-local.py
-          --bin /usr/lib/postgresql/15/bin --load-mixed --profile
+          --bin /usr/lib/postgresql/15/bin --load-mixed --profile --compare-load-validation
           --api-hook api/scripts/test-api-postgres.mjs
           --output tmp/ci-postgres/postgres-ci.json
       - name: Guardar somente evidências sem credenciais

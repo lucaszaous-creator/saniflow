@@ -126,7 +126,11 @@ assumidas no projeto:
   respostas de vistoria automaticamente seria inventar um "conforme" que ninguém
   marcou.
 - **Faixa de sequencial reservada por aparelho.** Dois iPhones da mesma cozinha
-  não geram o mesmo código de lote sem sinal.
+  consomem faixas distintas aprovadas por `POST /v1/lotes/faixa`. A reserva inicial
+  exige conexão; os códigos restantes podem ser usados sem sinal naquele dia.
+  Ao esgotar a faixa, conecte-se para reservar outra. O limite é 999 códigos por
+  unidade e dia. Faixas antigas sem aprovação são preservadas, mas não autorizam
+  novos códigos. Lotes já impressos continuam disponíveis para revisão.
 - **Trilha sem exclusão.** Não existe caminho no aplicativo que apague evento de
   auditoria. Correção entra como versão nova.
 
