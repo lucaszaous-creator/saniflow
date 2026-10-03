@@ -2,6 +2,7 @@ package br.com.saniflow.dados.repositorio
 
 import androidx.room.withTransaction
 import br.com.saniflow.dados.local.BancoLocal
+import br.com.saniflow.dados.rede.unidadeDoLoteNoContrato
 
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
 import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
@@ -187,13 +188,6 @@ class RepositorioDeLotes(
         )
 
         loteDao.salvar(lote.paraEntidade())
-        registrarMovimento(
-            lote.id,
-            TipoDeMovimento.ETIQUETA_EMITIDA,
-            detalhe = "${lote.codigo} · ${lote.nomeDoProduto}",
-            autoria = autoria
-        )
-
         auditoria.registrar(
             entidade = Entidade.LOTE,
             registroId = lote.id,
@@ -205,6 +199,8 @@ class RepositorioDeLotes(
             unidadeId = unidadeId,
             valorNovo = lote.codigo
         )
+        registrarMovimento(lote.id, TipoDeMovimento.ETIQUETA_EMITIDA,
+            detalhe = "${lote.codigo} · ${lote.nomeDoProduto}", autoria = autoria)
 
         lote to EtiquetaDeManipulado.de(
             lote, nomeDaUnidade, autoria, normasDaUnidade(unidadeId)
@@ -290,8 +286,12 @@ class RepositorioDeLotes(
         detalhe: String?,
         autoria: Autoria,
         temperatura: Double? = null
-    ) {
-        permissaoDeEscrita.exigir()
+    ) = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val lote = requireNotNull(loteDao.buscar(loteId.valor)) { "Lote indisponível nesta conta." }
+        permissaoDeEscrita.exigirModulo(Id(lote.unidadeId), "validades")
+        require(temperatura == null || temperatura.isFinite() && temperatura in -100.0..300.0)
+        require(detalhe == null || detalhe.length <= 2000)
         val movimento = MovimentoDeLote(
             loteId = loteId,
             tipo = tipo,
@@ -300,10 +300,23 @@ class RepositorioDeLotes(
             autoria = autoria
         )
         loteDao.salvarMovimento(movimento.paraEntidade())
+        auditoria.registrar(Entidade.MOVIMENTO_DE_LOTE, movimento.id, TipoDeAlteracao.CRIACAO,
+            AcaoDeTrilha.CRIACAO, "Movimento do lote · ${tipo.rotulo}",
+            JsonDoAplicativo.encodeToString(MovimentoParaEnvio(movimento.id.valor, loteId.valor, lote.unidadeId,
+                tipo.name, detalhe, temperatura, autoria.profissionalId.valor, autoria.nome,
+                autoria.em.toEpochMilli(), autoria.onde?.latitude, autoria.onde?.longitude)), autoria, Id(lote.unidadeId))
     }
 
-    suspend fun contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) {
-        permissaoDeEscrita.exigir()
+    @Serializable
+    private data class MovimentoParaEnvio(val id: String, val loteId: String, val unidadeId: String,
+        val tipo: String, val detalhe: String?, val temperatura: Double?, val autorId: String, val autorNome: String,
+        val emMillis: Long, val latitude: Double?, val longitude: Double?)
+
+    suspend fun contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val lote = requireNotNull(loteDao.buscar(loteId.valor))
+        permissaoDeEscrita.exigirModulo(Id(lote.unidadeId), "validades")
+        require(quantidade in 1..10000)
         loteDao.somarEtiquetasImpressas(loteId.valor, quantidade)
         auditoria.apenasTrilha(
             entidade = Entidade.LOTE,
@@ -311,6 +324,7 @@ class RepositorioDeLotes(
             acao = AcaoDeTrilha.IMPRESSAO,
             descricao = "$quantidade etiqueta(s) impressa(s)",
             autoria = autoria,
+            unidadeId = Id(lote.unidadeId),
             valorNovo = quantidade.toString()
         )
     }
@@ -415,7 +429,7 @@ class RepositorioDeLotes(
         venceEmIso = lote.validade.venceEm.toString(),
         conservacao = lote.validade.conservacao.name,
         quantidade = lote.quantidade,
-        unidadeDeMedida = lote.unidadeDeMedida,
+        unidadeDeMedida = unidadeDoLoteNoContrato(lote.unidadeDeMedida),
         localId = lote.localId?.valor,
         regraSugerida = lote.validade.regraSugerida,
         autorId = lote.autoria.profissionalId.valor,

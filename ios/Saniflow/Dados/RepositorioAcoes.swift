@@ -98,13 +98,6 @@ extension Repositorio {
             )
         )
 
-        registrarMovimento(
-            loteId: lote.id,
-            tipo: .etiquetaEmitida,
-            detalhe: "\(codigo) · \(produto.nome)",
-            autoria: autoria
-        )
-
         registrar(
             entidade: .lote,
             registroId: lote.id,
@@ -116,6 +109,8 @@ extension Repositorio {
             unidadeId: unidadeId,
             valorNovo: codigo
         )
+        registrarMovimento(loteId: lote.id, tipo: .etiquetaEmitida,
+            detalhe: "\(codigo) · \(produto.nome)", autoria: autoria)
 
         // A norma estadual do rodapé vem da unidade — é a vigilância do estado
         // que a cobra. Sem isso a etiqueta impressa citaria só a federal e
@@ -140,8 +135,7 @@ extension Repositorio {
     ) {
         guard let lote = lote(loteId), podeRegistrar(em: lote.unidadeId, modulo: .validades, autoria: autoria) else { return }
         if let temperatura, !temperatura.isFinite || !(-100...300).contains(temperatura) { return }
-        contexto.insert(
-            MovimentoLocal(
+        let movimento = MovimentoLocal(
                 identificador: Id.novo().valor,
                 loteId: loteId.valor,
                 tipo: tipo.rawValue,
@@ -153,8 +147,10 @@ extension Repositorio {
                 latitude: autoria.onde?.latitude,
                 longitude: autoria.onde?.longitude
             )
-        )
-        salvar()
+        contexto.insert(movimento)
+        registrar(entidade: .movimentoDeLote, registroId: Id(movimento.identificador), tipo: .criacao,
+            acao: .criacao, descricao: "Movimento do lote · \(tipo.rotulo)",
+            corpo: Serializacao.texto(movimento.dominio), autoria: autoria, unidadeId: lote.unidadeId)
     }
 
     /// Baixa do lote — sempre com motivo.

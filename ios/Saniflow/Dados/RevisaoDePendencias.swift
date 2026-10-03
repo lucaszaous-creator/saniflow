@@ -29,7 +29,7 @@ struct RevisaoDePendencias {
                 corpo: ImportadorDeSnapshot.json(linha["corpo"] ?? [:])) == chave
         })?.1, let unidade = ImportadorDeSnapshot.texto(remoto, "unidadeId") else { throw ApiSaniflow.FalhaDeArquivo.resposta }
         let grupo = repositorio.buscarModelos(AlteracaoPendenteLocal.self).filter {
-            $0.autorId == pessoa.valor && ImportadorDeSnapshot.chave(entidade: $0.entidade, id: $0.registroId, corpo: $0.corpo) == chave
+            $0.autorId == pessoa.valor && $0.entidade == escolhida.entidade.rawValue && ImportadorDeSnapshot.chave(entidade: $0.entidade, id: $0.registroId, corpo: $0.corpo) == chave
         }
         guard grupo.contains(where: { $0.identificador == id }) else { throw ApiSaniflow.FalhaDeArquivo.revisao }
         let arquivo = URL.applicationSupportDirectory.appending(path: "pendencias-arquivadas/\(BancoLocal.escopo(daConta: pessoa.valor))/\(Id.novo().valor).json")

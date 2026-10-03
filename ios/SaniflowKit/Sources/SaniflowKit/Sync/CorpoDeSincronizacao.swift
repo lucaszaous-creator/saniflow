@@ -33,6 +33,14 @@ public enum CorpoDeSincronizacao {
             if let faixa = b.removeValue(forKey: "faixa") as? [String: Any] { b["minimo"] = faixa["minimo"]; b["maximo"] = faixa["maximo"] }
             mover("turnosObrigatorios", "turnos")
         case .lote:
+            if let medida = b["unidadeDeMedida"] as? String {
+                let aliases = ["un.": "UNIDADE", "un": "UNIDADE", "porções": "UNIDADE", "porcoes": "UNIDADE",
+                    "g": "GRAMA", "kg": "QUILO", "ml": "MILILITRO", "l": "LITRO"]
+                let limpa = medida.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let unidade = aliases[limpa] ?? medida.uppercased()
+                guard ["UNIDADE", "GRAMA", "QUILO", "MILILITRO", "LITRO"].contains(unidade) else { throw Falha.objeto }
+                b["unidadeDeMedida"] = unidade
+            }
             if let validade = b.removeValue(forKey: "validade") as? [String: Any] {
                 b["manipuladoEmIso"] = try iso(validade["manipuladoEm"], civil: false)
                 b["venceEmIso"] = try iso(validade["venceEm"], civil: false)

@@ -83,6 +83,37 @@ class IsolamentoESnapshotTest {
         } finally { bancoA.close(); bancoB.close() }
     }
 
+    @Test fun anexoAprovadoPreservaRevisaoERecusaTrocaDeHash() = runBlocking {
+        val banco = memoria()
+        try {
+            val foto = ApiSaniflow.RegistroDoSnapshot("foto-a", "unit-a", 1, buildJsonObject {
+                put("tipo", "image/jpeg"); put("visitaId", "visita-a"); put("sha256", "a".repeat(64))
+                put("arquivoCaminho", "org/unit/foto.jpg"); put("capturadoEmMillis", 1000)
+            }, "2026-10-03T12:00:00Z")
+            aplicar(banco, snapshot("Original", 1).copy(registros = mapOf("anexo" to listOf(foto))))
+            val salvo = banco.anexoDao().buscarUm("foto-a")!!
+            assertTrue(salvo.enviado); assertEquals("unit-a", salvo.unidadeId); assertEquals("visita-a", salvo.visitaId)
+            assertEquals("a".repeat(64), salvo.sha256)
+            val adulterado = foto.copy(corpo = buildJsonObject {
+                put("tipo", "image/jpeg"); put("visitaId", "visita-a"); put("sha256", "b".repeat(64)); put("arquivoCaminho", "other.jpg")
+            })
+            assertTrue(runCatching { aplicar(banco, snapshot("Original", 1).copy(registros = mapOf("anexo" to listOf(adulterado)))) }.isFailure)
+            assertEquals("a".repeat(64), banco.anexoDao().buscarUm("foto-a")!!.sha256)
+        } finally { banco.close() }
+    }
+
+    @Test fun snapshotNaoAceitaRegistroForaDasUnidadesAutorizadas() = runBlocking {
+        val banco = memoria()
+        try {
+            aplicar(banco, snapshot("Original", 1))
+            val inicial = snapshot("Invasão", 2)
+            val estranho = inicial.copy(registros = mapOf("produto" to inicial.registros.getValue("produto").map { it.copy(unidadeId = "unit-b") }))
+            assertTrue(runCatching { aplicar(banco, estranho) }.isFailure)
+            assertEquals("Original", banco.cadastroDao().produto("produto-a")!!.nome)
+            assertEquals(1L, banco.sincronizacaoDao().versaoConfirmada("PRODUTO", "produto-a"))
+        } finally { banco.close() }
+    }
+
     private fun memoria() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), BancoLocal::class.java).build()
     private suspend fun aplicar(banco: BancoLocal, snapshot: ApiSaniflow.RespostaDeSnapshot) = ImportadorDeSnapshot.aplicar(banco, snapshot, "pessoa-a", "A", "teste@example.invalid", Perfil.NUTRICIONISTA, null)
     private fun snapshot(nome: String, versao: Long) = ApiSaniflow.RespostaDeSnapshot(

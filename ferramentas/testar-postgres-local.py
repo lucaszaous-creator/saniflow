@@ -29,8 +29,9 @@ def claimed_actor(user_id,session_id):
     return f"set role authenticated; set request.jwt.claim.sub='{user_id}'; set request.jwt.claims='{claims}'; "
 
 
-def run_load(run,psql,workspace,execute,uid,actor,postgres_version,profile=False):
+def run_load(run,psql,workspace,execute,uid,actor,postgres_version,profile=False,mixed=False):
     """Mede snapshots SQL reais; não estima throughput de VPS/HTTP/Supabase."""
+    role_expression="case (n-1)%3 when 0 then 'nutricionista' when 1 then 'cliente' else 'equipeCozinha' end" if mixed else "'nutricionista'"
     sql=f"""
 insert into auth.users(id,email)
 select (lpad(to_hex(20000+n),32,'0'))::uuid,'load'||n||'@example.invalid' from generate_series(1,50) n;
@@ -39,11 +40,17 @@ select (lpad(to_hex(520000+n),32,'0'))::uuid,(lpad(to_hex(20000+n),32,'0'))::uui
 insert into public.organizations(id,name,slug)
 select (lpad(to_hex(10000+n),32,'0'))::uuid,'Empresa de carga '||n,'carga-'||n from generate_series(1,20) n;
 insert into public.organization_memberships(organization_id,user_id,role)
-select (lpad(to_hex(10000+((n-1)%20)+1),32,'0'))::uuid,(lpad(to_hex(20000+n),32,'0'))::uuid,'nutricionista'
+select (lpad(to_hex(10000+((n-1)%20)+1),32,'0'))::uuid,(lpad(to_hex(20000+n),32,'0'))::uuid,
+{role_expression}
 from generate_series(1,50) n;
 insert into public.units(id,organization_id,name,segment)
 select (lpad(to_hex(30000+o*10+u),32,'0'))::uuid,(lpad(to_hex(10000+o),32,'0'))::uuid,'Cozinha de carga '||u,'restaurante'
 from generate_series(1,20) o cross join generate_series(1,10) u;
+insert into public.unit_memberships(organization_id,unit_id,user_id,modules)
+select u.organization_id,u.id,m.user_id,array['fichas'] from public.units u
+join public.organization_memberships m on m.organization_id=u.organization_id
+where m.user_id between (lpad(to_hex(20001),32,'0'))::uuid and (lpad(to_hex(20050),32,'0'))::uuid
+  and m.role in('cliente','equipeCozinha');
 create temporary table load_seed as
 select (lpad(to_hex(10000+o),32,'0'))::uuid as organization_id,
 (lpad(to_hex(30000+o*10+((n-1)%10)+1),32,'0'))::uuid as unit_id,
@@ -62,8 +69,14 @@ drop table load_seed;
 analyze public.synced_records; analyze public.units; analyze public.organization_memberships;
 select true;
 """
-    if not execute('Carga: 20 tenants, 200 unidades, 100 mil registros e 50 usuários fictícios',sql=sql,expected='t'):
+    seed_started=time.perf_counter()
+    if not execute('Carga: 20 tenants, 200 unidades, 100 mil registros e 50 usuários fictícios',sql=sql,expected='t',timeout=180):
         return {'passou':False,'motivo':'Falha ao criar dataset de carga'}
+    seed_seconds=round(time.perf_counter()-seed_started,3)
+    size_path=workspace/'load-storage.sql'
+    size_path.write_text("select jsonb_build_object('rows',count(*),'heap_bytes',pg_table_size('public.synced_records'),'total_bytes',pg_total_relation_size('public.synced_records'),'mean_body_bytes',round(avg(pg_column_size(body))),'mean_generated_bytes',round(avg(pg_column_size(body_without_costs)))) from public.synced_records;",encoding='utf-8')
+    size_result=run([*psql,'-f',size_path],timeout=40)
+    storage=json.loads(size_result.stdout.strip()) if size_result.returncode==0 else {'error':size_result.stderr[:1000]}
     profiles=[]
     if profile:
         source_path=workspace/'profile-source.sql'
@@ -73,16 +86,28 @@ select true;
         if 'json_agg(' in source:
             source=source.replace('json_agg(','jsonb_agg(').replace('json_build_object(','jsonb_build_object(').replace('json_object_agg(','jsonb_object_agg(').replace("from grouped),'{}'::json)","from grouped),'{}'::jsonb)")
         json_source=source.replace('jsonb_agg(','json_agg(').replace('jsonb_build_object(','json_build_object(').replace('jsonb_object_agg(','json_object_agg(').replace("from grouped),'{}'::jsonb)","from grouped),'{}'::json)")
+        record_start=json_source.index('json_agg(json_build_object(')
+        record_end=json_source.index(') order by r.updated_at desc,r.record_id) as items',record_start)
+        record_body=json_source.split("'corpo',",1)[1].split("'atualizadoEm'",1)[0].strip().rstrip(',')
+        row_source=json_source[:record_start]+'json_agg(row_to_json(dto'+json_source[record_end:]
+        join='from public.synced_records r join authorized_units scope on scope.id=r.unit_id'
+        row_source=row_source.replace(join,join+' cross join lateral(select r.record_id as id,r.unit_id as "unidadeId",r.version as versao,'+record_body+' as corpo,r.updated_at as "atualizadoEm") dto')
         variants=[('snapshot_jsonb_atual',source),
             ('agregacao_json_com_cast_final_jsonb','select data::jsonb from ('+json_source+') final(data)'),
-            ('agregacao_json_wire',json_source)]
+            ('agregacao_json_wire',json_source),('json_wire_row_to_json',row_source)]
         scope=source.split('), grouped as(')[0]+')'
         variants.insert(0,('escopo_e_leitura_sem_json',scope+" select count(*) from public.synced_records r join authorized_units scope on scope.id=r.unit_id where not r.is_deleted and(scope.manager or app_private.module_for_entity(r.entity)=any(scope.modules))"))
-        for name,query in variants:
+        variants=[(name,query,20001) for name,query in variants]
+        if mixed:
+            variants.extend([('json_wire_cliente_com_mascara',json_source,20002),('json_wire_cozinha_com_mascara',json_source,20003)])
+            if 'r.body_without_costs' in json_source:
+                legacy_mask="app_private.without_financial_fields(r.body)||case when r.entity='insumo' then '{\"custoOculto\":true}'::jsonb else '{}'::jsonb end"
+                variants.append(('cliente_mascara_em_leitura_para_comparacao',json_source.replace('r.body_without_costs','('+legacy_mask+')'),20002))
+        for name,query,number in variants:
             path=workspace/('profile-'+name+'.sql')
             # The real function is SECURITY DEFINER: execute its inner statement
             # as the same fixture owner, retaining caller identity claims.
-            path.write_text(actor(20001).replace('set role authenticated;','')+"set search_path=''; set jit=off; explain(analyze,buffers,settings,format json) "+query+';',encoding='utf-8')
+            path.write_text(actor(number).replace('set role authenticated;','')+"set search_path=''; set jit=off; explain(analyze,buffers,settings,format json) "+query+';',encoding='utf-8')
             result=run([*psql,'-f',path],timeout=120)
             output=result.stdout
             try:plan=json.loads(output[output.index('['):]) if result.returncode==0 else None
@@ -98,6 +123,8 @@ select true;
         barrier=threading.Barrier(50)
         def worker(number):
             organization=(number-1)%20+1
+            role=['nutricionista','cliente','equipeCozinha'][(number-1)%3] if mixed else 'nutricionista'
+            financial_check="r->'corpo'->>'precoCentavos'='4999'" if role=='nutricionista' else "r->'corpo'->>'precoCentavos' is null and r->'corpo'->>'precoPorQuantidade' is null and r->'corpo'->>'precoPorUnidade' is null and r->'corpo'->>'custoOculto'='true'"
             allowed=[uid(30000+organization*10+u) for u in range(1,11)]
             unit_list=','.join("'"+value+"'" for value in allowed)
             query=actor(20000+number)+f"""
@@ -107,6 +134,8 @@ select jsonb_build_object('sql_ms',extract(epoch from (clock_timestamp()-beginni
 'records',json_array_length(snapshot.data->'registros'->'insumo'),
 'isolated',not exists(select 1 from json_array_elements(snapshot.data->'registros'->'insumo') r
 where r->>'unidadeId' not in ({unit_list})),
+'data_integrity',not exists(select 1 from json_array_elements(snapshot.data->'registros'->'insumo') r
+where not({financial_check}) or r->'corpo'->'composicaoPor100'->>'proteina' is distinct from '10'),
 'bytes',octet_length(snapshot.data::text)) from beginning,snapshot;
 """
             path=workspace/f'load-{name}-{number:02}.sql';path.write_text(query,encoding='utf-8')
@@ -119,9 +148,9 @@ where r->>'unidadeId' not in ({unit_list})),
                     elapsed=(time.perf_counter()-started)*1000
                     lines=[line for line in result.stdout.splitlines() if line.startswith('{')]
                     value=json.loads(lines[-1]) if lines and result.returncode==0 else {}
-                    measurements.append({'user':number,'tenant':organization,'iteration':iteration,
+                    measurements.append({'user':number,'tenant':organization,'role':role,'iteration':iteration,
                         'wall_ms':round(elapsed,3),**value,
-                        'ok':result.returncode==0 and value.get('isolated') is True and value.get('records')==5000,
+                        'ok':result.returncode==0 and value.get('isolated') is True and value.get('data_integrity') is True and value.get('records')==5000,
                         **({'error':result.stderr[:300]} if result.returncode else {})})
                 except subprocess.TimeoutExpired:
                     measurements.append({'user':number,'tenant':organization,'iteration':iteration,'ok':False,'error':'timeout60s'})
@@ -135,20 +164,27 @@ where r->>'unidadeId' not in ({unit_list})),
             return round(ordered[max(0,math.ceil(len(ordered)*p)-1)],3) if ordered else None
         sql_values=[float(value['sql_ms']) for value in measurements if 'sql_ms' in value]
         wall_values=[float(value['wall_ms']) for value in measurements if 'wall_ms' in value]
+        role_stats=[]
+        for role in ['nutricionista','cliente','equipeCozinha']:
+            samples=[value for value in measurements if value.get('role')==role]
+            if samples:
+                role_stats.append({'papel':role,'leituras':len(samples),'erros':sum(not value['ok'] for value in samples),
+                    'p95_sql_ms':percentile([float(value['sql_ms']) for value in samples if 'sql_ms' in value],.95)})
         return {'fase':name,'leituras':len(measurements),'erros':sum(not value['ok'] for value in measurements),
             'duracao_segundos':round(duration,3),'leituras_por_segundo':round(len(measurements)/duration,3),
             'sql_ms':{'p50':percentile(sql_values,.50),'p95':percentile(sql_values,.95),'p99':percentile(sql_values,.99),'max':max(sql_values,default=None)},
             'psql_com_conexao_ms':{'p50':percentile(wall_values,.50),'p95':percentile(wall_values,.95),'p99':percentile(wall_values,.99)},
-            'amostras':measurements}
+            'por_perfil':role_stats,'amostras':measurements}
     phases=[]
     for name,repetitions in [('primeira_rodada',1),('dados_aquecidos',3)]:
         print('Carga SQL: '+name+' com 50 sessões concorrentes',flush=True)
         phases.append(phase(name,repetitions))
     return {'passou':all(phase['erros']==0 and phase['sql_ms']['p95'] is not None and phase['sql_ms']['p95']<=2000 for phase in phases),
-        'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50},
+        'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50,
+            'perfis':{'nutricionista':17,'cliente':17,'equipeCozinha':16} if mixed else {'nutricionista':50}},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
         'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
-        'perfil':profiles,'fases':phases}
+        'preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases}
 
 
 def main():
@@ -160,8 +196,10 @@ def main():
     parser.add_argument('--output',type=Path,default=ROOT/'docs/auditoria-producao-2026-10-03/rodada-2/postgres-local.json')
     parser.add_argument('--load',action='store_true',help='100 mil registros, 20 organizações e 50 sessões SQL simultâneas')
     parser.add_argument('--profile',action='store_true',help='Com --load, EXPLAIN ANALYZE de escopo e agregações JSON; somente dados fictícios')
+    parser.add_argument('--load-mixed',action='store_true',help='Carga com 17 nutricionistas, 17 clientes e 16 pessoas da cozinha, cada um com 5 mil registros')
     parser.add_argument('--api-hook',type=Path,help='Script Node de testes HTTP/SQL após fixtures e carga; recebe DSN temporária somente por env')
     args=parser.parse_args()
+    args.load=args.load or args.load_mixed
     args.output=args.output.resolve()
     args.output.parent.mkdir(exist_ok=True,parents=True)
     (ROOT/'tmp').mkdir(exist_ok=True)
@@ -197,10 +235,10 @@ def main():
         config.write("\nunix_socket_directories = ''\n")
     results=[]; started=False; load_result=None
     psql=[executable('psql'),'-X','-w','-h','127.0.0.1','-p',str(port),'-U','saniflow_test','-d','postgres','-v','ON_ERROR_STOP=1','-At']
-    def execute(label,sql=None,path=None,expected=None):
+    def execute(label,sql=None,path=None,expected=None,timeout=40):
         if path is None:
             path=workspace/f'case-{len(results):02}.sql';path.write_text(sql,encoding='utf-8')
-        r=run([*psql,'-f',path],timeout=40)
+        r=run([*psql,'-f',path],timeout=timeout)
         passed=r.returncode==0 and (expected is None or expected in r.stdout.splitlines())
         results.append({'teste':label,'passou':passed,'exit_code':r.returncode,'saida':r.stdout+r.stderr})
         print(label+': '+('PASSOU' if passed else 'FALHOU'),flush=True)
@@ -268,6 +306,40 @@ insert into public.synced_records(organization_id,unit_id,entity,record_id,versi
 values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(record+1000)}','{uid(owner)}');
 """
         if not execute('Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant',sql=seed):return 1
+        execute('Projeção calculada é STORED e reproduz a remoção financeira original',sql="""
+select (select attgenerated='s' from pg_attribute where attrelid='public.synced_records'::regclass and attname='body_without_costs')
+and bool_and(body_without_costs=app_private.without_financial_fields(body)||case when entity='insumo' then '{"custoOculto":true}'::jsonb else '{}'::jsonb end)
+from public.synced_records;
+""",expected='t')
+        execute('Projeção preserva null legítimo e remove null financeiro recursivo',sql=f"""
+begin;
+update public.synced_records set body=body||'{{"nota":null,"price":null,"extras":[{{"valorNutricional":null,"custo":null,"detalhes":{{"margem":null,"quantidade":2}}}}]}}'::jsonb where record_id='{uid(101)}';
+select body_without_costs=app_private.without_financial_fields(body)||'{{"custoOculto":true}}'::jsonb
+and body_without_costs->'nota'='null'::jsonb and body_without_costs->'extras'->0->'valorNutricional'='null'::jsonb
+and not(body_without_costs ? 'price') and not(body_without_costs->'extras'->0 ? 'custo')
+and not(body_without_costs->'extras'->0->'detalhes' ? 'margem')
+from public.synced_records where record_id='{uid(101)}';
+rollback;
+""",expected='t')
+        execute('Projeção não aceita payload fornecido mesmo pelo dono do banco',sql=f"""
+do $$ begin begin
+update public.synced_records set body_without_costs='{{"precoCentavos":999}}'::jsonb where record_id='{uid(101)}';
+raise exception 'Projeção adulterada'; exception when sqlstate '428C9' then null; end; end $$;
+select true;
+""",expected='t')
+        execute('Preço e composição alterados recalculam a mesma versão antes da leitura da cozinha',sql=f"""
+begin;
+update public.synced_records set body=jsonb_set(jsonb_set(body,'{{precoCentavos}}','8888'::jsonb),'{{composicaoPor100,proteina}}','15'::jsonb),version=2 where record_id='{uid(101)}';
+"""+actor(3)+f"""
+select version=2 and body->'composicaoPor100'->>'proteina'='15' and body->>'custoOculto'='true'
+and not(body ? 'precoCentavos') and not(body->'extras'->0->'detalhes' ? 'custoTotal')
+and exists(select 1 from json_array_elements(public.portal_snapshot_json()->'registros'->'insumo') item
+  where item->>'id'='{uid(101)}' and item->>'versao'='2' and item->'corpo'->'composicaoPor100'->>'proteina'='15'
+  and item->'corpo'->>'precoCentavos' is null)
+from public.accessible_synced_records where record_id='{uid(101)}';
+rollback;
+""",expected='t')
+        execute('Coluna calculada não libera dados brutos ao cliente',sql=actor(2)+"select count(*)=0 from public.synced_records where body_without_costs is not null;",expected='t')
         checks=[
             ('Cliente vê somente unidade atribuída na projeção',actor(2)+"select count(*)=1 from public.accessible_synced_records;",'t'),
             ('Técnica A não lê organização B',actor(1)+"select count(*)=2 from public.synced_records;",'t'),
@@ -678,7 +750,7 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
         execute('Sessão vencida não permite leitura mesmo com JWT existente',sql=f"update auth.sessions set not_after=now()-interval '1 hour' where id='{uid(500001)}';"+actor(1)+"select (select count(*) from public.units)=0 and not app_private.has_active_session();",expected='t')
         execute('Sessão revalidada encerra fixture de revogação',sql=f"update auth.sessions set not_after=now()+interval '1 day' where id='{uid(500001)}';"+actor(1)+"select app_private.has_active_session();",expected='t')
         if args.load:
-            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version,args.profile)
+            load_result=run_load(run,psql,workspace,execute,uid,actor,postgres_version,args.profile,args.load_mixed)
             results.append({'teste':'Carga SQL: isolamento, zero erros e p95 <= 2 s',
                 'passou':load_result['passou'],'resumo':load_result})
         if args.api_hook:

@@ -80,7 +80,9 @@ class ServicoDeResfriamento : Service() {
                         this@ServicoDeResfriamento,
                         Notificacoes.ID_RESFRIAMENTO,
                         notificacao,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                        else ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
                     )
                 } else {
                     @Suppress("DEPRECATION")

@@ -2,6 +2,15 @@ import XCTest
 @testable import SaniflowKit
 
 final class ContratoDaApiTests: XCTestCase {
+    func testUnidadeAbreviadaDaEtiquetaSegueEnumNoServidor() throws {
+        for (medida, esperado) in ["un.": "UNIDADE", "porções": "UNIDADE", "g": "GRAMA", "kg": "QUILO", "ml": "MILILITRO", "L": "LITRO"] {
+            let corpo = "{\"unidadeDeMedida\":\"\(medida)\"}"
+            let preparado = try CorpoDeSincronizacao.preparar(corpo, entidade: .lote)
+            let b = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(preparado.utf8)) as? [String: Any])
+            XCTAssertEqual(b["unidadeDeMedida"] as? String, esperado)
+        }
+        XCTAssertThrowsError(try CorpoDeSincronizacao.preparar("{\"unidadeDeMedida\":\"balde\"}", entidade: .lote))
+    }
     func testUuidMantemFormaCanonicaEntreCodableESnapshotDoPostgres() throws {
         let maiusculo = "ABCDEFAB-1234-4234-8234-123456789ABC"
         XCTAssertEqual(Id(maiusculo).valor, maiusculo.lowercased())

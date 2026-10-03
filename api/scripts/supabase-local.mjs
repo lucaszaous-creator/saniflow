@@ -7,6 +7,7 @@ import { PDFDocument } from 'pdf-lib';
 import jpeg from 'jpeg-js';
 import pg from 'pg';
 import { buildApp } from '../src/server.js';
+import { runMobileLocal } from './mobile-local.mjs';
 
 let settings;
 try{
@@ -198,6 +199,10 @@ try{
   const removedImage=await fetch(base+`/v1/anexos/${ids.attachment}/arquivo`,{headers:{authorization:`Bearer ${actors[0].token}`}});
   const removedStorage=await actors[0].client.storage.from('saniflow-evidencias').download(imageUploaded.data.caminho);
   check('Visita removida recusa imagem inclusive ao próprio ator',removedImage.status===404&&Boolean(removedStorage.error));
+  if(process.env.SANIFLOW_LOCAL_MOBILE==='true'){
+    const mobile=await runMobileLocal({base,actors,password,documentId:ids.doc});
+    check('Cliente Android Ktor percorre Auth/snapshot/escrita/JPEG/PDF/revogação no stack real',mobile.passou,mobile);
+  }
   const currentSession=(await actors[2].client.auth.getSession()).data.session;
   const renewals=await Promise.all([1,2].map(()=>request(actors[2],'/v1/acesso/renovar',{renovacao:currentSession.refresh_token})));
   check('Renovação concorrente usa rotação real do Auth',renewals.every(result=>result.status===200&&typeof result.data.token==='string'&&typeof result.data.renovacao==='string')

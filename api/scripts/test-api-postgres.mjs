@@ -131,20 +131,33 @@ try{
   check('Update HTTP sem versão é recusado',noversion.data.recusados.some(item=>item.motivo==='VERSAO_BASE_AUSENTE'));
   const stale=await request(1,'/v1/sincronizacao/alteracoes',{method:'POST',body:[change(8005,11,801,'ATUALIZACAO',99)]});
   check('Update HTTP com versão antiga é recusado',stale.data.recusados.some(item=>item.motivo==='VERSAO_CONFLITANTE'));
+  const loadMemberships=await pool.query('select user_id,role from public.organization_memberships where user_id between $1 and $2',[uid(20001),uid(20050)]);
+  const loadRoles=new Map(loadMemberships.rows.map(row=>[row.user_id,row.role]));
   const start=performance.now();
   const loads=await Promise.all(Array.from({length:50},async(_,index)=>{
     const begun=performance.now(),response=await request(20001+index,'/v1/sincronizacao/snapshot');
-    const org=(index%20)+1;
+    const ms=performance.now()-begun,role=loadRoles.get(uid(20001+index)),org=(index%20)+1;
     const units=new Set(Array.from({length:10},(_,unit)=>uid(30000+org*10+unit+1)));
     const rows=Object.values(response.data.registros||{}).flat();
-    return {ms:performance.now()-begun,status:response.status,records:rows.length,isolated:rows.length===5000&&rows.every(row=>units.has(row.unidadeId))};
+    const financialIntegrity=rows.every(row=>role==='nutricionista'
+      ?row.corpo.precoCentavos===4999
+      :row.corpo.precoCentavos==null&&row.corpo.precoPorQuantidade==null&&row.corpo.precoPorUnidade==null&&row.corpo.custoOculto===true);
+    const nutritionIntegrity=rows.every(row=>row.corpo.composicaoPor100?.proteina===10);
+    return {ms,role,status:response.status,records:rows.length,isolated:rows.length===5000&&rows.every(row=>units.has(row.unidadeId)),financialIntegrity,nutritionIntegrity};
   }));
   const sorted=loads.map(item=>item.ms).sort((a,b)=>a-b),pct=q=>Number(sorted[Math.ceil(sorted.length*q)-1].toFixed(2));
   const load={usuarios_simultaneos:50,tenants:20,unidades:200,registros_total:100000,registros_por_tenant:5000,
     p50_ms:pct(.5),p95_ms:pct(.95),max_ms:pct(1),duracao_ms:Number((performance.now()-start).toFixed(2)),
     erros:loads.filter(item=>item.status!==200).length,vazamentos_ou_incompletos:loads.filter(item=>!item.isolated).length,
-    alvo_p95_ms:5000,passou:loads.every(item=>item.status===200&&item.isolated)&&pct(.95)<=5000};
+    integridade_custos_e_nutricao:loads.every(item=>item.financialIntegrity&&item.nutritionIntegrity),
+    por_perfil:['nutricionista','cliente','equipeCozinha'].map(role=>{
+      const samples=loads.filter(item=>item.role===role),ordered=samples.map(item=>item.ms).sort((a,b)=>a-b);
+      return {papel:role,usuarios:samples.length,p95_ms:samples.length?Number(ordered[Math.ceil(ordered.length*.95)-1].toFixed(2)):null,
+        erros:samples.filter(item=>item.status!==200||!item.isolated||!item.financialIntegrity||!item.nutritionIntegrity).length};
+    }).filter(item=>item.usuarios>0),
+    alvo_p95_ms:5000,passou:loads.every(item=>item.status===200&&item.isolated&&item.financialIntegrity&&item.nutritionIntegrity)&&pct(.95)<=5000};
   check('50 snapshots HTTP simultâneos com 5 mil registros preservam escopo',load.erros===0&&load.vazamentos_ou_incompletos===0);
+  check('Carga HTTP mantém composição e remove custos por perfil',load.integridade_custos_e_nutricao);
   check('Carga HTTP local atende referência p95 <= 5s',load.passou);
   cases.push(...await runStripePostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados',limites:['Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));

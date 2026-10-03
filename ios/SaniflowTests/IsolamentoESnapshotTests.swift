@@ -105,6 +105,72 @@ final class IsolamentoESnapshotTests: XCTestCase {
         XCTAssertEqual(try contexto.fetchCount(FetchDescriptor<EventoDeTrilhaLocal>()), 0)
     }
 
+    func testEtiquetaEnfileiraLoteEMovimentoComAutoriaEUnidade() throws {
+        let suite = "teste-lote-" + UUID().uuidString
+        let preferencias = UserDefaults(suiteName: suite)!
+        defer { preferencias.removePersistentDomain(forName: suite) }
+        let sessao = Sessao(armazenamento: preferencias)
+        sessao.entrar(profissionalId: Id("pessoa-a"), nome: "A", registroProfissional: nil, perfil: .nutricionista, emDemonstracao: true)
+        let banco = try BancoLocal.abrir(escopo: "sem-sessao")
+        try ImportadorDeSnapshot.aplicar(snapshot(produto: "Produto local", versao: 1), em: banco.mainContext, profissionalId: "pessoa-a")
+        let repo = Repositorio(contexto: banco.mainContext, sessao: sessao)
+        let produto = try XCTUnwrap(repo.produto(Id("produto-a")))
+        let criado = try XCTUnwrap(repo.etiquetar(unidadeId: Id("unit-a"), nomeDaUnidade: "A", produto: produto,
+            conservacao: .resfriado, manipuladoEm: .now, quantidade: 1, autoria: sessao.autoria()))
+        let fila = repo.alteracoesPendentes()
+        XCTAssertEqual(Set(fila.map(\.entidade)), Set([.lote, .movimentoDeLote]))
+        let evento = try XCTUnwrap(fila.first { $0.entidade == .movimentoDeLote })
+        XCTAssertEqual(evento.versaoBase, 0)
+        let preparado = try CorpoDeSincronizacao.preparar(evento.corpo, entidade: evento.entidade)
+        let corpo = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(preparado.utf8)) as? [String: Any])
+        XCTAssertEqual(corpo["loteId"] as? String, criado.lote.id.valor)
+        XCTAssertEqual(corpo["autorId"] as? String, "pessoa-a")
+        let trilha = try banco.mainContext.fetch(FetchDescriptor<EventoDeTrilhaLocal>())
+        XCTAssertTrue(trilha.allSatisfy { $0.unidadeId == "unit-a" })
+        sessao.entrar(profissionalId: Id("cliente"), nome: "Cliente", registroProfissional: nil, perfil: .cliente, emDemonstracao: true)
+        repo.registrarMovimento(loteId: criado.lote.id, tipo: .transferido, detalhe: "Tentativa sem acesso", autoria: sessao.autoria())
+        XCTAssertEqual(repo.alteracoesPendentes().count, 2)
+    }
+
+    func testRecuperaFotoLegadaDaFilaDaContaSemLerPastaDeOutraPessoa() throws {
+        let suite = "teste-legado-" + UUID().uuidString
+        let preferencias = UserDefaults(suiteName: suite)!
+        defer { preferencias.removePersistentDomain(forName: suite) }
+        let sessao = Sessao(armazenamento: preferencias)
+        let pessoa = Id.novo(), visita = Id.novo(), unidade = Id.novo(), idFoto = Id.novo(), idOutra = Id.novo()
+        sessao.entrar(profissionalId: pessoa, nome: "A", registroProfissional: nil, perfil: .nutricionista)
+        let banco = try BancoLocal.abrir(escopo: "sem-sessao")
+        let c = banco.mainContext
+        c.insert(UnidadeLocal(identificador: unidade.valor, nome: "A", segmento: "restaurante", atualizadoEm: .now))
+        c.insert(VisitaLocal(identificador: visita.valor, unidadeId: unidade.valor, nomeDaUnidade: "A", roteiroId: "roteiro-rdc216", nomeDoRoteiro: "RDC", donoId: pessoa.valor, iniciadaEm: .now, situacao: "emAndamento"))
+        let raiz = URL.documentsDirectory.appending(path: "evidencias")
+        let legado = raiz.appending(path: "\(idFoto.valor).jpg")
+        let propria = raiz.appending(path: "\(BancoLocal.escopo(daConta: pessoa.valor))/\(idFoto.valor).jpg")
+        let outraPasta = raiz.appending(path: "\(BancoLocal.escopo(daConta: Id.novo().valor))")
+        let outra = outraPasta.appending(path: "\(idOutra.valor).jpg")
+        defer { try? FileManager.default.removeItem(at: legado); try? FileManager.default.removeItem(at: propria); try? FileManager.default.removeItem(at: outraPasta) }
+        try FileManager.default.createDirectory(at: raiz, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: outraPasta, withIntermediateDirectories: true)
+        let bytes = Data([0xff, 0xd8, 0xff, 0xd9])
+        try bytes.write(to: legado); try bytes.write(to: outra)
+        func enfileirar(_ id: Id, _ caminho: URL) throws {
+            let objeto = try JSONSerialization.jsonObject(with: Data(Serializacao.texto(Anexo(id: id, caminhoLocal: caminho.path, capturadoEm: .now)).utf8))
+            let corpo = try JSONSerialization.data(withJSONObject: ["visitaId":visita.valor, "anexos":[objeto]])
+            c.insert(AlteracaoPendenteLocal(identificador: Id.novo().valor, entidade: "respostaDeVisita", registroId: "rdc216-01", tipo: "criacao", corpo: String(decoding: corpo, as: UTF8.self), criadaEm: .now, autorId: pessoa.valor, autorNome: "A"))
+            try c.save()
+        }
+        let repo = Repositorio(contexto: c, sessao: sessao)
+        let arquivos = SincronizadorDeAnexos(repositorio: repo, sessao: sessao, api: ApiSaniflow())
+        try enfileirar(idFoto, legado)
+        XCTAssertTrue(arquivos.recuperarLegados(profissionalId: pessoa.valor))
+        XCTAssertEqual(try Data(contentsOf: propria), bytes)
+        XCTAssertEqual(try c.fetch(FetchDescriptor<AnexoLocal>()).first?.visitaId, visita.valor)
+        try enfileirar(idOutra, outra)
+        XCTAssertFalse(arquivos.recuperarLegados(profissionalId: pessoa.valor))
+        XCTAssertEqual(try c.fetchCount(FetchDescriptor<AnexoLocal>()), 1)
+        XCTAssertEqual(try c.fetchCount(FetchDescriptor<AlteracaoPendenteLocal>()), 2)
+    }
+
     private func snapshot(produto: String, versao: Int, unidade: String = "unit-a") throws -> Data {
         try JSONSerialization.data(withJSONObject: [
             "geradoEm": "2026-10-03T12:00:00Z",
