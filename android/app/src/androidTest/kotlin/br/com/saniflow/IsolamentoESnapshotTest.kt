@@ -35,7 +35,7 @@ class IsolamentoESnapshotTest {
             execSQL("INSERT INTO alteracao_pendente (id,entidade,registroId,tipo,corpo,criadaEm,autorId,autorNome,tentativas) VALUES ('fila','PRODUTO','produto','ATUALIZACAO','{}',1000,'pessoa','A',3)")
             close()
         }
-        val banco = migracao.runMigrationsAndValidate(nome, 12, true, BancoLocal.MIGRACAO_11_12)
+        val banco = migracao.runMigrationsAndValidate(nome, 13, true, BancoLocal.MIGRACAO_11_12, BancoLocal.MIGRACAO_12_13)
         banco.query("SELECT id, tentativas FROM alteracao_pendente").use { cursor ->
             assertTrue(cursor.moveToFirst()); assertEquals("fila", cursor.getString(0)); assertEquals(3, cursor.getInt(1))
         }

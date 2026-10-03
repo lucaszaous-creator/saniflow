@@ -59,11 +59,11 @@ async function adapter(input,options={}){
   if(path==='/auth/v1/user')return json({id:claims.sub,email:`test${BigInt('0x'+claims.sub.replaceAll('-',''))}@example.invalid`});
   try{
     if(path==='/rest/v1/rpc/account_context')return json(await asActor(claims.sub,async client=>(await client.query('select public.account_context() as value')).rows[0].value));
-    if(path==='/rest/v1/rpc/portal_snapshot'){
+    if(path==='/rest/v1/rpc/portal_snapshot_json'){
       // PostgREST forwards the database JSON representation. Avoid a test-only
       // decode/re-encode of all 5,000 rows before Supabase SDK parses the body.
-      const raw=await asActor(claims.sub,async client=>(await client.query({text:'select public.portal_snapshot() as value',
-        types:{getTypeParser:(oid,format)=>oid===3802?value=>value:pg.types.getTypeParser(oid,format)}})).rows[0].value);
+      const raw=await asActor(claims.sub,async client=>(await client.query({text:'select public.portal_snapshot_json() as value',
+        types:{getTypeParser:(oid,format)=>[114,3802].includes(oid)?value=>value:pg.types.getTypeParser(oid,format)}})).rows[0].value);
       return new Response(raw,{headers:{'content-type':'application/json'}});
     }
     if(path==='/rest/v1/rpc/apply_sync_batch'){

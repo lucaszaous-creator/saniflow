@@ -45,7 +45,8 @@ final class CapturaComCarimbo: NSObject {
         let destino = Anexos.url(de: identificador)
 
         guard let dados = comCarimbo.jpegData(compressionQuality: 0.88) else { return nil }
-        try? dados.write(to: destino, options: .atomic)
+        do { try dados.write(to: destino, options: [.atomic, .completeFileProtection]) }
+        catch { return nil }
 
         return Resultado(
             anexo: Anexo(

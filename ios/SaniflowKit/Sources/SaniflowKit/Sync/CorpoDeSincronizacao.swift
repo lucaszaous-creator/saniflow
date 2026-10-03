@@ -88,12 +88,13 @@ public enum CorpoDeSincronizacao {
 
     private static func normalizar(_ valor: Any, chave: String = "") -> Any {
         if let d = valor as? [String: Any] {
-            if d.count == 1, let id = d["valor"] as? String { return id }
+            if d.count == 1, let id = d["valor"] as? String { return Id(id).valor }
             var resultado: [String: Any] = [:]
             for (k, v) in d { resultado[k] = normalizar(v, chave: k) }
             return resultado
         }
         if let a = valor as? [Any] { return a.map { normalizar($0, chave: chave) } }
+        if let id = valor as? String, chave == "id" || chave.hasSuffix("Id") { return Id(id).valor }
         let enums: Set<String> = ["conservacao", "base", "criterio", "unidade", "perfil", "tipo", "situacao", "resposta", "gravidade", "motivo", "origemDaComposicao", "alergenicos", "podeConter", "turnos", "turnosObrigatorios"]
         if let s = valor as? String, enums.contains(chave) { return enumApi(s) }
         return valor

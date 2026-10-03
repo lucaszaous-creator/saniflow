@@ -579,7 +579,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
 
   const [{data:units,error:unitsError},{data:snapshotData,error:snapshotError}]=await Promise.all([
     unitQuery,
-    supabase.rpc('portal_snapshot')
+    supabase.rpc('portal_snapshot_json')
   ]);
   if(unitsError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   if(snapshotError){request.log.error({code:snapshotError.code},'Falha ao carregar snapshot móvel');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
@@ -629,7 +629,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
       municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible
     })),
     profissionais:professionals,
-    // portal_snapshot respeita RLS, mas uma conta pode participar de mais de
+    // portal_snapshot_json respeita o escopo, mas uma conta pode participar de mais de
     // uma organização. Esta resposta escolhe a mesma primeira organização de
     // accountFor e precisa manter unidades, equipe e registros nesse escopo.
     registros:Object.fromEntries(Object.entries(snapshot.registros||{}).map(([entity,rows])=>[
@@ -712,7 +712,7 @@ app.post('/v1/web/acesso/sair',{schema:{body:{type:'object',additionalProperties
 app.get('/v1/portal/snapshot',async(request,reply)=>{
   requireWebOrigin(request);
   const context=await requireWebSession(request,reply);
-  const {data,error}=await context.supabase.rpc('portal_snapshot');
+  const {data,error}=await context.supabase.rpc('portal_snapshot_json');
   if(error){request.log.error({code:error.code},'Falha ao carregar o snapshot do portal');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
   const snapshot=Array.isArray(data)?data[0]:data;
   if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});

@@ -9,7 +9,9 @@ consulta uma projeção dos registros sincronizados. O navegador não recebe tok
 uma rota para alteração única com cookie, origem/CSRF, versão e auditoria atômica; a interface
 expõe gravações selecionadas, incluindo etapas de ação corretiva vinculadas à NC. A migration
 valida os estados e as evidências de execução/verificação e exige perfil técnico para confirmar
-eficácia. Convites e evidências de visitas ainda não foram habilitados. PDFs do acervo têm fluxo web implementado, com Storage privado pendente de implantação e validação. O botão “Explorar espaço demonstrativo” cria apenas uma
+eficácia. Convites ainda não foram habilitados. PDFs do acervo e evidências JPEG de visitas
+têm fluxo implementado com Storage privado, pendente de homologação real e implantação.
+O botão “Explorar espaço demonstrativo” cria apenas uma
 marca temporária em `sessionStorage`; alterações da prévia ficam em `localStorage` neste navegador
 e não representam conta ou persistência real.
 
@@ -23,17 +25,26 @@ SMTP e template ainda necessária; não há cadastro público de organização.
 
 ### Verificação local em 03/10/2026
 
-As quatro migrations executaram em PostgreSQL 18.4 isolado no loopback, com
-interfaces SQL mínimas de Auth e Storage. Dos 18 cenários de segurança/comportamento,
-15 passaram e três reproduziram exposição de custos ao perfil CLIENTE pela leitura
-direta, histórico e RPC. **Esse bloqueio permanece aberto.** Não houve implantação
-no Supabase. O alvo do config é PostgreSQL 15, que ainda precisa de verificação.
+Na rodada 3, as 13 migrations executaram em PostgreSQL 18.4 isolado no loopback, com
+interfaces SQL mínimas de Auth e Storage: **123 verificações passaram**. A exposição
+de custos reproduzida na primeira rodada foi corrigida no banco: tabelas de
+registros, histórico e auditoria restringem leitura a gestores técnicos; a view
+`accessible_synced_records` e o snapshot removem campos financeiros recursivamente
+para os demais perfis, preservando composição nutricional e versões. Sessões
+precisam existir em `auth.sessions`; remoção ou expiração bloqueia RLS e RPCs.
+As evidências iniciais permanecem preservadas como histórico.
 
-A API passou em 12 testes automatizados com Auth simulado. O navegador em localhost
-validou recusa de senha, login, recarga da sessão e logout com dados fictícios.
-Foram corrigidos o erro 500 no rate limit e na restauração de sessão com duração
-fracionária de cookie, além de reforços de configuração e cache. Esses resultados
-não substituem integração com Auth/PostgREST/Storage reais. Consulte a
+O teste HTTP da API conectado ao PostgreSQL isolado passou em 38 verificações,
+com Auth e transporte PostgREST simulados. Com 20 organizações, 200 unidades,
+100 mil registros e 50 usuários simultâneos, o p95 foi 527 ms no snapshot SQL
+aquecido e 3.747 ms no snapshot HTTP completo. São referências localhost,
+sem comprovar capacidade da VPS. Os resultados estão em
+`auditoria-producao-2026-10-03/rodada-3/`. A rodada 2 preserva o checkpoint anterior
+de 12 migrations e 99 verificações. O CI já executou os testes SQL em PostgreSQL 15.19:
+os cenários funcionais passaram, mas o p95 de carga excedeu o alvo de 2 segundos.
+A migration nova desativa JIT apenas no snapshot; a nova medição e o aceite do
+stack Supabase real ainda estão pendentes. Não houve implantação remota.
+Esses resultados não substituem integração com Auth/PostgREST/Storage reais. Consulte a
 [auditoria e evidências](auditoria-producao-2026-10-03/relatorio.html).
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
@@ -41,16 +52,19 @@ campos; os contratos móveis de autenticação e sincronização existem no cód
 estão disponíveis em produção. A entrada de demonstração é separada, rotulada e não armazena
 credenciais no cofre do aparelho. No Android, o worker captura
 uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token
-vazio, mas ainda não confere validade nem identidade do token. Essas proteções locais não substituem
-autenticação e autorização no servidor. O sincronismo automático de fundo do iOS ainda não está
-ligado. A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload
+vazio e confere validade e identidade da credencial antes do envio. Essas proteções locais não substituem
+autenticação e autorização no servidor. A sincronização iOS registra e agenda tarefas de fundo;
+o sistema decide quando executá-las, e o fluxo ainda exige homologação em aparelho.
+A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload
 ou sessão web.
 
 No Android, uma entrada autenticada chama `GET /v1/sincronizacao/snapshot` com bearer e importa a
 carga em uma transação Room. O WorkManager atualiza a carteira a cada quinze minutos com rede e
 após envios de alterações, preservando linhas com alterações ainda pendentes. A demonstração usa o
 banco legado separado; contas reais usam um arquivo Room por UUID e mantêm seus dados offline ao
-sair. O iOS ainda não baixa snapshot. O Android importa fichas técnicas e insumos; anexos binários
+sair. O iOS também baixa e importa snapshots no SwiftData por conta, preservando alterações
+pendentes. Android e iOS propagam a versão lida do servidor nas atualizações; updates
+sem versão base são recusados. Ambos importam fichas técnicas e insumos; anexos binários
 ainda não são baixados pela projeção móvel. A rota e o banco não foram implantados, então esses contratos ainda
 precisam ser verificados no ambiente Supabase antes do uso real.
 
@@ -118,10 +132,15 @@ está seguro.** A tela do aplicativo e a validação no cliente não substituem 
    anti-CSRF e validação de origem; configurar SameSite de acordo com os fluxos necessários. Não
    usar GET para alterar dados. CORS não substitui proteção contra CSRF.
 
-11. **Upload sem validação.** Ainda não há upload na demonstração. Antes de incluir essa função,
-   limitar tamanho e cota; verificar extensão, tipo declarado e assinatura real do arquivo;
-   analisar e colocar em quarentena quando apropriado; armazenar fora da área pública com nome
-   gerado pelo servidor; exigir autorização também no download.
+11. **Upload sem validação.** PDFs do acervo passam por validação de formato e tamanho na API.
+   Uploads diretos ficam privados em quarentena até aprovação pela role dedicada
+   `saniflow_document_validator`, que só executa a função de aprovação, sem acesso às tabelas.
+   Downloads exigem aprovação e vínculo ao documento autorizado. O banco limita a organização
+   a 100 objetos e 1 GiB. Evidências JPEG usam bucket e worker separados, até 5 MiB
+   por imagem, 1.000 reservas/objetos e 1 GiB por organização. A aprovação fixa
+   SHA, tamanho e caminho; retries não aprovam bytes de um caminho antigo. A
+   leitura exige visita acessível e vínculo em resposta/NC, com acesso pré-vínculo
+   só para o ator após aprovação. Validar no Storage real e definir limpeza da quarentena.
 
 12. **XSS e respostas que revelam informação.** Codificar saída conforme o contexto e evitar
    HTML não confiável; adotar CSP e cabeçalhos de segurança. Respostas públicas devem ser
@@ -165,14 +184,17 @@ O Android valida sessão real, token não vazio e não expirado, identidade igua
 dos registros. O worker envia alterações e trilha com a mesma credencial capturada no início,
 aceita do servidor somente IDs presentes no lote enviado e tenta sincronizar a trilha mesmo sem
 alterações pendentes. A consulta local da trilha aplica o filtro de autoria antes do limite. O
-iOS recusa POST sem token e filtra a fila pela autoria, mas ainda não confere expiração nem
-correspondência entre token e sessão; o sincronismo automático de fundo não está conectado. A tela
+iOS recusa POST sem token, filtra a fila pela autoria e verifica expiração e
+correspondência entre credencial e sessão; renova a credencial antes do envio quando necessário.
+A tarefa de fundo está conectada e exige verificação em aparelho. A tela
 iOS só conclui a entrada se o Keychain aceitar a credencial.
 
 Esses bloqueios são locais e não comprovam o comportamento do servidor. O código da API aplica
 validação de entrada, limites por rota, CORS/origem explícitos, CSRF para ações web e RPCs sob JWT
 do usuário. A migração deriva o tenant das associações autenticadas e reserva escritas no banco às
-RPCs. Nenhum desses controles foi exercitado em projeto Supabase ou implantação real; autorização,
+RPCs. `/ready` verifica Auth e as estruturas esperadas do banco, retornando apenas disponibilidade.
+As políticas e RPCs passaram no PostgreSQL isolado; nenhum desses controles foi exercitado
+em projeto Supabase ou implantação real. Autorização,
 limites, cookies, TLS, logs e persistência precisam ser verificados no ambiente antes do uso.
 
 A landing permanece `noindex` enquanto o domínio oficial e as URLs de produção não forem definidos.

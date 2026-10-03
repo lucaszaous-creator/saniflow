@@ -17,20 +17,22 @@ final class BancoLocal {
         RoteiroLocal.self, VisitaLocal.self, RespostaLocal.self, NaoConformidadeLocal.self,
         DocumentoLocal.self, CompromissoLocal.self, InsumoLocal.self, FichaLocal.self,
         ImpressoraLocal.self, TrabalhoDeImpressaoLocal.self, AlteracaoPendenteLocal.self,
-        EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self, VersaoDeRegistroLocal.self
+        EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self, VersaoDeRegistroLocal.self, AnexoLocal.self
     ])
 
     init(sessao: Sessao) {
         let credencial = Cofre().ler()
+        let inicial: String
         if sessao.emDemonstracao {
-            escopo = "demonstracao"
+            inicial = "demonstracao"
         } else if let id = sessao.profissionalId?.valor, credencial?.profissionalId == id {
-            escopo = Self.escopo(daConta: id)
+            inicial = Self.escopo(daConta: id)
         } else {
             sessao.sair()
-            escopo = "sem-sessao"
+            inicial = "sem-sessao"
         }
-        do { contêiner = try Self.abrir(escopo: escopo) }
+        escopo = inicial
+        do { contêiner = try Self.abrir(escopo: inicial) }
         catch { fatalError("Não foi possível abrir o banco desta conta.") }
     }
 

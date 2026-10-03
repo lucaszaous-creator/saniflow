@@ -62,6 +62,29 @@ final class IsolamentoESnapshotTests: XCTestCase {
         XCTAssertTrue(sessao.perfil.somenteLeitura)
     }
 
+    func testVersaoSeguePredecessoraLocalSemRebaseDeConflito() {
+        let primeiro = AlteracaoPendenteLocal(identificador: "1", entidade: "visita", registroId: "v", tipo: "criacao", corpo: "{}", criadaEm: .now, autorId: "a", autorNome: "A", versaoBase: 0)
+        XCTAssertEqual(PlanejamentoDeVersao.proxima(tipo: .atualizacao, cadastro: false, versaoLida: nil, anteriores: [primeiro]), 1)
+        primeiro.tipo = "atualizacao"; primeiro.versaoBase = 7
+        XCTAssertEqual(PlanejamentoDeVersao.proxima(tipo: .atualizacao, cadastro: false, versaoLida: 99, anteriores: [primeiro]), 8)
+        XCTAssertEqual(PlanejamentoDeVersao.proxima(tipo: .atualizacao, cadastro: true, versaoLida: 99, anteriores: [primeiro]), 7)
+        primeiro.versaoBase = nil
+        XCTAssertNil(PlanejamentoDeVersao.proxima(tipo: .atualizacao, cadastro: false, versaoLida: 99, anteriores: [primeiro]))
+    }
+
+    func testAceiteColapsadoPreservaEdicaoCriadaDuranteOEnvio() throws {
+        let banco = try BancoLocal.abrir(escopo: "sem-sessao")
+        let repositorio = Repositorio(contexto: banco.mainContext)
+        let autoria = Autoria(profissionalId: Id("a"), nome: "A", em: .now)
+        for _ in 0..<2 { repositorio.registrar(entidade: .produto, registroId: Id("p"), tipo: .atualizacao, acao: .alteracao, descricao: "Edição", corpo: "{}", autoria: autoria) }
+        let antes = repositorio.alteracoesPendentes()
+        let enviada = try XCTUnwrap(antes.last)
+        repositorio.registrar(entidade: .produto, registroId: Id("p"), tipo: .atualizacao, acao: .alteracao, descricao: "Edição posterior", corpo: "{}", autoria: autoria)
+        repositorio.confirmarAlteracoes([enviada.id.valor], enviadas: [enviada], filaAntes: antes)
+        XCTAssertEqual(repositorio.alteracoesPendentes().count, 1)
+        XCTAssertFalse(repositorio.alteracoesPendentes().contains { $0.id == enviada.id })
+    }
+
     func testClienteNaoGravaTemperaturaNemEnfileiraEvento() throws {
         let suite = "teste-permissao-" + UUID().uuidString
         let armazenamento = UserDefaults(suiteName: suite)!

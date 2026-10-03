@@ -23,6 +23,8 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.local.ImportadorDeSnapshot
+import br.com.saniflow.dados.local.ConfirmacaoDaFila
+import br.com.saniflow.dados.repositorio.SincronizadorDeAnexos
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -52,8 +54,29 @@ class TrabalhoDeSincronizacao(
         val banco = BancoLocal.obter(applicationContext, credencial.profissionalId)
         val dao = banco.sincronizacaoDao()
 
-        val pendentes = dao.pendentes().map { it.paraDominio() }
+        var pendentes = dao.pendentes().map { it.paraDominio() }
             .filter { it.autoria.profissionalId.valor == credencial.profissionalId }
+        val arquivos = SincronizadorDeAnexos(applicationContext, banco, api, credencial) {
+            val atual = aplicacao.estadoDaSessao()
+            atual.autenticado && !atual.emDemonstracao && atual.profissionalId?.valor == credencial.profissionalId
+        }
+        // A visita precisa existir antes de receber bytes das evidências.
+        val criacoesDeVisita = FilaDeSaida.proximoLote(pendentes.filter { it.entidade == Entidade.VISITA && it.tipo == TipoDeAlteracao.CRIACAO }, Instant.now())
+        if (criacoesDeVisita.isNotEmpty()) {
+            val pais = api.enviar(criacoesDeVisita, credencial).getOrElse {
+                if (it is CancellationException) throw it
+                dao.registrarFalha(criacoesDeVisita.map { item -> item.id.valor }, Instant.now(), it.message ?: "Visita não confirmada.")
+                return Result.retry()
+            }
+            dao.remover(pais.aceitos)
+            val faltantes = criacoesDeVisita.map { it.id.valor }.filter { it !in pais.aceitos }
+            for (id in faltantes) dao.registrarFalha(listOf(id), Instant.now(), pais.recusados.firstOrNull { it.id == id }?.motivo ?: "Visita não confirmada.")
+            if (faltantes.isNotEmpty()) return Result.retry()
+            pendentes = dao.pendentes().map { it.paraDominio() }.filter { it.autoria.profissionalId.valor == credencial.profissionalId }
+        }
+        val anexosEnviados = arquivos.enviar(pendentes)
+        if (!anexosEnviados) aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
+            "Há fotos aguardando envio. As respostas com evidências continuam preservadas no aparelho.")
         val trilha = dao.trilhaNaoEnviada(credencial.profissionalId)
         val falhaNaTrilha = if (trilha.isNotEmpty()) {
             api.enviarTrilha(trilha, credencial).fold(
@@ -71,15 +94,15 @@ class TrabalhoDeSincronizacao(
             "A trilha de auditoria ainda aguarda envio. O aplicativo tentará novamente quando houver conexão.")
         if (pendentes.isEmpty()) {
             val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
-            if (!falhaNaTrilha && !falhaNoSnapshot) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
-            return if (falhaNaTrilha || falhaNoSnapshot) Result.retry() else Result.success()
+            if (!falhaNaTrilha && !falhaNoSnapshot && anexosEnviados) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
+            return if (falhaNaTrilha || falhaNoSnapshot || !anexosEnviados) Result.retry() else Result.success()
         }
 
         val agora = Instant.now()
         val lote = FilaDeSaida.proximoLote(
             FilaDeSaida.colapsarCadastros(pendentes),
             agora
-        )
+        ).filter { arquivos.dependenciasEnviadas(it) }
 
         if (lote.isEmpty()) {
             // Há itens em espera de reenvio; ainda assim atualiza registros
@@ -92,7 +115,7 @@ class TrabalhoDeSincronizacao(
 
         return resposta.fold(
             onSuccess = { recebida ->
-                dao.remover(recebida.aceitos)
+                dao.remover(ConfirmacaoDaFila.ids(recebida.aceitos, lote, pendentes))
                 val faltantes = lote.map { it.id.valor }.toSet() - recebida.aceitos.toSet()
                 faltantes.forEach { id ->
                     val recusa = recebida.recusados.firstOrNull { it.id == id }
@@ -105,8 +128,8 @@ class TrabalhoDeSincronizacao(
                 val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
                 // Ainda há fila: pede outra rodada em vez de esperar o período.
                 val restamDoUsuario = dao.pendentes().any { it.autorId == credencial.profissionalId }
-                if (!restamDoUsuario && !falhaNaTrilha && !falhaNoSnapshot) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
-                if (restamDoUsuario || falhaNaTrilha || falhaNoSnapshot) Result.retry() else Result.success()
+                if (!restamDoUsuario && !falhaNaTrilha && !falhaNoSnapshot && anexosEnviados) marcarSincronizadoSeAindaAtiva(aplicacao, credencial)
+                if (restamDoUsuario || falhaNaTrilha || falhaNoSnapshot || !anexosEnviados) Result.retry() else Result.success()
             },
             onFailure = { erro ->
                 if (erro is CancellationException) throw erro
@@ -153,7 +176,10 @@ class TrabalhoDeSincronizacao(
             if (resultado.registrosInvalidos > 0) {
                 Log.w("SaniflowSync", "Snapshot contém ${resultado.registrosInvalidos} registro(s) de tipos ainda não suportados.")
             }
-            true
+            SincronizadorDeAnexos(applicationContext, banco, api, credencial) {
+                val atual = aplicacao.estadoDaSessao()
+                atual.autenticado && !atual.emDemonstracao && atual.profissionalId?.valor == credencial.profissionalId
+            }.baixar()
         } catch (cancelado: CancellationException) {
             throw cancelado
         } catch (erro: Exception) {

@@ -4,7 +4,13 @@ import Foundation
 public struct Id: Hashable, Codable, Sendable, CustomStringConvertible {
     public let valor: String
 
-    public init(_ valor: String) { self.valor = valor }
+    public init(_ valor: String) { self.valor = UUID(uuidString: valor)?.uuidString.lowercased() ?? valor }
+
+    private enum CodingKeys: String, CodingKey { case valor }
+    public init(from decoder: Decoder) throws {
+        let campos = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(try campos.decode(String.self, forKey: .valor))
+    }
 
     public static func novo() -> Id { Id(UUID().uuidString) }
 

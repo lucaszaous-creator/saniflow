@@ -95,20 +95,28 @@ enum Serializacao {
 /// câmera de quem fez a vistoria.
 enum Anexos {
 
+    private static var escopo: String {
+        let preferencias = UserDefaults(suiteName: "group.br.com.saniflow") ?? .standard
+        if preferencias.bool(forKey: "sessao_de_demonstracao") { return "demonstracao" }
+        guard let id = preferencias.string(forKey: "profissional_id") else { return "sem-sessao" }
+        return "conta-" + ApiSaniflow.sha256(Data(id.utf8))
+    }
+
     static var pastaDeEvidencias: URL {
-        let pasta = URL.documentsDirectory.appending(path: "evidencias")
+        let pasta = URL.documentsDirectory.appending(path: "evidencias/\(escopo)")
         try? FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
         return pasta
     }
 
     static var pastaDeRelatorios: URL {
-        let pasta = URL.documentsDirectory.appending(path: "relatorios")
+        let pasta = URL.documentsDirectory.appending(path: "relatorios/\(escopo)")
         try? FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
         return pasta
     }
 
     static func url(de identificador: Id) -> URL {
-        pastaDeEvidencias.appending(path: "\(identificador.valor).jpg")
+        let nome = UUID(uuidString: identificador.valor)?.uuidString.lowercased() ?? ApiSaniflow.sha256(Data(identificador.valor.utf8))
+        return pastaDeEvidencias.appending(path: "\(nome).jpg")
     }
 
     static func caminho(de identificador: Id) -> String {

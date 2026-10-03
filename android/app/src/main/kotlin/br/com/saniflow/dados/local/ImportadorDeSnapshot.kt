@@ -125,6 +125,7 @@ object ImportadorDeSnapshot {
 
             snapshot.registros.forEach { (tipo, registros) ->
                 registros.forEach recordLoop@ { registro ->
+                    require(registro.unidadeId in unidadesPorId) { "O snapshot contém registro fora da carteira autorizada." }
                     val corpo = registro.corpo
                     if (temPendente(pendentes, tipo, registro.id, corpo)) return@recordLoop
                     val quando = instante(registro.atualizadoEm, agora)
@@ -148,6 +149,18 @@ object ImportadorDeSnapshot {
                             "nao_conformidade" -> { visitas.salvarNaoConformidade(naoConformidade(registro, quando)); true }
                             "documento" -> { cadastro.salvarDocumentos(listOf(documento(registro, quando))); true }
                             "compromisso" -> { cadastro.salvarCompromissos(listOf(compromisso(registro, quando, unidadesPorId))); true }
+                            "anexo" -> {
+                                val antigo = banco.anexoDao().buscarUm(registro.id)
+                                val hash = requireNotNull(texto(corpo, "sha256"))
+                                require(Regex("[0-9a-f]{64}").matches(hash) && texto(corpo, "tipo") == "image/jpeg")
+                                val visita = requireNotNull(texto(corpo, "visitaId"))
+                                require(antigo == null || (antigo.unidadeId == null || antigo.unidadeId == registro.unidadeId) &&
+                                    (antigo.visitaId == null || antigo.visitaId == visita) && (antigo.sha256 == null || antigo.sha256 == hash))
+                                banco.anexoDao().salvar(AnexoEntidade(registro.id, antigo?.caminhoLocal ?: "", "image/jpeg",
+                                    instante(corpo, "capturadoEmMillis", quando), numero(corpo, "latitude"), numero(corpo, "longitude"), null,
+                                    true, requireNotNull(texto(corpo, "arquivoCaminho")), registro.unidadeId, visita, hash))
+                                true
+                            }
                             else -> false
                         }
                     }.fold(

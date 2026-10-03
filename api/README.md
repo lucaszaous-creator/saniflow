@@ -21,6 +21,16 @@ web autorizada, têm limite de tentativas e não devolvem tokens de sessão.
 Veja [configuração de recuperação](../docs/recuperacao-de-senha.md), incluindo o template
 obrigatório do Supabase e a variável `PASSWORD_RECOVERY_URL`.
 
+Evidências de visitas: `POST /v1/anexos/:id/arquivo` recebe
+`{unidadeId, visitaId, tipo: "image/jpeg", capturadoEmMillis, sha256, conteudo}`
+com JPEG em base64, até 5 MiB e 25 megapixels. `GET /v1/anexos/:id/arquivo`
+baixa os bytes aprovados com `X-Saniflow-File-Revision`. Ambos usam bearer.
+`EVIDENCE_DATABASE_URL` exige a role dedicada `saniflow_evidence_validator`.
+O servidor valida os bytes e aprova o caminho atual; retries preservam o ID
+e recusam conteúdo diferente. Antes do vínculo, só o ator lê o arquivo aprovado;
+os demais exigem vínculo em resposta/NC de visita autorizada. Uploads diretos
+sem aprovação continuam privados em quarentena.
+
 ### Fichas técnicas e revisões
 
 Portal e Android enviam `ficha_tecnica` com `nome`, `unidadeId`, `versao`, `porcoes`,
@@ -144,9 +154,9 @@ dos proxies controlados; primeiro restrinja a entrada de rede ao proxy. Nunca
 confie em um cabeçalho encaminhado por qualquer origem. O limitador atual guarda
 contadores por processo; múltiplas réplicas precisam de proteção compartilhada.
 
-`/health` verifica somente que o processo responde. O limite de 30 segundos
-configurado no servidor é para recebimento da requisição; não é um prazo total
-das consultas externas. SIGTERM/SIGINT encerram o Fastify com prazo de 15 segundos.
+`/health` verifica somente que o processo responde. O servidor limita o recebimento
+e a execução do handler a 30 segundos. Chamadas externas usam prazo de 10 segundos
+e o sinal de cancelamento da requisição. SIGTERM/SIGINT encerram o Fastify com prazo de 15 segundos.
 `/ready` verifica Auth e o contrato de estruturas do banco sem divulgar configuração.
 Monitoramento no ambiente e ensaios de recuperação ainda são necessários.
 
@@ -166,9 +176,11 @@ gravações persistentes, entrega de e-mail ou arquivos reais. Pare com Ctrl+C.
 
 Para testar SQL real separadamente, na raiz do projeto execute
 `python ferramentas/testar-postgres-local.py --load --api-hook api/scripts/test-api-postgres.mjs`.
-A rodada em PostgreSQL 18.4 passou nas 12 migrations, 99 verificações SQL e
-13 verificações HTTP com PostgreSQL real e Auth/PostgREST simulados. Para
+A rodada 3 em PostgreSQL 18.4 passou nas 13 migrations, 123 verificações SQL e
+38 verificações HTTP com PostgreSQL real e Auth/PostgREST simulados. Para
 20 organizações, 200 unidades, 100 mil registros e 50 usuários simultâneos,
-o p95 foi 692 ms no snapshot SQL aquecido e 4.014 ms no snapshot HTTP completo.
-Evidências estão em `docs/auditoria-producao-2026-10-03/rodada-2/`. Os workflows
-preparam PostgreSQL 15 e Supabase real; sua execução ainda está pendente.
+o p95 foi 527 ms no snapshot SQL aquecido e 3.747 ms no snapshot HTTP completo.
+Evidências estão em `docs/auditoria-producao-2026-10-03/rodada-3/`, com as rodadas
+anteriores preservadas. No CI PostgreSQL 15.19, os cenários SQL funcionais passaram,
+mas a carga excedeu o alvo de p95 SQL de 2 segundos. O snapshot novo usa `jit=off`;
+a nova medição e o aceite do stack Supabase real ainda estão pendentes.

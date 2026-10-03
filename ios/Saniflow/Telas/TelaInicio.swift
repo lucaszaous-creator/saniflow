@@ -17,6 +17,7 @@ struct TelaInicio: View {
 
     @State private var resumo: ResumoDaUnidade?
     @State private var estadoDaFila: EstadoDaSincronizacao?
+    @State private var mostrandoPendencias = false
 
     private var repositorio: Repositorio { Repositorio(contexto: contexto) }
 
@@ -48,6 +49,8 @@ struct TelaInicio: View {
             if let estadoDaFila, !estadoDaFila.emDia {
                 FaixaDeSincronizacao(texto: estadoDaFila.rotulo(agora: .now))
             }
+            Button("Ver pendências de sincronização") { mostrandoPendencias = true }
+                .font(Tipografia.miudo)
 
             if let resumo {
                 conteudo(resumo)
@@ -63,6 +66,7 @@ struct TelaInicio: View {
         .navigationBarHidden(true)
         .task { await recarregar() }
         .refreshable { await recarregar() }
+        .sheet(isPresented: $mostrandoPendencias) { TelaPendenciasDeSincronizacao() }
     }
 
     @ViewBuilder

@@ -31,7 +31,7 @@ const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://local
     if(url.pathname==='/rest/v1/organizations')return json([{id:org,name:'Empresa fictícia local'}]);
     if(url.pathname==='/rest/v1/unit_memberships')return json([]);
     if(url.pathname==='/rest/v1/units')return json([{id:unit,organization_id:org,name:'Cozinha local de teste',segment:'restaurante',time_zone:'America/Sao_Paulo',active:true,version:1}]);
-    if(url.pathname==='/rest/v1/rpc/portal_snapshot')return json({geradoEm:new Date().toISOString(),registros:{}});
+    if(url.pathname==='/rest/v1/rpc/portal_snapshot_json')return json({geradoEm:new Date().toISOString(),registros:{}});
     return json({message:'Operação fora da simulação local'},501);
   }});
 await app.listen({host:'127.0.0.1',port:8080});

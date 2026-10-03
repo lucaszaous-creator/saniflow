@@ -67,10 +67,12 @@ select true;
     profiles=[]
     if profile:
         source_path=workspace/'profile-source.sql'
-        source_path.write_text("select p.prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app_private' and p.proname='portal_snapshot_before_session';",encoding='utf-8')
+        source_path.write_text("select p.prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app_private' and p.proname in('portal_snapshot_before_session','portal_snapshot_json_inner') order by p.proname='portal_snapshot_json_inner' desc limit 1;",encoding='utf-8')
         source_result=run([*psql,'-f',source_path],timeout=40)
         source=source_result.stdout.strip().rstrip(';')
-        json_source=source.replace('jsonb_agg(','json_agg(').replace('jsonb_build_object(','json_build_object(').replace('jsonb_object_agg(','json_object_agg(').replace("'{}'::jsonb","'{}'::json")
+        if 'json_agg(' in source:
+            source=source.replace('json_agg(','jsonb_agg(').replace('json_build_object(','jsonb_build_object(').replace('json_object_agg(','jsonb_object_agg(').replace("from grouped),'{}'::json)","from grouped),'{}'::jsonb)")
+        json_source=source.replace('jsonb_agg(','json_agg(').replace('jsonb_build_object(','json_build_object(').replace('jsonb_object_agg(','json_object_agg(').replace("from grouped),'{}'::jsonb)","from grouped),'{}'::json)")
         variants=[('snapshot_jsonb_atual',source),
             ('agregacao_json_com_cast_final_jsonb','select data::jsonb from ('+json_source+') final(data)'),
             ('agregacao_json_wire',json_source)]
@@ -78,7 +80,9 @@ select true;
         variants.insert(0,('escopo_e_leitura_sem_json',scope+" select count(*) from public.synced_records r join authorized_units scope on scope.id=r.unit_id where not r.is_deleted and(scope.manager or app_private.module_for_entity(r.entity)=any(scope.modules))"))
         for name,query in variants:
             path=workspace/('profile-'+name+'.sql')
-            path.write_text(actor(20001)+'set jit=off; explain(analyze,buffers,settings,format json) '+query+';',encoding='utf-8')
+            # The real function is SECURITY DEFINER: execute its inner statement
+            # as the same fixture owner, retaining caller identity claims.
+            path.write_text(actor(20001).replace('set role authenticated;','')+"set search_path=''; set jit=off; explain(analyze,buffers,settings,format json) "+query+';',encoding='utf-8')
             result=run([*psql,'-f',path],timeout=120)
             output=result.stdout
             try:plan=json.loads(output[output.index('['):]) if result.returncode==0 else None
@@ -86,6 +90,10 @@ select true;
             profiles.append({'variante':name,'passou':result.returncode==0 and plan is not None,
                 'plano':plan,'erro':result.stderr[:1000] if result.returncode else None})
             print('Perfil SQL: '+name+' '+str(plan[0]['Execution Time'] if plan else 'FALHOU')+' ms',flush=True)
+        for number in [20001,1,2,3,4]:
+            compare=actor(number).replace('set role authenticated;','')+"set search_path=''; set jit=off; "
+            compare+='select old.data->\'registros\'=new.data::jsonb->\'registros\' from ('+source+') old(data),('+json_source+') new(data);'
+            execute('Perfil JSON preserva dados e autorização do ator '+str(number),sql=compare,expected='t')
     def phase(name,repetitions):
         barrier=threading.Barrier(50)
         def worker(number):
@@ -94,10 +102,10 @@ select true;
             unit_list=','.join("'"+value+"'" for value in allowed)
             query=actor(20000+number)+f"""
 with beginning as materialized(select clock_timestamp() as started),
-snapshot as materialized(select public.portal_snapshot() as data from beginning)
+snapshot as materialized(select public.portal_snapshot_json() as data from beginning)
 select jsonb_build_object('sql_ms',extract(epoch from (clock_timestamp()-beginning.started))*1000,
-'records',jsonb_array_length(snapshot.data->'registros'->'insumo'),
-'isolated',not exists(select 1 from jsonb_array_elements(snapshot.data->'registros'->'insumo') r
+'records',json_array_length(snapshot.data->'registros'->'insumo'),
+'isolated',not exists(select 1 from json_array_elements(snapshot.data->'registros'->'insumo') r
 where r->>'unidadeId' not in ({unit_list})),
 'bytes',octet_length(snapshot.data::text)) from beginning,snapshot;
 """
@@ -283,6 +291,10 @@ values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(rec
             ('Account context seleciona deterministicamente primeiro tenant',actor(5)+f"select public.account_context()->>'perfil'='cliente' and public.account_context()->'organizacao'->>'id'='{uid(10)}';",'t'),
             ('Account context sem JWT não revela perfil',"set role authenticated; do $$ begin begin perform public.account_context(); raise exception 'Perfil sem sessão'; exception when sqlstate '28000' then null; end; end $$; select true;",'t'),
             ('Anon não executa account context',"set role anon; select not has_function_privilege(current_user,'public.account_context()','EXECUTE');",'t'),
+            ('Snapshot JSON preserva o contrato JSONB e custos por perfil',actor(2)+"select public.portal_snapshot_json()::jsonb->'registros'=public.portal_snapshot()->'registros' and not(public.portal_snapshot_json()::jsonb->'registros'->'insumo'->0->'corpo' ? 'precoCentavos');",'t'),
+            ('Snapshot JSON mantém dados completos somente do tenant técnico',actor(1)+"select public.portal_snapshot_json()::jsonb->'registros'=public.portal_snapshot()->'registros' and json_array_length(public.portal_snapshot_json()->'registros'->'insumo')=2;",'t'),
+            ('Snapshot JSON não concede função interna ou acesso anon',"select not has_function_privilege('anon','public.portal_snapshot_json()','EXECUTE') and not has_function_privilege('authenticated','app_private.portal_snapshot_json_inner()','EXECUTE');",'t'),
+            ('Snapshot JSON sem JWT exige sessão ativa',"set role authenticated; do $$ begin begin perform public.portal_snapshot_json(); raise exception 'Snapshot JSON sem sessão'; exception when sqlstate '28000' then null; end; end $$; select true;",'t'),
             ('Cliente não administra unidade',actor(2)+f"""do $$ begin
 begin perform public.save_portal_unit('{uid(10)}','{uid(11)}','{uid(900)}',1,'{{"nome":"Unidade alterada","segmento":"restaurante","fuso":"America/Sao_Paulo"}}');
 raise exception 'Autorização indevida'; exception when insufficient_privilege then null; end; end $$;
@@ -650,6 +662,7 @@ and not has_function_privilege(current_user,'app_private.can_write_unit(uuid,tex
 do $$ begin
 begin perform public.account_context(); raise exception 'Contexto revogado acessível'; exception when sqlstate '28000' then null; end;
 begin perform public.portal_snapshot(); raise exception 'Snapshot revogado acessível'; exception when sqlstate '28000' then null; end;
+begin perform public.portal_snapshot_json(); raise exception 'Snapshot JSON revogado acessível'; exception when sqlstate '28000' then null; end;
 begin perform public.apply_sync_batch('[]'); raise exception 'Sync revogado acessível'; exception when sqlstate '28000' then null; end;
 begin perform public.apply_portal_change('{}'); raise exception 'Portal revogado acessível'; exception when sqlstate '28000' then null; end;
 begin perform public.append_audit_events('[]'); raise exception 'Trilha revogada acessível'; exception when sqlstate '28000' then null; end;

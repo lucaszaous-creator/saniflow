@@ -220,6 +220,7 @@ extension Repositorio {
             acao: .impressao,
             descricao: "\(quantidade) etiqueta(s) impressa(s)",
             autoria: autoria,
+            unidadeId: Id(linha.unidadeId),
             valorNovo: String(quantidade)
         )
     }
@@ -526,7 +527,9 @@ extension Repositorio {
         guard let visitaLocal = visita(visitaId) else { return }
 
         guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria) else { return }
+        guard registrarAnexos(anexos, unidade: Id(visitaLocal.unidadeId), visita: visitaId) else { return }
         let itemChave = itemId.valor
+        let jaExistia = visitaLocal.respostas.contains { $0.itemId == itemChave }
         if let existente = visitaLocal.respostas.first(where: { $0.itemId == itemChave }) {
             existente.resposta = resposta.rawValue
             existente.comentario = comentario
@@ -544,7 +547,7 @@ extension Repositorio {
         registrar(
             entidade: .respostaDeVisita,
             registroId: itemId,
-            tipo: .atualizacao,
+            tipo: jaExistia ? .atualizacao : .criacao,
             acao: .alteracao,
             descricao: "Item respondido · \(resposta.rotulo)",
             corpo: Serializacao.texto(
@@ -574,6 +577,7 @@ extension Repositorio {
         guard let visitaLocal = visita(visitaId) else { return nil }
 
         guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria, tecnico: true) else { return nil }
+        guard registrarAnexos(anexos, unidade: Id(visitaLocal.unidadeId), visita: visitaId) else { return nil }
         let apontamento = NaoConformidade(
             visitaId: visitaId, itemId: itemId, descricao: descricao, gravidade: gravidade,
             prazo: prazo, responsavel: responsavel, anexos: anexos, abertaEm: autoria.em
@@ -685,6 +689,17 @@ extension Repositorio {
             }
         }
         salvar()
+    }
+
+    func confirmarAlteracoes(_ ids: [String], enviadas: [AlteracaoPendente], filaAntes: [AlteracaoPendente]? = nil) {
+        let cadastro: Set<Entidade> = [.unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica]
+        let aceitas = enviadas.filter { ids.contains($0.id.valor) }
+        let remover = (filaAntes ?? enviadas).filter { atual in aceitas.contains { aceita in
+            atual.id == aceita.id || (cadastro.contains(aceita.entidade) && aceita.tipo == .atualizacao && atual.tipo == .atualizacao &&
+                atual.entidade == aceita.entidade && atual.registroId == aceita.registroId && atual.criadaEm <= aceita.criadaEm &&
+                atual.autoria.profissionalId == aceita.autoria.profissionalId)
+        } }.map(\.id.valor)
+        removerAlteracoes(remover)
     }
 
     func registrarFalhaDeEnvio(_ ids: [String], erro: String, em: Date) {

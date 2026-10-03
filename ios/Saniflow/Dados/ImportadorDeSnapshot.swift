@@ -63,7 +63,7 @@ enum ImportadorDeSnapshot {
                     guard autorizadas.contains(registro.unidade) else { throw Falha.unidade }
                     let chave = chave(entidade: enumSwift(tipo), id: registro.id, corpo: json(corpo))
                     guard !chavesPendentes.contains(chave) else { continue }
-                    try importar(tipo, registro, em: contexto)
+                    try importar(tipo, registro, em: contexto, profissionalId: profissionalId)
                     if let velha = try contexto.fetch(FetchDescriptor<VersaoDeRegistroLocal>(predicate: #Predicate { $0.chave == chave })).first {
                         velha.versao = versao
                     } else { contexto.insert(VersaoDeRegistroLocal(chave: chave, versao: versao)) }
@@ -85,10 +85,10 @@ enum ImportadorDeSnapshot {
            let visita = texto(objeto, "visitaId"), let item = texto(objeto, "itemId") {
             return entidade + ":" + visita + ":" + item
         }
-        return entidade + ":" + id
+        return entidade + ":" + Id(id).valor
     }
 
-    private static func importar(_ tipo: String, _ r: Registro, em c: ModelContext) throws {
+    private static func importar(_ tipo: String, _ r: Registro, em c: ModelContext, profissionalId: String) throws {
         let b = r.corpo
         func excluir<T: PersistentModel>(_ tipo: T.Type, _ predicado: Predicate<T>) throws {
             for velha in try c.fetch(FetchDescriptor<T>(predicate: predicado)) { c.delete(velha) }
@@ -172,8 +172,10 @@ enum ImportadorDeSnapshot {
                 anexos: lista(b, "anexos"), abertaEm: try data(b, "abertaEmMillis"), fechadaEm: try dataOpcional(b, "fechadaEmMillis"), visita: visita))
         case "documento":
             try excluir(DocumentoLocal.self, #Predicate { $0.identificador == id })
-            c.insert(DocumentoLocal(identificador: id, unidadeId: r.unidade, titulo: try exigir(b, "titulo"), tipo: enumSwift(try exigir(b, "tipo")),
-                versao: try inteiro(b, "versao"), emitidoEm: try data(b, "emitidoEmIso"), venceEm: try dataOpcional(b, "venceEmIso")))
+            let documento = DocumentoLocal(identificador: id, unidadeId: r.unidade, titulo: try exigir(b, "titulo"), tipo: enumSwift(try exigir(b, "tipo")),
+                versao: try inteiro(b, "versao"), emitidoEm: try data(b, "emitidoEmIso"), venceEm: try dataOpcional(b, "venceEmIso"))
+            documento.arquivoCaminho = texto(b, "arquivoCaminho"); documento.arquivoNome = texto(b, "arquivoNome")
+            c.insert(documento)
         case "compromisso":
             try excluir(CompromissoLocal.self, #Predicate { $0.identificador == id })
             c.insert(CompromissoLocal(identificador: id, unidadeId: r.unidade, nomeDaUnidade: texto(b, "nomeDaUnidade") ?? "Unidade",
@@ -196,7 +198,22 @@ enum ImportadorDeSnapshot {
                 tempoDePreparoEmMinutos: b["tempoDePreparoEmMinutos"] as? Int, conservacao: enumSwift(try exigir(b, "conservacao")), validadeEmDias: b["validadeEmDias"] as? Int,
                 ingredientesJson: json(normalizar(b["ingredientes"] ?? [])), modoDePreparoJson: json(normalizar(b["modoDePreparo"] ?? [])),
                 utensilios: lista(b, "utensilios"), atualizadaEm: try data(["atualizadoEm": r.atualizadoEm], "atualizadoEm")))
-        case "local", "anexo": break // Metadados remotos; bytes de evidência têm fluxo separado.
+        case "anexo":
+            guard texto(b, "tipo") == "image/jpeg", UUID(uuidString: id) != nil,
+                  let hash = texto(b, "sha256"), hash.count == 64, hash.allSatisfy({ $0.isHexDigit }) else { throw Falha.campo("anexo") }
+            let caminho = URL.documentsDirectory.appending(path: "evidencias/\(BancoLocal.escopo(daConta: profissionalId))/\(id.lowercased()).jpg")
+            let anexo: AnexoLocal
+            if let existente = try c.fetch(FetchDescriptor<AnexoLocal>(predicate: #Predicate { $0.identificador == id })).first {
+                guard existente.unidadeId == r.unidade, existente.visitaId == texto(b, "visitaId"),
+                      existente.sha256 == nil || existente.sha256 == hash else { throw Falha.campo("anexo") }
+                anexo = existente
+            } else {
+                anexo = AnexoLocal(identificador: id, unidadeId: r.unidade, visitaId: try exigir(b, "visitaId"),
+                    capturadoEm: try data(b, "capturadoEmMillis"), caminhoLocal: caminho.path)
+                c.insert(anexo)
+            }
+            anexo.sha256 = hash; anexo.caminhoRemoto = try exigir(b, "arquivoCaminho"); anexo.enviado = true
+        case "local": break
         default: throw Falha.entidade(tipo)
         }
     }
@@ -229,8 +246,9 @@ enum ImportadorDeSnapshot {
     }
 
     static func texto(_ b: [String: Any], _ chave: String) -> String? {
-        if let texto = b[chave] as? String { return texto }
-        return (b[chave] as? [String: Any])?["valor"] as? String
+        let valor = (b[chave] as? String) ?? ((b[chave] as? [String: Any])?["valor"] as? String)
+        guard let valor else { return nil }
+        return chave == "id" || chave.hasSuffix("Id") ? Id(valor).valor : valor
     }
     static func exigir(_ b: [String: Any], _ chave: String) throws -> String {
         guard let valor = texto(b, chave), !valor.isEmpty else { throw Falha.campo(chave) }; return valor

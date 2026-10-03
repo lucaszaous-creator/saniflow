@@ -300,7 +300,10 @@ data class AnexoEntidade(
     val longitude: Double?,
     val precisao: Double?,
     val enviado: Boolean = false,
-    val urlRemota: String? = null
+    val urlRemota: String? = null,
+    val unidadeId: String? = null,
+    val visitaId: String? = null,
+    val sha256: String? = null
 )
 
 @Entity(

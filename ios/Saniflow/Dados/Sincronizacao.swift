@@ -83,7 +83,7 @@ final class Sincronizacao {
         }
         guard credencial.valida(em: .now) else { return false }
         let tokenDaConta = credencial.token
-        let cliente = ApiSaniflow(base: api.base, token: { tokenDaConta })
+        let cliente = ApiSaniflow(base: api.base, token: { tokenDaConta }, sessaoDeRede: api.sessaoDeRede)
         var trilhaConfirmada = true
         do {
             let autor = profissionalId
@@ -98,28 +98,42 @@ final class Sincronizacao {
             }
         } catch { trilhaConfirmada = false }
 
+        let criacoesDeVisita = FilaDeSaida.proximoLote(repositorio.alteracoesPendentes().filter {
+            $0.autoria.profissionalId.valor == profissionalId && $0.entidade == .visita && $0.tipo == .criacao
+        }, agora: .now)
+        if !criacoesDeVisita.isEmpty {
+            do {
+                let pais = try await cliente.enviar(criacoesDeVisita)
+                repositorio.confirmarAlteracoes(pais.aceitos, enviadas: criacoesDeVisita)
+                let faltantes = criacoesDeVisita.map(\.id.valor).filter { !pais.aceitos.contains($0) }
+                for id in faltantes { repositorio.registrarFalhaDeEnvio([id], erro: pais.recusados.first { $0.id == id }?.motivo ?? "Visita não confirmada.", em: .now) }
+                if !faltantes.isEmpty { return false }
+            } catch { repositorio.registrarFalhaDeEnvio(criacoesDeVisita.map(\.id.valor), erro: error.localizedDescription, em: .now); return false }
+        }
+        let arquivos = SincronizadorDeAnexos(repositorio: repositorio, sessao: sessao, api: cliente)
+        let anexosEnviados = await arquivos.enviar(profissionalId: profissionalId)
         let fila = repositorio.alteracoesPendentes()
         let pendentes = fila.filter { $0.autoria.profissionalId.valor == profissionalId }
         guard !pendentes.isEmpty else {
             let atualizou = await atualizar(cliente, profissionalId: profissionalId, trilhaConfirmada: trilhaConfirmada)
-            return trilhaConfirmada && atualizou
+            return trilhaConfirmada && atualizou && anexosEnviados
         }
 
         let lote = FilaDeSaida.proximoLote(
             FilaDeSaida.colapsarCadastros(pendentes),
             agora: .now
-        )
+        ).filter { arquivos.dependenciasEnviadas($0) }
         guard !lote.isEmpty else { return false }
 
         do {
             let resposta = try await cliente.enviar(lote)
-            repositorio.removerAlteracoes(resposta.aceitos)
+            repositorio.confirmarAlteracoes(resposta.aceitos, enviadas: lote, filaAntes: pendentes)
             let faltantes = Set(lote.map(\.id.valor)).subtracting(resposta.aceitos)
             for id in faltantes {
                 repositorio.registrarFalhaDeEnvio([id], erro: resposta.recusados.first { $0.id == id }?.motivo ?? "Servidor não confirmou o registro.", em: .now)
             }
             let atualizou = await atualizar(cliente, profissionalId: profissionalId, trilhaConfirmada: trilhaConfirmada)
-            return trilhaConfirmada && faltantes.isEmpty && atualizou && repositorio.alteracoesPendentes().isEmpty
+            return trilhaConfirmada && faltantes.isEmpty && atualizou && anexosEnviados && repositorio.alteracoesPendentes().isEmpty
         } catch {
             repositorio.registrarFalhaDeEnvio(
                 lote.map(\.id.valor),
@@ -136,8 +150,10 @@ final class Sincronizacao {
             guard !sessao.emDemonstracao, sessao.profissionalId?.valor == profissionalId else { return false }
             try ImportadorDeSnapshot.aplicar(dados, em: repositorio.contexto, profissionalId: profissionalId)
             if let unidade = sessao.unidadeAtual, repositorio.unidade(unidade) == nil { sessao.trocarDeUnidade() }
-            if trilhaConfirmada, repositorio.alteracoesPendentes().isEmpty { sessao.registrarSincronizacao(em: .now) }
-            return true
+            let baixou = await SincronizadorDeAnexos(repositorio: repositorio, sessao: sessao, api: api).baixar(profissionalId: profissionalId)
+            if baixou, trilhaConfirmada, repositorio.alteracoesPendentes().isEmpty,
+               repositorio.buscarModelos(AnexoLocal.self, onde: #Predicate { !$0.enviado }).isEmpty { sessao.registrarSincronizacao(em: .now) }
+            return baixou
         } catch { return false }
     }
 
@@ -160,13 +176,16 @@ struct ApiSaniflow {
 
     let base: URL
     let token: @Sendable () async -> String?
+    let sessaoDeRede: URLSession
 
     init(
         base: URL = URL(string: "https://api.saniflow.com.br")!,
-        token: @escaping @Sendable () async -> String? = { nil }
+        token: @escaping @Sendable () async -> String? = { nil },
+        sessaoDeRede: URLSession = .shared
     ) {
         self.base = base
         self.token = token
+        self.sessaoDeRede = sessaoDeRede
     }
 
     private struct AlteracaoParaEnvio: Encodable {
@@ -236,7 +255,7 @@ struct ApiSaniflow {
             PedidoDeEntradaJson(email: limpo.email, senha: limpo.senha)
         )
 
-        let (dados, resposta) = try await URLSession.shared.data(for: requisicao)
+        let (dados, resposta) = try await sessaoDeRede.data(for: requisicao)
         guard let http = resposta as? HTTPURLResponse else {
             throw FalhaDeEntrada(motivo: .servidorIndisponivel)
         }
@@ -314,7 +333,7 @@ struct ApiSaniflow {
             }
         )
 
-        let (dados, resposta) = try await URLSession.shared.data(for: pedido)
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
         guard let http = resposta as? HTTPURLResponse else {
             throw ErroDaApi.respostaInesperada(0)
         }
@@ -339,7 +358,7 @@ struct ApiSaniflow {
         pedido.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         pedido.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
         pedido.timeoutInterval = 30
-        let (dados, resposta) = try await URLSession.shared.data(for: pedido)
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
         guard let http = resposta as? HTTPURLResponse else { throw ErroDaApi.respostaInesperada(0) }
         guard http.statusCode == 200 else { throw ErroDaApi.respostaInesperada(http.statusCode) }
         return dados
@@ -361,7 +380,7 @@ struct ApiSaniflow {
             return item
         }
         pedido.httpBody = try JSONSerialization.data(withJSONObject: corpo)
-        let (_, resposta) = try await URLSession.shared.data(for: pedido)
+        let (_, resposta) = try await sessaoDeRede.data(for: pedido)
         guard (resposta as? HTTPURLResponse)?.statusCode == 204 else { throw ErroDaApi.respostaInesperada((resposta as? HTTPURLResponse)?.statusCode ?? 0) }
     }
 
@@ -372,7 +391,7 @@ struct ApiSaniflow {
         pedido.setValue("application/json", forHTTPHeaderField: "Content-Type")
         pedido.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
         pedido.httpBody = try JSONSerialization.data(withJSONObject: ["renovacao": renovacao])
-        let (dados, resposta) = try await URLSession.shared.data(for: pedido)
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
         guard (resposta as? HTTPURLResponse)?.statusCode == 200 else { throw ErroDaApi.sessaoExpirada }
         let corpo = try JSONDecoder().decode(RespostaDeEntrada.self, from: dados)
         return Credencial(token: corpo.token, expiraEm: Date(timeIntervalSince1970: corpo.expiraEmMillis / 1000), profissionalId: corpo.profissionalId, renovacao: corpo.renovacao)
@@ -385,6 +404,6 @@ struct ApiSaniflow {
         pedido.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
         pedido.setValue("Bearer \(credencial.token)", forHTTPHeaderField: "Authorization")
         pedido.httpBody = try? JSONSerialization.data(withJSONObject: ["renovacao": credencial.renovacao ?? ""])
-        _ = try? await URLSession.shared.data(for: pedido)
+        _ = try? await sessaoDeRede.data(for: pedido)
     }
 }

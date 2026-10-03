@@ -2,6 +2,12 @@ import XCTest
 @testable import SaniflowKit
 
 final class ContratoDaApiTests: XCTestCase {
+    func testUuidMantemFormaCanonicaEntreCodableESnapshotDoPostgres() throws {
+        let maiusculo = "ABCDEFAB-1234-4234-8234-123456789ABC"
+        XCTAssertEqual(Id(maiusculo).valor, maiusculo.lowercased())
+        XCTAssertEqual(try JSONDecoder().decode(Id.self, from: Data("{\"valor\":\"\(maiusculo)\"}".utf8)), Id(maiusculo.lowercased()))
+        XCTAssertEqual(Id("rdc216-01").valor, "rdc216-01")
+    }
     func testPerfisDaApiPreservamPermissoesEValorNovoFicaSomenteLeitura() {
         XCTAssertEqual(Perfil.recebidoDaApi("RESPONSAVEL_TECNICA"), .responsavelTecnica)
         XCTAssertEqual(Perfil.recebidoDaApi("NUTRICIONISTA"), .nutricionista)

@@ -544,6 +544,8 @@ final class DocumentoLocal {
     var versao: Int
     var emitidoEm: Date
     var venceEm: Date?
+    var arquivoCaminho: String?
+    var arquivoNome: String?
 
     init(
         identificador: String, unidadeId: String, titulo: String, tipo: String,

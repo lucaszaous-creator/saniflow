@@ -47,7 +47,7 @@ import java.util.concurrent.ConcurrentHashMap
         EventoDeTrilhaEntidade::class,
         FaixaDeSequencialEntidade::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -62,6 +62,13 @@ abstract class BancoLocal : RoomDatabase() {
     abstract fun sincronizacaoDao(): SincronizacaoDao
 
     companion object {
+        val MIGRACAO_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE anexo ADD COLUMN unidadeId TEXT")
+                db.execSQL("ALTER TABLE anexo ADD COLUMN visitaId TEXT")
+                db.execSQL("ALTER TABLE anexo ADD COLUMN sha256 TEXT")
+            }
+        }
         private const val BANCO_DEMONSTRACAO = "demo"
         private const val NOME_DEMONSTRACAO = "saniflow.db"
         private val instancias = ConcurrentHashMap<String, BancoLocal>()
@@ -161,7 +168,7 @@ abstract class BancoLocal : RoomDatabase() {
 
         private fun construir(contexto: Context, nome: String): BancoLocal =
             Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes

@@ -427,14 +427,23 @@ interface VisitaDao {
 interface AnexoDao {
     @Upsert suspend fun salvar(anexo: AnexoEntidade)
 
+    @Query("SELECT * FROM anexo WHERE id = :id")
+    suspend fun buscarUm(id: String): AnexoEntidade?
+
+    @Query("SELECT * FROM anexo")
+    fun observarTodos(): Flow<List<AnexoEntidade>>
+
+    @Query("SELECT * FROM anexo WHERE enviado = 1")
+    suspend fun enviados(): List<AnexoEntidade>
+
     @Query("SELECT * FROM anexo WHERE id IN (:ids)")
     suspend fun buscar(ids: List<String>): List<AnexoEntidade>
 
     @Query("SELECT * FROM anexo WHERE enviado = 0 ORDER BY capturadoEm LIMIT :limite")
     suspend fun naoEnviados(limite: Int = 20): List<AnexoEntidade>
 
-    @Query("UPDATE anexo SET enviado = 1, urlRemota = :url WHERE id = :id")
-    suspend fun marcarEnviado(id: String, url: String)
+    @Query("UPDATE anexo SET enviado = 1, urlRemota = :url, sha256 = :hash WHERE id = :id")
+    suspend fun marcarEnviado(id: String, url: String, hash: String)
 }
 
 @Dao

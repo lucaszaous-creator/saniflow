@@ -55,7 +55,12 @@ final class Repositorio {
         valorNovo: String? = nil
     ) {
         let chaveDaVersao = ImportadorDeSnapshot.chave(entidade: entidade.rawValue, id: registroId.valor, corpo: corpo)
-        let versao = primeiroModelo(VersaoDeRegistroLocal.self, onde: #Predicate { $0.chave == chaveDaVersao })?.versao
+        let lida = primeiroModelo(VersaoDeRegistroLocal.self, onde: #Predicate { $0.chave == chaveDaVersao })?.versao
+        let anteriores = buscarModelos(AlteracaoPendenteLocal.self, ordenadoPor: [SortDescriptor(\.criadaEm)]).filter {
+            $0.entidade == entidade.rawValue && ImportadorDeSnapshot.chave(entidade: $0.entidade, id: $0.registroId, corpo: $0.corpo) == chaveDaVersao
+        }
+        let cadastro = [Entidade.unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica].contains(entidade)
+        let versao = PlanejamentoDeVersao.proxima(tipo: tipo, cadastro: cadastro, versaoLida: lida, anteriores: anteriores)
         contexto.insert(
             AlteracaoPendenteLocal(
                 identificador: Id.novo().valor,
@@ -66,7 +71,7 @@ final class Repositorio {
                 criadaEm: autoria.em,
                 autorId: autoria.profissionalId.valor,
                 autorNome: autoria.nome,
-                versaoBase: tipo == .criacao ? 0 : versao
+                versaoBase: versao
             )
         )
         contexto.insert(

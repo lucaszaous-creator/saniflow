@@ -9,6 +9,7 @@ import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
 import br.com.saniflow.dados.local.EventoDeTrilhaEntidade
 import br.com.saniflow.dados.local.SincronizacaoDao
 import br.com.saniflow.dados.local.ChaveDeVersao
+import br.com.saniflow.dados.local.PlanejamentoDeVersao
 import java.time.Instant
 
 /**
@@ -39,6 +40,12 @@ class Auditoria(
         versaoBase: Long? = null
     ) {
         permissaoDeEscrita.exigir()
+        val chave = ChaveDeVersao.registro(entidade.name, registroId.valor, corpo)
+        val anteriores = dao.pendentes().filter { it.entidade == entidade.name &&
+            ChaveDeVersao.registro(it.entidade, it.registroId, it.corpo) == chave }.sortedBy { it.criadaEm }
+        val cadastro = entidade in setOf(Entidade.UNIDADE, Entidade.PROFISSIONAL, Entidade.PRODUTO, Entidade.EQUIPAMENTO, Entidade.LOCAL, Entidade.INSUMO, Entidade.FICHA_TECNICA)
+        val base = PlanejamentoDeVersao.proxima(tipo.name, cadastro, versaoBase ?: dao.versaoConfirmada(entidade.name, chave),
+            anteriores.map { PlanejamentoDeVersao.Predecessora(it.tipo, it.versaoBase) })
         dao.enfileirar(
             AlteracaoPendenteEntidade(
                 id = Id.novo().valor,
@@ -49,8 +56,7 @@ class Auditoria(
                 criadaEm = autoria.em,
                 autorId = autoria.profissionalId.valor,
                 autorNome = autoria.nome,
-                versaoBase = versaoBase ?: if (tipo == TipoDeAlteracao.CRIACAO) 0
-                    else dao.versaoConfirmada(entidade.name, ChaveDeVersao.registro(entidade.name, registroId.valor, corpo))
+                versaoBase = base
             )
         )
         dao.registrarNaTrilha(

@@ -1,6 +1,6 @@
 # Base Supabase do Saniflow
 
-Este diretório contém a primeira migração PostgreSQL para contas, organizações,
+Este diretório contém as migrations PostgreSQL para contas, organizações,
 unidades, leitura do portal, sincronização versionada e trilha imutável. É uma
 fundação de banco; **não significa que a API ou o produto estejam implantados**.
 O estado atual e os controles ainda pendentes estão na
@@ -25,6 +25,23 @@ O estado atual e os controles ainda pendentes estão na
 - RLS limita as leituras. Clientes não recebem grants de escrita nas tabelas.
   Escritas de sync e trilha passam pelos RPCs autenticados. `service_role`
   também não recebe grants nas tabelas nem EXECUTE dos RPCs desta fundação.
+- A leitura de `synced_records`, `record_versions` e `audit_events` é restrita a
+  gestores técnicos. `accessible_synced_records` e `portal_snapshot` aplicam escopo
+  explícito de organização/unidade/módulo e removem campos financeiros recursivamente
+  para os demais perfis, preservando composição nutricional e metadados de versão.
+- Toda sessão JWT precisa corresponder a uma entrada ativa em `auth.sessions`.
+  Logout ou expiração bloqueia também o acesso direto via RLS e RPC.
+- PDFs privados exigem aprovação pela role `saniflow_document_validator`, com
+  EXECUTE somente na função de aprovação. Upload sem aprovação fica em quarentena.
+  As tabelas privadas de cobrança usam outra role, `saniflow_billing_worker`,
+  também sem acesso direto às tabelas.
+- Evidências JPEG usam `saniflow-evidencias` e a role
+  `saniflow_evidence_validator`, que só reserva e aprova upload. Metadados aprovados
+  e suas versões/auditoria são imutáveis. Respostas, NCs e anexos precisam de
+  visita acessível na mesma organização/unidade, inclusive nas leituras diretas.
+- Para leitura, `etiquetagem` inclui os produtos/lotes de `validades`, e
+  `rotulagem` inclui insumos/fichas de `fichas`, sempre na unidade atribuída.
+  Essas dependências não concedem escrita nem acesso a custos.
 
 ## Contratos dos RPCs
 
@@ -90,14 +107,14 @@ Motivos incluem `DADOS_INVALIDOS`, `AUTORIA_INVALIDA`, `SEM_PERMISSAO`,
 `VERSAO_CONFLITANTE`, `REGISTRO_JA_EXISTE` e `REGISTRO_NAO_ENCONTRADO`.
 Reenvio idêntico é idempotente por organização e UUID de alteração. Reuso do
 UUID com conteúdo diferente é recusado. Criação aceita base nula ou zero. Se
-`versaoBase` vier em update/delete, precisa ser exatamente a versão atual.
-Update sem `versaoBase` é serializado pelo lock da organização, aceito como nova
-versão e tem semântica last-write-wins; as versões anteriores permanecem em
-`record_versions`. Exclusão sem base é recusada.
+`versaoBase` em update/delete precisa ser exatamente a versão atual.
+Atualização e exclusão sem base são recusadas com `VERSAO_BASE_AUSENTE`;
+não há fallback para sobrescrever a alteração de outro dispositivo. As versões
+anteriores permanecem em `record_versions`.
 
-Nesta primeira fatia, `unidade`, `profissional` e `anexo` são gerenciados pelo
-servidor e recusados no sync genérico. Upload seguro de anexos ainda não está
-definido.
+`unidade`, `profissional` e `anexo` são gerenciados pelo servidor e recusados
+no sync genérico. Anexos entram pelo fluxo de evidências validado na API;
+respostas e NCs recusam referências a anexos não aprovados ou de outra visita.
 
 ### `public.apply_portal_change(p_change jsonb) -> jsonb`
 
@@ -141,8 +158,9 @@ pelo servidor.
 
 ### `public.portal_snapshot() -> jsonb`
 
-É `SECURITY INVOKER`: retorna somente `synced_records` que a sessão pode ler por
-RLS. Shape atual:
+É `SECURITY DEFINER`, com sessão ativa obrigatória e filtros explícitos de
+organização, unidade e módulo. Remove campos financeiros para perfis sem acesso
+a custos; insumos recebem `custoOculto: true`. Shape atual:
 
 ```json
 {
@@ -160,21 +178,55 @@ Grupos sem registros não aparecem; tombstones são omitidos. A rota
 `GET /v1/portal/snapshot` em `api/src/server.js` projeta essa resposta para o
 DTO do portal e não expõe a estrutura interna do banco ao navegador.
 
+### Evidências de visitas
+
+`app_private.reserve_evidence_upload(actor,session,unit,visit,attachment,sha256,size,captured_ms)`
+recebe UUIDs, texto SHA-256, tamanho e horário em milissegundos; devolve JSON com
+`organizationId`, `unitId`, `visitId`, `id`, `path`, `sha256`, `size`, `approved`,
+`tipo` e `capturadoEmMillis`. Só a role dedicada executa a função. O usuário
+precisa de sessão ativa e escrita no módulo `visitas` da unidade.
+
+`app_private.approve_evidence_upload(attachment,actor,session,sha256,size,path)`
+exige a reserva atual e o objeto naquele caminho. Um caminho rotacionado retorna
+erro `40001`; a API deve repetir o fluxo de upload. A aprovação cria a versão
+do anexo e auditoria uma única vez. `public.evidence_metadata(p_id uuid)` usa
+o JWT do usuário para devolver somente metadados aprovados e autorizados.
+
+Upload sem aprovação fica em quarentena, inclusive para o ator. Após aprovação,
+o ator pode baixar antes do vínculo; os demais precisam de resposta/NC da visita
+autorizada contendo o ID em `anexos`. Pai excluído, sessão revogada ou retirada
+de acesso bloqueiam metadata, snapshot e bytes. Não há UPDATE/DELETE de objetos
+para usuários. A cota é 1.000 reservas/objetos e 1 GiB por organização, até
+5 MiB por JPEG. Limpeza de quarentena ainda precisa de operação definida.
+
 ## Inicialização local
 
 Para a stack completa do Supabase, Docker precisa estar instalado e ativo.
-As quatro migrations foram exercitadas em PostgreSQL 18.4 local e isolado em
-03/10/2026 por `python ferramentas/testar-postgres-local.py` na raiz. O script
+As 13 migrations passaram em 123 verificações em PostgreSQL 18.4 local e isolado
+em 03/10/2026. O script
 usa fixtures SQL mínimas para Auth/Storage, encerra seu cluster e não toca no
 serviço PostgreSQL existente. Ele não substitui a stack Supabase nem valida a
-versão 15 declarada neste config. Três testes de proteção de custos falham e
-bloqueiam produção; veja a auditoria em `docs/auditoria-producao-2026-10-03/`.
+versão 15 declarada neste config. A exposição de custos da primeira rodada foi
+corrigida e seus testes passaram. Evidências novas estão em
+`docs/auditoria-producao-2026-10-03/rodada-3/`; as antigas permanecem preservadas.
+Na raiz, a rodada com carga e API usa:
+
+```powershell
+python ferramentas/testar-postgres-local.py --load --api-hook api/scripts/test-api-postgres.mjs
+```
+
+Ela verifica 20 organizações, 200 unidades, 100 mil registros e 50 usuários
+simultâneos. O p95 SQL aquecido foi 527 ms e o HTTP foi 3.747 ms, com zero erros
+ou vazamentos de organização. A API usa Auth/PostgREST simulados nessa rodada.
+No CI PostgreSQL 15.19, os cenários funcionais passaram, mas a carga excedeu o
+alvo de p95 SQL de 2 segundos. O snapshot agora usa `jit=off`; a nova medição e
+o aceite do stack Supabase real ainda estão pendentes.
 
 Na raiz do repositório:
 
 ```powershell
-supabase start --workdir infra/supabase
-supabase db reset --workdir infra/supabase
+supabase start --workdir infra
+supabase db reset --workdir infra
 ```
 
 `db reset` recria o banco local e aplica `migrations/`. Não há seed de pessoas,
@@ -189,12 +241,12 @@ não define ref, URL, senha, chave pública nem segredo de produção.
 Depois da revisão da migração e do backup do ambiente alvo, vincule e aplique:
 
 ```powershell
-supabase link --workdir infra/supabase --project-ref <PROJECT_REF>
-supabase db push --workdir infra/supabase
+supabase link --workdir infra --project-ref <PROJECT_REF>
+supabase db push --workdir infra
 ```
 
 Esses comandos não foram executados. Aplique primeiro em staging e valide o
-`portal_snapshot()` e os dois RPCs com contas e memberships representativos.
+RPCs, sessões e Storage com contas e memberships representativos.
 Não habilite contas reais até passar o gate da baseline de segurança.
 
 ## Integração e decisões pendentes
@@ -206,23 +258,23 @@ Não habilite contas reais até passar o gate da baseline de segurança.
   e retorna access token do usuário com `profiles.id` como `profissionalId`. O
   DTO atual não seleciona organização/unidade; a API precisa resolver contas
   com mais de um membership antes do sync.
-- Android/iOS normalmente deixam `versaoBase` nula. Update sem base usa
-  last-write-wins versionado; para detectar conflito de edição offline,
-  clientes futuros devem propagar a versão lida do servidor.
-- O app iOS ainda não envia a trilha automaticamente. A API deve preservar o
-  contrato mesmo sem cliente iOS chamador.
+- Android/iOS atualizados preservam a versão recebida no snapshot e a enviam
+  em updates. Filas antigas sem base serão recusadas e precisam de resolução
+  explícita de conflito; não devem ser reenviadas com versão inventada.
+- O iOS importa snapshots, renova a credencial e envia a trilha na sincronização.
+  O agendamento de fundo depende do sistema e requer homologação em aparelho.
 - Clientes iOS atualizados incluem `visitaId` no payload de sync da resposta,
   sem alterar o modelo de domínio. Versões antigas que omitam o campo serão
   recusadas com `IDENTIFICADOR_RESPOSTA_INVALIDO` até serem atualizadas.
-- Evidências de visitas (`anexo`) continuam locais. A migração
-  `20260928000000_document_storage.sql` acrescenta bucket privado e políticas
-  para PDFs do acervo de documentos. Upload e download estão conectados no portal;
-  aplicação da migração e validação de RLS ainda estão pendentes. Veja
+- Evidências de visitas (`anexo`) usam agora a migration
+  `20261003011000_evidence_access.sql`, com bucket privado, worker de validação,
+  cotas e leitura vinculada à visita. A migração `20260928000000_document_storage.sql`
+  e a aprovação de documentos tratam PDFs do acervo. Os fluxos precisam de
+  homologação real de Storage e dos clientes. Veja
   `docs/arquivos-de-documentos.md` para o contrato e as limitações.
 - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco
   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou
   âncora externa antes de apresentar a trilha como prova inviolável.
-- A stack Supabase completa ainda não foi executada nesta auditoria. A verificação
-  SQL local confirmou as migrations e parte das políticas/RPCs, mas também
-  reproduziu leitura indevida de custos por clientes. Corrija esse caminho e
-  complete a validação em stack descartável antes de produção.
+- A stack Supabase completa ainda não foi executada nesta auditoria. As migrations,
+  políticas, projeção de custos, sessões e RPCs passaram no PostgreSQL isolado;
+  complete a validação em stack descartável e PostgreSQL 15 antes de produção.

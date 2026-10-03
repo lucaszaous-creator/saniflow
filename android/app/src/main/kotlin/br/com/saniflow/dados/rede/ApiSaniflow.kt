@@ -36,7 +36,7 @@ import java.time.Instant
  * caminho mais curto para uma tela que fica girando na câmara fria.
  */
 class ApiSaniflow(
-    private val base: String
+    internal val base: String
 ) {
 
     fun fechar() { cliente.close() }
@@ -140,7 +140,7 @@ class ApiSaniflow(
         val registros: Map<String, List<RegistroDoSnapshot>> = emptyMap()
     )
 
-    private val cliente = HttpClient(OkHttp) {
+    internal val cliente = HttpClient(OkHttp) {
         expectSuccess = false
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; encodeDefaults = true })
