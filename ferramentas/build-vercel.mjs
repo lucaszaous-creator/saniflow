@@ -39,7 +39,8 @@ await writeFile(indexPath, index);
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 // The repository's api/ folder is a standalone backend. The default Vercel
 // detector treats every JS file there as a Function even with outputDirectory.
-// Declare the complete deployment through Build Output API: static assets only.
+// vercel.json selects only @vercel/static-build, disabling API auto-detection.
+// Emit its complete static deployment through Build Output API as well.
 if (vercelOutput !== resolve(root, '.vercel/output') || !vercelOutput.startsWith(root + sep)) throw new Error('Destino Vercel inválido.');
 await rm(vercelOutput, { recursive: true, force: true });
 await mkdir(vercelOutput, { recursive: true });

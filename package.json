@@ -1,0 +1,10 @@
+{
+  "name": "bopra-preview",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "build": "node ferramentas/build-vercel.mjs",
+    "vercel-build": "node ferramentas/build-vercel.mjs"
+  }
+}

@@ -55,6 +55,12 @@ test('Vercel publica destino isolado e demonstração informa suas limitações'
   const config = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
   assert.equal(config.outputDirectory, 'dist/vercel');
   assert.equal(config.installCommand, '');
+  assert.deepEqual(config.builds, [{ src: 'package.json', use: '@vercel/static-build', config: { distDir: 'dist/vercel' } }]);
+  const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  assert.equal(manifest.scripts['vercel-build'], 'node ferramentas/build-vercel.mjs');
+  assert.equal(manifest.private, true);
+  assert.equal(manifest.engines.node, '22.x');
+  assert.equal(manifest.dependencies, undefined);
   const html = await readFile(join(output, 'index.html'), 'utf8');
   assert.match(html, /esta demonstração pública não cria contas/);
   assert.match(html, /não há contratação ou mudança de plano/);
