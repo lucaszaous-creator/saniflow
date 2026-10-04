@@ -164,6 +164,9 @@ targets:
   SaniflowTests:
     type: bundle.unit-test
     platform: iOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
     sources:
       - path: SaniflowTests
       - path: ../api/test/fixtures/portal-lot-manual.snapshot.json
