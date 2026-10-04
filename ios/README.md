@@ -45,10 +45,10 @@ Ao preparar publicação, configure a base HTTPS do ambiente contratado.
 ```bash
 xcodebuild build -project Saniflow.xcodeproj -scheme Saniflow \
   -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
-  -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+  -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
 xcodebuild test -project Saniflow.xcodeproj -scheme Saniflow \
   -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
-  -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
   -resultBundlePath build/Testes.xcresult
 cd SaniflowKit
 swift test

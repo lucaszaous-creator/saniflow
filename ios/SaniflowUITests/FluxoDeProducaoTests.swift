@@ -115,7 +115,20 @@ final class FluxoDeProducaoTests: XCTestCase {
             revelar(botao, em: app)
             botao.tap()
         }
-        XCTAssertTrue(unidade.waitForExistence(timeout: 10))
+        guard unidade.waitForExistence(timeout: 10) else {
+            registrarDiagnostico(em: app, etapa: "unidade-ausente")
+            throw FalhaDoFluxo.elementoIndisponivel
+        }
+        // A troca do banco e da tela após login é assíncrona. Existir na
+        // hierarquia não garante que a nova lista já possa receber o toque.
+        let pronto = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"), object: unidade
+        )
+        guard XCTWaiter.wait(for: [pronto], timeout: 10) == .completed else {
+            registrarDiagnostico(em: app, etapa: "unidade-sem-toque")
+            XCTFail("A unidade está presente, mas não aceita toque após a entrada.")
+            throw FalhaDoFluxo.elementoIndisponivel
+        }
         unidade.tap()
     }
 
@@ -125,5 +138,20 @@ final class FluxoDeProducaoTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(elemento.isHittable)
+    }
+
+    private enum FalhaDoFluxo: Error { case elementoIndisponivel }
+
+    private func registrarDiagnostico(em app: XCUIApplication, etapa: String) {
+        let hierarquia = app.debugDescription
+        print("Saniflow UI diagnóstico [\(etapa)]:\n\(hierarquia)")
+        let texto = XCTAttachment(string: hierarquia)
+        texto.name = etapa + "-hierarquia"
+        texto.lifetime = .keepAlways
+        add(texto)
+        let imagem = XCTAttachment(screenshot: app.screenshot())
+        imagem.name = etapa + "-tela"
+        imagem.lifetime = .keepAlways
+        add(imagem)
     }
 }
