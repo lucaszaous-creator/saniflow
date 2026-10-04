@@ -27,6 +27,7 @@ export async function runMemberPostgresChecks({databaseUrl}){
     await pool.query("insert into public.organizations(id,name,slug)values($1,'Empresa PG fictícia',$2)",[org,'members-'+org]);
     await pool.query("insert into public.organization_memberships(organization_id,user_id,role)values($1,$2,'responsavelTecnica')",[org,admin]);
     await pool.query("insert into public.units(id,organization_id,name,segment)values($1,$2,'Cozinha PG','restaurante')",[unit,org]);
+    await pool.query("insert into app_private.billing_accounts(organization_id,status,period_end)values($1,'trialing',extract(epoch from now()+interval '14 days')::bigint)",[org]);
     return {org,admin,session,unit};
   }
   const body=(unit,overrides={})=>({nome:'Membro PG',email:randomUUID()+'@example.invalid',perfil:'equipeCozinha',unidades:[{unidadeId:unit,modulos:['temperaturas']}],passwordProof:'a'.repeat(128),...overrides});

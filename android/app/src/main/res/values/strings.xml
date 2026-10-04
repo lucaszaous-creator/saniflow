@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_nome">Saniflow</string>
+    <string name="app_nome">Bopra</string>
     <string name="canal_validades">Validades</string>
     <string name="canal_validades_descricao">Alerta escalonado de vencimento em D-7, D-3, D-1 e no dia</string>
     <string name="canal_temperaturas">Temperaturas</string>

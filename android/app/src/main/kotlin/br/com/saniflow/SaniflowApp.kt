@@ -2,6 +2,7 @@ package br.com.saniflow
 
 import android.app.Application
 import android.util.Log
+import br.com.bopra.BuildConfig
 import br.com.saniflow.captura.CapturaComCarimbo
 import br.com.saniflow.core.acesso.Credencial
 import br.com.saniflow.core.modelo.Id
@@ -229,6 +230,6 @@ class SaniflowApp : Application() {
     }
 
     private companion object {
-        const val ETIQUETA = "Saniflow"
+        const val ETIQUETA = "Bopra"
     }
 }

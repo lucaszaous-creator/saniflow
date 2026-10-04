@@ -1,4 +1,4 @@
-# API Saniflow
+# API Bopra
 
 Serviço Node/Fastify que liga os clientes ao Supabase. O navegador e os aplicativos usam a chave pública junto com a sessão individual. O cliente principal de REST/Storage recusa chaves administrativas. O cadastro de membros pode usar um cliente Auth Admin separado, limitado às rotas administrativas de usuários e habilitado somente por configuração do servidor.
 
@@ -117,7 +117,7 @@ consultar composição e alergênicos sem receber os valores de compra.
 2. Aplique as migrações com o Supabase CLI usando `--workdir ../infra` nesta pasta.
 3. Execute `npm install` e `npm start`.
 
-O portal web chama `https://api.saniflow.com.br`; em desenvolvimento, altere temporariamente `API_BASE` em `site/portal/portal-api.js` para o host local.
+O portal web chama `https://api.bopra.example`; em desenvolvimento, altere temporariamente `API_BASE` em `site/portal/portal-api.js` para o host local.
 
 ## Segurança e implantação
 

@@ -5,9 +5,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
+import { startLocalTrial } from './local-trial.mjs';
 
 const origin='http://localhost:4173';
-async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());return app;}
+async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());await startLocalTrial(app);return app;}
 async function login(app){
   const response=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:localCredentials});
   assert.equal(response.statusCode,200,response.body);
@@ -36,13 +37,14 @@ test('localhost autentica via API real, recusa senha incorreta, bearer inventado
 test('alteração portal persiste após reiniciar e aparece no snapshot móvel com versão e autoria',async t=>{
   const directory=await mkdtemp(join(tmpdir(),'saniflow-local-test-'));t.after(()=>rm(directory,{recursive:true,force:true}));
   const options={statePath:join(directory,'state.json')};const app=await buildLocalApp(options);
+  await startLocalTrial(app);
   const headers=await login(app),id=randomUUID();
   const payload=change('medicao',id,{equipamentoId:'00000000-0000-0000-0000-000000000021',leitura:3,emMillis:Date.now(),autorId:'foreign',autorNome:'foreign',dentroDaFaixa:true});
   const response=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload});
   assert.equal(response.statusCode,200,response.body);assert.deepEqual(response.json().aceitos,[payload.id]);
   const portal=await app.inject({url:'/v1/portal/snapshot',headers});assert.equal(portal.json().dados.temperatures[0].value,3);
   await app.close();
-  const restarted=await setup(t,options);
+  const restarted=await buildLocalApp(options);t.after(()=>restarted.close());
   const mobile=await restarted.inject({method:'POST',url:'/v1/acesso/entrar',payload:localCredentials});assert.equal(mobile.statusCode,200,mobile.body);
   const snapshot=await restarted.inject({url:'/v1/sincronizacao/snapshot',headers:{authorization:'Bearer '+mobile.json().token}});
   const record=snapshot.json().registros.medicao[0];assert.equal(record.id,id);assert.equal(record.versao,1);assert.equal(record.corpo.autorId,localIds.user);

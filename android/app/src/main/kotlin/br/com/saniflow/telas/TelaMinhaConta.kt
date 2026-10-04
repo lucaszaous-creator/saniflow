@@ -84,7 +84,7 @@ fun TelaMinhaConta(
                     Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = cores.acento, modifier = Modifier.size(32.dp))
                     Column(Modifier.weight(1f)) {
                     Text(
-                        atual.nome.ifBlank { "Usuário Saniflow" },
+                        atual.nome.ifBlank { "Usuário Bopra" },
                         style = MaterialTheme.typography.titleLarge,
                         color = cores.tinta
                     )

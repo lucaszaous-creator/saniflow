@@ -41,7 +41,7 @@ enum Semente {
         // ── Profissionais ─────────────────────────────────────────────────
         contexto.insert(ProfissionalLocal(
             identificador: profissional.valor, nome: "Ana Paula Ribeiro",
-            email: "ana@saniflow.com.br", perfil: Perfil.responsavelTecnica.rawValue,
+            email: "ana@bopra.example", perfil: Perfil.responsavelTecnica.rawValue,
             registroProfissional: "CRN-3 12345",
             unidades: [unidade.valor, "unidade-bom-prato", "unidade-aurora"],
             modulos: Modulo.allCases.map(\.rawValue)

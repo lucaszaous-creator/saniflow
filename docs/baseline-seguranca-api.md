@@ -1,4 +1,4 @@
-# Linha de base de segurança do Saniflow
+# Linha de base de segurança do Bopra
 
 ## Estado atual
 

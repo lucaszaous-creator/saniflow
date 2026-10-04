@@ -5,7 +5,7 @@
 ```powershell
 cd C:\Users\Lucass\Desktop\saniflow\api
 npm ci --ignore-scripts
-$env:SANIFLOW_LOCAL_STATE_PATH = 'redesign-state.json'
+$env:BOPRA_LOCAL_STATE_PATH = 'redesign-state.json'
 npm run local:simulado
 ```
 
@@ -102,8 +102,8 @@ As capturas e verificações desta composição ficam em [redesign Android](rede
 
 ## iOS
 
-No Mac: `cd ios`, `xcodegen generate`, abra `Saniflow.xcodeproj` e rode o scheme
-Saniflow em simulador. `SANIFLOW_API_URL` permite configurar o servidor; localhost
+No Mac: `cd ios`, `xcodegen generate`, abra `Bopra.xcodeproj` e rode o scheme
+`Saniflow` em simulador (nome interno do scheme). `SANIFLOW_API_URL` permite configurar o servidor; localhost
 8080 é o padrão desta etapa. Os testes incluem navegação, login/snapshot e produção.
 No iPhone físico, localhost aponta ao telefone; será necessário um servidor
 acessível na rede e configuração própria. O servidor Windows desta etapa só aceita

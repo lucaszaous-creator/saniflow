@@ -1,4 +1,4 @@
-# Gerenciador web Saniflow
+# Gerenciador web Bopra
 
 ## Situação
 
@@ -6,7 +6,7 @@ O site publica uma demonstração comercial com dados ilustrativos. `site/portal
 
 Na demonstração, busca, filtros, cadastros e impressão ficam no navegador atual. O caminho de conta real usa login por cookie `HttpOnly`, CSRF e uma API Fastify com Supabase; ele consulta dados sob RLS e limita unidades pelo vínculo ativo da conta. A interface e o endpoint versionado de alteração estão conectados para compromissos, medições com faixa cadastrada, produtos, insumos, fichas técnicas com ingredientes, lotes/etiquetas, abertura de visita, ocorrência ligada a visita existente, baixa de lote e plano corretivo associado à NC. Fichas calculam custo de receita e custo por porção a partir dos insumos sincronizados; o servidor omite custos para cliente e equipe da cozinha. Fichas e insumos entram no snapshot Android; perfis técnicos também podem cadastrar insumos e criar fichas versionadas no app, mantendo os mesmos cálculos locais. O plano passa por atribuição, registro da execução e verificação de eficácia; somente perfis técnicos podem concluir a NC. Cada alteração aceita grava evento append-only na mesma transação.
 
-O portal já permite consultar respostas sincronizadas de cada visita, com seção, resultado, comentário, horário e quantidade de anexos. Perfis técnicos e equipe da cozinha com módulo de visitas concedido na unidade podem preencher itens pendentes e corrigir respostas de visitas em andamento; cada gravação passa pela validação de unidade, controle de versão e trilha append-only no servidor. A edição fica limitada à resposta selecionada. Consulta e download dos arquivos, anexos novos e encerramento continuam no app Android. Relatórios da conta calculam indicadores e evolução das notas a partir das visitas no intervalo filtrado e exportam o mesmo recorte em CSV; o dossiê oficial com autoria e evidências ainda depende de integração. O cadastro e a edição de unidades estão conectados à API para perfis técnicos. Convites e integração com impressoras seguem pendentes. A recuperação de senha está implementada no portal e acessível pelo Android; o envio real depende da configuração descrita em `docs/recuperacao-de-senha.md`. A demonstração permanece local e fictícia. Login e gravações reais ainda dependem de configurar e implantar Supabase, API e DNS em `app.saniflow.com.br` e `api.saniflow.com.br`; o contrato da migration ainda precisa ser aplicado e validado em staging e produção.
+O portal já permite consultar respostas sincronizadas de cada visita, com seção, resultado, comentário, horário e quantidade de anexos. Perfis técnicos e equipe da cozinha com módulo de visitas concedido na unidade podem preencher itens pendentes e corrigir respostas de visitas em andamento; cada gravação passa pela validação de unidade, controle de versão e trilha append-only no servidor. A edição fica limitada à resposta selecionada. Consulta e download dos arquivos, anexos novos e encerramento continuam no app Android. Relatórios da conta calculam indicadores e evolução das notas a partir das visitas no intervalo filtrado e exportam o mesmo recorte em CSV; o dossiê oficial com autoria e evidências ainda depende de integração. O cadastro e a edição de unidades estão conectados à API para perfis técnicos. Convites e integração com impressoras seguem pendentes. A recuperação de senha está implementada no portal e acessível pelo Android; o envio real depende da configuração descrita em `docs/recuperacao-de-senha.md`. A demonstração permanece local e fictícia. Login e gravações reais ainda dependem de configurar e implantar Supabase, API e DNS em `app.bopra.example` e `api.bopra.example`; o contrato da migration ainda precisa ser aplicado e validado em staging e produção.
 
 ## Estrutura de navegação
 
@@ -53,7 +53,7 @@ As três plataformas usam `design-system/tokens.json` como fonte da linguagem br
 
 ## Próximas fatias de produção
 
-1. Provisionar Supabase e publicar `api.saniflow.com.br` e `app.saniflow.com.br` com TLS.
+1. Provisionar Supabase e publicar `api.bopra.example` e `app.bopra.example` com TLS.
 2. Aplicar a migração, provisionar a primeira organização e validar contas, RLS e recuperação de senha.
 3. Completar sincronização do Android/iOS para modelos, documentos, anexos e agenda.
 4. Aplicar e validar a migration em um projeto Supabase de staging, incluindo conflitos de versão, permissões e trilha.

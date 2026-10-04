@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import test from 'node:test';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+execFileSync(process.execPath, [join(root, 'ferramentas/build-vercel.mjs')], { cwd: root });
+const output = join(root, 'dist/vercel');
+async function inventory(folder) {
+  const files = [];
+  for (const name of await readdir(folder)) {
+    const path = join(folder, name);
+    if ((await stat(path)).isDirectory()) files.push(...await inventory(path));
+    else files.push(path);
+  }
+  return files;
+}
+
+test('publicação contém somente assets do site e conserva o modo local', async () => {
+  const local = { window: {} }, published = { window: {} };
+  vm.runInNewContext(await readFile(join(root, 'site/deployment.js'), 'utf8'), local);
+  vm.runInNewContext(await readFile(join(output, 'deployment.js'), 'utf8'), published);
+  assert.equal(local.window.BopraDeployment.demoOnly, false);
+  assert.equal(published.window.BopraDeployment.demoOnly, true);
+  const files = await inventory(output);
+  assert.ok(files.length > 20);
+  for (const file of files) {
+    const relative = file.slice(output.length + 1).replaceAll('\\', '/');
+    assert.doesNotMatch(relative, /(^|\/)(api|infra|tmp|node_modules|test|\.[^/]*)(\/|$)|\.(pem|jks|keystore|key|dump|sqlite)$/i);
+    assert.doesNotMatch(relative, /saniflow-(mark\.png|comercial-30s\.mp4)/);
+  }
+});
+
+test('páginas carregam o modo antes dos scripts e referências locais existem', async () => {
+  for (const page of ['index.html', 'portal/index.html']) {
+    const html = await readFile(join(output, page), 'utf8');
+    assert.ok(html.indexOf('deployment.js') < html.indexOf(page.startsWith('portal') ? 'portal.js?' : 'app.js?'));
+  }
+  for (const file of (await inventory(output)).filter(file => file.endsWith('.html'))) {
+    const html = await readFile(file, 'utf8');
+    for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
+      const target = match[1].split(/[?#]/)[0];
+      if (!target || /^(https?:|data:|mailto:|tel:)/i.test(target)) continue;
+      const asset = resolve(dirname(file), target);
+      assert.ok(asset.startsWith(output), `Referência fora do site em ${file}`);
+      assert.ok((await stat(asset)).isFile(), `Asset ausente: ${target}`);
+    }
+  }
+});
+
+test('Vercel publica destino isolado e demonstração informa suas limitações', async () => {
+  const config = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+  assert.equal(config.outputDirectory, 'dist/vercel');
+  assert.equal(config.installCommand, '');
+  const html = await readFile(join(output, 'index.html'), 'utf8');
+  assert.match(html, /esta demonstração pública não cria contas/);
+  assert.match(html, /não há contratação ou mudança de plano/);
+  assert.match(await readFile(join(output, 'robots.txt'), 'utf8'), /Disallow: \//);
+});

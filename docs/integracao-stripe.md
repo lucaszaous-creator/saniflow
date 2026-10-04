@@ -1,8 +1,12 @@
-# Assinatura Saniflow com Stripe
+# Assinatura Bopra com Stripe
 
 ## Contexto e estado
 
-O Saniflow cobra assinatura das empresas que usam o sistema. Um tenant corresponde a um Customer da conta Stripe do Saniflow. Os planos e Prices são definidos pela operação, em BRL; o navegador envia apenas o identificador do plano permitido pelo servidor.
+A Bopra cobra assinatura das empresas que usam o sistema. Um tenant corresponde a um Customer da conta Stripe do produto. Os planos e Prices são definidos pela operação, em BRL; o navegador envia apenas o identificador do plano permitido pelo servidor.
+
+O rebranding preserva metadados, IDs e chaves de idempotência `saniflow*` da integração.
+Recursos de homologação listados abaixo mantêm seus nomes originais; não foram
+renomeados nem recriados na Stripe. Veja [marca e compatibilidade](marca-bopra.md).
 
 Implementação local: Payments via Checkout hospedado, Billing recorrente, portal de cobrança e consulta das últimas 20 faturas de assinatura. Connect fica para a etapa futura, sem criação de contas, pagamentos divididos ou transferências. Tax começa desativado.
 
@@ -92,7 +96,7 @@ Inscreva apenas:
 - `charge.refunded`
 - `radar.early_fraud_warning.created`
 
-Eventos de risco ficam registrados por Customer e aparecem no contador `riskEvents` do status de cobrança. A integração atual não identifica a assinatura afetada nem implementa cancelamento, reembolso ou restrição automática por disputa. O contrato atual é somente um contador por empresa; a política de acompanhamento continua pendente. Se uma futura ação precisar da assinatura afetada, a API atual exige resolver PaymentIntent → InvoicePayments (com paginação) → Invoice.parent.subscription_details.subscription, conforme o [guia de eventos de risco](https://docs.stripe.com/billing/subscriptions/webhooks#refund-events). O Saniflow não guarda cópia de nome/endereço/email de Customer, por isso `customer.updated` não é necessário neste módulo.
+Eventos de risco ficam registrados por Customer e aparecem no contador `riskEvents` do status de cobrança. A integração atual não identifica a assinatura afetada nem implementa cancelamento, reembolso ou restrição automática por disputa. O contrato atual é somente um contador por empresa; a política de acompanhamento continua pendente. Se uma futura ação precisar da assinatura afetada, a API atual exige resolver PaymentIntent → InvoicePayments (com paginação) → Invoice.parent.subscription_details.subscription, conforme o [guia de eventos de risco](https://docs.stripe.com/billing/subscriptions/webhooks#refund-events). A Bopra não guarda cópia de nome/endereço/email de Customer, por isso `customer.updated` não é necessário neste módulo.
 
 ### Recuperação de Checkout
 
@@ -159,7 +163,7 @@ O Jev sustentou os seis diagnósticos Stripe com confiança de 89–90%; o diagn
 3. Validar entrega e reentrega pelo endpoint implantado, monitorar falhas/leases e restaurar backup com rollback. Não basta o sandbox local.
 4. Executar roteiro real de disputa, reembolso e alerta de fraude com a rotina operacional correspondente. O contador atual foi exercitado por fixtures; não há ação automática por risco.
 5. Carregar o MCP/planner em uma sessão que disponibilize as ferramentas e comparar o plano. Nesta sessão o planner continua indisponível. A revisão Jev da rodada é registrada separadamente; sua confiança avalia diagnósticos específicos.
-6. Concluir os critérios gerais de produção do relatório do Saniflow, incluindo SMTP, DNS/TLS, aparelhos/impressoras, privacidade e carga na VPS alvo.
+6. Concluir os critérios gerais de produção do relatório da Bopra, incluindo SMTP, DNS/TLS, aparelhos/impressoras, privacidade e carga na VPS alvo.
 
 Nenhum recurso live foi provisionado, nenhuma migration foi enviada ao Supabase remoto e nenhum endpoint sanitário foi bloqueado pela assinatura. `billing_entitled` existe como decisão consultável; a política de bloqueio do produto continua pendente.
 

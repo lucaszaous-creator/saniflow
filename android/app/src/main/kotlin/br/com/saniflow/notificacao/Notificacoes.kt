@@ -13,7 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import br.com.saniflow.MainActivity
-import br.com.saniflow.R
+import br.com.bopra.R
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.core.validade.DegrauDeAlerta
@@ -119,7 +119,7 @@ object Notificacoes {
         degrau: DegrauDeAlerta,
         loteId: Id
     ): Notification = NotificationCompat.Builder(contexto, CANAL_VALIDADES)
-        .setSmallIcon(R.drawable.ic_saniflow)
+        .setSmallIcon(R.drawable.ic_bopra)
         .setContentTitle(titulo)
         .setContentText(detalhe)
         .setStyle(NotificationCompat.BigTextStyle().bigText(detalhe))
@@ -135,7 +135,7 @@ object Notificacoes {
         .setAutoCancel(true)
         .setContentIntent(abrir(contexto, "validades"))
         .addAction(
-            R.drawable.ic_saniflow,
+            R.drawable.ic_bopra,
             "Dar baixa",
             ReceptorDeAcaoDeNotificacao.intencaoDeBaixa(contexto, loteId)
         )
@@ -157,7 +157,7 @@ object Notificacoes {
         nomeDaUnidade: String
     ): Notification =
         NotificationCompat.Builder(contexto, CANAL_VALIDADES)
-            .setSmallIcon(R.drawable.ic_saniflow)
+            .setSmallIcon(R.drawable.ic_bopra)
             .setContentTitle("$quantidade produtos vencem $horizonte")
             .setContentText("$nomeDaUnidade · toque para revisar")
             .setGroup(GRUPO_VALIDADES)
@@ -168,7 +168,7 @@ object Notificacoes {
 
     fun medicaoPendente(contexto: Context, quantidade: Int, turno: String): Notification =
         NotificationCompat.Builder(contexto, CANAL_TEMPERATURAS)
-            .setSmallIcon(R.drawable.ic_saniflow)
+            .setSmallIcon(R.drawable.ic_bopra)
             .setContentTitle("Medição pendente · turno da $turno")
             // "equipamento(s)" é a plural preguiçosa que o site não usa.
             .setContentText(
@@ -202,7 +202,7 @@ object Notificacoes {
         }
 
         val construtor = NotificationCompat.Builder(contexto, CANAL_PROCESSOS)
-            .setSmallIcon(R.drawable.ic_saniflow)
+            .setSmallIcon(R.drawable.ic_bopra)
             .setContentTitle(
                 when (estado.situacao) {
                     AnaliseDeResfriamento.Situacao.ESTOURADO -> "Resfriamento fora do limite"
@@ -216,7 +216,7 @@ object Notificacoes {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setContentIntent(abrir(contexto, "resfriamento/${resfriamentoId.valor}"))
             .addAction(
-                R.drawable.ic_saniflow,
+                R.drawable.ic_bopra,
                 "Registrar medição",
                 abrir(contexto, "resfriamento/${resfriamentoId.valor}")
             )

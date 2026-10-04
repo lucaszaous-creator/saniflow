@@ -10,37 +10,37 @@ final class EntradaTests: XCTestCase {
 
     func testEmailESenhaCorretosPassam() {
         XCTAssertTrue(ValidacaoDeEntrada.validar(
-            PedidoDeEntrada(email: "ana@saniflow.com.br", senha: "senhaforte1")
+            PedidoDeEntrada(email: "ana@bopra.example", senha: "senhaforte1")
         ).isEmpty)
     }
 
     func testEspacoEMaiusculaSaoErroDeDigitacao() {
-        let pedido = PedidoDeEntrada(email: "  Ana@Saniflow.Com.BR ", senha: "senhaforte1")
-        XCTAssertEqual(pedido.normalizado().email, "ana@saniflow.com.br")
+        let pedido = PedidoDeEntrada(email: "  Ana@Bopra.Example ", senha: "senhaforte1")
+        XCTAssertEqual(pedido.normalizado().email, "ana@bopra.example")
         XCTAssertTrue(ValidacaoDeEntrada.validar(pedido).isEmpty)
     }
 
     func testEmailSemPontoNoDominioNaoPassa() {
         XCTAssertEqual(
-            ValidacaoDeEntrada.validar(PedidoDeEntrada(email: "ana@saniflow", senha: "senhaforte1")),
+            ValidacaoDeEntrada.validar(PedidoDeEntrada(email: "ana@bopra", senha: "senhaforte1")),
             [.emailSemFormato]
         )
     }
 
     func testEmailSemArrobaNaoPassa() {
         XCTAssertEqual(
-            ValidacaoDeEntrada.validar(PedidoDeEntrada(email: "ana.saniflow.com.br", senha: "senhaforte1")),
+            ValidacaoDeEntrada.validar(PedidoDeEntrada(email: "ana.bopra.example", senha: "senhaforte1")),
             [.emailSemFormato]
         )
     }
 
     func testEnderecoComMaisContinuaValido() {
         // Recusar `ana+cozinha@` é o erro clássico de validar e-mail por conta própria.
-        XCTAssertTrue(ValidacaoDeEntrada.pareceEmail("ana+cozinha@saniflow.com.br"))
+        XCTAssertTrue(ValidacaoDeEntrada.pareceEmail("ana+cozinha@bopra.example"))
     }
 
     func testSenhaCurtaDizOMinimo() {
-        let erros = ValidacaoDeEntrada.validar(PedidoDeEntrada(email: "ana@saniflow.com.br", senha: "1234567"))
+        let erros = ValidacaoDeEntrada.validar(PedidoDeEntrada(email: "ana@bopra.example", senha: "1234567"))
         XCTAssertEqual(erros, [.senhaCurta])
         XCTAssertEqual(erros.first?.campo, .senha)
     }

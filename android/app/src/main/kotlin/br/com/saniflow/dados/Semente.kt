@@ -89,7 +89,7 @@ object Semente {
                 Profissional(
                     id = PROFISSIONAL,
                     nome = "Ana Paula Ribeiro",
-                    email = "ana@saniflow.com.br",
+                    email = "ana@bopra.example",
                     perfil = Perfil.RESPONSAVEL_TECNICA,
                     registroProfissional = "CRN-3 12345",
                     unidades = setOf(UNIDADE, bomPrato.id, aurora.id)

@@ -74,6 +74,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_ROTA = "br.com.saniflow.ROTA"
+        const val EXTRA_ROTA = "br.com.bopra.ROTA"
     }
 }

@@ -3,9 +3,8 @@
 
   // URL pública da API. Somente cookies HttpOnly autenticam o portal; esta
   // configuração não contém chave ou segredo de cliente.
-  // O servidor localhost encaminha /v1 à API; produção mantém o host fixo.
-  const localHost = typeof location==='object' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  const API_BASE = localHost ? location.origin : 'https://api.saniflow.com.br';
+  // /v1 é servido pelo proxy da mesma origem, sem pressupor domínio contratado.
+  const API_BASE = location.origin;
   let csrfToken = '';
   const lotStates=new Map();
   const lotLocks=new Map();
@@ -69,7 +68,7 @@
         redirect:'error', referrerPolicy:'strict-origin-when-cross-origin'
       });
     } catch {
-      throw new Error('Não foi possível conectar à API do Saniflow. Tente novamente quando o serviço estiver disponível.');
+      throw new Error('Não foi possível conectar à API do Bopra. Tente novamente quando o serviço estiver disponível.');
     }
     const payload = await response.json().catch(()=>({}));
     if (allowConflict&&Array.isArray(payload.aceitos)&&Array.isArray(payload.recusados)) return payload;

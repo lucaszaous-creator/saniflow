@@ -96,7 +96,7 @@ enum Serializacao {
 enum Anexos {
 
     private static var escopo: String {
-        let preferencias = UserDefaults(suiteName: "group.br.com.saniflow") ?? .standard
+        let preferencias = UserDefaults(suiteName: "group.br.com.bopra") ?? .standard
         if preferencias.bool(forKey: "sessao_de_demonstracao") { return "demonstracao" }
         guard let id = preferencias.string(forKey: "profissional_id") else { return "sem-sessao" }
         return "conta-" + ApiSaniflow.sha256(Data(id.utf8))

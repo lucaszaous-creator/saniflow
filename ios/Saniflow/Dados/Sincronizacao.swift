@@ -12,7 +12,7 @@ import SaniflowKit
 @MainActor
 final class Sincronizacao {
 
-    static let identificadorDaTarefa = "br.com.saniflow.sincronizacao"
+    static let identificadorDaTarefa = "br.com.bopra.sincronizacao"
 
     private let repositorio: Repositorio
     private let sessao: Sessao

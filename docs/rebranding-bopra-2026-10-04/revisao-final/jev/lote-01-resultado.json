@@ -1,0 +1,22 @@
+{
+  "modelo_solicitado": "jev-1.13.0",
+  "sha256_pedido": "46732dcfcce89c09ef65e887111de5c59bff0d6ffe434c33b43e9ae97b7e3294",
+  "answers": {
+    "artefatos_pregerados": {
+      "choice": "sustentado",
+      "confidence": 0.38
+    },
+    "origem_proxy_compativel": {
+      "choice": "sustentado",
+      "confidence": 0.38
+    },
+    "aliases_e_marca_textual": {
+      "choice": "sustentado",
+      "confidence": 0.38
+    }
+  },
+  "usage": {
+    "input_tokens": 6855,
+    "output_tokens": 159
+  }
+}

@@ -5,5 +5,5 @@
         android:width="60dp"
         android:height="60dp"
         android:gravity="center"
-        android:drawable="@drawable/saniflow_mark" />
+        android:drawable="@drawable/bopra_mark" />
 </layer-list>

@@ -96,7 +96,7 @@ struct ResfriamentoAoVivo: Widget {
                                 .font(.system(size: 12))
                                 .foregroundStyle(Cor.tinta3)
                             Spacer()
-                            Link(destination: URL(string: "saniflow://resfriamento/\(contexto.attributes.resfriamentoId)")!) {
+                            Link(destination: URL(string: "bopra://resfriamento/\(contexto.attributes.resfriamentoId)")!) {
                                 Text("Registrar medição")
                                     .font(.system(size: 12, weight: .medium))
                             }
@@ -118,7 +118,7 @@ struct ResfriamentoAoVivo: Widget {
                 Image(systemName: "thermometer.snowflake")
                     .foregroundStyle(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
             }
-            .widgetURL(URL(string: "saniflow://resfriamento/\(contexto.attributes.resfriamentoId)"))
+            .widgetURL(URL(string: "bopra://resfriamento/\(contexto.attributes.resfriamentoId)"))
             .keylineTint(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
         }
     }
@@ -220,7 +220,7 @@ struct VisitaAoVivo: Widget {
             } minimal: {
                 Image(systemName: "checklist").foregroundStyle(Cor.verdeClaro)
             }
-            .widgetURL(URL(string: "saniflow://checklist/\(contexto.attributes.visitaId)"))
+            .widgetURL(URL(string: "bopra://checklist/\(contexto.attributes.visitaId)"))
         }
     }
 }
@@ -262,7 +262,7 @@ private struct ProvedorDeResumo: TimelineProvider {
 
 struct WidgetDeValidades: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "br.com.saniflow.validades", provider: ProvedorDeResumo()) { entrada in
+        StaticConfiguration(kind: "br.com.bopra.validades", provider: ProvedorDeResumo()) { entrada in
             VStack(alignment: .leading, spacing: 4) {
                 Text("Vencem hoje")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -278,7 +278,7 @@ struct WidgetDeValidades: Widget {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .containerBackground(.background, for: .widget)
-            .widgetURL(URL(string: "saniflow://validades"))
+            .widgetURL(URL(string: "bopra://validades"))
         }
         .configurationDisplayName("Validades")
         .description("Quantos produtos vencem hoje na unidade em que você está.")
@@ -288,7 +288,7 @@ struct WidgetDeValidades: Widget {
 
 struct WidgetDaProximaVisita: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "br.com.saniflow.proxima-visita", provider: ProvedorDeResumo()) { entrada in
+        StaticConfiguration(kind: "br.com.bopra.proxima-visita", provider: ProvedorDeResumo()) { entrada in
             VStack(alignment: .leading, spacing: 4) {
                 Text("Próxima visita")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -310,7 +310,7 @@ struct WidgetDaProximaVisita: Widget {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .containerBackground(.background, for: .widget)
-            .widgetURL(URL(string: "saniflow://agenda"))
+            .widgetURL(URL(string: "bopra://agenda"))
         }
         .configurationDisplayName("Próxima visita")
         .description("O próximo compromisso da sua agenda.")

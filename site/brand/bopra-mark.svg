@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Bopra</title>
+  <rect width="128" height="128" rx="32" fill="#0b6b4c"/>
+  <path d="M35 23h17v29c6-8 14-12 25-12 20 0 33 15 33 35s-13 34-33 34c-11 0-19-4-25-12v10H35V23zm17 52c0 11 8 19 19 19s20-8 20-19-9-19-20-19-19 8-19 19z" fill="#fff"/>
+  <path d="M68 32c0-16 13-23 29-21-1 16-11 26-29 21z" fill="#b8efbd"/>
+</svg>

@@ -14,7 +14,7 @@ const pool=new pg.Pool({connectionString:process.env.SANIFLOW_TEST_DATABASE_URL,
 const output=process.env.SANIFLOW_TEST_OUTPUT;
 if(!output||!process.env.SANIFLOW_TEST_DATABASE_URL)throw new Error('Execute pelo runner PostgreSQL local.');
 const uid=n=>{const h=BigInt(n).toString(16).padStart(32,'0');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;};
-const key=randomBytes(32),cases=[],origin='https://app.saniflow.com.br';
+const key=randomBytes(32),cases=[],origin='https://app.bopra.example';
 const token=n=>{
   const head=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
   const body=Buffer.from(JSON.stringify({sub:uid(n),session_id:uid(n+500000),exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');

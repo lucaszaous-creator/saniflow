@@ -1,4 +1,4 @@
-# Base Supabase do Saniflow
+# Base Supabase do Bopra
 
 Este diretório contém as migrations PostgreSQL para contas, organizações,
 unidades, leitura do portal, sincronização versionada e trilha imutável. É uma

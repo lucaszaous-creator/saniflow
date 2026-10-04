@@ -1,0 +1,110 @@
+{
+  "ambiente": "PostgreSQL descartável com migrations reais; Auth/Storage SQL de teste, acervo privado de teste; não é restore Supabase remoto",
+  "data_utc": "2026-10-04T12:08:45.894801+00:00",
+  "postgres": "postgres (PostgreSQL) 18.4",
+  "tabelas_verificadas": 22,
+  "arquivos": 4,
+  "cifra": "AES-256-GCM; chave de 32 bytes fora do arquivo, não versionada",
+  "backup": {
+    "archive_sha256": "37da5c0b9a61ce840bce3602d71ef561cf9447a76f36b57a179327aea6335afe",
+    "archive_bytes": 69498,
+    "blob_files": 4,
+    "dump_sha256": "ec0eb601063a2cfaa15a9c42187fbcde0d96bef9902f5e109404237e49beabe9"
+  },
+  "restauracao": {
+    "restored_database": "saniflow_backup_restored",
+    "blob_files": 4,
+    "dump_sha256": "ec0eb601063a2cfaa15a9c42187fbcde0d96bef9902f5e109404237e49beabe9",
+    "promotion": "required-validation"
+  },
+  "estado_http_antes_sha256": "b7301b5688eb717e2bf3455c79dffe0d342e8c1dba74ec12a956ce8b3224ebab",
+  "estado_http_depois_sha256": "b7301b5688eb717e2bf3455c79dffe0d342e8c1dba74ec12a956ce8b3224ebab",
+  "testes": [
+    {
+      "teste": "Fixtures incluem unidades de duas organizações",
+      "passou": true
+    },
+    {
+      "teste": "Backup cifrado inclui quatro arquivos de duas organizações",
+      "passou": true
+    },
+    {
+      "teste": "Todas as tabelas/dados reais restaurados idênticos",
+      "passou": true
+    },
+    {
+      "teste": "Políticas RLS e constraints preservadas",
+      "passou": true
+    },
+    {
+      "teste": "Leitura sem identidade continua isolada por RLS",
+      "passou": true
+    },
+    {
+      "teste": "PDF/JPEG conferidos contra hashes do banco restaurado",
+      "passou": true
+    },
+    {
+      "teste": "FK rejeita objeto ligado à unidade de outra organização",
+      "passou": true
+    },
+    {
+      "teste": "Banco existente nunca sobrescrito",
+      "passou": true
+    },
+    {
+      "teste": "Acervo existente nunca sobrescrito",
+      "passou": true
+    },
+    {
+      "teste": "Caminho fora do workspace recusado",
+      "passou": true
+    },
+    {
+      "teste": "Chave errada rejeitada antes de criar banco",
+      "passou": true
+    },
+    {
+      "teste": "Corrupção cifrada rejeitada antes de criar banco",
+      "passou": true
+    },
+    {
+      "teste": "Manifesto rejeita incomplete antes de qualquer criação",
+      "passou": true
+    },
+    {
+      "teste": "Manifesto rejeita traversal antes de qualquer criação",
+      "passou": true
+    },
+    {
+      "teste": "Manifesto rejeita modified_blob antes de qualquer criação",
+      "passou": true
+    },
+    {
+      "teste": "Restores inválidos não criaram bancos parciais",
+      "passou": true
+    },
+    {
+      "teste": "Backup sem pausa declarada recusado",
+      "passou": true
+    },
+    {
+      "teste": "Chave dentro do acervo recusada",
+      "passou": true
+    },
+    {
+      "teste": "Banco fonte preservado após restauração e falhas",
+      "passou": true
+    },
+    {
+      "teste": "Fixture HTTP ativa não foi tocada pelo ensaio",
+      "passou": true
+    }
+  ],
+  "passou": true,
+  "limites": [
+    "Restauração de roles globais/extensões/Supabase gerenciado depende do alvo e do provedor.",
+    "Ensaio comprova roundtrip local; não mede RTO/RPO da VPS.",
+    "Pausa dos escritores deve ser garantida pelo operador antes de backup banco+acervo."
+  ]
+}

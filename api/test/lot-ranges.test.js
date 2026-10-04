@@ -53,7 +53,7 @@ test('alias web exige origem, CSRF e cookies, e mantém a reserva fora do contra
   const {app,calls}=await setup(t);
   const token=[{alg:'HS256',typ:'JWT'},{sub:user.id,exp:Math.floor(Date.now()/1000)+3600},'fixture'].map(part=>
     Buffer.from(typeof part==='string'?part:JSON.stringify(part)).toString('base64url')).join('.');
-  const headers={origin:'https://app.saniflow.com.br',cookie:`__Host-sf_access=${token}; __Host-sf_refresh=012345abcdef; __Host-sf_csrf=fixture-csrf`,'x-csrf-token':'fixture-csrf'};
+  const headers={origin:'https://app.bopra.example',cookie:`__Host-sf_access=${token}; __Host-sf_refresh=012345abcdef; __Host-sf_csrf=fixture-csrf`,'x-csrf-token':'fixture-csrf'};
   for(const invalid of [{},{...headers,origin:'https://foreign.invalid'},{...headers,'x-csrf-token':'wrong'}]){
     assert.equal((await app.inject({method:'POST',url:'/v1/portal/lotes/faixa',headers:invalid,payload})).statusCode,403);
     assert.equal(calls.length,0);

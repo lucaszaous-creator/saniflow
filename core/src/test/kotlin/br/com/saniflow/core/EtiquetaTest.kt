@@ -35,7 +35,7 @@ class EtiquetaTest {
         responsavel = "A. RIBEIRO · CRN-3 12345",
         normas = "RDC 216/2004 · CVS 5/2013",
         quantidade = "12 un.",
-        urlDoQr = "https://app.saniflow.com.br/l/lote-1"
+        urlDoQr = "https://app.bopra.example/l/lote-1"
     )
 
     // ── Lote ──────────────────────────────────────────────────────────────
@@ -195,7 +195,7 @@ class EtiquetaTest {
         val saida = renderiza(ModeloDeImpressora.ZEBRA_ZD220)
 
         assertContains(saida, "^BQN,2,")
-        assertContains(saida, "https://app.saniflow.com.br/l/lote-1")
+        assertContains(saida, "https://app.bopra.example/l/lote-1")
     }
 
     @Test
@@ -243,7 +243,7 @@ class EtiquetaTest {
             contem(bytes, byteArrayOf(0x1D, '('.code.toByte(), 'k'.code.toByte(), 0x03, 0x00, 0x31, 0x41.toByte()))
                 .or(contem(bytes, byteArrayOf(0x1D, '('.code.toByte(), 'k'.code.toByte(), 0x04, 0x00, 0x31, 0x41)))
         )
-        assertTrue(contem(bytes, "https://app.saniflow.com.br/l/lote-1".toByteArray(Charsets.US_ASCII)))
+        assertTrue(contem(bytes, "https://app.bopra.example/l/lote-1".toByteArray(Charsets.US_ASCII)))
     }
 
     @Test
@@ -321,7 +321,7 @@ class EtiquetaTest {
     fun `magnificacao do qr encolhe quando o dado cresce`() {
         val curto = LayoutPadrao.manipulado(etiqueta.copy(urlDoQr = "https://s.br/1"))
         val longo = LayoutPadrao.manipulado(
-            etiqueta.copy(urlDoQr = "https://app.saniflow.com.br/l/" + "x".repeat(120))
+            etiqueta.copy(urlDoQr = "https://app.bopra.example/l/" + "x".repeat(120))
         )
         val zpl = Renderizador.para(Dialeto.ZPL)
         val saidaCurta = String(zpl.renderizar(curto, ModeloDeImpressora.ZEBRA_ZD220), Charsets.UTF_8)

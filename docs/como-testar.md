@@ -17,17 +17,17 @@ APK a cada publicação na `main`, e ele fica disponível por 90 dias.
 
 1. Abra a última execução verde em
    **[Actions → Verificação](https://github.com/lucaszaous-creator/saniflow/actions/workflows/verificacao.yml?query=branch%3Amain)**
-2. Role até **Artifacts** e baixe **`saniflow-android-debug`**
+2. Role até **Artifacts** e baixe **`bopra-android-debug`** nas execuções que incluem o rebranding. Execuções anteriores mantêm `saniflow-android-debug`.
 3. Descompacte o `.zip` e passe o `app-debug.apk` para o celular
 4. No celular, toque no arquivo e autorize **instalar de fonte desconhecida** —
    é a caixa que o Android mostra para qualquer aplicativo fora da Play Store
-5. Abra o Saniflow e toque em **Entrar em demonstração**
+5. Abra o Bopra e toque em **Entrar em demonstração**
 
 Requisitos: **Android 8.0 ou mais novo** (`minSdk 26`). O identificador é
-`br.com.saniflow.debug`, então esta versão de teste convive no mesmo aparelho
+`br.com.bopra.debug`, então esta versão de teste convive no mesmo aparelho
 com uma futura versão de loja, sem uma apagar a outra.
 
-Para desinstalar: **Ajustes → Aplicativos → Saniflow → Desinstalar**. Todo o
+Para desinstalar: **Ajustes → Aplicativos → Bopra → Desinstalar**. Todo o
 registro fica no aparelho e some junto.
 
 ### Compilando você mesmo
@@ -50,7 +50,7 @@ semanas). No simulador, porém, funciona hoje:
 brew install xcodegen
 cd ios
 xcodegen generate
-open Saniflow.xcodeproj
+open Bopra.xcodeproj
 ```
 
 No Xcode, escolha um simulador de iPhone e aperte **⌘R**.
@@ -159,7 +159,7 @@ da fonte** no Android, **Ajustes → Tela → Tamanho do texto** no iOS:
 
 Ser honesto sobre isto poupa tempo de quem testa:
 
-- **Entrar com e-mail e senha reais.** `api.saniflow.com.br` não está no ar. A
+- **Entrar com e-mail e senha reais.** `api.bopra.example` não está no ar. A
   validação da tela funciona; o que não existe é o outro lado.
 - **Sincronização.** Tudo é gravado no aparelho e a fila de saída acumula, mas
   não há servidor para receber. A faixa de pendência aparece — e é o

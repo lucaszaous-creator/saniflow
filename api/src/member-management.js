@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { subscriptionRpcError, requireSubscriptionWrite } from './subscription-access.js';
 import { scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import { scopedFetch } from './network.js';
@@ -40,6 +41,7 @@ export async function registerMembers(app,{env,fetchImplementation,requireWebOri
   }
   const rpc=async(context,name,args)=>{
     const {data,error}=await context.supabase.rpc(name,args);
+    const billingError=subscriptionRpcError(error);if(billingError)throw billingError;
     if(error)throw Object.assign(fail(statusFor(error.code),publicError(error.code)),{rpcCode:error.code});
     return data;
   };
@@ -54,6 +56,9 @@ export async function registerMembers(app,{env,fetchImplementation,requireWebOri
     const passwordProof=(await derive(body.senha,body.operacaoId,64,{N:16384,r:8,p:1})).toString('hex');
     const reservation=await rpc(context,'prepare_member_creation',{p_operation_id:body.operacaoId,p_body:{nome:body.nome.trim(),email,perfil:body.perfil,unidades:body.unidades,passwordProof}});
     if(reservation.estado==='concluido')return {membro:reservation.membro};
+    // A reservation may outlive its entitlement. Do not create an Auth orphan
+    // on an expired retry; already finalized receipts above remain readable.
+    await requireSubscriptionWrite(context.supabase,context.account.organizacao.id);
     if(!uuid.test(reservation.usuarioId)||!uuid.test(reservation.nonce)||reservation.organizacaoId!==context.account.organizacao.id)throw fail(503,'Reserva administrativa inválida.');
     reservation.operacaoId=body.operacaoId;
     const admin=isolatedAuthAdmin(config,fetchImplementation,request.serviceSignal);

@@ -5,9 +5,10 @@ import { mkdtemp,readFile,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
+import { startLocalTrial } from './local-trial.mjs';
 
 const origin='http://localhost:4173',password='MembroLocal123!';
-async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());return app;}
+async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());await startLocalTrial(app);for(const other of options?.additionalOrganizations||[])await startLocalTrial(app,{credentials:{email:other.email,senha:other.senha}});return app;}
 async function webLogin(app,credentials=localCredentials){
   const response=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:credentials});
   assert.equal(response.statusCode,200,response.body);
@@ -88,7 +89,7 @@ test('trial vencido retorna quota Essencial sem apagar membros existentes',async
   now+=15*86400000;const refreshed=await webLogin(app);
   const listed=(await app.inject({url:'/v1/portal/membros',headers:refreshed})).json();
   assert.equal(listed.uso.membros,4);assert.equal(listed.limites.membros,3);assert.equal(listed.membros.length,4);
-  assert.equal((await create(app,refreshed,input({email:'semvaga@example.invalid'}))).statusCode,409);
+  assert.equal((await create(app,refreshed,input({email:'semvaga@example.invalid'}))).statusCode,402);
 });
 
 test('desativação e mudança de senha revogam web, bearer e refresh; último administrador protegido',async t=>{
@@ -110,11 +111,11 @@ test('desativação e mudança de senha revogam web, bearer e refresh; último a
 
 test('JSON preserva hashes, acessos e auditoria no reinício sem senha ou tokens; sessões isoladas',async t=>{
   const directory=await mkdtemp(join(tmpdir(),'saniflow-members-'));t.after(()=>rm(directory,{recursive:true,force:true}));
-  const options={statePath:join(directory,'state.json')},app=await buildLocalApp(options),admin=await webLogin(app);
+  const options={statePath:join(directory,'state.json')},app=await buildLocalApp(options);await startLocalTrial(app);const admin=await webLogin(app);
   const member=(await create(app,admin)).json().membro,session=await mobileLogin(app,member.email);
   const bytes=await readFile(options.statePath,'utf8'),state=JSON.parse(bytes);
   assert.equal(bytes.includes(password),false);assert.equal(bytes.includes(localCredentials.senha),false);assert.equal(bytes.includes(session.token),false);assert.equal(bytes.includes(session.renovacao),false);
-  assert.equal(state.users.find(user=>user.id===member.id).password.algorithm,'scrypt');assert.equal(state.sessionMetadata.length,2);
+  assert.equal(state.users.find(user=>user.id===member.id).password.algorithm,'scrypt');assert.equal(state.sessionMetadata.filter(row=>!row.revokedAt).length,2);assert.equal(state.sessionMetadata.filter(row=>row.revokedAt).length,1);
   assert.equal(state.audit.find(event=>event.targetId===member.id).actorId,localIds.user);
   await app.close();const restarted=await setup(t,options),newSession=await mobileLogin(restarted,member.email);
   assert.equal(newSession.profissionalId,member.id);

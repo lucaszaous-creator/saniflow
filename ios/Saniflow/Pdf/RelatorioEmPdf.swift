@@ -35,7 +35,7 @@ enum RelatorioEmPdf {
         formato.documentInfo = [
             kCGPDFContextTitle as String: "Relatório de visita técnica · \(relatorio.nomeDaUnidade)",
             kCGPDFContextAuthor as String: relatorio.profissional,
-            kCGPDFContextCreator as String: "Saniflow"
+            kCGPDFContextCreator as String: "Bopra"
         ]
 
         let renderizador = UIGraphicsPDFRenderer(
@@ -211,7 +211,7 @@ enum RelatorioEmPdf {
 
             quebrarSePreciso(40)
             escrever(
-                "O Saniflow organiza, registra e evidencia as informações exigidas pela legislação sanitária.",
+                "A Bopra organiza, registra e evidencia as informações exigidas pela legislação sanitária.",
                 em: CGPoint(x: margem, y: y), fonte: miudo, cor: tinta3
             )
             y += 10
@@ -253,7 +253,7 @@ enum RelatorioEmPdf {
 
     private static func rodape(_ numero: Int) {
         regua(em: altura - margem - 14)
-        escrever("Saniflow", em: CGPoint(x: margem, y: altura - margem - 8), fonte: miudo, cor: tinta3)
+        escrever("Bopra", em: CGPoint(x: margem, y: altura - margem - 8), fonte: miudo, cor: tinta3)
 
         let texto = "Página \(numero)" as NSString
         let tamanho = texto.size(withAttributes: [.font: miudo])

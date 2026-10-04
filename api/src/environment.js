@@ -9,7 +9,7 @@ export function validateEnvironment(env){
     try{payload=JSON.parse(Buffer.from(key.split('.')[1]||'','base64url').toString('utf8'));}catch{}
     if(key.split('.').length!==3||payload?.role!=='anon')throw new Error('SUPABASE_PUBLIC_KEY precisa ser publishable ou JWT anon; service_role é proibida.');
   }
-  const origins=(env.WEB_ORIGINS||'https://app.saniflow.com.br').split(',').map(value=>value.trim());
+  const origins=(env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim());
   for(const value of [env.SUPABASE_URL,...origins]){
     let url;
     try{url=new URL(value);}catch{throw new Error('URL de Supabase/origem inválida.');}

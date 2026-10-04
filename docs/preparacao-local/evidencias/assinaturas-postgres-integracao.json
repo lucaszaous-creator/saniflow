@@ -1,0 +1,78 @@
+{
+  "escopo": "Assinatura operacional, PostgreSQL localhost real; nenhuma chamada Stripe externa",
+  "casos": [
+    {
+      "teste": "Assinatura/PG membro cozinha lê acesso comercial sem IDs financeiros",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG tenant externo não consulta entitlement",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG ausência não inicia trial automaticamente",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG trial vigente grava registro validado: {\"aceitos\":[\"f42db17c-4c3a-4cd6-accb-24f25ea76eff\"],\"recusados\":[]}",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG inadimplência reconhece aceito e mantém item offline recusado",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG recusa/reentrega não geram versão extra nem gravação silenciosa",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG histórico continua legível após inadimplência",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG faixa aceita continua idempotente após inadimplência",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG nova faixa é negada com P4020",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG nova aquisição de membro negada",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG revogação preserva segurança mesmo sem entitlement",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG último administrador não pode ser removido por inadimplência",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG cancelamento futuro mantém operações até período contratado",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG reativação posterior sincroniza exatamente a pendência antes recusada",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG limite UTC exclusivo não permite escrita no segundo final",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG cancelamento efetivo bloqueia apesar de período futuro",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG cores e guard não podem ser chamados diretamente por cliente",
+      "passou": true
+    },
+    {
+      "teste": "Assinatura/PG tenant B sem plano permanece sem efeitos de tenant A",
+      "passou": true
+    }
+  ],
+  "passou": true
+}

@@ -1,4 +1,4 @@
-# Design system Saniflow
+# Design system Bopra
 
 Esta pasta é a fonte única para o produto web, Android e iOS. O arquivo [`tokens.json`](tokens.json) define cores, tipografia, raios, espaçamento e áreas de toque. A superfície principal é branca; azul é a ação primária; o verde da marca permanece na logo e em estados positivos. Cores de atenção e erro comunicam estados, sem depender só da cor.
 

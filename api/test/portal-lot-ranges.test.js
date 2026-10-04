@@ -17,14 +17,14 @@ const locks=()=>{
 };
 const browser=({localStorage=storage(),sharedLocks,fetchImplementation})=>{
   const window={};
-  runInNewContext(source,{window,localStorage,navigator:{locks:sharedLocks},crypto:{randomUUID},Headers,AbortSignal,Map,
+  runInNewContext(source,{window,location:{origin:'https://app.bopra.example'},localStorage,navigator:{locks:sharedLocks},crypto:{randomUUID},Headers,AbortSignal,Map,
     fetch:fetchImplementation});
   return window.SaniflowPortalApi;
 };
 const allocator=()=>{
   const requests=[],reservations=new Map();let next=1;
   const fetchImplementation=async(url,options)=>{
-    assert.equal(url,'https://api.saniflow.com.br/v1/portal/lotes/faixa');
+    assert.equal(url,'https://app.bopra.example/v1/portal/lotes/faixa');
     assert.equal(options.credentials,'include');assert.equal(new Headers(options.headers).get('authorization'),null);
     const body=JSON.parse(options.body);requests.push(body);
     if(!reservations.has(body.requestId)){

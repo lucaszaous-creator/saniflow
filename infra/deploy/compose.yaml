@@ -35,9 +35,9 @@ services:
     image: caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?Informe email operacional para certificados}
-      API_DOMAIN: ${API_DOMAIN:-api.saniflow.com.br}
-      PORTAL_DOMAIN: ${PORTAL_DOMAIN:-app.saniflow.com.br}
-      SITE_DOMAIN: ${SITE_DOMAIN:-saniflow.com.br}
+      API_DOMAIN: ${API_DOMAIN:-api.bopra.example}
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:-app.bopra.example}
+      SITE_DOMAIN: ${SITE_DOMAIN:-bopra.example}
     ports: ['80:80', '443:443', '443:443/udp']
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

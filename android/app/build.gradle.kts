@@ -1,4 +1,5 @@
 import java.net.URI
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -8,22 +9,94 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// A chave de upload pertence ao titular da conta Play. Nunca use a chave debug
+// nem gere outra chave implicitamente para uma atualização existente.
+val signingFilePath = providers.environmentVariable("SANIFLOW_SIGNING_PROPERTIES").orNull
+val signingProperties = Properties()
+if (signingFilePath != null) {
+    val signingFile = File(signingFilePath)
+    require(signingFile.isAbsolute && signingFile.isFile &&
+        !signingFile.canonicalFile.toPath().startsWith(rootDir.parentFile.canonicalFile.toPath())) {
+        "SANIFLOW_SIGNING_PROPERTIES deve apontar para um arquivo existente fora do repositório."
+    }
+    signingFile.inputStream().use { signingProperties.load(it) }
+}
+fun signingValue(key: String, environment: String): String? =
+    providers.environmentVariable(environment).orNull ?: signingProperties.getProperty(key)
+
+val signingValues = mapOf(
+    "storeFile" to signingValue("storeFile", "SANIFLOW_KEYSTORE_PATH"),
+    "storePassword" to signingValue("storePassword", "SANIFLOW_KEYSTORE_PASSWORD"),
+    "keyAlias" to signingValue("keyAlias", "SANIFLOW_KEY_ALIAS"),
+    "keyPassword" to signingValue("keyPassword", "SANIFLOW_KEY_PASSWORD")
+)
+val signingConfigured = signingValues.values.all { !it.isNullOrBlank() }
+require(signingValues.values.all { it == null } || signingConfigured) {
+    "Assinatura incompleta: forneça storeFile, storePassword, keyAlias e keyPassword via ambiente ou arquivo externo."
+}
+if (signingConfigured) {
+    require(!gradle.startParameter.isConfigurationCacheRequested) {
+        "Builds com credenciais de assinatura exigem --no-configuration-cache para não persistir senhas no cache."
+    }
+    val keystore = File(signingValues.getValue("storeFile")!!)
+    require(keystore.isAbsolute && keystore.isFile &&
+        !keystore.canonicalFile.toPath().startsWith(rootDir.parentFile.canonicalFile.toPath())) {
+        "O keystore de upload deve existir fora do repositório, com caminho absoluto."
+    }
+}
+val requireSigning = providers.gradleProperty("saniflow.requireReleaseSigning").orNull
+require(requireSigning == null || requireSigning in setOf("true", "false")) {
+    "saniflow.requireReleaseSigning aceita somente true ou false."
+}
+require(requireSigning != "true" || signingConfigured) {
+    "A distribuição assinada exige a chave de upload existente; nenhuma assinatura release foi configurada."
+}
+val releaseVersionCode = providers.gradleProperty("saniflow.versionCode").getOrElse("1").toIntOrNull()
+require(releaseVersionCode != null && releaseVersionCode in 1..2100000000) {
+    "saniflow.versionCode deve ser um inteiro positivo até 2100000000."
+}
+val releaseVersionName = providers.gradleProperty("saniflow.versionName").getOrElse("0.1.0")
+require(releaseVersionName.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,49}"))) {
+    "saniflow.versionName inválido."
+}
+fun releaseOrigin(property: String, fallback: String): String {
+    val origin = providers.gradleProperty(property).getOrElse(fallback)
+    val uri = URI(origin)
+    require(uri.scheme == "https" && !uri.host.isNullOrBlank() &&
+        uri.host !in setOf("localhost", "127.0.0.1", "10.0.2.2") && uri.userInfo == null &&
+        uri.query == null && uri.fragment == null && uri.path in listOf("", "/")) {
+        "$property precisa ser uma origem HTTPS pública, sem credenciais ou caminho."
+    }
+    return origin.trimEnd('/')
+}
+val releaseApiBase = releaseOrigin("saniflow.releaseApiBase", "https://api.bopra.example")
+val releasePortalBase = releaseOrigin("saniflow.releasePortalBase", "https://app.bopra.example")
+
 android {
-    namespace = "br.com.saniflow"
+    namespace = "br.com.bopra"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "br.com.saniflow"
+        applicationId = "br.com.bopra"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseVersionCode!!
+        versionName = releaseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // O aparelho grava primeiro e sincroniza depois; a URL é do servidor de
         // sincronização, não da origem dos dados exibidos.
-        buildConfigField("String", "API_BASE", "\"https://api.saniflow.com.br\"")
+        buildConfigField("String", "API_BASE", "\"$releaseApiBase\"")
+    }
+
+    if (signingConfigured) {
+        signingConfigs.create("upload") {
+            storeFile = File(signingValues.getValue("storeFile")!!)
+            storePassword = signingValues.getValue("storePassword")
+            keyAlias = signingValues.getValue("keyAlias")
+            keyPassword = signingValues.getValue("keyPassword")
+        }
     }
 
     buildTypes {
@@ -46,7 +119,8 @@ android {
             buildConfigField("String", "PORTAL_BASE", "\"${portalDeTeste.trimEnd('/')}\"")
         }
         release {
-            buildConfigField("String", "PORTAL_BASE", "\"https://app.saniflow.com.br\"")
+            buildConfigField("String", "PORTAL_BASE", "\"$releasePortalBase\"")
+            if (signingConfigured) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
