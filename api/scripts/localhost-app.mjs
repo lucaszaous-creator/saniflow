@@ -63,14 +63,16 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     return {...subscription};
   };
   function changeResult(change){
-    const entity=change.entidade.toLowerCase();
+    const entity=change.entidade.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
     const reject=motivo=>({aceitos:[],recusados:[{id:change.id,motivo}]});
     const existingOperation=state.operations[change.id];
     if(existingOperation)return existingOperation.input===JSON.stringify(change)?existingOperation.result:reject('OPERACAO_REUTILIZADA');
     let body;try{body=JSON.parse(change.corpo);}catch{return reject('CORPO_INVALIDO');}
     if(!entities.has(entity)||!body||typeof body!=='object'||Array.isArray(body))return reject('CORPO_INVALIDO');
     const rows=state.records[entity]||[],previous=rows.find(row=>row.id===change.registroId);
-    const linked=state.records.visita?.find(row=>row.id===body.visitaId);
+    const linked=entity==='movimento_de_lote'
+      ?state.records.lote?.find(row=>row.id===body.loteId)
+      :['resposta_de_visita','nao_conformidade'].includes(entity)?state.records.visita?.find(row=>row.id===body.visitaId):null;
     const unitId=body.unidadeId||body.unitId||previous?.unidadeId||linked?.unidadeId;
     if(!state.units.some(unit=>unit.id===unitId&&unit.active))return reject('SEM_PERMISSAO');
     const base=change.versaoBase??0;
@@ -81,7 +83,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     if(Object.hasOwn(merged,'autorNome'))merged.autorNome=profile.display_name;
     const row={id:change.registroId,unidadeId:unitId,versao:base+1,atualizadoEm:new Date(now()).toISOString(),registradoEmMillis:now(),corpo:merged};
     if(entity==='lote')row.timeZone=state.units.find(unit=>unit.id===unitId).time_zone;
-    state.records[entity]=[...rows.filter(item=>item.id!==change.registroId),...(change.tipo==='EXCLUSAO'?[]:[row])];
+    state.records[entity]=[...rows.filter(item=>item.id!==change.registroId),...(change.tipo.toLowerCase()==='exclusao'?[]:[row])];
     const result={aceitos:[change.id],recusados:[]};
     state.operations[change.id]={input:JSON.stringify(change),result};return result;
   }

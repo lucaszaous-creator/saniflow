@@ -103,3 +103,16 @@ test('contrato móvel normaliza entidade enum uppercase e guarda snapshot compar
   const web=await login(app);
   assert.equal((await app.inject({url:'/v1/portal/snapshot',headers:web})).json().dados.products.some(row=>row._recordId===id),true);
 });
+
+test('contrato Swift camelCase herda unidade do lote para movimento e normaliza exclusão',async t=>{
+  const app=await setup(t),headers=await login(app),id=randomUUID(),movementId=randomUUID();
+  const lot=change('LOTE',id,{codigo:'L-0310-001',produtoId:'00000000-0000-0000-0000-000000000020'});
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload:lot})).statusCode,200);
+  const movement={...change('movimentoDeLote',movementId,{}),corpo:JSON.stringify({loteId:id,tipo:'PRODUCAO'})};
+  const response=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload:movement});
+  assert.equal(response.statusCode,200,response.body);assert.deepEqual(response.json().aceitos,[movement.id]);
+  const remove={...change('movimentoDeLote',movementId,{loteId:id},1),tipo:'exclusao'};
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload:remove})).statusCode,200);
+  const unknown={...movement,id:randomUUID(),registroId:randomUUID(),corpo:JSON.stringify({loteId:randomUUID()})};
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload:unknown})).statusCode,403);
+});
