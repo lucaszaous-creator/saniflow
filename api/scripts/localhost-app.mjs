@@ -14,7 +14,7 @@ export const localPlans=Object.freeze([
   {id:'rede',nome:'Rede',precoMensalCentavos:59900,unidades:20,membros:50,diasTeste:14}
 ]);
 const modules=localModules;
-const entityModule={produto:'etiquetagem',lote:'validades',movimento_de_lote:'validades',visita:'visitas',resposta_de_visita:'visitas',nao_conformidade:'visitas',equipamento:'temperaturas',medicao:'temperaturas',resfriamento:'temperaturas',documento:'documentos',compromisso:'agenda',insumo:'fichas',ficha_tecnica:'fichas',local:'etiquetagem'};
+const entityModule={produto:'validades',lote:'validades',movimento_de_lote:'validades',visita:'visitas',resposta_de_visita:'visitas',nao_conformidade:'visitas',equipamento:'temperaturas',medicao:'temperaturas',resfriamento:'temperaturas',documento:'documentos',compromisso:'agenda',insumo:'fichas',ficha_tecnica:'fichas',local:'etiquetagem'};
 const entities=new Set(['produto','lote','visita','resposta_de_visita','nao_conformidade','equipamento','medicao','documento','compromisso','insumo','ficha_tecnica','local','resfriamento','movimento_de_lote']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json=(data,status=200)=>Response.json(data,{status});
@@ -115,7 +115,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
       ?state.records.lote?.find(row=>row.id===body.loteId)
       :['resposta_de_visita','nao_conformidade'].includes(entity)?state.records.visita?.find(row=>row.id===body.visitaId):null;
     const unitId=body.unidadeId||body.unitId||previous?.unidadeId||linked?.unidadeId;
-    const module=entity==='lote'&&!previous?'etiquetagem':entityModule[entity];
+    const module=entityModule[entity];
     if(!permitted(actor,unitId,module,true))return reject('SEM_PERMISSAO');
     if(!isManager(membershipFor(actor).role)){
       if(hasFinancial(body))return reject('CAMPO_FINANCEIRO_NAO_PERMITIDO');
@@ -190,7 +190,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     }
     if(url.pathname==='/rest/v1/rpc/reserve_lot_range'){
       const {p_unit_id:unitId,p_device_id:deviceId,p_date:date,p_request_id:requestId}=body;
-      if(!permitted(actor,unitId,'etiquetagem',true))return json({code:'42501'},400);
+      if(!permitted(actor,unitId,'validades',true))return json({code:'42501'},400);
       const existing=state.ranges[requestId];
       if(existing){if(existing.unidadeId!==unitId||existing.data!==date||existing.deviceId!==deviceId)return json({code:'23505'},400);return json(existing);}
       const key=`${unitId}:${date}`,start=(state.counters[key]||0)+1,end=Math.min(start+98,999);

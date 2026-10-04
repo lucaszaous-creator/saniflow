@@ -90,6 +90,55 @@ test('reserva de lote repete requestId sem reutilizar faixas entre aparelhos',as
   const other=(await reserve({...payload,requestId:randomUUID(),deviceId:randomUUID()})).json();assert.ok(other.inicio>first.json().fim);
 });
 
+test('equipe cozinha com validades registra produção; alias etiquetagem só amplia leitura',async t=>{
+  const app=await setup(t),admin=await login(app),password='CozinhaLocal123!';
+  const createCook=async(module,email)=>{
+    const response=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{
+      operacaoId:randomUUID(),nome:'Equipe da cozinha',email,senha:password,perfil:'equipeCozinha',
+      unidades:[{unidadeId:localIds.unit,modulos:[module]}]
+    }});
+    assert.equal(response.statusCode,200,response.body);
+    const loginResponse=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email,senha:password}});
+    assert.equal(loginResponse.statusCode,200,loginResponse.body);
+    assert.equal(loginResponse.json().perfil,'EQUIPE_COZINHA');
+    return {id:response.json().membro.id,headers:{authorization:'Bearer '+loginResponse.json().token}};
+  };
+  const production=await createCook('validades','producao@example.invalid');
+  const catalog=await createCook('etiquetagem','catalogo@example.invalid');
+  const snapshot=async account=>{
+    const response=await app.inject({url:'/v1/sincronizacao/snapshot',headers:account.headers});
+    assert.equal(response.statusCode,200,response.body);return response.json();
+  };
+  const productId='00000000-0000-0000-0000-000000000020';
+  for(const account of [production,catalog]){
+    assert.equal((await snapshot(account)).registros.produto.some(product=>product.id===productId),true);
+  }
+  const request={unidadeId:localIds.unit,deviceId:randomUUID(),data:'2026-10-04',requestId:randomUUID()};
+  const reserve=async(account,payload)=>app.inject({method:'POST',url:'/v1/lotes/faixa',headers:account.headers,payload});
+  const response=await reserve(production,request);assert.equal(response.statusCode,200,response.body);
+  const range=response.json(),lotId=randomUUID();
+  const body={produtoId:productId,nomeDoProduto:'Arroz cozido',codigo:`L-0410-${String(range.inicio).padStart(3,'0')}`,
+    reservaId:range.reservaId,manipuladoEmIso:'2026-10-04T10:00:00',venceEmIso:'2026-10-07T23:59:59',
+    conservacao:'RESFRIADO',quantidade:2.5,unidadeDeMedida:'QUILO',localId:null,
+    regra:{quantidade:3,unidade:'DIAS',base:'MANIPULACAO',venceNoFimDoDia:true},autorId:'foreign',autorNome:'foreign'};
+  const lot=change('LOTE',lotId,body);
+  const saved=await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',headers:production.headers,payload:[lot]});
+  assert.equal(saved.statusCode,200,saved.body);assert.deepEqual(saved.json().aceitos,[lot.id]);
+  for(const account of [production,catalog]){
+    const record=(await snapshot(account)).registros.lote.find(row=>row.id===lotId);
+    assert.equal(record.corpo.quantidade,2.5);assert.equal(record.corpo.autorId,production.id);
+  }
+  const deniedRange=await reserve(catalog,{...request,deviceId:randomUUID(),requestId:randomUUID()});
+  assert.equal(deniedRange.statusCode,403,deniedRange.body);
+  const deniedLot=change('LOTE',randomUUID(),body);
+  const denied=await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',headers:catalog.headers,payload:[deniedLot]});
+  assert.equal(denied.statusCode,200,denied.body);assert.deepEqual(denied.json().aceitos,[]);
+  assert.equal(denied.json().recusados[0].motivo,'SEM_PERMISSAO');
+  assert.equal((await snapshot(production)).registros.lote.some(row=>row.id===deniedLot.registroId),false);
+  const next=await reserve(production,{...request,requestId:randomUUID()});
+  assert.equal(next.statusCode,200,next.body);assert.equal(next.json().inicio,range.fim+1,'reserva recusada não consome códigos');
+});
+
 test('contrato móvel normaliza entidade enum uppercase e guarda snapshot compartilhado com portal',async t=>{
   const app=await setup(t);
   const loginResponse=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:localCredentials});

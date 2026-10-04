@@ -1,6 +1,8 @@
 package br.com.saniflow.telas
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,12 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,16 +49,17 @@ import br.com.saniflow.core.modelo.Assinatura
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CampoDeTextoSimples
-import br.com.saniflow.design.Destaque
+import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.SecaoDeFormulario
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import br.com.saniflow.design.LinhaDeValor
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,6 +80,9 @@ class ModeloDeEncerramento(
     private val aplicacao: SaniflowApp,
     private val visitaId: Id
 ) : ViewModel() {
+
+    // O ViewModel pertence à entrada desta visita na navegação, sem persistência global.
+    val tracos = mutableStateListOf<List<Offset>>()
 
     data class Estado(
         val nomeDaUnidade: String = "",
@@ -200,9 +208,18 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val cores = LocalCores.current
     val contexto = LocalContext.current
-    val tracos = remember { mutableStateListOf<List<Offset>>() }
+    val tracos = modelo.tracos
+    var confirmarLimpeza by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
+    if (confirmarLimpeza) AlertDialog(
+        onDismissRequest = { confirmarLimpeza = false },
+        title = { Text("Limpar assinatura?") },
+        text = { Text("O traço será apagado para que você possa assinar novamente.") },
+        confirmButton = { TextButton(onClick = { tracos.clear(); confirmarLimpeza = false }) { Text("Limpar assinatura") } },
+        dismissButton = { TextButton(onClick = { confirmarLimpeza = false }) { Text("Manter") } }
+    )
+
+    MolduraDoFormulario(larguraMaxima = 720.dp) { amplo ->
         CabecalhoDeTela(
             titulo = "Encerrar visita",
             subtitulo = estado.nomeDaUnidade,
@@ -219,15 +236,13 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
         ) {
             // ── Score ─────────────────────────────────────────────────────
             Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                Destaque(
-                    rotulo = "Score de conformidade",
-                    valor = "${estado.score?.percentual ?: 0}",
-                    complemento = "%",
-                    apoio = estado.naoConformidadesAbertas
-                        .takeIf { it > 0 }
-                        ?.let { "$it não conformidades abertas" },
-                    corDoValor = if ((estado.score?.percentual ?: 0) >= 85) cores.ok else cores.critico
-                )
+                Text("Resumo da visita", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${estado.score?.percentual ?: 0}%", style = MaterialTheme.typography.headlineSmall,
+                        color = if ((estado.score?.percentual ?: 0) >= 85) cores.ok else cores.critico)
+                    Text("dos itens em conformidade", style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+                }
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 estado.scoreAnterior?.let { anterior ->
                     val delta = (estado.score?.percentual ?: 0) - anterior
@@ -252,7 +267,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
             // ── Pendências ────────────────────────────────────────────────
             if (estado.pendenciasDoRoteiro.isNotEmpty()) {
                 Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                    RotuloMono("Pendências", cor = cores.critico)
+                    Text("Pendências para concluir", style = MaterialTheme.typography.titleMedium, color = cores.critico)
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     estado.pendenciasDoRoteiro.take(6).forEach {
                         Text(
@@ -273,29 +288,28 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
             }
 
             // ── Assinatura ────────────────────────────────────────────────
-            if (!estado.encerrada) Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                RotuloMono("Assinatura do responsável")
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                AreaDeAssinatura(tracos)
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                    BotaoSecundario("Limpar", Modifier.weight(1f)) { tracos.clear() }
-                }
-
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                RotuloMono("Recebido por")
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                CampoDeTextoSimples(
+            if (!estado.encerrada) SecaoDeFormulario("Recebimento da visita", modifier = Modifier.padding(Medidas.margem),
+                detalhe = "Confira os dados de quem recebe e assine abaixo", icone = Icons.Outlined.Edit) {
+                CampoDeFormulario(
+                    rotulo = "Nome de quem recebe",
                     valor = estado.nomeDeQuemRecebeu,
                     aoMudar = modelo::mudarNome,
-                    dica = "Nome de quem recebe o relatório"
+                    dica = "Nome completo", habilitado = !estado.gerando
                 )
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                CampoDeTextoSimples(
+                CampoDeFormulario(
+                    rotulo = "Cargo",
                     valor = estado.cargo,
                     aoMudar = modelo::mudarCargo,
-                    dica = "Cargo, opcional"
+                    dica = "Opcional", habilitado = !estado.gerando
                 )
+                Text("Assinatura do responsável", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                Text("Assine com o dedo no espaço abaixo.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                AreaDeAssinatura(tracos, habilitado = !estado.gerando)
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                    BotaoSecundario("Limpar", Modifier.weight(1f), habilitado = tracos.isNotEmpty() && !estado.gerando) { confirmarLimpeza = true }
+                }
+
 
                 // Confirmação do que vai para o documento. O relatório sai
                 // assinado com este nome e não volta atrás — ler uma vez antes
@@ -310,11 +324,11 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
             }
 
             Column(
-                Modifier.padding(horizontal = Medidas.margem),
+                Modifier.padding(horizontal = Medidas.margem).animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
             ) {
-                estado.erro?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                AnimatedVisibility(estado.erro != null) {
+                    AvisoDeFormulario(estado.erro.orEmpty())
                 }
 
                 if (estado.encerrada && estado.pdf == null) {
@@ -323,8 +337,9 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                 val pdf = estado.pdf
                 if (pdf == null) {
                     BotaoPrimario(
-                        texto = if (estado.gerando) "Gerando relatório" else "Gerar e enviar PDF",
-                        habilitado = estado.podeEncerrar
+                        texto = if (estado.gerando) "Gerando relatório…" else "Gerar relatório PDF",
+                        habilitado = estado.podeEncerrar,
+                        emAndamento = estado.gerando
                     ) {
                         modelo.encerrar(tracos.paraPng())
                     }
@@ -362,7 +377,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
  * data, à hora e à autoria na trilha — não a caligrafia.
  */
 @Composable
-private fun AreaDeAssinatura(tracos: MutableList<List<Offset>>) {
+private fun AreaDeAssinatura(tracos: MutableList<List<Offset>>, habilitado: Boolean = true) {
     val cores = LocalCores.current
     var tracoAtual by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
@@ -373,7 +388,8 @@ private fun AreaDeAssinatura(tracos: MutableList<List<Offset>>) {
             .clip(RoundedCornerShape(Medidas.raio2))
             .background(cores.papel)
             .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .pointerInput(Unit) {
+            .pointerInput(habilitado) {
+                if (!habilitado) return@pointerInput
                 detectDragGestures(
                     onDragStart = { posicao -> tracoAtual = listOf(posicao) },
                     onDrag = { mudanca, _ ->

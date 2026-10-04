@@ -2,7 +2,10 @@ package br.com.saniflow.telas
 
 import android.content.ClipData
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +18,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,16 +38,12 @@ import br.com.saniflow.core.documento.DocumentoNaLista
 import br.com.saniflow.core.documento.SituacaoDoDocumento
 import br.com.saniflow.core.relatorio.DossieDeInspecao
 import br.com.saniflow.core.modelo.Autoria
+import br.com.saniflow.core.modelo.formatoBr
 import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.ResumoDeArea
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CartaoDeMetrica
-import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -224,8 +228,36 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
 
     val pendentes = documentos.count { it.situacao.exigeAcao }
     val vencidos = documentos.count { it.situacao == SituacaoDoDocumento.VENCIDO }
+    var filtro by remember { mutableStateOf("Todos") }
+    var documentoSelecionado by remember { mutableStateOf<DocumentoNaLista?>(null) }
+    val visiveis = documentos.filter { when (filtro) {
+        "A renovar" -> it.situacao.exigeAcao
+        "Vencidos" -> it.situacao == SituacaoDoDocumento.VENCIDO
+        else -> true
+    } }
 
-    Column(Modifier.fillMaxSize()) {
+    documentoSelecionado?.let { linha ->
+        AlertDialog(onDismissRequest = { documentoSelecionado = null },
+            title = { Text(linha.documento.titulo) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    DetalheDaArea("Tipo", linha.documento.tipo.rotulo)
+                    DetalheDaArea("Versão", linha.documento.versao.toString())
+                    DetalheDaArea("Emissão", linha.documento.emitidoEm.formatoBr())
+                    DetalheDaArea("Validade", linha.documento.venceEm?.formatoBr() ?: "Sem vencimento definido")
+                    DetalheDaArea("Situação", linha.rotuloDePrazo())
+                    Text(if (linha.documento.arquivo == null) "Esta versão não tem um arquivo PDF vinculado."
+                        else "O PDF é baixado e fica disponível neste aparelho para consulta offline.",
+                        Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                }
+            },
+            confirmButton = { TextButton(enabled = !baixandoDocumento && linha.documento.arquivo != null,
+                onClick = { documentoSelecionado = null; modelo.abrirDocumento(linha.documento.id) }) { Text("Abrir PDF") } },
+            dismissButton = { TextButton(onClick = { documentoSelecionado = null }) { Text("Fechar") } })
+    }
+
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Documentos",
             subtitulo = "POP, laudos e alvará, com controle de vencimento",
@@ -241,55 +273,24 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
-            item { ResumoDeArea("Documentação pronta para consultar", "Revise os prazos, mantenha os arquivos da unidade organizados e prepare o dossiê de inspeção.") }
             item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Vigentes",
-                        valor = documentos.size.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Vencidos",
-                        valor = vencidos.toString(),
-                        modifier = Modifier.weight(1f),
-                        corDoValor = if (vencidos > 0) cores.critico else null
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Renovar",
-                        valor = (pendentes - vencidos).coerceAtLeast(0).toString(),
-                        modifier = Modifier.weight(1f),
-                        corDoValor = if (pendentes > vencidos) cores.atencao else null
-                    )
-                }
-                Regua(forte = true)
+                IndicadoresDaArea(listOf(documentos.size.toString() to "Arquivos", pendentes.toString() to "A renovar"))
+                ChipsDaArea(listOf("Todos", "A renovar", "Vencidos"), filtro, { it }, { filtro = it })
             }
-
-            if (documentos.isEmpty()) {
+            if (baixandoDocumento) item { SecaoDaArea("Preparando PDF…", detalhe = "O arquivo ficará disponível offline após baixar.") }
+            if (visiveis.isEmpty()) {
                 item {
-                    EstadoVazio(
-                        titulo = "Nenhum documento nesta unidade",
-                        detalhe = "Os documentos chegam pela sincronização. " +
-                            "Enquanto não houver nenhum, o dossiê sai com a lacuna declarada."
+                    EstadoDaArea(
+                        titulo = if (documentos.isEmpty()) "Nenhum documento nesta unidade" else "Nenhum arquivo nesta seleção",
+                        detalhe = if (documentos.isEmpty()) "Arquivos vinculados à unidade aparecem após sincronizar. O dossiê informa as lacunas." else "Consulte os outros filtros da pasta."
                     )
                 }
             } else {
                 item {
-                    RotuloMono("Pasta da unidade", Modifier.padding(Medidas.margem, Medidas.espaco))
+                    SecaoDaArea("Pasta da unidade")
                 }
-                items(documentos, key = { it.documento.id.valor }) { linha ->
-                    LinhaDeDocumento(linha)
-                    androidx.compose.material3.TextButton(enabled = !baixandoDocumento,
-                        onClick = { modelo.abrirDocumento(linha.documento.id) },
-                        modifier = Modifier.padding(horizontal = Medidas.margem)) {
-                        Text(if (baixandoDocumento) "Preparando PDF…" else "Abrir PDF · disponível offline após baixar")
-                    }
-                    Regua()
+                registrosEmColunas(visiveis, colunas, key = { it.documento.id.valor }) { linha ->
+                    LinhaDeDocumento(linha, { documentoSelecionado = linha })
                 }
             }
 
@@ -299,15 +300,17 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
 }
 
 @Composable
-private fun LinhaDeDocumento(linha: DocumentoNaLista) {
+private fun LinhaDeDocumento(linha: DocumentoNaLista, aoAbrir: (() -> Unit)?) {
     val cores = LocalCores.current
     val versao = if (linha.versoesAnteriores > 0) {
         " · ${linha.versoesAnteriores + 1}ª versão"
     } else {
         ""
     }
-    LinhaDeLista(
+    CartaoDeRegistro(
         titulo = linha.documento.titulo,
+        icone = IconeDaArea.DOCUMENTO,
+        aoTocar = aoAbrir,
         detalhe = linha.documento.tipo.rotulo + versao,
         marcador = when (linha.situacao) {
             SituacaoDoDocumento.VENCIDO -> cores.critico
@@ -341,32 +344,34 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
     val cores = LocalCores.current
     val dossie = estado.dossie
 
-    Column(Modifier.padding(Medidas.margem)) {
-        RotuloMono("Dossiê de inspeção")
+    BlocoDaArea(modifier = Modifier.animateContentSize()) {
+        Text("Dossiê de inspeção", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
         Spacer(Modifier.height(Medidas.espacoCurto))
         Text(
-            "Reúne os últimos seis meses de registro da unidade: etiquetas, baixas, " +
-                "temperaturas, visitas e documentos vigentes.",
+            "PDF com produção, baixas, temperaturas, visitas e documentos dos últimos seis meses.",
             style = MaterialTheme.typography.bodySmall,
             color = cores.tinta3
         )
         Spacer(Modifier.height(Medidas.espaco))
 
         BotaoPrimario(
-            texto = if (estado.gerando) "Reunindo registros…" else "Gerar e compartilhar PDF",
+            texto = "Gerar e compartilhar PDF",
             habilitado = !estado.gerando,
+            emAndamento = estado.gerando,
             aoTocar = aoGerar
         )
 
         estado.erro?.let {
             Spacer(Modifier.height(Medidas.espacoCurto))
-            Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico)
+            AvisoDeFormulario(it)
         }
 
-        if (dossie != null) {
+        AnimatedVisibility(dossie != null) {
+            val gerado = dossie ?: return@AnimatedVisibility
+            Column {
             Spacer(Modifier.height(Medidas.espacoLongo))
             Text(
-                dossie.titulo(),
+                gerado.titulo(),
                 style = MaterialTheme.typography.titleMedium,
                 color = cores.tinta,
                 maxLines = 3,
@@ -374,13 +379,13 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
             )
             Spacer(Modifier.height(Medidas.espacoCurto))
             Text(
-                "PDF criado · ${dossie.totalDeRegistros} registros · ${dossie.trilha.size} eventos na trilha",
+                "PDF criado · ${gerado.totalDeRegistros} registros · ${gerado.trilha.size} eventos na trilha",
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3
             )
             Spacer(Modifier.height(Medidas.espaco))
 
-            dossie.secoes.forEach { secao ->
+            gerado.secoes.forEach { secao ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -413,14 +418,15 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
                 }
             }
 
-            if (dossie.lacunas.isNotEmpty()) {
+            if (gerado.lacunas.isNotEmpty()) {
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 Text(
-                    "Sem registro no período: ${dossie.lacunas.joinToString().lowercase()}. " +
+                    "Sem registro no período: ${gerado.lacunas.joinToString().lowercase()}. " +
                         "A lacuna vai declarada na capa do documento.",
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.atencao
                 )
+            }
             }
         }
 

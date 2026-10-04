@@ -226,10 +226,17 @@ class RepositorioDeTemperaturas(
     ): Resfriamento {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         permissaoDeEscrita.exigirModulo(unidadeId, "temperaturas")
+        require(nomeDoProduto.isNotBlank()) { "Informe o nome da preparação." }
+        require(temperaturaInicial.isFinite() && temperaturaInicial in -100.0..300.0) { "Informe uma temperatura entre −100 e 300 °C." }
+        require(temperaturaAlvo.isFinite() && temperaturaAlvo in -100.0..300.0) { "Informe uma meta entre −100 e 300 °C." }
+        require(limiteEmHoras > 0) { "Informe um prazo em horas maior que zero." }
+        return banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        permissaoDeEscrita.exigirModulo(unidadeId, "temperaturas")
         val resfriamento = Resfriamento(
             unidadeId = unidadeId,
             loteId = loteId,
-            nomeDoProduto = nomeDoProduto,
+            nomeDoProduto = nomeDoProduto.trim(),
             codigoDoLote = codigoDoLote,
             iniciadoEm = autoria.em,
             temperaturaInicial = temperaturaInicial,
@@ -249,7 +256,8 @@ class RepositorioDeTemperaturas(
             autoria = autoria,
             unidadeId = unidadeId
         )
-        return resfriamento
+        resfriamento
+        }
     }
 
     /**

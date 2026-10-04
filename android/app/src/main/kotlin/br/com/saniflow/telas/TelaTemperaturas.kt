@@ -3,6 +3,8 @@ package br.com.saniflow.telas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,21 +14,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,17 +43,16 @@ import br.com.saniflow.core.modelo.Turno
 import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CampoDeTextoSimples
+import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.LinhaDeEquipamento
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Nota
 import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import br.com.saniflow.notificacao.ServicoDeResfriamento
@@ -76,6 +80,18 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
     private val falha = MutableStateFlow<String?>(null)
     val erro = falha.asStateFlow()
     private val gravando = mutableSetOf<Id>()
+    private val medicoesEmGravacao = MutableStateFlow<Set<Id>>(emptySet())
+    val salvandoMedicoes = medicoesEmGravacao.asStateFlow()
+    private val acoesEmGravacao = MutableStateFlow<Set<Id>>(emptySet())
+    val salvandoAcoes = acoesEmGravacao.asStateFlow()
+    private val falhasDeMedicao = MutableStateFlow<Map<Id, String>>(emptyMap())
+    val errosDeMedicao = falhasDeMedicao.asStateFlow()
+    private val falhasDeAcao = MutableStateFlow<Map<Id, String>>(emptyMap())
+    val errosDeAcao = falhasDeAcao.asStateFlow()
+    private val iniciando = MutableStateFlow(false)
+    val salvandoResfriamento = iniciando.asStateFlow()
+    private val falhaDeInicio = MutableStateFlow<String?>(null)
+    val erroDeResfriamento = falhaDeInicio.asStateFlow()
 
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -102,15 +118,17 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
 
     val turno: Turno get() = Turno.de(LocalDateTime.now().hour)
 
-    fun registrar(equipamentoId: Id, leitura: Double) {
+    fun registrar(equipamentoId: Id, leitura: Double, aoSalvar: () -> Unit = {}) {
         if (!gravando.add(equipamentoId)) return
+        medicoesEmGravacao.value += equipamentoId
+        falhasDeMedicao.value -= equipamentoId
         falha.value = null
         viewModelScope.launch {
             try {
             val sessao = aplicacao.estadoDaSessao()
-            val unidade = sessao.unidadeAtual ?: return@launch
+            val unidade = sessao.unidadeAtual ?: error("Escolha uma unidade antes de medir.")
             val equipamento = linhas.value.firstOrNull { it.equipamento.id == equipamentoId }
-                ?.equipamento ?: return@launch
+                ?.equipamento ?: error("Equipamento indisponível. Atualize os dados e tente novamente.")
 
             aplicacao.repositorioDeTemperaturas.registrarMedicao(
                 unidadeId = unidade,
@@ -118,55 +136,75 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
                 leitura = leitura,
                 autoria = sessao.autoria()
             )
+            aoSalvar()
             } catch (cancelado: CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                falha.value = erro.message ?: "Não foi possível salvar a medição. Tente novamente."
+                falhasDeMedicao.value += equipamentoId to (erro.message ?: "Não foi possível salvar a medição. Tente novamente.")
             } finally {
                 gravando.remove(equipamentoId)
+                medicoesEmGravacao.value -= equipamentoId
             }
         }
     }
 
-    fun registrarAcaoCorretiva(medicaoId: Id, descricao: String) {
+    fun registrarAcaoCorretiva(medicaoId: Id, descricao: String, aoSalvar: () -> Unit = {}) {
+        if (medicaoId in acoesEmGravacao.value) return
+        acoesEmGravacao.value += medicaoId
+        falhasDeAcao.value -= medicaoId
         viewModelScope.launch {
             try {
             val sessao = aplicacao.estadoDaSessao()
-            val unidade = sessao.unidadeAtual ?: return@launch
+            val unidade = sessao.unidadeAtual ?: error("Escolha uma unidade antes de registrar a correção.")
             aplicacao.repositorioDeTemperaturas.registrarAcaoCorretiva(
                 medicaoId = medicaoId,
                 unidadeId = unidade,
                 descricao = descricao,
                 autoria = sessao.autoria()
             )
+            aoSalvar()
             } catch (cancelado: CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                falha.value = erro.message ?: "Não foi possível registrar a ação corretiva."
+                falhasDeAcao.value += medicaoId to (erro.message ?: "Não foi possível registrar a ação corretiva.")
+            } finally {
+                acoesEmGravacao.value -= medicaoId
             }
         }
     }
 
-    fun iniciarResfriamento(nomeDoProduto: String, temperaturaInicial: Double, aoIniciar: (Id) -> Unit) {
+    fun iniciarResfriamento(nomeDoProduto: String, temperaturaInicial: Double,
+        temperaturaAlvo: Double, limiteEmHoras: Int, aoIniciar: (Id) -> Unit) {
+        if (iniciando.value) return
+        iniciando.value = true
+        falhaDeInicio.value = null
         viewModelScope.launch {
             try {
+            require(nomeDoProduto.isNotBlank()) { "Informe o nome da preparação." }
+            require(temperaturaInicial.isFinite() && temperaturaInicial in -100.0..300.0) {
+                "Informe uma temperatura entre −100 e 300 °C."
+            }
+            require(temperaturaAlvo.isFinite() && temperaturaAlvo in -100.0..300.0) { "Informe uma meta entre −100 e 300 °C." }
+            require(limiteEmHoras > 0) { "Informe um prazo em horas maior que zero." }
             val sessao = aplicacao.estadoDaSessao()
-            val unidade = sessao.unidadeAtual ?: return@launch
+            val unidade = sessao.unidadeAtual ?: error("Escolha uma unidade antes de iniciar o resfriamento.")
             val resfriamento = aplicacao.repositorioDeTemperaturas.iniciarResfriamento(
                 unidadeId = unidade,
                 loteId = null,
-                nomeDoProduto = nomeDoProduto,
+                nomeDoProduto = nomeDoProduto.trim(),
                 codigoDoLote = null,
                 temperaturaInicial = temperaturaInicial,
-                temperaturaAlvo = 4.0,
-                limiteEmHoras = 6,
+                temperaturaAlvo = temperaturaAlvo,
+                limiteEmHoras = limiteEmHoras,
                 autoria = sessao.autoria()
             )
             aoIniciar(resfriamento.id)
-                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+            } catch (cancelado: CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+                falhaDeInicio.value = erro.message ?: "Não foi possível iniciar o resfriamento. Tente novamente."
+            } finally {
+                iniciando.value = false
             }
         }
     }
@@ -177,6 +215,12 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
     val modelo: ModeloDeTemperaturas = lembrarModelo { ModeloDeTemperaturas(it) }
     val linhas by modelo.linhas.collectAsStateWithLifecycle()
     val erro by modelo.erro.collectAsStateWithLifecycle()
+    val salvandoMedicoes by modelo.salvandoMedicoes.collectAsStateWithLifecycle()
+    val salvandoAcoes by modelo.salvandoAcoes.collectAsStateWithLifecycle()
+    val errosDeMedicao by modelo.errosDeMedicao.collectAsStateWithLifecycle()
+    val errosDeAcao by modelo.errosDeAcao.collectAsStateWithLifecycle()
+    val salvandoResfriamento by modelo.salvandoResfriamento.collectAsStateWithLifecycle()
+    val erroDeResfriamento by modelo.erroDeResfriamento.collectAsStateWithLifecycle()
     val resfriamentos by modelo.resfriamentos.collectAsStateWithLifecycle()
     val cores = LocalCores.current
     val contexto = androidx.compose.ui.platform.LocalContext.current
@@ -185,8 +229,65 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
     var leitura by remember { mutableStateOf("") }
     var corrigindo by remember { mutableStateOf<Id?>(null) }
     var correcao by remember { mutableStateOf("") }
+    var mostrandoInicio by rememberSaveable { mutableStateOf(false) }
+    var nomeDaPreparacao by rememberSaveable { mutableStateOf("") }
+    var temperaturaInicial by rememberSaveable { mutableStateOf("") }
+    var temperaturaAlvo by rememberSaveable { mutableStateOf("4") }
+    var prazoEmHoras by rememberSaveable { mutableStateOf("6") }
+    var validandoInicio by rememberSaveable { mutableStateOf(false) }
+
+    if (mostrandoInicio) {
+        val temperatura = temperaturaInicial.paraTemperatura()
+        val temperaturaValida = temperatura?.let { it.isFinite() && it in -100.0..300.0 } == true
+        val alvo = temperaturaAlvo.paraTemperatura()
+        val alvoValido = alvo?.let { it.isFinite() && it in -100.0..300.0 } == true
+        val prazo = prazoEmHoras.trim().toIntOrNull()
+        val prazoValido = prazo != null && prazo > 0
+        AlertDialog(onDismissRequest = { if (!salvandoResfriamento) mostrandoInicio = false },
+            title = { Text("Iniciar resfriamento") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    CampoDeFormulario("Preparação", nomeDaPreparacao, { nomeDaPreparacao = it },
+                        dica = "Nome do alimento ou da preparação", habilitado = !salvandoResfriamento,
+                        erro = if (validandoInicio && nomeDaPreparacao.isBlank()) "Informe o nome da preparação." else null)
+                    CampoDeFormulario("Temperatura inicial (°C)", temperaturaInicial, { temperaturaInicial = it },
+                        dica = "Valor medido no início", teclado = KeyboardType.Decimal, habilitado = !salvandoResfriamento,
+                        erro = if (validandoInicio && !temperaturaValida) "Informe uma temperatura entre −100 e 300 °C." else null)
+                    CampoDeFormulario("Temperatura alvo (°C)", temperaturaAlvo, { temperaturaAlvo = it },
+                        teclado = KeyboardType.Decimal, habilitado = !salvandoResfriamento,
+                        erro = if (validandoInicio && !alvoValido) "Informe uma meta entre −100 e 300 °C." else null)
+                    CampoDeFormulario("Prazo de acompanhamento (horas)", prazoEmHoras, { prazoEmHoras = it },
+                        teclado = KeyboardType.Number, habilitado = !salvandoResfriamento,
+                        erro = if (validandoInicio && !prazoValido) "Informe um número de horas maior que zero." else null)
+                    Text("Meça o alimento antes de iniciar e confira a meta e o prazo do procedimento da unidade.",
+                        style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    erroDeResfriamento?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico) }
+                }
+            },
+            confirmButton = { TextButton(enabled = !salvandoResfriamento, onClick = {
+                validandoInicio = true
+                if (nomeDaPreparacao.isNotBlank() && temperaturaValida && alvoValido && prazoValido) {
+                    modelo.iniciarResfriamento(nomeDaPreparacao, requireNotNull(temperatura), requireNotNull(alvo), requireNotNull(prazo)) { id ->
+                        mostrandoInicio = false
+                        nomeDaPreparacao = ""
+                        temperaturaInicial = ""
+                        temperaturaAlvo = "4"
+                        prazoEmHoras = "6"
+                        validandoInicio = false
+                        runCatching { ServicoDeResfriamento.iniciar(contexto) }.onFailure {
+                            android.widget.Toast.makeText(contexto,
+                                "Resfriamento salvo. O acompanhamento em segundo plano não pôde iniciar.",
+                                android.widget.Toast.LENGTH_LONG).show()
+                        }
+                        aoAbrirResfriamento(id)
+                    }
+                }
+            }) { Text(if (salvandoResfriamento) "Iniciando…" else "Iniciar acompanhamento") } },
+            dismissButton = { TextButton(enabled = !salvandoResfriamento, onClick = { mostrandoInicio = false }) { Text("Cancelar") } })
+    }
 
     val desvios = linhas.count { it.exigeAcaoCorretiva }
+    var filtro by remember { mutableStateOf("Todos") }
 
     /*
      * A ordem é a da urgência, e não a do cadastro.
@@ -205,33 +306,30 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
         )
     }
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Temperaturas",
             subtitulo = "Turno da ${modelo.turno.rotulo.lowercase()}",
             acessorio = {
                 if (desvios > 0) Selo("$desvios desvio", TomDeSelo.CRITICO)
-                else Selo("em dia", TomDeSelo.OK)
+                else if (linhas.isNotEmpty() && linhas.none { it.pendenteNoTurno }) Selo("em dia", TomDeSelo.OK)
             }
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                val pendentes = linhas.count { it.pendenteNoTurno }
-                ResumoDeArea(
-                    titulo = if (desvios > 0) "$desvios equipamento(s) precisam de atenção" else "$pendentes medição(ões) pendentes no turno",
-                    detalhe = "Toque no equipamento para registrar a leitura. Desvios aparecem primeiro e pedem uma ação corretiva.",
-                    tom = if (desvios > 0) TomDeSelo.CRITICO else if (pendentes > 0) TomDeSelo.ATENCAO else TomDeSelo.OK
-                )
+                IndicadoresDaArea(listOf(linhas.count { it.pendenteNoTurno }.toString() to "A medir no turno", desvios.toString() to "Ações pendentes"))
+                ChipsDaArea(listOf("Todos", "Pendentes", "Desvios"), filtro, { it }, { filtro = it })
             }
             erro?.let { mensagem ->
-                item { Text(mensagem, modifier = Modifier.padding(Medidas.margem), color = MaterialTheme.colorScheme.error) }
+                item { AvisoDeFormulario(mensagem, modifier = Modifier.padding(Medidas.margem)) }
             }
             if (resfriamentos.isNotEmpty()) {
                 item {
-                    RotuloMono("Processos em andamento", Modifier.padding(Medidas.margem, Medidas.espaco))
+                    SecaoDaArea("Resfriamentos em andamento")
                 }
-                items(resfriamentos, key = { it.id.valor }) { resfriamento ->
+                registrosEmColunas(resfriamentos, colunas, key = { it.id.valor }, agruparNoCompacto = false) { resfriamento ->
                     val estado = AnaliseDeResfriamento.estado(resfriamento, Instant.now())
                     Row(
                         Modifier
@@ -272,28 +370,37 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
             }
 
             item {
-                RotuloMono("Equipamentos", Modifier.padding(Medidas.margem, Medidas.espaco))
+                SecaoDaArea("Equipamentos", detalhe = "Toque para medir · faixa ideal em °C")
             }
 
-            items(porUrgencia, key = { it.equipamento.id.valor }) { linha ->
+            if (porUrgencia.none { when (filtro) { "Pendentes" -> it.pendenteNoTurno; "Desvios" -> it.desvio; else -> true } }) item {
+                EstadoDaArea("Nenhum equipamento nesta seleção", if (linhas.isEmpty()) "Equipamentos cadastrados na unidade aparecem aqui." else "Consulte os outros filtros para registrar uma medição.", icone = IconeDaArea.TEMPERATURA)
+            }
+
+            registrosEmColunas(porUrgencia.filter { when (filtro) { "Pendentes" -> it.pendenteNoTurno; "Desvios" -> it.desvio; else -> true } }, colunas, key = { it.equipamento.id.valor }) { linha ->
                 Column {
                     // Três colunas alinhadas, sem selo: o estado sai pela barra
                     // lateral e pelo fundo tonal, o que libera a direita para a
                     // leitura em mono — a coluna que a cozinha varre na vertical.
-                    LinhaDeEquipamento(
-                        nome = linha.equipamento.nome,
-                        faixa = linha.equipamento.faixa.rotulo(),
-                        leitura = linha.ultimaLeitura?.let { formatarTemperatura(it.leitura) } ?: "—",
-                        tom = when {
+                    CartaoDeRegistro(
+                        titulo = linha.equipamento.nome,
+                        detalhe = "Faixa ideal: ${linha.equipamento.faixa.rotulo()}" +
+                            (linha.ultimaLeitura?.let { " · " + it.autoria.em.atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } ?: " · Sem leitura"),
+                        icone = IconeDaArea.TEMPERATURA,
+                        marcador = when {
+                            linha.desvio -> cores.critico
+                            linha.pendenteNoTurno -> cores.atencao
+                            else -> cores.acento
+                        },
+                        selo = { Selo(linha.ultimaLeitura?.let { formatarTemperatura(it.leitura) } ?: "A medir", when {
                             linha.desvio -> TomDeSelo.CRITICO
                             linha.pendenteNoTurno -> TomDeSelo.ATENCAO
-                            linha.ultimaLeitura != null -> TomDeSelo.OK
-                            else -> TomDeSelo.NEUTRO
-                        },
-                        aoTocar = {
+                            else -> TomDeSelo.OK
+                        }) },
+                        aoTocar = if (salvandoMedicoes.isNotEmpty() || salvandoAcoes.isNotEmpty()) null else ({
                             medindo = if (medindo == linha.equipamento.id) null else linha.equipamento.id
                             leitura = ""
-                        }
+                        })
                     )
 
                     if (medindo == linha.equipamento.id) {
@@ -301,18 +408,21 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                             CampoNumerico(
                                 valor = leitura,
                                 aoMudar = { leitura = it },
-                                dica = "Leitura em °C"
+                                dica = "Leitura em °C",
+                                habilitado = linha.equipamento.id !in salvandoMedicoes
                             )
+                            errosDeMedicao[linha.equipamento.id]?.let { AvisoDeFormulario(it) }
                             Spacer(Modifier.height(Medidas.espacoCurto))
                             BotaoPrimario(
                                 texto = "Registrar medição",
-                                habilitado = leitura.paraTemperatura() != null
+                                habilitado = leitura.paraTemperatura() != null && linha.equipamento.id !in salvandoMedicoes,
+                                emAndamento = linha.equipamento.id in salvandoMedicoes
                             ) {
                                 leitura.paraTemperatura()?.let {
-                                    modelo.registrar(linha.equipamento.id, it)
+                                    modelo.registrar(linha.equipamento.id, it) {
+                                        if (medindo == linha.equipamento.id) { medindo = null; leitura = "" }
+                                    }
                                 }
-                                medindo = null
-                                leitura = ""
                             }
                         }
                     }
@@ -340,29 +450,26 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                                 )
                             }
                             Spacer(Modifier.height(Medidas.espacoCurto))
-                            Nota(
-                                texto = "Ação corretiva exigida em ${linha.equipamento.nome}",
-                                tom = TomDeSelo.ATENCAO
-                            )
-                            Spacer(Modifier.height(Medidas.espacoCurto))
                             if (corrigindo == medicao.id) {
                                 CampoDeTextoSimples(
                                     valor = correcao,
-                                    aoMudar = { correcao = it },
+                                    aoMudar = { if (medicao.id !in salvandoAcoes) correcao = it },
                                     dica = "O que foi feito diante do desvio",
                                     linhas = 2
                                 )
+                                errosDeAcao[medicao.id]?.let { AvisoDeFormulario(it) }
                                 Spacer(Modifier.height(Medidas.espacoCurto))
                                 BotaoPrimario(
                                     texto = "Salvar ação corretiva",
-                                    habilitado = correcao.isNotBlank()
+                                    habilitado = correcao.isNotBlank() && medicao.id !in salvandoAcoes,
+                                    emAndamento = medicao.id in salvandoAcoes
                                 ) {
-                                    modelo.registrarAcaoCorretiva(medicao.id, correcao)
-                                    corrigindo = null
-                                    correcao = ""
+                                    modelo.registrarAcaoCorretiva(medicao.id, correcao) {
+                                        if (corrigindo == medicao.id) { corrigindo = null; correcao = "" }
+                                    }
                                 }
                             } else {
-                                BotaoSecundario("Registrar ação corretiva") {
+                                BotaoSecundario("Registrar ação corretiva", habilitado = salvandoAcoes.isEmpty() && salvandoMedicoes.isEmpty()) {
                                     corrigindo = medicao.id
                                 }
                             }
@@ -378,11 +485,9 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                     Modifier.padding(horizontal = Medidas.margem),
                     verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
                 ) {
-                    BotaoSecundario("Iniciar resfriamento") {
-                        modelo.iniciarResfriamento("Preparação quente", 80.0) { id ->
-                            ServicoDeResfriamento.iniciar(contexto)
-                            aoAbrirResfriamento(id)
-                        }
+                    BotaoSecundario("Iniciar resfriamento", habilitado = !salvandoResfriamento) {
+                        validandoInicio = false
+                        mostrandoInicio = true
                     }
                     Text(
                         "O cronômetro continua contando com a tela apagada e aparece na notificação.",
@@ -405,37 +510,17 @@ internal fun CampoNumerico(
     valor: String,
     aoMudar: (String) -> Unit,
     dica: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true
 ) {
-    val cores = LocalCores.current
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(Medidas.alvoDeToque)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        if (valor.isEmpty()) {
-            Text(dica, style = MaterialTheme.typography.bodyMedium, color = cores.tinta4)
-        }
-        androidx.compose.foundation.text.BasicTextField(
-            value = valor,
-            onValueChange = aoMudar,
-            singleLine = true,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = KeyboardType.Number
-            ),
-            // 21sp, como a leitura registrada logo acima: o número digitado
-            // tem o tamanho do número lido, senão a conferência muda de corpo
-            // no meio do gesto.
-            textStyle = MaterialTheme.typography.headlineSmall.copy(
-                color = cores.tinta,
-                fontFamily = Monoespacada
-            ),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(cores.acento),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
+    CampoDeFormulario(
+        rotulo = dica,
+        valor = valor,
+        aoMudar = aoMudar,
+        modifier = modifier,
+        dica = dica,
+        teclado = KeyboardType.Decimal,
+        acaoDoTeclado = ImeAction.Done,
+        habilitado = habilitado
+    )
 }

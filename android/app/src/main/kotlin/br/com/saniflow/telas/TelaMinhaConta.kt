@@ -1,34 +1,48 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.AnimatedVisibility
+
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.design.BotaoSecundario
-import br.com.saniflow.design.ResumoDeArea
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.launch
@@ -50,7 +64,7 @@ fun TelaMinhaConta(
     val cores = LocalCores.current
     var confirmarSaida by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
+    MolduraDoFormulario(larguraMaxima = 900.dp) { amplo ->
         CabecalhoDeTela(
             titulo = "Minha conta",
             subtitulo = "Acesso e dados neste aparelho",
@@ -59,17 +73,19 @@ fun TelaMinhaConta(
 
         if (sessao == null) {
             EstadoVazio("Carregando conta", "Lendo a sessão salva no aparelho.")
-            return@Column
+            return@MolduraDoFormulario
         }
 
         val atual = requireNotNull(sessao)
-        LazyColumn(Modifier.fillMaxSize()) {
-            item { ResumoDeArea("Seu espaço de trabalho", "Confira o perfil, altere a unidade ativa e acompanhe a sincronização neste aparelho.") }
-            item {
-                Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoLongo)) {
+        LazyVerticalGrid(columns = GridCells.Fixed(if (amplo) 2 else 1), modifier = Modifier.fillMaxSize()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.acentoFundo).padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = cores.acento, modifier = Modifier.size(32.dp))
+                    Column(Modifier.weight(1f)) {
                     Text(
                         atual.nome.ifBlank { "Usuário Saniflow" },
-                        style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         color = cores.tinta
                     )
                     Spacer(Modifier.height(Medidas.espacoCurto))
@@ -77,21 +93,24 @@ fun TelaMinhaConta(
                         texto = if (atual.emDemonstracao) "Demonstração local" else atual.perfil.rotulo,
                         tom = if (atual.emDemonstracao) TomDeSelo.INFO else TomDeSelo.OK
                     )
+                    }
                 }
-                Regua(forte = true)
             }
 
             item {
-                RotuloMono("Seu acesso", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco))
+                Column {
+                Text("Seu acesso", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 LinhaDeLista("Perfil", atual.perfil.rotulo)
                 atual.registroProfissional?.takeIf(String::isNotBlank)?.let {
                     LinhaDeLista("Registro profissional", it)
                 }
                 Regua()
+                }
             }
 
             item {
-                RotuloMono("Unidade ativa", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco))
+                Column {
+                Text("Unidade ativa", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 LinhaDeLista(
                     titulo = atual.nomeDaUnidadeAtual.ifBlank { "Nenhuma unidade selecionada" },
                     detalhe = "Os registros e consultas usam esta unidade."
@@ -102,10 +121,12 @@ fun TelaMinhaConta(
                     aoTocar = aoTrocarUnidade
                 )
                 Regua(forte = true)
+                }
             }
 
-            item {
-                RotuloMono("Dados e sincronização", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco))
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                Text("Dados e sincronização", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 val sincronizacao = when {
                     atual.emDemonstracao -> "Demonstração: dados ilustrativos ficam neste aparelho e não são enviados."
                     atual.ultimaSincronizacao != null -> "Última sincronização registrada no aparelho: ${atual.ultimaSincronizacao.rotuloLocal()}"
@@ -116,8 +137,8 @@ fun TelaMinhaConta(
                     detalhe = sincronizacao
                 )
                 if (!atual.emDemonstracao) {
-                    atual.falhaDeSincronizacao?.let { mensagem ->
-                        Text(mensagem, modifier = Modifier.padding(Medidas.margem), color = cores.critico)
+                    AnimatedVisibility(atual.falhaDeSincronizacao != null) {
+                        AvisoDeFormulario(atual.falhaDeSincronizacao.orEmpty(), modifier = Modifier.padding(Medidas.margem))
                     }
                     BotaoSecundario(
                         texto = "Tentar sincronizar agora",
@@ -137,9 +158,11 @@ fun TelaMinhaConta(
                     )
                 }
                 Regua(forte = true)
+                }
             }
 
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 BotaoSecundario(
                     texto = "Sair da conta",
@@ -147,6 +170,7 @@ fun TelaMinhaConta(
                     aoTocar = { confirmarSaida = true }
                 )
                 Spacer(Modifier.height(96.dp))
+                }
             }
         }
     }

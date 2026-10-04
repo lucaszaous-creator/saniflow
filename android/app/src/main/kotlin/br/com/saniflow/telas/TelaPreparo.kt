@@ -10,8 +10,11 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,14 +27,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -40,10 +47,10 @@ import br.com.saniflow.core.acesso.PermissaoDoAparelho
 import br.com.saniflow.core.acesso.ResumoDoPreparo
 import br.com.saniflow.core.acesso.SituacaoDaPermissao
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.MarcaSaniflow
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 
@@ -78,70 +85,74 @@ fun TelaPreparo(aoConcluir: () -> Unit) {
             )
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cores.papel2)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Medidas.margem),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Spacer(Modifier.height(Medidas.espacoLongo))
-        RotuloMono("Preparo")
-        Spacer(Modifier.height(Medidas.espacoCurto))
-        Text(
-            "Receba os avisos no momento certo.",
-            style = MaterialTheme.typography.headlineMedium,
-            color = cores.tinta
-        )
-        Spacer(Modifier.height(Medidas.espacoCurto))
-        Text(
-            "Ative os alertas para acompanhar prazos e processos. Você pode continuar e ajustar isso depois.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = cores.tinta3
-        )
-
-        Spacer(Modifier.height(Medidas.espacoLongo))
-
-        PermissaoDoAparelho.doPreparo.forEach { permissao ->
-            val situacao = situacoes[permissao] ?: SituacaoDaPermissao.NAO_PEDIDA
-            CartaoDePermissao(permissao, situacao)
-            Spacer(Modifier.height(Medidas.espaco))
-        }
-
-        Spacer(Modifier.height(Medidas.espacoCurto))
-
-        when {
-            resumo.concluido -> {
-                BotaoPrimario(texto = "Começar") { aoConcluir() }
+    MolduraDoFormulario(larguraMaxima = 520.dp) {
+        Column(
+            Modifier.fillMaxSize().background(cores.papel2)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState()).padding(horizontal = Medidas.margem),
+            verticalArrangement = Arrangement.Top
+        ) {
+            Spacer(Modifier.height(Medidas.espacoLongo))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                MarcaSaniflow(tamanho = 32.dp, mostrarNome = true)
+                Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = cores.acento,
+                    modifier = Modifier.size(24.dp))
             }
+            Spacer(Modifier.height(Medidas.espacoCurto))
+            Text(
+                "Acompanhe seus prazos",
+                style = MaterialTheme.typography.headlineSmall,
+                color = cores.tinta
+            )
+            Spacer(Modifier.height(Medidas.espacoCurto))
+            Text(
+                "Receba avisos de validade e processos. Essa escolha é opcional e pode ser alterada nos ajustes.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = cores.tinta3
+            )
 
-            situacoes[PermissaoDoAparelho.NOTIFICACAO] == SituacaoDaPermissao.BLOQUEADA -> {
-                BotaoPrimario(texto = "Abrir os ajustes do aplicativo") { abrirAjustes(contexto) }
+            Spacer(Modifier.height(Medidas.espacoLongo))
+
+            PermissaoDoAparelho.doPreparo.forEach { permissao ->
+                val situacao = situacoes[permissao] ?: SituacaoDaPermissao.NAO_PEDIDA
+                CartaoDePermissao(permissao, situacao)
                 Spacer(Modifier.height(Medidas.espaco))
-                BotaoSecundario(texto = "Seguir sem os avisos") { aoConcluir() }
             }
 
-            else -> {
-                BotaoPrimario(texto = "Permitir os avisos") {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        pedir.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        // Antes do Android 13 não há caixa de permissão: o que
-                        // decide é o interruptor de notificações do aplicativo.
-                        situacoes = situacoesAtuais(contexto)
-                        if (ResumoDoPreparo(situacoes).concluido) aoConcluir() else abrirAjustes(contexto)
+            Spacer(Modifier.height(Medidas.espacoCurto))
+
+            when {
+                resumo.concluido -> {
+                    BotaoPrimario(texto = "Começar") { aoConcluir() }
+                }
+
+                situacoes[PermissaoDoAparelho.NOTIFICACAO] == SituacaoDaPermissao.BLOQUEADA -> {
+                    BotaoPrimario(texto = "Abrir os ajustes do aplicativo") { abrirAjustes(contexto) }
+                    Spacer(Modifier.height(Medidas.espaco))
+                    BotaoSecundario(texto = "Seguir sem os avisos") { aoConcluir() }
+                }
+
+                else -> {
+                    BotaoPrimario(texto = "Permitir os avisos") {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            pedir.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            // Antes do Android 13 não há caixa de permissão: o que
+                            // decide é o interruptor de notificações do aplicativo.
+                            situacoes = situacoesAtuais(contexto)
+                            if (ResumoDoPreparo(situacoes).concluido) aoConcluir() else abrirAjustes(contexto)
+                        }
+                    }
+                    Spacer(Modifier.height(Medidas.espaco))
+                    BotaoSecundario(texto = if (jaPedimos) "Seguir sem os avisos" else "Agora não") {
+                        aoConcluir()
                     }
                 }
-                Spacer(Modifier.height(Medidas.espaco))
-                BotaoSecundario(texto = if (jaPedimos) "Seguir sem os avisos" else "Agora não") {
-                    aoConcluir()
-                }
             }
-        }
 
-        Spacer(Modifier.height(Medidas.espacoLongo))
+            Spacer(Modifier.height(Medidas.espacoLongo))
+    }
     }
 }
 
@@ -151,6 +162,7 @@ private fun CartaoDePermissao(permissao: PermissaoDoAparelho, situacao: Situacao
     Column(
         Modifier
             .fillMaxWidth()
+            .animateContentSize()
             .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel)
             .padding(Medidas.margem)

@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -41,7 +42,26 @@ class EntradaLocalhostNaTelaTest {
             tela.onNodeWithText("Entrar").performScrollTo().performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithText("Cozinha local de teste").fetchSemanticsNodes().isNotEmpty() }
             tela.onNodeWithText("Cozinha local de teste").assertIsDisplayed().performClick()
+            tela.waitForIdle()
+            if (tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isNotEmpty()) {
+                tela.onNodeWithText("Agora não").performClick()
+            }
             tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            // A ajuda continua acessível após dispensar a apresentação inicial.
+            tela.onNodeWithContentDescription("Conhecer o app").performClick()
+            tela.onNodeWithText("1 de 3").assertIsDisplayed()
+            tela.onNodeWithText("Sua cozinha, no ritmo certo.").assertIsDisplayed()
+            tela.onNodeWithText("Continuar").performClick()
+            tela.onNodeWithText("2 de 3").assertIsDisplayed()
+            tela.onNodeWithText("O trabalho continua sem sinal.").assertIsDisplayed()
+            tela.onNodeWithText("Continuar").performClick()
+            tela.onNodeWithText("3 de 3").assertIsDisplayed()
+            tela.onNodeWithText("Saiba por onde começar.").assertIsDisplayed()
+            tela.onNodeWithText("Começar a usar").performClick()
+            tela.onNodeWithContentDescription("Temperaturas").performClick()
+            tela.onNodeWithContentDescription("Início").performClick()
+            tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            tela.onNodeWithText("Agora não").assertDoesNotExist()
             runBlocking {
                 val estado = app.sessao.estado.first()
                 assertTrue(!estado.emDemonstracao && estado.falhaDeSincronizacao == null)

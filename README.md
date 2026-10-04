@@ -54,6 +54,13 @@ captura do emulador; as prévias históricas ficam identificadas. API, migration
 ainda não estão implantados; contas reais, sincronização
 de produção e domínio dependem de configurar e hospedar o serviço.
 
+O [redesign Android](docs/redesign-android/README.md) registra a interface com painéis
+brancos, prioridades reais, apresentação no primeiro acesso e transições nativas.
+O [padrão visual do app](docs/redesign-android/padrao-visual.md) organiza identidade,
+componentes, estados e movimento para as telas internas. Produção usa três etapas
+com revisão; o resumo do início se atualiza após voltar
+de uma operação. O emulador local usa a proporção do iPhone 13 Pro Max, executando Android.
+
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
 comercial e o critério para publicar novas promessas. A [estrutura do gerenciador web](docs/gerenciador-web.md)
 registra a navegação, os vínculos entre dados e as próximas etapas de produção.

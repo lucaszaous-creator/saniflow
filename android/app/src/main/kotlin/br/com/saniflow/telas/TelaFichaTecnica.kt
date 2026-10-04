@@ -1,9 +1,11 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -18,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -38,25 +41,18 @@ import br.com.saniflow.core.rotulagem.LinhaNutricional
 import br.com.saniflow.core.rotulagem.TabelaNutricional
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import br.com.saniflow.core.ficha.FolhaDeProducao
 import br.com.saniflow.core.rotulagem.ModeloDeTabela
-import br.com.saniflow.design.SeletorDeOpcoes
-import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.CampoDeLeitura
-import br.com.saniflow.design.CartaoDeMetrica
-import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
+import br.com.saniflow.design.SecaoDeFormulario
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +60,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onEach
 
 /**
  * Lista de fichas técnicas da unidade.
@@ -93,7 +91,11 @@ fun TelaFichas(
     val sessao by app.sessao.estado.collectAsStateWithLifecycle(initialValue = null)
     val podeGerenciarInsumos = sessao?.perfil?.veCusto == true
 
-    Column(Modifier.fillMaxSize()) {
+    var busca by remember { mutableStateOf("") }
+    val visiveis = fichas.filter { it.nome.contains(busca, ignoreCase = true) }
+
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Fichas técnicas",
             subtitulo = "Rendimento, porcionamento e custo por porção",
@@ -101,10 +103,9 @@ fun TelaFichas(
         )
 
         if (fichas.isEmpty()) {
-            EstadoVazio(
+            EstadoDaArea(
                 titulo = "Nenhuma ficha nesta unidade",
                 detalhe = "Crie uma ficha com os insumos da unidade para calcular custo, rendimento e informação nutricional.",
-                modifier = Modifier.weight(1f),
                 acao = if (podeGerenciarInsumos) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
@@ -115,11 +116,14 @@ fun TelaFichas(
                 } else null
             )
         } else {
+            BuscaDaArea(busca, "Buscar receita") { busca = it }
             LazyColumn(Modifier.weight(1f)) {
-            item { ResumoDeArea("Receitas organizadas e versionadas", "Consulte ingredientes, rendimento e custo por porção. Novas versões preservam o histórico.") }
-                items(fichas, key = { it.id.valor }) { ficha ->
-                    LinhaDeLista(
+                item { SecaoDaArea("${visiveis.size} receitas", detalhe = "Rendimento e custo por porção") }
+                if (visiveis.isEmpty()) item { EstadoDaArea("Nenhuma receita encontrada", "Tente outro nome na busca.", icone = IconeDaArea.FICHA) }
+                registrosEmColunas(visiveis, colunas, key = { it.id.valor }) { ficha ->
+                    CartaoDeRegistro(
                         titulo = ficha.nome,
+                        icone = IconeDaArea.FICHA,
                         detalhe = "${ficha.porcoes} porções · ${ficha.rendimento.formatada()} · v${ficha.versao}",
                         aoTocar = { aoAbrirFicha(ficha.id) }
                     )
@@ -128,7 +132,7 @@ fun TelaFichas(
                 item { Spacer(Modifier.height(96.dp)) }
             }
             if (podeGerenciarInsumos) {
-                Column(Modifier.padding(Medidas.margem)) {
+                Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
                     br.com.saniflow.design.BotaoPrimario("Nova ficha técnica", aoTocar = aoCriarFicha)
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     BotaoSecundario("Gerenciar insumos", aoTocar = aoGerenciarInsumos)
@@ -150,6 +154,8 @@ class ModeloDeFicha(
     private val aplicacao: SaniflowApp,
     private val fichaId: Id
 ) : ViewModel() {
+    private val lendo = MutableStateFlow(true)
+    val carregando: StateFlow<Boolean> = lendo
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val ficha: StateFlow<FichaCalculada?> = aplicacao.sessao.estado
@@ -158,6 +164,7 @@ class ModeloDeFicha(
                 ?.let { aplicacao.repositorioDeCadastro.fichaCalculada(fichaId, it) }
                 ?: flowOf(null)
         }
+        .onEach { lendo.value = false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val mostraCusto: StateFlow<Boolean> = aplicacao.sessao.estado
@@ -174,9 +181,19 @@ fun TelaFichaTecnica(
     val modelo: ModeloDeFicha = lembrarModelo { ModeloDeFicha(it, fichaId) }
     val calculada by modelo.ficha.collectAsStateWithLifecycle()
     val mostraCusto by modelo.mostraCusto.collectAsStateWithLifecycle()
+    val carregando by modelo.carregando.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
-    val ficha = calculada ?: return
+    val ficha = calculada
+    if (ficha == null) {
+        AreaResponsiva(larguraMaxima = 1040.dp) {
+            CabecalhoDeTela("Ficha técnica", aoVoltar = aoVoltar)
+            EstadoDaArea(if (carregando) "Carregando ficha" else "Ficha indisponível",
+                if (carregando) "Consultando os dados da unidade." else "Atualize a lista e abra a ficha novamente.",
+                icone = IconeDaArea.FICHA)
+        }
+        return
+    }
 
     /*
      * Duas escolhas de leitura, e nenhuma delas muda o dado: a ficha e a folha
@@ -191,7 +208,7 @@ fun TelaFichaTecnica(
     val frontal = DeclaracaoFrontal.avaliar(ficha)
     val alergenicos = DeclaracaoDeAlergenicos.de(ficha)
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva(larguraMaxima = 1040.dp) {
         CabecalhoDeTela(
             titulo = ficha.ficha.nome,
             subtitulo = "Versão ${ficha.ficha.versao} · ${ficha.ficha.tipo.orEmpty()}",
@@ -202,52 +219,23 @@ fun TelaFichaTecnica(
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
-            item { ResumoDeArea("Da receita à operação", "Consulte o rendimento, os ingredientes e os dados técnicos desta versão da ficha.") }
-            // ── Cabeçalho da preparação ───────────────────────────────────
             item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Porções",
-                        valor = ficha.ficha.porcoes.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Rendimento",
-                        valor = ficha.ficha.rendimento.formatada(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    ficha.ficha.tempoDePreparoEmMinutos?.let {
-                        CampoDeLeitura("Preparo", "${it}min", mono = true)
+                IndicadoresDaArea(listOf(ficha.ficha.porcoes.toString() to "Porções", ficha.ficha.rendimento.formatada() to "Rendimento"))
+                BlocoDaArea {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DetalheDaArea("Porção", ficha.ficha.pesoDaPorcao.formatada(), Modifier.weight(1f))
+                        ficha.ficha.tempoDePreparoEmMinutos?.let { DetalheDaArea("Preparo", "$it min", Modifier.weight(1f)) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DetalheDaArea("Correção média", String.format(java.util.Locale.US, "%.2f", ficha.fatorDeCorrecaoMedio).replace('.', ','), Modifier.weight(1f))
+                        ficha.ficha.validadeEmDias?.let { DetalheDaArea("Validade", "$it dias", Modifier.weight(1f)) }
                     }
                 }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)
-                ) {
-                    CampoDeLeitura("Porção", ficha.ficha.pesoDaPorcao.formatada(), mono = true)
-                    CampoDeLeitura(
-                        "Fator de correção",
-                        String.format(java.util.Locale.US, "%.2f", ficha.fatorDeCorrecaoMedio)
-                            .replace('.', ','),
-                        mono = true
-                    )
-                    ficha.ficha.validadeEmDias?.let {
-                        CampoDeLeitura("Validade", "$it dias", mono = true)
-                    }
-                }
-                Regua(forte = true)
             }
 
             item {
                 Column(Modifier.padding(Medidas.margem, Medidas.espaco)) {
-                    SeletorDeOpcoes(
+                    ChipsDaArea(
                         opcoes = listOf(false, true),
                         escolhida = mostrandoFolha,
                         rotulo = { if (it) "Folha de produção" else "Ficha técnica" },
@@ -261,116 +249,59 @@ fun TelaFichaTecnica(
                 return@LazyColumn
             }
 
-            // ── Ingredientes ──────────────────────────────────────────────
             item {
-                RotuloMono("Ingredientes da preparação", Modifier.padding(Medidas.margem, Medidas.espaco))
-            }
-
-            items(ficha.linhas) { linha ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem, vertical = 10.dp)
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            linha.ingrediente.nome,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = cores.tinta
-                        )
-                        Text(
-                            buildString {
-                                append(linha.ingrediente.quantidadeBruta.formatada())
-                                if (linha.ingrediente.fatorDeCorrecao > 1.0) {
-                                    append(" bruto · FC ")
-                                    append(
-                                        String.format(
-                                            java.util.Locale.US, "%.2f",
-                                            linha.ingrediente.fatorDeCorrecao
-                                        ).replace('.', ',')
-                                    )
-                                }
-                                if (mostraCusto) linha.insumo?.let {
-                                    append(" · ")
-                                    append(it.preco.rotulo())
-                                }
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cores.tinta3
-                        )
-                        if (linha.insumoAusente) {
-                            Text(
-                                "Insumo removido do cadastro — o custo desta linha não entra no total",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = cores.critico
-                            )
+                SecaoDeFormulario("Ingredientes", Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
+                    ficha.linhas.forEachIndexed { indice, linha ->
+                        if (indice > 0) Regua()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(linha.ingrediente.nome, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                                Text(buildString {
+                                    append(linha.ingrediente.quantidadeBruta.formatada())
+                                    if (linha.ingrediente.fatorDeCorrecao > 1.0) {
+                                        append(" bruto · fator ")
+                                        append(String.format(java.util.Locale.US, "%.2f", linha.ingrediente.fatorDeCorrecao).replace('.', ','))
+                                    }
+                                    if (mostraCusto) linha.insumo?.let { append(" · ").append(it.preco.rotulo()) }
+                                }, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                                if (linha.insumoAusente) Text("Insumo indisponível; custo excluído do total.",
+                                    style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                            }
+                            if (mostraCusto) Text(linha.custo.formatado(), style = MaterialTheme.typography.titleSmall, color = cores.tinta)
                         }
                     }
-                    if (mostraCusto) {
-                        Text(
-                            linha.custo.formatado(),
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
-                            color = cores.tinta
-                        )
-                    }
-                }
-                Regua()
-            }
-
-            if (mostraCusto) {
-                item {
-                    Column(Modifier.padding(Medidas.margem)) {
-                        LinhaDeTotal("Custo total", ficha.custoTotal.formatado())
-                        LinhaDeTotal("Custo por porção", ficha.custoPorPorcao.formatado(), destaque = true)
-                        LinhaDeTotal("Preço sugerido", ficha.precoSugerido().formatado())
-                        Text(
-                            "Preço sugerido por índice de custo de 30%. O preço de venda é decisão " +
-                                "comercial da operação.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cores.tinta3
-                        )
-                    }
-                    Regua(forte = true)
                 }
             }
 
-            // ── Modo de preparo ───────────────────────────────────────────
-            if (ficha.ficha.modoDePreparo.isNotEmpty()) {
-                item {
-                    RotuloMono("Modo de preparo", Modifier.padding(Medidas.margem, Medidas.espaco))
+            if (mostraCusto) item {
+                SecaoDeFormulario("Custos da receita", Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
+                    LinhaDeTotal("Custo total", ficha.custoTotal.formatado())
+                    LinhaDeTotal("Por porção", ficha.custoPorPorcao.formatado(), destaque = true)
+                    LinhaDeTotal("Preço sugerido", ficha.precoSugerido().formatado())
+                    Text("Sugestão por índice de custo de 30%. A operação define o preço de venda.",
+                        style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 }
-                items(ficha.ficha.modoDePreparo, key = { it.ordem }) { passo ->
-                    Row(Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
-                        Text(
-                            "${passo.ordem}.",
-                            Modifier.padding(end = Medidas.espacoCurto),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
-                            color = cores.tinta3
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                passo.descricao,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = cores.tinta2
-                            )
-                            if (passo.pontoCritico) {
-                                Text(
-                                    "Ponto crítico de controle",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = cores.atencao
-                                )
+            }
+
+            if (ficha.ficha.modoDePreparo.isNotEmpty()) item {
+                SecaoDeFormulario("Modo de preparo", Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
+                    ficha.ficha.modoDePreparo.forEach { passo ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("${passo.ordem}.", style = MaterialTheme.typography.titleSmall, color = cores.acento)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(passo.descricao, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                                if (passo.pontoCritico) Selo("Ponto crítico de controle", TomDeSelo.ATENCAO)
                             }
                         }
                     }
                 }
-                item { Regua(forte = true) }
             }
 
             // ── Rótulo ────────────────────────────────────────────────────
             item {
-                RotuloMono("Informação nutricional", Modifier.padding(Medidas.margem, Medidas.espaco))
-                Column(Modifier.padding(horizontal = Medidas.margem)) {
-                    SeletorDeOpcoes(
+                SecaoDeFormulario("Informação nutricional",
+                    Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp).animateContentSize()) {
+                    ChipsDaArea(
                         opcoes = ModeloDeTabela.entries.toList(),
                         escolhida = modeloDaTabela,
                         rotulo = { it.rotulo },
@@ -414,9 +345,7 @@ fun TelaFichaTecnica(
 
             // ── Declaração frontal ────────────────────────────────────────
             item {
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                Column(Modifier.padding(horizontal = Medidas.margem)) {
-                    RotuloMono("Declaração frontal")
+                SecaoDeFormulario("Declaração frontal", Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(
                         frontal.resumo(),
@@ -468,15 +397,12 @@ fun TelaFichaTecnica(
 
             // ── Alergênicos ───────────────────────────────────────────────
             item {
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                Column(Modifier.padding(horizontal = Medidas.margem)) {
-                    RotuloMono("Alergênicos")
+                SecaoDeFormulario("Alergênicos", Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     alergenicos.linhas().forEach {
                         Text(
                             it,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = Monoespacada,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = cores.tinta
@@ -521,7 +447,7 @@ private fun LinhaDeTotal(rotulo: String, valor: String, destaque: Boolean = fals
         )
         Text(
             valor,
-            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
+            style = MaterialTheme.typography.titleMedium,
             color = if (destaque) cores.acento else cores.tinta
         )
     }
@@ -665,7 +591,7 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
         }
 
         Spacer(Modifier.height(Medidas.espacoLongo))
-        RotuloMono("Separar do estoque")
+        SecaoDaArea("Separar do estoque")
         Spacer(Modifier.height(Medidas.espacoCurto))
         folha.itens.forEach { item ->
             Row(
@@ -695,7 +621,7 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
                 Text(
                     item.rotuloDeQuantidade(),
                     maxLines = 2,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (item.temPerdaNaLimpeza) cores.atencao else cores.tinta,
                     textAlign = TextAlign.End
                 )
@@ -704,14 +630,14 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
         }
 
         Spacer(Modifier.height(Medidas.espacoLongo))
-        RotuloMono("Preparo")
+        SecaoDaArea("Preparo")
         Spacer(Modifier.height(Medidas.espacoCurto))
         folha.passos.forEach { passo ->
             Row(Modifier.padding(vertical = 8.dp)) {
                 Text(
                     "${passo.ordem}.",
                     Modifier.padding(end = Medidas.espacoCurto),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = cores.tinta3
                 )
                 Column(Modifier.weight(1f)) {
@@ -730,7 +656,7 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
 
         if (folha.alergenicos.isNotEmpty()) {
             Spacer(Modifier.height(Medidas.espacoLongo))
-            RotuloMono("Alergênicos na preparação")
+            SecaoDaArea("Alergênicos na preparação")
             Spacer(Modifier.height(Medidas.espacoCurto))
             Text(
                 folha.alergenicos.joinToString(", "),

@@ -1,33 +1,39 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,10 +44,9 @@ import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.Unidade
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
-import br.com.saniflow.design.Nota
 import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Selo
@@ -96,14 +101,14 @@ fun TelaEscolhaDeUnidade(
         }
     }
 
-    Column(
+    MolduraDoFormulario(larguraMaxima = 900.dp, modifier =
         Modifier
             .fillMaxSize()
             .background(cores.papel2)
-    ) {
+    ) { amplo ->
         CabecalhoDeTela(
-            titulo = "Onde vamos trabalhar?",
-            subtitulo = "Escolha a unidade para acessar os registros da sua operação.",
+            titulo = "Suas unidades",
+            subtitulo = "Escolha onde trabalhar hoje",
             aoVoltar = aoVoltar
         )
 
@@ -113,21 +118,26 @@ fun TelaEscolhaDeUnidade(
                 detalhe = if (carteiraCarregando) "Sua conta está conectada. Estamos buscando a carteira desta sessão." else falha ?: "Sua conta ainda não tem estabelecimento vinculado. Atualize a carteira ou fale com quem administra a consultoria.",
                 acao = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BotaoPrimario(if (atualizando || carteiraCarregando) "Atualizando…" else "Tentar novamente", habilitado = !atualizando && !carteiraCarregando, aoTocar = ::atualizar)
+                        BotaoPrimario(if (atualizando || carteiraCarregando) "Atualizando…" else "Tentar novamente", habilitado = !atualizando && !carteiraCarregando, emAndamento = atualizando || carteiraCarregando, aoTocar = ::atualizar)
                         BotaoSecundario("Sair da conta", habilitado = !atualizando && !carteiraCarregando) {
                             escopo.launch { app.repositorioDeAcesso.sair() }
                         }
                     }
                 }
             )
-            return@Column
+            return@MolduraDoFormulario
         }
 
-        LazyColumn(Modifier.fillMaxSize()) {
-            if (falha != null) item {
+        LazyVerticalGrid(columns = GridCells.Fixed(if (amplo) 2 else 1), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Medidas.margem, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text("${unidades.size} ${if (unidades.size == 1) "unidade disponível" else "unidades disponíveis"}",
+                    style = MaterialTheme.typography.labelLarge, color = cores.tinta3)
+            }
+            if (falha != null) item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(Medidas.margem), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Nota(falha, tom = TomDeSelo.ATENCAO)
-                    BotaoPrimario(if (atualizando || carteiraCarregando) "Atualizando…" else "Tentar novamente", habilitado = !atualizando && !carteiraCarregando, aoTocar = ::atualizar)
+                    AvisoDeFormulario(falha)
+                    BotaoPrimario(if (atualizando || carteiraCarregando) "Atualizando…" else "Tentar novamente", habilitado = !atualizando && !carteiraCarregando, emAndamento = atualizando || carteiraCarregando, aoTocar = ::atualizar)
                 }
             }
             items(unidades, key = { it.id.valor }) { unidade ->
@@ -150,21 +160,23 @@ fun TelaEscolhaDeUnidade(
 @Composable
 private fun LinhaDeUnidade(unidade: Unidade, escolhida: Boolean, aoTocar: () -> Unit) {
     val cores = LocalCores.current
-    LinhaDeLista(
-        titulo = unidade.nome,
-        detalhe = listOfNotNull(
-            unidade.segmento.rotulo,
-            unidade.municipio,
-            unidade.uf
-        ).joinToString(" · "),
-        marcador = if (escolhida) cores.acento else null,
-        selo = if (escolhida) {
-            { Selo(texto = "Em uso", tom = TomDeSelo.OK) }
-        } else {
-            null
-        },
-        aoTocar = aoTocar
-    )
+    val borda by animateColorAsState(if (escolhida) cores.acento else cores.linha2, label = "unidade selecionada")
+    val fundo by animateColorAsState(if (escolhida) cores.acentoFundo else cores.papel, label = "fundo da unidade")
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3))
+        .background(fundo).animateContentSize()
+        .border(1.dp, borda, RoundedCornerShape(Medidas.raio3))
+        .clickable(role = Role.Button, onClick = aoTocar).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(Icons.Outlined.Storefront, contentDescription = null, tint = cores.acento,
+            modifier = Modifier.clip(RoundedCornerShape(Medidas.raio2)).background(cores.acentoFundo).padding(12.dp).size(24.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(unidade.nome, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            Text(listOfNotNull(unidade.segmento.rotulo, unidade.municipio?.takeIf { it.isNotBlank() }, unidade.uf?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+            if (escolhida) Selo("Em uso", TomDeSelo.OK)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cores.tinta3)
+    }
 }
 
 /**
@@ -189,7 +201,7 @@ fun FaixaDeUnidade(nome: String, aoTrocar: () -> Unit, modifier: Modifier = Modi
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(Modifier.weight(1f)) {
-        Text("UNIDADE ATUAL", style = MaterialTheme.typography.labelMedium, color = cores.acentoForte)
+        Text("Unidade atual", style = MaterialTheme.typography.labelMedium, color = cores.acentoForte)
         Spacer(Modifier.height(4.dp))
         Text(
             nome.ifBlank { "Nenhuma unidade selecionada" },

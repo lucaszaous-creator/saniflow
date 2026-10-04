@@ -8,11 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.compose.rememberNavController
 import br.com.saniflow.captura.Qr
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.TemaSaniflow
@@ -38,13 +40,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             TemaSaniflow {
                 val cores = LocalCores.current
-                val controlador = rememberNavController()
                 Box(
                     Modifier
                         .fillMaxSize()
                         .background(cores.papel)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
                 ) {
-                    PortaoDeAcesso(controlador = controlador, rotaPendente = rotaPendente,
+                    PortaoDeAcesso(rotaPendente = rotaPendente,
                         aoConsumirRota = { rotaPendente = null })
                 }
             }

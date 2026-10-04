@@ -166,12 +166,12 @@ private val recorteDeLinha = LineHeightStyle(
 private val TipografiaSaniflow = Typography(
     displaySmall = TextStyle(
         fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-1).sp,
+        fontSize = 30.sp, lineHeight = 35.sp, letterSpacing = (-1).sp,
         lineHeightStyle = recorteDeLinha
     ),
     headlineMedium = TextStyle(
         fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp,
+        fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp,
         lineHeightStyle = recorteDeLinha
     ),
     headlineSmall = TextStyle(
@@ -197,7 +197,7 @@ private val TipografiaSaniflow = Typography(
     ),
     bodyMedium = TextStyle(
         fontFamily = Corpo, fontWeight = FontWeight.Normal,
-        fontSize = 16.sp, lineHeight = 24.sp
+        fontSize = 14.sp, lineHeight = 21.sp
     ),
     bodySmall = TextStyle(
         fontFamily = Corpo, fontWeight = FontWeight.Normal,
@@ -212,7 +212,7 @@ private val TipografiaSaniflow = Typography(
         fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.6.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = Monoespacada, fontWeight = FontWeight.Normal,
+        fontFamily = Corpo, fontWeight = FontWeight.Normal,
         fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp
     )
 )
@@ -227,31 +227,69 @@ fun TemaSaniflow(
     val esquema = if (escuro) {
         darkColorScheme(
             primary = cores.acento,
+            primaryContainer = cores.acentoFundo,
+            onPrimaryContainer = cores.acentoForte,
             onPrimary = Color(0xFF06231A),
+            secondary = cores.acento,
+            onSecondary = Color(0xFF06231A),
+            secondaryContainer = cores.acentoFundo,
+            onSecondaryContainer = cores.acentoForte,
+            tertiary = cores.info,
+            tertiaryContainer = cores.infoFundo,
+            onTertiaryContainer = cores.info,
             surface = cores.papel,
             onSurface = cores.tinta,
             surfaceVariant = cores.papel2,
+            surfaceDim = cores.papel3,
+            surfaceBright = cores.papel,
+            surfaceContainerLowest = cores.papel,
+            surfaceContainerLow = cores.papel2,
+            surfaceContainer = cores.papel2,
+            surfaceContainerHigh = cores.papel3,
+            surfaceContainerHighest = cores.papel3,
+            surfaceTint = cores.acento,
             onSurfaceVariant = cores.tinta2,
             background = cores.papel,
             onBackground = cores.tinta,
             outline = cores.linha,
             outlineVariant = cores.linha2,
             error = cores.critico,
+            errorContainer = cores.criticoFundo,
+            onErrorContainer = cores.critico,
             onError = Color(0xFF2A1917)
         )
     } else {
         lightColorScheme(
             primary = cores.acento,
+            primaryContainer = cores.acentoFundo,
+            onPrimaryContainer = cores.acentoForte,
             onPrimary = Color.White,
+            secondary = cores.acentoForte,
+            onSecondary = Color.White,
+            secondaryContainer = cores.acentoFundo,
+            onSecondaryContainer = cores.acentoForte,
+            tertiary = cores.info,
+            tertiaryContainer = cores.infoFundo,
+            onTertiaryContainer = cores.info,
             surface = cores.papel,
             onSurface = cores.tinta,
             surfaceVariant = cores.papel3,
+            surfaceDim = cores.papel3,
+            surfaceBright = cores.papel,
+            surfaceContainerLowest = cores.papel,
+            surfaceContainerLow = cores.papel2,
+            surfaceContainer = cores.papel2,
+            surfaceContainerHigh = cores.papel3,
+            surfaceContainerHighest = cores.papel3,
+            surfaceTint = cores.acento,
             onSurfaceVariant = cores.tinta2,
             background = cores.papel,
             onBackground = cores.tinta,
             outline = cores.linha,
             outlineVariant = cores.linha2,
             error = cores.critico,
+            errorContainer = cores.criticoFundo,
+            onErrorContainer = cores.critico,
             onError = Color.White
         )
     }
@@ -274,4 +312,3 @@ fun TemaSaniflow(
         )
     }
 }
-

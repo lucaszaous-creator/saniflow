@@ -1,5 +1,9 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,10 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -30,18 +34,13 @@ import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva
 import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CampoDeTextoSimples
-import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
+import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
-import br.com.saniflow.dados.repositorio.RepositorioDeVisitas
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,9 +50,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
 import java.util.Locale
 
 /** Gestão do ciclo de vida de uma ação ligada ao apontamento da vistoria. */
@@ -122,15 +123,23 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
     var erro by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var salvando by remember { mutableStateOf(false) }
+    var filtro by remember { mutableStateOf("Abertas") }
+    val visiveis = estado.apontamentos.filter { when (filtro) {
+        "Abertas" -> it.aberta
+        "Em verificação" -> it.aberta && it.situacaoAcao == SituacaoDaAcaoCorretiva.EM_VERIFICACAO
+        "Concluídas" -> !it.aberta
+        else -> true
+    } }
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Ações corretivas",
             subtitulo = estado.nomeDaUnidade.ifBlank { "Não conformidades e verificação" },
             aoVoltar = aoVoltar
         )
 
-        if (feedback != null) {
+        AnimatedVisibility(feedback != null) {
             Text(
                 feedback.orEmpty(),
                 Modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto),
@@ -140,40 +149,30 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
         }
 
         if (estado.apontamentos.isEmpty()) {
-            EstadoVazio(
+            EstadoDaArea(
                 titulo = if (estado.carregando) "Carregando ações" else "Nenhuma ação corretiva",
                 detalhe = if (estado.carregando) {
                     "Lendo os apontamentos gravados para esta unidade."
                 } else {
-                    "Não conformidades abertas durante as vistorias aparecem aqui para receber plano, execução e verificação."
+                    "As ações registradas nas visitas aparecem aqui."
                 }
             )
         } else {
             val abertas = estado.apontamentos.count { it.aberta }
             val aguardando = estado.apontamentos.count { it.situacaoAcao == SituacaoDaAcaoCorretiva.EM_VERIFICACAO }
             LazyColumn(Modifier.fillMaxSize()) {
-            item { ResumoDeArea("Do apontamento à solução", "Acompanhe responsável, prazo, execução e verificação. Cada etapa fica registrada no histórico.") }
                 item {
-                    Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)) {
-                        RotuloMono("$abertas em aberto · $aguardando aguardando verificação")
-                        Spacer(Modifier.height(Medidas.espacoCurto))
-                        Text(
-                            "Cada apontamento mantém responsável, prazo, evidência de execução e decisão técnica no mesmo histórico.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cores.tinta3
-                        )
-                    }
-                    Regua(forte = true)
+                    IndicadoresDaArea(listOf(abertas.toString() to "Em aberto", aguardando.toString() to "A verificar"))
+                    ChipsDaArea(listOf("Abertas", "Em verificação", "Concluídas", "Todas"), filtro, { it }, { filtro = it })
+                    SecaoDaArea("Plano da unidade")
                 }
+                if (visiveis.isEmpty()) item { EstadoDaArea("Nenhuma ação nesta seleção", "Consulte outro estágio do plano.", icone = IconeDaArea.ACAO) }
 
-                items(estado.apontamentos, key = { it.id.valor }) { item ->
+                registrosEmColunas(visiveis, colunas, key = { it.id.valor }, agruparNoCompacto = false) { item ->
+                    var detalhesAbertos by remember(item.id) { mutableStateOf(false) }
                     val prazo = item.prazo.format(DATE_FORMATTER)
                     val situacao = if (item.aberta) item.situacaoAcao else SituacaoDaAcaoCorretiva.CONCLUIDA
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
-                    ) {
+                    BlocoDaArea(modifier = Modifier.animateContentSize()) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -198,11 +197,20 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
                             )
                         }
                         Spacer(Modifier.height(Medidas.espacoCurto))
-                        LinhaDeLista("Responsável", item.responsavel, Modifier.padding(horizontal = 0.dp))
-                        item.acaoCorretiva?.let { LinhaDeLista("Ação definida", it, Modifier.padding(horizontal = 0.dp)) }
-                        item.execucaoDescricao?.let { LinhaDeLista("Execução registrada", it, Modifier.padding(horizontal = 0.dp)) }
-                        item.resultadoEficacia?.let { resultado ->
-                            LinhaDeLista("Última verificação · ${resultado.rotulo}", item.verificacaoDescricao, Modifier.padding(horizontal = 0.dp))
+                        DetalheDaArea("Responsável", item.responsavel)
+                        if (item.acaoCorretiva != null || item.execucaoDescricao != null || item.resultadoEficacia != null) {
+                            TextButton(onClick = { detalhesAbertos = !detalhesAbertos }) {
+                                Text(if (detalhesAbertos) "Recolher histórico" else "Ver histórico da ação")
+                            }
+                            AnimatedVisibility(detalhesAbertos) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    item.acaoCorretiva?.let { DetalheDaArea("Ação definida", it) }
+                                    item.execucaoDescricao?.let { DetalheDaArea("Execução registrada", it) }
+                                    item.resultadoEficacia?.let { resultado ->
+                                        DetalheDaArea("Verificação · ${resultado.rotulo}", item.verificacaoDescricao)
+                                    }
+                                }
+                            }
                         }
 
                         if (item.aberta && !estado.somenteLeitura) {
@@ -238,7 +246,6 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
                             )
                         }
                     }
-                    Regua()
                 }
 
                 item { Spacer(Modifier.height(96.dp)) }
@@ -269,6 +276,8 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
                         }
                         edicao = null
                         completar(true, null)
+                    } catch (cancelamento: CancellationException) {
+                        throw cancelamento
                     } catch (falha: Exception) {
                         erro = falha.message ?: "Não foi possível salvar a atualização."
                         completar(false, erro)
@@ -317,34 +326,38 @@ private fun DialogoDaAcao(
         onDismissRequest = aoCancelar,
         title = { Text(titulo) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(item.descricao, style = MaterialTheme.typography.bodySmall)
                 if (edicao.etapa == EtapaDoDialogo.VERIFICAR) {
                     Text("A execução informada: ${item.execucaoDescricao.orEmpty()}", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                        TextButton(onClick = { eficaz = true }) { Text(if (eficaz) "✓ Eficaz" else "Eficaz") }
-                        TextButton(onClick = { eficaz = false }) { Text(if (!eficaz) "✓ Não eficaz" else "Não eficaz") }
-                    }
+                    SeletorDeOpcoes(opcoes = listOf(true, false), escolhida = eficaz,
+                        rotulo = { if (it) "Eficaz" else "Não eficaz" }, aoEscolher = { eficaz = it })
                 }
-                CampoDeTextoSimples(
+                CampoDeFormulario(
+                    rotulo = textoDoCampo,
                     valor = descricao,
                     aoMudar = { descricao = it },
                     dica = textoDoCampo,
-                    linhas = 3
+                    linhas = 3,
+                    habilitado = !salvando
                 )
                 if (edicao.etapa == EtapaDoDialogo.ATRIBUIR) {
-                    CampoDeTextoSimples(
+                    CampoDeFormulario(
+                        rotulo = "Pessoa responsável",
                         valor = responsavel,
                         aoMudar = { responsavel = it },
-                        dica = "Pessoa responsável"
+                        dica = "Nome de quem executará a ação",
+                        habilitado = !salvando
                     )
-                    CampoDeTextoSimples(
+                    CampoDeFormulario(
+                        rotulo = "Prazo",
                         valor = prazoTexto,
                         aoMudar = { prazoTexto = it; erroDePrazo = null },
-                        dica = "Prazo (dd/MM/aaaa)"
+                        dica = "dd/MM/aaaa",
+                        apoio = "Dia, mês e ano para concluir a correção.",
+                        erro = erroDePrazo,
+                        habilitado = !salvando
                     )
-                    Text("Digite o prazo no formato dia/mês/ano.", style = MaterialTheme.typography.labelSmall)
-                    erroDePrazo?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
                 erro?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
@@ -375,4 +388,4 @@ private fun DialogoDaAcao(
 }
 
 private val DATE_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.forLanguageTag("pt-BR"))
+    DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.forLanguageTag("pt-BR")).withResolverStyle(ResolverStyle.STRICT)

@@ -35,16 +35,13 @@ import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.Compromisso
 import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Perfil
+import br.com.saniflow.dados.local.JsonDoAplicativo
 import br.com.saniflow.core.modelo.SituacaoCompromisso
-import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,6 +74,50 @@ class ModeloDeAgenda(private val aplicacao: SaniflowApp) : ViewModel() {
     val salvando = gravando.asStateFlow()
     val podeEditar = aplicacao.sessao.estado.map { it.autenticado && !it.perfil.somenteLeitura && !it.emDemonstracao }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun abrirUnidade(compromisso: Compromisso, aoAbrir: () -> Unit) {
+        if (gravando.value) return
+        gravando.value = true
+        aviso.value = "Abrindo a unidade do compromisso…"
+        viewModelScope.launch {
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                check(sessao.autenticado && !sessao.perfil.somenteLeitura && sessao.profissionalId == compromisso.profissionalId) {
+                    "Este compromisso não está disponível para sua conta."
+                }
+                val banco = aplicacao.banco
+                val unidade = requireNotNull(aplicacao.repositorioDeCadastro.unidade(compromisso.unidadeId)) {
+                    "A unidade está indisponível. Atualize a carteira e tente novamente."
+                }
+                check(unidade.ativa) { "Esta unidade está inativa." }
+                val pessoa = requireNotNull(banco.cadastroDao().profissional(compromisso.profissionalId.valor)) {
+                    "Atualize os acessos da conta antes de abrir a unidade."
+                }
+                check(pessoa.ativo && unidade.id.valor in pessoa.unidades) { "Sua conta não possui acesso a esta unidade." }
+                if (sessao.perfil !in setOf(Perfil.RESPONSAVEL_TECNICA, Perfil.NUTRICIONISTA)) {
+                    val modulos = runCatching {
+                        JsonDoAplicativo.decodeFromString<Map<String, List<String>>>(pessoa.modulosPorUnidade)
+                    }.getOrDefault(emptyMap())
+                    check(modulos[unidade.id.valor]?.contains("visitas") == true) {
+                        "O módulo de visitas não está liberado para sua conta nesta unidade."
+                    }
+                }
+                val atual = aplicacao.estadoDaSessao()
+                check(atual.profissionalId == sessao.profissionalId && atual.perfil == sessao.perfil && aplicacao.banco === banco) {
+                    "A sessão mudou. Abra o compromisso novamente."
+                }
+                aplicacao.sessao.escolherUnidade(unidade.id, unidade.nome)
+                aviso.value = null
+                aoAbrir()
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (falha: Exception) {
+                aviso.value = falha.message ?: "Não foi possível abrir a unidade. Tente novamente."
+            } finally {
+                gravando.value = false
+            }
+        }
+    }
 
     fun atualizar(compromisso: Compromisso, situacao: SituacaoCompromisso) {
         if (gravando.value) return
@@ -141,7 +182,7 @@ private val MESES = listOf(
 )
 
 @Composable
-fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
+fun TelaAgenda(aoAbrirUnidade: () -> Unit, aoVoltar: () -> Unit) {
     val modelo: ModeloDeAgenda = lembrarModelo { ModeloDeAgenda(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val mensagem by modelo.mensagem.collectAsStateWithLifecycle()
@@ -167,7 +208,8 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
             confirmButton = { TextButton(onClick = { selecionado = null }) { Text("Voltar") } })
     }
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Agenda",
             subtitulo = "${MESES[estado.mes.monthValue - 1]} ${estado.mes.year}",
@@ -175,39 +217,33 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
-            item { ResumoDeArea("Sua programação de visitas", "Confira os próximos atendimentos e abra a unidade para iniciar a inspeção.") }
             mensagem?.let { texto -> item { Text(texto, Modifier.padding(Medidas.margem), style = MaterialTheme.typography.bodyMedium) } }
             item {
+                DuasColunasDaArea(mostrarApoioNoCompacto = false, principal = {
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        "‹ anterior",
-                        Modifier.clickable { modelo.mesAnterior() },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = cores.acento
-                    )
-                    Text(
-                        "seguinte ›",
-                        Modifier.clickable { modelo.mesSeguinte() },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = cores.acento
-                    )
+                    TextButton(onClick = modelo::mesAnterior) { Text("‹ Anterior") }
+                    TextButton(onClick = modelo::mesSeguinte) { Text("Próximo ›") }
                 }
 
-                Calendario(
+                BlocoDaArea(espacoInterno = 6.dp) { Calendario(
                     mes = estado.mes,
                     diaEscolhido = estado.dia,
                     hoje = hoje,
                     diasComCompromisso = estado.diasComCompromisso,
                     aoEscolher = modelo::escolher
-                )
-                Regua(forte = true)
+                ) }
 
-                RotuloMono(
+                }, apoio = {
+                    SecaoDaArea("Resumo do dia", detalhe = "%02d/%02d/%04d".format(estado.dia.dayOfMonth, estado.dia.monthValue, estado.dia.year))
+                    IndicadoresDaArea(listOf(estado.doDia.size.toString() to "Atendimentos", estado.doDia.count { it.situacao == SituacaoCompromisso.CONCLUIDA }.toString() to "Concluídos"))
+                    TextButton(onClick = { modelo.escolher(hoje) }, modifier = Modifier.padding(horizontal = 20.dp)) { Text("Voltar para hoje") }
+                })
+                SecaoDaArea(
                     "%02d/%02d · %d compromisso(s)".format(
                         estado.dia.dayOfMonth, estado.dia.monthValue, estado.doDia.size
                     ),
@@ -217,14 +253,15 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
 
             if (estado.doDia.isEmpty()) {
                 item {
-                    EstadoVazio(
+                    EstadoDaArea(
                         titulo = "Nenhum compromisso neste dia",
-                        detalhe = "Os compromissos atribuídos à sua conta aparecem após a sincronização da agenda."
+                        detalhe = "Os atendimentos atribuídos a você aparecem aqui."
                     )
                 }
             } else {
-                items(estado.doDia, key = { it.id.valor }) { compromisso ->
-                    LinhaDeLista(
+                registrosEmColunas(estado.doDia, colunas, key = { it.id.valor }) { compromisso ->
+                    CartaoDeRegistro(
+                        icone = IconeDaArea.AGENDA,
                         titulo = "%02d:%02d · %s".format(
                             compromisso.quando.hour,
                             compromisso.quando.minute,
@@ -246,7 +283,7 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
                                 }
                             )
                         },
-                        aoTocar = { aoAbrirUnidade(compromisso.unidadeId) }
+                        aoTocar = if (salvando) null else ({ modelo.abrirUnidade(compromisso, aoAbrirUnidade) })
                     )
                     if (podeEditar) {
                         TextButton(enabled = !salvando, onClick = { selecionado = compromisso },
@@ -275,7 +312,7 @@ private fun Calendario(
     val totalDeCelulas = deslocamento + mes.lengthOfMonth()
     val semanas = (totalDeCelulas + 6) / 7
 
-    Column(Modifier.padding(horizontal = Medidas.margem)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
             listOf("D", "S", "T", "Q", "Q", "S", "S").forEach { letra ->
                 Text(
@@ -334,7 +371,7 @@ private fun DiaDoCalendario(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 numero.toString(),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+                style = MaterialTheme.typography.bodyMedium,
                 color = when {
                     escolhido -> androidx.compose.ui.graphics.Color.White
                     hoje -> cores.acento

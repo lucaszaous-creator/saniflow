@@ -1,16 +1,11 @@
 package br.com.saniflow.telas
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,15 +20,8 @@ import br.com.saniflow.core.modelo.Lote
 import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.ResumoDeArea
-import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.FaixaDeValidade
-import br.com.saniflow.design.LinhaDeValidade
+import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.LocalCores
-import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.ReguaDeFaixas
-import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,14 +116,15 @@ class ModeloDeValidades(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
+fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = null) {
     val modelo: ModeloDeValidades = lembrarModelo { ModeloDeValidades(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val filtro by modelo.filtroAtual.collectAsStateWithLifecycle()
     val local by modelo.localAtual.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Validades",
             subtitulo = "Priorize os lotes e evite perdas",
@@ -148,98 +137,57 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                ResumoDeArea(
-                    titulo = if (estado.resumo.criticos > 0) "${estado.resumo.criticos} lote(s) para revisar agora" else "Seus prazos, sob controle",
-                    detalhe = "Use os filtros para localizar os lotes. Toque em um produto para consultar o histórico e registrar a destinação.",
-                    tom = if (estado.resumo.criticos > 0) TomDeSelo.ATENCAO else TomDeSelo.OK
+                IndicadoresDaArea(listOf(
+                    estado.resumo.criticos.toString() to "Precisam de atenção",
+                    estado.resumo.noPrazo.toString() to "Mais de 7 dias"
+                ))
+                ChipsDaArea(
+                    opcoes = listOf<SituacaoDeValidade?>(null) + SituacaoDeValidade.entries,
+                    escolhida = filtro,
+                    rotulo = { it?.rotuloCurto ?: "Todos" },
+                    aoEscolher = modelo::filtrar
                 )
             }
-            item {
-                // A régua é filtro e contador ao mesmo tempo, no lugar dos quatro
-                // cartões em 2×2: 96dp a menos no topo, e a lista começa acima da
-                // dobra em vez de logo abaixo dela.
-                ReguaDeFaixas(
-                    faixas = listOf(
-                        FaixaDeValidade(
-                            SituacaoDeValidade.VENCIDO.rotuloCurto,
-                            estado.resumo.vencidos.toString(),
-                            if (estado.resumo.vencidos > 0) cores.critico else cores.tinta4
-                        ),
-                        FaixaDeValidade(
-                            SituacaoDeValidade.VENCE_EM_48H.rotuloCurto,
-                            estado.resumo.vencemEm48h.toString(),
-                            if (estado.resumo.vencemEm48h > 0) cores.atencao else cores.tinta4
-                        ),
-                        FaixaDeValidade(
-                            SituacaoDeValidade.VENCE_EM_7_DIAS.rotuloCurto,
-                            estado.resumo.vencemEm7Dias.toString(),
-                            cores.tinta2
-                        ),
-                        FaixaDeValidade(
-                            SituacaoDeValidade.NO_PRAZO.rotuloCurto,
-                            estado.resumo.noPrazo.toString(),
-                            cores.tinta2
-                        )
-                    ),
-                    escolhida = filtro?.rotuloCurto,
-                    aoEscolher = { curto ->
-                        SituacaoDeValidade.entries
-                            .firstOrNull { it.rotuloCurto == curto }
-                            ?.let(modelo::filtrar)
-                    }
+            if (estado.locais.size > 1) item {
+                SecaoDaArea("Armazenamento")
+                ChipsDaArea(estado.locais, local, { it }, modelo::filtrarPorLocal)
+            }
+            item { SecaoDaArea("Lotes ativos", detalhe = "${estado.lotes.size} nesta seleção · mais urgentes primeiro") }
+            if (estado.lotes.isEmpty()) item {
+                EstadoDaArea("Nenhum lote nesta seleção", if (estado.resumo.total == 0) "Os lotes registrados aparecem aqui com seus prazos." else "Ajuste os filtros para consultar outros prazos.",
+                    icone = IconeDaArea.PRAZOS, acao = when {
+                        estado.resumo.total == 0 && aoRegistrarLote != null -> {
+                            { BotaoPrimario("Registrar lote", aoTocar = aoRegistrarLote) }
+                        }
+                        filtro != null || local != ModeloDeValidades.TODOS_OS_LOCAIS -> { {
+                            androidx.compose.material3.TextButton(onClick = {
+                                modelo.filtrar(null)
+                                modelo.filtrarPorLocal(ModeloDeValidades.TODOS_OS_LOCAIS)
+                            }) { Text("Limpar filtros") }
+                        } }
+                        else -> null
+                    })
+            } else registrosEmColunas(estado.lotes, colunas, key = { it.id.valor }) { lote ->
+                val situacao = lote.situacao(estado.agora)
+                CartaoDeRegistro(
+                    titulo = lote.nomeDoProduto,
+                    detalhe = listOfNotNull(lote.nomeDoLocal, lote.codigo).joinToString(" · "),
+                    icone = IconeDaArea.PRAZOS,
+                    marcador = when (situacao) {
+                        SituacaoDeValidade.VENCIDO -> cores.critico
+                        SituacaoDeValidade.VENCE_EM_48H -> cores.atencao
+                        else -> cores.acento
+                    },
+                    selo = { Selo(lote.rotuloDePrazo(estado.agora), when (situacao) {
+                        SituacaoDeValidade.VENCIDO -> TomDeSelo.CRITICO
+                        SituacaoDeValidade.VENCE_EM_48H -> TomDeSelo.ATENCAO
+                        SituacaoDeValidade.VENCE_EM_7_DIAS -> TomDeSelo.INFO
+                        SituacaoDeValidade.NO_PRAZO -> TomDeSelo.OK
+                    }) },
+                    aoTocar = { aoAbrirLote(lote.id) }
                 )
-
-                filtro?.let { faixa ->
-                    Text(
-                        "Filtrando por ${faixa.rotulo.lowercase()} · toque de novo para ver tudo",
-                        Modifier.padding(
-                            horizontal = Medidas.margem,
-                            vertical = Medidas.espacoCurto
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cores.acento
-                    )
-                }
             }
-
-            if (estado.locais.size > 1) {
-                item {
-                    SeletorDeOpcoes(
-                        opcoes = estado.locais,
-                        escolhida = local,
-                        rotulo = { it },
-                        modifier = Modifier.padding(Medidas.margem, Medidas.espaco),
-                        aoEscolher = modelo::filtrarPorLocal
-                    )
-                }
-            }
-
-            if (estado.lotes.isEmpty()) {
-                item {
-                    Spacer(Modifier.height(Medidas.espacoLongo))
-                    EstadoVazio(
-                        titulo = "Nada nesta faixa",
-                        detalhe = "Nenhum lote ativo corresponde ao filtro escolhido."
-                    )
-                }
-            } else {
-                items(estado.lotes, key = { it.id.valor }) { lote ->
-                    val situacao = lote.situacao(estado.agora)
-                    LinhaDeValidade(
-                        titulo = lote.nomeDoProduto,
-                        detalhe = listOfNotNull(lote.codigo, lote.nomeDoLocal).joinToString(" · "),
-                        prazo = lote.rotuloDePrazo(estado.agora),
-                        tom = when (situacao) {
-                            SituacaoDeValidade.VENCIDO -> TomDeSelo.CRITICO
-                            SituacaoDeValidade.VENCE_EM_48H -> TomDeSelo.ATENCAO
-                            SituacaoDeValidade.VENCE_EM_7_DIAS -> TomDeSelo.INFO
-                            SituacaoDeValidade.NO_PRAZO -> TomDeSelo.OK
-                        },
-                        aoTocar = { aoAbrirLote(lote.id) }
-                    )
-                }
-                item { Spacer(Modifier.height(96.dp)) }
-            }
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }

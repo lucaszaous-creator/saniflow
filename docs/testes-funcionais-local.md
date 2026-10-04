@@ -53,8 +53,10 @@ do administrador. A conta também pode entrar no app Android.
 
 Responsável técnica e nutricionista têm acesso de gestão a todas as unidades.
 Equipe da cozinha trabalha apenas nas unidades e módulos atribuídos. Cliente
-consulta esses módulos sem gravar alterações. **Produção e produtos** conserva
-a chave interna `etiquetagem`, mas não habilita impressão.
+consulta esses módulos sem gravar alterações. **Produção, produtos e validades**
+usa a permissão `validades` para registrar produtos e lotes. **Consulta ao catálogo**
+mantém a chave histórica `etiquetagem` para leitura; sozinha, não autoriza criação
+de lotes nem reserva de códigos.
 
 Os contadores mostram membros e unidades ativos da organização. O administrador
 também conta: no Essencial, ele e mais duas pessoas completam os três membros.
@@ -77,10 +79,26 @@ Debug aponta a `http://10.0.2.2:8080`. Para dispositivo USB ou emulador com ende
 Login e produção usam a mesma conta/API do portal. Release continua exigindo
 configuração HTTPS e assinatura próprias antes de distribuição.
 
-O emulador Android aberto nesta revisão usa a interface clara com verde, cartões
-e cinco abas. **Minha conta → Trocar unidade** permite voltar à carteira.
+O emulador Android usa 1284 × 2778 pixels e densidade 480, equivalentes a
+428 × 926 dp na área total: a proporção solicitada do iPhone 13 Pro Max,
+executando Android API 36. A interface usa painéis brancos, listas compactas,
+verde nas ações e cinco abas. **Minha conta → Trocar unidade** permite voltar à carteira.
+**Registrar lote** percorre Produto → Prazo → Quantidade, com revisão antes da gravação.
+A apresentação do primeiro acesso pode ser pulada em **Agora não** e reaberta em
+**Conhecer o app**. O aplicativo guarda a conclusão por perfil neste aparelho.
+Em **Todos os módulos**, a dashboard expande os acessos de gestão.
+Os cadastros e detalhes usam o [padrão visual compartilhado](redesign-android/padrao-visual.md),
+com logo, filtros, busca e progresso real nas ações. No checklist, selecione uma
+resposta, escreva uma observação e avance: o texto deve continuar no registro.
+Ao criar uma ficha, preencha receita, insumo e preparo, recrie a Activity e confira
+que o rascunho permanece antes de salvar. Essa retenção usa o ViewModel da rota;
+não é uma promessa de restauração após encerrar o processo.
+Em Temperaturas, **Iniciar resfriamento** pede preparação e temperatura inicial;
+meta/prazo são editáveis. Registre a leitura e confira o processo antes de concluir.
 Quando uma leitura da carteira falha, **Tentar novamente** reutiliza a sessão;
 uma falha posterior preserva as unidades já disponíveis offline.
+
+As capturas e verificações desta composição ficam em [redesign Android](redesign-android/README.md).
 
 ## iOS
 
@@ -114,7 +132,7 @@ membros, último administrador, desativação e persistência sem senhas/tokens.
 Esses testes são contratos da fixture, não homologação
 dos serviços reais. Os demais testes da API preservam os contratos de produção.
 
-A PR permanece em rascunho. A rodada `e4c08cf` atingiu os gates de carga SQL e
+A entrega e os checks de integração são acompanhados na PR #7. A rodada `e4c08cf` atingiu os gates de carga SQL e
 HTTP; rodadas anteriores excederam os limites sem mudança de backend entre elas.
 Essa variação está registrada nas evidências; nenhuma execução estima a VPS
 futura e os critérios não foram relaxados.

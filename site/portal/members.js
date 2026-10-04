@@ -3,7 +3,7 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const roles=[['responsavelTecnica','Responsável técnica'],['nutricionista','Nutricionista'],['equipeCozinha','Equipe da cozinha'],['cliente','Cliente · somente leitura']];
   const isManager=profile=>['responsavelTecnica','nutricionista'].includes(profile);
-  const modules=[['etiquetagem','Produção e produtos'],['validades','Lotes e validades'],['visitas','Visitas e checklists'],['temperaturas','Temperaturas'],['documentos','Documentos'],['equipe','Equipe'],['fichas','Fichas técnicas'],['rotulagem','Rotulagem'],['agenda','Agenda']];
+  const modules=[['etiquetagem','Consulta ao catálogo'],['validades','Produção, produtos e validades'],['visitas','Visitas e checklists'],['temperaturas','Temperaturas'],['documentos','Documentos'],['equipe','Equipe'],['fichas','Fichas técnicas'],['rotulagem','Rotulagem'],['agenda','Agenda']];
   const roleName=value=>roles.find(([key])=>key===value)?.[1]||value;
   function create({api,dialog,getAccount,getUnits,getTeam,onChanged,refreshSnapshot,toast}){
     let owner='',state=null,pending=false,failure='',filter='all';

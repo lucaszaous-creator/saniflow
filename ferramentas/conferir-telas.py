@@ -17,12 +17,19 @@ IOS = RAIZ / "ios/Saniflow/Telas"
 ROTAS_ANDROID = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/navegacao/Rotas.kt"
 ROTAS_IOS = RAIZ / "ios/Saniflow/Telas/TelaRaiz.swift"
 
-# Tela publicada → screenshot, código Android, código iOS, componentes-chave.
+# Tela publicada → screenshot, código Android, código iOS, componentes por plataforma.
+# A composição nativa pode evoluir sem exigir o mesmo helper nos dois sistemas.
 TELAS = {
-    "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift", "FaixaDeContadores"),
-    "visits": ("ios-visits.png", "TelaVisitas.kt", "TelaVisitas.swift", "LinhaDeLista"),
-    "checklist": ("android-checklist.png", "TelaChecklist.kt", "TelaVisitas.swift", "TelaChecklist"),
-    "production": (None, "TelaNovoLote.kt", "TelaNovoLote.swift", "BotaoPrimario"),
+    "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift",
+             {"Android": ("InicioCompacto", "InicioAmplo", "ResumoDaUnidade"),
+              "iOS": ("FaixaDeContadores",)}),
+    "visits": ("ios-visits.png", "TelaVisitas.kt", "TelaVisitas.swift",
+               {"Android": ("IndicadoresDaArea", "CartaoDeRegistro"),
+                "iOS": ("LinhaDeLista",)}),
+    "checklist": ("android-checklist.png", "TelaChecklist.kt", "TelaVisitas.swift",
+                  {"Android": ("TelaChecklist",), "iOS": ("TelaChecklist",)}),
+    "production": (None, "TelaNovoLote.kt", "TelaNovoLote.swift",
+                   {"Android": ("BotaoPrimario",), "iOS": ("BotaoPrimario",)}),
 }
 
 
@@ -50,7 +57,7 @@ def main() -> int:
     if "name==='checklist'" not in previa:
         erros.append("o checklist deve abrir em pilha, sem a barra de abas")
 
-    for tela, (imagem, kt, sw, componente) in TELAS.items():
+    for tela, (imagem, kt, sw, componentes) in TELAS.items():
         if imagem:
             caminho = RAIZ / "site/screens" / imagem
             if not caminho.exists() or caminho.stat().st_size < 10_000:
@@ -62,8 +69,11 @@ def main() -> int:
         for plataforma, arquivo in (("Android", ANDROID / kt), ("iOS", IOS / sw)):
             if not arquivo.exists():
                 erros.append(f"{tela}: {plataforma} não implementa {arquivo.name}")
-            elif componente not in arquivo.read_text(encoding="utf-8"):
-                erros.append(f"{tela}: {plataforma} não usa {componente}")
+            else:
+                fonte = arquivo.read_text(encoding="utf-8")
+                for componente in componentes[plataforma]:
+                    if componente not in fonte:
+                        erros.append(f"{tela}: {plataforma} não usa {componente}")
 
     if erros:
         for erro in erros:

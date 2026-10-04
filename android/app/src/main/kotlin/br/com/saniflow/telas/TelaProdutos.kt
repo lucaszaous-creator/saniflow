@@ -1,10 +1,13 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,20 +24,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -49,11 +55,12 @@ import br.com.saniflow.core.modelo.Produto
 import br.com.saniflow.core.validade.UnidadeDePrazo
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.ResumoDeArea
+import br.com.saniflow.design.AvisoDeFormulario
+import br.com.saniflow.design.SecaoDeFormulario
+import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
@@ -62,6 +69,7 @@ import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /**
  * Produtos da unidade.
@@ -93,12 +101,11 @@ fun TelaProdutos(
             ?: flowOf(emptyList())
     }.collectAsState(initial = emptyList())
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cores.papel2)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
+    var busca by remember(unidade) { mutableStateOf("") }
+    val visiveis = produtos.filter { it.nome.contains(busca, ignoreCase = true) }
+
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Produtos",
             subtitulo = "Catálogo e regras da produção",
@@ -106,7 +113,7 @@ fun TelaProdutos(
         )
 
         if (produtos.isEmpty()) {
-            EstadoVazio(
+            EstadoDaArea(
                 titulo = "Nenhum produto cadastrado",
                 detalhe = if (podeEditar) {
                     "Cadastre o primeiro produto para registrar a produção. " +
@@ -120,19 +127,21 @@ fun TelaProdutos(
                     null
                 }
             )
-            return@Column
+            return@AreaResponsiva
         }
 
+        BuscaDaArea(busca, "Buscar produto") { busca = it }
         LazyColumn(Modifier.weight(1f)) {
-            item { ResumoDeArea("Catálogo da unidade", "Abra um produto para revisar a identificação e as regras de validade por conservação.") }
-            items(produtos, key = { it.id.valor }) { produto ->
+            item { SecaoDaArea("${visiveis.size} produtos", detalhe = "Regras de validade por conservação") }
+            if (visiveis.isEmpty()) item { EstadoDaArea("Nenhum resultado", "Tente outro nome na busca.") }
+            registrosEmColunas(visiveis, colunas, key = { it.id.valor }) { produto ->
                 LinhaDeProduto(produto, podeEditar) { aoEditar(produto.id) }
             }
             item { Spacer(Modifier.height(Medidas.espacoLongo)) }
         }
 
         if (podeEditar) {
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
                 BotaoPrimario(texto = "Novo produto") { aoNovo() }
             }
         }
@@ -141,8 +150,9 @@ fun TelaProdutos(
 
 @Composable
 private fun LinhaDeProduto(produto: Produto, podeEditar: Boolean, aoTocar: () -> Unit) {
-    LinhaDeLista(
+    CartaoDeRegistro(
         titulo = produto.nome,
+        icone = IconeDaArea.PRODUTO,
         detalhe = produto.conservacoesDisponiveis.joinToString(" · ") { conservacao ->
             "${conservacao.rotulo} ${produto.regraPara(conservacao)?.rotulo().orEmpty()}"
         }.ifBlank { produto.categoria.orEmpty() },
@@ -194,12 +204,7 @@ fun TelaProduto(
     val atual = rascunho
     val podeEditar = sessao?.perfil?.editaCadastro == true
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cores.papel2)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
+    AreaResponsiva(larguraMaxima = 760.dp) {
         CabecalhoDeTela(
             titulo = if (atual?.edicao == true) "Editar produto" else "Novo produto",
             subtitulo = "Os prazos daqui calculam a validade dos novos lotes",
@@ -208,7 +213,7 @@ fun TelaProduto(
 
         if (atual == null) {
             EstadoVazio(titulo = "Carregando", detalhe = "Lendo o cadastro da unidade.")
-            return@Column
+            return@AreaResponsiva
         }
 
         if (!podeEditar) {
@@ -217,7 +222,7 @@ fun TelaProduto(
                 detalhe = "Mudar a regra de validade de um produto altera os prazos de " +
                     "toda a produção seguinte. Peça à responsável técnica da unidade."
             )
-            return@Column
+            return@AreaResponsiva
         }
 
         LazyColumn(
@@ -226,20 +231,17 @@ fun TelaProduto(
                 .padding(horizontal = Medidas.margem),
             verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
         ) {
-            item { ResumoDeArea("Identificação e regras de validade", "Cadastre o produto e configure os prazos usados nos novos lotes da unidade.") }
             item {
+                SecaoDeFormulario("Identificação", detalhe = "O nome acompanha os registros de produção.") {
                 CampoDeFormulario(
                     rotulo = "Nome do produto",
                     valor = atual.nome,
                     aoMudar = { rascunho = atual.copy(nome = it); erros = emptyList() },
                     dica = "Purê de batata rústico",
                     apoio = "Como deve aparecer nos registros de produção.",
-                    erro = erros.firstOrNull { it.conservacao == null && it.mensagem.contains("nome", true) }?.mensagem,
+                    erro = erros.firstOrNull { it.conservacao == null && it.mensagem.contains("nome", true) }?.mensagem?.let(::mensagemDeProdutoNaTela),
                     acaoDoTeclado = ImeAction.Next
                 )
-            }
-
-            item {
                 CampoDeFormulario(
                     rotulo = "Categoria",
                     valor = atual.categoria,
@@ -248,27 +250,16 @@ fun TelaProduto(
                     apoio = "Opcional. Serve para agrupar a lista.",
                     acaoDoTeclado = ImeAction.Next
                 )
+                }
             }
 
             item {
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Regua(Modifier.fillMaxWidth())
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Text(
-                    "Prazo por forma de conservação",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = cores.tinta
-                )
-                Text(
-                    "O aplicativo sugere um valor de partida. Quem responde tecnicamente " +
-                        "pela unidade confere antes de salvar — a sugestão não é opinião técnica.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cores.tinta3
-                )
+                SecaoDaArea("Prazos de conservação", Modifier.padding(vertical = 8.dp),
+                    detalhe = "Ative as formas usadas na cozinha e confira os prazos sugeridos.")
                 erros.firstOrNull { it.conservacao == null && it.mensagem.contains("conservação") }
                     ?.let {
                         Spacer(Modifier.height(Medidas.espacoCurto))
-                        Text(it.mensagem, style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                        Text(mensagemDeProdutoNaTela(it.mensagem), style = MaterialTheme.typography.bodySmall, color = cores.critico)
                     }
             }
 
@@ -290,18 +281,23 @@ fun TelaProduto(
 
             recusado?.let {
                 item {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = cores.critico)
+                    AvisoDeFormulario(it)
                 }
             }
 
             item { Spacer(Modifier.height(Medidas.espacoCurto)) }
         }
 
-        Column(Modifier.padding(Medidas.margem)) {
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
             BotaoPrimario(
-                texto = if (salvando) "Salvando…" else "Salvar produto",
-                habilitado = !salvando
+                texto = "Salvar produto",
+                habilitado = !salvando,
+                emAndamento = salvando
             ) {
+                if (atual.nome.isBlank()) {
+                    erros = listOf(ErroDeProduto("Informe o nome do produto."))
+                    return@BotaoPrimario
+                }
                 val locais = ValidacaoDeProduto.validar(atual)
                 if (locais.isNotEmpty()) {
                     erros = locais
@@ -311,23 +307,43 @@ fun TelaProduto(
                 salvando = true
                 recusado = null
                 escopo.launch {
+                    try {
                     val resultado = app.repositorioDeCadastro.salvarProduto(
                         rascunho = atual,
                         autoria = estado.autoria(),
                         perfil = estado.perfil
                     )
-                    salvando = false
                     when (resultado) {
-                        is RepositorioDeCadastro.ResultadoDoProduto.Salvo -> aoSalvar()
+                        is RepositorioDeCadastro.ResultadoDoProduto.Salvo -> {
+                            android.widget.Toast.makeText(contexto, "Produto salvo", android.widget.Toast.LENGTH_SHORT).show()
+                            aoSalvar()
+                        }
                         is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao ->
                             recusado = "Seu perfil não altera cadastro."
                         is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
-                            recusado = resultado.mensagens.joinToString(" ")
+                            recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
+                    }
+                    } catch (cancelamento: CancellationException) {
+                        throw cancelamento
+                    } catch (_: Exception) {
+                        recusado = "Não foi possível salvar o produto. Tente novamente."
+                    } finally {
+                        salvando = false
                     }
                 }
             }
         }
     }
+}
+
+/** Tradução apenas das mensagens conhecidas do cadastro; dados do produto não são alterados. */
+private fun mensagemDeProdutoNaTela(mensagem: String): String = when (mensagem) {
+    "Informe o nome do produto como ele aparece na etiqueta." -> "Informe o nome do produto."
+    "O nome passa de ${ValidacaoDeProduto.TAMANHO_MAXIMO_DO_NOME} caracteres e não cabe na etiqueta." ->
+        "Use um nome com até ${ValidacaoDeProduto.TAMANHO_MAXIMO_DO_NOME} caracteres para identificar o produto nos lotes."
+    "Escolha pelo menos uma forma de conservação. É ela que define o prazo da etiqueta." ->
+        "Escolha pelo menos uma forma de conservação para calcular o prazo dos lotes."
+    else -> mensagem
 }
 
 @Composable
@@ -341,35 +357,21 @@ private fun BlocoDeConservacao(
     val cores = LocalCores.current
     val ligada = regra != null
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(if (ligada) cores.acentoFundo else cores.papel2)
-            .clickable(role = Role.Switch) { aoLigar(!ligada) }
-            .padding(Medidas.espaco)
-    ) {
+    SecaoDeFormulario(conservacao.rotulo, modifier = Modifier.animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .width(18.dp)
-                    .height(18.dp)
-                    .clip(RoundedCornerShape(Medidas.raio1))
-                    .background(if (ligada) cores.acento else cores.papel3)
-            )
-            Spacer(Modifier.width(Medidas.espacoCurto))
             Column(Modifier.weight(1f)) {
-                Text(conservacao.rotulo, style = MaterialTheme.typography.titleSmall, color = cores.tinta)
                 Text(
-                    conservacao.descricaoEtiqueta,
+                    conservacao.descricaoEtiqueta.lowercase().replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.tinta3
                 )
             }
+            Switch(checked = ligada, onCheckedChange = aoLigar,
+                modifier = Modifier.semantics { contentDescription = "Usar conservação ${conservacao.rotulo}" })
         }
 
-        if (regra != null) {
-            Spacer(Modifier.height(Medidas.espaco))
+        AnimatedVisibility(regra != null) {
+            val ativa = regra ?: return@AnimatedVisibility
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto),
@@ -378,15 +380,15 @@ private fun BlocoDeConservacao(
                 Box(Modifier.weight(1f)) {
                     CampoDeFormulario(
                         rotulo = "Prazo",
-                        valor = regra.quantidade,
-                        aoMudar = { aoMudarRegra(regra.copy(quantidade = it.filter(Char::isDigit))) },
+                        valor = ativa.quantidade,
+                        aoMudar = { aoMudarRegra(ativa.copy(quantidade = it.filter(Char::isDigit))) },
                         dica = "5",
                         teclado = KeyboardType.Number,
                         erro = erro
                     )
                 }
                 Box(Modifier.weight(1f)) {
-                    SeletorDeUnidade(regra.unidade) { aoMudarRegra(regra.copy(unidade = it)) }
+                    SeletorDeUnidade(ativa.unidade) { aoMudarRegra(ativa.copy(unidade = it)) }
                 }
             }
         }
@@ -406,30 +408,7 @@ private fun SeletorDeUnidade(escolhida: UnidadeDePrazo, aoEscolher: (UnidadeDePr
     Column {
         Text("Unidade", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         Spacer(Modifier.height(6.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Medidas.alvoDeToque)
-                .clip(RoundedCornerShape(Medidas.raio2))
-                .background(cores.papel3)
-        ) {
-            UnidadeDePrazo.entries.forEach { unidade ->
-                val ativa = unidade == escolhida
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .background(if (ativa) cores.acento else cores.papel3)
-                        .clickable(role = Role.RadioButton) { aoEscolher(unidade) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        unidade.rotulo,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (ativa) Color.White else cores.tinta2
-                    )
-                }
-            }
-        }
+        SeletorDeOpcoes(opcoes = UnidadeDePrazo.entries, escolhida = escolhida,
+            rotulo = { it.rotulo }, aoEscolher = aoEscolher)
     }
 }

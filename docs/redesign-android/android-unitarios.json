@@ -1,0 +1,278 @@
+{
+  "total": 45,
+  "aprovados": 44,
+  "ignorados": 1,
+  "falhas": 0,
+  "testes": [
+    {
+      "classe": "br.com.saniflow.AnexosLocalhostTest",
+      "teste": "bytesAlteradosENegacaoDaOutraContaSaoRecusados",
+      "segundos": "1.333",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.AnexosLocalhostTest",
+      "teste": "downloadVerificaMimeHeaderEHashDosBytes",
+      "segundos": "0.044",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.AnexosLocalhostTest",
+      "teste": "sessaoExpiradaNaoEnviaBytesAoServidor",
+      "segundos": "0.006",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.AnexosLocalhostTest",
+      "teste": "uploadConfirmaMesmosBytesHashEIdsSemCaminhoPrivado",
+      "segundos": "0.228",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.AnexosLocalhostTest",
+      "teste": "confirmacaoDeOutroHashNuncaConfirmaEnvio",
+      "segundos": "0.045",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ChaveDeVersaoTest",
+      "teste": "respostaTemVersaoDaVisitaSemUsarIdCanonicoDoSnapshot",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ChaveDeVersaoTest",
+      "teste": "catalogoNaoMudaChaveEJsonInvalidoNaoBuscaVersaoDeOutraResposta",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ContratoDeLoteTest",
+      "teste": "regraAusenteEhDesconhecidaERegraInvalidaEhRecusada",
+      "segundos": "0.025",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ContratoDeLoteTest",
+      "teste": "fixtureAndroidEhProduzidaPeloSerializerDeCriacaoComRegraReal",
+      "segundos": "0.029",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ContratoDeLoteTest",
+      "teste": "medidaDoContratoViraSiglaDaEtiqueta",
+      "segundos": "0.003",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "nulo continua nulo em todas as conversoes",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "lista vazia nao vira lista com um elemento vazio",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "instante volta igual do banco",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "data e hora de parede nao muda com o fuso do aparelho",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "data sem hora volta igual",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "regra de validade volta igual do json",
+      "segundos": "0.012",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "json corrompido devolve regras vazias em vez de derrubar a tela",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "valor com o separador reservado falha na gravacao em vez de truncar",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ConversoresTest",
+      "teste": "lista de identificadores volta na mesma ordem",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.DataHoraDoLoteTest",
+      "teste": "datasInvalidasNaoGanhamFallbackInventado",
+      "segundos": "0.018",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.DataHoraDoLoteTest",
+      "teste": "isoZPertoDaMeiaNoiteNaoUsaUpdatedAtNemFusoDoAparelho",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.DataHoraDoLoteTest",
+      "teste": "localEDataCivilContinuamLiteraisDaUnidade",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.DataHoraDoLoteTest",
+      "teste": "offsetEFractionalSecondsPreservamInstanteNoParser",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.MobileSupabaseLocalTest",
+      "teste": "jornadaDoClienteKtorContraStackRealLocal",
+      "segundos": "0.023",
+      "resultado": "SKIP"
+    },
+    {
+      "classe": "br.com.saniflow.PlanejamentoDaFilaTest",
+      "teste": "aceiteDeCampoNuncaApagaEventoAnterior",
+      "segundos": "0.003",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.PlanejamentoDaFilaTest",
+      "teste": "legadoSemBasePermaneceParaRevisaoMesmoComVersaoRemotaNova",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.PlanejamentoDaFilaTest",
+      "teste": "criacaoOfflineEEventosDeCampoRecebemSequenciaPropria",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.PlanejamentoDaFilaTest",
+      "teste": "aceiteDoCadastroRemoveSomenteSubsumidosDaMesmaContaENuncaAlteracaoFutura",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.PlanejamentoDaFilaTest",
+      "teste": "cadastroColapsadoContinuaComAVersaoLidaEExclusaoSegueASequencia",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "esgotamentoMantemIntencaoEJamaisSintetizaCodigo",
+      "segundos": "0.019",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "respostaPerdidaReusaPedidoPersistidoAposReabrirServico",
+      "segundos": "0.008",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "doisAparelhosRecebemFaixasDistintasSemUsarMaximoLocal",
+      "segundos": "0.005",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "faixaConfirmadaMantemFusoImutavelSemRede",
+      "segundos": "0.003",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "ackDeOutraUnidadeOuForaDoLimiteNaoLiberaFaixa",
+      "segundos": "0.003",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "faixaLegadaOuClonadaNaoEhConfiavel",
+      "segundos": "0.004",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "dataDaUnidadeIgnoraFusoDoAparelhoNaMeiaNoite",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "loteLegadoESuasDependenciasFicamPreservadosForaDoEnvio",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.ReservadorDeFaixasTest",
+      "teste": "trocaDeContaDuranteRedeNaoGravaConfirmacao",
+      "segundos": "0.006",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.RotasSemImpressaoTest",
+      "teste": "notificacoesLegadasNaoAbremImpressao",
+      "segundos": "0.002",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.SincronizacaoLocalhostTest",
+      "teste": "filaDeOutraContaNaoFazPedidoHttp",
+      "segundos": "0.03",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.SincronizacaoLocalhostTest",
+      "teste": "credencialVencidaNaoFazPedidoHttp",
+      "segundos": "0.029",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.SincronizacaoLocalhostTest",
+      "teste": "respostaQueAceitaERecusaMesmoIdNaoRemoveFila",
+      "segundos": "0.032",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.SincronizacaoLocalhostTest",
+      "teste": "aceitaSomenteIdsEnviadosEPreservaMotivoDoConflito",
+      "segundos": "0.043",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.UnidadeDoLoteNoContratoTest",
+      "teste": "unidadeDesconhecidaNaoViraUnidadeDiferenteSilenciosamente",
+      "segundos": "0.001",
+      "resultado": "PASS"
+    },
+    {
+      "classe": "br.com.saniflow.UnidadeDoLoteNoContratoTest",
+      "teste": "todasAsOpcoesDaTelaTemUnidadeValidaNoServidor",
+      "segundos": "0.0",
+      "resultado": "PASS"
+    }
+  ]
+}
