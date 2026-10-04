@@ -105,7 +105,7 @@ struct TelaInicio: View {
                         titulo: "Nada pendente agora",
                         detalhe: "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido."
                     ) {
-                        BotaoPrimario(texto: "Etiquetar produção") { rota.aba = .etiquetar }
+                        BotaoPrimario(texto: "Registrar produção") { rota.aba = .producao }
                             .padding(.top, Medidas.espacoCurto)
                     }
                 } else {
@@ -167,7 +167,7 @@ struct TelaInicio: View {
         }
     }
 
-    /// Etiquetar e a lista de módulos.
+    /// Produção e a lista de módulos.
     ///
     /// Separado do corpo da tela porque é a segunda dobra: quem abre o
     /// aplicativo às sete da manhã lê os números e a fila de ações; os módulos
@@ -175,7 +175,7 @@ struct TelaInicio: View {
     /// começar.
     @ViewBuilder
     private var secaoDeModulos: some View {
-        BotaoPrimario(texto: "Nova etiqueta") { rota.aba = .etiquetar }
+        BotaoPrimario(texto: "Novo lote de produção") { rota.aba = .producao }
             .padding(.horizontal, Medidas.margem)
             .padding(.vertical, Medidas.espacoLongo)
 
@@ -208,7 +208,7 @@ struct TelaInicio: View {
         case .medir, .acaoCorretiva:
             rota.aba = .temperaturas
         case .imprimir:
-            rota.aba = .etiquetar
+            rota.aba = .validades
         case .planoDeAcao, .visita:
             rota.aba = .visitas
         case .documento:

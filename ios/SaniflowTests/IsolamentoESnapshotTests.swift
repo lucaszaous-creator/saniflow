@@ -117,6 +117,8 @@ final class IsolamentoESnapshotTests: XCTestCase {
         let produto = try XCTUnwrap(repo.produto(Id("produto-a")))
         let criado = try XCTUnwrap(repo.etiquetar(unidadeId: Id("unit-a"), nomeDaUnidade: "A", produto: produto,
             conservacao: .resfriado, manipuladoEm: .now, quantidade: 1, autoria: sessao.autoria()))
+        XCTAssertEqual(criado.lote.etiquetasImpressas, 0)
+        XCTAssertEqual(try banco.mainContext.fetchCount(FetchDescriptor<TrabalhoDeImpressaoLocal>()), 0)
         let fila = repo.alteracoesPendentes()
         XCTAssertEqual(Set(fila.map(\.entidade)), Set([.lote, .movimentoDeLote]))
         let evento = try XCTUnwrap(fila.first { $0.entidade == .movimentoDeLote })

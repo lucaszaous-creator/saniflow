@@ -23,7 +23,7 @@ struct TelaProdutos: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CabecalhoDeTela(titulo: "Produtos", subtitulo: "O catálogo que alimenta a etiqueta") {
+            CabecalhoDeTela(titulo: "Produtos", subtitulo: "Catálogo e regras de validade da produção") {
                 if podeEditar {
                     Button("Novo") { emEdicao = novoRascunho() }
                         .font(Tipografia.botao)
@@ -35,7 +35,7 @@ struct TelaProdutos: View {
                 EstadoVazio(
                     titulo: "Nenhum produto cadastrado",
                     detalhe: podeEditar
-                        ? "Cadastre o primeiro produto para poder etiquetar. É o cadastro que carrega a regra de validade."
+                        ? "Cadastre o primeiro produto para registrar lotes de produção. O cadastro define a regra de validade."
                         : "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
                 ) {
                     if podeEditar {

@@ -3,7 +3,9 @@
 
   // URL pública da API. Somente cookies HttpOnly autenticam o portal; esta
   // configuração não contém chave ou segredo de cliente.
-  const API_BASE = 'https://api.saniflow.com.br';
+  // O servidor localhost encaminha /v1 à API; produção mantém o host fixo.
+  const localHost = typeof location==='object' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const API_BASE = localHost ? location.origin : 'https://api.saniflow.com.br';
   let csrfToken = '';
   const lotStates=new Map();
   const lotLocks=new Map();
@@ -20,13 +22,13 @@
     const read=()=>{
       if(shared){
         try{return JSON.parse(localStorage.getItem(key));}
-        catch{throw new Error('Não foi possível ler a reserva neste navegador. Restabeleça o armazenamento antes de emitir a etiqueta.');}
+        catch{throw new Error('Não foi possível ler a reserva neste navegador. Restabeleça o armazenamento antes de registrar o lote.');}
       }
       return lotStates.get(key);
     };
     const write=state=>{
       lotStates.set(key,state);
-      if(shared){try{localStorage.setItem(key,JSON.stringify(state));}catch{throw new Error('Não foi possível guardar a reserva neste navegador. Libere espaço antes de emitir a etiqueta.');}}
+      if(shared){try{localStorage.setItem(key,JSON.stringify(state));}catch{throw new Error('Não foi possível guardar a reserva neste navegador. Libere espaço antes de registrar o lote.');}}
     };
     const consume=async()=>{
       let state=read();
@@ -107,6 +109,8 @@
     async loadSubscription(){return request('/v1/portal/assinatura');},
     async loadInvoices(){return request('/v1/portal/assinatura/faturas');},
     async startCheckout(plan){return request('/v1/portal/assinatura/checkout',{method:'POST',body:{plano:plan}});},
+    async cancelLocalSubscription(){return request('/v1/portal/assinatura/cancelar',{method:'POST',body:{}});},
+    async resumeLocalSubscription(){return request('/v1/portal/assinatura/reativar',{method:'POST',body:{}});},
     async openBillingPortal(){return request('/v1/portal/assinatura/portal',{method:'POST',body:{}});},
     async saveAccess(payload) { return request('/v1/portal/acessos',{method:'POST',body:payload}); },
     async saveUnit(payload) { return request('/v1/portal/unidades',{method:'POST',body:payload}); },

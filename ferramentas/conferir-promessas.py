@@ -67,9 +67,7 @@ def existe(raiz: Path, agulha: str) -> bool:
 
 # ── Os nove módulos anunciados no site ────────────────────────────────────
 MODULOS = [
-    Promessa("R01 Etiquetagem", "TelaNovaEtiqueta", "TelaNovaEtiqueta", "RenderizadorZpl"),
-    Promessa("R01 · impressão em lote", "TelaFilaDeImpressao", "TelaFilaDeImpressao"),
-    Promessa("R01 · QR rastreável", "Qr.imagem", "Qr.imagem"),
+    Promessa("R01 Produção e lotes", "TelaNovoLote", "TelaNovoLote", "RegraDeValidade"),
     Promessa("R02 Validades", "TelaValidades", "TelaValidades", "SituacaoDeValidade"),
     Promessa("R02 · alerta escalonado", nucleo="DegrauDeAlerta"),
     Promessa("R02 · baixa com justificativa", nucleo="MotivoDeBaixa"),
@@ -101,8 +99,7 @@ MODULOS = [
 # ── As doze telas anunciadas ──────────────────────────────────────────────
 TELAS = [
     Promessa("Início", "fun TelaInicio", "struct TelaInicio"),
-    Promessa("Nova etiqueta", "fun TelaNovaEtiqueta", "struct TelaNovaEtiqueta"),
-    Promessa("Fila de impressão", "fun TelaFilaDeImpressao", "struct TelaFilaDeImpressao"),
+    Promessa("Novo lote", "fun TelaNovoLote", "struct TelaNovoLote"),
     Promessa("Validades", "fun TelaValidades", "struct TelaValidades"),
     Promessa("Rastreio", "fun TelaRastreio", "struct TelaRastreio"),
     Promessa("Checklist", "fun TelaChecklist", "struct TelaChecklist"),
@@ -156,14 +153,14 @@ def main() -> int:
         return 1
 
     faladas = promessas_do_site()
-    for marca in ("Visitas e check-ins", "Etiquetas e fichas"):
+    for marca in ("Visitas e check-ins", "Fichas técnicas e produção"):
         if marca not in faladas:
             print(f"✗ o site mudou: não achei a seção «{marca}». Reveja este mapa.")
             return 1
 
     pendentes = 0
     pendentes += conferir("Módulos anunciados (R01–R09)", MODULOS)
-    pendentes += conferir("As doze telas", TELAS)
+    pendentes += conferir("Telas operacionais", TELAS)
     pendentes += conferir("Fora do aplicativo", FORA_DO_APP)
 
     total = len(MODULOS) + len(TELAS) + len(FORA_DO_APP)

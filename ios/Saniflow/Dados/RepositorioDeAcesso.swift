@@ -49,9 +49,13 @@ final class RepositorioDeAcesso {
             catch { cofre.limpar(); return .recusado([.servidorIndisponivel]) }
             let token = entrada.credencial.token
             let cliente = ApiSaniflow(base: api.base, token: { token }, sessaoDeRede: api.sessaoDeRede)
-            if let dados = try? await cliente.baixarSnapshot() {
-                do { try ImportadorDeSnapshot.aplicar(dados, em: banco.contêiner.mainContext, profissionalId: entrada.credencial.profissionalId) }
-                catch { cofre.limpar(); try? banco.fecharSessao(); return .recusado([.servidorIndisponivel]) }
+            do {
+                let dados = try await cliente.baixarSnapshot()
+                try ImportadorDeSnapshot.aplicar(dados, em: banco.contêiner.mainContext, profissionalId: entrada.credencial.profissionalId)
+            } catch {
+                cofre.limpar()
+                try? banco.fecharSessao()
+                return .recusado([motivo(de: error)])
             }
             sessao.entrar(
                 profissionalId: Id(entrada.credencial.profissionalId),
@@ -59,9 +63,11 @@ final class RepositorioDeAcesso {
                 registroProfissional: entrada.registroProfissional,
                 perfil: perfil(de: entrada.perfilBruto)
             )
-            let atualizado = Repositorio(contexto: banco.contêiner.mainContext, sessao: sessao)
-            let sessaoAtual = sessao
-            Task { await atualizado.prepararFaixasDeHoje(sessao: sessaoAtual, api: cliente) }
+            if !sessao.perfil.somenteLeitura {
+                let atualizado = Repositorio(contexto: banco.contêiner.mainContext, sessao: sessao)
+                let sessaoAtual = sessao
+                Task { await atualizado.prepararFaixasDeHoje(sessao: sessaoAtual, api: cliente) }
+            }
             return .entrou
         } catch {
             return .recusado([motivo(de: error)])

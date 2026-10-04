@@ -10,6 +10,7 @@ import SaniflowKit
 final class BancoLocal {
     private(set) var contêiner: ModelContainer
     private(set) var escopo: String
+    private let pasta: URL?
 
     static let esquema = Schema([
         UnidadeLocal.self, ProfissionalLocal.self, ProdutoLocal.self, EquipamentoLocal.self,
@@ -20,7 +21,8 @@ final class BancoLocal {
         EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self, VersaoDeRegistroLocal.self, AnexoLocal.self
     ])
 
-    init(sessao: Sessao) {
+    init(sessao: Sessao, pasta: URL? = nil) {
+        self.pasta = pasta
         let credencial = Cofre().ler()
         let inicial: String
         if sessao.emDemonstracao {
@@ -32,7 +34,7 @@ final class BancoLocal {
             inicial = "sem-sessao"
         }
         escopo = inicial
-        do { contêiner = try Self.abrir(escopo: inicial) }
+        do { contêiner = try Self.abrir(escopo: inicial, pasta: pasta) }
         catch { fatalError("Não foi possível abrir o banco desta conta.") }
     }
 
@@ -52,7 +54,7 @@ final class BancoLocal {
     private func trocar(para novo: String) throws {
         guard novo != escopo else { return }
         try contêiner.mainContext.save()
-        let aberto = try Self.abrir(escopo: novo)
+        let aberto = try Self.abrir(escopo: novo, pasta: pasta)
         contêiner = aberto
         escopo = novo
     }

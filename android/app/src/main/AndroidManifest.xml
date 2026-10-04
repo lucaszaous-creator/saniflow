@@ -5,24 +5,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!--
-        Impressão térmica. Nas versões anteriores à 31 o Android exigia
-        localização para enxergar dispositivo Bluetooth; a partir dela existem
-        permissões próprias, e a de varredura é declarada como incapaz de
-        derivar localização física para não pedir mais do que o produto usa.
-    -->
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="s" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH"
-        android:maxSdkVersion="30" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_ADMIN"
-        android:maxSdkVersion="30" />
-
     <!-- Carimbo de coordenada na foto de não conformidade. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -38,11 +20,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
-    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
@@ -78,16 +58,6 @@
                 <data android:scheme="https" android:host="app.saniflow.com.br" android:pathPrefix="/l/" />
             </intent-filter>
         </activity>
-
-        <!--
-            A fila de impressão fala com a impressora pareada e não pode ser
-            interrompida no meio de um lote de quarenta etiquetas: metade do
-            lote impresso sem registro é pior que nenhuma etiqueta.
-        -->
-        <service
-            android:name=".impressao.ServicoDeImpressao"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
 
         <!--
             O cronômetro de resfriamento precisa continuar contando com a tela

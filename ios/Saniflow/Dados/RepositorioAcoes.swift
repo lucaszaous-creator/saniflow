@@ -116,7 +116,7 @@ extension Repositorio {
             registroId: lote.id,
             tipo: .criacao,
             acao: .criacao,
-            descricao: "Etiqueta emitida · \(codigo)",
+            descricao: "Lote registrado · \(codigo)",
             corpo: corpoDoLote(lote, reservaId: emissao.reservaId),
             autoria: autoria,
             unidadeId: unidadeId,

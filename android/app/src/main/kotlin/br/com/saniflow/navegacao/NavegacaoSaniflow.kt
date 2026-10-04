@@ -18,10 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -51,14 +49,12 @@ import br.com.saniflow.telas.TelaFichas
 import br.com.saniflow.telas.TelaInsumo
 import br.com.saniflow.telas.TelaInsumos
 import br.com.saniflow.telas.TelaNovaFicha
-import br.com.saniflow.telas.TelaFilaDeImpressao
-import br.com.saniflow.telas.TelaImpressoras
 import br.com.saniflow.telas.TelaEscolhaDeUnidade
 import br.com.saniflow.telas.TelaInicio
 import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.telas.TelaProduto
 import br.com.saniflow.telas.TelaProdutos
-import br.com.saniflow.telas.TelaNovaEtiqueta
+import br.com.saniflow.telas.TelaNovoLote
 import br.com.saniflow.telas.TelaRastreio
 import br.com.saniflow.telas.TelaResfriamento
 import br.com.saniflow.telas.TelaTemperaturas
@@ -75,18 +71,13 @@ import br.com.saniflow.telas.TelaVisitas
 @Composable
 fun NavegacaoSaniflow(
     controlador: NavHostController = rememberNavController(),
-    rotaInicial: String = Rotas.INICIO
+    rotaInicial: String = Rotas.INICIO,
+    rotaPendente: String? = null,
+    aoConsumirRota: () -> Unit = {}
 ) {
     val entrada by controlador.currentBackStackEntryAsState()
     val rotaAtual = entrada?.destination?.route
-    /*
-     * A prévia da etiqueta é um passo empilhado dentro da aba «Etiquetar», e no
-     * mockup toda tela empilhada some com a barra. Ela não é rota própria porque
-     * o rascunho inteiro mora no modelo da tela de nova etiqueta, então é a
-     * própria tela que avisa quando abre.
-     */
-    var previaAberta by remember { mutableStateOf(false) }
-    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota } && !previaAberta
+    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota }
 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -99,7 +90,7 @@ fun NavegacaoSaniflow(
                     TelaInicio(
                         aoAbrirValidades = { controlador.trocarAba(Rotas.VALIDADES) },
                         aoAbrirTemperaturas = { controlador.trocarAba(Rotas.TEMPERATURAS) },
-                        aoEtiquetar = { controlador.trocarAba(Rotas.NOVA_ETIQUETA) },
+                        aoRegistrarLote = { controlador.trocarAba(Rotas.NOVO_LOTE) },
                         aoAbrirAgenda = { controlador.navigate(Rotas.AGENDA) },
                         aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
                         aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
@@ -113,11 +104,10 @@ fun NavegacaoSaniflow(
                     )
                 }
 
-                composable(Rotas.NOVA_ETIQUETA) {
-                    TelaNovaEtiqueta(
-                        aoAbrirFila = { controlador.navigate(Rotas.filaDeImpressao(it)) },
-                        aoConfigurarImpressora = { controlador.navigate(Rotas.IMPRESSORAS) },
-                        aoMudarPrevia = { previaAberta = it }
+                composable(Rotas.NOVO_LOTE) {
+                    TelaNovoLote(
+                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
+                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) }
                     )
                 }
 
@@ -221,10 +211,6 @@ fun NavegacaoSaniflow(
                     )
                 }
 
-                composable(Rotas.IMPRESSORAS) {
-                    TelaImpressoras(aoVoltar = { controlador.popBackStack() })
-                }
-
                 composable(Rotas.DOCUMENTOS) {
                     TelaDocumentos(aoVoltar = { controlador.popBackStack() })
                 }
@@ -255,16 +241,6 @@ fun NavegacaoSaniflow(
                     TelaInsumo(
                         insumoId = entrada.id(Rotas.ARG_INSUMO),
                         aoSalvar = { controlador.popBackStack() },
-                        aoVoltar = { controlador.popBackStack() }
-                    )
-                }
-
-                composable(
-                    Rotas.FILA_DE_IMPRESSAO,
-                    arguments = listOf(navArgument(Rotas.ARG_TRABALHO) { type = NavType.StringType })
-                ) { entrada ->
-                    TelaFilaDeImpressao(
-                        trabalhoId = entrada.id(Rotas.ARG_TRABALHO),
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }
@@ -360,6 +336,12 @@ fun NavegacaoSaniflow(
 
         if (mostraAbas) BarraDeAbas(rotaAtual) { controlador.trocarAba(it) }
     }
+    LaunchedEffect(rotaPendente) {
+        rotaPendente?.let {
+            controlador.navigate(Rotas.rotaOperacional(it)) { launchSingleTop = true }
+            aoConsumirRota()
+        }
+    }
 }
 
 /**
@@ -450,7 +432,7 @@ private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
  */
 private fun iconeDaAba(rota: String): Int = when (rota) {
     Rotas.INICIO -> R.drawable.ic_aba_inicio
-    Rotas.NOVA_ETIQUETA -> R.drawable.ic_aba_etiquetar
+    Rotas.NOVO_LOTE -> R.drawable.ic_aba_etiquetar
     Rotas.VALIDADES -> R.drawable.ic_aba_validades
     Rotas.TEMPERATURAS -> R.drawable.ic_aba_temperaturas
     else -> R.drawable.ic_aba_visitas

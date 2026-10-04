@@ -181,6 +181,9 @@ class RepositorioDeLotes(
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         permissaoDeEscrita.exigirModulo(unidadeId, "validades")
         require(quantidade.isFinite() && quantidade > 0) { "Informe uma quantidade maior que zero." }
+        val produto = requireNotNull(cadastroDao.produto(produtoId.valor)) { "Produto não encontrado. Atualize o catálogo." }
+        require(produto.ativo && produto.unidadeId == unidadeId.valor) { "Escolha um produto ativo desta unidade." }
+        require(conservacao in produto.paraDominio().conservacoesDisponiveis) { "A conservação não está disponível para este produto." }
         val validade = previsaoDeValidade(produtoId, conservacao, manipuladoEm)
         val (codigo, reservaId) = proximoCodigo(unidadeId, manipuladoEm.toLocalDate(), demo)
 
@@ -204,7 +207,7 @@ class RepositorioDeLotes(
             registroId = lote.id,
             tipo = TipoDeAlteracao.CRIACAO,
             acao = AcaoDeTrilha.CRIACAO,
-            descricao = "Etiqueta emitida · ${lote.codigo}",
+            descricao = "Lote registrado · ${lote.codigo}",
             corpo = JsonDoAplicativo.encodeToString(paraEnvio(lote, reservaId)),
             autoria = autoria,
             unidadeId = unidadeId,

@@ -63,6 +63,7 @@ final class Sincronizacao {
     /// problemático.
     @discardableResult
     func enviarPendentes() async -> Bool {
+        guard ConfiguracaoDeServidor.atual.url != nil else { return false }
         guard !enviando else { return false }
         enviando = true
         defer { enviando = false }
@@ -183,7 +184,7 @@ struct ApiSaniflow {
     let sessaoDeRede: URLSession
 
     init(
-        base: URL = URL(string: "https://api.saniflow.com.br")!,
+        base: URL = ConfiguracaoDeServidor.atual.url ?? ConfiguracaoDeServidor.local,
         token: @escaping @Sendable () async -> String? = { nil },
         sessaoDeRede: URLSession = .shared
     ) {

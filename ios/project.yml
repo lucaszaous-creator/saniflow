@@ -28,6 +28,8 @@ settings:
     # O aplicativo é em português do Brasil e não tem tradução: forçar a base
     # evita que um iPhone em inglês misture o texto do sistema com o nosso.
     DEVELOPMENT_LANGUAGE: pt-BR
+    SANIFLOW_API_URL: "http://localhost:8080"
+    SANIFLOW_TEST_LOCALHOST: "0"
 
 packages:
   SaniflowKit:
@@ -39,6 +41,10 @@ targets:
     platform: iOS
     sources:
       - path: Saniflow
+        excludes:
+          - Impressao/**
+          - Telas/TelaImpressaoEImpressoras.swift
+          - Telas/TelaPreviaDaEtiqueta.swift
       # As três famílias do site. Ficam fora de `Saniflow/` porque a extensão de
       # widget precisa das mesmas: fonte registrada no aplicativo não alcança a
       # extensão, e o widget sairia com a fonte do sistema ao lado de uma tela
@@ -61,6 +67,14 @@ targets:
         CFBundleDisplayName: Saniflow
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        SaniflowAPIURL: "$(SANIFLOW_API_URL)"
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+        NSLocalNetworkUsageDescription: >-
+          Conecta ao servidor Saniflow da rede local durante os testes do aplicativo.
         UIAppFonts:
           - instrument_sans_regular.ttf
           - instrument_sans_medium.ttf
@@ -80,7 +94,7 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        # Live Activity: resfriamento, impressão em lote e sincronização de visita.
+        # Live Activity: resfriamento e sincronização de visita.
         NSSupportsLiveActivities: true
         NSSupportsLiveActivitiesFrequentUpdates: true
         # Cada permissão é pedida no momento em que a função é usada, e o texto
@@ -92,9 +106,6 @@ targets:
         NSLocationWhenInUseUsageDescription: >-
           A localização é gravada na foto da não conformidade e no registro da
           visita, para comprovar onde a vistoria aconteceu.
-        NSBluetoothAlwaysUsageDescription: >-
-          O Bluetooth é usado para enviar a etiqueta do manipulado direto para a
-          impressora térmica, sem depender de internet.
         NSPhotoLibraryAddUsageDescription: >-
           Usado apenas quando você escolhe salvar uma foto de evidência ou o
           relatório da visita no aparelho.
@@ -104,7 +115,6 @@ targets:
         UIBackgroundModes:
           - fetch
           - processing
-          - bluetooth-central
         BGTaskSchedulerPermittedIdentifiers:
           - br.com.saniflow.sincronizacao
           - br.com.saniflow.alertas
@@ -168,6 +178,25 @@ targets:
       - target: Saniflow
       - package: SaniflowKit
 
+  SaniflowUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SaniflowUITests
+    dependencies:
+      - target: Saniflow
+    settings:
+      base:
+        INFOPLIST_FILE: SaniflowUITests/Info.plist
+    info:
+      path: SaniflowUITests/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+
 schemes:
   Saniflow:
     build:
@@ -178,10 +207,13 @@ schemes:
       config: Debug
     test:
       config: Debug
-      # Só os testes do alvo do aplicativo. Os do SaniflowKit rodam por
+      environmentVariables:
+        SANIFLOW_TEST_LOCALHOST: "$(SANIFLOW_TEST_LOCALHOST)"
+      # Testes do alvo do aplicativo e fluxo de interface. Os do SaniflowKit rodam por
       # `swift test`, sem simulador: XcodeGen leria "SaniflowKit/SaniflowKitTests"
       # como referência a outro projeto, e não como alvo de teste do pacote.
       targets:
         - SaniflowTests
+        - SaniflowUITests
     archive:
       config: Release

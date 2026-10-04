@@ -18,7 +18,6 @@ import br.com.saniflow.dados.repositorio.RepositorioDeLotes
 import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
 import br.com.saniflow.dados.repositorio.RepositorioDeVisitas
 import br.com.saniflow.dados.repositorio.PermissaoDeEscrita
-import br.com.saniflow.impressao.RepositorioDeImpressao
 import br.com.saniflow.notificacao.Notificacoes
 import br.com.saniflow.notificacao.ServicoDeResfriamento
 import br.com.saniflow.notificacao.TrabalhoDeAlertas
@@ -70,7 +69,7 @@ class SaniflowApp : Application() {
             identidadeDoAparelho::obter, dao::faixa, dao::salvarFaixa,
             reservar = { pedido ->
                 val credencial = requireNotNull(credencialDeSincronizacao()) {
-                    "Conecte-se para reservar códigos de lote antes de emitir uma etiqueta."
+                    "Conecte-se para reservar códigos antes de registrar um lote."
                 }
                 check(credencial.profissionalId == conta)
                 api.reservarFaixa(pedido, credencial)
@@ -160,13 +159,6 @@ class SaniflowApp : Application() {
             permissaoDeEscrita = permissaoDeEscrita
         )
 
-    val repositorioDeImpressao: RepositorioDeImpressao get() =
-        RepositorioDeImpressao(
-            dao = banco.impressaoDao(),
-            lotes = repositorioDeLotes,
-            permissaoDeEscrita = permissaoDeEscrita
-        )
-
     val captura: CapturaComCarimbo by lazy { CapturaComCarimbo(this) }
     val relatorioEmPdf: RelatorioEmPdf by lazy { RelatorioEmPdf(this) }
 
@@ -187,17 +179,6 @@ class SaniflowApp : Application() {
     suspend fun estadoDaSessao(): Sessao.Estado = sessao.estado.first()
 
     suspend fun marcarSincronizado(em: Instant) = sessao.registrarSincronizacao(em)
-
-    /**
-     * Falha de impressão.
-     *
-     * Não interrompe a fila inteira nem apaga o que já saiu: o item fica marcado
-     * com o erro e a tela mostra onde parou. Metade de um lote impresso é uma
-     * situação real da cozinha e o aplicativo precisa saber descrevê-la.
-     */
-    fun registrarFalhaDeImpressao(trabalhoId: Id, erro: Throwable) {
-        Log.w(ETIQUETA, "Falha na fila de impressão ${trabalhoId.valor}", erro)
-    }
 
     /**
      * Retoma o que ficou em curso.

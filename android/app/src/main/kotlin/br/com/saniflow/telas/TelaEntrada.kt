@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.BuildConfig
 import br.com.saniflow.R
 import br.com.saniflow.core.acesso.CampoDeEntrada
 import br.com.saniflow.core.acesso.ErroDeEntrada
@@ -141,9 +142,9 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
         androidx.compose.material3.TextButton(enabled = !enviando, onClick = {
             try {
                 contexto.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://app.saniflow.com.br/#recuperar")))
+                    android.net.Uri.parse("${BuildConfig.PORTAL_BASE}/portal/#recuperar")))
             } catch (erro: android.content.ActivityNotFoundException) {
-                erroDeRecuperacao = "Abra app.saniflow.com.br no navegador e toque em Esqueci minha senha."
+                erroDeRecuperacao = "Abra ${BuildConfig.PORTAL_BASE}/portal/ no navegador e toque em Esqueci minha senha."
             }
         }) { Text("Esqueci minha senha") }
         erroDeRecuperacao?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
@@ -183,9 +184,9 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "A autenticação de produção ainda não está no ar. A entrada de " +
-                "demonstração abre o aplicativo com a unidade e os lotes de exemplo, " +
-                "sem nada subir para servidor nenhum.",
+            "Crie sua conta pelo portal Saniflow. Para conhecer as áreas do aplicativo, " +
+                "a demonstração usa uma unidade e registros de exemplo, " +
+                "sem enviar dados ao servidor.",
             style = MaterialTheme.typography.bodySmall,
             color = cores.tinta3
         )

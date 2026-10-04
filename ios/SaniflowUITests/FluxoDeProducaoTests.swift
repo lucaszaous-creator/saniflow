@@ -1,0 +1,129 @@
+import Foundation
+import XCTest
+
+/// Exercita controles nativos, SwiftData e, quando ativado, a API em localhost.
+@MainActor
+final class FluxoDeProducaoTests: XCTestCase {
+    func testLoginLocalhostRegistraLoteEConfirmaSnapshotDoServidor() async throws {
+        guard ProcessInfo.processInfo.environment["SANIFLOW_TEST_LOCALHOST"] == "1" else {
+            throw XCTSkip("Ative SANIFLOW_TEST_LOCALHOST=1 com a API local em localhost:8080 para executar este fluxo autenticado.")
+        }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launchEnvironment["SANIFLOW_API_URL"] = "http://localhost:8080"
+        app.launch()
+
+        let email = app.textFields["login.email"]
+        XCTAssertTrue(email.waitForExistence(timeout: 10))
+        email.tap()
+        email.typeText("teste@example.invalid")
+        let senha = app.secureTextFields["login.password"]
+        XCTAssertTrue(senha.exists)
+        senha.tap()
+        senha.typeText("LocalTeste123!")
+        app.scrollViews.firstMatch.swipeUp()
+        let entrar = app.buttons["login.submit"]
+        revelar(entrar, em: app)
+        entrar.tap()
+
+        try escolherUnidade("00000000-0000-0000-0000-000000000011", em: app)
+        let producao = app.tabBars.buttons["Produção"]
+        XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        producao.tap()
+        let registrar = app.buttons["production.save"]
+        XCTAssertTrue(registrar.waitForExistence(timeout: 10))
+        revelar(registrar, em: app)
+        XCTAssertTrue(registrar.isEnabled)
+        registrar.tap()
+        XCTAssertTrue(app.staticTexts["Rastreio do lote"].waitForExistence(timeout: 20))
+        let codigo = app.staticTexts["lot.code"]
+        XCTAssertTrue(codigo.exists)
+        let codigoCriado = codigo.label
+        XCTAssertFalse(codigoCriado.isEmpty)
+
+        // Nova sessão HTTP da mesma conta confirma que o app enviou o lote,
+        // independente do banco local que apresentou a tela de rastreio.
+        let base = URL(string: "http://localhost:8080")!
+        var login = URLRequest(url: base.appending(path: "v1/acesso/entrar"))
+        login.httpMethod = "POST"
+        login.timeoutInterval = 15
+        login.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        login.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
+        login.httpBody = try JSONSerialization.data(withJSONObject: ["email": "teste@example.invalid", "senha": "LocalTeste123!"])
+        let (dados, resposta) = try await URLSession.shared.data(for: login)
+        XCTAssertEqual((resposta as? HTTPURLResponse)?.statusCode, 200)
+        let entrada = try XCTUnwrap(JSONSerialization.jsonObject(with: dados) as? [String: Any])
+        let token = try XCTUnwrap(entrada["token"] as? String)
+        var pedido = URLRequest(url: base.appending(path: "v1/sincronizacao/snapshot"))
+        pedido.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        pedido.setValue("ios", forHTTPHeaderField: "X-Saniflow-Cliente")
+        pedido.timeoutInterval = 10
+        var confirmado = false
+        for _ in 0..<40 {
+            let (snapshot, resposta) = try await URLSession.shared.data(for: pedido)
+            XCTAssertEqual((resposta as? HTTPURLResponse)?.statusCode, 200)
+            let raiz = try XCTUnwrap(JSONSerialization.jsonObject(with: snapshot) as? [String: Any])
+            let registros = try XCTUnwrap(raiz["registros"] as? [String: [[String: Any]]])
+            confirmado = (registros["lote"] ?? []).contains { linha in
+                guard let corpo = linha["corpo"] as? [String: Any] else { return false }
+                return corpo["codigo"] as? String == codigoCriado
+            }
+            if confirmado { break }
+            try await Task.sleep(for: .seconds(1))
+        }
+        XCTAssertTrue(confirmado, "O código criado pela interface deve aparecer no snapshot HTTP do servidor local.")
+    }
+
+    func testEntradaUnidadeRegistroERastreioSemImpressora() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+
+        try escolherUnidade("unidade-vila-nova", em: app)
+
+        let producao = app.tabBars.buttons["Produção"]
+        XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Etiquetar"].exists)
+        producao.tap()
+
+        let registrar = app.buttons["production.save"]
+        XCTAssertTrue(registrar.waitForExistence(timeout: 10))
+        revelar(registrar, em: app)
+        XCTAssertTrue(registrar.isEnabled)
+        XCTAssertFalse(app.buttons["Impressoras"].exists)
+        registrar.tap()
+
+        XCTAssertTrue(app.staticTexts["Rastreio do lote"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Quantidade"].exists)
+        XCTAssertFalse(app.buttons["Imprimir"].exists)
+        XCTAssertTrue(app.tabBars.buttons["Validades"].isSelected)
+    }
+
+    private func escolherUnidade(_ id: String, em app: XCUIApplication) throws {
+        let unidade = app.buttons["unit.choice.\(id)"]
+        if !unidade.waitForExistence(timeout: 10) {
+            let pular = ["Agora não", "Seguir sem os avisos", "Começar"]
+                .map { app.buttons[$0] }.first { $0.exists }
+            let botao = try XCTUnwrap(pular, "O preparo deve permitir seguir sem notificação.")
+            revelar(botao, em: app)
+            botao.tap()
+        }
+        XCTAssertTrue(unidade.waitForExistence(timeout: 10))
+        unidade.tap()
+    }
+
+    private func revelar(_ elemento: XCUIElement, em app: XCUIApplication) {
+        for _ in 0..<5 {
+            if elemento.isHittable { return }
+            app.swipeUp()
+        }
+        XCTAssertTrue(elemento.isHittable)
+    }
+}

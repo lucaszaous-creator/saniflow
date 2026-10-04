@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/environment.js",
+    "check": "node --check src/server.js && node --check src/environment.js && node --check scripts/localhost-app.mjs && node --check scripts/localhost-server.mjs",
     "test": "node --test test/*.test.js",
     "local:simulado": "node scripts/localhost-server.mjs"
   },

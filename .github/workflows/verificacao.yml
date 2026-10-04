@@ -290,6 +290,23 @@ jobs:
       # O passo de compilação acima continua com o renderizador: ali a anotação
       # aponta arquivo e linha de verdade. Aqui a falha de teste continua
       # derrubando a execução pelo `pipefail` e sai escrita no registro.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Iniciar API fixture em localhost para o login nativo
+        run: |
+          npm ci --ignore-scripts --prefix api
+          node api/scripts/localhost-server.mjs > /tmp/saniflow-localhost.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8080/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/saniflow-localhost.log
+          exit 1
+
       - name: Testar o alvo do aplicativo
         working-directory: ios
         run: |
@@ -299,8 +316,20 @@ jobs:
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
+            -resultBundlePath build/ResultadosDeTeste.xcresult \
+            SANIFLOW_TEST_LOCALHOST=1 \
             CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
+            | tee build/xcode-test.log | xcbeautify
+
+      - name: Guardar evidências dos testes iOS
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: saniflow-ios-testes
+          path: |
+            ios/build/ResultadosDeTeste.xcresult
+            ios/build/xcode-test.log
+          if-no-files-found: ignore
 
       # O build de simulador é como quem desenvolve sem Mac enxerga as telas:
       # este zip sobe direto no Appetize (appetize.io) e o aplicativo roda no

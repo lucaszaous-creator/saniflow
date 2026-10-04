@@ -1,7 +1,7 @@
 (() => {
   if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('embed-mode');
   const buttons = [...document.querySelectorAll('[data-view]')];
-  const labels = {dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',units:'Unidades',checklists:'Modelos e documentos',labels:'Etiquetas'};
+  const labels = {dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',units:'Unidades',checklists:'Modelos e documentos'};
   function show(view, scrollToMain = true, moveFocus = true) {
     if (!Object.prototype.hasOwnProperty.call(labels, view)) return;
     buttons.forEach(button => {
@@ -56,5 +56,4 @@
     if (Object.prototype.hasOwnProperty.call(labels, view)) show(view, false, false);
     else show('dashboard', false, false);
   });
-  document.getElementById('demo-print').addEventListener('click', () => window.print());
 })();

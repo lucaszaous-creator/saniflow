@@ -34,7 +34,8 @@ import kotlinx.coroutines.launch
  * pessoa a tocar em "negar" sem ler.
  */
 @Composable
-fun PortaoDeAcesso(controlador: NavHostController = rememberNavController()) {
+fun PortaoDeAcesso(controlador: NavHostController = rememberNavController(),
+    rotaPendente: String? = null, aoConsumirRota: () -> Unit = {}) {
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
 
@@ -57,7 +58,8 @@ fun PortaoDeAcesso(controlador: NavHostController = rememberNavController()) {
             TelaPreparo(aoConcluir = { escopo.launch { app.sessao.concluirPreparo() } })
         !estado.temUnidade -> TelaEscolhaDeUnidade(aoEscolher = { })
         estado.perfil == Perfil.CLIENTE -> AreaDoCliente(app)
-        else -> NavegacaoSaniflow(controlador = controlador, rotaInicial = Rotas.INICIO)
+        else -> NavegacaoSaniflow(controlador = controlador, rotaInicial = Rotas.INICIO,
+            rotaPendente = rotaPendente, aoConsumirRota = aoConsumirRota)
     }
 }
 
@@ -97,7 +99,7 @@ private fun AreaDoCliente(app: SaniflowApp) {
         else -> TelaInicio(
             aoAbrirValidades = {},
             aoAbrirTemperaturas = {},
-            aoEtiquetar = {},
+            aoRegistrarLote = {},
             aoAbrirAgenda = {},
             aoAbrirFichas = { mostraFichas = true },
             aoAbrirProdutos = {},

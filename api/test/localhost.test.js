@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
+
+const origin='http://localhost:4173';
+async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());return app;}
+async function login(app){
+  const response=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:localCredentials});
+  assert.equal(response.statusCode,200,response.body);
+  const cookie=response.headers['set-cookie'].map(value=>value.split(';')[0]).join('; ');
+  assert.ok(response.headers['set-cookie'].some(value=>value.includes('HttpOnly')));
+  assert.equal(response.json().token,undefined);
+  return {origin,cookie,'x-csrf-token':response.json().csrfToken};
+}
+const change=(entity,id,body,base=0)=>({id:randomUUID(),entidade:entity,registroId:id,tipo:base?'ATUALIZACAO':'CRIACAO',corpo:JSON.stringify({unidadeId:localIds.unit,...body}),criadaEmMillis:Date.now(),versaoBase:base});
+
+test('localhost autentica via API real, recusa senha incorreta, bearer inventado e CSRF ausente',async t=>{
+  const app=await setup(t);
+  const bad=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{...localCredentials,senha:'SenhaIncorreta!'}});
+  assert.equal(bad.statusCode,401);
+  assert.equal((await app.inject({url:'/v1/sincronizacao/snapshot',headers:{authorization:'Bearer '+('a'.repeat(40))}})).statusCode,401);
+  assert.equal((await app.inject({url:'/v1/portal/assinatura',headers:{origin}})).statusCode,401);
+  const headers=await login(app);
+  const csrfMissing={...headers};delete csrfMissing['x-csrf-token'];
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers:csrfMissing,payload:{plano:'essencial'}})).statusCode,403);
+  const status=await app.inject({url:'/v1/portal/assinatura',headers});assert.equal(status.json().modo,'local');
+  assert.equal(status.json().catalogo[0].precoMensalCentavos,9900);
+  assert.equal((await app.inject({method:'POST',url:'/v1/web/acesso/sair',headers,payload:{}})).statusCode,204);
+  assert.equal((await app.inject({url:'/v1/portal/assinatura',headers})).statusCode,401);
+});
+
+test('alteração portal persiste após reiniciar e aparece no snapshot móvel com versão e autoria',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'saniflow-local-test-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+  const options={statePath:join(directory,'state.json')};const app=await buildLocalApp(options);
+  const headers=await login(app),id=randomUUID();
+  const payload=change('medicao',id,{equipamentoId:'00000000-0000-0000-0000-000000000021',leitura:3,emMillis:Date.now(),autorId:'foreign',autorNome:'foreign',dentroDaFaixa:true});
+  const response=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload});
+  assert.equal(response.statusCode,200,response.body);assert.deepEqual(response.json().aceitos,[payload.id]);
+  const portal=await app.inject({url:'/v1/portal/snapshot',headers});assert.equal(portal.json().dados.temperatures[0].value,3);
+  await app.close();
+  const restarted=await setup(t,options);
+  const mobile=await restarted.inject({method:'POST',url:'/v1/acesso/entrar',payload:localCredentials});assert.equal(mobile.statusCode,200,mobile.body);
+  const snapshot=await restarted.inject({url:'/v1/sincronizacao/snapshot',headers:{authorization:'Bearer '+mobile.json().token}});
+  const record=snapshot.json().registros.medicao[0];assert.equal(record.id,id);assert.equal(record.versao,1);assert.equal(record.corpo.autorId,localIds.user);
+  assert.equal((await restarted.inject({url:'/v1/portal/snapshot',headers})).statusCode,401,'sessões não são gravadas no disco');
+});
+
+test('versão conflitante não sobrescreve e reentrega é idempotente; unidade externa é recusada',async t=>{
+  const app=await setup(t),headers=await login(app),id=randomUUID();const payload=change('produto',id,{nome:'Feijão',ativo:true});
+  for(let attempt=0;attempt<2;attempt++)assert.equal((await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload})).statusCode,200);
+  const stale=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload:change('produto',id,{nome:'Sobrescrever'})});
+  assert.equal(stale.statusCode,409);assert.equal(stale.json().recusados[0].motivo,'VERSAO_CONFLITANTE');
+  const foreign=await app.inject({method:'POST',url:'/v1/portal/alteracao',headers,payload:change('produto',randomUUID(),{nome:'Externo',unidadeId:randomUUID()})});
+  assert.equal(foreign.statusCode,403);
+  const snapshot=(await app.inject({url:'/v1/portal/snapshot',headers})).json().dados;assert.equal(snapshot.products.filter(product=>product.name==='Feijão').length,1);
+});
+
+test('teste de assinatura não renova ao trocar plano, suporta cancelamento e termina sem inventar pagamento',async t=>{
+  let current=Date.now();const app=await setup(t,{now:()=>current});let headers=await login(app);
+  const checkout=async plano=>(await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers,payload:{plano}}));
+  const first=await checkout('essencial');assert.equal(first.statusCode,200,first.body);assert.equal(first.json().simulado,true);const end=first.json().assinatura.trial_end;
+  assert.equal((await checkout('rede')).json().assinatura.trial_end,end);
+  for(const [action,canceled] of [['cancelar',true],['reativar',false]]){
+    const response=await app.inject({method:'POST',url:`/v1/portal/assinatura/${action}`,headers,payload:{}});assert.equal(response.statusCode,200,response.body);assert.equal(response.json().assinatura.cancel_at_period_end,canceled);
+  }
+  current+=15*86400000;headers=await login(app);
+  const status=(await app.inject({url:'/v1/portal/assinatura',headers})).json();assert.equal(status.assinatura.status,'expired');
+  assert.equal((await checkout('profissional')).statusCode,409);assert.equal((await app.inject({url:'/v1/portal/assinatura/faturas',headers})).json().faturas.length,0);
+});
+
+test('limites locais impedem criar segunda unidade no Essencial e downgrade com uso acima do plano',async t=>{
+  const app=await setup(t),headers=await login(app);
+  const unit={id:randomUUID(),operacaoId:randomUUID(),versaoBase:0,dados:{nome:'Segunda cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'}};
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/unidades',headers,payload:unit})).statusCode,400);
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers,payload:{plano:'profissional'}})).statusCode,200);
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/unidades',headers,payload:unit})).statusCode,200);
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers,payload:{plano:'essencial'}})).statusCode,409);
+});
+
+test('reserva de lote repete requestId sem reutilizar faixas entre aparelhos',async t=>{
+  const app=await setup(t),headers=await login(app);
+  const payload={unidadeId:localIds.unit,deviceId:randomUUID(),data:'2026-10-03',requestId:randomUUID()};
+  const reserve=async body=>(await app.inject({method:'POST',url:'/v1/portal/lotes/faixa',headers,payload:body}));
+  const first=await reserve(payload);assert.equal(first.statusCode,200,first.body);
+  assert.deepEqual((await reserve(payload)).json(),first.json());
+  const other=(await reserve({...payload,requestId:randomUUID(),deviceId:randomUUID()})).json();assert.ok(other.inicio>first.json().fim);
+});

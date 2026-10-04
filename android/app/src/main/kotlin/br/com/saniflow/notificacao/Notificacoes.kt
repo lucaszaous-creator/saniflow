@@ -12,11 +12,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.IconCompat
 import br.com.saniflow.MainActivity
 import br.com.saniflow.R
 import br.com.saniflow.core.modelo.Id
-import br.com.saniflow.core.modelo.TrabalhoDeImpressao
 import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.core.validade.DegrauDeAlerta
 
@@ -33,10 +31,8 @@ object Notificacoes {
 
     const val CANAL_VALIDADES = "validades"
     const val CANAL_TEMPERATURAS = "temperaturas"
-    const val CANAL_IMPRESSAO = "impressao"
     const val CANAL_PROCESSOS = "processos"
 
-    const val ID_IMPRESSAO = 4001
     const val ID_RESFRIAMENTO = 4002
 
     fun criarCanais(contexto: Context) {
@@ -58,19 +54,6 @@ object Notificacoes {
                 contexto.getString(R.string.canal_temperaturas),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply { description = contexto.getString(R.string.canal_temperaturas_descricao) }
-        )
-        /*
-         * Impressão e processos ficam em importância baixa de propósito: são
-         * notificações que a pessoa consulta, não que a interrompem. Uma cozinha
-         * onde o celular apita a cada etiqueta impressa desliga a notificação
-         * inteira no primeiro dia.
-         */
-        gerente.createNotificationChannel(
-            NotificationChannel(
-                CANAL_IMPRESSAO,
-                contexto.getString(R.string.canal_impressao),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply { description = contexto.getString(R.string.canal_impressao_descricao) }
         )
         gerente.createNotificationChannel(
             NotificationChannel(
@@ -198,70 +181,6 @@ object Notificacoes {
             .setAutoCancel(true)
             .setContentIntent(abrir(contexto, "temperaturas"))
             .build()
-
-    // ── Live Update: impressão em lote ────────────────────────────────────
-
-    /**
-     * Acompanhamento ao vivo do lote de etiquetas.
-     *
-     * `ProgressStyle` é a Live Update do Android 16: a notificação sobe na
-     * gaveta, aparece na tela de bloqueio com a barra segmentada e pede a
-     * promoção à pastilha da barra de status. Em versão anterior o AndroidX
-     * rebaixa sozinho para barra de progresso comum — perde o destaque, mantém
-     * a informação.
-     *
-     * Vale pela versão de compatibilidade, e não pela API de plataforma: o jar
-     * da API 36 não expõe `setRequestPromotedOngoing`, e reconstruir a
-     * notificação com `Notification.Builder` só para alcançá-lo obrigaria a
-     * manter duas montagens da mesma notificação em paralelo.
-     */
-    fun impressaoEmAndamento(contexto: Context, trabalho: TrabalhoDeImpressao): Notification {
-        val titulo = if (trabalho.concluido) "Lote impresso" else "Imprimindo etiquetas"
-        val detalhe = "${trabalho.emitidas} de ${trabalho.totalDeEtiquetas} etiquetas · ${trabalho.impressora}"
-
-        val construtor = NotificationCompat.Builder(contexto, CANAL_IMPRESSAO)
-            .setSmallIcon(R.drawable.ic_saniflow)
-            .setContentTitle(titulo)
-            .setContentText(detalhe)
-            .setSubText(trabalho.nome)
-            .setOngoing(!trabalho.concluido)
-            .setOnlyAlertOnce(true)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setContentIntent(abrir(contexto, "impressao/${trabalho.id.valor}"))
-
-        if (trabalho.concluido) {
-            construtor.setProgress(trabalho.totalDeEtiquetas, trabalho.emitidas, false)
-        } else {
-            construtor.addAction(
-                R.drawable.ic_saniflow,
-                if (trabalho.pausado) "Retomar" else "Pausar",
-                ReceptorDeAcaoDeNotificacao.intencaoDePausa(contexto, trabalho.id, !trabalho.pausado)
-            )
-            construtor.addAction(
-                R.drawable.ic_saniflow,
-                "Ver lote",
-                abrir(contexto, "impressao/${trabalho.id.valor}")
-            )
-            construtor
-                .setStyle(
-                    NotificationCompat.ProgressStyle()
-                        .setProgress(trabalho.emitidas)
-                        .setProgressSegments(
-                            listOf(
-                                NotificationCompat.ProgressStyle.Segment(trabalho.totalDeEtiquetas)
-                            )
-                        )
-                        .setProgressTrackerIcon(
-                            IconCompat.createWithResource(contexto, R.drawable.ic_saniflow)
-                        )
-                )
-                // O texto da pastilha na barra de status. Cabe pouco: percentual.
-                .setShortCriticalText("${trabalho.percentual}%")
-                .setRequestPromotedOngoing(true)
-        }
-
-        return construtor.build()
-    }
 
     // ── Live Update: resfriamento ─────────────────────────────────────────
 

@@ -22,7 +22,7 @@ TELAS = {
     "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift", "FaixaDeContadores"),
     "visits": ("ios-visits.png", "TelaVisitas.kt", "TelaVisitas.swift", "LinhaDeLista"),
     "checklist": ("android-checklist.png", "TelaChecklist.kt", "TelaVisitas.swift", "TelaChecklist"),
-    "label": ("ios-label.png", "TelaNovaEtiqueta.kt", "TelaNovaEtiqueta.swift", "BotaoPrimario"),
+    "production": (None, "TelaNovoLote.kt", "TelaNovoLote.swift", "BotaoPrimario"),
 }
 
 
@@ -37,7 +37,7 @@ def main() -> int:
         r'<button\b(?=[^>]*\bdata-screen="([^"]+)")(?=[^>]*\baria-label="([^"]+)")[^>]*>',
         html_previa,
     )
-    esperadas = [("home", "Início"), ("label", "Etiquetar"),
+    esperadas = [("home", "Início"), ("production", "Produção"),
                  ("validity", "Validades"), ("temperature", "Temperaturas"),
                  ("visits", "Visitas")]
     if abas != esperadas:
@@ -51,11 +51,12 @@ def main() -> int:
         erros.append("o checklist deve abrir em pilha, sem a barra de abas")
 
     for tela, (imagem, kt, sw, componente) in TELAS.items():
-        caminho = RAIZ / "site/screens" / imagem
-        if not caminho.exists() or caminho.stat().st_size < 10_000:
-            erros.append(f"{tela}: screenshot ausente ou incompleto: {imagem}")
-        if imagem not in site:
-            erros.append(f"{tela}: screenshot não aparece no site")
+        if imagem:
+            caminho = RAIZ / "site/screens" / imagem
+            if not caminho.exists() or caminho.stat().st_size < 10_000:
+                erros.append(f"{tela}: screenshot ausente ou incompleto: {imagem}")
+            if imagem not in site:
+                erros.append(f"{tela}: screenshot não aparece no site")
         if not re.search(rf"\b{tela}\s*:", previa):
             erros.append(f"{tela}: prévia navegável ausente")
         for plataforma, arquivo in (("Android", ANDROID / kt), ("iOS", IOS / sw)):

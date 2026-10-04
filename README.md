@@ -3,6 +3,33 @@
 Gestão inteligente de segurança alimentar — plataforma para nutricionistas responsáveis
 técnicas, consultorias e operações que respondem por serviços de alimentação.
 
+## Fase atual: testes funcionais em localhost (PR #7)
+
+Os apps Android/iOS possuem login, seleção de unidade e áreas operacionais. A aba
+**Produção** registra lotes, quantidades e validades sem imprimir. Impressoras, fila,
+atalhos e permissões de impressão foram retirados desta fase; o domínio e as tabelas
+históricas ficam preservados para compatibilidade com bancos já existentes.
+
+Execute `cd api` e `npm run local:simulado`; abra <http://localhost:4173/portal/>.
+Conta fictícia: `teste@example.invalid` / `LocalTeste123!`. A API de validação,
+cookies/CSRF e projeção é executada, mas Auth/PostgREST/Storage/Stripe **não são serviços
+reais nesse modo**. Registros e assinatura de avaliação persistem em
+`tmp/localhost/state.json`; nenhum pagamento é feito. Uploads, recuperação de senha e
+cadastro de novas contas exigem o ambiente Supabase completo.
+
+Planos propostos: Essencial **R$ 99/mês** (1 unidade/3 membros), Profissional
+**R$ 249/mês** (5/15) e Rede **R$ 599/mês** (20/50), com 14 dias de avaliação única
+por organização. O servidor local confere limites de unidades e downgrade;
+há apenas uma conta fictícia, portanto o limite de membros ainda não foi homologado.
+Veja [planos](docs/planos-e-precos.md) e [roteiro funcional](docs/testes-funcionais-local.md).
+
+Android usa `10.0.2.2:8080` no emulador; iOS usa `localhost:8080` no simulador.
+iOS requer Mac/Xcode para compilar. A disponibilidade de um plugin no Windows não
+substitui esse requisito. Artefatos e verificações desta rodada serão registrados
+no roteiro funcional, distinguindo execução local e CI. VPS/domínio e publicação
+ficam para a fase seguinte. A documentação histórica abaixo inclui recursos de
+impressão de fases anteriores e não altera este escopo atual.
+
 O produto cobre etiquetagem de manipulados e congelados, controle de validades, checklists
 de visita técnica, registro de temperaturas, fichas técnicas com custo, rotulagem nutricional
 e o dossiê de conformidade que a vigilância sanitária solicita.

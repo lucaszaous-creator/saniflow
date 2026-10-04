@@ -31,6 +31,8 @@ struct TelaEntrada: View {
         )
     }
 
+    private var servidor: ConfiguracaoDeServidor { .atual }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -61,7 +63,8 @@ struct TelaEntrada: View {
                     erro: mensagem(de: .email),
                     teclado: .emailAddress,
                     capitalizacao: .never,
-                    habilitado: !enviando
+                    habilitado: !enviando,
+                    identificador: "login.email"
                 )
                 .padding(.bottom, Medidas.espaco)
                 .onChange(of: email) { erros = [] }
@@ -71,9 +74,19 @@ struct TelaEntrada: View {
                     valor: $senha,
                     erro: mensagem(de: .senha),
                     segredo: true,
-                    habilitado: !enviando
+                    habilitado: !enviando,
+                    identificador: "login.password"
                 )
                 .onChange(of: senha) { erros = [] }
+
+                Text("Servidor: \(servidor.valor)")
+                    .font(Tipografia.monoMiudo)
+                    .foregroundStyle(cores.tinta3)
+                    .padding(.top, Medidas.espaco)
+                if servidor.url == nil {
+                    Text("Endereço de API inválido. Confira SANIFLOW_API_URL na configuração do aplicativo.")
+                        .font(Tipografia.corpoMenor).foregroundStyle(cores.critico)
+                }
 
                 if let geral = mensagem(de: .nenhum) {
                     Text(geral)
@@ -82,9 +95,10 @@ struct TelaEntrada: View {
                         .padding(.top, Medidas.espaco)
                 }
 
-                BotaoPrimario(texto: enviando ? "Entrando…" : "Entrar", habilitado: !enviando) {
+                BotaoPrimario(texto: enviando ? "Entrando…" : "Entrar", habilitado: !enviando && servidor.url != nil) {
                     Task { await entrar() }
                 }
+                .accessibilityIdentifier("login.submit")
                 .padding(.top, Medidas.espacoLongo)
 
                 Regua()
@@ -96,15 +110,14 @@ struct TelaEntrada: View {
                  isto não há como percorrer o aplicativo. Sai quando a autenticação
                  entrar — está na lista de pendências do README.
                  */
-                Text("Sem conta ainda?")
+                Text("Explorar o aplicativo")
                     .font(Tipografia.cabecalhoDeLinha)
                     .foregroundStyle(cores.tinta)
                     .padding(.bottom, 6)
 
                 Text(
-                    "A autenticação de produção ainda não está no ar. A entrada de "
-                        + "demonstração abre o aplicativo com a unidade e os lotes de exemplo, "
-                        + "sem nada subir para servidor nenhum."
+                    "A demonstração usa uma unidade com dados de exemplo guardados neste aparelho. "
+                        + "Para trabalhar com sua conta, entre com e-mail e senha acima."
                 )
                 .font(Tipografia.miudo)
                 .foregroundStyle(cores.tinta3)
@@ -115,6 +128,15 @@ struct TelaEntrada: View {
                     erros = []
                     tratar(acesso.entrarEmDemonstracao())
                 }
+                .accessibilityIdentifier("login.demo")
+                #if DEBUG
+                if servidor.url?.host == "localhost" {
+                    Text("Teste local: teste@example.invalid · LocalTeste123!")
+                        .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                        .textSelection(.enabled)
+                        .padding(.top, Medidas.espaco)
+                }
+                #endif
             }
             .padding(Medidas.margem)
         }
@@ -127,7 +149,7 @@ struct TelaEntrada: View {
     }
 
     private func entrar() async {
-        guard !enviando else { return }
+        guard !enviando, servidor.url != nil else { return }
         enviando = true
         erros = []
         tratar(await acesso.entrar(PedidoDeEntrada(email: email, senha: senha)))

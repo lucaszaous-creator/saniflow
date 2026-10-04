@@ -141,7 +141,7 @@ class ModeloDeInicio(private val aplicacao: SaniflowApp) : ViewModel() {
 fun TelaInicio(
     aoAbrirValidades: () -> Unit,
     aoAbrirTemperaturas: () -> Unit,
-    aoEtiquetar: () -> Unit,
+    aoRegistrarLote: () -> Unit,
     aoAbrirAgenda: () -> Unit,
     aoAbrirFichas: () -> Unit,
     aoAbrirProdutos: () -> Unit,
@@ -245,7 +245,7 @@ fun TelaInicio(
                         }
                     )
                 }
-            } else if (resumo.acoes.isEmpty()) {
+            } else if (resumo.acoes.none { it.tipo != TipoDeAcao.IMPRIMIR }) {
                 item {
                     RotuloMono(
                         "Próximas ações",
@@ -255,7 +255,7 @@ fun TelaInicio(
                         titulo = "Nada pendente agora",
                         detalhe = "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido.",
                         acao = {
-                            BotaoPrimario("Etiquetar produção", aoTocar = aoEtiquetar)
+                            BotaoPrimario("Registrar produção", aoTocar = aoRegistrarLote)
                         }
                     )
                 }
@@ -264,7 +264,7 @@ fun TelaInicio(
                 // saber na primeira linha se algo exige levantar agora, sem ler
                 // as dez pendências até o fim.
                 HorizonteDaAcao.entries.forEach { horizonte ->
-                    val doGrupo = resumo.acoes.filter { it.horizonte == horizonte }
+                    val doGrupo = resumo.acoes.filter { it.horizonte == horizonte && it.tipo != TipoDeAcao.IMPRIMIR }
                     if (doGrupo.isEmpty()) return@forEach
 
                     item(key = "horizonte-${horizonte.name}") {
@@ -287,7 +287,7 @@ fun TelaInicio(
                             when (acao.tipo) {
                                 TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
                                 TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
-                                TipoDeAcao.IMPRIMIR -> aoEtiquetar()
+                                TipoDeAcao.IMPRIMIR -> aoRegistrarLote()
                                 TipoDeAcao.PLANO_DE_ACAO -> aoAbrirPlanoDeAcao()
                                 TipoDeAcao.VISITA -> aoAbrirAgenda()
                                 TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
@@ -302,7 +302,7 @@ fun TelaInicio(
                 item {
                     Spacer(Modifier.height(Medidas.espacoLongo))
                     Column(Modifier.padding(horizontal = Medidas.margem)) {
-                        BotaoPrimario("Nova etiqueta", aoTocar = aoEtiquetar)
+                        BotaoPrimario("Registrar lote", aoTocar = aoRegistrarLote)
                     }
                     Spacer(Modifier.height(Medidas.espacoLongo))
                     Regua(forte = true)

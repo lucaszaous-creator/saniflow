@@ -19,6 +19,13 @@ struct SaniflowApp: App {
 
     init() {
         let sessao = Sessao()
+        #if DEBUG
+        // O teste de interface reinicia a sessão, preservando todos os bancos.
+        if ProcessInfo.processInfo.environment["SANIFLOW_UI_RESET_SESSION"] == "1" {
+            Cofre().limpar()
+            sessao.sair()
+        }
+        #endif
         _sessao = State(initialValue: sessao)
         let banco = BancoLocal(sessao: sessao)
         _banco = State(initialValue: banco)
@@ -47,7 +54,8 @@ struct SaniflowApp: App {
                         do { try await Task.sleep(for: .seconds(30)) } catch { return }
                     }
                 }
-                .onChange(of: banco.escopo) { rota.pilha = []; rota.aba = .inicio }
+                .onChange(of: banco.escopo) { rota.reiniciar() }
+                .onChange(of: sessao.unidadeAtual) { rota.reiniciar() }
         }
     }
 
@@ -62,9 +70,7 @@ struct SaniflowApp: App {
 
         await GerenteDeAtividades.compartilhado.encerrarOrfas(
             resfriamentosAtivos: repositorio.todosResfriamentosAtivos().map(\.id),
-            trabalhosAtivos: repositorio
-                .buscarModelos(TrabalhoDeImpressaoLocal.self, onde: #Predicate { $0.concluidoEm == nil })
-                .map { Id($0.identificador) }
+            trabalhosAtivos: []
         )
     }
 
@@ -112,7 +118,6 @@ final class Rota {
     enum Destino: Hashable {
         case rastreio(Id)
         case resfriamento(Id)
-        case impressao(Id)
         case checklist(Id)
         case validades
         case agenda
@@ -120,9 +125,22 @@ final class Rota {
     }
 
     var aba: Aba = .inicio
-    var pilha: [Destino] = []
+    private var pilhas: [Aba: [Destino]] = [:]
+    var pilha: [Destino] {
+        get { pilhas[aba] ?? [] }
+        set { pilhas[aba] = newValue }
+    }
 
-    enum Aba: Hashable { case inicio, etiquetar, validades, temperaturas, visitas }
+    enum Aba: Hashable { case inicio, producao, validades, temperaturas, visitas }
+
+    func vinculo(da aba: Aba) -> Binding<[Destino]> {
+        Binding(get: { self.pilhas[aba] ?? [] }, set: { self.pilhas[aba] = $0 })
+    }
+
+    func reiniciar() {
+        pilhas = [:]
+        aba = .inicio
+    }
 
     func abrir(_ url: URL) {
         guard let destino = destino(de: url) else { return }
@@ -142,9 +160,6 @@ final class Rota {
             pilha = [destino]
         case .resfriamento:
             aba = .temperaturas
-            pilha = [destino]
-        case .impressao:
-            aba = .etiquetar
             pilha = [destino]
         case .checklist:
             aba = .visitas
@@ -167,10 +182,10 @@ final class Rota {
         switch alvo {
         case "rastreio": return argumento.map { .rastreio(Id($0)) }
         case "resfriamento": return argumento.map { .resfriamento(Id($0)) }
-        case "impressao": return argumento.map { .impressao(Id($0)) }
         case "checklist": return argumento.map { .checklist(Id($0)) }
         case "validades": return .validades
         case "agenda": return .agenda
+        case "documentos": return .documentos
         default: return nil
         }
     }
