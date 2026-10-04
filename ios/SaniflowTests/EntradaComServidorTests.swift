@@ -15,7 +15,14 @@ final class EntradaComServidorTests: XCTestCase {
         let snapshot = try JSONSerialization.data(withJSONObject: corpo)
         let ambiente = AmbienteDeEntrada()
         defer { ambiente.limpar() }
+        guard ambiente.cofre.guardar(Credencial(token: "probe-local", expiraEm: .now.addingTimeInterval(60), profissionalId: pessoa)) else {
+            XCTFail("O host de testes precisa de assinatura e entitlements válidos para gravar no Keychain. Consulte o OSStatus no log Debug.")
+            return
+        }
+        ambiente.cofre.limpar()
+        let pedidos = PedidosDeEntrada()
         let api = cliente { pedido in
+            pedidos.registrar(pedido.url?.path ?? "")
             switch pedido.url?.path {
             case "/v1/acesso/entrar":
                 XCTAssertEqual(pedido.httpMethod, "POST")
@@ -33,13 +40,16 @@ final class EntradaComServidorTests: XCTestCase {
         XCTAssertEqual(ambiente.cofre.ler()?.profissionalId, pessoa)
         XCTAssertEqual(Repositorio(contexto: ambiente.banco.contêiner.mainContext).unidades().first?.nome, "Cozinha local")
         XCTAssertEqual(ambiente.sessao.perfil, .cliente)
+        XCTAssertEqual(pedidos.caminhos, ["/v1/acesso/entrar", "/v1/sincronizacao/snapshot"])
     }
 
     func testSnapshotIndisponivelNaoDeixaSessaoMeioAberta() async throws {
         let pessoa = UUID().uuidString.lowercased()
         let ambiente = AmbienteDeEntrada()
         defer { ambiente.limpar() }
+        let pedidos = PedidosDeEntrada()
         let api = cliente { pedido in
+            pedidos.registrar(pedido.url?.path ?? "")
             if pedido.url?.path == "/v1/acesso/entrar" { return (200, try Self.respostaDeEntrada(pessoa)) }
             return (503, Data())
         }
@@ -48,6 +58,7 @@ final class EntradaComServidorTests: XCTestCase {
         XCTAssertFalse(ambiente.sessao.autenticado)
         XCTAssertNil(ambiente.cofre.ler())
         XCTAssertEqual(ambiente.banco.escopo, "sem-sessao")
+        XCTAssertEqual(pedidos.caminhos, ["/v1/acesso/entrar", "/v1/sincronizacao/snapshot"])
     }
 
     func testSenhaIncorretaNaoAbreBancoDaConta() async {
@@ -70,7 +81,9 @@ final class EntradaComServidorTests: XCTestCase {
         defer { ambiente.limpar() }
         let snapshot: [String: Any] = ["unidades": [], "profissionais": [["id": "outra-pessoa", "nome": "Outra", "perfil": "CLIENTE"]], "registros": [:]]
         let dados = try JSONSerialization.data(withJSONObject: snapshot)
+        let pedidos = PedidosDeEntrada()
         let api = cliente { pedido in
+            pedidos.registrar(pedido.url?.path ?? "")
             if pedido.url?.path == "/v1/acesso/entrar" { return (200, try Self.respostaDeEntrada(pessoa)) }
             return (200, dados)
         }
@@ -79,6 +92,7 @@ final class EntradaComServidorTests: XCTestCase {
         XCTAssertFalse(ambiente.sessao.autenticado)
         XCTAssertNil(ambiente.cofre.ler())
         XCTAssertEqual(ambiente.banco.escopo, "sem-sessao")
+        XCTAssertEqual(pedidos.caminhos, ["/v1/acesso/entrar", "/v1/sincronizacao/snapshot"])
     }
 
     nonisolated private static func respostaDeEntrada(_ pessoa: String) throws -> Data {
@@ -91,6 +105,19 @@ final class EntradaComServidorTests: XCTestCase {
         let configuracao = URLSessionConfiguration.ephemeral
         configuracao.protocolClasses = [ProtocoloDeEntrada.self]
         return ApiSaniflow(base: URL(string: "http://entrada.local")!, sessaoDeRede: URLSession(configuration: configuracao))
+    }
+}
+
+private final class PedidosDeEntrada: @unchecked Sendable {
+    private let lock = NSLock()
+    private var valores: [String] = []
+    func registrar(_ caminho: String) {
+        lock.lock(); defer { lock.unlock() }
+        valores.append(caminho)
+    }
+    var caminhos: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return valores
     }
 }
 

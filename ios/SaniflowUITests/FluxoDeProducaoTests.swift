@@ -21,8 +21,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         let senha = app.secureTextFields["login.password"]
         XCTAssertTrue(senha.exists)
         senha.tap()
-        senha.typeText("LocalTeste123!")
-        app.scrollViews.firstMatch.swipeUp()
+        // Done encerra o foco do campo; o teclado não pode encobrir Entrar.
+        senha.typeText("LocalTeste123!\n")
         let entrar = app.buttons["login.submit"]
         revelar(entrar, em: app)
         entrar.tap()

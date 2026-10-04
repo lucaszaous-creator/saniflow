@@ -266,6 +266,7 @@ jobs:
       # some dentro do DerivedData com hash no nome, e o passo de empacotar
       # abaixo não teria caminho estável para apontar.
       - name: Compilar para o simulador
+        id: build_ios
         working-directory: ios
         run: |
           set -o pipefail
@@ -274,7 +275,7 @@ jobs:
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | xcbeautify --renderer github-actions
 
       # Sem `--renderer github-actions` aqui, e de propósito.
@@ -318,7 +319,7 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath build/ResultadosDeTeste.xcresult \
             SANIFLOW_TEST_LOCALHOST=1 \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | tee build/xcode-test.log | xcbeautify
 
       - name: Guardar evidências dos testes iOS
@@ -336,6 +337,7 @@ jobs:
       # navegador. O `ditto` preserva symlinks e a estrutura do bundle, que o
       # `zip` comum quebra — e bundle quebrado o Appetize recusa sem explicar.
       - name: Empacotar o aplicativo para o Appetize
+        if: always() && steps.build_ios.conclusion == 'success'
         working-directory: ios
         run: >
           ditto -c -k --sequesterRsrc --keepParent
@@ -345,7 +347,7 @@ jobs:
       # Bluetooth, câmera e Live Activity não existem no simulador — o que dá
       # para conferir por aqui são as telas e os fluxos; o resto pede aparelho.
       - name: Guardar o aplicativo de simulador
-        if: success()
+        if: always() && steps.build_ios.conclusion == 'success'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: saniflow-ios-simulador
