@@ -4,6 +4,9 @@
   "installCommand": "",
   "buildCommand": "node ferramentas/build-vercel.mjs",
   "outputDirectory": "dist/vercel",
+  "builds": [
+    { "src": "package.json", "use": "@vercel/static-build", "config": { "distDir": "dist/vercel" } }
+  ],
   "cleanUrls": false,
   "headers": [
     {
