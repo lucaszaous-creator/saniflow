@@ -21,5 +21,5 @@ try {
   console.log('Fixture nativa localhost: trial fictício vigente, sem cobrança.');
 } finally {
   const logout = await send('/v1/web/acesso/sair', {}, headers);
-  assert.equal(logout.status, 200, 'Não foi possível encerrar a sessão de preparação.');
+  assert.equal(logout.status, 204, 'Não foi possível encerrar a sessão de preparação.');
 }
