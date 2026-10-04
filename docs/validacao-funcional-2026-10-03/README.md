@@ -1,6 +1,8 @@
 # Validação funcional local — 3 de outubro de 2026
 
-O portal foi exercitado em navegador com a API localhost, o Android tem APK debug e resultados unitários locais, e o código iOS possui alterações e uma configuração de build para macOS. Não há build iOS da revisão atual confirmado neste dossiê. As evidências não equivalem a produto pronto para produção.
+Este documento registra a captura inicial enviada ao Jev. Os resultados posteriores estão em [builds e testes finais](builds-e-testes-finais.md), incluindo 13 testes instrumentados Android, 110 testes da API e build/testes completos iOS.
+
+Na captura inicial, o portal foi exercitado em navegador com a API localhost, o Android tinha APK debug e resultados unitários locais, e o código iOS possuía alterações e uma configuração de build para macOS. Não havia build iOS dessa revisão confirmado nessa captura. As evidências não equivalem a produto pronto para produção.
 
 ## Evidências desta rodada
 
@@ -46,4 +48,4 @@ Esses números representam a confiança retornada para cada diagnóstico. Não s
 
 Para repetir o smoke, iniciar o servidor local pela rotina documentada na API e executar `site/test/portal-local.e2e.cjs`, disponibilizando Playwright via `NODE_PATH` e o navegador via `CHROME_BIN`. O teste usa dados fictícios e persiste alterações na fixture. Uma conta/avaliação local já expirada não é reaberta pelo teste; nesse caso é necessário um ambiente de teste novo ou a integração de cobrança em sandbox.
 
-As etapas externas pendentes são executar o build/test iOS no macOS da revisão atual e validar integrações reais em seus ambientes próprios. O servidor localhost contém uma conta técnica fictícia, não comprova autorização/RLS de duas organizações reais e não disponibiliza armazenamento externo, recuperação de senha, convites, SMTP ou cobrança real. Nenhuma compra de VPS/domínio ou publicação foi realizada nesta revisão.
+Na captura inicial ainda era necessário executar o build/test iOS no macOS; a atualização vinculada acima registra sua conclusão. O servidor fixture localhost contém uma conta técnica fictícia, não comprova autorização/RLS de duas organizações reais e não disponibiliza armazenamento externo, recuperação de senha, convites, SMTP ou cobrança real. Os testes Supabase completos estão registrados separadamente. Nenhuma compra de VPS/domínio ou publicação foi realizada nesta revisão.

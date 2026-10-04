@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="br.com.saniflow.IsolamentoESnapshotTest" tests="13" failures="0" errors="0" skipped="0" time="11.207" timestamp="2026-10-04T00:39:45" hostname="localhost">
+  <properties>
+    <property name="device" value="SaniflowApi36QA(AVD) - 16" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="loteIosImportaInstantesNoFusoDeOrigemEBaixaPreservaIdentidade" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.296" />
+  <testcase name="snapshotNaoAceitaRegistroForaDasUnidadesAutorizadas" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.081" />
+  <testcase name="fixtureRealMinimalExigeRegistroConfirmadoENaoInventaAutoria" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.134" />
+  <testcase name="fixturesCrossPlatformPreservamDatasRegraEMedidas" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.231" />
+  <testcase name="snapshotMalformadoDesfazRemocoesEmTransacao" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.035" />
+  <testcase name="anexoAprovadoPreservaRevisaoERecusaTrocaDeHash" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.078" />
+  <testcase name="migracaoDoBanco11PreservaFilaOffline" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.57" />
+  <testcase name="migracao13PreservaFaixaLegadaSemInventarOrigem" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.255" />
+  <testcase name="snapshotPreservaPendenciaEAVersaoOriginal" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.148" />
+  <testcase name="contasDiferentesNaoCompartilhamFilaOuMetadados" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.351" />
+  <testcase name="loginSnapshotLoteSincronizacaoESnapshotLocal" classname="br.com.saniflow.ProducaoLocalhostTest" time="1.744" />
+  <testcase name="registraProducaoPelaInterfaceNativa" classname="br.com.saniflow.ProducaoNaTelaTest" time="5.426" />
+  <testcase name="registraLoteSemImpressoraMantendoRastreioEFilaOffline" classname="br.com.saniflow.ProducaoSemImpressaoTest" time="0.232" />
+</testsuite>

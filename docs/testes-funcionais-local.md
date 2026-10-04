@@ -57,8 +57,11 @@ acessível na rede e configuração própria. O servidor Windows desta etapa só
 loopback; não foi aberto à rede nem houve teste em iPhone físico.
 
 O Build iOS Apps foi usado para consultar simuladores no Windows: `xcrun ENOENT`.
-Build e testes iOS devem ser comprovados pelo runner macOS ou por um Mac local;
-screenshots e revisão estática não comprovam compilação.
+O runner macOS comprovou build e 54 testes do app (52 unitários e dois de
+interface), incluindo login, produção e confirmação do lote no snapshot HTTP.
+O ZIP contém um app de simulador ARM64; não é distribuição para iPhone físico.
+As evidências completas estão em
+[builds e testes finais](validacao-funcional-2026-10-03/builds-e-testes-finais.md).
 
 ## Verificações automatizadas
 
@@ -73,5 +76,7 @@ conflito/reentrega/escopo, avaliação/troca/cancelamento/expiração, limites d
 e reservas únicas de lote. Esses testes são contratos da fixture, não homologação
 dos serviços reais. Os demais testes da API preservam os contratos de produção.
 
-A PR permanece em rascunho. O gate de carga de produção registrado na rodada
-anterior continua pendente; esta rodada não substitui nem relaxa seus critérios.
+A PR permanece em rascunho. A rodada `e4c08cf` atingiu os gates de carga SQL e
+HTTP; rodadas anteriores excederam os limites sem mudança de backend entre elas.
+Essa variação está registrada nas evidências; nenhuma execução estima a VPS
+futura e os critérios não foram relaxados.
