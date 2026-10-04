@@ -40,6 +40,7 @@ import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LinhaDeEquipamento
 import br.com.saniflow.design.LocalCores
@@ -215,6 +216,14 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                val pendentes = linhas.count { it.pendenteNoTurno }
+                ResumoDeArea(
+                    titulo = if (desvios > 0) "$desvios equipamento(s) precisam de atenção" else "$pendentes medição(ões) pendentes no turno",
+                    detalhe = "Toque no equipamento para registrar a leitura. Desvios aparecem primeiro e pedem uma ação corretiva.",
+                    tom = if (desvios > 0) TomDeSelo.CRITICO else if (pendentes > 0) TomDeSelo.ATENCAO else TomDeSelo.OK
+                )
+            }
             erro?.let { mensagem ->
                 item { Text(mensagem, modifier = Modifier.padding(Medidas.margem), color = MaterialTheme.colorScheme.error) }
             }

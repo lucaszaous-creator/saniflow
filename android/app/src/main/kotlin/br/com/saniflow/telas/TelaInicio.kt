@@ -161,13 +161,12 @@ fun TelaInicio(
     if (mostrandoPendencias) PendenciasDeSincronizacao { mostrandoPendencias = false }
 
     Column(Modifier.fillMaxSize()) {
-        FaixaDeUnidade(nome = estado.nomeDaUnidade, aoTrocar = aoTrocarUnidade)
         CabecalhoDeTela(
-            titulo = estado.nomeDaUnidade.ifBlank { "Saniflow" },
+            titulo = "Visão geral",
             // A frase vem do núcleo, e não da tela: `SituacaoDaUnidade.rotulo` já
             // dizia exatamente isto, e o iOS já o lia. Repetir os três textos
             // aqui era o que fazia `conferir-espelho.py` não ter o que comparar.
-            subtitulo = estado.resumo?.situacao()?.rotulo,
+            subtitulo = "Rotina da unidade",
             acessorio = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -189,7 +188,6 @@ fun TelaInicio(
         )
 
         if (estado.temPendencia) FaixaDeSincronizacao(estado.sincronizacao)
-        BotaoSecundario("Ver pendências de sincronização", aoTocar = { mostrandoPendencias = true })
 
         val resumo = estado.resumo
         if (resumo == null) {
@@ -206,9 +204,15 @@ fun TelaInicio(
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                // Os quatro números em faixa única, no lugar de dois pares de
-                // cartões: 96dp a menos antes da primeira linha de trabalho, e a
-                // tela existe para mostrar trabalho, não indicador.
+                FaixaDeUnidade(nome = estado.nomeDaUnidade, aoTrocar = aoTrocarUnidade)
+                if (!somenteLeitura) {
+                    Column(Modifier.padding(horizontal = Medidas.margem, vertical = 12.dp)) {
+                        BotaoPrimario("Registrar lote", aoTocar = aoRegistrarLote)
+                    }
+                }
+            }
+            item {
+                // Quatro cartões resumem a situação da unidade, com acesso direto às áreas.
                 FaixaDeContadores(
                     listOf(
                         Contador(
@@ -229,7 +233,6 @@ fun TelaInicio(
                         )
                     )
                 )
-                Regua(forte = true)
             }
 
             if (somenteLeitura) {
@@ -293,7 +296,6 @@ fun TelaInicio(
                                 TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
                             }
                         }
-                        Regua()
                     }
                 }
             }
@@ -301,13 +303,8 @@ fun TelaInicio(
             if (!somenteLeitura) {
                 item {
                     Spacer(Modifier.height(Medidas.espacoLongo))
-                    Column(Modifier.padding(horizontal = Medidas.margem)) {
-                        BotaoPrimario("Registrar lote", aoTocar = aoRegistrarLote)
-                    }
-                    Spacer(Modifier.height(Medidas.espacoLongo))
-                    Regua(forte = true)
                     RotuloMono(
-                        "Módulos",
+                        "Sua operação",
                         Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
                     )
                 }
@@ -334,12 +331,15 @@ fun TelaInicio(
                             }
                         }
                     )
-                    Regua()
                 }
             }
 
             item {
                 Spacer(Modifier.height(Medidas.espacoLongo))
+                Column(Modifier.padding(horizontal = Medidas.margem)) {
+                    BotaoSecundario("Ver pendências de sincronização", aoTocar = { mostrandoPendencias = true })
+                }
+                Spacer(Modifier.height(Medidas.espaco))
                 Text(
                     "Sincronização: ${estado.sincronizacao}",
                     Modifier.padding(horizontal = Medidas.margem),
@@ -382,7 +382,7 @@ private fun BotaoDeConta(aoTocar: () -> Unit) {
         Modifier
             .size(width = 54.dp, height = Medidas.alvoDeToque)
             .clip(RoundedCornerShape(Medidas.raio2))
-            .background(cores.papel)
+            .background(cores.acentoFundo)
             .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
             .clickable(role = Role.Button, onClick = aoTocar)
             .semantics { contentDescription = "Minha conta" },

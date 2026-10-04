@@ -31,6 +31,7 @@ import br.com.saniflow.core.documento.SituacaoDoDocumento
 import br.com.saniflow.core.relatorio.DossieDeInspecao
 import br.com.saniflow.core.modelo.Autoria
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.EstadoVazio
@@ -240,6 +241,7 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Documentação pronta para consultar", "Revise os prazos, mantenha os arquivos da unidade organizados e prepare o dossiê de inspeção.") }
             item {
                 Row(
                     Modifier

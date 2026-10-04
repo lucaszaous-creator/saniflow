@@ -75,7 +75,7 @@ test('teste de assinatura não renova ao trocar plano, suporta cancelamento e te
 test('limites locais impedem criar segunda unidade no Essencial e downgrade com uso acima do plano',async t=>{
   const app=await setup(t),headers=await login(app);
   const unit={id:randomUUID(),operacaoId:randomUUID(),versaoBase:0,dados:{nome:'Segunda cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'}};
-  assert.equal((await app.inject({method:'POST',url:'/v1/portal/unidades',headers,payload:unit})).statusCode,400);
+  assert.equal((await app.inject({method:'POST',url:'/v1/portal/unidades',headers,payload:unit})).statusCode,409);
   assert.equal((await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers,payload:{plano:'profissional'}})).statusCode,200);
   assert.equal((await app.inject({method:'POST',url:'/v1/portal/unidades',headers,payload:unit})).statusCode,200);
   assert.equal((await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers,payload:{plano:'essencial'}})).statusCode,409);

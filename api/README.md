@@ -1,6 +1,6 @@
 # API Saniflow
 
-Serviço Node/Fastify que liga os clientes ao Supabase. O navegador e os aplicativos usam a chave pública junto com a sessão do usuário; nenhuma chave `service_role` é aceita ou necessária.
+Serviço Node/Fastify que liga os clientes ao Supabase. O navegador e os aplicativos usam a chave pública junto com a sessão individual. O cliente principal de REST/Storage recusa chaves administrativas. O cadastro de membros pode usar um cliente Auth Admin separado, limitado às rotas administrativas de usuários e habilitado somente por configuração do servidor.
 
 ## Rotas
 
@@ -113,7 +113,7 @@ consultar composição e alergênicos sem receber os valores de compra.
 
 ## Desenvolvimento
 
-1. Copie `.env.example` para `.env` e configure o URL do projeto Supabase e uma chave pública (publishable/anon). Não use `service_role`.
+1. Copie `.env.example` para `.env` e configure o URL do projeto Supabase e `SUPABASE_PUBLIC_KEY` pública (publishable/anon). Nunca configure `SUPABASE_SERVICE_ROLE_KEY` nem use uma chave administrativa no cliente principal.
 2. Aplique as migrações com o Supabase CLI usando `--workdir ../infra` nesta pasta.
 3. Execute `npm install` e `npm start`.
 
@@ -148,7 +148,7 @@ não substituem testes de RLS, Storage ou autenticação real. O CI também exec
 `npm audit --omit=dev --audit-level=high`.
 
 A API exige URL HTTPS em produção e chave `sb_publishable_*` ou JWT de papel
-`anon`; chaves administrativas são recusadas. Respostas têm `Cache-Control:
+`anon` em `SUPABASE_PUBLIC_KEY`; chaves administrativas são recusadas nesse cliente. Respostas têm `Cache-Control:
 no-store`. `TRUSTED_PROXIES`, quando necessário, deve conter somente os IPs/CIDRs
 dos proxies controlados; primeiro restrinja a entrada de rede ao proxy. Nunca
 confie em um cabeçalho encaminhado por qualquer origem. O limitador atual guarda
@@ -171,8 +171,44 @@ Execute `npm run local:simulado` nesta pasta. Abre o portal em
 `http://localhost:4173/portal/` e a API em `http://localhost:8080/health`.
 A conta fictícia é `teste@example.invalid`, senha de teste `LocalTeste123!`.
 O script usa a API real com respostas Auth/REST simuladas e não envia chamadas
-ao Supabase. Permite conferir login, sessão, navegação e logout; não valida
-gravações persistentes, entrega de e-mail ou arquivos reais. Pare com Ctrl+C.
+ao Supabase. Persiste unidades, membros, permissões, registros, assinatura fictícia
+e auditoria em `tmp/localhost/state.json`. Senhas usam scrypt com salt individual;
+tokens ficam somente em memória, e o reinício exige novo login. Permite criar
+contas individuais, editar perfil/acessos, desativar e reativar pela área Equipe.
+Não valida Auth/PostgREST reais, entrega de e-mail, pagamento ou anexos externos.
+Pare com Ctrl+C.
+
+### Gestão de membros
+
+`GET /v1/portal/membros` retorna `modo`, `cadastroDisponivel`, `membros`, `uso`
+e `limites`. Cada membro contém `id`, `nome`, `email`, `perfil`, `ativo`, `versao`
+e `unidades: [{unidadeId, modulos}]`. Gestores técnicos podem administrar a equipe;
+cozinha e cliente recebem os módulos/unidades autorizados, e cliente é somente leitura.
+Gestores têm acesso a todas as unidades mesmo sem vínculos específicos.
+
+`POST` recebe `operacaoId` UUID, `nome`, `email`, `senha` inicial (12–128 caracteres),
+`perfil` e `unidades`. `PATCH /v1/portal/membros/:id` recebe `operacaoId`,
+`versaoBase`, `nome`, `perfil`, `ativo`, `unidades`; redefinição administrativa
+de `senha` existe apenas na fixture local. No Supabase o titular usa recuperação
+de acesso. E-mail não é alterado por esse formulário. As mutações exigem sessão,
+origem aprovada e CSRF; erro de permissão é 403, versão/limite/último gestor é 409.
+Operações repetidas conservam o resultado, sem consumir uma segunda vaga.
+
+Em produção aplique `20261003023000_member_administration.sql`, configure os preços
+privados conforme [infra/Supabase](../infra/supabase/README.md) e, para criação,
+`SUPABASE_AUTH_ADMIN_KEY` (`sb_secret_*` ou JWT administrativo compatível).
+Sem esse segredo o cadastro fica explicitamente indisponível; leitura/edição
+continuam usando JWT individual e RPCs com autorização no banco. O cliente Admin
+somente cria/consulta o UUID reservado pelo banco; app metadata administrativo
+com organização/operação/nonce deve coincidir para finalizar. Contas Auth pendentes
+mantêm a vaga até recuperação pela mesma operação; não há exclusão automática
+entre serviços. Não é enviada mensagem de convite: o gestor entrega a credencial
+inicial por um canal acordado com o titular. Nenhuma conta externa foi criada nos testes.
+
+Limites incluem os membros ativos, inclusive gestores: Essencial 1 unidade/3 membros,
+Profissional 5/15 e Rede 20/50. Desativar libera vaga; reativar verifica capacidade.
+A API impede desativar/rebaixar o último gestor e protege nome/sessões globais
+de contas vinculadas a outra organização.
 
 Para testar SQL real separadamente, na raiz do projeto execute
 `python ferramentas/testar-postgres-local.py --load-mixed --profile --compare-load-validation --api-hook api/scripts/test-api-postgres.mjs`.

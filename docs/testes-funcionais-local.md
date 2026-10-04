@@ -5,6 +5,7 @@
 ```powershell
 cd C:\Users\Lucass\Desktop\saniflow\api
 npm ci --ignore-scripts
+$env:SANIFLOW_LOCAL_STATE_PATH = 'redesign-state.json'
 npm run local:simulado
 ```
 
@@ -14,8 +15,15 @@ Use dados fictícios. O servidor escuta somente `127.0.0.1`.
 
 O ambiente executa Fastify, validação dos contratos, cookies HttpOnly, CSRF,
 login web/móvel, snapshots e alterações. O downstream Auth/PostgREST é uma fixture
-em memória; dados operacionais, versões, faixas de lote e avaliação comercial
-persistem em `tmp/localhost/state.json`. Não prova RLS/PostgreSQL, SMTP ou Stripe.
+em memória; dados operacionais, contas individuais com hashes scrypt, vínculos,
+versões, faixas de lote, auditoria e avaliação comercial persistem em
+`tmp/localhost/redesign-state.json` no roteiro acima. Sem a variável, usa
+`tmp/localhost/state.json`. A revisão visual usa a base separada porque sucessivas
+instalações de teste consumiram as reservas diárias de códigos na base anterior;
+o histórico foi preservado e o limite de 999 códigos por unidade/dia foi mantido.
+A variável só aceita arquivos JSON dentro de `tmp/localhost`.
+Senhas e tokens de sessão não são gravados em texto
+nesse arquivo. Não prova RLS/PostgreSQL, SMTP ou Stripe.
 Para esses componentes use o roteiro Supabase completo em `infra/deploy/README.md`
 e os testes de integração existentes. Sessões são revogadas ao reiniciar.
 
@@ -35,10 +43,32 @@ e os testes de integração existentes. Sessões são revogadas ao reiniciar.
 8. Saia e confirme que dados privados exigem novo login. Reinicie o servidor,
    entre novamente e confira os registros persistidos.
 
+## Criar e administrar membros
+
+No portal, abra **Equipe e membros → Cadastrar membro**. Informe nome, e-mail
+fictício, senha de pelo menos 12 caracteres, perfil, unidades e módulos. O cadastro
+cria uma conta ativa com login próprio; nenhum convite ou e-mail é enviado. Use
+uma janela privada para conferir o login da nova pessoa sem encerrar a sessão
+do administrador. A conta também pode entrar no app Android.
+
+Responsável técnica e nutricionista têm acesso de gestão a todas as unidades.
+Equipe da cozinha trabalha apenas nas unidades e módulos atribuídos. Cliente
+consulta esses módulos sem gravar alterações. **Produção e produtos** conserva
+a chave interna `etiquetagem`, mas não habilita impressão.
+
+Os contadores mostram membros e unidades ativos da organização. O administrador
+também conta: no Essencial, ele e mais duas pessoas completam os três membros.
+Editar, desativar e reativar ficam no cartão de cada pessoa. A desativação revoga
+o acesso local autenticado; reativação e redução de plano conferem o uso. O servidor
+protege o último administrador ativo, versões e reentregas da mesma operação.
+**Gerenciar unidades** abre o cadastro de unidades; o plano limita novas unidades.
+
 PDFs/fotos podem ser produzidos localmente pelos apps, mas envio/restauração de
 arquivos no servidor fixture, recuperação por e-mail e convites de equipe não
 estão implementados nesse modo. A API devolve erro; não confirma sucesso falso.
-As permissões reais por perfil e limite de membros precisam do Supabase completo.
+Permissões, criação de membros e limites funcionam na fixture local. As garantias
+de RLS e o provisionamento de contas Supabase são verificações distintas, com a
+configuração e os testes próprios do backend de produção.
 
 ## Android
 
@@ -46,6 +76,11 @@ Debug aponta a `http://10.0.2.2:8080`. Para dispositivo USB ou emulador com ende
 `localhost`, configure a URL no build e execute `adb reverse tcp:8080 tcp:8080`.
 Login e produção usam a mesma conta/API do portal. Release continua exigindo
 configuração HTTPS e assinatura próprias antes de distribuição.
+
+O emulador Android aberto nesta revisão usa a interface clara com verde, cartões
+e cinco abas. **Minha conta → Trocar unidade** permite voltar à carteira.
+Quando uma leitura da carteira falha, **Tentar novamente** reutiliza a sessão;
+uma falha posterior preserva as unidades já disponíveis offline.
 
 ## iOS
 
@@ -73,7 +108,10 @@ node --test --test-concurrency=1 test/*.test.js
 
 `localhost.test.js` cobre login/CSRF/logout, persistência após reinício,
 conflito/reentrega/escopo, avaliação/troca/cancelamento/expiração, limites de unidades
-e reservas únicas de lote. Esses testes são contratos da fixture, não homologação
+e reservas únicas de lote. `local-members.test.js` acrescenta logins individuais,
+perfil/módulos, isolamento entre organizações, criação concorrente, limite de
+membros, último administrador, desativação e persistência sem senhas/tokens.
+Esses testes são contratos da fixture, não homologação
 dos serviços reais. Os demais testes da API preservam os contratos de produção.
 
 A PR permanece em rascunho. A rodada `e4c08cf` atingiu os gates de carga SQL e

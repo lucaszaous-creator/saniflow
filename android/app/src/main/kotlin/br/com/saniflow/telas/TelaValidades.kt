@@ -25,6 +25,7 @@ import br.com.saniflow.core.modelo.Lote
 import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.FaixaDeValidade
 import br.com.saniflow.design.LinhaDeValidade
@@ -137,7 +138,7 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         CabecalhoDeTela(
             titulo = "Validades",
-            subtitulo = "Semáforo por câmara, prateleira e lote",
+            subtitulo = "Priorize os lotes e evite perdas",
             acessorio = {
                 if (estado.resumo.criticos > 0) {
                     Selo("${estado.resumo.criticos} críticos", TomDeSelo.CRITICO)
@@ -146,6 +147,13 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                ResumoDeArea(
+                    titulo = if (estado.resumo.criticos > 0) "${estado.resumo.criticos} lote(s) para revisar agora" else "Seus prazos, sob controle",
+                    detalhe = "Use os filtros para localizar os lotes. Toque em um produto para consultar o histórico e registrar a destinação.",
+                    tom = if (estado.resumo.criticos > 0) TomDeSelo.ATENCAO else TomDeSelo.OK
+                )
+            }
             item {
                 // A régua é filtro e contador ao mesmo tempo, no lugar dos quatro
                 // cartões em 2×2: 96dp a menos no topo, e a lista começa acima da

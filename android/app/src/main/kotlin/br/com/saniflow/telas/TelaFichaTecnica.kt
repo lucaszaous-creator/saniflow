@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import br.com.saniflow.core.ficha.FolhaDeProducao
 import br.com.saniflow.core.rotulagem.ModeloDeTabela
 import br.com.saniflow.design.SeletorDeOpcoes
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.BotaoPrimario
@@ -115,6 +116,7 @@ fun TelaFichas(
             )
         } else {
             LazyColumn(Modifier.weight(1f)) {
+            item { ResumoDeArea("Receitas organizadas e versionadas", "Consulte ingredientes, rendimento e custo por porção. Novas versões preservam o histórico.") }
                 items(fichas, key = { it.id.valor }) { ficha ->
                     LinhaDeLista(
                         titulo = ficha.nome,
@@ -200,6 +202,7 @@ fun TelaFichaTecnica(
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Da receita à operação", "Consulte o rendimento, os ingredientes e os dados técnicos desta versão da ficha.") }
             // ── Cabeçalho da preparação ───────────────────────────────────
             item {
                 Row(

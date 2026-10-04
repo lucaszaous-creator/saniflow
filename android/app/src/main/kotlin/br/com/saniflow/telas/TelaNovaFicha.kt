@@ -50,6 +50,7 @@ import br.com.saniflow.core.modelo.UnidadeDeMedida
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.EstadoVazio
@@ -123,7 +124,7 @@ fun TelaNovaFicha(
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         CabecalhoDeTela(
@@ -155,6 +156,7 @@ fun TelaNovaFicha(
             Modifier.weight(1f).padding(horizontal = Medidas.margem),
             verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
         ) {
+            item { ResumoDeArea("Monte a ficha por etapas", "Identifique a receita, escolha os ingredientes e confirme o rendimento antes de salvar.") }
             item {
                 CampoDeFormulario(
                     rotulo = "Nome da ficha",

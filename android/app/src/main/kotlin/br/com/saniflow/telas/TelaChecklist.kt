@@ -27,6 +27,7 @@ import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.LinhaDeLista
@@ -127,6 +128,7 @@ fun TelaChecklist(
         val scoreAtual = score
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Inspeção item a item", "Abra um bloco para avaliar os itens. As respostas ficam salvas no aparelho durante a visita.") }
             item {
                 Column(Modifier.padding(Medidas.margem)) {
                     // O mockup traz o estabelecimento como campo, e não só como

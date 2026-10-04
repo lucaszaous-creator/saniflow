@@ -239,7 +239,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                 .verticalScroll(rememberScrollState())
         ) {
             // ── Evidência ─────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Evidência")
                 Spacer(Modifier.height(Medidas.espacoCurto))
 
@@ -311,7 +311,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
             Regua(forte = true)
 
             // ── Campos ────────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Item")
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 CampoDeTextoSimples(

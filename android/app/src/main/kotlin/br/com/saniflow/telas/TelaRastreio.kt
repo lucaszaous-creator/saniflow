@@ -44,6 +44,7 @@ import br.com.saniflow.core.validade.MotivoDeBaixa
 import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.LocalCores
@@ -167,6 +168,7 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
         val atual = lote ?: return@Column
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Histórico deste lote", "Confira origem, validade e eventos. As movimentações mantêm a autoria e a data do registro.") }
             erro?.let { mensagem -> item { Text(mensagem, Modifier.padding(Medidas.margem), color = cores.critico) } }
             item {
                 Row(

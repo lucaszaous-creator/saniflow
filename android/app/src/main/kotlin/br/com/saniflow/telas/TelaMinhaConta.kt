@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LinhaDeLista
@@ -63,6 +64,7 @@ fun TelaMinhaConta(
 
         val atual = requireNotNull(sessao)
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Seu espaço de trabalho", "Confira o perfil, altere a unidade ativa e acompanhe a sincronização neste aparelho.") }
             item {
                 Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoLongo)) {
                     Text(

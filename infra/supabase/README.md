@@ -266,11 +266,47 @@ Esses comandos não foram executados. Aplique primeiro em staging e valide o
 RPCs, sessões e Storage com contas e memberships representativos.
 Não habilite contas reais até passar o gate da baseline de segurança.
 
+## Gestão de membros e limites
+
+A migration `20261003023000_member_administration.sql` acrescenta os RPCs
+`organization_members_context`, `prepare_member_creation`, `finalize_member_creation`
+e `save_organization_member`, executáveis somente por usuários autenticados.
+Eles verificam gestor ativo, organização, vínculos, versões, última administração,
+auditoria e cotas dentro de transação com lock por organização. O cadastro reserva
+UUID/nonce; o Auth Admin da API precisa escrever a prova em `raw_app_meta_data`
+antes de finalizar. `raw_user_meta_data` não autoriza adoção de uma conta.
+
+O catálogo privado `app_private.plan_capacity` define Essencial 1/3,
+Profissional 5/15 e Rede 20/50 (unidades/membros). O operador do banco deve mapear
+`price_id` aos mesmos IDs utilizados em `STRIPE_PRICE_MAP`, após revisar os preços
+do ambiente. Exemplo com IDs fictícios, a substituir antes de executar:
+
+```sql
+update app_private.plan_capacity set price_id='price_EXEMPLOEssencial' where plan='essencial';
+update app_private.plan_capacity set price_id='price_EXEMPLOProfissional' where plan='profissional';
+update app_private.plan_capacity set price_id='price_EXEMPLORede' where plan='rede';
+```
+
+O preço canônico de `billing_accounts`, confirmado pelo worker Stripe, precisa
+estar mapeado e a assinatura ativa/trial vigente para ampliar a cota.
+Preço desconhecido ou assinatura vencida usa Essencial; `checkout_plan` enviado
+pelo cliente nunca amplia acesso. Isso não apaga membros existentes acima da cota:
+novas ativações/criações aguardam capacidade. Reservas pendentes com conta Auth
+provisionada continuam consumindo vaga; repetir a mesma operação recupera o cadastro.
+Não há janitor que exclua usuários Auth automaticamente. Reserva vencida sem usuário
+pode ser renovada após nova verificação de capacidade.
+
+Conta em várias organizações conserva nome global e sessões de outra organização
+ativa ao ser suspensa em uma delas. O acesso suspenso continua recusado no escopo
+da organização. Seleção explícita de organização pelo cliente ainda é pendente.
+Os testes PG locais usam um cluster descartável, Auth SQL mínimo e mocks separados
+do SDK Auth Admin; não criam usuários em um projeto externo.
+
 ## Integração e decisões pendentes
 
-- Esta migração não provisiona organização/unidade, convite, suspensão ou
-  atribuição de papel/módulo. Isso exige API administrativa auditada; não permita
-  autoinscrição em organização.
+- Organização inicial e convites por e-mail não são provisionados por esta API.
+  Unidades, membros, suspensão e papéis/módulos usam os RPCs administrativos
+  autenticados. Não há autoinscrição em uma organização.
 - `/v1/acesso/entrar` continua como adaptador da API: autentica no Supabase Auth
   e retorna access token do usuário com `profiles.id` como `profissionalId`. O
   DTO atual não seleciona organização/unidade; a API precisa resolver contas

@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +81,7 @@ fun TelaPreparo(aoConcluir: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Medidas.margem),
@@ -89,13 +91,13 @@ fun TelaPreparo(aoConcluir: () -> Unit) {
         RotuloMono("Preparo")
         Spacer(Modifier.height(Medidas.espacoCurto))
         Text(
-            "Uma permissão, e só.",
+            "Receba os avisos no momento certo.",
             style = MaterialTheme.typography.headlineMedium,
             color = cores.tinta
         )
         Spacer(Modifier.height(Medidas.espacoCurto))
         Text(
-            "As outras são pedidas quando a função for usada, com a explicação na tela.",
+            "Ative os alertas para acompanhar prazos e processos. Você pode continuar e ajustar isso depois.",
             style = MaterialTheme.typography.bodyMedium,
             color = cores.tinta3
         )
@@ -149,7 +151,8 @@ private fun CartaoDePermissao(permissao: PermissaoDoAparelho, situacao: Situacao
     Column(
         Modifier
             .fillMaxWidth()
-            .background(cores.papel2)
+            .clip(RoundedCornerShape(Medidas.raio3))
+            .background(cores.papel)
             .padding(Medidas.margem)
     ) {
         Text(permissao.titulo, style = MaterialTheme.typography.titleMedium, color = cores.tinta)

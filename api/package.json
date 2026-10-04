@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/environment.js && node --check scripts/localhost-app.mjs && node --check scripts/localhost-server.mjs",
+    "check": "node --check src/server.js && node --check src/environment.js && node --check src/member-management.js && node --check src/member-contracts.js && node --check scripts/local-members.mjs && node --check scripts/localhost-app.mjs && node --check scripts/localhost-server.mjs && node --check scripts/test-members-postgres.mjs && node --check test/member-postgres.integration.mjs",
     "test": "node --test test/*.test.js",
     "local:simulado": "node scripts/localhost-server.mjs"
   },

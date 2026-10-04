@@ -37,6 +37,7 @@ import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
@@ -159,10 +160,12 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
+                ResumoDeArea("Acompanhe a evolução da unidade", "Inicie uma inspeção, retome uma visita em andamento ou compare os resultados anteriores. Tudo pode ser preenchido offline.")
+            }
+            item {
                 Column(Modifier.padding(Medidas.margem)) {
                     BotaoPrimario("Iniciar visita técnica") { modelo.abrirNovaVisita() }
                 }
-                Regua(forte = true)
             }
 
             comparativo?.let { item { BlocoDeComparativo(it, serie) } }
@@ -201,7 +204,6 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
                         },
                         aoTocar = { aoAbrirVisita(visita.id) }
                     )
-                    Regua()
                 }
                 item { Spacer(Modifier.height(96.dp)) }
             }
@@ -221,7 +223,8 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
 private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<PontoDeConformidade>) {
     val cores = LocalCores.current
 
-    Column(Modifier.padding(Medidas.margem)) {
+    Column(Modifier.padding(Medidas.margem)
+        .clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(20.dp)) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             RotuloMono("Comparativo entre visitas", Modifier.weight(1f))
             Selo(
@@ -298,7 +301,6 @@ private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<Po
             )
         }
     }
-    Regua(forte = true)
 }
 
 /** Cinco linhas cabem sem empurrar o histórico para fora da primeira dobra. */

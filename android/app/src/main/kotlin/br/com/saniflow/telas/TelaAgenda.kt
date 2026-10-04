@@ -36,6 +36,7 @@ import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.Compromisso
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.SituacaoCompromisso
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LinhaDeLista
@@ -174,6 +175,7 @@ fun TelaAgenda(aoAbrirUnidade: (Id) -> Unit, aoVoltar: () -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Sua programação de visitas", "Confira os próximos atendimentos e abra a unidade para iniciar a inspeção.") }
             mensagem?.let { texto -> item { Text(texto, Modifier.padding(Medidas.margem), style = MaterialTheme.typography.bodyMedium) } }
             item {
                 Row(

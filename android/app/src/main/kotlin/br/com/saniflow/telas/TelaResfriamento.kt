@@ -14,6 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -137,7 +140,7 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         formatarTemperatura(estado.temperaturaAtual),
@@ -185,7 +188,7 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
             }
             Regua(forte = true)
 
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Curva medida")
                 Spacer(Modifier.height(Medidas.espaco))
                 CurvaDeResfriamento(atual)

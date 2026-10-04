@@ -28,6 +28,7 @@ import br.com.saniflow.core.modelo.Modulo
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.modelo.Profissional
 import br.com.saniflow.core.modelo.Unidade
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.EstadoVazio
@@ -93,6 +94,7 @@ fun TelaEquipe(aoVoltar: () -> Unit) {
         )
 
         LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Pessoas e permissões", "Confira os profissionais da carteira e o acesso de cada perfil à operação.") }
             item {
                 Row(
                     Modifier

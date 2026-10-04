@@ -30,6 +30,7 @@ import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.EstadoVazio
@@ -151,6 +152,7 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
             val abertas = estado.apontamentos.count { it.aberta }
             val aguardando = estado.apontamentos.count { it.situacaoAcao == SituacaoDaAcaoCorretiva.EM_VERIFICACAO }
             LazyColumn(Modifier.fillMaxSize()) {
+            item { ResumoDeArea("Do apontamento à solução", "Acompanhe responsável, prazo, execução e verificação. Cada etapa fica registrada no histórico.") }
                 item {
                     Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)) {
                         RotuloMono("$abertas em aberto · $aguardando aguardando verificação")

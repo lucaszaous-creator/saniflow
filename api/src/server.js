@@ -17,8 +17,9 @@ import { postgresEvidenceStore } from './evidence-store.js';
 import { registerEvidence } from './evidence.js';
 import { registerLotRanges } from './lot-ranges.js';
 import { projectLotDates } from './lot-dates.js';
+import { registerMembers } from './member-management.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation}={}){
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false}={}){
 validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
@@ -69,7 +70,7 @@ await app.register(cookie);
 await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});
 await app.register(cors,{
   credentials:true,
-  methods:['GET','POST','OPTIONS'],
+  methods:['GET','POST','PATCH','OPTIONS'],
   allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],
   exposedHeaders:['X-Saniflow-File-Revision'],
   origin(origin,callback){
@@ -481,7 +482,8 @@ async function projectPortalData(supabase,account,snapshot){
     return {name:row.body.nome||'Produto',category:row.body.categoria||'Produto',unit:unitName(row.unitId),yield:ficha?.yield||row.body.rendimento||'Ficha não vinculada',
       cost:ficha?.cost??null,portion:ficha?.portion??null,price:ficha?.price??null,
       ingredients:ficha?.ingredients||[],recipeStatus:ficha?.recipeStatus||'Ficha não vinculada',
-      _unitId:row.unitId,_recordId:row.id,_version:row.version,_fichaId:ficha?.id||fichaId||'',_regras:row.body.regras||{}};
+      _unitId:row.unitId,_recordId:row.id,_version:row.version,_fichaId:ficha?.id||fichaId||'',_regras:row.body.regras||{},
+      _unidadeDeMedida:typeof row.body.unidadeDeMedida==='string'?row.body.unidadeDeMedida:null};
   });
   const actions=issueRows.map(row=>({id:`A-${row.id}`,title:row._actionText||'Ação ainda não definida',issueTitle:row.title,unit:row.unit,person:row.person,due:row.due,status:row.status,source:row.source,_unitId:row._unitId,_recordId:row._recordId,_version:row._version,_actionStatus:row._actionStatus,_actionText:row._actionText,_execution:row._execution,_executionAt:row._executionAt,_efficacy:row._efficacy,_verification:row._verification,_verificationAt:row._verificationAt}));
   const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,timeZone:row.timeZone,validityOrigin:row.validityOrigin,person:row.owner,_unitId:row._unitId}));
@@ -553,6 +555,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
 });
 
 await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
+if(!localMemberRoutes)await registerMembers(app,{env,fetchImplementation,requireWebSession,requireWebOrigin,requireCsrf});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);
@@ -775,8 +778,8 @@ app.post('/v1/portal/unidades',{
     p_request_id:request.body.operacaoId,p_base_version:request.body.versaoBase,p_body:request.body.dados
   });
   if(error){
-    const status=error.code==='42501'?403:['40001','23505'].includes(error.code)?409:400;
-    return reply.code(status).send({erro:status===403?'Seu perfil não pode administrar unidades.':status===409?'A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.':'Não foi possível salvar. Revise os dados e a configuração do serviço.'});
+    const status=error.code==='42501'?403:['40001','23505','54000'].includes(error.code)?409:400;
+    return reply.code(status).send({erro:error.code==='54000'?'Limite de unidades do plano atingido. Altere o plano para cadastrar outra unidade.':status===403?'Seu perfil não pode administrar unidades.':status===409?'A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.':'Não foi possível salvar. Revise os dados e a configuração do serviço.'});
   }
   return reply.send(data);
 });

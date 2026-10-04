@@ -28,17 +28,17 @@ struct CoresSaniflow {
 
     static let claras = CoresSaniflow(
         papel: Color(hex: 0xFFFFFF),
-        papel2: Color(hex: 0xF7FAFB),
-        papel3: Color(hex: 0xEEF5F8),
-        tinta: Color(hex: 0x172E3D),
-        tinta2: Color(hex: 0x596F7D),
-        tinta3: Color(hex: 0x718794),
-        tinta4: Color(hex: 0x93A6AF),
-        linha: Color(hex: 0xDCE7EC),
-        linha2: Color(hex: 0xE7EDF0),
-        acento: Color(hex: 0x205C82),
-        acentoForte: Color(hex: 0x163F5A),
-        acentoFundo: Color(hex: 0xEEF5F8),
+        papel2: Color(hex: 0xF4F7F5),
+        papel3: Color(hex: 0xEAF0EC),
+        tinta: Color(hex: 0x172F25),
+        tinta2: Color(hex: 0x445E51),
+        tinta3: Color(hex: 0x52695D),
+        tinta4: Color(hex: 0x687C71),
+        linha: Color(hex: 0xD5E2D9),
+        linha2: Color(hex: 0xE5EDE7),
+        acento: Color(hex: 0x087F5B),
+        acentoForte: Color(hex: 0x056246),
+        acentoFundo: Color(hex: 0xE7F5ED),
         ok: Color(hex: 0x0B6B4C),
         okFundo: Color(hex: 0xEAF3EF),
         atencao: Color(hex: 0x8A5A00),
@@ -100,9 +100,9 @@ extension View {
 
 /// Raios, espaçamentos e alturas mínimas de toque.
 enum Medidas {
-    static let raio1: CGFloat = 3
-    static let raio2: CGFloat = 6
-    static let raio3: CGFloat = 10
+    static let raio1: CGFloat = 10
+    static let raio2: CGFloat = 16
+    static let raio3: CGFloat = 24
 
     static let margem: CGFloat = 20
     static let espacoCurto: CGFloat = 8

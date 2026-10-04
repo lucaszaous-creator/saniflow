@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="design-tokens.css">
   <link rel="stylesheet" href="portal.css?v=20261003-1">
+  <link rel="stylesheet" href="members.css?v=20261003-1">
 </head>
 <body>
   <a class="skip-link" href="#portal-main">Pular para o conteúdo</a>
@@ -72,7 +73,7 @@
           <span class="nav-heading nav-heading-spaced">PRODUÇÃO E EQUIPE</span>
           <button class="nav-item" type="button" data-view="units"><span class="nav-icon">⌂</span><span>Unidades</span></button>
           <button class="nav-item" type="button" data-view="products"><span class="nav-icon">◈</span><span>Fichas técnicas</span></button>
-          <button class="nav-item" type="button" data-view="team"><span class="nav-icon">♙</span><span>Equipe e acessos</span></button>
+          <button class="nav-item" type="button" data-view="team"><span class="nav-icon">♙</span><span>Equipe e membros</span></button>
         </nav>
         <button class="nav-item" type="button" data-action="billing" hidden><span class="nav-icon">◇</span><span>Assinatura</span></button>
         <div class="sidebar-bottom"><span class="avatar" data-profile-initials>AN</span><span><b data-profile-name>Ana Nogueira</b><small data-profile-role>Responsável técnica</small></span><button type="button" data-action="sign-out" aria-label="Sair da demonstração">↪</button></div>
@@ -98,7 +99,8 @@
   <dialog class="form-dialog" id="form-dialog" aria-labelledby="dialog-title"></dialog>
   <script src="../plans.js" defer></script>
   <script src="billing.js?v=20261003-1" defer></script>
-  <script src="portal-api.js?v=20261003-1" defer></script>
+  <script src="portal-api.js?v=20261003-2" defer></script>
+  <script src="members.js?v=20261003-1" defer></script>
   <script src="portal.js?v=20261003-1" defer></script>
 </body>
 </html>

@@ -95,8 +95,8 @@
 .billing-plan small {font-size:12px;letter-spacing:0;font-weight:400}
 .billing-plan p {margin:0;font-size:12px;line-height:1.6}
 .billing-plan button {margin-top:auto}
-.billing-current {border-color:#1f5eff;background:#f7faff}
-.billing-review {padding:20px;border:1px solid #1f5eff;background:#f7faff;border-radius:14px;margin-top:18px}
+.billing-current {border-color:#0b6b4c;background:#f1f8f4}
+.billing-review {padding:20px;border:1px solid #0b6b4c;background:#f1f8f4;border-radius:14px;margin-top:18px}
 .billing-review h3 {margin-top:0}
 .billing-confirm {display:flex;gap:10px;align-items:flex-start;line-height:1.6;font-size:13px}
 .billing-confirm input {flex:0 0 auto;width:18px;height:18px;margin-top:2px}

@@ -118,6 +118,7 @@
   const portal = document.getElementById('portal-screen');
   const dialog = document.getElementById('form-dialog');
   let currentView = 'dashboard';
+  const memberManager=window.SaniflowMembers.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getTeam:()=>scopedPeople(),onChanged:()=>{if(currentView==='team'&&!portal.hidden)render('team');},refreshSnapshot:async()=>{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,'team');},toast});
   let activeModelTab = 'all';
   let activeUnitId='all';
   const scopeKey=()=>account?`saniflow-unit:${account.id}:${account.organization?.id||''}`:'';
@@ -278,7 +279,7 @@
   }
   function renderUnits() {
     const units=scopedUnits();
-    return `${pageHeader('CARTEIRA · CONTEXTO DA OPERAÇÃO','Unidades','Entre no contexto certo antes de consultar rotina, visita ou registro de lote.',button('Adicionar unidade','new-unit'))}
+    return `${pageHeader('CARTEIRA · CONTEXTO DA OPERAÇÃO','Unidades','Entre no contexto certo antes de consultar rotina, visita ou registro de lote.',button('Nova unidade','new-unit')+button('Gerenciar equipe','go:team',true))}
       <div class="toolbar"><label class="field-label">Buscar unidade<input type="search" data-filter="unit-search" placeholder="Nome ou município"></label><label class="field-label">Situação<select data-filter="unit-status"><option value="all">Todas</option>${['Em dia','Atenção','Em revisão','Sem classificação'].map(v=>`<option>${v}</option>`).join('')}</select></label><span class="toolbar-note">${units.length} ${account?'unidades disponíveis para sua conta':'unidades nesta prévia'}</span></div>
       <div class="record-grid">${units.map(unit=>`<article class="record-card" data-unit-card="${escapeHtml(`${unit.name} ${unit.city}`)}" data-status="${escapeHtml(unit.status)}"><div class="record-card-head"><span class="unit-monogram ${unit.status==='Em dia'?'ok':unit.status==='Atenção'?'warm':''}">${escapeHtml(initials(unit.name))}</span>${pill(unit.status)}</div><h2>${escapeHtml(unit.name)}</h2><p>${escapeHtml(unit.city)}</p><div class="record-facts"><span>Conformidade<b>${Number.isFinite(unit.score)?`${unit.score}%`:'—'}</b></span><span>Rotinas<b>${escapeHtml(unit.routines)}</b></span><span>NCs abertas<b>${unit.issues}</b></span></div><div class="record-card-foot"><span>Último registro: ${escapeHtml(unit.last)}</span>${account?.canManageUnits?`<button class="inline-link" type="button" data-action="edit-unit:${escapeHtml(unit.id)}">Editar cadastro</button>`:''}<button class="inline-link" type="button" data-action="${account?`open-unit:${escapeHtml(unit.id)}`:'go:routines'}">Abrir unidade →</button></div></article>`).join('')}</div><p class="empty-state" id="unit-empty" hidden><b>Nenhuma unidade encontrada</b>Ajuste a busca ou o filtro de situação.</p>`;
   }
@@ -342,10 +343,7 @@
       ${account?'':'<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">ROTULAGEM NUTRICIONAL</span><h2>Declaração e apresentação</h2></div><span class="status-pill status-warn">Validar regra aplicável</span></div><p class="muted" style="font-size:9px;line-height:1.7;margin:0">O domínio do produto prevê tabela nutricional vertical e horizontal e declaração frontal conforme os parâmetros implementados. A validação das normas por profissional habilitado é uma etapa necessária antes do uso comercial.</p></section>'}`;
   }
   function renderTeam() {
-    if(account)return `${pageHeader('ADMINISTRAÇÃO · PAPÉIS E ACESSOS','Equipe e acessos','Consulte os membros ativos e as unidades vinculadas ao seu acesso.',button('Adicionar pessoa','new-person'))}
-      <div class="record-grid">${scopedPeople().map(person=>`<article class="record-card"><div class="record-card-head"><span class="avatar">${escapeHtml(person.initials||initials(person.name))}</span>${pill(person.role)}</div><h2>${escapeHtml(person.name)}</h2><p>${escapeHtml(person.role)}</p><div class="record-facts"><span>Acesso<b>${escapeHtml(person.access)}</b></span><span>Unidades<b>${escapeHtml(person.unit)}</b></span></div><div class="record-card-foot"><span>Vínculo ativo na organização</span>${person.editableAccess?button('Configurar acesso',`member-access:${person.id}`,true):''}</div></article>`).join('')}</div>
-      ${scopedPeople().length?'':'<p class="empty-state"><b>Nenhum membro disponível</b>Os acessos aparecerão conforme as permissões desta conta.</p>'}
-      <div class="callout">O servidor confere o acesso por organização e unidade em cada consulta. Perfis técnicos podem configurar vínculos e módulos dos membros já cadastrados. Convites de novas pessoas ainda aguardam integração.</div>`;
+    if(account)return memberManager.render();
     const permissionRows=[['Responsável técnica','Todas as áreas','Carteira de unidades','Custos e administração'],['Nutricionista','Visitas, temperaturas e ações','Unidades atribuídas','Sem configuração comercial'],['Equipe da cozinha','Rotinas, lotes e registros','Unidade atribuída','Sem acesso a custos']];
     return `${pageHeader('ADMINISTRAÇÃO · PAPÉIS E ACESSOS','Equipe e acessos','Entenda o escopo de cada perfil e a unidade a que a pessoa pertence.',button('Adicionar pessoa','new-person'))}
       <div class="record-grid">${data.team.map(person=>`<article class="record-card"><div class="record-card-head"><span class="avatar">${escapeHtml(person.initials)}</span>${pill(person.role==='Responsável técnica'?'Acesso integral demonstrativo':'Unidade atribuída')}</div><h2>${escapeHtml(person.name)}</h2><p>${escapeHtml(person.role)}</p><div class="record-facts"><span>Acesso<b>${escapeHtml(person.access)}</b></span><span>Escopo<b>${escapeHtml(person.unit)}</b></span></div><div class="record-card-foot"><span>Permissões de referência</span><button class="inline-link" type="button" data-action="team-detail:${escapeHtml(person.name)}">Ver perfil →</button></div></article>`).join('')}</div>
@@ -375,7 +373,7 @@
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
-    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status">Sua conta está conectada. Os formulários habilitados para seu acesso gravam com validação e trilha no servidor. Perfis técnicos e equipe da cozinha com acesso a visitas podem preencher e corrigir respostas em visitas abertas; anexos e encerramento continuam no Android. Edição de roteiros e convites aguardam integração.</div>':'')+renderUnitContext()+renderers[currentView]();
+    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status">Sua conta está conectada. Os formulários habilitados para seu acesso gravam com validação e trilha no servidor. Perfis técnicos e equipe da cozinha com acesso a visitas podem preencher e corrigir respostas em visitas abertas; anexos e encerramento continuam no Android. O cadastro com login próprio aparece em Equipe quando habilitado nesta instalação; convites por e-mail e edição de roteiros aguardam integração.</div>':'')+renderUnitContext()+renderers[currentView]();
     if(account){
       root.querySelectorAll('[data-action]').forEach(node=>{
         const action=node.dataset.action;
@@ -384,6 +382,7 @@
         if(['new-action','new-person'].includes(action)||action.startsWith('verify-action:')||action.startsWith('start-routine:'))node.hidden=true;
       });
     }
+    if(currentView==='team'&&account)memberManager.bind(root);
     document.getElementById('current-area').textContent=labels[currentView];
     document.querySelectorAll('[data-view]').forEach(item=>{
       const active=item.dataset.view===currentView;
@@ -432,7 +431,7 @@
   }
   function toast(message,type='') {
     const node=document.createElement('div');node.className=`toast ${type}`;node.textContent=message;
-    const region=document.getElementById('toast-region');region.append(node);setTimeout(()=>node.remove(),3600);
+    const region=document.getElementById('toast-region');while(region.children.length>=3)region.firstElementChild.remove();region.append(node);setTimeout(()=>node.remove(),3600);
   }
   function go(view) { if(!labels[view])return;if(!isAllowed(view)){toast(account?'Esta área não está disponível para seu perfil.':'Esta área não está disponível neste perfil demonstrativo.');return;}history.pushState(null,'',`#${view}`);render(view,true);closeMenu(); }
   function closeMenu(){document.body.classList.remove('menu-open');document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-backdrop').hidden=true;}
@@ -819,10 +818,11 @@
   let subscriptionPlan=new URLSearchParams(location.search).get('plano');
   async function openSubscription(){
     if(!account?.canManageUnits)return;
-    await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>render()});
+    await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>{memberManager.invalidate();render();}});
     subscriptionPlan=null;
   }
   function handleAction(action) {
+    if(memberManager.handle(action))return;
     if(action==='billing'){void openSubscription();return;}
     if(action==='temperature-clear'){Object.assign(temperatureFilters,{equipment:'all',from:'',to:'',status:'all'});render('temperatures');return;}
     if(action==='export:temperatures'&&account){

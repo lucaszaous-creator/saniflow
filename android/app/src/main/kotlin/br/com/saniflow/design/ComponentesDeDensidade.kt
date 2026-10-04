@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,18 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Peças de densidade — espelho de `ios/Saniflow/Design/Componentes+Densidade.swift`.
- *
- * Vieram de uma medida, e não de gosto: os quatro `CartaoDeMetrica` em 2×2 ocupam
- * 152dp do topo de Início e de Validades e mostram quatro números. A mesma
- * informação em faixa única ocupa 56dp. Os 96dp que sobram são duas linhas de
- * trabalho a mais antes da primeira rolagem — e a tela existe para mostrar
- * trabalho, não indicador.
- *
- * Os cartões continuam no sistema: em tela onde o número é o assunto (fila de
- * impressão, encerramento) `Destaque` e `CartaoDeMetrica` seguem certos.
- */
+/** Contadores, filtros e leituras com hierarquia visual compartilhada. */
 
 /** Um contador da faixa. */
 data class Contador(
@@ -48,52 +38,19 @@ data class Contador(
     val aoTocar: (() -> Unit)? = null
 )
 
-/**
- * Contadores em faixa única, separados por fio vertical.
- *
- * Até quatro; acima disso o rótulo é cortado no aparelho estreito e o componente
- * certo volta a ser o cartão.
- */
+/** Métricas em cartões de duas colunas, com rótulos legíveis em telas pequenas. */
 @Composable
 fun FaixaDeContadores(contadores: List<Contador>, modifier: Modifier = Modifier) {
     val cores = LocalCores.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-    ) {
-        contadores.forEachIndexed { indice, contador ->
-            if (indice > 0) {
-                Box(Modifier.width(1.dp).heightIn(min = 56.dp).background(cores.linha2))
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .then(
-                        if (contador.aoTocar != null) {
-                            Modifier.clickable(role = Role.Button, onClick = contador.aoTocar)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .padding(horizontal = Medidas.espaco, vertical = 10.dp)
-            ) {
-                Text(
-                    contador.rotulo.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                    color = cores.tinta3,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    contador.valor,
-                    style = leituraMono(),
-                    color = contador.cor ?: cores.tinta,
-                    maxLines = 1
-                )
+    Column(modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contadores.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                par.forEach { contador ->
+                    CartaoDeMetrica(contador.rotulo, contador.valor, Modifier.weight(1f),
+                        corDoValor = contador.cor, aoTocar = contador.aoTocar)
+                }
+                if (par.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -118,14 +75,18 @@ fun ReguaDeFaixas(
 ) {
     val cores = LocalCores.current
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             faixas.forEach { faixa ->
                 val ativa = faixa.rotulo == escolhida
                 Column(
                     Modifier
                         .weight(1f)
+                        .clip(RoundedCornerShape(Medidas.raio1))
+                        .background(if (ativa) cores.acentoFundo else cores.papel)
+                        .border(1.dp, if (ativa) cores.acento else cores.linha2, RoundedCornerShape(Medidas.raio1))
                         .selectable(selected = ativa, onClick = { aoEscolher(faixa.rotulo) })
-                        .padding(top = 10.dp),
+                        .padding(top = 12.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -137,7 +98,7 @@ fun ReguaDeFaixas(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         faixa.rotulo.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = cores.tinta3,
                         maxLines = 1,
                         textAlign = TextAlign.Center
@@ -185,27 +146,30 @@ fun LinhaDeEquipamento(
     Row(
         modifier
             .fillMaxWidth()
+            .padding(horizontal = Medidas.margem, vertical = 5.dp)
+            .clip(RoundedCornerShape(Medidas.raio2))
             .background(fundo)
+            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2))
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = 52.dp),
+            .heightIn(min = 88.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(3.dp).heightIn(min = 52.dp).background(frente))
         Column(
             Modifier
                 .weight(1f)
-                .padding(horizontal = Medidas.espaco, vertical = 6.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Text(
                 nome,
                 style = MaterialTheme.typography.titleMedium,
                 color = cores.tinta,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 faixa,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3,
                 maxLines = 1
             )

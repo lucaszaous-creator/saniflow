@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -79,7 +83,7 @@ fun NavegacaoSaniflow(
     val rotaAtual = entrada?.destination?.route
     val mostraAbas = rotaAtual in Rotas.abas.map { it.rota }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(br.com.saniflow.design.LocalCores.current.papel2)) {
         Box(Modifier.weight(1f)) {
             NavHost(
                 navController = controlador,
@@ -408,12 +412,16 @@ private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
                         // o leitor de tela dizer «Início, Início».
                         contentDescription = null,
                         tint = cor,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(if (ativa) cores.acentoFundo else androidx.compose.ui.graphics.Color.Transparent)
+                            .padding(horizontal = 16.dp, vertical = 5.dp)
+                            .size(22.dp)
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         aba.titulo,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = cor,
                         textAlign = TextAlign.Center,
                         maxLines = 1

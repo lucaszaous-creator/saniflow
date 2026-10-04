@@ -3,6 +3,8 @@ package br.com.saniflow.telas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +17,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +37,9 @@ import androidx.compose.ui.semantics.Role
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.Unidade
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.Nota
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
@@ -47,7 +62,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun TelaEscolhaDeUnidade(
     aoEscolher: () -> Unit,
-    aoVoltar: (() -> Unit)? = null
+    aoVoltar: (() -> Unit)? = null,
+    aoAtualizarCarteira: (suspend () -> Result<Unit>)? = null
 ) {
     val cores = LocalCores.current
     val contexto = LocalContext.current
@@ -65,29 +81,55 @@ fun TelaEscolhaDeUnidade(
      */
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val atual = sessao?.unidadeAtual
+    val carteiraCarregando by app.sessao.carteiraEmAtualizacao.collectAsState()
+    var atualizando by remember { mutableStateOf(false) }
+    var falhaDaAtualizacao by remember { mutableStateOf<String?>(null) }
+    val falha = falhaDaAtualizacao ?: sessao?.falhaDeSincronizacao
+    fun atualizar() {
+        if (atualizando) return
+        atualizando = true
+        escopo.launch {
+            try {
+                val resultado = aoAtualizarCarteira?.invoke() ?: app.repositorioDeAcesso.atualizarCarteira()
+                falhaDaAtualizacao = resultado.exceptionOrNull()?.message
+            } finally { atualizando = false }
+        }
+    }
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .background(cores.papel2)
     ) {
         CabecalhoDeTela(
-            titulo = "Estabelecimento",
-            subtitulo = "O que você escolher aqui decide o que aparece nas outras telas",
+            titulo = "Onde vamos trabalhar?",
+            subtitulo = "Escolha a unidade para acessar os registros da sua operação.",
             aoVoltar = aoVoltar
         )
 
         if (unidades.isEmpty()) {
             EstadoVazio(
-                titulo = "Nenhuma unidade disponível",
-                detalhe = "Sua conta ainda não tem estabelecimento vinculado. " +
-                    "Fale com quem administra a carteira da consultoria."
+                titulo = if (carteiraCarregando) "Carregando suas unidades" else if (falha != null) "Vamos tentar carregar suas unidades?" else "Nenhuma unidade disponível",
+                detalhe = if (carteiraCarregando) "Sua conta está conectada. Estamos buscando a carteira desta sessão." else falha ?: "Sua conta ainda não tem estabelecimento vinculado. Atualize a carteira ou fale com quem administra a consultoria.",
+                acao = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BotaoPrimario(if (atualizando || carteiraCarregando) "Atualizando…" else "Tentar novamente", habilitado = !atualizando && !carteiraCarregando, aoTocar = ::atualizar)
+                        BotaoSecundario("Sair da conta", habilitado = !atualizando && !carteiraCarregando) {
+                            escopo.launch { app.repositorioDeAcesso.sair() }
+                        }
+                    }
+                }
             )
             return@Column
         }
 
         LazyColumn(Modifier.fillMaxSize()) {
+            if (falha != null) item {
+                Column(Modifier.padding(Medidas.margem), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Nota(falha, tom = TomDeSelo.ATENCAO)
+                    BotaoPrimario(if (atualizando || carteiraCarregando) "Atualizando…" else "Tentar novamente", habilitado = !atualizando && !carteiraCarregando, aoTocar = ::atualizar)
+                }
+            }
             items(unidades, key = { it.id.valor }) { unidade ->
                 LinhaDeUnidade(
                     unidade = unidade,
@@ -135,22 +177,31 @@ private fun LinhaDeUnidade(unidade: Unidade, escolhida: Boolean, aoTocar: () -> 
 @Composable
 fun FaixaDeUnidade(nome: String, aoTrocar: () -> Unit, modifier: Modifier = Modifier) {
     val cores = LocalCores.current
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
-            .background(cores.papel2)
+            .padding(horizontal = Medidas.margem, vertical = 8.dp)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.acentoFundo)
             .clickable(role = Role.Button, onClick = aoTrocar)
-            .padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Column(Modifier.weight(1f)) {
+        Text("UNIDADE ATUAL", style = MaterialTheme.typography.labelMedium, color = cores.acentoForte)
+        Spacer(Modifier.height(4.dp))
         Text(
             nome.ifBlank { "Nenhuma unidade selecionada" },
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = cores.tinta
         )
         Text(
-            "Tocar para trocar de estabelecimento",
+            "Trocar unidade",
             style = MaterialTheme.typography.bodySmall,
             color = cores.acento
         )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cores.acento)
     }
 }

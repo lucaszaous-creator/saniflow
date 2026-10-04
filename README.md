@@ -13,14 +13,17 @@ históricas ficam preservados para compatibilidade com bancos já existentes.
 Execute `cd api` e `npm run local:simulado`; abra <http://localhost:4173/portal/>.
 Conta fictícia: `teste@example.invalid` / `LocalTeste123!`. A API de validação,
 cookies/CSRF e projeção é executada, mas Auth/PostgREST/Storage/Stripe **não são serviços
-reais nesse modo**. Registros e assinatura de avaliação persistem em
-`tmp/localhost/state.json`; nenhum pagamento é feito. Uploads, recuperação de senha e
-cadastro de novas contas exigem o ambiente Supabase completo.
+reais nesse modo**. Registros, membros e assinatura de avaliação persistem em
+`tmp/localhost/state.json`; nenhum pagamento é feito. A revisão atual usa
+`SANIFLOW_LOCAL_STATE_PATH=redesign-state.json` para preservar o histórico anterior.
+**Equipe e membros → Cadastrar membro** cria um login local individual, com perfil,
+unidades e módulos próprios. Uploads e recuperação por e-mail exigem os serviços
+externos configurados. Veja o roteiro funcional para iniciar a mesma base da revisão.
 
 Planos propostos: Essencial **R$ 99/mês** (1 unidade/3 membros), Profissional
 **R$ 249/mês** (5/15) e Rede **R$ 599/mês** (20/50), com 14 dias de avaliação única
-por organização. O servidor local confere limites de unidades e downgrade;
-há apenas uma conta fictícia, portanto o limite de membros ainda não foi homologado.
+por organização. O servidor local confere limites de unidades, membros e downgrade,
+inclusive cadastros concorrentes. O administrador conta como um membro ativo.
 Veja [planos](docs/planos-e-precos.md) e [roteiro funcional](docs/testes-funcionais-local.md).
 
 Android usa `10.0.2.2:8080` no emulador; iOS usa `localhost:8080` no simulador.
@@ -37,8 +40,8 @@ e o dossiê de conformidade que a vigilância sanitária solicita.
 ## Identidade visual atual
 
 [`design-system/tokens.json`](design-system/tokens.json) é a fonte única de cores, fontes,
-raios e dimensões para web, Android e iOS. A interface é branca, com azul para ações e
-verde na marca e em estados positivos. Altere os tokens nessa pasta e execute
+raios e dimensões para web, Android e iOS. A interface é clara, com verde nas ações,
+cartões e navegação simples. Altere os tokens nessa pasta e execute
 `python ferramentas/sincronizar-design.py`; a verificação automática confere as saídas Web,
 Android e iOS.
 
@@ -46,8 +49,9 @@ O [site institucional](site/index.html) apresenta a plataforma em desenvolviment
 quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos
 nativos, a demonstração comercial e a [área do cliente](site/portal/index.html),
 com 13 áreas, demonstração local e interface de conta autenticada. A conta pode gravar
-operações selecionadas por um endpoint versionado e auditado. As imagens não são capturas
-de emuladores. API, migration e portal ainda não estão implantados; contas reais, sincronização
+operações selecionadas por um endpoint versionado e auditado. O início Android tem
+captura do emulador; as prévias históricas ficam identificadas. API, migration e portal
+ainda não estão implantados; contas reais, sincronização
 de produção e domínio dependem de configurar e hospedar o serviço.
 
 Veja também a [análise do ProApp](docs/analise-proapp.md) para o posicionamento
@@ -240,11 +244,12 @@ diagnósticos individuais e não certificam prontidão nem completude da auditor
 - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,
   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio
   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.
-- **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;
-  não há canal comercial autorizado nem páginas de privacidade e termos.
+- **Contato e jurídico:** não há canal comercial autorizado nem páginas de privacidade e termos.
+  Os preços propostos de R$ 99/249/599 servem à avaliação local, sem cobrança;
+  confirmar catálogo, custos e condições antes do lançamento.
 - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os
   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.
-- **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.
+- **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. Membros têm cadastro e administração; no Supabase, provisionar login exige a configuração Auth administrativa dedicada. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos e convites por e-mail seguem pendentes.
 
 ---
 

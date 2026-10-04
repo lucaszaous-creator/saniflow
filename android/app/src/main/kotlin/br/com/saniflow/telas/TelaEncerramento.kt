@@ -218,7 +218,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                 .verticalScroll(rememberScrollState())
         ) {
             // ── Score ─────────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 Destaque(
                     rotulo = "Score de conformidade",
                     valor = "${estado.score?.percentual ?: 0}",
@@ -251,7 +251,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
 
             // ── Pendências ────────────────────────────────────────────────
             if (estado.pendenciasDoRoteiro.isNotEmpty()) {
-                Column(Modifier.padding(Medidas.margem)) {
+                Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                     RotuloMono("Pendências", cor = cores.critico)
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     estado.pendenciasDoRoteiro.take(6).forEach {
@@ -273,7 +273,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
             }
 
             // ── Assinatura ────────────────────────────────────────────────
-            if (!estado.encerrada) Column(Modifier.padding(Medidas.margem)) {
+            if (!estado.encerrada) Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Assinatura do responsável")
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 AreaDeAssinatura(tracos)

@@ -26,6 +26,10 @@ import br.com.saniflow.core.validade.ValidadeCalculada
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.ResumoDeArea
+import br.com.saniflow.design.SecaoDeFormulario
+import br.com.saniflow.design.Nota
+import br.com.saniflow.design.TomDeSelo
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.EstadoVazio
@@ -151,14 +155,13 @@ fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit) {
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val cores = LocalCores.current
     Column(Modifier.fillMaxSize()) {
-        CabecalhoDeTela(titulo = "Registrar produção", subtitulo = "Lote, validade e rastreabilidade")
+        CabecalhoDeTela(titulo = "Registrar produção", subtitulo = "Do produto ao lote, em poucos passos")
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
+                ResumoDeArea("Um lote com histórico completo", "Selecione o produto, confirme a conservação e informe a quantidade. O registro funciona mesmo sem conexão.")
                 Column(Modifier.padding(Medidas.margem), verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                    Text("Escolha o produto e confirme a conservação. O registro fica salvo no aparelho e sincroniza quando houver conexão.",
-                        style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
                     BotaoSecundario("Gerenciar produtos", habilitado = !estado.salvando, aoTocar = aoAbrirProdutos)
-                    RotuloMono("Produto")
+                    RotuloMono("01 · Selecione o produto")
                 }
             }
             if (estado.produtos.isEmpty()) item {
@@ -168,10 +171,10 @@ fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit) {
                 LinhaDeLista(titulo = produto.nome,
                     detalhe = if (estado.produto?.id == produto.id) "Selecionado" else "Selecionar produto",
                     aoTocar = { modelo.escolher(produto) })
-                Regua()
             }
             estado.produto?.let { produto -> item {
                 Column(Modifier.padding(Medidas.margem), verticalArrangement = Arrangement.spacedBy(Medidas.espaco)) {
+                    SecaoDeFormulario("02 · Conservação e prazo", detalhe = "A validade usa a regra cadastrada para ${produto.nome}.") {
                     SeletorDeOpcoes(opcoes = produto.conservacoesDisponiveis, escolhida = estado.conservacao,
                         rotulo = { it.descricaoEtiqueta }, aoEscolher = modelo::conservacao)
                     CampoDeLeitura("Manipulação", estado.manipuladoEm.formatoCompletoBr(), mono = true)
@@ -181,14 +184,17 @@ fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit) {
                         if (validade.regraSugerida) Text("Prazo sugerido. Revise a regra do produto com o responsável técnico antes de usar em produção.",
                             style = MaterialTheme.typography.bodySmall, color = cores.atencao)
                     }
+                    }
+                    SecaoDeFormulario("03 · Quantidade produzida", detalhe = "Informe o total deste lote e a unidade de medida.") {
                     CampoDeFormulario(rotulo = "Quantidade do lote", valor = estado.quantidade,
                         aoMudar = modelo::quantidade, teclado = KeyboardType.Decimal, habilitado = !estado.salvando,
                         erro = if (estado.quantidadeNumerica == null) "Informe uma quantidade maior que zero." else null)
                     SeletorDeOpcoes(opcoes = listOf("un.", "porções", "g", "kg", "ml", "L"),
                         escolhida = estado.unidade, rotulo = { it }, aoEscolher = modelo::unidade)
+                    }
                     estado.erro?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
                     if (estado.loteSalvo != null) {
-                        Text("Lote registrado com sucesso.", color = cores.acento)
+                        Nota("Lote registrado com sucesso.", tom = TomDeSelo.OK)
                         BotaoPrimario("Consultar lote") { estado.loteSalvo?.let(aoAbrirLote) }
                         BotaoSecundario("Registrar outro lote", aoTocar = modelo::outroLote)
                     } else BotaoPrimario(if (estado.salvando) "Salvando…" else "Registrar lote",

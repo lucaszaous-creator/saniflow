@@ -8,7 +8,14 @@ import { fileURLToPath } from 'node:url';
 
 // O caminho do projeto fica dois níveis acima de api/scripts.
 const root=resolve(fileURLToPath(new URL('../../',import.meta.url)),'site');
-const app=await buildLocalApp({statePath:resolve(root,'../tmp/localhost/state.json')});
+const localStateRoot=resolve(root,'../tmp/localhost');
+const statePath=process.env.SANIFLOW_LOCAL_STATE_PATH
+  ?resolve(localStateRoot,process.env.SANIFLOW_LOCAL_STATE_PATH)
+  :resolve(localStateRoot,'state.json');
+if(!statePath.startsWith(localStateRoot+sep)||extname(statePath)!=='.json'){
+  throw new Error('A fixture local precisa ser um arquivo JSON dentro de tmp/localhost.');
+}
+const app=await buildLocalApp({statePath});
 await app.listen({host:'127.0.0.1',port:8080});
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.mp4':'video/mp4','.txt':'text/plain; charset=utf-8'};
 const server=createServer(async(req,res)=>{
@@ -40,6 +47,6 @@ const server=createServer(async(req,res)=>{
       'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"});res.end(req.method==='HEAD'?undefined:content);
   }catch{res.writeHead(404);res.end('Arquivo local não encontrado');}
 });
-server.listen(4173,'127.0.0.1',()=>console.log(`Portal http://localhost:4173/portal/ | API http://localhost:8080/health | Auth/banco/cobrança simulados: ${localCredentials.email} / ${localCredentials.senha} | Persistência tmp/localhost/state.json`));
+server.listen(4173,'127.0.0.1',()=>console.log(`Portal http://localhost:4173/portal/ | API http://localhost:8080/health | Auth/banco/cobrança simulados: ${localCredentials.email} / ${localCredentials.senha} | Persistência ${statePath}`));
 const stop=async()=>{server.close();await app.close();};
 process.once('SIGINT',stop);process.once('SIGTERM',stop);

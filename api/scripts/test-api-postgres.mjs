@@ -8,6 +8,7 @@ import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs
 import { runStripeReadinessPostgresChecks } from '../test/stripe-readiness-postgres.integration.mjs';
 import { runLotRangePostgresChecks } from '../test/lot-range-postgres.integration.mjs';
 import { runPortalChangePostgresChecks } from '../test/portal-change-postgres.integration.mjs';
+import { runMemberPostgresChecks } from '../test/member-postgres.integration.mjs';
 
 const pool=new pg.Pool({connectionString:process.env.SANIFLOW_TEST_DATABASE_URL,max:20,connectionTimeoutMillis:5000,statement_timeout:10000});
 const output=process.env.SANIFLOW_TEST_OUTPUT;
@@ -183,6 +184,7 @@ try{
   cases.push(...await runStripeReadinessPostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   cases.push(...await runLotRangePostgresChecks({request,pool,uid}));
   cases.push(...await runPortalChangePostgresChecks({base,origin,pool,uid}));
+  cases.push(...await runMemberPostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   await writeFile(output,JSON.stringify({geradoEm:new Date().toISOString(),escopo:'Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados',limites:['Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox','Uma rodada local; não estima VPS','50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado'],casos:cases,carga:load,passou:cases.every(item=>item.passou)},null,2));
   console.log(JSON.stringify({casos:cases.length,falhas:cases.filter(item=>!item.passou).map(item=>item.teste),carga:load}));
   process.exitCode=cases.every(item=>item.passou)?0:1;

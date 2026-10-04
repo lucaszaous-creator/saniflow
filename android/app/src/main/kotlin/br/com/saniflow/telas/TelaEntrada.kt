@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +25,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
@@ -46,6 +49,7 @@ import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
 import br.com.saniflow.design.RotuloMono
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Entrada no aplicativo.
@@ -58,11 +62,13 @@ import kotlinx.coroutines.launch
  * do iPhone, palavra por palavra.
  */
 @Composable
-fun TelaEntrada(aoEntrar: () -> Unit) {
+fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
     val cores = LocalCores.current
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
-    val escopo = rememberCoroutineScope()
+    // O portão mantém este escopo vivo após a sessão trocar a tela de entrada
+    // pela escolha de unidade. A importação inicial precisa terminar nessa troca.
+    val escopo = escopoDeAcesso
 
     var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
@@ -87,34 +93,44 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Medidas.margem),
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
         Spacer(Modifier.height(Medidas.espacoLongo))
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Image(
             painter = painterResource(R.drawable.saniflow_mark),
             contentDescription = "Marca Saniflow",
-            modifier = Modifier.size(56.dp)
+            modifier = Modifier.size(48.dp)
         )
-        Spacer(Modifier.height(Medidas.espacoCurto))
+        Column {
+            Text("Saniflow", style = MaterialTheme.typography.headlineMedium, color = cores.acentoForte)
+            Text("Sua operação, em dia.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        }
+        }
+        Spacer(Modifier.height(28.dp))
         Text(
-            "Segurança alimentar,\nda cozinha ao laudo.",
-            style = MaterialTheme.typography.headlineMedium,
+            "Tudo pronto para\nmais um dia seguro.",
+            style = MaterialTheme.typography.displaySmall,
             color = cores.tinta
         )
         Spacer(Modifier.height(Medidas.espacoCurto))
         Text(
-            "Entre uma vez com sinal. Depois disso o aplicativo trabalha offline, " +
-                "e sobe o que registrou quando a rede voltar.",
+            "Produção, validades e visitas no mesmo lugar. Seus registros continuam disponíveis mesmo sem internet.",
             style = MaterialTheme.typography.bodyMedium,
             color = cores.tinta3
         )
 
-        Spacer(Modifier.height(Medidas.espacoLongo * 2))
+        Spacer(Modifier.height(24.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3))
+            .background(cores.papel).padding(20.dp)) {
+        Text("Acesse sua conta", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+        Spacer(Modifier.height(20.dp))
 
         CampoDeFormulario(
             rotulo = "E-mail",
@@ -166,10 +182,9 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
                 tratar(app.repositorioDeAcesso.entrar(PedidoDeEntrada(email, senha)))
             }
         }
+        }
 
-        Spacer(Modifier.height(Medidas.espacoLongo * 2))
-        Regua(Modifier.fillMaxWidth())
-        Spacer(Modifier.height(Medidas.espacoLongo))
+        Spacer(Modifier.height(24.dp))
 
         /*
          * A entrada de demonstração é um caminho separado e rotulado, e não um
@@ -184,9 +199,7 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Crie sua conta pelo portal Saniflow. Para conhecer as áreas do aplicativo, " +
-                "a demonstração usa uma unidade e registros de exemplo, " +
-                "sem enviar dados ao servidor.",
+            "Crie sua conta no portal. Você também pode explorar uma unidade de exemplo, sem enviar dados ao servidor.",
             style = MaterialTheme.typography.bodySmall,
             color = cores.tinta3
         )

@@ -47,6 +47,7 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.UnidadeDeMedida
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.EstadoVazio
@@ -81,7 +82,7 @@ fun TelaInsumos(
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         CabecalhoDeTela(
@@ -106,6 +107,7 @@ fun TelaInsumos(
         }
 
         LazyColumn(Modifier.weight(1f)) {
+            item { ResumoDeArea("Ingredientes que alimentam suas fichas", "Mantenha preços, composição e alergênicos atualizados para calcular as receitas.") }
             items(insumos, key = { it.id.valor }) { insumo ->
                 LinhaDeLista(
                     titulo = insumo.nome,
@@ -167,7 +169,7 @@ fun TelaInsumo(
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         CabecalhoDeTela(
@@ -194,6 +196,7 @@ fun TelaInsumo(
             Modifier.weight(1f).padding(horizontal = Medidas.margem),
             verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
         ) {
+            item { ResumoDeArea("Identificação e dados do fornecedor", "Preencha os campos conforme o rótulo ou o laudo do ingrediente. Os erros aparecem junto ao campo.") }
             item {
                 CampoDeFormulario(
                     rotulo = "Nome do insumo",

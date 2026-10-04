@@ -16,6 +16,13 @@ Cada organização tem até 14 dias de avaliação uma única vez, sem cartão. 
 
 O portal apresenta plano, valor, limites e condições antes da confirmação. Em localhost, exige aceite explícito de que a operação é simulada e mantém o estado no servidor local. O catálogo devolvido pela API é a autoridade para os preços e limites locais. No billing real, os IDs de preços do servidor e o checkout Stripe são a autoridade; a interface não ativa assinatura real por conta própria.
 
+Membros são cadastrados em **Equipe e membros → Cadastrar membro**, com login,
+perfil e unidades próprios. O administrador ocupa uma vaga ativa. Desativar libera
+uma vaga e preserva os registros; reativar exige vaga disponível. Unidades podem
+ser cadastradas em **Unidades** ou pelo botão **Gerenciar unidades** na equipe.
+O servidor confere os limites, inclusive em cadastros concorrentes; esconder um
+botão na interface não é a proteção do plano.
+
 ## Contrato do portal local
 
 - `GET /v1/portal/assinatura`: `modo: "local"`, `planos`, `catalogo`, `assinatura`, `uso`.

@@ -53,7 +53,7 @@ fun PortaoDeAcesso(controlador: NavHostController = rememberNavController(),
     if (!escopoPronto) return
 
     when {
-        !estado.autenticado -> TelaEntrada(aoEntrar = { })
+        !estado.autenticado -> TelaEntrada(aoEntrar = { }, escopoDeAcesso = escopo)
         !estado.preparoConcluido ->
             TelaPreparo(aoConcluir = { escopo.launch { app.sessao.concluirPreparo() } })
         !estado.temUnidade -> TelaEscolhaDeUnidade(aoEscolher = { })

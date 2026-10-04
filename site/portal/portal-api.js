@@ -113,6 +113,9 @@
     async resumeLocalSubscription(){return request('/v1/portal/assinatura/reativar',{method:'POST',body:{}});},
     async openBillingPortal(){return request('/v1/portal/assinatura/portal',{method:'POST',body:{}});},
     async saveAccess(payload) { return request('/v1/portal/acessos',{method:'POST',body:payload}); },
+    async loadMembers(){return request('/v1/portal/membros');},
+    async createMember(payload){return request('/v1/portal/membros',{method:'POST',body:payload});},
+    async updateMember(id,payload){return request(`/v1/portal/membros/${encodeURIComponent(id)}`,{method:'PATCH',body:payload});},
     async saveUnit(payload) { return request('/v1/portal/unidades',{method:'POST',body:payload}); },
     async uploadDocument(id,file) {
       if(file.size>10*1024*1024||!file.size)throw new Error('Selecione um PDF de até 10 MB.');

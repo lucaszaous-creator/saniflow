@@ -185,7 +185,7 @@ fun TelaItemDoRoteiro(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = cores.tinta3)) {
@@ -257,7 +257,7 @@ fun TelaItemDoRoteiro(
             Spacer(Modifier.height(Medidas.espaco))
             Regua()
 
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Comentário")
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 CampoDeTextoSimples(

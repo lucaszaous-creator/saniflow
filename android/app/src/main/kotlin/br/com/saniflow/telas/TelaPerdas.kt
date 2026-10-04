@@ -12,6 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -124,7 +127,7 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
             }
             Regua(forte = true)
 
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Custo estimado")
                 Spacer(Modifier.height(Medidas.espaco))
                 Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)) {
@@ -157,7 +160,7 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
             }
             Regua(forte = true)
 
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 RotuloMono("Como este número é feito")
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 Text(

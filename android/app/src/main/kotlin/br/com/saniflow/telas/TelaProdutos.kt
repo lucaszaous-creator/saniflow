@@ -49,6 +49,7 @@ import br.com.saniflow.core.modelo.Produto
 import br.com.saniflow.core.validade.UnidadeDePrazo
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.ResumoDeArea
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.EstadoVazio
@@ -95,12 +96,12 @@ fun TelaProdutos(
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         CabecalhoDeTela(
             titulo = "Produtos",
-            subtitulo = "O catálogo que alimenta a etiqueta",
+            subtitulo = "Catálogo e regras da produção",
             aoVoltar = aoVoltar
         )
 
@@ -108,7 +109,7 @@ fun TelaProdutos(
             EstadoVazio(
                 titulo = "Nenhum produto cadastrado",
                 detalhe = if (podeEditar) {
-                    "Cadastre o primeiro produto para poder etiquetar. " +
+                    "Cadastre o primeiro produto para registrar a produção. " +
                         "É o cadastro que carrega a regra de validade."
                 } else {
                     "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
@@ -123,6 +124,7 @@ fun TelaProdutos(
         }
 
         LazyColumn(Modifier.weight(1f)) {
+            item { ResumoDeArea("Catálogo da unidade", "Abra um produto para revisar a identificação e as regras de validade por conservação.") }
             items(produtos, key = { it.id.valor }) { produto ->
                 LinhaDeProduto(produto, podeEditar) { aoEditar(produto.id) }
             }
@@ -195,12 +197,12 @@ fun TelaProduto(
     Column(
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         CabecalhoDeTela(
             titulo = if (atual?.edicao == true) "Editar produto" else "Novo produto",
-            subtitulo = "O prazo daqui é o que sai impresso na etiqueta",
+            subtitulo = "Os prazos daqui calculam a validade dos novos lotes",
             aoVoltar = aoVoltar
         )
 
@@ -212,7 +214,7 @@ fun TelaProduto(
         if (!podeEditar) {
             EstadoVazio(
                 titulo = "Seu perfil não altera cadastro",
-                detalhe = "Mudar a regra de validade de um produto altera a etiqueta de " +
+                detalhe = "Mudar a regra de validade de um produto altera os prazos de " +
                     "toda a produção seguinte. Peça à responsável técnica da unidade."
             )
             return@Column
@@ -224,13 +226,14 @@ fun TelaProduto(
                 .padding(horizontal = Medidas.margem),
             verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
         ) {
+            item { ResumoDeArea("Identificação e regras de validade", "Cadastre o produto e configure os prazos usados nos novos lotes da unidade.") }
             item {
                 CampoDeFormulario(
                     rotulo = "Nome do produto",
                     valor = atual.nome,
                     aoMudar = { rascunho = atual.copy(nome = it); erros = emptyList() },
                     dica = "Purê de batata rústico",
-                    apoio = "Como deve aparecer na etiqueta.",
+                    apoio = "Como deve aparecer nos registros de produção.",
                     erro = erros.firstOrNull { it.conservacao == null && it.mensagem.contains("nome", true) }?.mensagem,
                     acaoDoTeclado = ImeAction.Next
                 )
