@@ -60,3 +60,22 @@ test('Vercel publica destino isolado e demonstração informa suas limitações'
   assert.match(html, /não há contratação ou mudança de plano/);
   assert.match(await readFile(join(output, 'robots.txt'), 'utf8'), /Disallow: \//);
 });
+
+test('deployment explícito contém zero Functions e preserva assets e segurança', async () => {
+  const deployment = join(root, '.vercel/output');
+  assert.deepEqual((await readdir(deployment)).sort(), ['config.json', 'static']);
+  const config = JSON.parse(await readFile(join(deployment, 'config.json'), 'utf8'));
+  assert.equal(config.version, 3);
+  assert.equal(config.routes.find(route => route.src === '^/$').dest, '/index.html');
+  assert.equal(config.routes.find(route => route.src === '^/portal/?$').dest, '/portal/index.html');
+  const security = config.routes.find(route => route.headers);
+  assert.equal(security.continue, true);
+  assert.match(security.headers['Content-Security-Policy'], /connect-src 'self'/);
+  assert.equal(security.headers['X-Robots-Tag'], 'noindex, nofollow');
+  const staticRoot = join(deployment, 'static');
+  const files = await inventory(output);
+  assert.equal((await inventory(staticRoot)).length, files.length);
+  for (const file of files) {
+    assert.deepEqual(await readFile(join(staticRoot, file.slice(output.length + 1))), await readFile(file));
+  }
+});

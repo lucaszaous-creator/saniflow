@@ -4,6 +4,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'site'), output = join(root, 'dist', 'vercel');
+const vercelOutput = join(root, '.vercel', 'output');
+for (const directory of [join(root, 'dist'), join(root, '.vercel'), vercelOutput]) {
+  try { if ((await lstat(directory)).isSymbolicLink()) throw new Error('Destinos gerados não podem usar links.'); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+}
 // Excluir apenas nosso destino gerado, nunca o checkout ou um link externo.
 if (!output.startsWith(root + sep) || output !== resolve(root, 'dist/vercel')) throw new Error('Destino inválido.');
 try { if ((await lstat(output)).isSymbolicLink()) throw new Error('Destino não pode ser um link.'); }
@@ -32,4 +37,22 @@ index = index.replace('No portal local, entre com um perfil técnico e abra Equi
 index = index.replace('Sim. O ambiente localhost oferece avaliação simulada de 14 dias por organização, uma única vez. Não há pagamento, fatura ou renovação automática. Use somente informações fictícias nos testes.', 'Sim. Entre no espaço demonstrativo sem cadastro ou cartão. Os dados são fictícios e as alterações ficam neste navegador, sem pagamento ou renovação automática. A avaliação por organização será parte do acesso com API.');
 await writeFile(indexPath, index);
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
-console.log(`Prévia estática criada em ${output}. Sem API, credenciais ou cobrança.`);
+// The repository's api/ folder is a standalone backend. The default Vercel
+// detector treats every JS file there as a Function even with outputDirectory.
+// Declare the complete deployment through Build Output API: static assets only.
+if (vercelOutput !== resolve(root, '.vercel/output') || !vercelOutput.startsWith(root + sep)) throw new Error('Destino Vercel inválido.');
+await rm(vercelOutput, { recursive: true, force: true });
+await mkdir(vercelOutput, { recursive: true });
+await cp(output, join(vercelOutput, 'static'), { recursive: true });
+const settings = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+const headers = Object.fromEntries(settings.headers.flatMap(rule => rule.headers.map(({ key, value }) => [key, value])));
+await writeFile(join(vercelOutput, 'config.json'), JSON.stringify({
+  version: 3,
+  routes: [
+    { src: '/(.*)', headers, continue: true },
+    { src: '^/$', dest: '/index.html' },
+    { src: '^/portal/?$', dest: '/portal/index.html' },
+    { handle: 'filesystem' }
+  ]
+}, null, 2) + '\n');
+console.log(`Prévia estática criada em ${vercelOutput}. Zero Functions; sem API, credenciais ou cobrança.`);
