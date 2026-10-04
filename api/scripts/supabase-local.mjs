@@ -39,7 +39,7 @@ const syncReasons=new Set(['SEM_PERMISSAO','VERSAO_BASE_AUSENTE','VERSAO_BASE_IN
   'UNIDADE_OBRIGATORIA','ID_REUTILIZADO','REGISTRO_JA_EXISTE','REGISTRO_EXCLUIDO','MEDICAO_IMUTAVEL','CORRECAO_INVALIDA','EQUIPAMENTO_INVALIDO',
   'ACAO_CORRETIVA_INVALIDA','BAIXA_JA_REGISTRADA','BAIXA_INVALIDA','DOCUMENTO_INVALIDO','COMPROMISSO_INVALIDO','FICHA_INVALIDA','FICHA_REFERENCIA_INVALIDA',
   'INSUMO_INVALIDO','PRODUTO_INVALIDO','LOTE_INVALIDO','FAIXA_DE_LOTE_OBRIGATORIA','FAIXA_DE_LOTE_INVALIDA','LOTE_CODIGO_DUPLICADO','LOTE_IDENTIDADE_IMUTAVEL',
-  'VISITA_INVALIDA','VISITA_ENCERRADA','RESPOSTA_INVALIDA','ANEXO_INVALIDO','ANEXO_NAO_APROVADO']);
+  'VISITA_INVALIDA','VISITA_ENCERRADA','RESPOSTA_INVALIDA','ANEXO_INVALIDO','ANEXO_NAO_APROVADO','ASSINATURA_NECESSARIA']);
 const safeSyncDiagnostic=(result,rpc)=>({status:result.status,
   aceitosLength:Array.isArray(result.data?.aceitos)?result.data.aceitos.length:null,
   recusadosLength:Array.isArray(result.data?.recusados)?result.data.recusados.length:null,
@@ -57,6 +57,10 @@ try{
     actors.push({id:data.user.id,email,role,org,unit,client:supabase()});
   }
   await pool.query("insert into public.organizations(id,name,slug) values($1,'Empresa A fictícia','teste-a'),($2,'Empresa B fictícia','teste-b')",[ids.orgA,ids.orgB]);
+  // Explicit commercial fixtures for domain writes. Keep subscription guards
+  // enabled: these fictional tenants have a current trial, never a real charge.
+  await pool.query("update app_private.plan_capacity set price_id='price_DomainFixtureRede' where plan='rede'");
+  await pool.query("insert into app_private.billing_accounts(organization_id,status,price_id,period_end) values($1,'trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint),($2,'trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint)",[ids.orgA,ids.orgB]);
   await pool.query("insert into public.units(id,organization_id,name,segment) values($1,$2,'Unidade A','restaurante'),($3,$4,'Unidade B','restaurante')",[ids.unitA,ids.orgA,ids.unitB,ids.orgB]);
   for(const actor of actors){
     await pool.query('insert into public.organization_memberships(organization_id,user_id,role) values($1,$2,$3)',[actor.org,actor.id,actor.role]);

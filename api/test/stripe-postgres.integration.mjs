@@ -93,8 +93,10 @@ export async function runStripePostgresChecks({databaseUrl}){
       const before=calls.length,response=await checkout(actor);
       check('Stripe/PG recusa cobrança para '+actor,response.statusCode===403&&calls.length===before);
     }
+    const beforeUntrusted=(await pool.query('select to_jsonb(a) as state from app_private.billing_accounts a order by organization_id')).rows;
     const untrusted=await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers:{...headers('localA'),origin:'https://foreign.invalid'},payload:{plano:'basico'}});
-    check('Stripe/PG recusa Origin estrangeira antes de alterar banco',untrusted.statusCode===403&&(await pool.query('select count(*)::int as n from app_private.billing_accounts')).rows[0].n===0);
+    const afterUntrusted=(await pool.query('select to_jsonb(a) as state from app_private.billing_accounts a order by organization_id')).rows;
+    check('Stripe/PG recusa Origin estrangeira antes de alterar banco',untrusted.statusCode===403&&JSON.stringify(afterUntrusted)===JSON.stringify(beforeUntrusted));
     const wrongCsrf=await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers:{...headers('localA'),'x-csrf-token':''},payload:{plano:'basico'}});
     check('Stripe/PG recusa CSRF ausente',wrongCsrf.statusCode===403);
     const forged=await app.inject({method:'POST',url:'/v1/portal/assinatura/checkout',headers:headers('localA'),payload:{plano:'basico',organization:uid(20)}});

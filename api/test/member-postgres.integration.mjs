@@ -79,7 +79,7 @@ export async function runMemberPostgresChecks({databaseUrl}){
     const unitBody={nome:'Outra cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'};
     check('Membros/PG limite de unidade1 bloqueia criação no fallback Essencial',await expectCode(a.admin,'select public.save_portal_unit($1,$2,$3,0,$4::jsonb)as value',[a.org,randomUUID(),randomUUID(),JSON.stringify(unitBody)],'54000'));
     await pool.query("update app_private.plan_capacity set price_id='price_MembersProfessionalFixture' where plan='profissional'");
-    await pool.query("insert into app_private.billing_accounts(organization_id,status,price_id,period_end,checkout_plan)values($1,'active','price_MembersProfessionalFixture',extract(epoch from now()+interval '1 day')::bigint,'rede')",[a.org]);
+    await pool.query("update app_private.billing_accounts set status='active',price_id='price_MembersProfessionalFixture',period_end=extract(epoch from now()+interval '1 day')::bigint,checkout_plan='rede' where organization_id=$1",[a.org]);
     const upgraded=await asActor(a.admin,'select public.organization_members_context()as value');
     check('Membros/PG preço confirmado concede5/15 e checkout pendente não concedeRede',upgraded.limites.unidades===5&&upgraded.limites.membros===15&&upgraded.plano==='profissional');
     const newUnit=await asActor(a.admin,'select public.save_portal_unit($1,$2,$3,0,$4::jsonb)as value',[a.org,randomUUID(),randomUUID(),JSON.stringify(unitBody)]);

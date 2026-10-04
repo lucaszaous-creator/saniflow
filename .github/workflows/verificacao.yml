@@ -318,6 +318,9 @@ jobs:
           cat /tmp/saniflow-localhost.log
           exit 1
 
+      - name: Preparar trial fictício pelos endpoints locais antes da escrita nativa
+        run: node api/scripts/prepare-native-local-fixture.mjs
+
       - name: Testar o alvo do aplicativo
         working-directory: ios
         run: |
