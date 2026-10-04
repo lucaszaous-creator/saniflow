@@ -27,6 +27,23 @@ final class FluxoDeProducaoTests: XCTestCase {
         revelar(entrar, em: app)
         entrar.tap()
 
+        // O iOS oferece guardar a senha ao remover os campos da entrada.
+        // É uma folha remota de Passwords que bloqueia a lista de unidades.
+        // Não desativamos AutoFill no aplicativo para contornar o teste.
+        let salvarSenha = app.sheets.matching(
+            NSPredicate(format: "label IN %@", ["Save Password?", "Salvar senha?", "Salvar Senha?"])
+        ).firstMatch
+        if salvarSenha.waitForExistence(timeout: 5) {
+            let agoraNao = salvarSenha.buttons.matching(
+                NSPredicate(format: "label IN %@", ["Not Now", "Agora não", "Agora Não"])
+            ).firstMatch
+            guard agoraNao.waitForExistence(timeout: 5), agoraNao.isHittable else {
+                registrarDiagnostico(em: app, etapa: "salvar-senha")
+                XCTFail("O diálogo de salvar senha deve permitir seguir com Not Now.")
+                throw FalhaDoFluxo.elementoIndisponivel
+            }
+            agoraNao.tap()
+        }
         try escolherUnidade("00000000-0000-0000-0000-000000000011", em: app)
         let producao = app.tabBars.buttons["Produção"]
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
