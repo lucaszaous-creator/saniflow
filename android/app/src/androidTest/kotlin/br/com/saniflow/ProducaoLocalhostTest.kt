@@ -52,7 +52,7 @@ class ProducaoLocalhostTest {
             assertEquals(envio.map { it.id.valor }, confirmacao.aceitos)
             val remoto = app.api.baixarSnapshot(credencial).getOrThrow().registros.getValue("lote").first { it.id == lote.id.valor }
             assertEquals("2.5", remoto.corpo.getValue("quantidade").jsonPrimitive.content)
-            assertEquals("kg", remoto.corpo.getValue("unidadeDeMedida").jsonPrimitive.content)
+            assertEquals("QUILO", remoto.corpo.getValue("unidadeDeMedida").jsonPrimitive.content)
             assertTrue(app.banco.impressaoDao().trabalhosAbertos().first().isEmpty())
         } finally { app.repositorioDeAcesso.sair() }
     }

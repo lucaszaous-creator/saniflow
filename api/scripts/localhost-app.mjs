@@ -63,12 +63,13 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     return {...subscription};
   };
   function changeResult(change){
+    const entity=change.entidade.toLowerCase();
     const reject=motivo=>({aceitos:[],recusados:[{id:change.id,motivo}]});
     const existingOperation=state.operations[change.id];
     if(existingOperation)return existingOperation.input===JSON.stringify(change)?existingOperation.result:reject('OPERACAO_REUTILIZADA');
     let body;try{body=JSON.parse(change.corpo);}catch{return reject('CORPO_INVALIDO');}
-    if(!entities.has(change.entidade)||!body||typeof body!=='object'||Array.isArray(body))return reject('CORPO_INVALIDO');
-    const rows=state.records[change.entidade]||[],previous=rows.find(row=>row.id===change.registroId);
+    if(!entities.has(entity)||!body||typeof body!=='object'||Array.isArray(body))return reject('CORPO_INVALIDO');
+    const rows=state.records[entity]||[],previous=rows.find(row=>row.id===change.registroId);
     const linked=state.records.visita?.find(row=>row.id===body.visitaId);
     const unitId=body.unidadeId||body.unitId||previous?.unidadeId||linked?.unidadeId;
     if(!state.units.some(unit=>unit.id===unitId&&unit.active))return reject('SEM_PERMISSAO');
@@ -79,8 +80,8 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     if(Object.hasOwn(merged,'autorId'))merged.autorId=user.id;
     if(Object.hasOwn(merged,'autorNome'))merged.autorNome=profile.display_name;
     const row={id:change.registroId,unidadeId:unitId,versao:base+1,atualizadoEm:new Date(now()).toISOString(),registradoEmMillis:now(),corpo:merged};
-    if(change.entidade==='lote')row.timeZone=state.units.find(unit=>unit.id===unitId).time_zone;
-    state.records[change.entidade]=[...rows.filter(item=>item.id!==change.registroId),...(change.tipo==='EXCLUSAO'?[]:[row])];
+    if(entity==='lote')row.timeZone=state.units.find(unit=>unit.id===unitId).time_zone;
+    state.records[entity]=[...rows.filter(item=>item.id!==change.registroId),...(change.tipo==='EXCLUSAO'?[]:[row])];
     const result={aceitos:[change.id],recusados:[]};
     state.operations[change.id]={input:JSON.stringify(change),result};return result;
   }

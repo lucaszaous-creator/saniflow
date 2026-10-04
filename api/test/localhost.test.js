@@ -89,3 +89,17 @@ test('reserva de lote repete requestId sem reutilizar faixas entre aparelhos',as
   assert.deepEqual((await reserve(payload)).json(),first.json());
   const other=(await reserve({...payload,requestId:randomUUID(),deviceId:randomUUID()})).json();assert.ok(other.inicio>first.json().fim);
 });
+
+test('contrato móvel normaliza entidade enum uppercase e guarda snapshot compartilhado com portal',async t=>{
+  const app=await setup(t);
+  const loginResponse=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:localCredentials});
+  const headers={authorization:'Bearer '+loginResponse.json().token},id=randomUUID();
+  const payload=change('PRODUTO',id,{nome:'Produto móvel',ativo:true});
+  const response=await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',headers,payload:[payload]});
+  assert.equal(response.statusCode,200,response.body);assert.deepEqual(response.json().aceitos,[payload.id]);
+  const snapshot=(await app.inject({url:'/v1/sincronizacao/snapshot',headers})).json();
+  assert.equal(snapshot.registros.produto.find(row=>row.id===id).corpo.nome,'Produto móvel');
+  assert.equal(snapshot.registros.PRODUTO,undefined);
+  const web=await login(app);
+  assert.equal((await app.inject({url:'/v1/portal/snapshot',headers:web})).json().dados.products.some(row=>row._recordId===id),true);
+});
