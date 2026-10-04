@@ -36,8 +36,10 @@ import java.time.Instant
  * caminho mais curto para uma tela que fica girando na câmara fria.
  */
 class ApiSaniflow(
-    private val base: String
+    internal val base: String
 ) {
+
+    fun fechar() { cliente.close() }
 
     @Serializable
     data class AlteracaoParaEnvio(
@@ -106,7 +108,8 @@ class ApiSaniflow(
         val cnpj: String? = null,
         val municipio: String? = null,
         val uf: String? = null,
-        val responsavelLocal: String? = null
+        val responsavelLocal: String? = null,
+        val timeZone: String = "America/Sao_Paulo"
     )
 
     @Serializable
@@ -127,7 +130,9 @@ class ApiSaniflow(
         val unidadeId: String,
         val versao: Long,
         val corpo: JsonObject,
-        val atualizadoEm: String
+        val atualizadoEm: String,
+        val timeZone: String? = null,
+        val registradoEmMillis: Long? = null
     )
 
     @Serializable
@@ -138,7 +143,7 @@ class ApiSaniflow(
         val registros: Map<String, List<RegistroDoSnapshot>> = emptyMap()
     )
 
-    private val cliente = HttpClient(OkHttp) {
+    internal val cliente = HttpClient(OkHttp) {
         expectSuccess = false
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; encodeDefaults = true })
@@ -254,7 +259,7 @@ class ApiSaniflow(
      * aceito é o que evita perder registro de campo por causa de um vizinho
      * problemático.
      */
-    suspend fun enviar(lote: List<AlteracaoPendente>, credencial: Credencial): Result<List<String>> = runCatching {
+    suspend fun enviar(lote: List<AlteracaoPendente>, credencial: Credencial): Result<RespostaDeEnvio> = runCatching {
         require(lote.all { it.autoria.profissionalId.valor == credencial.profissionalId }) {
             "A fila contém registros de outra conta."
         }
@@ -278,8 +283,12 @@ class ApiSaniflow(
         }
 
         when (resposta.status) {
-            HttpStatusCode.OK, HttpStatusCode.Accepted ->
-                resposta.body<RespostaDeEnvio>().aceitos.filter { it in idsEnviados }.distinct()
+            HttpStatusCode.OK, HttpStatusCode.Accepted -> {
+                val corpo = resposta.body<RespostaDeEnvio>()
+                val aceitos = corpo.aceitos.filter { it in idsEnviados }.distinct()
+                require(corpo.recusados.none { it.id in aceitos }) { "Resposta de sincronização inconsistente." }
+                corpo.copy(aceitos = aceitos, recusados = corpo.recusados.filter { it.id in idsEnviados }.distinctBy { it.id })
+            }
             HttpStatusCode.Unauthorized ->
                 error("Sessão expirada. Entre novamente para retomar a sincronização.")
             else -> error("O servidor respondeu ${resposta.status.value}")

@@ -1,0 +1,28 @@
+{
+  "commitRuntime": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "limites": [
+    "Artefatos novos após o CI do SHA; arquivo preservado por hash.",
+    "Avaliação de diagnóstico, sem meta imposta de confiança e sem nova execução de carga."
+  ],
+  "arquivos_versionados": [
+    "docs/auditoria-producao-2026-10-03/rodada-20/ci7eb1efa/banco-resumo.json"
+  ],
+  "achados": [
+    {
+      "id": "C01",
+      "titulo": "Desempenho da versão final excede a referência de carga",
+      "diagnostico": "No CI Linux/PG15 com 2 CPUs,20 empresas,200 unidades,100 mil registros e 50 usuários, o snapshot completo excedeu os alvos preservados: SQL p95 2527.678/2561.187ms contra 2000ms; HTTP 6186.09ms contra 5000ms. As verificações detectaram zero erros HTTP, vazamentos ou perda de custos/nutrição, mas não cumprem o SLA. Isso mantém o CI geral reprovado e impede liberar capacidade para esse cenário. Não demonstra causalidade pela integração Stripe, capacidade da VPS ou instabilidade do runner; a falha não foi repetida para buscar um resultado verde. Os testes funcionais Stripe locais seguem evidências separadas.",
+      "acao": "Investigar custo do snapshot e testar correção real/infraestrutura alvo, mantendo dados, concorrência, verificações e SLA.",
+      "aceite": "Atender os alvos de carga de forma repetível no ambiente definido e homologar carga prolongada e anexos na VPS; não elevar limites para aprovar.",
+      "evidencias": [
+        {
+          "arquivo": "docs/auditoria-producao-2026-10-03/rodada-20/ci7eb1efa/banco-resumo.json",
+          "commitRuntime": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+          "sha256": "817a995dcaeee650b0096531e7149429285fb591a260b11ce7cc42382f06ca16",
+          "linha": 1,
+          "trecho": "{\n  \"commit\": \"7eb1efa77cde44dc61a78c3637480dc1ede21acb\",\n  \"workflow\": 37162132916,\n  \"job\": 111317573539,\n  \"conclusion\": \"failure\",\n  \"sql\": {\n    \"casos\": 267,\n    \"falhas\": [\n      \"Carga SQL: isolamento, zero erros e p95 <= 2 s\",\n      \"Integração HTTP com PostgreSQL local\"\n    ],\n    \"fases\": [\n      {\n        \"fase\": \"primeira_rodada\",\n        \"p95_ms\": 2527.678,\n        \"erros\": 0\n      },\n      {\n        \"fase\": \"dados_aquecidos\",\n        \"p95_ms\": 2561.187,\n        \"erros\": 0\n      }\n    ]\n  },\n  \"http\": {\n    \"casos\": 100,\n    \"falhas\": [\n      \"Carga HTTP local atende referência p95 <= 5s\"\n    ],\n    \"carga\": {\n      \"usuarios_simultaneos\": 50,\n      \"tenants\": 20,\n      \"unidades\": 200,\n      \"registros_total\": 100000,\n      \"registros_por_tenant\": 5000,\n      \"p50_ms\": 5588.63,\n      \"p95_ms\": 6186.09,\n      \"max_ms\": 6223.98,\n      \"duracao_ms\": 6234.31,\n      \"erros\": 0,\n      \"vazamentos_ou_incompletos\": 0,\n      \"integridade_custos_e_nutricao\": true,\n      \"por_perfil\": [\n        {\n          \"papel\": \"nutricionista\",\n          \"usuarios\": 17,\n          \"p95_ms\": 6046.84,\n          \"erros\": 0\n        },\n        {\n          \"papel\": \"cliente\",\n          \"usuarios\": 17,\n          \"p95_ms\": 6205.76,\n          \"erros\": 0\n        },\n        {\n          \"papel\": \"equipeCozinha\",\n          \"usuarios\": 16,\n          \"p95_ms\": 6223.98,\n          \"erros\": 0\n        }\n      ],\n      \"alvo_p95_ms\": 5000,\n      \"passou\": false\n    }\n  },\n  \"limite\": \"Falha de desempenho preservada; não atesta regressão causal da Stripe nem capacidade da VPS. Não repetido para buscar verde.\"\n}"
+        }
+      ]
+    }
+  ]
+}

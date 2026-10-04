@@ -3,6 +3,7 @@ package br.com.saniflow.navegacao
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,22 +12,43 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -37,6 +59,7 @@ import androidx.navigation.navArgument
 import br.com.saniflow.R
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.MarcaSaniflow
 import br.com.saniflow.design.Regua
 import br.com.saniflow.telas.TelaAgenda
 import br.com.saniflow.telas.TelaApontamento
@@ -51,14 +74,12 @@ import br.com.saniflow.telas.TelaFichas
 import br.com.saniflow.telas.TelaInsumo
 import br.com.saniflow.telas.TelaInsumos
 import br.com.saniflow.telas.TelaNovaFicha
-import br.com.saniflow.telas.TelaFilaDeImpressao
-import br.com.saniflow.telas.TelaImpressoras
 import br.com.saniflow.telas.TelaEscolhaDeUnidade
 import br.com.saniflow.telas.TelaInicio
 import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.telas.TelaProduto
 import br.com.saniflow.telas.TelaProdutos
-import br.com.saniflow.telas.TelaNovaEtiqueta
+import br.com.saniflow.telas.TelaNovoLote
 import br.com.saniflow.telas.TelaRastreio
 import br.com.saniflow.telas.TelaResfriamento
 import br.com.saniflow.telas.TelaTemperaturas
@@ -75,31 +96,36 @@ import br.com.saniflow.telas.TelaVisitas
 @Composable
 fun NavegacaoSaniflow(
     controlador: NavHostController = rememberNavController(),
-    rotaInicial: String = Rotas.INICIO
+    rotaInicial: String = Rotas.INICIO,
+    rotaPendente: String? = null,
+    aoConsumirRota: () -> Unit = {}
 ) {
     val entrada by controlador.currentBackStackEntryAsState()
     val rotaAtual = entrada?.destination?.route
-    /*
-     * A prévia da etiqueta é um passo empilhado dentro da aba «Etiquetar», e no
-     * mockup toda tela empilhada some com a barra. Ela não é rota própria porque
-     * o rascunho inteiro mora no modelo da tela de nova etiqueta, então é a
-     * própria tela que avisa quando abre.
-     */
-    var previaAberta by remember { mutableStateOf(false) }
-    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota } && !previaAberta
+    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota }
 
-    Column(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(LocalCores.current.papel2)) {
+    val amplo = maxWidth >= 840.dp
+    Row(Modifier.fillMaxSize()) {
+        if (amplo && mostraAbas) NavegacaoLateral(rotaAtual,
+            aoTrocar = { controlador.trocarAba(it) },
+            aoAbrir = { controlador.navigate(it) { launchSingleTop = true } })
+    Column(Modifier.weight(1f).fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
         Box(Modifier.weight(1f)) {
             NavHost(
                 navController = controlador,
                 startDestination = rotaInicial,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 12 } },
+                exitTransition = { fadeOut(tween(120)) },
+                popEnterTransition = { fadeIn(tween(220)) },
+                popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { it / 20 } }
             ) {
                 composable(Rotas.INICIO) {
                     TelaInicio(
                         aoAbrirValidades = { controlador.trocarAba(Rotas.VALIDADES) },
                         aoAbrirTemperaturas = { controlador.trocarAba(Rotas.TEMPERATURAS) },
-                        aoEtiquetar = { controlador.trocarAba(Rotas.NOVA_ETIQUETA) },
+                        aoRegistrarLote = { controlador.trocarAba(Rotas.NOVO_LOTE) },
                         aoAbrirAgenda = { controlador.navigate(Rotas.AGENDA) },
                         aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
                         aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
@@ -113,16 +139,18 @@ fun NavegacaoSaniflow(
                     )
                 }
 
-                composable(Rotas.NOVA_ETIQUETA) {
-                    TelaNovaEtiqueta(
-                        aoAbrirFila = { controlador.navigate(Rotas.filaDeImpressao(it)) },
-                        aoConfigurarImpressora = { controlador.navigate(Rotas.IMPRESSORAS) },
-                        aoMudarPrevia = { previaAberta = it }
+                composable(Rotas.NOVO_LOTE) {
+                    TelaNovoLote(
+                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
+                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) }
                     )
                 }
 
                 composable(Rotas.VALIDADES) {
-                    TelaValidades(aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) })
+                    TelaValidades(
+                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
+                        aoRegistrarLote = { controlador.trocarAba(Rotas.NOVO_LOTE) }
+                    )
                 }
 
                 composable(Rotas.TEMPERATURAS) {
@@ -137,7 +165,7 @@ fun NavegacaoSaniflow(
 
                 composable(Rotas.AGENDA) {
                     TelaAgenda(
-                        aoAbrirUnidade = { controlador.trocarAba(Rotas.VISITAS) },
+                        aoAbrirUnidade = { controlador.trocarAba(Rotas.VISITAS) }, // Agenda já confirmou e selecionou a unidade.
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }
@@ -221,10 +249,6 @@ fun NavegacaoSaniflow(
                     )
                 }
 
-                composable(Rotas.IMPRESSORAS) {
-                    TelaImpressoras(aoVoltar = { controlador.popBackStack() })
-                }
-
                 composable(Rotas.DOCUMENTOS) {
                     TelaDocumentos(aoVoltar = { controlador.popBackStack() })
                 }
@@ -255,16 +279,6 @@ fun NavegacaoSaniflow(
                     TelaInsumo(
                         insumoId = entrada.id(Rotas.ARG_INSUMO),
                         aoSalvar = { controlador.popBackStack() },
-                        aoVoltar = { controlador.popBackStack() }
-                    )
-                }
-
-                composable(
-                    Rotas.FILA_DE_IMPRESSAO,
-                    arguments = listOf(navArgument(Rotas.ARG_TRABALHO) { type = NavType.StringType })
-                ) { entrada ->
-                    TelaFilaDeImpressao(
-                        trabalhoId = entrada.id(Rotas.ARG_TRABALHO),
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }
@@ -358,7 +372,53 @@ fun NavegacaoSaniflow(
             }
         }
 
-        if (mostraAbas) BarraDeAbas(rotaAtual) { controlador.trocarAba(it) }
+        if (mostraAbas && !amplo) BarraDeAbas(rotaAtual) { controlador.trocarAba(it) }
+    }
+    }
+    }
+    LaunchedEffect(rotaPendente) {
+        rotaPendente?.let {
+            controlador.navigate(Rotas.rotaOperacional(it)) { launchSingleTop = true }
+            aoConsumirRota()
+        }
+    }
+}
+
+@Composable
+private fun NavegacaoLateral(rotaAtual: String?, aoTrocar: (String) -> Unit, aoAbrir: (String) -> Unit) {
+    val cores = LocalCores.current
+    val fundo = cores.papel
+    val suave = cores.tinta3
+    Column(Modifier.width(220.dp).fillMaxSize().background(fundo)
+        .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
+        .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(bottom = 28.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MarcaSaniflow(tamanho = 32.dp, mostrarNome = true)
+        }
+        Text("OPERAÇÃO", style = MaterialTheme.typography.labelSmall, color = suave,
+            modifier = Modifier.padding(bottom = 8.dp))
+        Rotas.abas.forEach { aba ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(if (aba.rota == rotaAtual) cores.acentoFundo else Color.Transparent)
+                .selectable(selected = aba.rota == rotaAtual, onClick = { aoTrocar(aba.rota) })
+                .semantics { contentDescription = aba.titulo }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(painterResource(iconeDaAba(aba.rota)), null, Modifier.size(20.dp),
+                    tint = if (aba.rota == rotaAtual) cores.acento else suave)
+                Text(aba.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = if (aba.rota == rotaAtual) cores.acento else suave)
+            }
+        }
+        Text("GESTÃO", style = MaterialTheme.typography.labelSmall, color = suave,
+            modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
+        listOf(Rotas.PRODUTOS to "Produtos", Rotas.FICHAS to "Fichas técnicas",
+            Rotas.DOCUMENTOS to "Documentos", Rotas.EQUIPE to "Equipe e carteira").forEach { (rota, titulo) ->
+            Text(titulo, style = MaterialTheme.typography.bodyMedium, color = suave,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = { aoAbrir(rota) }).padding(14.dp))
+        }
     }
 }
 
@@ -400,43 +460,21 @@ private fun TelaItemComNavegacao(controlador: NavHostController, visita: Id, ite
 @Composable
 private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
     val cores = LocalCores.current
-    Column {
-        Regua(forte = true)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(cores.papel)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(72.dp)
-        ) {
+    Box(Modifier.fillMaxWidth().background(cores.papel2)
+        .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        NavigationBar(modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp)).height(68.dp),
+            containerColor = cores.papel, tonalElevation = 0.dp,
+            windowInsets = WindowInsets(0, 0, 0, 0)) {
             Rotas.abas.forEach { aba ->
-                val ativa = aba.rota == rotaAtual
-                val cor = if (ativa) cores.acento else cores.tinta3
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .selectable(selected = ativa, onClick = { aoTrocar(aba.rota) }),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        painter = painterResource(iconeDaAba(aba.rota)),
-                        // O rótulo embaixo já nomeia a aba; repetir no ícone faz
-                        // o leitor de tela dizer «Início, Início».
-                        contentDescription = null,
-                        tint = cor,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        aba.titulo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cor,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
-                }
+                NavigationBarItem(selected = aba.rota == rotaAtual, onClick = { aoTrocar(aba.rota) },
+                    modifier = Modifier.semantics { contentDescription = aba.titulo },
+                    icon = { Icon(painterResource(iconeDaAba(aba.rota)), contentDescription = null, modifier = Modifier.size(21.dp)) },
+                    label = { Text(if (aba.rota == Rotas.TEMPERATURAS) "Temp." else aba.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium)) },
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = cores.acento,
+                        selectedTextColor = cores.acento, indicatorColor = cores.acentoFundo,
+                        unselectedIconColor = cores.tinta3, unselectedTextColor = cores.tinta3))
             }
         }
     }
@@ -450,7 +488,7 @@ private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
  */
 private fun iconeDaAba(rota: String): Int = when (rota) {
     Rotas.INICIO -> R.drawable.ic_aba_inicio
-    Rotas.NOVA_ETIQUETA -> R.drawable.ic_aba_etiquetar
+    Rotas.NOVO_LOTE -> R.drawable.ic_aba_etiquetar
     Rotas.VALIDADES -> R.drawable.ic_aba_validades
     Rotas.TEMPERATURAS -> R.drawable.ic_aba_temperaturas
     else -> R.drawable.ic_aba_visitas

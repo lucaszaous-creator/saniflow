@@ -30,9 +30,10 @@ def gerar() -> None:
     WEB_FONTE.parent.mkdir(parents=True, exist_ok=True)
     WEB_PORTAL.parent.mkdir(parents=True, exist_ok=True)
     css = "\n".join(linhas)
-    WEB_FONTE.write_text(css, encoding="utf-8")
-    WEB.write_text(css, encoding="utf-8")
-    WEB_PORTAL.write_text(css, encoding="utf-8")
+    # Use LF on every host so generated source remains byte-identical.
+    WEB_FONTE.write_bytes(css.encode("utf-8"))
+    WEB.write_bytes(css.encode("utf-8"))
+    WEB_PORTAL.write_bytes(css.encode("utf-8"))
     shutil.copy2(MARCA_SITE, MARCA_PORTAL)
 
     kt = ANDROID.read_text(encoding="utf-8")
@@ -45,7 +46,7 @@ def gerar() -> None:
     kt = claro + separador + resto
     for nome, valor in raios.items():
         kt = re.sub(rf"(val {nome}\s*=\s*)[\d.]+(\.dp)", rf"\g<1>{valor}\g<2>", kt, count=1)
-    ANDROID.write_text(kt, encoding="utf-8")
+    ANDROID.write_bytes(kt.encode("utf-8"))
 
     sw = IOS.read_text(encoding="utf-8")
     claro, separador, resto = sw.partition("static let escuras")
@@ -57,7 +58,7 @@ def gerar() -> None:
     sw = claro + separador + resto
     for nome, valor in raios.items():
         sw = re.sub(rf"(static let {nome}: CGFloat = )[\d.]+", rf"\g<1>{valor}", sw, count=1)
-    IOS.write_text(sw, encoding="utf-8")
+    IOS.write_bytes(sw.encode("utf-8"))
 
 
 if __name__ == "__main__":

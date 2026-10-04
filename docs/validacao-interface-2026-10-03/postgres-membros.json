@@ -1,0 +1,1107 @@
+{
+  "data": "2026-10-03",
+  "postgres": "postgres (PostgreSQL) 18.4",
+  "ambiente": "Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto",
+  "limite": "postgres (PostgreSQL) 18.4 local; config Supabase alvo declara PostgreSQL 15. As interfaces Auth/Storage deste runner são SQL mínimas; não testa equivalência completa do provedor.",
+  "sql": [
+    {
+      "teste": "Interfaces SQL locais de Auth e Storage",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20260927000000_security_foundation.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20260928000000_document_storage.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20260928010000_unit_administration.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20260928020000_unit_access.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003000000_safe_record_projection.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003001000_require_sync_base_version.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003002000_account_context.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003003000_record_contracts.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003004000_document_approval.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003006000_active_sessions.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003009000_readiness.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003010000_stripe_billing.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003011000_evidence_access.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003012000_file_readiness.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003013000_snapshot_json_wire.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003014000_record_read_projection.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003015000_snapshot_single_body.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003017000_lot_range_allocation.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003018000_lot_range_readiness.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003019000_lot_validity_metadata.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003020000_lot_registration_metadata.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003021000_stripe_checkout_recovery.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003022000_stripe_readiness.sql",
+      "passou": true
+    },
+    {
+      "teste": "Migration 20261003023000_member_administration.sql",
+      "passou": true
+    },
+    {
+      "teste": "Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 responde booleano verdadeiro ao anon com schema completo",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta helper de fuso ausente",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta trigger de código desativado",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta grant indevido de reserva ao anon",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta validator de regra ausente",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta base de metadata de lote ausente",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta execução indevida do validator de regra",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta execução indevida da base de metadata de lote",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta helper de tempo do registro ausente",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta execução indevida do helper de tempo do registro",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta validator de metadata opcional ausente",
+      "passou": true
+    },
+    {
+      "teste": "Readiness v2 detecta execução indevida do validator de metadata opcional",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness worker responde true somente com recuperação instalada",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness não altera contas ou eventos de cobrança",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness é privado e não eleva privilégios do worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta core210 ausente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta schema sem lease de criação",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta worker sem execução do wrapper",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta bypass do core por worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta wrapper exposto ao JWT",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta tabela financeira legível pelo worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta RLS financeira desativada",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta role com criação de privilégios",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta associação de worker a outra role",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness detecta permissão de criar função privada",
+      "passou": true
+    },
+    {
+      "teste": "Mapeamento de módulos usa corpo SQL pré-analisado sem elevação nem configuração de sessão",
+      "passou": true
+    },
+    {
+      "teste": "Mapeamento de módulos não usa operador forjado no search_path do chamador",
+      "passou": true
+    },
+    {
+      "teste": "Projeção calculada é STORED e reproduz a remoção financeira original",
+      "passou": true
+    },
+    {
+      "teste": "Projeção preserva null legítimo e remove null financeiro recursivo",
+      "passou": true
+    },
+    {
+      "teste": "Projeção não aceita payload fornecido mesmo pelo dono do banco",
+      "passou": true
+    },
+    {
+      "teste": "Preço e composição alterados recalculam a mesma versão antes da leitura da cozinha",
+      "passou": true
+    },
+    {
+      "teste": "Coluna calculada não libera dados brutos ao cliente",
+      "passou": true
+    },
+    {
+      "teste": "Cliente vê somente unidade atribuída na projeção",
+      "passou": true
+    },
+    {
+      "teste": "Técnica A não lê organização B",
+      "passou": true
+    },
+    {
+      "teste": "Técnica B não lê organização A",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot respeita filtro de unidades",
+      "passou": true
+    },
+    {
+      "teste": "Cliente não escreve diretamente na tabela",
+      "passou": true
+    },
+    {
+      "teste": "Anon não executa sync",
+      "passou": true
+    },
+    {
+      "teste": "Trilha não concede UPDATE ou DELETE",
+      "passou": true
+    },
+    {
+      "teste": "Custos ocultos na leitura direta do cliente",
+      "passou": true
+    },
+    {
+      "teste": "Custos ocultos no histórico do cliente",
+      "passou": true
+    },
+    {
+      "teste": "Custos ocultos no RPC direto do cliente",
+      "passou": true
+    },
+    {
+      "teste": "Cliente não tem leitura das tabelas brutas ou histórico",
+      "passou": true
+    },
+    {
+      "teste": "Cozinha recebe dados nutricionais e custo aninhado é removido",
+      "passou": true
+    },
+    {
+      "teste": "Manager mantém preço e histórico da própria organização",
+      "passou": true
+    },
+    {
+      "teste": "Projeção preserva ID, unidade e versão",
+      "passou": true
+    },
+    {
+      "teste": "Anon não lê projeção",
+      "passou": true
+    },
+    {
+      "teste": "Função interna de sync não é executável pelo cliente",
+      "passou": true
+    },
+    {
+      "teste": "Papéis distintos por organização não promovem acesso financeiro",
+      "passou": true
+    },
+    {
+      "teste": "Sem JWT snapshot é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Account context contém apenas perfil próprio e organização autorizada",
+      "passou": true
+    },
+    {
+      "teste": "Account context seleciona deterministicamente primeiro tenant",
+      "passou": true
+    },
+    {
+      "teste": "Account context sem JWT não revela perfil",
+      "passou": true
+    },
+    {
+      "teste": "Anon não executa account context",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot JSON preserva o contrato JSONB e custos por perfil",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot JSON mantém dados completos somente do tenant técnico",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot JSON não concede função interna ou acesso anon",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot JSON sem JWT exige sessão ativa",
+      "passou": true
+    },
+    {
+      "teste": "Cliente não administra unidade",
+      "passou": true
+    },
+    {
+      "teste": "Usuário suspenso perde leitura",
+      "passou": true
+    },
+    {
+      "teste": "Account context suspenso não libera organização",
+      "passou": true
+    },
+    {
+      "teste": "Remoção de módulo bloqueia dados sem remover vínculo",
+      "passou": true
+    },
+    {
+      "teste": "Módulo restaurado restaura projeção",
+      "passou": true
+    },
+    {
+      "teste": "Organização suspensa some de snapshot e projeção",
+      "passou": true
+    },
+    {
+      "teste": "Organização reativada volta ao snapshot",
+      "passou": true
+    },
+    {
+      "teste": "Sync cria registro e replay idempotente não duplica versão",
+      "passou": true
+    },
+    {
+      "teste": "Sync rejeita update sem versão, conflito e autoria forjada",
+      "passou": true
+    },
+    {
+      "teste": "IDOR de escrita não altera organização alheia",
+      "passou": true
+    },
+    {
+      "teste": "Reuso de ID com payload diferente é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Cliente não cria dados nem escolhe tenant",
+      "passou": true
+    },
+    {
+      "teste": "Cozinha com módulos não modifica catálogos, custos, fichas ou visita técnica",
+      "passou": true
+    },
+    {
+      "teste": "Faixa para fixture de lote usa data local da unidade",
+      "passou": true
+    },
+    {
+      "teste": "Contratos reais permitem lote, documento, visita e compromisso válidos",
+      "passou": true
+    },
+    {
+      "teste": "Produto não aceita regra de validade negativa",
+      "passou": true
+    },
+    {
+      "teste": "Lote não aceita quantidade negativa",
+      "passou": true
+    },
+    {
+      "teste": "Lote não referencia produto de outra unidade",
+      "passou": true
+    },
+    {
+      "teste": "Validade de lote não antecede manipulação",
+      "passou": true
+    },
+    {
+      "teste": "Documento não aceita número de versão como texto",
+      "passou": true
+    },
+    {
+      "teste": "Documento não aceita data inexistente",
+      "passou": true
+    },
+    {
+      "teste": "Agenda não referencia profissional de outro tenant",
+      "passou": true
+    },
+    {
+      "teste": "Agenda não aceita duração como texto",
+      "passou": true
+    },
+    {
+      "teste": "Visita não aceita score maior que 100",
+      "passou": true
+    },
+    {
+      "teste": "Visita não permite trocar autoria do dono",
+      "passou": true
+    },
+    {
+      "teste": "Faixas privadas não podem ser lidas ou modificadas por JWT ou workers",
+      "passou": true
+    },
+    {
+      "teste": "Calendário de lote usa ano e converte Z/offset para timezone da unidade",
+      "passou": true
+    },
+    {
+      "teste": "Dois owners e dispositivos concorrentes recebem blocos disjuntos persistidos",
+      "passou": true
+    },
+    {
+      "teste": "Retry reaproveita exatamente a reserva persistida e não incrementa contador",
+      "passou": true
+    },
+    {
+      "teste": "Perda do contador não reutiliza intervalos já persistidos",
+      "passou": true
+    },
+    {
+      "teste": "Request ID não promove outro owner nem aceita payload diferente",
+      "passou": true
+    },
+    {
+      "teste": "Faixa nega cliente, tenant alheio e unidade não atribuída",
+      "passou": true
+    },
+    {
+      "teste": "Faixa sem sessão e após revogação é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Faixa não amplia módulo etiquetagem para escrita de validades",
+      "passou": true
+    },
+    {
+      "teste": "Faixa usa calendário da unidade e recusa datas fora de hoje até mais sete",
+      "passou": true
+    },
+    {
+      "teste": "Lote novo sem faixa é rejeitado sem recodificar o payload",
+      "passou": true
+    },
+    {
+      "teste": "Update base zero não cria lote novo sem prova de reserva",
+      "passou": true
+    },
+    {
+      "teste": "Faixa de outro owner não autoriza lote mesmo na mesma unidade",
+      "passou": true
+    },
+    {
+      "teste": "Sequência fora da faixa e prefixo de outra data são rejeitados",
+      "passou": true
+    },
+    {
+      "teste": "Código já emitido não pode identificar outro UUID de lote",
+      "passou": true
+    },
+    {
+      "teste": "Faixas emitidas não mudam nem pelo owner e não aparecem no snapshot",
+      "passou": true
+    },
+    {
+      "teste": "Dois lotes de UUID distintos no mesmo batch aceitam somente um código",
+      "passou": true
+    },
+    {
+      "teste": "Reserva pode emitir outro lote com sequência diferente sem alterar o wire Z",
+      "passou": true
+    },
+    {
+      "teste": "Lote guarda ISO original sem normalização e bloqueia troca de código ou reserva",
+      "passou": true
+    },
+    {
+      "teste": "Mudança de timezone não invalida faixa antiga nem reinterpreta etiqueta ISO Z já emitida",
+      "passou": true
+    },
+    {
+      "teste": "Lote aceita horário local como o mesmo instante ISO Z sem recodificar",
+      "passou": true
+    },
+    {
+      "teste": "Baixa de outra plataforma mantém instante da etiqueta e grava wire enviado",
+      "passou": true
+    },
+    {
+      "teste": "Instante de manipulação um minuto diferente é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Data do portal equivale à meia-noite local sem mudar etiqueta",
+      "passou": true
+    },
+    {
+      "teste": "Update aceita date-only como timestamp local equivalente",
+      "passou": true
+    },
+    {
+      "teste": "Fuso de reserva também mantém instante em update após mudança da unidade",
+      "passou": true
+    },
+    {
+      "teste": "Histórico conserva representações originais antes e depois de update equivalente",
+      "passou": true
+    },
+    {
+      "teste": "Trigger bloqueia instante distinto tanto UPDATE direto quanto INSERT upsert",
+      "passou": true
+    },
+    {
+      "teste": "Regra nativa válida persiste sem recalcular vencimento nem mudar origem",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot de regra nativa preserva metadados e vencimento enviados",
+      "passou": true
+    },
+    {
+      "teste": "Regra vazia do portal permanece desconhecida sem gerar sugestão",
+      "passou": true
+    },
+    {
+      "teste": "Legado manual sem regra continua aceito sem preencher metadados",
+      "passou": true
+    },
+    {
+      "teste": "Regra omitida ou vazia permanece assim no corpo e no histórico",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: regra string",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: regra array",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: regra null",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: objeto parcial",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade negativa",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade fracionária",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade texto",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade enorme",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: unidade inválida",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: base inválida",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: boolean texto",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: norma objeto",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: observação enorme",
+      "passou": true
+    },
+    {
+      "teste": "Update não injeta regra inválida em lote já persistido",
+      "passou": true
+    },
+    {
+      "teste": "Metadata válida não contorna prova de faixa do lote",
+      "passou": true
+    },
+    {
+      "teste": "Validator de metadados de lote não concede execução aos clientes",
+      "passou": true
+    },
+    {
+      "teste": "Lote mínimo sem captura ou autoria persiste sem inventar campos do corpo",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot fornece registro servidor versão1 separado de captura e autoria indisponíveis",
+      "passou": true
+    },
+    {
+      "teste": "Registro de lote fica estável após update e snapshot não muda corpos hashes ou versões",
+      "passou": true
+    },
+    {
+      "teste": "Helper de registro é privado e não retorna tempo de outro escopo ou entidade",
+      "passou": true
+    },
+    {
+      "teste": "Tempo de captura explícito permanece no corpo e não é substituído por registro servidor",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot distingue captura enviada do registro servidor sem mudar outro DTO",
+      "passou": true
+    },
+    {
+      "teste": "Cliente autorizado lê somente registro do lote scoped mantendo custo oculto",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura objeto",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura array",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura boolean",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura string",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura negativa",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura fracionária",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: captura após limite",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: autor UUID inválido",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: autor UUID sem formato canônico",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: autor objeto",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: nome boolean",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: nome vazio",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: nome longo",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: registro array",
+      "passou": true
+    },
+    {
+      "teste": "Lote rejeita metadata opcional malformada: registro longo",
+      "passou": true
+    },
+    {
+      "teste": "Metadata opcional null segue indisponível e não é preenchida pelo backend",
+      "passou": true
+    },
+    {
+      "teste": "Registro servidor cobre captura null mantendo ausência de autoria original",
+      "passou": true
+    },
+    {
+      "teste": "Metadata opcional válida aceita limites sem alterar valores do corpo",
+      "passou": true
+    },
+    {
+      "teste": "Update com metadata malformada preserva corpo e versão anterior",
+      "passou": true
+    },
+    {
+      "teste": "Validação privada de metadata não concede execução ao JWT",
+      "passou": true
+    },
+    {
+      "teste": "Excluir lote mantém código reservado permanentemente",
+      "passou": true
+    },
+    {
+      "teste": "Duas conexões criando lotes distintos com o mesmo código aceitam exatamente um",
+      "passou": true
+    },
+    {
+      "teste": "Fixture histórica mantém duplicatas impressas anteriores sem recodificar",
+      "passou": true
+    },
+    {
+      "teste": "Reserva começa após legado do mesmo dia e ignora DDMM de outro ano",
+      "passou": true
+    },
+    {
+      "teste": "Legados duplicados permitem revisão operacional sem trocar identidade impressa",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot lote entrega fuso autoritativo externo e mantém corpo, custos e compatibilidade JSON",
+      "passou": true
+    },
+    {
+      "teste": "Helper de fuso não usa reserva de outra unidade ou organização",
+      "passou": true
+    },
+    {
+      "teste": "Faixas encerram em 999 sem sobrepor ou reiniciar sequência",
+      "passou": true
+    },
+    {
+      "teste": "Cozinha não injeta custo e null não apaga custo existente",
+      "passou": true
+    },
+    {
+      "teste": "Custo autorizado permanece preservado após update operacional",
+      "passou": true
+    },
+    {
+      "teste": "Resposta de checklist válida deriva unidade e ID composto",
+      "passou": true
+    },
+    {
+      "teste": "Resposta de checklist rejeita valor fora do enum",
+      "passou": true
+    },
+    {
+      "teste": "Gestora altera unidade, audita e replay não duplica",
+      "passou": true
+    },
+    {
+      "teste": "Gestora de outra organização não altera unidade",
+      "passou": true
+    },
+    {
+      "teste": "Versão concorrente é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Fixture de arquivos vinculados e órfãos",
+      "passou": true
+    },
+    {
+      "teste": "Arquivo vinculado sem aprovação permanece em quarentena",
+      "passou": true
+    },
+    {
+      "teste": "JWT não aprova arquivo e validator não tem acesso bruto",
+      "passou": true
+    },
+    {
+      "teste": "Validator recusa actor de outro tenant e aprova somente arquivo autorizado",
+      "passou": true
+    },
+    {
+      "teste": "Storage SQL permite apenas arquivo atualmente vinculado",
+      "passou": true
+    },
+    {
+      "teste": "Storage SQL não expõe arquivo de outra organização",
+      "passou": true
+    },
+    {
+      "teste": "Storage SQL recusa upload em organização alheia",
+      "passou": true
+    },
+    {
+      "teste": "Cota de 100 objetos por tenant bloqueia upload adicional",
+      "passou": true
+    },
+    {
+      "teste": "Histórico e trilha recusam UPDATE/DELETE até pelo owner",
+      "passou": true
+    },
+    {
+      "teste": "Hash chain tem sequência contínua e predecessor correto",
+      "passou": true
+    },
+    {
+      "teste": "Duas atualizações simultâneas aceitam somente uma versão",
+      "passou": true
+    },
+    {
+      "teste": "Concorrência gravou versão 2 exatamente uma vez",
+      "passou": true
+    },
+    {
+      "teste": "Worker de evidências tem somente os dois RPCs e não acessa tabelas",
+      "passou": true
+    },
+    {
+      "teste": "Reserva é idempotente e rejeita ator, sessão, tamanho e hash incompatíveis",
+      "passou": true
+    },
+    {
+      "teste": "Upload JPEG sem reserva é recusado por RLS",
+      "passou": true
+    },
+    {
+      "teste": "Objeto reservado fica em quarentena inclusive para seu ator",
+      "passou": true
+    },
+    {
+      "teste": "Retry troca caminho de quarentena sem aprovar bytes antigos",
+      "passou": true
+    },
+    {
+      "teste": "Worker recusa aprovação com caminho anterior e aprova somente bytes atuais",
+      "passou": true
+    },
+    {
+      "teste": "Ator baixa evidência aprovada antes do vínculo",
+      "passou": true
+    },
+    {
+      "teste": "Equipe não baixa pré-vínculo e outro tenant não acessa evidência",
+      "passou": true
+    },
+    {
+      "teste": "NC válida conserva vínculo da evidência à visita",
+      "passou": true
+    },
+    {
+      "teste": "Vínculo à resposta permite leitura autorizada por visita",
+      "passou": true
+    },
+    {
+      "teste": "Pai excluído oculta evidência e resposta em RLS, view e snapshot",
+      "passou": true
+    },
+    {
+      "teste": "Pai restaurado recupera evidência aprovada",
+      "passou": true
+    },
+    {
+      "teste": "NC legada com pai em outra unidade é ocultada mesmo para gestor",
+      "passou": true
+    },
+    {
+      "teste": "Grant etiquetagem lê produto/lote somente na unidade sem liberar escrita validades",
+      "passou": true
+    },
+    {
+      "teste": "Grant rotulagem lê nutrição e fichas sem preços nem escrita fichas",
+      "passou": true
+    },
+    {
+      "teste": "Dependência de leitura não amplia permissão de update operacional",
+      "passou": true
+    },
+    {
+      "teste": "Metadados aprovados não mudam nem pelo owner",
+      "passou": true
+    },
+    {
+      "teste": "Sync não vincula anexo inexistente e aceita evidência aprovada da visita",
+      "passou": true
+    },
+    {
+      "teste": "Cota de reservas bloqueia milésima primeira evidência",
+      "passou": true
+    },
+    {
+      "teste": "Cota de objetos conta também quarentena e bloqueia após 1000",
+      "passou": true
+    },
+    {
+      "teste": "Cota de bytes de evidências bloqueia acima de 1 GiB",
+      "passou": true
+    },
+    {
+      "teste": "Fim das fixtures de evidências restaura módulos de documentos",
+      "passou": true
+    },
+    {
+      "teste": "Stripe worker não acessa tabelas e JWT não executa worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe worker não tem superuser ou bypass RLS",
+      "passou": true
+    },
+    {
+      "teste": "Stripe status é exclusivo gestor da organização",
+      "passou": true
+    },
+    {
+      "teste": "Cozinha não lê status financeiro",
+      "passou": true
+    },
+    {
+      "teste": "Stripe worker reserva intenção idempotente e vincula customer",
+      "passou": true
+    },
+    {
+      "teste": "Stripe eventos exigem lease, rejeitam replay e recebem estado canônico",
+      "passou": true
+    },
+    {
+      "teste": "Stripe manager recebe estado da própria conta",
+      "passou": true
+    },
+    {
+      "teste": "Stripe cliente não lê tabelas financeiras nem histórico de eventos",
+      "passou": true
+    },
+    {
+      "teste": "Stripe entitlement verifica pertença e vigência da assinatura",
+      "passou": true
+    },
+    {
+      "teste": "Stripe assinatura vencida não autoriza operação",
+      "passou": true
+    },
+    {
+      "teste": "Sessão revogada bloqueia imediatamente tabelas, perfil próprio e permissões",
+      "passou": true
+    },
+    {
+      "teste": "Sessão revogada bloqueia todos os RPCs de conta, sync e trilha",
+      "passou": true
+    },
+    {
+      "teste": "Sessão revogada bloqueia metadata, bytes e nova reserva de evidência",
+      "passou": true
+    },
+    {
+      "teste": "Sessão revogada não altera display_name do próprio perfil",
+      "passou": true
+    },
+    {
+      "teste": "Nova sessão válida restaura acesso autorizado",
+      "passou": true
+    },
+    {
+      "teste": "Sessão vencida não permite leitura mesmo com JWT existente",
+      "passou": true
+    },
+    {
+      "teste": "Sessão revalidada encerra fixture de revogação",
+      "passou": true
+    },
+    {
+      "teste": "Integração HTTP com PostgreSQL local",
+      "passou": true
+    },
+    {
+      "teste": "Cluster isolado encerrado",
+      "passou": true
+    }
+  ],
+  "membros": {
+    "escopo": "Gestão de membros PostgreSQL localhost real, Auth/Admin HTTP em testes separados",
+    "casos": [
+      {
+        "teste": "Membros/PG reserva idempotente retorna UUID e nonce fixos",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG Auth sem app metadata administrativo não pode ser adotado",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG nonce em user metadata editável não autoriza provisionamento",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG app metadata com nonce incorreta não autoriza finalize",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG finalize só aceita reserva correta e replay mantém versão1",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG outra organização não finaliza nem edita o membro",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG reuso da operação com outros dados falha",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG quatro reservas concorrentes respeitam limite3 incluindo admin",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG pendências e membros ativos não excedem a capacidade",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG último administrador não pode ser desativado ou rebaixado",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG perfil de cozinha não administra membros",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG suspensão mantém histórico e revoga sessões de conta exclusiva",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG edição com versão antiga é recusada",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG gestorA não altera nome global de usuário multiorg",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG suspensãoA preserva vínculoB, nome e sessão globalB",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG limite de unidade1 bloqueia criação no fallback Essencial",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG preço confirmado concede5/15 e checkout pendente não concedeRede",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG upgrade confirmado permite criar unidade com versão e auditoria",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG preço desconhecido nunca amplia capacidade via checkout_plan",
+        "passou": true
+      },
+      {
+        "teste": "Membros/PG criação e alterações têm auditoria sem duplicação de replay",
+        "passou": true
+      }
+    ],
+    "passou": true
+  },
+  "origem": "tmp/member-admin-check-final2"
+}

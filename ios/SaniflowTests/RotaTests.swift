@@ -26,12 +26,46 @@ final class RotaTests: XCTestCase {
         XCTAssertEqual(rota.pilha, [.resfriamento(Id("resf-1"))])
     }
 
-    func testLiveActivityDeImpressaoAbreAFila() {
+    func testLinkLegadoDeImpressaoNaoAbreNenhumaTela() {
         let rota = Rota()
+        rota.aba = .visitas
+        rota.pilha = [.checklist(Id("visita-1"))]
         rota.abrir(URL(string: "saniflow://impressao/trab-1")!)
 
-        XCTAssertEqual(rota.aba, .etiquetar)
-        XCTAssertEqual(rota.pilha, [.impressao(Id("trab-1"))])
+        XCTAssertEqual(rota.aba, .visitas)
+        XCTAssertEqual(rota.pilha, [.checklist(Id("visita-1"))])
+    }
+
+    func testTrocaDeAbaPreservaHistoricoIndependente() {
+        let rota = Rota()
+        rota.pilha = [.documentos]
+        rota.aba = .visitas
+        rota.pilha = [.checklist(Id("visita-1"))]
+        rota.aba = .inicio
+        XCTAssertEqual(rota.pilha, [.documentos])
+        rota.aba = .visitas
+        XCTAssertEqual(rota.pilha, [.checklist(Id("visita-1"))])
+    }
+
+    func testLinkExternoAtualizaSomenteAHistoriaDaAbaEscolhida() {
+        let rota = Rota()
+        rota.pilha = [.documentos]
+        rota.abrir(URL(string: "saniflow://resfriamento/resf-1")!)
+        XCTAssertEqual(rota.pilha, [.resfriamento(Id("resf-1"))])
+        rota.aba = .inicio
+        XCTAssertEqual(rota.pilha, [.documentos])
+    }
+
+    func testReiniciarLimpaTodasAsAbasNaTrocaDeContaOuUnidade() {
+        let rota = Rota()
+        rota.pilha = [.agenda]
+        rota.aba = .visitas
+        rota.pilha = [.checklist(Id("visita-1"))]
+        rota.reiniciar()
+        XCTAssertEqual(rota.aba, .inicio)
+        XCTAssertTrue(rota.pilha.isEmpty)
+        rota.aba = .visitas
+        XCTAssertTrue(rota.pilha.isEmpty)
     }
 
     func testWidgetDeValidadesAbreAAbaSemEmpilhar() {

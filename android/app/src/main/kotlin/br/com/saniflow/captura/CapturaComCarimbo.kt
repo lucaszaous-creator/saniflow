@@ -54,7 +54,13 @@ class CapturaComCarimbo(private val contexto: Context) {
 
         val comCarimbo = desenharCarimbo(original, capturadoEm, onde, rotuloDaUnidade, fuso)
 
-        val destino = File(pastaDeEvidencias(), "evidencia-${capturadoEm.toEpochMilli()}.jpg")
+        val estado = (contexto.applicationContext as br.com.saniflow.SaniflowApp).estadoDaSessao()
+        val conta = if (estado.emDemonstracao) "demonstracao" else estado.profissionalId?.valor?.let {
+            br.com.saniflow.dados.rede.hashDeAnexo(it.toByteArray())
+        } ?: error("Entre com uma conta antes de capturar evidência.")
+        val identificador = Id.novo()
+        val pasta = File(pastaDeEvidencias(), conta).apply { check(isDirectory || mkdirs()) }
+        val destino = File(pasta, "${identificador.valor}.jpg")
         FileOutputStream(destino).use { saida ->
             comCarimbo.compress(Bitmap.CompressFormat.JPEG, QUALIDADE, saida)
         }
@@ -64,7 +70,7 @@ class CapturaComCarimbo(private val contexto: Context) {
 
         Resultado(
             anexo = Anexo(
-                id = Id.novo(),
+                id = identificador,
                 caminhoLocal = destino.absolutePath,
                 tipo = "image/jpeg",
                 capturadoEm = capturadoEm,

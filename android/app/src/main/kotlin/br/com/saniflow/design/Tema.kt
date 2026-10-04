@@ -26,8 +26,7 @@ import br.com.saniflow.R
 /**
  * Identidade visual do aplicativo.
  *
- * `design-system/tokens.json` é a fonte única. O branco estrutura as telas;
- * o azul é a ação principal e o verde permanece na marca e nos estados positivos.
+ * Superfícies claras, ação principal verde e cartões espaçosos.
  * A experiência padrão usa o tema claro em qualquer configuração do sistema.
  */
 @Immutable
@@ -57,17 +56,17 @@ data class CoresSaniflow(
 
 private val CoresClaras = CoresSaniflow(
     papel = Color(0xFFFFFFFF),
-    papel2 = Color(0xFFF7FAFB),
-    papel3 = Color(0xFFEEF5F8),
-    tinta = Color(0xFF172E3D),
-    tinta2 = Color(0xFF596F7D),
-    tinta3 = Color(0xFF718794),
-    tinta4 = Color(0xFF93A6AF),
-    linha = Color(0xFFDCE7EC),
-    linha2 = Color(0xFFE7EDF0),
-    acento = Color(0xFF205C82),
-    acentoForte = Color(0xFF163F5A),
-    acentoFundo = Color(0xFFEEF5F8),
+    papel2 = Color(0xFFF4F7F5),
+    papel3 = Color(0xFFEAF0EC),
+    tinta = Color(0xFF172F25),
+    tinta2 = Color(0xFF445E51),
+    tinta3 = Color(0xFF52695D),
+    tinta4 = Color(0xFF687C71),
+    linha = Color(0xFFD5E2D9),
+    linha2 = Color(0xFFE5EDE7),
+    acento = Color(0xFF087F5B),
+    acentoForte = Color(0xFF056246),
+    acentoFundo = Color(0xFFE7F5ED),
     ok = Color(0xFF0B6B4C),
     okFundo = Color(0xFFEAF3EF),
     atencao = Color(0xFF8A5A00),
@@ -107,9 +106,9 @@ val LocalCores = staticCompositionLocalOf { CoresClaras }
 
 /** Raios, espaçamentos e alturas mínimas de toque. */
 object Medidas {
-    val raio1 = 3.dp
-    val raio2 = 6.dp
-    val raio3 = 10.dp
+    val raio1 = 10.dp
+    val raio2 = 16.dp
+    val raio3 = 24.dp
 
     val margem = 20.dp
     val espacoCurto = 8.dp
@@ -167,12 +166,12 @@ private val recorteDeLinha = LineHeightStyle(
 private val TipografiaSaniflow = Typography(
     displaySmall = TextStyle(
         fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-1).sp,
+        fontSize = 30.sp, lineHeight = 35.sp, letterSpacing = (-1).sp,
         lineHeightStyle = recorteDeLinha
     ),
     headlineMedium = TextStyle(
         fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp,
+        fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp,
         lineHeightStyle = recorteDeLinha
     ),
     headlineSmall = TextStyle(
@@ -198,7 +197,7 @@ private val TipografiaSaniflow = Typography(
     ),
     bodyMedium = TextStyle(
         fontFamily = Corpo, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 20.sp
+        fontSize = 14.sp, lineHeight = 21.sp
     ),
     bodySmall = TextStyle(
         fontFamily = Corpo, fontWeight = FontWeight.Normal,
@@ -206,14 +205,14 @@ private val TipografiaSaniflow = Typography(
     ),
     labelLarge = TextStyle(
         fontFamily = Titulos, fontWeight = FontWeight.Medium,
-        fontSize = 15.sp, lineHeight = 20.sp
+        fontSize = 16.sp, lineHeight = 22.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = Monoespacada, fontWeight = FontWeight.Medium,
-        fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 1.5.sp
+        fontFamily = Corpo, fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.6.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = Monoespacada, fontWeight = FontWeight.Normal,
+        fontFamily = Corpo, fontWeight = FontWeight.Normal,
         fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp
     )
 )
@@ -228,31 +227,69 @@ fun TemaSaniflow(
     val esquema = if (escuro) {
         darkColorScheme(
             primary = cores.acento,
+            primaryContainer = cores.acentoFundo,
+            onPrimaryContainer = cores.acentoForte,
             onPrimary = Color(0xFF06231A),
+            secondary = cores.acento,
+            onSecondary = Color(0xFF06231A),
+            secondaryContainer = cores.acentoFundo,
+            onSecondaryContainer = cores.acentoForte,
+            tertiary = cores.info,
+            tertiaryContainer = cores.infoFundo,
+            onTertiaryContainer = cores.info,
             surface = cores.papel,
             onSurface = cores.tinta,
             surfaceVariant = cores.papel2,
+            surfaceDim = cores.papel3,
+            surfaceBright = cores.papel,
+            surfaceContainerLowest = cores.papel,
+            surfaceContainerLow = cores.papel2,
+            surfaceContainer = cores.papel2,
+            surfaceContainerHigh = cores.papel3,
+            surfaceContainerHighest = cores.papel3,
+            surfaceTint = cores.acento,
             onSurfaceVariant = cores.tinta2,
             background = cores.papel,
             onBackground = cores.tinta,
             outline = cores.linha,
             outlineVariant = cores.linha2,
             error = cores.critico,
+            errorContainer = cores.criticoFundo,
+            onErrorContainer = cores.critico,
             onError = Color(0xFF2A1917)
         )
     } else {
         lightColorScheme(
             primary = cores.acento,
+            primaryContainer = cores.acentoFundo,
+            onPrimaryContainer = cores.acentoForte,
             onPrimary = Color.White,
+            secondary = cores.acentoForte,
+            onSecondary = Color.White,
+            secondaryContainer = cores.acentoFundo,
+            onSecondaryContainer = cores.acentoForte,
+            tertiary = cores.info,
+            tertiaryContainer = cores.infoFundo,
+            onTertiaryContainer = cores.info,
             surface = cores.papel,
             onSurface = cores.tinta,
             surfaceVariant = cores.papel3,
+            surfaceDim = cores.papel3,
+            surfaceBright = cores.papel,
+            surfaceContainerLowest = cores.papel,
+            surfaceContainerLow = cores.papel2,
+            surfaceContainer = cores.papel2,
+            surfaceContainerHigh = cores.papel3,
+            surfaceContainerHighest = cores.papel3,
+            surfaceTint = cores.acento,
             onSurfaceVariant = cores.tinta2,
             background = cores.papel,
             onBackground = cores.tinta,
             outline = cores.linha,
             outlineVariant = cores.linha2,
             error = cores.critico,
+            errorContainer = cores.criticoFundo,
+            onErrorContainer = cores.critico,
             onError = Color.White
         )
     }
@@ -275,4 +312,3 @@ fun TemaSaniflow(
         )
     }
 }
-

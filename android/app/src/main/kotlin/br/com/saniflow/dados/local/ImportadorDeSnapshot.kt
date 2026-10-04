@@ -15,6 +15,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -103,7 +104,8 @@ object ImportadorDeSnapshot {
                     municipio = unidade.municipio,
                     uf = unidade.uf,
                     responsavelLocal = unidade.responsavelLocal,
-                    atualizadoEm = agora
+                    atualizadoEm = agora,
+                    timeZone = java.time.ZoneId.of(unidade.timeZone).id
                 )
             })
             cadastro.salvarProfissionais(profissionais.map { pessoa ->
@@ -125,6 +127,7 @@ object ImportadorDeSnapshot {
 
             snapshot.registros.forEach { (tipo, registros) ->
                 registros.forEach recordLoop@ { registro ->
+                    require(registro.unidadeId in unidadesPorId) { "O snapshot contém registro fora da carteira autorizada." }
                     val corpo = registro.corpo
                     if (temPendente(pendentes, tipo, registro.id, corpo)) return@recordLoop
                     val quando = instante(registro.atualizadoEm, agora)
@@ -139,7 +142,7 @@ object ImportadorDeSnapshot {
                             "local" -> { cadastro.salvarLocais(listOf(local(registro))); true }
                             "insumo" -> { cadastro.salvarInsumos(listOf(insumo(registro, quando))); true }
                             "ficha_tecnica" -> { cadastro.salvarFichas(listOf(ficha(registro, quando))); true }
-                            "lote" -> { lotes.salvar(lote(registro, quando)); true }
+                            "lote" -> { lotes.salvar(lote(registro, quando, unidadesPorId[registro.unidadeId]?.timeZone ?: "America/Sao_Paulo")); true }
                             "movimento_de_lote" -> { lotes.salvarMovimento(movimento(registro, quando)); true }
                             "medicao" -> { temperaturas.salvar(medicao(registro, quando)); true }
                             "resfriamento" -> { temperaturas.salvarResfriamento(resfriamento(registro, quando)); true }
@@ -148,10 +151,29 @@ object ImportadorDeSnapshot {
                             "nao_conformidade" -> { visitas.salvarNaoConformidade(naoConformidade(registro, quando)); true }
                             "documento" -> { cadastro.salvarDocumentos(listOf(documento(registro, quando))); true }
                             "compromisso" -> { cadastro.salvarCompromissos(listOf(compromisso(registro, quando, unidadesPorId))); true }
+                            "anexo" -> {
+                                val antigo = banco.anexoDao().buscarUm(registro.id)
+                                val hash = requireNotNull(texto(corpo, "sha256"))
+                                require(Regex("[0-9a-f]{64}").matches(hash) && texto(corpo, "tipo") == "image/jpeg")
+                                val visita = requireNotNull(texto(corpo, "visitaId"))
+                                require(antigo == null || (antigo.unidadeId == null || antigo.unidadeId == registro.unidadeId) &&
+                                    (antigo.visitaId == null || antigo.visitaId == visita) && (antigo.sha256 == null || antigo.sha256 == hash))
+                                banco.anexoDao().salvar(AnexoEntidade(registro.id, antigo?.caminhoLocal ?: "", "image/jpeg",
+                                    instante(corpo, "capturadoEmMillis", quando), numero(corpo, "latitude"), numero(corpo, "longitude"), null,
+                                    true, requireNotNull(texto(corpo, "arquivoCaminho")), registro.unidadeId, visita, hash))
+                                true
+                            }
                             else -> false
                         }
                     }.fold(
-                        onSuccess = { if (it) importados++ else invalidos++ },
+                        onSuccess = {
+                            if (it) {
+                                banco.sincronizacaoDao().salvarVersao(
+                                    VersaoDeRegistroEntidade(tipo.uppercase(), ChaveDeVersao.registro(tipo, registro.id, registro.corpo.toString()), registro.versao)
+                                )
+                                importados++
+                            } else invalidos++
+                        },
                         onFailure = { erro ->
                             if (erro is CancellationException) throw erro
                             throw IllegalStateException("Atualização incompleta: registro de $tipo inválido. A cópia local foi preservada.", erro)
@@ -216,26 +238,36 @@ object ImportadorDeSnapshot {
         prateleira = texto(row.corpo, "prateleira")
     )
 
-    private fun lote(row: ApiSaniflow.RegistroDoSnapshot, em: Instant): LoteEntidade {
+    private fun lote(row: ApiSaniflow.RegistroDoSnapshot, em: Instant, fusoDaUnidade: String): LoteEntidade {
         val body = row.corpo
-        val manipulado = dataHora(body, "manipuladoEmIso", em)
-        val vence = dataHora(body, "venceEmIso", manipulado.toInstant(ZoneOffset.UTC))
+        val fuso = java.time.ZoneId.of(row.timeZone ?: fusoDaUnidade).id
+        val manipulado = br.com.saniflow.dados.rede.dataHoraDoLote(requireNotNull(texto(body, "manipuladoEmIso")), fuso)
+        val vence = br.com.saniflow.dados.rede.dataHoraDoLote(requireNotNull(texto(body, "venceEmIso")), fuso)
+        require(vence >= manipulado) { "Validade do lote inválida." }
+        val regra = regraDoLote(body["regra"])
+        // Fallback é o registro real no servidor, nunca captura/manipulação ou updatedAt.
+        val criado = if(body["criadoEmMillis"] == null || body["criadoEmMillis"] == JsonNull) {
+            requireNotNull(row.registradoEmMillis) { "Tempo de registro do lote indisponível." }
+        } else requireNotNull(longo(body,"criadoEmMillis")) { "Tempo de criação do lote inválido." }
+        val autorConhecido = !texto(body,"autorId").isNullOrBlank() && !texto(body,"autorNome").isNullOrBlank()
         return LoteEntidade(
             id = row.id, unidadeId = row.unidadeId,
             produtoId = texto(body, "produtoId") ?: "",
             nomeDoProduto = texto(body, "nomeDoProduto") ?: "Produto",
             codigo = texto(body, "codigo") ?: row.id,
+            reservaId = texto(body, "reservaId"),
+            timeZone = fuso,
             manipuladoEm = manipulado, venceEm = vence,
             conservacao = enumSeguro(texto(body, "conservacao") ?: "RESFRIADO"),
-            regraJson = body["regra"]?.toString() ?: "{}",
-            regraSugerida = booleano(body, "regraSugerida") ?: false,
+            regraJson = regra?.let { JsonDoAplicativo.encodeToString(it) } ?: "{}",
+            regraSugerida = regra != null && (booleano(body, "regraSugerida") ?: false),
             quantidade = numero(body, "quantidade") ?: 0.0,
-            unidadeDeMedida = texto(body, "unidadeDeMedida") ?: "un.",
+            unidadeDeMedida = br.com.saniflow.dados.rede.unidadeDoLoteParaExibicao(requireNotNull(texto(body, "unidadeDeMedida"))),
             localId = texto(body, "localId"), nomeDoLocal = texto(body, "nomeDoLocal"),
-            autorId = texto(body, "autorId") ?: "sem-atribuicao",
-            autorNome = texto(body, "autorNome") ?: "Atribuição indisponível",
-            autorRegistro = texto(body, "autorRegistro"),
-            criadoEm = instante(body, "criadoEmMillis", em),
+            autorId = if(autorConhecido) texto(body,"autorId")!! else "sem-atribuicao",
+            autorNome = if(autorConhecido) texto(body,"autorNome")!! else "Atribuição indisponível",
+            autorRegistro = if(autorConhecido) texto(body,"autorRegistro") else null,
+            criadoEm = Instant.ofEpochMilli(criado),
             etiquetasImpressas = inteiro(body, "etiquetasImpressas") ?: 0,
             baixaMotivo = texto(body, "baixaMotivo"),
             baixaQuantidade = numero(body, "baixaQuantidade"),
@@ -247,6 +279,15 @@ object ImportadorDeSnapshot {
             baixaAutorRegistro = texto(body, "baixaAutorRegistro"),
             pendente = false
         )
+    }
+
+    internal fun regraDoLote(valor: JsonElement?): RegraJson? {
+        if (valor == null || valor == JsonNull || valor == JsonObject(emptyMap())) return null
+        require(valor is JsonObject) { "Regra do lote inválida." }
+        val normalizada = JsonObject(valor.mapValues { (chave, item) ->
+            if (chave in setOf("unidade", "base")) JsonPrimitive(enumSeguro(item.jsonPrimitive.content)) else item
+        })
+        return JsonDoAplicativo.decodeFromString<RegraJson>(normalizada.toString()).also { it.paraDominio() }
     }
 
     private fun movimento(row: ApiSaniflow.RegistroDoSnapshot, em: Instant): MovimentoEntidade {
@@ -438,7 +479,7 @@ object ImportadorDeSnapshot {
         require(quantidadeDoPreco.isFinite() && quantidadeDoPreco > 0.0) {
             "A quantidade de compra do insumo precisa ser positiva."
         }
-        val unidadeDoPreco = texto(body, "precoPorUnidade") ?: error("Unidade de compra do insumo ausente")
+        val unidadeDoPreco = texto(body, "precoPorUnidade") ?: if (custoOculto) "GRAMA" else error("Unidade de compra do insumo ausente")
         require(unidadeDoPreco in setOf("GRAMA", "QUILO", "MILILITRO", "LITRO", "UNIDADE")) {
             "Unidade de compra do insumo desconhecida: $unidadeDoPreco"
         }

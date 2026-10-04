@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @Database(
     entities = [
+        VersaoDeRegistroEntidade::class,
         RelatorioArquivadoEntidade::class,
         UnidadeEntidade::class,
         ProfissionalEntidade::class,
@@ -46,7 +47,7 @@ import java.util.concurrent.ConcurrentHashMap
         EventoDeTrilhaEntidade::class,
         FaixaDeSequencialEntidade::class
     ],
-    version = 11,
+    version = 14,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -61,9 +62,33 @@ abstract class BancoLocal : RoomDatabase() {
     abstract fun sincronizacaoDao(): SincronizacaoDao
 
     companion object {
+        val MIGRACAO_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE unidade ADD COLUMN timeZone TEXT NOT NULL DEFAULT 'America/Sao_Paulo'")
+                db.execSQL("ALTER TABLE lote ADD COLUMN reservaId TEXT")
+                db.execSQL("ALTER TABLE lote ADD COLUMN timeZone TEXT")
+                db.execSQL("ALTER TABLE faixa_de_sequencial ADD COLUMN reservaId TEXT")
+                db.execSQL("ALTER TABLE faixa_de_sequencial ADD COLUMN requestId TEXT")
+                db.execSQL("ALTER TABLE faixa_de_sequencial ADD COLUMN deviceId TEXT")
+                db.execSQL("ALTER TABLE faixa_de_sequencial ADD COLUMN timeZone TEXT")
+            }
+        }
+        val MIGRACAO_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE anexo ADD COLUMN unidadeId TEXT")
+                db.execSQL("ALTER TABLE anexo ADD COLUMN visitaId TEXT")
+                db.execSQL("ALTER TABLE anexo ADD COLUMN sha256 TEXT")
+            }
+        }
         private const val BANCO_DEMONSTRACAO = "demo"
         private const val NOME_DEMONSTRACAO = "saniflow.db"
         private val instancias = ConcurrentHashMap<String, BancoLocal>()
+
+        val MIGRACAO_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS versao_de_registro (entidade TEXT NOT NULL, registroId TEXT NOT NULL, versao INTEGER NOT NULL, PRIMARY KEY(entidade, registroId))")
+            }
+        }
 
         private val MIGRACAO_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -154,7 +179,7 @@ abstract class BancoLocal : RoomDatabase() {
 
         private fun construir(contexto: Context, nome: String): BancoLocal =
             Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes

@@ -399,6 +399,7 @@ extension CabecalhoDeTela where Acessorio == EmptyView {
 /// erro aparece de qualquer forma. Cor sozinha não é acessível.
 struct CampoDeFormulario: View {
     @Environment(\.cores) private var cores
+    @FocusState private var focado: Bool
     let rotulo: String
     @Binding var valor: String
     var dica: String = ""
@@ -408,6 +409,7 @@ struct CampoDeFormulario: View {
     var teclado: UIKeyboardType = .default
     var capitalizacao: TextInputAutocapitalization = .sentences
     var habilitado = true
+    var identificador = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -427,7 +429,11 @@ struct CampoDeFormulario: View {
             .keyboardType(teclado)
             .textInputAutocapitalization(capitalizacao)
             .autocorrectionDisabled(teclado == .emailAddress || segredo)
+            .focused($focado)
+            .submitLabel(.done)
+            .onSubmit { focado = false }
             .disabled(!habilitado)
+            .accessibilityIdentifier(identificador.isEmpty ? rotulo : identificador)
             .padding(12)
             .frame(minHeight: Medidas.alvoDeToque)
             .background(habilitado ? cores.papel : cores.papel3)

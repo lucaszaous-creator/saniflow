@@ -1,0 +1,21 @@
+{
+  "highCriticalApi": 0,
+  "vpsTemplateJob": 111274799043,
+  "passedCases": 55,
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37147635746",
+  "limits": [
+    "Stack descartável localhost do runner; nenhum deploy remoto realizado.",
+    "Jornada móvel JVM/Ktor real; não testa câmera/Room/WorkManager em dispositivo Android.",
+    "Não testa VPS/DNS/TLS público ou capacidade contratada.",
+    "Stripe sandbox externo não executado; autenticação/chaves privadas ausentes."
+  ],
+  "runId": 37147635746,
+  "sha": "94c8690825fe67757f0df64ba4ec643b4cc4e3a8",
+  "highCriticalCaddy": 0,
+  "integrationJob": 111274799145,
+  "nativeAndroidKtorMandatory": true,
+  "nativeAndroidKtorPassed": true,
+  "vpsTemplateAndImageScans": "success",
+  "integration": "success",
+  "failedCases": []
+}

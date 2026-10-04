@@ -236,7 +236,7 @@ fun Documento.paraEntidade(em: Instant) = DocumentoEntidade(
 fun LoteEntidade.paraDominio(): Lote {
     val regra = runCatching {
         JsonDoAplicativo.decodeFromString<RegraJson>(regraJson).paraDominio()
-    }.getOrElse { RegraDeValidade.sugestaoPara(Conservacao.valueOf(conservacao)) }
+    }.getOrNull()
 
     return Lote(
         id = Id(id),
@@ -249,7 +249,7 @@ fun LoteEntidade.paraDominio(): Lote {
             venceEm = venceEm,
             regraAplicada = regra,
             conservacao = Conservacao.valueOf(conservacao),
-            regraSugerida = regraSugerida
+            regraSugerida = regra != null && regraSugerida
         ),
         quantidade = quantidade,
         unidadeDeMedida = unidadeDeMedida,
@@ -284,7 +284,7 @@ fun Lote.paraEntidade(pendente: Boolean = true, alertasEnviados: Set<DegrauDeAle
         manipuladoEm = validade.manipuladoEm,
         venceEm = validade.venceEm,
         conservacao = validade.conservacao.name,
-        regraJson = JsonDoAplicativo.encodeToString(validade.regraAplicada.paraJson()),
+        regraJson = validade.regraAplicada?.let { JsonDoAplicativo.encodeToString(it.paraJson()) } ?: "{}",
         regraSugerida = validade.regraSugerida,
         quantidade = quantidade,
         unidadeDeMedida = unidadeDeMedida,

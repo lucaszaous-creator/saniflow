@@ -1,0 +1,63 @@
+{
+  "geradoEm": "2026-10-03T21:09:08.087060+00:00",
+  "sha": "615d3feab482fa45a1311ece142cacc302846fba",
+  "runId": 37153543746,
+  "fonte": "GitHub Actions logs filtrados e relatórios nativos baixados",
+  "swiftKit": {
+    "jobId": 111292145803,
+    "resultado": "PASS",
+    "testes": 161,
+    "falhas": 0
+  },
+  "kotlinCore": {
+    "jobId": 111292145746,
+    "resultado": "PASS",
+    "testes": 195,
+    "falhas": 0,
+    "pulados": 0
+  },
+  "swiftApp": {
+    "jobId": 111292257534,
+    "compilacao": "PASS",
+    "resultado": "PASS",
+    "testes": 41,
+    "falhas": 0,
+    "casosAnteriormenteFalhos": [
+      "DatasDeLoteTests.testDataCivilDoPortalEhMeiaNoiteNaUnidadeEInvalidoDesfazSnapshot PASS",
+      "ReservaDeFaixaTests.testCriacaoRealEnfileiraOrigemECodigoNoFusoAprovado PASS, incluindo negação de credencial ausente/outra conta"
+    ],
+    "Keychain": "Fixture injeta leitores determinísticos no simulador unsigned; defaults produção Cofre/IdentidadeDoAparelho preservados. SecItemAdd real não foi homologado."
+  },
+  "android": {
+    "jobId": 111292145838,
+    "resultado": "FAIL etapa externa OSV",
+    "jvm": {
+      "passaram": 43,
+      "falhas": 0,
+      "pulados": 1
+    },
+    "lint": {
+      "erros": 0,
+      "avisos": 32
+    },
+    "assemble": "PULADO após falha OSV",
+    "OSV": {
+      "resultado": "ERRO DE REDE",
+      "diagnostico": "urllib.error.URLError [Errno 101] Network is unreachable",
+      "achados": null,
+      "acao": "Repetir consulta no próximo CI; não considerar indisponibilidade como zero vulnerabilidades"
+    }
+  },
+  "correcaoPosteriorAoSha": {
+    "contratoSameDay": "Importadores agora aceitam venceEmIso == manipuladoEmIso, preservam datas e recusam anterior; sem recalcular fim do dia.",
+    "androidLocal": "43 JVM + 10 instrumentados PASS em 1m2s com as fontes finais; estrutura Kotlin139/Swift82 PASS",
+    "swift": "43 XCTest previstos; igualdade e metadados aguardam o Mac no próximo SHA",
+    "fixtureReal": "Portal exportado do runner minimal omite autoria/tempo, não equivale ao payload completo UI; agente Stripe ajusta cenário UI mantendo SQL minimal separado",
+    "metadata": "Timestamp declarado tem prioridade; fallback somente no outer registradoEmMillis real da versão 1. Ausência dos dois rejeita; não usa updatedAt. Autoria ausente permanece desconhecida."
+  },
+  "limites": [
+    "Keychain no aplicativo assinado/aparelho não homologado",
+    "Impressoras e aparelhos físicos continuam gate",
+    "Ktor fullstack e fixture portal real coordenados pelo agente Stripe"
+  ]
+}

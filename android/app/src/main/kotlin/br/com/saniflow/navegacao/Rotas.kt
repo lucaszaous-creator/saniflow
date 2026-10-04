@@ -14,6 +14,7 @@ object Rotas {
 
     const val INICIO = "inicio"
     const val NOVA_ETIQUETA = "nova-etiqueta"
+    const val NOVO_LOTE = "novo-lote"
     const val VALIDADES = "validades"
     const val TEMPERATURAS = "temperaturas"
     const val VISITAS = "visitas"
@@ -83,7 +84,7 @@ object Rotas {
     /** As cinco abas da barra inferior. */
     val abas = listOf(
         Aba(INICIO, "Início"),
-        Aba(NOVA_ETIQUETA, "Etiquetar"),
+        Aba(NOVO_LOTE, "Produção"),
         Aba(VALIDADES, "Validades"),
         Aba(TEMPERATURAS, "Temperaturas"),
         Aba(VISITAS, "Visitas")
@@ -99,4 +100,10 @@ object Rotas {
      * pareceria defeito — a rota externa espera a entrada e é retomada depois.
      */
     val anterioresAEntrada = setOf(ENTRADA, PREPARO, ESCOLHA_DE_UNIDADE)
+
+    /** Links legados não retomam emissão, pareamento ou fila de impressão. */
+    fun rotaOperacional(rota: String): String = when {
+        rota == NOVA_ETIQUETA || rota == IMPRESSORAS || rota.startsWith("impressao/") -> INICIO
+        else -> rota
+    }
 }

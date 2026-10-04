@@ -2,6 +2,7 @@ package br.com.saniflow.telas
 import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
@@ -30,19 +31,15 @@ import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.checklist.ComparativoDeVisitas
 import br.com.saniflow.core.checklist.PontoDeConformidade
 import br.com.saniflow.core.checklist.Tendencia
-import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.core.checklist.RoteiroRdc216
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,11 +99,15 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
         }
     }
 
-    private var abrindo = false
+    private val abrindo = MutableStateFlow(false)
+    val criando: StateFlow<Boolean> = abrindo.asStateFlow()
+    private val falha = MutableStateFlow<String?>(null)
+    val erro: StateFlow<String?> = falha.asStateFlow()
 
     fun abrirNovaVisita() {
-        if (abrindo || abertura.value != null) return
-        abrindo = true
+        if (abrindo.value || abertura.value != null) return
+        abrindo.value = true
+        falha.value = null
         viewModelScope.launch {
             try {
             val sessao = aplicacao.estadoDaSessao()
@@ -125,8 +126,8 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
                     } catch (cancelado: kotlinx.coroutines.CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
-            } finally { abrindo = false }
+                falha.value = erro.message ?: "Não foi possível iniciar a visita. Tente novamente."
+            } finally { abrindo.value = false }
         }
     }
 
@@ -143,6 +144,17 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
     val comparativo by modelo.comparativo.collectAsStateWithLifecycle()
     val serie by modelo.serie.collectAsStateWithLifecycle()
     val cores = LocalCores.current
+    val criando by modelo.criando.collectAsStateWithLifecycle()
+    val erro by modelo.erro.collectAsStateWithLifecycle()
+    var filtro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("Todas") }
+    val emAndamento = visitas.count { it.situacao == SituacaoDaVisita.EM_ANDAMENTO || it.situacao == SituacaoDaVisita.RASCUNHO }
+    val visiveis = visitas.filter { when (filtro) {
+        "Em andamento" -> it.situacao == SituacaoDaVisita.EM_ANDAMENTO || it.situacao == SituacaoDaVisita.RASCUNHO
+        "Encerradas" -> it.situacao != SituacaoDaVisita.EM_ANDAMENTO && it.situacao != SituacaoDaVisita.RASCUNHO
+        else -> true
+    } }.sortedWith(compareBy<Visita> {
+        if (it.situacao == SituacaoDaVisita.EM_ANDAMENTO || it.situacao == SituacaoDaVisita.RASCUNHO) 0 else 1
+    }.thenByDescending { it.iniciadaEm })
 
     androidx.compose.runtime.LaunchedEffect(aberta) {
         aberta?.let {
@@ -151,7 +163,8 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Visitas",
             subtitulo = "Roteiro preenchido offline, item a item"
@@ -159,29 +172,32 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                Column(Modifier.padding(Medidas.margem)) {
-                    BotaoPrimario("Iniciar visita técnica") { modelo.abrirNovaVisita() }
+                IndicadoresDaArea(listOf(emAndamento.toString() to "Em andamento", (visitas.size - emAndamento).toString() to "Encerradas"))
+                Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    BotaoPrimario("Iniciar visita técnica", habilitado = !criando, emAndamento = criando) { modelo.abrirNovaVisita() }
+                    erro?.let { AvisoDeFormulario(it, modifier = Modifier.padding(top = 8.dp)) }
                 }
-                Regua(forte = true)
             }
 
             comparativo?.let { item { BlocoDeComparativo(it, serie) } }
 
             item {
-                RotuloMono("Histórico", Modifier.padding(Medidas.margem, Medidas.espaco))
+                SecaoDaArea("Histórico de inspeções")
+                ChipsDaArea(listOf("Todas", "Em andamento", "Encerradas"), filtro, { it }, { filtro = it })
             }
 
-            if (visitas.isEmpty()) {
+            if (visiveis.isEmpty()) {
                 item {
-                    EstadoVazio(
-                        titulo = "Nenhuma visita nesta unidade",
-                        detalhe = "A primeira visita cria a linha de base de conformidade para comparar as próximas."
+                    EstadoDaArea(
+                        titulo = "Nenhuma inspeção nesta seleção",
+                        detalhe = "Inicie uma visita ou consulte outro filtro.", icone = IconeDaArea.VISITA
                     )
                 }
             } else {
-                items(visitas, key = { it.id.valor }) { visita ->
+                registrosEmColunas(visiveis, colunas, key = { it.id.valor }) { visita ->
                     val quando = visita.iniciadaEm.atZone(ZoneId.systemDefault()).toLocalDate()
-                    LinhaDeLista(
+                    CartaoDeRegistro(
+                        icone = IconeDaArea.VISITA,
                         titulo = visita.nomeDoRoteiro,
                         detalhe = "%02d/%02d/%04d · %d itens respondidos".format(
                             quando.dayOfMonth, quando.monthValue, quando.year, visita.respostas.size
@@ -201,7 +217,6 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
                         },
                         aoTocar = { aoAbrirVisita(visita.id) }
                     )
-                    Regua()
                 }
                 item { Spacer(Modifier.height(96.dp)) }
             }
@@ -221,9 +236,10 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
 private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<PontoDeConformidade>) {
     val cores = LocalCores.current
 
-    Column(Modifier.padding(Medidas.margem)) {
+    Column(Modifier.padding(Medidas.margem)
+        .clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(20.dp)) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            RotuloMono("Comparativo entre visitas", Modifier.weight(1f))
+            Text("Evolução da conformidade", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
             Selo(
                 texto = comparativo.tendencia.rotulo.lowercase(),
                 tom = when (comparativo.tendencia) {
@@ -255,9 +271,9 @@ private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<Po
 
         Spacer(Modifier.height(Medidas.espaco))
         Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)) {
-            CampoDeLeitura("Reincidentes", comparativo.reincidentes.size.toString(), mono = true)
-            CampoDeLeitura("Resolvidos", comparativo.resolvidos.size.toString(), mono = true)
-            CampoDeLeitura("Novos", comparativo.novos.size.toString(), mono = true)
+            DetalheDaArea("Reincidentes", comparativo.reincidentes.size.toString(), Modifier.weight(1f))
+            DetalheDaArea("Resolvidos", comparativo.resolvidos.size.toString(), Modifier.weight(1f))
+            DetalheDaArea("Novos", comparativo.novos.size.toString(), Modifier.weight(1f))
         }
 
         if (comparativo.reincidentes.isNotEmpty()) {
@@ -298,7 +314,6 @@ private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<Po
             )
         }
     }
-    Regua(forte = true)
 }
 
 /** Cinco linhas cabem sem empurrar o histórico para fora da primeira dobra. */

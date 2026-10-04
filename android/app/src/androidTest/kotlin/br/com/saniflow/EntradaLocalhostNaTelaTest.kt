@@ -1,0 +1,74 @@
+package br.com.saniflow
+
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+
+/** Percorre a entrada real: trocar de tela não pode cancelar a importação inicial. */
+@SdkSuppress(maxSdkVersion = 36)
+class EntradaLocalhostNaTelaTest {
+    @get:Rule val tela = createAndroidComposeRule<MainActivity>()
+
+    @Test fun loginPelaTelaImportaCarteiraSemNovaTentativa() {
+        val base = InstrumentationRegistry.getArguments().getString("localApi")
+        assumeTrue("Execute com a fixture local ativa.", !base.isNullOrBlank())
+        assertEquals(BuildConfig.API_BASE, base)
+        val app = ApplicationProvider.getApplicationContext<SaniflowApp>()
+        runBlocking {
+            app.repositorioDeAcesso.sair()
+            app.sessao.concluirPreparo()
+        }
+        try {
+            tela.waitUntil(10_000) { tela.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
+            tela.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextInput("teste@example.invalid")
+            tela.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextInput("LocalTeste123!")
+            tela.onNodeWithText("Entrar").performScrollTo().performClick()
+            tela.waitUntil(15_000) { tela.onAllNodesWithText("Cozinha local de teste").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithText("Cozinha local de teste").assertIsDisplayed().performClick()
+            tela.waitForIdle()
+            if (tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isNotEmpty()) {
+                tela.onNodeWithText("Agora não").performClick()
+            }
+            tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            // A ajuda continua acessível após dispensar a apresentação inicial.
+            tela.onNodeWithContentDescription("Conhecer o app").performClick()
+            tela.onNodeWithText("1 de 3").assertIsDisplayed()
+            tela.onNodeWithText("Sua cozinha, no ritmo certo.").assertIsDisplayed()
+            tela.onNodeWithText("Continuar").performClick()
+            tela.onNodeWithText("2 de 3").assertIsDisplayed()
+            tela.onNodeWithText("O trabalho continua sem sinal.").assertIsDisplayed()
+            tela.onNodeWithText("Continuar").performClick()
+            tela.onNodeWithText("3 de 3").assertIsDisplayed()
+            tela.onNodeWithText("Saiba por onde começar.").assertIsDisplayed()
+            tela.onNodeWithText("Começar a usar").performClick()
+            tela.onNodeWithContentDescription("Temperaturas").performClick()
+            tela.onNodeWithContentDescription("Início").performClick()
+            tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            tela.onNodeWithText("Agora não").assertDoesNotExist()
+            runBlocking {
+                val estado = app.sessao.estado.first()
+                assertTrue(!estado.emDemonstracao && estado.falhaDeSincronizacao == null)
+                // entrar() zera esta marca; uma carteira antiga não mascara o cancelamento.
+                assertNotNull("O snapshot da entrada precisa concluir antes de usar a unidade.", estado.ultimaSincronizacao)
+                assertEquals("00000000-0000-0000-0000-000000000011", estado.unidadeAtual?.valor)
+            }
+        } finally { runBlocking { app.repositorioDeAcesso.sair() } }
+    }
+}

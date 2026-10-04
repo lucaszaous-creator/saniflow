@@ -1,0 +1,167 @@
+{
+  "phase": "final frozen APK installed after commercial layout wrappers and launcher identity correction",
+  "device": "emulator-5562 / SaniflowApi36QA / API36",
+  "display": {
+    "size": "1284x2778",
+    "density": 480,
+    "fontScale": 1.0
+  },
+  "debugApk": {
+    "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+    "sha256": "DA59C735AA4B074CA40368DC551C5E45933A2ED54423CDBA6BB49FA324044D38"
+  },
+  "unsignedReleaseApk": {
+    "path": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "87A7D8E84EE1E13C7E39219DA5EE68EC64A416200D5D30C4F4FBB592C175BCC5"
+  },
+  "nativeMainSourceSha256": "8F35C4A73934EAF5EA666AC3128B3F54EB96EB74BFA5393E73732B624B13F11C",
+  "sourceHashMethod": "sorted app/core src/main relative UTF-8 paths + NUL + exact bytes + NUL",
+  "instrumented": {
+    "total": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "unit": {
+    "total": 45,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 48
+  },
+  "video": {
+    "path": "onboarding-commercial-final.mp4",
+    "bytes": 400479,
+    "durationSeconds": 17.1545,
+    "width": 720,
+    "height": 1558,
+    "samples": 46
+  },
+  "artifacts": [
+    {
+      "name": "home-commercial-final.png",
+      "path": "home-commercial-final.png",
+      "sha256": "4C3ECD9467FDD0FB626904C649D2228276B02411B1A433435D25100F56AF9BF9",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "login-commercial-final.png",
+      "path": "login-commercial-final.png",
+      "sha256": "40D95CD3C398CD70B61CAA8E5EF00F9184C00EA47653B5C2482F73D38648CFD5",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "login-font130-commercial-final.png",
+      "path": "login-font130-commercial-final.png",
+      "sha256": "7FCB4070D9EC2380288023012FE4681F651D8FC8AB753A95A15671D3298F066D",
+      "phase": "captured from final APK",
+      "fontScale": 1.3
+    },
+    {
+      "name": "apresentacao1-commercial-final.png",
+      "path": "apresentacao1-commercial-final.png",
+      "sha256": "4AC015DBD9DAB208F156573A7199C2D9BC739D41EFDF994E573B6D911CE2426B",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "apresentacao2-commercial-final.png",
+      "path": "apresentacao2-commercial-final.png",
+      "sha256": "1478FFAAA10B2147D5F27F77269D8D042D343FB59294422D32E7059D09FDCDEE",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "apresentacao3-commercial-final.png",
+      "path": "apresentacao3-commercial-final.png",
+      "sha256": "8B1330EE5D2BC3FBDF40BB13F2F2625F61E0A5705EE40B45B9CB8C33046AEEB7",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "production-step1-commercial-final.png",
+      "path": "production-step1-commercial-final.png",
+      "sha256": "5DBA11FA48CAB5EA7BE4DC20A76E0B60E2CE4FA87F9CB887BA4398A70A724803",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "production-step2-commercial-final.png",
+      "path": "production-step2-commercial-final.png",
+      "sha256": "72C097573978A59F7F7E97BF7BF0FC4F13BD5D913948633B2771DBF0C07931A2",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "production-step3-commercial-final.png",
+      "path": "production-step3-commercial-final.png",
+      "sha256": "87CC9B22E72E9D2BE125563EB02A66AF5FFF34CCA4AC0AAE84D9153528C47B79",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "production-font130-final.png",
+      "path": "production-font130-final.png",
+      "sha256": "5398CBD1DA918C663B6A024572BC5BBCD0F1C3CD9EDC177C58BE144619670F7C",
+      "phase": "captured from final APK",
+      "fontScale": 1.3
+    },
+    {
+      "name": "temperatures-commercial-final.png",
+      "path": "temperatures-commercial-final.png",
+      "sha256": "81E927B743711E6CCC7C0D879036D82CD815E1208F833352D233DFACD175EA17",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "resfriamento-dialog-commercial-final.png",
+      "path": "resfriamento-dialog-commercial-final.png",
+      "sha256": "BEBAAF09F3C9778DC2DC7DEF2C47E96DCA6299E033DCBEB5296A4C94EF782C59",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "conta-real-commercial-final.png",
+      "path": "conta-real-commercial-final.png",
+      "sha256": "9B76A7AEC7F951698C2573004974C286E39003032FD0E07B275CF164604DA949",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "conta-commercial-final.png",
+      "path": "conta-commercial-final.png",
+      "sha256": "F97C213AA78BF73958893CA3581EE158A3C9D76C80A43483691F17849BBE3487",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "preparo-commercial-final.png",
+      "path": "preparo-commercial-final.png",
+      "sha256": "AF468DD396AEBCA336581C751D586B273D430181B5ACFF9C5B9374D1889F1FA2",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "launcher-commercial-final.png",
+      "path": "launcher-commercial-final.png",
+      "sha256": "E687EF569304DB741698564AD0C06463C3CC62C260BAF87136B8F6B0EEAB96BD",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    },
+    {
+      "name": "onboarding-commercial-final.mp4",
+      "path": "onboarding-commercial-final.mp4",
+      "sha256": "1D683228D9DBAF4E5DF31C41668FD0DC2B2F734E44831B3E90F09AB31CB40F58",
+      "phase": "captured from final APK",
+      "fontScale": 1.0
+    }
+  ],
+  "checkpointExclusion": "All other files under media are earlier checkpoints. A filename containing final is not sufficient provenance. Only this explicit artifact list belongs to the final APK.",
+  "localStack": "HTTP frontend/API calls are real localhost transport; Auth/RPC/storage/billing downstream are explicitly simulated fixture. State JSON preserved.",
+  "finalState": "Authenticated real local test manager, Cozinha local de teste, Home visible, metrics4/0/1, no pending sync, font1.0"
+}

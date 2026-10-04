@@ -1,0 +1,263 @@
+{
+  "phase": "Completed manual route inventory with explicit checkpoint provenance plus final APK regression/captures",
+  "device": "emulator-5562",
+  "display": {
+    "size": "1284x2778",
+    "density": 480,
+    "fontScale": 1.0
+  },
+  "fixture": "demonstration namespace Vila Nova for form inspection; local HTTP fixture preserved",
+  "checks": [
+    {
+      "route": "ESCOLHA_DE_UNIDADE",
+      "ran": "Selected Vila Nova from three demo units",
+      "result": "PASS; returned to previous Minha conta route, navigation reset reported to root",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": "Final UI lists three demo units, selected Vila Nova; unit-change return retained account as intended"
+    },
+    {
+      "route": "PRODUTOS",
+      "ran": "Opened six-product catalogue",
+      "result": "FAIL navigation inset: Novo produto under system bar; root correcting",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": "Final UI inset retest PASS: CTA y2470..2522 above system bar2634; ordinary click opens form"
+    },
+    {
+      "route": "NOVO_PRODUTO",
+      "ran": "Opened via visible upper edge; submitted blank form",
+      "result": "PASS inline required-name validation; no write; footer inset same failure",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": "Final UI required-name validation PASS: Informe o nome do produto.; no write"
+    },
+    {
+      "route": "EDITAR_PRODUTO",
+      "ran": "Opened Arroz cozido; toggled Resfriado in draft, then left",
+      "result": "PASS editable loaded rules and local toggle; no write",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "FICHAS",
+      "ran": "Opened seeded recipe catalogue",
+      "result": "PASS recipe name, yield and version; Gerenciar insumos footer inset failure",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": "Final UI inset retest PASS: Nova ficha and Gerenciar insumos accessible above system bar"
+    },
+    {
+      "route": "NOVA_FICHA",
+      "ran": "Opened new-recipe form, then left",
+      "result": "PASS accessible fields and save CTA above system bar; no write",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "FICHA",
+      "ran": "Opened PurÃª v3 and scrolled through ingredients, cost, nutrition and allergen section",
+      "result": "PASS loaded values and scroll; new-version footer inset failure",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "NOVA_VERSAO_FICHA",
+      "ran": "Opened new version from seeded recipe",
+      "result": "PASS prefilled name, portions40, yield8000, preparation45 and validity3; no write",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "INSUMOS",
+      "ran": "Opened four-ingredient catalogue",
+      "result": "PASS values and allergen statuses; Novo insumo footer inset failure",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "NOVO_INSUMO",
+      "ran": "Opened blank form and submitted",
+      "result": "PASS inline required-name and price errors; no write",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "EDITAR_INSUMO",
+      "ran": "Opened Leite integral",
+      "result": "PASS exclusive allergen draft: TrigoContains2/0 ->MayContain1/1; left without save",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "VISITAS",
+      "ran": "Opened demo history and created one demo visit",
+      "result": "PASS visit opens its48-item checklist; local HTTP fixture untouched",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "CHECKLIST",
+      "ran": "Answered first item, returned and inspected closure control",
+      "result": "PASS1/48 persisted; closure disabled with47pending items",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "ITEM_DO_ROTEIRO",
+      "ran": "Opened first question and selected nonconforming",
+      "result": "PASS correct question and linked Apontamento route; observation persistence awaits final fix/tests",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": "Final UI raw capture verified Item 1 de4 before selection; no race with Apontamento"
+    },
+    {
+      "route": "APONTAMENTO",
+      "ran": "Entered responsible QA DEMO and saved finding",
+      "result": "PASS returned to linked question, preserves requirement for photographic evidence; camera recreation not exercised",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "ENCERRAMENTO",
+      "ran": "Opened closed history through Abrir relatório",
+      "result": "PASS explicit archivedPDFabsent state; PDFgeneration/signature not exercised",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "TEMPERATURAS",
+      "ran": "Opened equipment list and new cooling dialog",
+      "result": "PASS populated rows, required preparation and initial reading, editable target4/time6",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "RESFRIAMENTO",
+      "ran": "Entered QA DEMO cooling70, canceled/reopened draft, started, measured4, then concluded4",
+      "result": "PASS draft preserved, one measurement then2readings and concluded-on-time with local-save feedback",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately"
+    },
+    {
+      "route": "INICIO",
+      "ran": "Inspected real DEMO metrics, actual unit and priorities; font1.3 layout retained navigation",
+      "result": "PASS display only, dashboard +1 repository assertion covered in instrumented production test",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Inspected real DEMO metrics, actual unit and priorities; font1.3 layout retained navigation",
+        "result": "PASS display only, dashboard +1 repository assertion covered in instrumented production test"
+      }
+    },
+    {
+      "route": "NOVO_LOTE",
+      "ran": "Opened wizard step1 at font1.3; next button remains visible, resetfont1.0",
+      "result": "PASS required production flow and Back preservation await instrumented suite",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened wizard step1 at font1.3; next button remains visible, resetfont1.0",
+        "result": "PASS required production flow and Back preservation await instrumented suite"
+      }
+    },
+    {
+      "route": "AGENDA",
+      "ran": "Opened October calendar, next November shows zero appointments, previous October",
+      "result": "PASS actual calendar data and navigation; cross-unit callback not manually exercised",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened October calendar, next November shows zero appointments, previous October",
+        "result": "PASS actual calendar data and navigation; cross-unit callback not manually exercised"
+      }
+    },
+    {
+      "route": "DOCUMENTOS",
+      "ran": "Opened three documents with expiry and dossier action",
+      "result": "PASS list and visible action; sharing a dossier not exercised",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened three documents with expiry and dossier action",
+        "result": "PASS list and visible action; sharing a dossier not exercised"
+      }
+    },
+    {
+      "route": "EQUIPE",
+      "ran": "Opened two demo active professionals with profiles, units and modules",
+      "result": "PASS read-only permissions display; no native member creation route",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened two demo active professionals with profiles, units and modules",
+        "result": "PASS read-only permissions display; no native member creation route"
+      }
+    },
+    {
+      "route": "PERDAS",
+      "ran": "Opened period summary with zero disposals and explicit no-loss state",
+      "result": "PASS zero values follow actual demo data; role downgrade confidentiality covered source review, not manual login",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened period summary with zero disposals and explicit no-loss state",
+        "result": "PASS zero values follow actual demo data; role downgrade confidentiality covered source review, not manual login"
+      }
+    },
+    {
+      "route": "PLANO_DE_ACAO",
+      "ran": "Opened linked QA DEMO finding and Define action dialog, canceled",
+      "result": "PASS fields and Cancel; invalid date not submitted manually",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened linked QA DEMO finding and Define action dialog, canceled",
+        "result": "PASS fields and Cancel; invalid date not submitted manually"
+      }
+    },
+    {
+      "route": "MINHA_CONTA",
+      "ran": "Final APK retest after Column grouping; profile, unit and sync now separate vertically",
+      "result": "PASS corrected overlap, raw conta-commercial-final.png",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Final APK retest after Column grouping; profile, unit and sync now separate vertically",
+        "result": "PASS corrected overlap, raw conta-commercial-final.png"
+      }
+    },
+    {
+      "route": "RASTREIO",
+      "ran": "Opened bechamel lot, selected Consumption and inspected confirmation, canceled",
+      "result": "PASS explicit whole-lot effect, optional observation and Cancel; no disposal mutation",
+      "phase": "earlier manual checkpoint; corresponding final assertions/captures listed separately",
+      "final_retest": {
+        "ran": "Opened bechamel lot, selected Consumption and inspected confirmation, canceled",
+        "result": "PASS explicit whole-lot effect, optional observation and Cancel; no disposal mutation"
+      }
+    },
+    {
+      "route": "VALIDADES",
+      "ran": "Opened six demo lots ordered by urgency and accurate critical/over7days counts; selected bechamel lot",
+      "result": "PASS list filters, linked Rastreio and truthful totals; raw validades-commercial-final.png",
+      "phase": "final UI manual"
+    }
+  ],
+  "pending": [],
+  "inactive_route": "ROTULO declared in Rotas but not registered in NavHost; nutrition is inside FICHA",
+  "limitations": "All registered routes visited at least once across real APK checkpoints; this is not full scenario coverage. Camera capture/recreation, PDF generation/sharing, signature recreation and every server failure were not manually exercised. Checkpoint image names are not proof of final APK; final manifest explicitly binds selected artifacts to current hashes. Unit Supabase full stack test skipped by explicit opt-in assumption; release APK is unsigned. Full28 means at least one real UI visit, not exhaustive variants, and older checkpoints are identified separately.",
+  "visited_routes": 28,
+  "registered_routes": 28,
+  "final_apk_manifest": "C:\\Users\\Lucass\\Desktop\\saniflow\\tmp\\android-redesign-qa\\final-manifest.json",
+  "instrumented": {
+    "total": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "unit": {
+    "total": 45,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 48
+  },
+  "finalState": "Authenticated real local test manager, Cozinha local de teste, Home visible, metrics4/0/1, no pending sync, font1.0",
+  "fontScaling": {
+    "login": "PASS font1.3, primary Enter visible and demo action distinct; no auth attempt in this smoke",
+    "wizard": "PASS font1.3 step1, next button visible, correct actual local unit and rule; resetfont1.0"
+  },
+  "video": {
+    "path": "C:\\Users\\Lucass\\Desktop\\saniflow\\tmp\\localhost\\android-redesign-v2\\onboarding-commercial-final.mp4",
+    "bytes": 400479,
+    "durationSeconds": 17.1545,
+    "width": 720,
+    "height": 1558,
+    "samples": 46
+  },
+  "known_findings_resolution": [
+    "Product/recipe footer system-bar overlap corrected and final-UI manual clicks passed",
+    "Account/Grid sibling overlap corrected and final APK account capture passed",
+    "Draft observation and recipe recreation pass actual UI + Room instrumented tests",
+    "Home active-lot count increments after production and return, verified instrumented",
+    "Onboarding reopens3pages and dismissed presentation stays closed on return, verified instrumented"
+  ]
+}

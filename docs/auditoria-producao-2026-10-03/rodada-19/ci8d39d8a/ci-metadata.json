@@ -1,0 +1,398 @@
+{
+  "coletadoEm": "2026-10-03T21:35:37.149170+00:00",
+  "commit": "8d39d8a3ed45b078f86e045239d326dfb5c0e1e9",
+  "runId": 37155260429,
+  "jobId": 111297240050,
+  "artifactId": 11286215284,
+  "artifactName": "postgres-15-resultados",
+  "jobUrl": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37155260429/job/111297240050",
+  "jobStatus": "completed",
+  "jobConclusion": "success",
+  "startedAt": "2026-10-03T21:29:11Z",
+  "completedAt": "2026-10-03T21:31:30Z",
+  "postgres": "postgres (PostgreSQL) 15.19 (Ubuntu 15.19-1.pgdg24.04+2)",
+  "maquina": {
+    "sistema": "Linux",
+    "arquitetura": "x86_64",
+    "cpus_logicos": 2
+  },
+  "dataset": {
+    "organizacoes": 20,
+    "unidades_por_organizacao": 10,
+    "registros_por_organizacao": 5000,
+    "registros": 100000,
+    "usuarios_concorrentes": 50,
+    "perfis": {
+      "nutricionista": 17,
+      "cliente": 17,
+      "equipeCozinha": 16
+    }
+  },
+  "sla": {
+    "sqlP95Ms": 2000,
+    "httpP95Ms": 5000,
+    "errosPermitidos": 0,
+    "vazamentosPermitidos": 0,
+    "alterado": false
+  },
+  "sql": {
+    "resultados": 252,
+    "passaram": 252,
+    "falhas": [],
+    "fases": [
+      {
+        "fase": "primeira_rodada",
+        "verificacao": "decoded_once",
+        "leituras": 50,
+        "erros": 0,
+        "duracao_segundos": 3.505,
+        "sql_ms": {
+          "p50": 1628.987,
+          "p95": 1777.108,
+          "p99": 1815.185,
+          "max": 1815.185
+        },
+        "psql_com_conexao_ms": {
+          "p50": 3361.662,
+          "p95": 3480.684,
+          "p99": 3491.687
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1815.185
+          },
+          {
+            "papel": "cliente",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1736.282
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 16,
+            "erros": 0,
+            "p95_sql_ms": 1719.009
+          }
+        ]
+      },
+      {
+        "fase": "dados_aquecidos",
+        "verificacao": "decoded_once",
+        "leituras": 150,
+        "erros": 0,
+        "duracao_segundos": 10.615,
+        "sql_ms": {
+          "p50": 1633.592,
+          "p95": 1814.345,
+          "p99": 1898.511,
+          "max": 1926.143
+        },
+        "psql_com_conexao_ms": {
+          "p50": 3418.43,
+          "p95": 3843.708,
+          "p99": 3931.909
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1887.547
+          },
+          {
+            "papel": "cliente",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1740.672
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 48,
+            "erros": 0,
+            "p95_sql_ms": 1714.896
+          }
+        ]
+      }
+    ]
+  },
+  "comparativoHarness": {
+    "mesmoCodigoHardwareDataset": true,
+    "alteracao": "Harness: JSONB decodificado uma vez após relógio do RPC; count e bool_and verificam todos os registros em uma passagem, nas mesmas 50 sessões. Não altera produto, dados, permissões, concorrência ou SLA.",
+    "ordem": "Legado primeiro, depois novo; ambas rodadas usam a mesma base, processo e hardware. Dataset previamente preparado; primeira rodada não significa cache frio.",
+    "fasesLegadas": [
+      {
+        "fase": "legado_primeira_rodada",
+        "verificacao": "legacy_repeated_json",
+        "leituras": 50,
+        "erros": 0,
+        "duracao_segundos": 7.099,
+        "sql_ms": {
+          "p50": 1725.724,
+          "p95": 2017.96,
+          "p99": 2124.81,
+          "max": 2124.81
+        },
+        "psql_com_conexao_ms": {
+          "p50": 6877.943,
+          "p95": 7055.916,
+          "p99": 7079.965
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 2124.81
+          },
+          {
+            "papel": "cliente",
+            "leituras": 17,
+            "erros": 0,
+            "p95_sql_ms": 1970.197
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 16,
+            "erros": 0,
+            "p95_sql_ms": 2073.919
+          }
+        ]
+      },
+      {
+        "fase": "legado_dados_aquecidos",
+        "verificacao": "legacy_repeated_json",
+        "leituras": 150,
+        "erros": 0,
+        "duracao_segundos": 20.636,
+        "sql_ms": {
+          "p50": 1559.956,
+          "p95": 1723.823,
+          "p99": 1753.743,
+          "max": 1794.456
+        },
+        "psql_com_conexao_ms": {
+          "p50": 6558.379,
+          "p95": 7420.693,
+          "p99": 7515.936
+        },
+        "por_perfil": [
+          {
+            "papel": "nutricionista",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1753.428
+          },
+          {
+            "papel": "cliente",
+            "leituras": 51,
+            "erros": 0,
+            "p95_sql_ms": 1622.298
+          },
+          {
+            "papel": "equipeCozinha",
+            "leituras": 48,
+            "erros": 0,
+            "p95_sql_ms": 1641.532
+          }
+        ]
+      }
+    ],
+    "slaLegadoTambemAtendido": false,
+    "interpretacao": "Mesmo código, hardware e dataset; legado primeiro e validação nova depois. Primeira fase legada p95 2017.960 ms excedeu 2000 ms em 17.960 ms; fase aquecida legada 1723.823 ms. O gate da validação nova mantém 2 s SQL em ambas fases e 5 s HTTP, com todas as verificações de isolamento, custos e nutrição. Decodificação/verificação JSON após relógio do RPC e conexão psql são tempos separados; primeira rodada não significa cache frio de disco.",
+    "gate": "Somente fases decoded_once; falhas funcionais nas fases legadas também impedem aprovação."
+  },
+  "http": {
+    "resultados": 64,
+    "passaram": 64,
+    "falhas": [],
+    "carga": {
+      "usuarios_simultaneos": 50,
+      "tenants": 20,
+      "unidades": 200,
+      "registros_total": 100000,
+      "registros_por_tenant": 5000,
+      "p50_ms": 3240.58,
+      "p95_ms": 3557.88,
+      "max_ms": 3583.45,
+      "duracao_ms": 3587.76,
+      "erros": 0,
+      "vazamentos_ou_incompletos": 0,
+      "integridade_custos_e_nutricao": true,
+      "por_perfil": [
+        {
+          "papel": "nutricionista",
+          "usuarios": 17,
+          "p95_ms": 3509.69,
+          "erros": 0
+        },
+        {
+          "papel": "cliente",
+          "usuarios": 17,
+          "p95_ms": 3583.45,
+          "erros": 0
+        },
+        {
+          "papel": "equipeCozinha",
+          "usuarios": 16,
+          "p95_ms": 3569.58,
+          "erros": 0
+        }
+      ],
+      "alvo_p95_ms": 5000,
+      "passou": true
+    },
+    "portal": {
+      "resultados": 13,
+      "passaram": 13
+    }
+  },
+  "limites": [
+    "CI localhost em runner compartilhado Linux com 2 CPUs; não mede capacidade da VPS final.",
+    "Auth/Storage SQL mínimos e adaptadores Auth/PostgREST no HTTP; não substitui carga do stack Supabase real.",
+    "Carga com insumos sintéticos, preços, composição nutricional e isolamento de 20 tenants; não é mistura de todas as entidades.",
+    "Conclusão deste metadado é somente PostgreSQL 15 SQL/HTTP; demais jobs e Supabase têm evidências próprias."
+  ],
+  "arquivosSha256": {
+    "postgres-ci.json": "1d4ae3e8521ff050fc04b4c9f3c7dadb5216d22597ff405341db2e61f5a6e3c6",
+    "api-postgres-local.json": "6f91edb5e8d7cfff88b97c8076203e22b8208f1801c7e85e07b09c2f8555da32"
+  },
+  "passou": true,
+  "protecoesLote200": {
+    "migrationAplicada": true,
+    "opcionaisMalformedCases": 15,
+    "casos": [
+      {
+        "teste": "Migration 20261003020000_lot_registration_metadata.sql",
+        "passou": true
+      },
+      {
+        "teste": "Readiness v2 detecta helper de tempo do registro ausente",
+        "passou": true
+      },
+      {
+        "teste": "Readiness v2 detecta execução indevida do helper de tempo do registro",
+        "passou": true
+      },
+      {
+        "teste": "Readiness v2 detecta validator de metadata opcional ausente",
+        "passou": true
+      },
+      {
+        "teste": "Readiness v2 detecta execução indevida do validator de metadata opcional",
+        "passou": true
+      },
+      {
+        "teste": "Lote mínimo sem captura ou autoria persiste sem inventar campos do corpo",
+        "passou": true
+      },
+      {
+        "teste": "Snapshot fornece registro servidor versão1 separado de captura e autoria indisponíveis",
+        "passou": true
+      },
+      {
+        "teste": "Registro de lote fica estável após update e snapshot não muda corpos hashes ou versões",
+        "passou": true
+      },
+      {
+        "teste": "Helper de registro é privado e não retorna tempo de outro escopo ou entidade",
+        "passou": true
+      },
+      {
+        "teste": "Tempo de captura explícito permanece no corpo e não é substituído por registro servidor",
+        "passou": true
+      },
+      {
+        "teste": "Snapshot distingue captura enviada do registro servidor sem mudar outro DTO",
+        "passou": true
+      },
+      {
+        "teste": "Cliente autorizado lê somente registro do lote scoped mantendo custo oculto",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura objeto",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura array",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura boolean",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura string",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura negativa",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura fracionária",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: captura após limite",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: autor UUID inválido",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: autor UUID sem formato canônico",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: autor objeto",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: nome boolean",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: nome vazio",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: nome longo",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: registro array",
+        "passou": true
+      },
+      {
+        "teste": "Lote rejeita metadata opcional malformada: registro longo",
+        "passou": true
+      },
+      {
+        "teste": "Metadata opcional null segue indisponível e não é preenchida pelo backend",
+        "passou": true
+      },
+      {
+        "teste": "Registro servidor cobre captura null mantendo ausência de autoria original",
+        "passou": true
+      },
+      {
+        "teste": "Metadata opcional válida aceita limites sem alterar valores do corpo",
+        "passou": true
+      },
+      {
+        "teste": "Update com metadata malformada preserva corpo e versão anterior",
+        "passou": true
+      },
+      {
+        "teste": "Validação privada de metadata não concede execução ao JWT",
+        "passou": true
+      }
+    ],
+    "contrato": "registradoEmMillis é tempo servidor da versão1 scoped, externo ao corpo; autoria e captura ausentes seguem indisponíveis. Opcionais preenchidos malformados são recusados sem alterar corpo ou histórico anterior."
+  }
+}

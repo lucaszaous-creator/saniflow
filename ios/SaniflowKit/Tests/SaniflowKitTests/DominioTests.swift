@@ -39,7 +39,7 @@ final class ValidadeTests: XCTestCase {
         )
 
         XCTAssertTrue(resultado.regraSugerida, "A tela precisa saber que a regra não foi confirmada")
-        XCTAssertEqual(resultado.regraAplicada.quantidade, 90)
+        XCTAssertEqual(resultado.regraAplicada?.quantidade, 90)
         XCTAssertEqual(resultado.venceEm, data(2026, 11, 24, 23, 59))
     }
 

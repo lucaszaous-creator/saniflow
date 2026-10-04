@@ -10,6 +10,7 @@ import br.com.saniflow.dados.Semente
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.rede.ApiSaniflow
+import br.com.saniflow.dados.rede.reservarFaixa
 import br.com.saniflow.dados.repositorio.Auditoria
 import br.com.saniflow.dados.repositorio.RepositorioDeAcesso
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
@@ -17,7 +18,6 @@ import br.com.saniflow.dados.repositorio.RepositorioDeLotes
 import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
 import br.com.saniflow.dados.repositorio.RepositorioDeVisitas
 import br.com.saniflow.dados.repositorio.PermissaoDeEscrita
-import br.com.saniflow.impressao.RepositorioDeImpressao
 import br.com.saniflow.notificacao.Notificacoes
 import br.com.saniflow.notificacao.ServicoDeResfriamento
 import br.com.saniflow.notificacao.TrabalhoDeAlertas
@@ -56,13 +56,63 @@ class SaniflowApp : Application() {
     private val auditoria: Auditoria get() = Auditoria(banco.sincronizacaoDao(), permissaoDeEscrita)
 
     val cofre: CofreDeCredencial by lazy { CofreDeCredencial(this) }
+    private val identidadeDoAparelho by lazy { br.com.saniflow.dados.IdentidadeDoAparelho(this) }
+
+    suspend fun prepararFaixa(unidadeId: String, data: java.time.LocalDate) {
+        val estado = estadoDaSessao()
+        if (estado.emDemonstracao) return
+        permissaoDeEscrita.exigirModulo(br.com.saniflow.core.modelo.Id(unidadeId), "validades")
+        val conta = requireNotNull(estado.profissionalId).valor
+        val bancoDaConta = BancoLocal.obter(this, conta)
+        val dao = bancoDaConta.sincronizacaoDao()
+        br.com.saniflow.dados.repositorio.ReservadorDeFaixas(
+            identidadeDoAparelho::obter, dao::faixa, dao::salvarFaixa,
+            reservar = { pedido ->
+                val credencial = requireNotNull(credencialDeSincronizacao()) {
+                    "Conecte-se para reservar códigos antes de registrar um lote."
+                }
+                check(credencial.profissionalId == conta)
+                api.reservarFaixa(pedido, credencial)
+            },
+            exigirContaAtiva = {
+                val atual = estadoDaSessao()
+                check(!atual.emDemonstracao && atual.profissionalId?.valor == conta && banco === bancoDaConta) {
+                    "A conta mudou durante a reserva. Tente novamente."
+                }
+            }
+        ).garantir(unidadeId, data)
+    }
+
+    suspend fun prepararFaixasDeHoje() {
+        val estado = estadoDaSessao()
+        if (!estado.autenticado || estado.emDemonstracao || estado.perfil.somenteLeitura) return
+        val pessoa = banco.cadastroDao().profissional(estado.profissionalId!!.valor) ?: return
+        for (unidade in pessoa.unidades) {
+            try {
+                val fuso = banco.cadastroDao().unidade(unidade)?.timeZone ?: continue
+                prepararFaixa(unidade, br.com.saniflow.dados.rede.dataDaUnidade(Instant.now(), fuso))
+            }
+            catch (cancelada: kotlinx.coroutines.CancellationException) { throw cancelada }
+            catch (_: Exception) { /* A tela exige a reserva quando não há faixa disponível. */ }
+        }
+    }
+
+    suspend fun fusoDoLote(unidadeId: String, instante: Instant = Instant.now()): java.time.ZoneId {
+        val aparelho = identidadeDoAparelho.obter()
+        val aprovada = banco.sincronizacaoDao().faixasDaUnidade(unidadeId).firstOrNull {
+            it.deviceId == aparelho && it.reservaId != null && it.timeZone != null && it.proximo in it.inicio..it.fim &&
+                it.data == br.com.saniflow.dados.rede.dataDaUnidade(instante, it.timeZone)
+        }
+        return java.time.ZoneId.of(aprovada?.timeZone ?: banco.cadastroDao().unidade(unidadeId)?.timeZone ?: "America/Sao_Paulo")
+    }
 
     val repositorioDeAcesso: RepositorioDeAcesso get() =
         RepositorioDeAcesso(
             api = api,
             cofre = cofre,
             sessao = sessao,
-            bancoAtual = { banco }
+            bancoAtual = { banco },
+            prepararFaixas = { escopo.launch { prepararFaixasDeHoje() } }
         )
 
     val repositorioDeLotes: RepositorioDeLotes get() =
@@ -72,7 +122,9 @@ class SaniflowApp : Application() {
             cadastroDao = banco.cadastroDao(),
             sincronizacaoDao = banco.sincronizacaoDao(),
             auditoria = auditoria,
-            permissaoDeEscrita = permissaoDeEscrita
+            permissaoDeEscrita = permissaoDeEscrita,
+            emDemonstracao = { estadoDaSessao().emDemonstracao },
+            prepararFaixa = ::prepararFaixa
         )
 
     val repositorioDeVisitas: RepositorioDeVisitas get() =
@@ -107,13 +159,6 @@ class SaniflowApp : Application() {
             permissaoDeEscrita = permissaoDeEscrita
         )
 
-    val repositorioDeImpressao: RepositorioDeImpressao get() =
-        RepositorioDeImpressao(
-            dao = banco.impressaoDao(),
-            lotes = repositorioDeLotes,
-            permissaoDeEscrita = permissaoDeEscrita
-        )
-
     val captura: CapturaComCarimbo by lazy { CapturaComCarimbo(this) }
     val relatorioEmPdf: RelatorioEmPdf by lazy { RelatorioEmPdf(this) }
 
@@ -134,17 +179,6 @@ class SaniflowApp : Application() {
     suspend fun estadoDaSessao(): Sessao.Estado = sessao.estado.first()
 
     suspend fun marcarSincronizado(em: Instant) = sessao.registrarSincronizacao(em)
-
-    /**
-     * Falha de impressão.
-     *
-     * Não interrompe a fila inteira nem apaga o que já saiu: o item fica marcado
-     * com o erro e a tela mostra onde parou. Metade de um lote impresso é uma
-     * situação real da cozinha e o aplicativo precisa saber descrevê-la.
-     */
-    fun registrarFalhaDeImpressao(trabalhoId: Id, erro: Throwable) {
-        Log.w(ETIQUETA, "Falha na fila de impressão ${trabalhoId.valor}", erro)
-    }
 
     /**
      * Retoma o que ficou em curso.

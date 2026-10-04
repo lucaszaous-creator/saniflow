@@ -1,23 +1,26 @@
 # Saniflow · iOS
 
-Aplicativo nativo em Swift com SwiftUI. Não usa Expo, React Native nem camada
-intermediária: as telas são SwiftUI, o banco é SwiftData, a impressora é falada
-por CoreBluetooth e os processos longos aparecem na Dynamic Island via ActivityKit.
+Aplicativo nativo SwiftUI para iOS 17+, com login pela API, seleção de unidade,
+produção, validades, temperaturas, visitas/checklists, fichas técnicas,
+documentos, perdas e consulta da equipe. Os registros ficam no SwiftData e
+seguem a fila de sincronização da conta.
 
-## Requisitos
+## Teste local
 
-| Item | Versão |
-|---|---|
-| Xcode | 16 ou superior |
-| iOS | 17.0 |
-| XcodeGen | `brew install xcodegen` |
-| Conta Apple Developer | necessária para Live Activity em aparelho real |
+Na raiz, execute o servidor local:
 
-## Construir
+```bash
+cd api
+npm run local:simulado
+```
 
-O `.xcodeproj` não é versionado: é um arquivo gerado, enorme, e a origem mais
-comum de conflito de merge inútil em projeto iOS com mais de uma pessoa. A fonte
-da verdade é o `project.yml`.
+A API responde em `http://localhost:8080`. A conta fictícia é
+`teste@example.invalid`, senha `LocalTeste123!`. Este ambiente usa a API real
+com Auth e persistência downstream simulados; não comprova autenticação real
+em Supabase nem pagamento real. O portal acompanha os mesmos dados em
+`http://localhost:4173/portal/`.
+
+Em um Mac com Xcode 16+ e XcodeGen:
 
 ```bash
 cd ios
@@ -25,128 +28,74 @@ xcodegen generate
 open Saniflow.xcodeproj
 ```
 
-Pela linha de comando:
+O simulador alcança o servidor do Mac por `localhost`. Configure
+`SANIFLOW_API_URL` nos build settings se precisar mudar a base. Em Debug,
+o scheme também aceita a variável de ambiente `SANIFLOW_API_URL`, por exemplo
+`http://192.168.1.10:8080` para um servidor em outro computador da rede. No
+iPhone físico, `localhost` é o próprio telefone: use o endereço LAN do servidor.
+A URL deve conter apenas esquema, host e porta, sem `/v1`, credenciais ou query.
+O login informa a base ativa; uma base inválida bloqueia a entrada.
+
+As exceções ATS são limitadas à conexão local, conforme a
+[documentação da Apple](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking).
+Ao preparar publicação, configure a base HTTPS do ambiente contratado.
+
+## Build e testes
 
 ```bash
-xcodebuild -scheme Saniflow -destination 'platform=iOS Simulator,name=iPhone 16' build
-xcodebuild -scheme Saniflow -destination 'platform=iOS Simulator,name=iPhone 16' test
+xcodebuild build -project Saniflow.xcodeproj -scheme Saniflow \
+  -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+xcodebuild test -project Saniflow.xcodeproj -scheme Saniflow \
+  -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+  -resultBundlePath build/Testes.xcresult
+cd SaniflowKit
+swift test
 ```
 
-Os testes do domínio rodam sem simulador e sem Xcode, direto pelo Swift Package
-Manager — é o caminho usado na integração contínua:
+O scheme executa testes unitários e um teste de interface que entra em
+demonstração, escolhe a unidade, registra um lote e abre seu rastreio sem
+impressora. O teste de interface reinicia somente a sessão via
+`SANIFLOW_UI_RESET_SESSION=1` (apenas Debug); os bancos existentes são preservados.
+Os testes de login usam transporte HTTP controlado e verificam a importação
+inicial antes de autenticar, rejeição de senha e falha de snapshot.
 
-```bash
-cd ios/SaniflowKit && swift test
-```
+Para o teste de interface autenticado em localhost, mantenha a API iniciada e
+adicione `SANIFLOW_TEST_LOCALHOST=1` ao comando `xcodebuild test`. O scheme passa
+esse build setting ao runner. O teste entra com a conta local, seleciona a
+unidade, registra um lote e confirma o mesmo código no snapshot HTTP do servidor.
+Sem essa opção ele retorna `XCTSkip` explicitamente; o fluxo em demonstração
+permanece independente do servidor.
 
-## Estrutura
+O CI existente executa `swift test`, build e testes do app em macOS e exporta
+`Saniflow-simulador.zip`. O zip contém um `.app` para simulador; instalar em
+iPhone exige assinatura Apple e build para aparelho. Windows não possui Xcode,
+SDK nem simulador iOS: alterações feitas aqui precisam dessa validação macOS.
 
-```
-ios/
-├─ project.yml               Definição do projeto (XcodeGen)
-├─ SaniflowKit/              Domínio em Swift puro, sem UIKit e sem SwiftUI
-│  └─ Sources/SaniflowKit/
-│     ├─ Modelo/             Tipos de base e registros
-│     ├─ Validade/           Regra de validade, semáforo e alerta escalonado
-│     ├─ Lote/               Código sequencial e faixa por aparelho
-│     ├─ Checklist/          Score e roteiro da RDC 216
-│     ├─ Temperatura/        Curva de resfriamento e rotina por turno
-│     ├─ Ficha/              Ficha técnica, custo e composição
-│     ├─ Rotulagem/          Tabela nutricional, lupa e alergênicos
-│     ├─ Etiqueta/           Layout e os quatro dialetos de impressora
-│     ├─ Sync/               Fila de saída, trilha e resolução de conflito
-│     ├─ Relatorio/          Resumo da unidade, relatório e dossiê
-│     └─ AoVivo/             Atributos das Live Activities
-├─ Saniflow/                 Alvo do aplicativo
-│  ├─ Design/                Tokens e componentes compartilhados
-│  ├─ Dados/                 SwiftData, repositório, sessão, sincronização
-│  ├─ Impressao/             CoreBluetooth, rede e fila
-│  ├─ Captura/               Foto com carimbo e QR
-│  ├─ Pdf/                   Relatório gerado no aparelho
-│  ├─ AoVivo/                Publicação das Live Activities
-│  └─ Telas/                 As doze telas do produto
-└─ SaniflowWidgets/          Live Activities e widgets da tela de início
-```
+## Produção sem impressão
 
-## As doze telas
+A aba **Produção** registra produto, conservação, quantidade, armazenamento,
+autoria e validade. O código inicial exige uma faixa reservada pelo servidor;
+os demais códigos da faixa podem ser usados offline. O limite é 999 códigos por
+unidade e dia. Depois de registrar, o app abre o rastreio e tenta sincronizar.
 
-| Tela | Arquivo | O que faz |
-|---|---|---|
-| Início | `TelaInicio.swift` | Resumo da unidade e fila de ações |
-| Nova etiqueta | `TelaNovaEtiqueta.swift` | Validade calculada pela regra do produto |
-| Fila de impressão | `TelaImpressaoEImpressoras.swift` | Lote de produção acompanhado ao vivo |
-| Validades | `TelaValidades.swift` | Semáforo por câmara, prateleira e lote |
-| Rastreio | `TelaValidades.swift` | Histórico completo na leitura do QR |
-| Visitas | `TelaVisitas.swift` | Abertura e histórico de vistorias |
-| Checklist | `TelaVisitas.swift` | Roteiro preenchido offline, item a item |
-| Item do roteiro | `TelaItemDoRoteiro.swift` | Conforme, não conforme ou N/A com evidência |
-| Apontamento | `TelaItemDoRoteiro.swift` | Foto com data, hora e coordenada gravadas |
-| Temperaturas | `TelaTemperaturas.swift` | Rotina por turno com faixa por equipamento |
-| Resfriamento | `TelaTemperaturas.swift` | Curva com cronômetro e projeção de estouro |
-| Encerramento | `TelaEncerramento.swift` | Assinatura com PencilKit e PDF enviado ao cliente |
-| Agenda | `TelaAgendaEFichas.swift` | Roteiro do dia por profissional e por unidade |
-| Ficha técnica | `TelaFichaTecnica.swift` | Rendimento, custo por porção e rótulo |
+Impressão de etiquetas, busca de impressoras, transporte Bluetooth/rede e o
+widget de impressão estão fora desta versão. Links `saniflow://impressao/...`
+são ignorados. O schema, os contadores e históricos anteriores permanecem no
+banco, sem migração destrutiva. As Live Activities ativas acompanham resfriamento
+e visita; atividades antigas de impressão são encerradas na abertura.
 
-## Live Activity e Dynamic Island
+## Dados e acesso
 
-Três processos longos ficam visíveis fora do aplicativo, exatamente os que o site
-promete: resfriamento, impressão em lote e sincronização de visita.
+- Token no Keychain; preferências da sessão no grupo compartilhado com widgets.
+- Cada conta possui seu arquivo de banco; demonstração tem arquivo separado.
+- Login só abre a sessão depois de importar um snapshot válido.
+- Troca de unidade ou conta reinicia todas as pilhas de navegação.
+- Cada aba preserva seu próprio histórico enquanto a unidade permanece a mesma.
+- Quem não tem unidade pode atualizar a lista ou sair da conta.
+- Sair mantém registros e fila offline no banco da conta original.
+- Perfis e permissões continuam validados no repositório e no servidor.
 
-Os três estados da ilha são desenhados separadamente porque cada um tem um espaço
-muito diferente — o mínimo cabe um ícone, o compacto cabe um número, o expandido
-cabe o processo inteiro. O contador de tempo usa `Text(timerInterval:)`, então o
-sistema conta sozinho e o aplicativo não precisa publicar uma atualização por
-minuto só para o relógio andar.
-
-Widgets da tela de início: **Vencem hoje** e **Próxima visita**, ambos lendo um
-resumo pequeno publicado no grupo compartilhado. A extensão não abre o banco:
-ler SwiftData de dentro dela custa tempo de inicialização que o sistema não
-concede.
-
-## Impressão térmica
-
-No iPhone, acessório de terceiro só é alcançável por **Bluetooth LE** sem
-participação no programa MFi — o perfil serial clássico exige hardware licenciado
-pela Apple. Impressora sem LE é usada por **Wi-Fi**, na porta 9100. O catálogo em
-`SaniflowKit/Etiqueta/Dialetos.swift` declara o transporte real de cada modelo no
-iOS, e não o do Android: prometer pareamento que o sistema não permite seria
-vender uma função que trava na cozinha do cliente.
-
-O layout da etiqueta é semântico e cada dialeto o traduz: ZPL, ESC/POS, CPCL e
-EPL2.
-
-## Offline
-
-O aparelho grava primeiro no SwiftData e sincroniza depois. Consequências
-assumidas no projeto:
-
-- **Sem migração destrutiva.** Apagar o banco significaria perder registro de
-  campo que ainda não subiu.
-- **Visita travada por profissional.** Quem abre é dono até encerrar; mesclar
-  respostas de vistoria automaticamente seria inventar um "conforme" que ninguém
-  marcou.
-- **Faixa de sequencial reservada por aparelho.** Dois iPhones da mesma cozinha
-  não geram o mesmo código de lote sem sinal.
-- **Trilha sem exclusão.** Não existe caminho no aplicativo que apague evento de
-  auditoria. Correção entra como versão nova.
-
-## Paridade com o Android
-
-`SaniflowKit` espelha `core/` (Kotlin) regra por regra, e os testes dos dois lados
-verificam os mesmos casos — inclusive os números da ficha do purê que o site
-mostra. O contrato está em `docs/regras-de-dominio.md`.
-
-O roteiro da RDC 216 é **gerado** a partir do arquivo Kotlin, e não redigitado:
-48 itens em 12 blocos, com o mesmo texto e a mesma gravidade nos dois aplicativos.
-Divergir aqui faria a mesma unidade receber scores diferentes conforme o aparelho
-da profissional.
-
-## Publicação
-
-Compilação e envio por GitHub Actions com runner macOS. A conta de organização da
-Apple exige número D-U-N-S, que leva de uma a duas semanas para sair — ver a seção
-de custos do documento de arquitetura.
-
-Antes de enviar à revisão, ver a lista de pendências no `README.md` da raiz: a
-autenticação de produção e a validação das normas citadas por profissional
-habilitado precisam existir antes de qualquer envio.
+O `.xcodeproj` é gerado a partir de `project.yml`. O pacote `SaniflowKit` contém
+as regras de domínio em Swift puro e seus testes independentes de simulador.

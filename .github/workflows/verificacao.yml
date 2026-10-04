@@ -12,18 +12,88 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: verificacao-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  api:
+    name: API (contratos e segurança)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  banco:
+    name: PostgreSQL 15 (isolamento, contratos e carga local)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: api
+      # Ubuntu 24.04 inclui PostgreSQL 16. Instala a versão de produção pelo
+      # repositório oficial; o runner cria e encerra seu próprio cluster isolado.
+      - name: Instalar PostgreSQL 15 pelo repositório oficial
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          printf '%s\n' \
+            'Types: deb' \
+            'URIs: https://apt.postgresql.org/pub/repos/apt' \
+            'Suites: noble-pgdg' \
+            'Components: main' \
+            'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
+            | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-15
+          /usr/lib/postgresql/15/bin/postgres --version
+      - name: Testar RLS, RPCs, arquivos, sessões e carga SQL/HTTP
+        run: >-
+          python3 ferramentas/testar-postgres-local.py
+          --bin /usr/lib/postgresql/15/bin --load-mixed --profile --compare-load-validation
+          --api-hook api/scripts/test-api-postgres.mjs
+          --output tmp/ci-postgres/postgres-ci.json
+      - name: Guardar somente evidências sem credenciais
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: postgres-15-resultados
+          path: |
+            tmp/ci-postgres/postgres-ci.json
+            tmp/ci-postgres/api-postgres-local.json
+          if-no-files-found: ignore
+
   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
   # não vale gastar quatro máquinas para descobrir isso depois.
   espelho:
     name: Conferências rápidas
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # Um token para web, Android e iOS; a etapa falha em qualquer divergência.
       - name: Conferir o design system nas três plataformas
@@ -65,14 +135,14 @@ jobs:
     name: Núcleo (Kotlin)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
 
       - name: Testar o domínio
         working-directory: core
@@ -80,7 +150,7 @@ jobs:
 
       - name: Guardar o relatório
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: relatorio-nucleo
           path: core/build/reports/tests/test
@@ -90,20 +160,34 @@ jobs:
     name: Android (Kotlin e Compose)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
 
       # `lint` antes de `assemble` porque erro de recurso e de manifesto aparece
       # com mensagem legível no lint e como falha de empacotamento no assemble.
       - name: Lint e testes de unidade
         working-directory: android
-        run: ./gradlew lintDebug testDebugUnitTest --no-daemon
+        run: ./gradlew lintDebug lintVitalRelease testDebugUnitTest --no-daemon
+
+      - name: Consultar vulnerabilidades conhecidas das dependências do APK
+        run: >-
+          python3 ferramentas/auditar-dependencias-mobile.py
+          --xml android/app/build/intermediates/lint_vital_report_lint_model/release/generateReleaseLintVitalReportModel/release-artifact-dependencies.xml
+          --output tmp/dependencias-android.json
+
+      - name: Guardar inventário consultado sem credenciais
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dependencias-android
+          path: tmp/dependencias-android.json
+          if-no-files-found: ignore
 
       # O Gradle imprime só a primeira falha do lint, e o relatório inteiro é
       # dominado pelas dezenas de avisos de versão nova de biblioteca. O que
@@ -123,7 +207,7 @@ jobs:
       # uma futura versão de loja no mesmo aparelho.
       - name: Guardar o aplicativo para instalar
         if: success()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: saniflow-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
@@ -131,7 +215,7 @@ jobs:
 
       - name: Guardar os relatórios
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: relatorios-android
           path: android/app/build/reports
@@ -141,7 +225,7 @@ jobs:
     name: Domínio iOS (Swift)
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # Roda sem simulador: o pacote é Swift puro, sem UIKit e sem SwiftUI.
       # É o teste mais barato do repositório e o que espelha o do Kotlin.
@@ -154,7 +238,7 @@ jobs:
     runs-on: macos-15
     needs: dominio-ios
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # Sem fixar versão de Xcode: o runner só traz os runtimes de simulador que
       # combinam com o Xcode padrão dele. Fixar o 16.2 deixava o SDK do iOS 18.2
@@ -182,6 +266,7 @@ jobs:
       # some dentro do DerivedData com hash no nome, e o passo de empacotar
       # abaixo não teria caminho estável para apontar.
       - name: Compilar para o simulador
+        id: build_ios
         working-directory: ios
         run: |
           set -o pipefail
@@ -190,7 +275,7 @@ jobs:
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | xcbeautify --renderer github-actions
 
       # Sem `--renderer github-actions` aqui, e de propósito.
@@ -206,6 +291,23 @@ jobs:
       # O passo de compilação acima continua com o renderizador: ali a anotação
       # aponta arquivo e linha de verdade. Aqui a falha de teste continua
       # derrubando a execução pelo `pipefail` e sai escrita no registro.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Iniciar API fixture em localhost para o login nativo
+        run: |
+          npm ci --ignore-scripts --prefix api
+          node api/scripts/localhost-server.mjs > /tmp/saniflow-localhost.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8080/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/saniflow-localhost.log
+          exit 1
+
       - name: Testar o alvo do aplicativo
         working-directory: ios
         run: |
@@ -215,14 +317,38 @@ jobs:
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
+            -resultBundlePath build/ResultadosDeTeste.xcresult \
+            SANIFLOW_TEST_LOCALHOST=1 \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            | tee build/xcode-test.log | xcbeautify
+
+      - name: Exportar resumo e anexos legíveis dos testes iOS
+        if: always()
+        working-directory: ios
+        run: |
+          if [[ -d build/ResultadosDeTeste.xcresult ]]; then
+            xcrun xcresulttool get test-results summary --path build/ResultadosDeTeste.xcresult > build/resumo-testes.json
+            xcrun xcresulttool export attachments --path build/ResultadosDeTeste.xcresult --output-path build/AnexosDeTeste
+          fi
+
+      - name: Guardar evidências dos testes iOS
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: saniflow-ios-testes
+          path: |
+            ios/build/ResultadosDeTeste.xcresult
+            ios/build/xcode-test.log
+            ios/build/resumo-testes.json
+            ios/build/AnexosDeTeste
+          if-no-files-found: ignore
 
       # O build de simulador é como quem desenvolve sem Mac enxerga as telas:
       # este zip sobe direto no Appetize (appetize.io) e o aplicativo roda no
       # navegador. O `ditto` preserva symlinks e a estrutura do bundle, que o
       # `zip` comum quebra — e bundle quebrado o Appetize recusa sem explicar.
       - name: Empacotar o aplicativo para o Appetize
+        if: always() && steps.build_ios.conclusion == 'success'
         working-directory: ios
         run: >
           ditto -c -k --sequesterRsrc --keepParent
@@ -232,8 +358,8 @@ jobs:
       # Bluetooth, câmera e Live Activity não existem no simulador — o que dá
       # para conferir por aqui são as telas e os fluxos; o resto pede aparelho.
       - name: Guardar o aplicativo de simulador
-        if: success()
-        uses: actions/upload-artifact@v6
+        if: always() && steps.build_ios.conclusion == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: saniflow-ios-simulador
           path: ios/Saniflow-simulador.zip

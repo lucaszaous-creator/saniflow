@@ -15,23 +15,23 @@ struct TelaRaiz: View {
         @Bindable var rota = rota
 
         TabView(selection: $rota.aba) {
-            NavegacaoDeAba(destinos: $rota.pilha) { TelaInicio() }
+            NavegacaoDeAba(destinos: rota.vinculo(da: .inicio)) { TelaInicio() }
                 .tabItem { Label("Início", systemImage: "house") }
                 .tag(Rota.Aba.inicio)
 
-            NavegacaoDeAba(destinos: $rota.pilha) { TelaNovaEtiqueta() }
-                .tabItem { Label("Etiquetar", systemImage: "tag") }
-                .tag(Rota.Aba.etiquetar)
+            NavegacaoDeAba(destinos: rota.vinculo(da: .producao)) { TelaNovoLote() }
+                .tabItem { Label("Produção", systemImage: "shippingbox") }
+                .tag(Rota.Aba.producao)
 
-            NavegacaoDeAba(destinos: $rota.pilha) { TelaValidades() }
+            NavegacaoDeAba(destinos: rota.vinculo(da: .validades)) { TelaValidades() }
                 .tabItem { Label("Validades", systemImage: "clock.badge.exclamationmark") }
                 .tag(Rota.Aba.validades)
 
-            NavegacaoDeAba(destinos: $rota.pilha) { TelaTemperaturas() }
+            NavegacaoDeAba(destinos: rota.vinculo(da: .temperaturas)) { TelaTemperaturas() }
                 .tabItem { Label("Temperaturas", systemImage: "thermometer.medium") }
                 .tag(Rota.Aba.temperaturas)
 
-            NavegacaoDeAba(destinos: $rota.pilha) { TelaVisitas() }
+            NavegacaoDeAba(destinos: rota.vinculo(da: .visitas)) { TelaVisitas() }
                 .tabItem { Label("Visitas", systemImage: "checklist") }
                 .tag(Rota.Aba.visitas)
         }
@@ -41,10 +41,8 @@ struct TelaRaiz: View {
 
 /// Pilha de uma aba, com os destinos externos já resolvidos.
 ///
-/// As cinco abas compartilham a mesma pilha porque a origem externa — QR, Live
-/// Activity, widget — escolhe a aba e o destino juntos; manter uma pilha por aba
-/// faria o QR abrir o rastreio numa aba e deixar a outra parada em uma tela
-/// antiga.
+/// Cada aba preserva sua própria pilha; abrir um link externo seleciona a aba
+/// correta antes de atualizar seus destinos.
 struct NavegacaoDeAba<Conteudo: View>: View {
     @Binding var destinos: [Rota.Destino]
     @ViewBuilder let conteudo: () -> Conteudo
@@ -56,7 +54,6 @@ struct NavegacaoDeAba<Conteudo: View>: View {
                     switch destino {
                     case let .rastreio(loteId): TelaRastreio(loteId: loteId)
                     case let .resfriamento(id): TelaResfriamento(resfriamentoId: id)
-                    case let .impressao(id): TelaFilaDeImpressao(trabalhoId: id)
                     case let .checklist(id):
                         TelaChecklist(visitaId: id)
                             .toolbar(.hidden, for: .tabBar)

@@ -1,5 +1,7 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.core.animateFloatAsState
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,12 +32,10 @@ import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CampoDeLeitura
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,7 +114,7 @@ fun TelaChecklist(
     val score by modelo.score.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
-    Column(Modifier.fillMaxSize()) {
+    MolduraDoFormulario(larguraMaxima = 900.dp) { amplo ->
         CabecalhoDeTela(
             titulo = "Visita técnica",
             subtitulo = visita?.nomeDaUnidade,
@@ -122,45 +124,46 @@ fun TelaChecklist(
             }
         )
 
-        val roteiroAtual = roteiro ?: return@Column
-        val visitaAtual = visita ?: return@Column
+        val roteiroAtual = roteiro ?: return@MolduraDoFormulario
+        val visitaAtual = visita ?: return@MolduraDoFormulario
         val scoreAtual = score
+        val progresso by animateFloatAsState(
+            targetValue = (scoreAtual?.respondidos ?: 0).toFloat() / roteiroAtual.itens.size.coerceAtLeast(1),
+            label = "itens respondidos"
+        )
 
-        LazyColumn(Modifier.fillMaxSize()) {
-            item {
+        LazyVerticalGrid(columns = GridCells.Fixed(if (amplo) 2 else 1), modifier = Modifier.fillMaxSize()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
                 Column(Modifier.padding(Medidas.margem)) {
                     // O mockup traz o estabelecimento como campo, e não só como
                     // subtítulo: quem preenche o roteiro atende três unidades no
                     // mesmo dia, e responder pela unidade errada é retrabalho que
                     // só aparece na revisão.
-                    CampoDeLeitura(
-                        rotulo = "Estabelecimento",
-                        valor = visitaAtual.nomeDaUnidade
-                    )
+                    Text(roteiroAtual.nome, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(
-                        "${scoreAtual?.respondidos ?: 0} de ${roteiroAtual.itens.size} itens · " +
-                            roteiroAtual.nome,
+                        "${scoreAtual?.respondidos ?: 0} de ${roteiroAtual.itens.size} itens respondidos",
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.tinta2
                     )
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     BarraDeProgresso(
-                        progresso = (scoreAtual?.respondidos ?: 0).toFloat() /
-                            roteiroAtual.itens.size.coerceAtLeast(1)
+                        progresso = progresso
                     )
                 }
                 Regua(forte = true)
+                }
             }
 
             roteiroAtual.blocos.forEach { bloco ->
-                item(key = "bloco-$bloco") {
+                item(key = "bloco-$bloco", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(Medidas.margem, Medidas.espaco),
                     ) {
-                        RotuloMono(bloco, Modifier.weight(1f))
+                        Text(bloco, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                         val doBloco = roteiroAtual.itensDoBloco(bloco)
                         val respondidos = doBloco.count { visitaAtual.respostas[it.id] != null }
                         Text(
@@ -173,6 +176,7 @@ fun TelaChecklist(
 
                 items(roteiroAtual.itensDoBloco(bloco), key = { it.id.valor }) { item ->
                     val resposta = visitaAtual.respostas[item.id]?.resposta
+                    Column {
                     LinhaDeLista(
                         titulo = item.titulo,
                         detalhe = item.normaReferencia,
@@ -186,10 +190,10 @@ fun TelaChecklist(
                             Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                                 Selo(
                                     texto = when (resposta) {
-                                        RespostaDeItem.CONFORME -> "conforme"
-                                        RespostaDeItem.NAO_CONFORME -> "não conf."
-                                        RespostaDeItem.NAO_SE_APLICA -> "N/A"
-                                        null -> "responder"
+                                        RespostaDeItem.CONFORME -> "Conforme"
+                                        RespostaDeItem.NAO_CONFORME -> "Não conforme"
+                                        RespostaDeItem.NAO_SE_APLICA -> "Não se aplica"
+                                        null -> "Avaliar"
                                     },
                                     tom = when (resposta) {
                                         RespostaDeItem.CONFORME -> TomDeSelo.OK
@@ -203,10 +207,12 @@ fun TelaChecklist(
                         aoTocar = { aoAbrirItem(item.id) }
                     )
                     Regua()
+                    }
                 }
             }
 
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 Column(Modifier.padding(horizontal = Medidas.margem)) {
                     BotaoPrimario(
@@ -225,6 +231,7 @@ fun TelaChecklist(
                     }
                 }
                 Spacer(Modifier.height(96.dp))
+                }
             }
         }
     }

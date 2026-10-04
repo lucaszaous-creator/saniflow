@@ -1,0 +1,33 @@
+{
+  "geradoEm": "2026-10-03T23:13:47.644237+00:00",
+  "escopo": "Testes de unidade/API local com retorno Stripe simulado; sem chamadas sandbox nesta execução",
+  "comando": "node --test --test-reporter=junit --test-reporter-destination=../docs/auditoria-producao-2026-10-03/rodada-20/api-unit-95/junit.xml test/*.test.js",
+  "node": "v24.13.0",
+  "gitHeadReferencia": "ed920944e4fb8c4794dcdf434d72230611bbab4f",
+  "fonte": "Arquivos do workspace identificados pelos hashes abaixo; gitHead é referência e não substitui os hashes da fonte executada.",
+  "resultados": {
+    "testes": 95,
+    "passaram": 95,
+    "falhas": 0,
+    "ignorados": 0
+  },
+  "regressoesNovas": [
+    "Portal cancel_at at the canonical period boundary persists effective end-of-period cancellation",
+    "custom cancellation before or after the period and absent or malformed timestamps do not imply its boundary",
+    "explicit end-of-period flag remains supported and removing scheduled cancellation clears the effective flag"
+  ],
+  "semantica": "cancelAtPeriodEnd efetivo é true para flag explícita ou cancel_at inteiro positivo igual ao fim atual do item canônico. Data customizada anterior/posterior/ausente/inválida não implica fim; remover agenda limpa flag. Não infere duração originalmente contratada.",
+  "documentacao": [
+    "https://docs.stripe.com/api/subscriptions/object",
+    "https://docs.stripe.com/billing/subscriptions/cancel"
+  ],
+  "sha256": {
+    "junit.xml": "7fab8f33b6b1e82017f233a599f606c1896381072005ec85d6abd0c54f3b10a8",
+    "api/src/stripe-billing.js": "75e6e803ebd857a4f7dd151d063d2bbd9dfdf40853b21330e697aed8c82b1e17",
+    "api/test/stripe-billing.test.js": "b7c911ee1e0c893a27460f0f8c83adbbf0dd3579787ea6b4bfe9ba5296f70c77",
+    "api/src/server.js": "64388221a05e35c7c7299e24b24d62ff616584bccaf04dcab980b2840f2e1159",
+    "api/src/stripe-readiness.js": "4c355db02a2ec6e3e9e5ebcca8edcb25904d3421a077442627e064297df8ef0c",
+    "api/package-lock.json": "4d26857fc03ec62b56a0d2d4df049c843e659f5daf79cc08f8221794c7151f0a"
+  },
+  "passou": true
+}

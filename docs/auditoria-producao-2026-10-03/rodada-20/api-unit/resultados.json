@@ -1,0 +1,457 @@
+{
+  "escopo": "Testes unitários API; Stripe e Auth HTTP são fixtures",
+  "exit_code": 0,
+  "passou": true,
+  "casos": [
+    {
+      "teste": "document approval is disabled without a dedicated DSN and never accepts another DB role",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "document approval uses bound parameters and verifies TLS in production",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "document approval fails closed on missing confirmation and invalid digest",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "JPEG decoder verifies every byte and rejects fake JPEG, mismatch, truncation and oversized dimensions",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "evidence worker rejects universal roles and binds every parameter with verified TLS",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "evidence upload confirms identity/hash, serves exact bytes and replays without another upload",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "evidence refuses foreign actor, malformed contracts and unauthenticated or unprotected web upload",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "upload and approval failures preserve quarantine and never confirm success",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "evidence rejects changed bytes on download and disabled storage fails closed",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "evidence canonicalizes uppercase UUIDs and checks session once before reading the body",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "unauthenticated malformed body is rejected before JSON parsing and reserving upload capacity",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "foreign tenant is rejected before image decode and invalid JPEG never uploads or approves",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "metadata reuse, quota and path races produce conflict, and capture date follows SQL bounds",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "fetch aceita somente destino fixo e proíbe redirects",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "fetch cancela chamada demorada e respeita cancelamento do cliente",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "limite por conta compartilha caixa/espaços e libera após a janela",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "rotas web e mobile compartilham limite da conta entre IPs",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "PDF válido é aceito; assinatura falsa, corrupção, extensão e base64 são recusadas",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "PDF com JavaScript ou ação de abertura é recusado mesmo em objetos comprimidos",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "PDF recusa anexo de página sem catálogo EmbeddedFiles",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "lot projection converts an instant using its captured zone and preserves its wire body",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "lot projection preserves literal dates and local timestamps in every zone",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "lot projection rejects missing or invalid authoritative zone before reprinting",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "manual and legacy lot dates expose unavailable rule origin without inventing a deadline",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "reserva usa somente parâmetros permitidos e valida identidade antes do RPC",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "reserva normaliza UUID maiúsculo enviado pelo Swift",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "reserva recusa sessão ausente ou inválida e cookie não substitui bearer",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "alias web exige origem, CSRF e cookies, e mantém a reserva fora do contrato bearer",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "reserva recusa calendário impossível, UUID inválido e campos de tenant/ator fornecidos pelo cliente",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "reserva preserva erros SQL seguros para sessão/escopo/esgotamento e falha fechada na infraestrutura",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "reserva falha fechada se resposta SQL trocar unidade/data ou exceder tamanho da faixa",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "HTTP real mantém trabalho ativo após receber corpo POST completo e limpa o prazo após resposta",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "HTTP real cancela trabalho quando o cliente desconecta antes da resposta",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "HTTP real cancela requisição com corpo truncado",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "HTTP real aplica prazo máximo mesmo depois que o corpo POST terminou",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "API por HTTP real verifica bearer e perfil antes de aplicar POST sem cancelar Auth",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "API por HTTP real renova formato legado GoTrue de 12 caracteres e recusa token curto",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "portal consome uma faixa atomicamente entre abas e usa o próximo código após reload",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "portal mantém requestId após perder resposta, e isola faixa por usuário/unidade/data",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "sem Web Locks cada página reserva faixa separada e serializa pedidos dentro da página",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "portal falha fechada se não conseguir persistir o consumo compartilhado",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "portal não entrega código se a quota estourar após reservar e reload repete o requestId sem reutilizar código emitido",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "portal nunca usa cópia em memória atrasada se armazenamento compartilhado ficar indisponível ou for apagado",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "configuração recusa service_role antiga e nova, aceita anon pública",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "produção exige HTTPS e origens exatas",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "proxy exige lista explícita e produção exige cookies seguros",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "health informa vida do processo e proíbe cache",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "origem externa recebe 403 sem permissão CORS",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "readiness diferencia processo vivo de dependências indisponíveis",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "readiness recusa banco antigo mesmo quando Auth funciona e a função anterior retorna true",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "preflight permite somente origem autorizada com credenciais",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "leituras privadas exigem sessão ou bearer",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "logout web recusa CSRF ausente ou diferente antes de acessar Auth",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "login recusa corpo inválido antes de acessar Auth",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "sessão revogada no banco recebe 401 em vez de falha de infraestrutura",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "portal sends the strict RPC shape without an external actor and retains verified body authorship",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "limite de corpo rejeita carga excessiva",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "login web entrega cookies seguros, sem JWT no corpo",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "IP encaminhado só participa do rate limit quando proxy é confiável",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "Stripe stays disabled without billing configuration and rejects partial/live unsafe config",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "billing rejects missing session, CSRF and kitchen/client roles before Stripe calls",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "checkout uses tenant from verified session, server allowlist and persistent idempotency",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "checkout rejects arbitrary plan, ownership and redirect inputs, invalid currencies",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "pending checkout reused and active subscription conflict produces 409",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "short remaining TTL reconciles before atomically renewing an uncreated intent",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "lost Checkout persistence recovers its original session across Stripe pagination",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "completed Checkout waits for webhook and terminal subscription allows a new intent",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "expired Stripe session permits recovery and wrong subscription cannot authorize completed recovery",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "partial, failed or foreign-customer reconciliation never rotates an uncertain intent",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "expired old plan can recover into an allowed new plan even after removal from the catalog",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "different plan never returns the old open session and only renews expired or terminal sessions",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "active creation lease conflict preserves the old intent when another plan requests recovery",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "colliding eight-letter hashes cannot identify another Checkout intent",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "invoice and portal reads use stored customer and return only safe invoice fields",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "Customer Portal configuration is optional and comes only from server configuration",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "webhook verifies exact raw bytes, timestamp, environment and API version",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "unpaid checkout grants no state and invoice retrieves current subscription",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "risk events resolve ownership via charge and preserve minimal event record",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "persistence failure sends retryable webhook failure instead of acknowledging",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "unknown customer or replay does not fetch Stripe subscription or apply state again",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "subscription must belong to the signed customer, and malformed DSN does not leak its value",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "billing reads require verified session and Origin, mutations reject CSRF before customer access",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "missing webhook signature and oversized signed body never reach persistence",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "worker lease must be reserved before retrieving canonical state",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "Stripe disabled does not create a readiness connection",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "worker readiness uses bounded readonly query, actual login and production TLS",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "missing schema, wrong ACL, connection failures and nonboolean results fail closed",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "ready requires configured Stripe deployment and rechecks after recovery",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "readiness failure does not publish worker DSN, secrets or exception details",
+      "passou": true,
+      "ignorado": false
+    },
+    {
+      "teste": "ready has no Stripe dependency when billing is disabled",
+      "passou": true,
+      "ignorado": false
+    }
+  ]
+}

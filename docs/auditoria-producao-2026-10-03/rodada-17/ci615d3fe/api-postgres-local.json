@@ -1,0 +1,304 @@
+{
+  "geradoEm": "2026-10-03T21:01:46.758Z",
+  "escopo": "Fastify HTTP localhost + PostgreSQL real, Auth, REST e Stripe HTTP simulados",
+  "limites": [
+    "Não executa GoTrue/PostgREST/Storage reais ou Stripe sandbox",
+    "Uma rodada local; não estima VPS",
+    "50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado"
+  ],
+  "casos": [
+    {
+      "teste": "Snapshot HTTP da técnica permanece na organização A",
+      "passou": true
+    },
+    {
+      "teste": "Cliente HTTP recebe apenas unidade atribuída, composição e custos ocultos",
+      "passou": true
+    },
+    {
+      "teste": "Técnica B não recebe unidades ou registros da organização A",
+      "passou": true
+    },
+    {
+      "teste": "JWT de teste com assinatura adulterada é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Escrita HTTP usa autoria autenticada e persistência SQL",
+      "passou": true
+    },
+    {
+      "teste": "Autor fornecido pelo cliente não substitui autor autenticado",
+      "passou": true
+    },
+    {
+      "teste": "Replay HTTP é idempotente no banco",
+      "passou": true
+    },
+    {
+      "teste": "Escrita HTTP em tenant alheio é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Perfil cliente não grava via HTTP",
+      "passou": true
+    },
+    {
+      "teste": "Update HTTP sem versão é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Update HTTP com versão antiga é recusado",
+      "passou": true
+    },
+    {
+      "teste": "50 snapshots HTTP simultâneos com 5 mil registros preservam escopo",
+      "passou": true
+    },
+    {
+      "teste": "Carga HTTP mantém composição e remove custos por perfil",
+      "passou": true
+    },
+    {
+      "teste": "Carga HTTP local atende referência p95 <= 5s",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa cobrança para localClient",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa cobrança para localKitchen",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa Origin estrangeira antes de alterar banco",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG recusa CSRF ausente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG rejeita organização arbitrária no corpo",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG cria checkout para empresa A",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG reutiliza checkout e customer",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG cria checkout separado para empresa B",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG JWT não executa worker nem lê tabela financeira",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG status de outra empresa é negado",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG assinatura adulterada não cria evento",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG lease impede webhooks simultâneos do mesmo customer",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG primeiro webhook confirma estado canônico",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG assinatura ativa libera entitlement do membro correto",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG replay é reconhecido sem nova leitura Stripe",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG webhook concorrente pode ser repetido após lease liberar",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG evento atrasado aplica estado atual e revoga entitlement",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG entitlement em outra empresa é negado",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG empresa B recebe estado independente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG managers recebem apenas estado da própria assinatura",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG faturas seguem customer persistido e ocultam dados privados",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG metadata não cria vínculo de customer desconhecido",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG subscription de outro customer é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG histórico tem um efeito por evento aceito e nenhum efeito inválido",
+      "passou": true
+    },
+    {
+      "teste": "Stripe/PG conexão de worker permanece sem permissões de tabela",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG duas conexões e dispositivos não compartilham sequência",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG retries simultâneos preservam reserva, início e fim",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG tenant alheio, cliente e unidade não atribuída são negados",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG empresa B reserva exclusivamente na própria unidade",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG produto do lote existe na mesma unidade",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG dois dispositivos criam lotes com suas provas e códigos distintos",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG criação sem prova ou com reserva de outra empresa é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG dois IDs do mesmo batch não conseguem emitir o mesmo código",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG reserva preserva fuso e dia da emissão após mudança do fuso da unidade",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG janela de datas é imposta pelo banco",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG calendário inválido e tenant injetado são recusados",
+      "passou": true
+    },
+    {
+      "teste": "Faixas/PG limite 999 termina com conflito e nenhuma faixa sobreposta",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG login fornece cookie e CSRF sem JWT no corpo",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG cria produto com schema estrito e ator derivado da sessão",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG persistência usa usuário verificado",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG replay mantém uma única versão",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG atualização usa versão base sem perder o contrato",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG versão antiga retorna conflito sem sobrescrever",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG criação e atualização mantêm auditoria idempotente do ator verificado",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG rejeita ator externo e CSRF incorreto",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG criação não alcança unidade de outra empresa",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG reserva usa cookie e fuso autoritativo",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG lote manual com prova de faixa é aceito",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG lote preserva datas e regra vazia, com autoria verificada",
+      "passou": true
+    },
+    {
+      "teste": "Portal/PG consulta não inventa regra nem altera a validade manual",
+      "passou": true
+    }
+  ],
+  "carga": {
+    "usuarios_simultaneos": 50,
+    "tenants": 20,
+    "unidades": 200,
+    "registros_total": 100000,
+    "registros_por_tenant": 5000,
+    "p50_ms": 3112.07,
+    "p95_ms": 3402.23,
+    "max_ms": 3430.89,
+    "duracao_ms": 3435.69,
+    "erros": 0,
+    "vazamentos_ou_incompletos": 0,
+    "integridade_custos_e_nutricao": true,
+    "por_perfil": [
+      {
+        "papel": "nutricionista",
+        "usuarios": 17,
+        "p95_ms": 3275.31,
+        "erros": 0
+      },
+      {
+        "papel": "cliente",
+        "usuarios": 17,
+        "p95_ms": 3424.87,
+        "erros": 0
+      },
+      {
+        "papel": "equipeCozinha",
+        "usuarios": 16,
+        "p95_ms": 3430.89,
+        "erros": 0
+      }
+    ],
+    "alvo_p95_ms": 5000,
+    "passou": true
+  },
+  "passou": true
+}

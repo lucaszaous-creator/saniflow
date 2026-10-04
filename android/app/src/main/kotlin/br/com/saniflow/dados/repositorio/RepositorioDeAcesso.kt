@@ -15,6 +15,8 @@ import br.com.saniflow.dados.rede.ApiSaniflow
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 
 /**
  * Entrada e saída do aplicativo.
@@ -29,7 +31,8 @@ class RepositorioDeAcesso(
     private val api: ApiSaniflow,
     private val cofre: CofreDeCredencial,
     private val sessao: Sessao,
-    private val bancoAtual: () -> BancoLocal
+    private val bancoAtual: () -> BancoLocal,
+    private val prepararFaixas: () -> Unit = {}
 ) {
 
     /** O que a tela de entrada recebe de volta. */
@@ -54,6 +57,7 @@ class RepositorioDeAcesso(
         }
 
         cofre.guardar(entrada.credencial)
+        sessao.definirCarteiraEmAtualizacao(true)
         runCatching {
             sessao.entrar(
                 profissionalId = Id(entrada.credencial.profissionalId),
@@ -62,25 +66,53 @@ class RepositorioDeAcesso(
                 perfil = perfilDe(entrada.perfilBruto)
             )
         }.onFailure {
+            sessao.definirCarteiraEmAtualizacao(false)
+            if (it is CancellationException) throw it
             cofre.limpar()
             return Resultado.Recusado(listOf(ErroDeEntrada.SERVIDOR_INDISPONIVEL))
         }
-        // Login continua válido se a rede cair depois da autenticação; nesse
-        // caso o banco isolado desta conta mantém o último estado offline.
-        api.baixarSnapshot(entrada.credencial).getOrNull()?.let { snapshot ->
-            runCatching {
-                ImportadorDeSnapshot.aplicar(
-                    banco = bancoAtual(),
-                    snapshot = snapshot,
-                    profissionalId = entrada.credencial.profissionalId,
-                    nome = entrada.nome,
-                    email = pedido.email.trim().lowercase(),
-                    perfil = perfilDe(entrada.perfilBruto),
-                    registroProfissional = entrada.registroProfissional
-                )
-            }
-        }
+        // A autenticação continua válida se a carteira falhar. O aviso persiste
+        // na sessão e a seleção de unidade oferece nova tentativa sem outro login.
+        if (atualizarCarteira(pedido.email.trim().lowercase()).isFailure) prepararFaixas()
         return Resultado.Entrou
+    }
+
+    /** Reutiliza a sessão existente e preserva a cópia offline em qualquer falha. */
+    suspend fun atualizarCarteira(): Result<Unit> = atualizarCarteira(null)
+
+    private suspend fun atualizarCarteira(emailDaEntrada: String?): Result<Unit> {
+        val credencial = cofre.ler() ?: run {
+            sessao.definirCarteiraEmAtualizacao(false)
+            return Result.failure(IllegalStateException("Entre novamente para atualizar as unidades."))
+        }
+        val estado = sessao.estado.first()
+        if (estado.emDemonstracao || estado.profissionalId?.valor != credencial.profissionalId) {
+            sessao.definirCarteiraEmAtualizacao(false)
+            return Result.failure(IllegalStateException("A sessão mudou. Abra a conta novamente."))
+        }
+        val banco = bancoAtual()
+        sessao.definirCarteiraEmAtualizacao(true)
+        return try {
+            val snapshot = api.baixarSnapshot(credencial).getOrThrow()
+            check(sessao.estado.first().profissionalId?.valor == credencial.profissionalId && bancoAtual() === banco) {
+                "A sessão mudou durante a atualização."
+            }
+            val pessoa = snapshot.profissionais.firstOrNull { it.id == credencial.profissionalId }
+            val anterior = banco.cadastroDao().profissional(credencial.profissionalId)
+            ImportadorDeSnapshot.aplicar(banco, snapshot, credencial.profissionalId,
+                estado.nome, pessoa?.email ?: emailDaEntrada ?: anterior?.email.orEmpty(), estado.perfil, estado.registroProfissional)
+            sessao.registrarSincronizacao(Instant.now(), credencial.profissionalId)
+            prepararFaixas()
+            Result.success(Unit)
+        } catch (erro: Exception) {
+            if (erro is CancellationException) throw erro
+            val mensagem = "Não foi possível atualizar as unidades. Sua sessão continua ativa e a cópia local foi preservada. Tente novamente."
+            sessao.registrarFalhaDeSincronizacao(credencial.profissionalId, mensagem)
+            android.util.Log.w("SaniflowCarteira", "Falha na atualização: ${erro.javaClass.simpleName}")
+            Result.failure(IllegalStateException(mensagem, erro))
+        } finally {
+            sessao.definirCarteiraEmAtualizacao(false)
+        }
     }
 
     /**
@@ -146,5 +178,5 @@ class RepositorioDeAcesso(
      */
     private fun perfilDe(bruto: String): Perfil =
         Perfil.entries.firstOrNull { it.name.equals(bruto, ignoreCase = true) }
-            ?: Perfil.EQUIPE_COZINHA
+            ?: Perfil.CLIENTE
 }

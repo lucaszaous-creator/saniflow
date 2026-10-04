@@ -4,7 +4,13 @@ import Foundation
 public struct Id: Hashable, Codable, Sendable, CustomStringConvertible {
     public let valor: String
 
-    public init(_ valor: String) { self.valor = valor }
+    public init(_ valor: String) { self.valor = UUID(uuidString: valor)?.uuidString.lowercased() ?? valor }
+
+    private enum CodingKeys: String, CodingKey { case valor }
+    public init(from decoder: Decoder) throws {
+        let campos = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(try campos.decode(String.self, forKey: .valor))
+    }
 
     public static func novo() -> Id { Id(UUID().uuidString) }
 
@@ -17,6 +23,17 @@ public enum Perfil: String, Codable, CaseIterable, Sendable {
     case nutricionista
     case equipeCozinha
     case cliente
+
+    /// Contrato da API; valores novos nunca ganham permissão de escrita.
+    public static func recebidoDaApi(_ valor: String) -> Perfil {
+        switch valor {
+        case "RESPONSAVEL_TECNICA", "responsavelTecnica": .responsavelTecnica
+        case "NUTRICIONISTA", "nutricionista": .nutricionista
+        case "EQUIPE_COZINHA", "equipeCozinha": .equipeCozinha
+        case "CLIENTE", "cliente": .cliente
+        default: .cliente
+        }
+    }
 
     public var rotulo: String {
         switch self {
@@ -332,20 +349,20 @@ public enum FormatoBr {
     }
 
     /// `26/08/2026`
-    public static func data(_ data: Date) -> String {
-        let p = calendario.dateComponents([.day, .month, .year], from: data)
+    public static func data(_ data: Date, calendario: Calendar? = nil) -> String {
+        let p = (calendario ?? self.calendario).dateComponents([.day, .month, .year], from: data)
         return String(format: "%02d/%02d/%04d", p.day ?? 0, p.month ?? 0, p.year ?? 0)
     }
 
     /// `26/08 14:20`
-    public static func curto(_ data: Date) -> String {
-        let p = calendario.dateComponents([.day, .month, .hour, .minute], from: data)
+    public static func curto(_ data: Date, calendario: Calendar? = nil) -> String {
+        let p = (calendario ?? self.calendario).dateComponents([.day, .month, .hour, .minute], from: data)
         return String(format: "%02d/%02d %02d:%02d", p.day ?? 0, p.month ?? 0, p.hour ?? 0, p.minute ?? 0)
     }
 
     /// `26/08/2026 · 14:20`
-    public static func completo(_ data: Date) -> String {
-        let p = calendario.dateComponents([.day, .month, .year, .hour, .minute], from: data)
+    public static func completo(_ data: Date, calendario: Calendar? = nil) -> String {
+        let p = (calendario ?? self.calendario).dateComponents([.day, .month, .year, .hour, .minute], from: data)
         return String(
             format: "%02d/%02d/%04d · %02d:%02d",
             p.day ?? 0, p.month ?? 0, p.year ?? 0, p.hour ?? 0, p.minute ?? 0

@@ -1,13 +1,18 @@
 package br.com.saniflow.telas
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -17,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,12 +37,8 @@ import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.modelo.Profissional
 import br.com.saniflow.core.modelo.Unidade
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CartaoDeMetrica
-import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,9 +87,11 @@ fun TelaEquipe(aoVoltar: () -> Unit) {
     val estado by modelo.estado.collectAsStateWithLifecycle()
 
     val ativos = estado.profissionais.count { it.ativo }
-    val responsaveis = estado.profissionais.count { it.perfil == Perfil.RESPONSAVEL_TECNICA }
+    var filtro by remember { mutableStateOf("Ativos") }
+    val visiveis = estado.profissionais.filter { when (filtro) { "Ativos" -> it.ativo; "Inativos" -> !it.ativo; else -> true } }
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Equipe e carteira",
             subtitulo = "Perfis, permissões por unidade e portal do cliente",
@@ -94,42 +100,20 @@ fun TelaEquipe(aoVoltar: () -> Unit) {
 
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CartaoDeMetrica(
-                        rotulo = "Pessoas",
-                        valor = ativos.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Resp. técnicas",
-                        valor = responsaveis.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    CartaoDeMetrica(
-                        rotulo = "Unidades",
-                        valor = estado.unidades.count { it.ativa }.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Regua(forte = true)
+                IndicadoresDaArea(listOf(ativos.toString() to "Pessoas ativas", estado.unidades.count { it.ativa }.toString() to "Unidades"))
+                ChipsDaArea(listOf("Ativos", "Todos", "Inativos"), filtro, { it }, { filtro = it })
+                SecaoDaArea("Profissionais da carteira")
             }
-
-            if (estado.profissionais.isEmpty()) {
+            if (visiveis.isEmpty()) {
                 item {
-                    EstadoVazio(
+                    EstadoDaArea(
                         titulo = "Carteira ainda não sincronizada",
                         detalhe = "As pessoas da equipe chegam com a primeira sincronização depois da entrada."
                     )
                 }
             } else {
-                items(estado.profissionais, key = { it.id.valor }) { pessoa ->
+                registrosEmColunas(visiveis, colunas, key = { it.id.valor }, agruparNoCompacto = false) { pessoa ->
                     CartaoDePessoa(pessoa, estado)
-                    Regua()
                 }
                 item { Spacer(Modifier.height(96.dp)) }
             }
@@ -142,8 +126,11 @@ fun TelaEquipe(aoVoltar: () -> Unit) {
 private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) {
     val cores = LocalCores.current
 
-    Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)) {
+    BlocoDaArea {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Box(Modifier.padding(end = 12.dp).size(42.dp).clip(CircleShape).background(cores.acentoFundo), contentAlignment = Alignment.Center) {
+                Text(pessoa.nome.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(), style = MaterialTheme.typography.titleSmall, color = cores.acento)
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     pessoa.nome,
@@ -173,7 +160,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
         }
 
         Spacer(Modifier.height(Medidas.espaco))
-        RotuloMono("Alcance")
+        Text("Unidades", style = MaterialTheme.typography.labelMedium, color = cores.tinta3)
         Spacer(Modifier.height(4.dp))
         Text(
             alcanceDe(pessoa, estado),
@@ -184,7 +171,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
         )
 
         Spacer(Modifier.height(Medidas.espaco))
-        RotuloMono("Módulos")
+        Text("Módulos liberados", style = MaterialTheme.typography.labelMedium, color = cores.tinta3)
         Spacer(Modifier.height(6.dp))
         // FlowRow porque são até nove selos: em linha única eles sairiam da tela
         // no aparelho estreito, e cortar o nome de um módulo esconde justamente
@@ -193,11 +180,14 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Modulo.entries.forEach { modulo ->
-                val tem = pessoa.podeUsar(modulo)
+            Modulo.entries.filter { pessoa.podeUsar(it) }.forEach { modulo ->
                 Selo(
-                    texto = modulo.rotulo.lowercase(),
-                    tom = if (tem) TomDeSelo.OK else TomDeSelo.NEUTRO
+                    texto = when (modulo) {
+                        Modulo.ETIQUETAGEM -> "Catálogo"
+                        Modulo.VALIDADES -> "Produção e validades"
+                        else -> modulo.rotulo
+                    },
+                    tom = TomDeSelo.NEUTRO
                 )
             }
         }
@@ -216,7 +206,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
 /** `Carteira inteira` ou `Vila Nova, Centro e mais 2`. */
 private fun alcanceDe(pessoa: Profissional, estado: ModeloDeEquipe.Estado): String {
     if (pessoa.perfil == Perfil.RESPONSAVEL_TECNICA) {
-        return "Carteira inteira — responsabilidade técnica alcança todas as unidades."
+        return "Todas as unidades da carteira"
     }
     if (pessoa.unidades.isEmpty()) return "Nenhuma unidade atribuída."
 

@@ -5,8 +5,22 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { validateEnvironment } from './environment.js';
+import { bindRequestSignal, scopedFetch } from './network.js';
+import { accountLimiter } from './account-limit.js';
+import { validatedPdf } from './pdf-validation.js';
+import { registerStripe } from './stripe-billing.js';
+import { postgresStripeReadiness } from './stripe-readiness.js';
+import { postgresDocumentStore } from './document-store.js';
+import { postgresEvidenceStore } from './evidence-store.js';
+import { registerEvidence } from './evidence.js';
+import { registerLotRanges } from './lot-ranges.js';
+import { projectLotDates } from './lot-dates.js';
+import { registerMembers } from './member-management.js';
 
-const env=process.env;
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false}={}){
+validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.saniflow.com.br').split(',').map(value=>value.trim()).filter(Boolean));
@@ -26,40 +40,67 @@ if(env.SUPABASE_SERVICE_ROLE_KEY||publicKey.startsWith('sb_secret_'))throw new E
 if(!secureCookies&&env.NODE_ENV==='production')throw new Error('COOKIE_SECURE precisa ser true em produção.');
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('API_PORT inválida.');
 
-function client(headers={}){
+function client(headers={},signal){
   return createClient(supabaseUrl,publicKey,{
     auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
-    global:Object.keys(headers).length?{headers}:undefined
+    global:{headers,fetch:scopedFetch(supabaseUrl,fetchImplementation,{signal})}
   });
 }
 
 const app=Fastify({
   bodyLimit:512*1024,
-  logger:{redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
-  trustProxy:false
+  ajv:{customOptions:{removeAdditional:false,coerceTypes:false}},
+  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0],remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
+  requestTimeout:30000,
+  handlerTimeout:30000,
+  trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false
 });
+const documentStore=documentStoreImplementation??postgresDocumentStore(env);
+if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
+const evidenceStore=evidenceStoreImplementation??postgresEvidenceStore(env);
+if(evidenceStore)app.addHook('onClose',async()=>evidenceStore.close?.());
+const stripeReadiness=env.STRIPE_SECRET_KEY?(stripeReadinessImplementation??postgresStripeReadiness(env)):null;
+if(stripeReadiness)app.addHook('onClose',async()=>stripeReadiness.close?.());
 
+app.addHook('onRequest',async(request,reply)=>{
+  request.serviceSignal=bindRequestSignal(request,reply);
+  reply.header('Cache-Control','no-store');
+});
 await app.register(cookie);
 await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});
 await app.register(cors,{
   credentials:true,
-  methods:['GET','POST','OPTIONS'],
+  methods:['GET','POST','PATCH','OPTIONS'],
   allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],
+  exposedHeaders:['X-Saniflow-File-Revision'],
   origin(origin,callback){
     if(!origin||webOrigins.has(origin))return callback(null,true);
-    return callback(new Error('Origem não permitida.'),false);
+    return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);
   }
 });
-await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({erro:'Muitas requisições. Aguarde e tente novamente.'})});
+await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});
 
 const jsonObject={type:'object',additionalProperties:false};
-const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254},senha:{type:'string',minLength:8,maxLength:128}}}};
-const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:16,maxLength:4096}}}};
+const validUnitZones=new Set();
+function unitTimeZone(unit){
+  const zone=unit.time_zone;
+  if(typeof zone!=='string'||zone.length>100)throw Object.assign(new Error('Fuso da unidade indisponível.'),{statusCode:503});
+  if(!validUnitZones.has(zone)){
+    try{new Intl.DateTimeFormat('en-US',{timeZone:zone});}catch{throw Object.assign(new Error('Fuso da unidade indisponível.'),{statusCode:503});}
+    validUnitZones.add(zone);
+  }
+  return zone;
+}
+const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'},senha:{type:'string',minLength:8,maxLength:128}}}};
+const limitLoginAccount=accountLimiter();
+const loginPreHandler=async(request,reply)=>limitLoginAccount(request,reply);
+// GoTrue supports legacy 12-character tokens as well as its newer format.
+const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:12,maxLength:4096}}}};
 const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};
 
 function authCookies(reply,session){
   const options={path:'/',secure:secureCookies,httpOnly:true,sameSite:'lax'};
-  const accessAge=Math.max(1,Number(session.expires_in)||3600);
+  const accessAge=Math.max(1,Math.floor(Number(session.expires_in)||3600));
   reply.setCookie(COOKIE_ACCESS,session.access_token,{...options,maxAge:accessAge});
   reply.setCookie(COOKIE_REFRESH,session.refresh_token,{...options,maxAge:SESSION_MAX_AGE});
   return accessAge;
@@ -95,30 +136,13 @@ function orgIdFor(membership){return membership?.organizacao_id||membership?.org
 function orgNameFor(organization){return String(organization?.nome||organization?.name||organization?.legal_name||'Saniflow');}
 
 async function accountFor(supabase,user){
-  // Estas consultas sempre usam o JWT do usuário; o RLS limita linhas ao próprio
-  // perfil e às organizações das memberships ativas.
-  const [{data:profile,error:profileError},{data:memberships,error:membershipError}]=await Promise.all([
-    supabase.from('profiles').select('*').eq('id',user.id).maybeSingle(),
-    supabase.from('organization_memberships').select('*').eq('user_id',user.id).eq('status','active').order('created_at',{ascending:true}).limit(100)
-  ]);
-  if(profileError||membershipError)throw new Error('Não foi possível carregar o perfil autenticado.');
-  if(!profile)throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
-  const organizationIds=[...new Set((memberships||[]).map(orgIdFor).filter(Boolean))];
-  const {data:organizations,error:organizationError}=organizationIds.length
-    ?await supabase.from('organizations').select('id,name').in('id',organizationIds).eq('status','active')
-    :{data:[],error:null};
-  if(organizationError)throw new Error('Não foi possível carregar a organização.');
-  const organizationsById=new Map((organizations||[]).map(item=>[item.id,item]));
-  const membership=(memberships||[]).find(item=>organizationsById.has(orgIdFor(item)));
-  if(!membership)throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
-  const organizationId=orgIdFor(membership);
-  const organization=organizationsById.get(organizationId)||null;
-  const nome=profileName(profile,user);
-  return {
-    id:user.id,nome,email:user.email||'',perfil:profileRole(profile,membership),
-    registroProfissional:profileRegistration(profile),
-    organizacao:organization?{id:organizationId,nome:orgNameFor(organization)}:null
-  };
+  // Uma consulta determina perfil e tenant no mesmo snapshot do banco.
+  const {data,error}=await supabase.rpc('account_context');
+  if(error)throw Object.assign(new Error(error.code==='28000'?'Sessão inválida ou expirada.':'Não foi possível carregar o perfil autenticado.'),{statusCode:error.code==='28000'?401:503});
+  const account=Array.isArray(data)?data[0]:data;
+  if(!account||account.id!==user.id||!account.organizacao?.id||!['responsavelTecnica','nutricionista','equipeCozinha','cliente'].includes(account.perfil))throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
+  return {id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
+    registroProfissional:account.registroProfissional??null,organizacao:account.organizacao};
 }
 
 async function requireBearer(request){
@@ -126,7 +150,7 @@ async function requireBearer(request){
   const match=header.match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/);
   if(!match)throw Object.assign(new Error('Autenticação necessária.'),{statusCode:401});
   const token=match[1];
-  const supabase=client({Authorization:`Bearer ${token}`});
+  const supabase=client({Authorization:`Bearer ${token}`},request.serviceSignal);
   const {data,error}=await supabase.auth.getUser(token);
   if(error||!data?.user)throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   return {supabase,user:data.user,token};
@@ -136,7 +160,7 @@ async function requireWebSession(request,reply){
   const access=request.cookies[COOKIE_ACCESS];
   const refresh=request.cookies[COOKIE_REFRESH];
   if(!access||!refresh){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
-  const supabase=client();
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.setSession({access_token:access,refresh_token:refresh});
   if(error||!data?.session){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   const session=data.session;
@@ -186,6 +210,7 @@ function portalRecords(snapshot,entity){
     unitId:row.unidadeId,
     version:Number(row.versao)||1,
     updatedAt:row.atualizadoEm,
+    timeZone:entity==='lote'?row.timeZone:undefined,
     body:row.corpo&&typeof row.corpo==='object'?row.corpo:{}
   })):[];
 }
@@ -352,7 +377,7 @@ async function projectPortalData(supabase,account,snapshot){
     const recent=[...visits,...issues,...lots,...portalRecords(snapshot,'medicao'),...portalRecords(snapshot,'documento')]
       .filter(row=>row.unitId===unit.id).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
     const location=[unit.municipality,unit.state_code].filter(Boolean).join(' · ')||'Localização não informada';
-    return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unit.time_zone,_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length};
+    return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unitTimeZone(unit),_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length};
   });
   const routineRows=visits.map(row=>({time:localTime(row.body.iniciadaEmMillis),name:row.body.nomeDoRoteiro||`Visita · ${(row.body.roteiroId||'').slice(0,8)}`,unit:unitName(row.unitId),person:personName(row.body.donoId),done:answersByVisit.get(row.id)?.length||0,total:null,score:row.body.score==null?null:Number(row.body.score),status:portalStatus(row.body.situacao),answers:answersByVisit.get(row.id)||[],_canEditResponses:canWriteVisitsInUnit(row.unitId),_date:localDate(row.body.iniciadaEmMillis),_unitId:row.unitId,_recordId:row.id,_version:row.version,_roteiroId:row.body.roteiroId||''}));
   const issueRows=issues.map(row=>{
@@ -363,10 +388,8 @@ async function projectPortalData(supabase,account,snapshot){
     return {id:row.id,title:row.body.descricao||'Não conformidade registrada',unit:unitName(row.unitId),section:row.body.secao||(row.body.itemId?'Item de roteiro':'Visita'),person:row.body.responsavel||personName(row.body.autorId),date:localDate(row.body.abertaEmMillis||row.updatedAt),status,severity:({ALTA:'Alta',MEDIA:'Média',BAIXA:'Baixa'})[row.body.gravidade]||'Sem classificação',due:row.body.prazoIso||'',source:`NC #${row.id}`,_unitId:row.unitId,_recordId:row.id,_version:row.version,_visitId:row.body.visitaId||'',_itemId:row.body.itemId||'',_actionStatus:actionStatus||(closed?'CONCLUIDA':'PENDENTE'),_actionText:row.body.acaoCorretiva||'',_execution:row.body.execucaoDescricao||'',_executionAt:row.body.execucaoEmMillis||null,_efficacy:row.body.resultadoEficacia||'',_verification:row.body.verificacaoDescricao||'',_verificationAt:row.body.verificacaoEmMillis||null};
   });
   const lotRows=lots.map(row=>{
-    const expires=localDate(row.body.venceEmIso),today=localDate(Date.now());
-    const delta=expires?Math.round((new Date(`${expires}T12:00:00Z`)-new Date(`${today}T12:00:00Z`))/86400000):9999;
-    const status=row.body.baixaMotivo?'Baixado':!expires?'Sem validade':delta<0?'Vencido':delta===0?'Vence hoje':delta===1?'Vence em 1 dia':'No prazo';
-    return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),prepared:localDate(row.body.manipuladoEmIso),expires,owner:row.body.autorNome||'—',status,_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade)};
+    const dates=projectLotDates(row.body,row.timeZone);
+    return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),...dates,owner:row.body.autorNome||'—',_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade)};
   });
   const temperatureRows=portalRecords(snapshot,'medicao').filter(row=>unitsById.has(row.unitId)).map(row=>({date:localDate(row.body.emMillis),correction:row.body.acaoCorretiva||'',correctionAt:row.body.acaoCorretivaEmMillis||null,correctionBy:row.body.acaoAutorNome||'',minimum:row.body.minimo??null,maximum:row.body.maximo??null,time:localTime(row.body.emMillis),equipment:row.body.nomeDoEquipamento||equipment.get(row.body.equipamentoId)||'Equipamento',unit:unitName(row.unitId),value:row.body.leitura==null?null:Number(row.body.leitura),person:row.body.autorNome||personName(row.body.autorId),status:typeof row.body.dentroDaFaixa==='boolean'?(row.body.dentroDaFaixa?'Dentro da faixa':'Acompanhar'):'Sem avaliação',_unitId:row.unitId,_recordId:row.id,_version:row.version,_equipmentId:row.body.equipamentoId||''}));
   const documentRows=portalRecords(snapshot,'documento').filter(row=>unitsById.has(row.unitId)).map(row=>({name:row.body.titulo||'Documento',kind:row.body.tipo||'Documento',unit:unitName(row.unitId),version:`v. ${row.body.versao||'—'}`,validity:row.body.venceEmIso?(row.body.venceEmIso<localDate(Date.now())?'Vencido':'Vigente'):'Sem vencimento',review:localDate(row.body.venceEmIso),_unitId:row.unitId,_recordId:row.id,_version:row.version,documentVersion:Number(row.body.versao)||1,issued:row.body.emitidoEmIso||'',replaces:row.body.substituiVersao||null,hasFile:Boolean(row.body.arquivoCaminho),fileName:row.body.arquivoNome||'Documento.pdf'}));
@@ -459,10 +482,11 @@ async function projectPortalData(supabase,account,snapshot){
     return {name:row.body.nome||'Produto',category:row.body.categoria||'Produto',unit:unitName(row.unitId),yield:ficha?.yield||row.body.rendimento||'Ficha não vinculada',
       cost:ficha?.cost??null,portion:ficha?.portion??null,price:ficha?.price??null,
       ingredients:ficha?.ingredients||[],recipeStatus:ficha?.recipeStatus||'Ficha não vinculada',
-      _unitId:row.unitId,_recordId:row.id,_version:row.version,_fichaId:ficha?.id||fichaId||'',_regras:row.body.regras||{}};
+      _unitId:row.unitId,_recordId:row.id,_version:row.version,_fichaId:ficha?.id||fichaId||'',_regras:row.body.regras||{},
+      _unidadeDeMedida:typeof row.body.unidadeDeMedida==='string'?row.body.unidadeDeMedida:null};
   });
   const actions=issueRows.map(row=>({id:`A-${row.id}`,title:row._actionText||'Ação ainda não definida',issueTitle:row.title,unit:row.unit,person:row.person,due:row.due,status:row.status,source:row.source,_unitId:row._unitId,_recordId:row._recordId,_version:row._version,_actionStatus:row._actionStatus,_actionText:row._actionText,_execution:row._execution,_executionAt:row._executionAt,_efficacy:row._efficacy,_verification:row._verification,_verificationAt:row._verificationAt}));
-  const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,person:row.owner,_unitId:row._unitId}));
+  const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,timeZone:row.timeZone,validityOrigin:row.validityOrigin,person:row.owner,_unitId:row._unitId}));
   const visibleMemberships=(memberships||[]).filter(member=>manager||member.user_id===account.id||(grantsByUser.get(member.user_id)||[]).some(grant=>unitsById.has(grant.unit_id)));
   const team=visibleMemberships.map(member=>{
     const grants=grantsByUser.get(member.user_id)||[];
@@ -474,10 +498,22 @@ async function projectPortalData(supabase,account,snapshot){
 }
 
 app.get('/health',async()=>({status:'ok'}));
+app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_request,reply)=>{
+  try{
+    const [database,auth,billing]=await Promise.all([
+      client({},_request.serviceSignal).rpc('api_readiness_v2'),
+      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.serviceSignal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}}),
+      stripeReadiness?stripeReadiness.check():true
+    ]);
+    await auth.body?.cancel();
+    if(database.error||database.data!==true||!auth.ok||billing!==true)return reply.code(503).send({status:'unavailable'});
+    return {status:'ready'};
+  }catch{return reply.code(503).send({status:'unavailable'});}
+});
 
-app.post('/v1/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
   const email=request.body.email.trim().toLowerCase();
-  const supabase=client();
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}
@@ -485,7 +521,7 @@ app.post('/v1/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeW
 });
 
 app.post('/v1/acesso/renovar',{schema:refreshSchema,config:{rateLimit:{max:20,timeWindow:'15 minutes'}}},async(request,reply)=>{
-  const supabase=client();
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.refreshSession({refresh_token:request.body.renovacao});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'Sessão inválida ou expirada.'});
   return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));
@@ -495,7 +531,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
   const refresh=request.body.renovacao;
   const bearer=(request.headers.authorization||'').match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/)?.[1];
   if(refresh){
-    const supabase=client();
+    const supabase=client({},request.serviceSignal);
     let session=null;
     try{
       if(bearer){
@@ -517,6 +553,9 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
   }
   return reply.code(204).send();
 });
+
+await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
+if(!localMemberRoutes)await registerMembers(app,{env,fetchImplementation,requireWebSession,requireWebOrigin,requireCsrf});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);
@@ -547,12 +586,12 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   if(!organizationId)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
 
   const manager=['responsavelTecnica','nutricionista'].includes(account.perfil);
-  const {data:ownGrants,error:ownGrantError}=await supabase.from('unit_memberships')
+  const {data:ownGrants,error:ownGrantError}=manager?{data:[],error:null}:await supabase.from('unit_memberships')
     .select('unit_id,modules,active').eq('organization_id',organizationId).eq('user_id',user.id).eq('active',true);
   if(ownGrantError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   const assignedIds=[...new Set((ownGrants||[]).map(row=>row.unit_id))];
   let unitQuery=supabase.from('units')
-    .select('id,name,segment,cnpj,municipality,state_code,local_responsible,active')
+    .select('id,name,segment,cnpj,municipality,state_code,local_responsible,time_zone,active')
     .eq('organization_id',organizationId).eq('active',true).order('name');
   if(!manager){
     if(!assignedIds.length)return reply.send({geradoEm:new Date().toISOString(),unidades:[],profissionais:[{
@@ -564,7 +603,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
 
   const [{data:units,error:unitsError},{data:snapshotData,error:snapshotError}]=await Promise.all([
     unitQuery,
-    supabase.rpc('portal_snapshot')
+    supabase.rpc('portal_snapshot_json')
   ]);
   if(unitsError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   if(snapshotError){request.log.error({code:snapshotError.code},'Falha ao carregar snapshot móvel');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
@@ -611,10 +650,10 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
     geradoEm:snapshot.geradoEm||new Date().toISOString(),
     unidades:unitRows.map(unit=>({
       id:unit.id,nome:unit.name,segmento:unit.segment,cnpj:unit.cnpj,
-      municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible
+      municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible,timeZone:unitTimeZone(unit)
     })),
     profissionais:professionals,
-    // portal_snapshot respeita RLS, mas uma conta pode participar de mais de
+    // portal_snapshot_json respeita o escopo, mas uma conta pode participar de mais de
     // uma organização. Esta resposta escolhe a mesma primeira organização de
     // accountFor e precisa manter unidades, equipe e registros nesse escopo.
     registros:Object.fromEntries(Object.entries(snapshot.registros||{}).map(([entity,rows])=>[
@@ -634,7 +673,7 @@ app.post('/v1/web/acesso/recuperar',{
   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
   requireWebOrigin(request);
-  const {error}=await client().auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
+  const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
   if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
   return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
 });
@@ -642,11 +681,11 @@ app.post('/v1/web/acesso/recuperar',{
 app.post('/v1/web/acesso/redefinir',{
   schema:{body:{...jsonObject,required:['tokenHash','senha'],properties:{
     tokenHash:{type:'string',minLength:20,maxLength:512,pattern:'^[A-Za-z0-9_-]+$'},
-    senha:{type:'string',minLength:8,maxLength:128}
+    senha:{type:'string',minLength:12,maxLength:128,pattern:'^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$'}
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
   requireWebOrigin(request);
-  const supabase=client();
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.verifyOtp({token_hash:request.body.tokenHash,type:'recovery'});
   if(error||!data?.session)return reply.code(400).send({erro:'Este link expirou ou já foi utilizado. Solicite uma nova recuperação.'});
   let passwordChanged=false;
@@ -661,9 +700,9 @@ app.post('/v1/web/acesso/redefinir',{
   }
 });
 
-app.post('/v1/web/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);
-  const supabase=client();
+  const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email:request.body.email.trim().toLowerCase(),password:request.body.senha});
   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
   const {data:verified,error:verifyError}=await supabase.auth.getUser(data.session.access_token);
@@ -697,7 +736,7 @@ app.post('/v1/web/acesso/sair',{schema:{body:{type:'object',additionalProperties
 app.get('/v1/portal/snapshot',async(request,reply)=>{
   requireWebOrigin(request);
   const context=await requireWebSession(request,reply);
-  const {data,error}=await context.supabase.rpc('portal_snapshot');
+  const {data,error}=await context.supabase.rpc('portal_snapshot_json');
   if(error){request.log.error({code:error.code},'Falha ao carregar o snapshot do portal');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
   const snapshot=Array.isArray(data)?data[0]:data;
   if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});
@@ -739,8 +778,8 @@ app.post('/v1/portal/unidades',{
     p_request_id:request.body.operacaoId,p_base_version:request.body.versaoBase,p_body:request.body.dados
   });
   if(error){
-    const status=error.code==='42501'?403:['40001','23505'].includes(error.code)?409:400;
-    return reply.code(status).send({erro:status===403?'Seu perfil não pode administrar unidades.':status===409?'A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.':'Não foi possível salvar. Revise os dados e a configuração do serviço.'});
+    const status=error.code==='42501'?403:['40001','23505','54000'].includes(error.code)?409:400;
+    return reply.code(status).send({erro:error.code==='54000'?'Limite de unidades do plano atingido. Altere o plano para cadastrar outra unidade.':status===403?'Seu perfil não pode administrar unidades.':status===409?'A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.':'Não foi possível salvar. Revise os dados e a configuração do serviço.'});
   }
   return reply.send(data);
 });
@@ -774,6 +813,9 @@ app.post('/v1/portal/alteracao',{
   if(Object.hasOwn(body,'autorRegistro'))body.autorRegistro=context.account.registroProfissional;
   if(body.baixaMotivo){body.baixaAutorId=context.user.id;body.baixaAutorNome=context.account.nome;}
   change.corpo=JSON.stringify(body);
+  // The portal RPC derives its actor from auth.uid() and rejects any external
+  // actor field. The mobile sanitizer adds that field for the sync contract.
+  delete change.autorId;
   const {data,error}=await context.supabase.rpc('apply_portal_change',{p_change:change});
   if(error){
     request.log.error({code:error.code},'Falha ao aplicar alteração do portal');
@@ -789,12 +831,12 @@ app.post('/v1/portal/alteracao',{
 });
 
 async function documentFor(context,id){
-  const {data,error}=await context.supabase.from('synced_records').select('record_id,organization_id,unit_id,body,version')
+  const {data,error}=await context.supabase.from('accessible_synced_records').select('record_id,organization_id,unit_id,body,version')
     .eq('record_id',id).eq('entity','documento').eq('organization_id',context.account.organizacao?.id).eq('is_deleted',false).maybeSingle();
   if(error||!data)throw Object.assign(new Error('Documento indisponível para esta conta.'),{statusCode:404});
   return data;
 }
-const documentParams={type:'object',required:['id'],properties:{id:{type:'string',pattern:'^[0-9a-fA-F-]{36}$'}}};
+const documentParams={type:'object',required:['id'],properties:{id:{type:'string',format:'uuid'}}};
 app.get('/v1/documentos/:id/arquivo',{schema:{params:documentParams},config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
   const context=await requireBearer(request);
   context.account=await accountFor(context.supabase,context.user);
@@ -816,11 +858,16 @@ app.post('/v1/portal/documentos/:id/arquivo',{
 },async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);
-  const content=Buffer.from(request.body.conteudo,'base64');
-  if(content.length>10*1024*1024||content.subarray(0,5).toString('ascii')!=='%PDF-')return reply.code(400).send({erro:'Selecione um PDF de até 10 MB.'});
+  if(!documentStore)return reply.code(503).send({erro:'O envio de documentos está indisponível. Tente novamente em alguns minutos.'});
+  let sessionId;
+  try{sessionId=JSON.parse(Buffer.from(context.session.access_token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
+  if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
+  const content=await validatedPdf(request.body.conteudo,request.body.nome);
   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString('hex')}.pdf`;
   const {error}=await context.supabase.storage.from('saniflow-documentos').upload(path,content,{contentType:'application/pdf',upsert:false});
   if(error)return reply.code(403).send({erro:'Não foi possível enviar o PDF. Confira sua permissão e a configuração do armazenamento.'});
+  await documentStore.approve({actorId:context.user.id,organizationId:document.organization_id,unitId:document.unit_id,
+    recordId:document.record_id,path,sessionId,sha256:createHash('sha256').update(content).digest('hex')});
   return reply.code(201).send({caminho:path,nome:request.body.nome.replace(/[\x00-\x1f\x7f/\\]/g,'_')});
 });
 app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,body:jsonObject}},async(request,reply)=>{
@@ -833,13 +880,33 @@ app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,bod
   return reply.header('Cache-Control','no-store').send({url:data.signedUrl,expiraEmSegundos:60});
 });
 
+await registerEvidence(app,{evidenceStore,requireBearer,requireWebSession,requireWebOrigin,requireCsrf});
+await registerStripe(app,{env,requireWebSession,requireWebOrigin,requireCsrf,
+  stripeClient:stripeClientImplementation,billingStore:billingStoreImplementation});
+
 app.setErrorHandler((error,request,reply)=>{
   if(reply.sent)return;
-  const status=error.statusCode&&error.statusCode>=400&&error.statusCode<500?error.statusCode:500;
+  const status=Number.isInteger(error.statusCode)&&error.statusCode>=400&&error.statusCode<600?error.statusCode:500;
   if(status>=500)request.log.error({name:error.name},'Falha inesperada na API');
-  const message=status===500?'Serviço temporariamente indisponível.':error.message;
+  const message=error.code==='FST_ERR_HANDLER_TIMEOUT'?'O serviço demorou para responder. Tente novamente.':status>=500?'Serviço temporariamente indisponível.':error.validation?'Revise os campos enviados.':error.message;
   return reply.code(status).send({erro:message});
 });
 
-await app.listen({port,host});
-app.log.info({host,port,origins:[...webOrigins]},'API Saniflow pronta');
+return app;
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const app=await buildApp();
+  const port=Number(process.env.API_PORT||8080),host=process.env.API_HOST||'0.0.0.0';
+  await app.listen({port,host});
+  let closing=false;
+  const shutdown=async()=>{
+    if(closing)return;
+    closing=true;
+    const deadline=setTimeout(()=>process.exit(1),15000).unref();
+    try{await app.close();clearTimeout(deadline);}
+    catch{app.log.error('Falha ao encerrar a API');process.exitCode=1;}
+  };
+  process.once('SIGTERM',shutdown);
+  process.once('SIGINT',shutdown);
+}

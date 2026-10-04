@@ -2,7 +2,7 @@ import ActivityKit
 import Foundation
 import SaniflowKit
 
-/// Live Activities: resfriamento, impressão em lote e sincronização de visita.
+/// Live Activities: resfriamento e sincronização de visita.
 ///
 /// São exatamente os três processos longos que o site promete manter visíveis
 /// fora do aplicativo. O que a Dynamic Island mostra, a tela de bloqueio repete —
@@ -118,49 +118,6 @@ final class GerenteDeAtividades {
     /// esmaecido — o que é honesto: o número parou de ser confiável.
     private func proximaRevisao(_ agora: Date) -> Date {
         agora.addingTimeInterval(30 * 60)
-    }
-
-    // MARK: - Impressão
-
-    @discardableResult
-    func iniciarImpressao(_ trabalho: TrabalhoDeImpressao) -> String? {
-        guard disponivel else { return nil }
-
-        let atributos = AtributosDeImpressao(
-            trabalhoId: trabalho.id.valor,
-            nome: trabalho.nome,
-            impressora: trabalho.impressora
-        )
-        let estado = AtributosDeImpressao.ContentState(
-            emitidas: trabalho.emitidas, total: trabalho.totalDeEtiquetas, pausado: trabalho.pausado
-        )
-
-        return try? Activity.request(
-            attributes: atributos,
-            content: .init(state: estado, staleDate: nil),
-            pushType: nil
-        ).id
-    }
-
-    func atualizarImpressao(_ trabalho: TrabalhoDeImpressao) async {
-        let estado = AtributosDeImpressao.ContentState(
-            emitidas: trabalho.emitidas,
-            total: trabalho.totalDeEtiquetas,
-            pausado: trabalho.pausado,
-            erro: trabalho.itens.compactMap(\.erro).first
-        )
-
-        for atividade in Activity<AtributosDeImpressao>.activities
-        where atividade.attributes.trabalhoId == trabalho.id.valor {
-            if trabalho.concluido {
-                await atividade.end(
-                    ActivityContent(state: estado, staleDate: nil),
-                    dismissalPolicy: .after(.now.addingTimeInterval(60))
-                )
-            } else {
-                await atividade.update(ActivityContent(state: estado, staleDate: nil))
-            }
-        }
     }
 
     // MARK: - Visita

@@ -1,0 +1,19 @@
+{
+  "checkpoint": "8d39d8a3ed45b078f86e045239d326dfb5c0e1e9",
+  "run_id": 37155260406,
+  "relatorios": [
+    {
+      "arquivo": "trivy-api.json",
+      "high": 0,
+      "critical": 0,
+      "sha256": "44c6e32dc9439df40c18bbcad340d235b93c2aac7114929287288f4be5309e9e"
+    },
+    {
+      "arquivo": "trivy-caddy.json",
+      "high": 0,
+      "critical": 0,
+      "sha256": "59fac2aaf0008fecb97b3e3147aad81343d52ad0879efcf40c82bbb2f98e450c"
+    }
+  ],
+  "limite": "Workflow configurado para HIGH e CRITICAL; demais severidades não foram medidas."
+}

@@ -1,0 +1,26 @@
+{
+  "checkpoint": "8d39d8a3ed45b078f86e045239d326dfb5c0e1e9",
+  "tipo": "Verificação de documentação e evidências; não é nova execução dos testes do produto",
+  "hashesFontesEEvidenciasConferidos": 21,
+  "pedidosJevComHashConferido": 2,
+  "diagnosticosJev": 7,
+  "confiançasJev": {
+    "F01": 0.94,
+    "F02": 0.93,
+    "F03": 0.94,
+    "F04": 0.94,
+    "F05": 0.95,
+    "F06": 0.94,
+    "F07": 0.86
+  },
+  "linksLocaisExistentes": 38,
+  "arquivosVerificados": 605,
+  "ocorrenciasCredencialJevExata": 0,
+  "arquivosComPadroesCredenciais": [],
+  "padroesEmFixturesRevisadas": [
+    "api/test/stripe-postgres.integration.mjs"
+  ],
+  "interpretacaoFixtures": "Segredo de assinatura fictício hardcoded na suíte de integração local, sem credencial Stripe real. Classificação por valor exato e arquivo, sem permitir qualquer segredo no arquivo.",
+  "limitesScan": "Somente arquivos atuais versionados ou não ignorados; não varre todo histórico Git, outros cofres ou todos os formatos de segredo. Valores não publicados.",
+  "passou": true
+}

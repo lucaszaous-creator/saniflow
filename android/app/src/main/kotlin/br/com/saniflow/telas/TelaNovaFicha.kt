@@ -1,5 +1,9 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.rotate
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,25 +14,33 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Scale
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.cadastro.ErroDeFichaTecnica
 import br.com.saniflow.core.cadastro.RascunhoDeFichaTecnica
@@ -48,19 +63,102 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Produto
 import br.com.saniflow.core.modelo.UnidadeDeMedida
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
+import br.com.saniflow.dados.Sessao
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.SecaoDeFormulario
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
 import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.sync.TrabalhoDeSincronizacao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+/** Rascunho e gravação pertencem à ficha desta entrada de navegação. */
+class ModeloDeNovaFicha(private val app: SaniflowApp) : ViewModel() {
+    data class Estado(
+        val rascunho: RascunhoDeFichaTecnica? = null,
+        val erros: List<ErroDeFichaTecnica> = emptyList(),
+        val mensagem: String? = null,
+        val salvando: Boolean = false,
+        val falhaAoCarregarOrigem: Boolean = false,
+        val salva: Boolean = false,
+        val navegar: Boolean = false
+    )
+    private val interno = MutableStateFlow(Estado())
+    val estado = interno.asStateFlow()
+    private var origem: Pair<Id, Id?>? = null
+    private var carregamento: Job? = null
+
+    fun preparar(unidade: Id, fichaOrigemId: Id?) {
+        val chave = unidade to fichaOrigemId
+        if (origem == chave) return
+        origem = chave
+        carregamento?.cancel()
+        interno.value = Estado()
+        carregamento = viewModelScope.launch {
+            try {
+                val draft = if (fichaOrigemId == null) RascunhoDeFichaTecnica.novo(unidade)
+                else app.repositorioDeCadastro.fichas(unidade).first()
+                    .firstOrNull { it.id == fichaOrigemId }?.let(RascunhoDeFichaTecnica::novaVersao)
+                interno.value = interno.value.copy(rascunho = draft, falhaAoCarregarOrigem = draft == null)
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(falhaAoCarregarOrigem = true, mensagem = "Não foi possível abrir os dados da ficha. Volte e tente novamente.")
+            }
+        }
+    }
+
+    fun atualizar(transformar: (RascunhoDeFichaTecnica) -> RascunhoDeFichaTecnica) {
+        val atual = interno.value
+        if (atual.salvando || atual.salva) return
+        atual.rascunho?.let { interno.value = atual.copy(rascunho = transformar(it), erros = emptyList(), mensagem = null) }
+    }
+
+    fun salvar(insumos: Map<Id, Insumo>, sessao: Sessao.Estado) {
+        val atual = interno.value
+        if (atual.salvando || atual.salva) return
+        val draft = atual.rascunho ?: return
+        val validacao = ValidacaoDeFichaTecnica.validar(draft, insumos)
+        if (validacao.isNotEmpty()) {
+            interno.value = atual.copy(erros = validacao)
+            return
+        }
+        if (sessao.unidadeAtual != draft.unidadeId) {
+            interno.value = atual.copy(mensagem = "A unidade mudou. Abra a ficha novamente.")
+            return
+        }
+        interno.value = atual.copy(salvando = true, mensagem = null)
+        viewModelScope.launch {
+            try {
+                when (val resultado = app.repositorioDeCadastro.salvarFicha(draft, sessao.autoria(), sessao.perfil)) {
+                    is RepositorioDeCadastro.ResultadoDaFicha.Salva -> {
+                        interno.value = interno.value.copy(salva = true, navegar = true)
+                        TrabalhoDeSincronizacao.agora(app)
+                    }
+                    RepositorioDeCadastro.ResultadoDaFicha.SemPermissao -> interno.value = interno.value.copy(mensagem = "Seu perfil não pode criar fichas técnicas.")
+                    is RepositorioDeCadastro.ResultadoDaFicha.Invalida -> interno.value = interno.value.copy(mensagem = resultado.mensagens.joinToString(" "))
+                }
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(mensagem = "Não foi possível salvar a ficha. Seus dados continuam no formulário; tente novamente.")
+            } finally {
+                interno.value = interno.value.copy(salvando = false)
+            }
+        }
+    }
+    fun consumirSalva() { interno.value = interno.value.copy(navegar = false) }
+}
 
 @Composable
 fun TelaNovaFicha(
@@ -72,7 +170,8 @@ fun TelaNovaFicha(
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
     val cores = LocalCores.current
-    val escopo = rememberCoroutineScope()
+    val modelo: ModeloDeNovaFicha = lembrarModelo { ModeloDeNovaFicha(it) }
+    val formulario by modelo.estado.collectAsStateWithLifecycle()
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val unidade = sessao?.unidadeAtual
     val insumos by remember(unidade) {
@@ -81,32 +180,23 @@ fun TelaNovaFicha(
     val produtos by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.produtos(it) } ?: flowOf(emptyList())
     }.collectAsState(initial = emptyList())
-    var rascunho by remember { mutableStateOf<RascunhoDeFichaTecnica?>(null) }
-    var erros by remember { mutableStateOf(emptyList<ErroDeFichaTecnica>()) }
-    var mensagem by remember { mutableStateOf<String?>(null) }
-    var salvando by remember { mutableStateOf(false) }
-    var falhaAoCarregarOrigem by remember { mutableStateOf(false) }
+    val erros = formulario.erros
+    val mensagem = formulario.mensagem
+    val salvando = formulario.salvando
+    val falhaAoCarregarOrigem = formulario.falhaAoCarregarOrigem
 
     LaunchedEffect(unidade, fichaOrigemId) {
-        if (unidade != null) {
-            rascunho = if (fichaOrigemId == null) {
-                RascunhoDeFichaTecnica.novo(unidade)
-            } else {
-                app.repositorioDeCadastro.fichas(unidade).first()
-                    .firstOrNull { it.id == fichaOrigemId }
-                    ?.let(RascunhoDeFichaTecnica::novaVersao)
-            }
-            falhaAoCarregarOrigem = fichaOrigemId != null && rascunho == null
-        }
+        unidade?.let { modelo.preparar(it, fichaOrigemId) }
+    }
+    LaunchedEffect(formulario.navegar) {
+        if (formulario.navegar) { modelo.consumirSalva(); aoSalvar() }
     }
 
-    val atual = rascunho
+    val atual = formulario.rascunho
     val podeEditar = sessao?.perfil?.veCusto == true
     fun erro(campo: String) = erros.firstOrNull { it.campo == campo }?.mensagem
     fun atualizar(transformar: (RascunhoDeFichaTecnica) -> RascunhoDeFichaTecnica) {
-        atual?.let { rascunho = transformar(it) }
-        erros = emptyList()
-        mensagem = null
+        modelo.atualizar(transformar)
     }
     fun atualizarIngrediente(indice: Int, transformar: (RascunhoDeIngrediente) -> RascunhoDeIngrediente) {
         atualizar { draft ->
@@ -120,12 +210,12 @@ fun TelaNovaFicha(
         else ValidacaoDeFichaTecnica.converter(atual, mapaDeInsumos)?.let { FichaCalculada(it, mapaDeInsumos) }
     }
 
-    Column(
+    MolduraDoFormulario(larguraMaxima = 900.dp, modifier =
         Modifier
             .fillMaxSize()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
+    ) { amplo ->
         CabecalhoDeTela(
             titulo = if (fichaOrigemId == null) "Nova ficha técnica" else "Nova versão da ficha",
             subtitulo = if (fichaOrigemId == null) "Crie uma receita versionada para a unidade" else "A versão anterior continua disponível para consulta",
@@ -134,13 +224,13 @@ fun TelaNovaFicha(
         if (atual == null) {
             EstadoVazio(
                 titulo = if (falhaAoCarregarOrigem) "Ficha indisponível" else "Carregando",
-                detalhe = if (falhaAoCarregarOrigem) "Atualize a lista de fichas e tente novamente." else "Preparando os dados da unidade."
+                detalhe = if (falhaAoCarregarOrigem) mensagem ?: "Atualize a lista de fichas e tente novamente." else "Preparando os dados da unidade."
             )
-            return@Column
+            return@MolduraDoFormulario
         }
         if (!podeEditar) {
             EstadoVazio(titulo = "Acesso técnico restrito", detalhe = "Somente a responsável técnica ou a nutricionista pode criar fichas técnicas.")
-            return@Column
+            return@MolduraDoFormulario
         }
         if (insumos.isEmpty()) {
             EstadoVazio(
@@ -148,118 +238,115 @@ fun TelaNovaFicha(
                 detalhe = "A ficha usa os dados de preço, composição e alergênicos dos insumos para calcular custo e rótulo.",
                 acao = { BotaoPrimario("Gerenciar insumos", aoTocar = aoGerenciarInsumos) }
             )
-            return@Column
+            return@MolduraDoFormulario
         }
 
-        LazyColumn(
-            Modifier.weight(1f).padding(horizontal = Medidas.margem),
-            verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
+        LazyVerticalGrid(columns = GridCells.Fixed(if (amplo) 2 else 1),
+            modifier = Modifier.weight(1f).padding(horizontal = Medidas.margem),
+            verticalArrangement = Arrangement.spacedBy(Medidas.espaco),
+            horizontalArrangement = Arrangement.spacedBy(Medidas.espaco)
         ) {
             item {
-                CampoDeFormulario(
-                    rotulo = "Nome da ficha",
-                    valor = atual.nome,
-                    aoMudar = { valor -> atualizar { it.copy(nome = valor) } },
-                    dica = "Sopa de legumes",
-                    erro = erro("nome"),
-                    acaoDoTeclado = ImeAction.Next
-                )
-            }
-            item {
-                CampoDeFormulario(
-                    rotulo = "Tipo de preparação",
-                    valor = atual.tipo,
-                    aoMudar = { valor -> atualizar { it.copy(tipo = valor) } },
-                    dica = "Acompanhamento",
-                    apoio = "Opcional.",
-                    erro = erro("tipo")
-                )
-            }
-            item {
-                SeletorDeRegistro(
-                    rotulo = "Produto relacionado · opcional",
-                    selecionado = produtos.firstOrNull { it.id == atual.produtoId }?.let { it.id.valor to it.nome },
-                    opcoes = produtos.map { it.id.valor to it.nome },
-                    aoEscolher = { valor -> atualizar { it.copy(produtoId = valor?.let(::Id)) } },
-                    textoVazio = "Sem produto vinculado",
-                    opcaoVazia = "Remover vínculo com produto"
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                SecaoDeFormulario("Identificação da receita", detalhe = "1 de 4 · Nome, tipo e produto relacionado", icone = Icons.Outlined.MenuBook) {
                     CampoDeFormulario(
-                        rotulo = "Número de porções",
-                        valor = atual.porcoes,
-                        aoMudar = { valor -> atualizar { it.copy(porcoes = valor) } },
-                        modifier = Modifier.weight(1f),
-                        dica = "4",
-                        teclado = KeyboardType.Number,
-                        erro = erro("porcoes")
+                        rotulo = "Nome da ficha",
+                        valor = atual.nome,
+                        aoMudar = { valor -> atualizar { it.copy(nome = valor) } },
+                        dica = "Sopa de legumes",
+                        erro = erro("nome"),
+                        acaoDoTeclado = ImeAction.Next
                     )
                     CampoDeFormulario(
-                        rotulo = "Rendimento final",
-                        valor = atual.rendimento,
-                        aoMudar = { valor -> atualizar { it.copy(rendimento = valor) } },
-                        modifier = Modifier.weight(1f),
-                        dica = "1000",
-                        teclado = KeyboardType.Decimal,
-                        erro = erro("rendimento")
+                        rotulo = "Tipo de preparação",
+                        valor = atual.tipo,
+                        aoMudar = { valor -> atualizar { it.copy(tipo = valor) } },
+                        dica = "Acompanhamento",
+                        apoio = "Opcional.",
+                        erro = erro("tipo")
+                    )
+                    SeletorDeRegistro(
+                        rotulo = "Produto relacionado · opcional",
+                        selecionado = produtos.firstOrNull { it.id == atual.produtoId }?.let { it.id.valor to it.nome },
+                        opcoes = produtos.map { it.id.valor to it.nome },
+                        aoEscolher = { valor -> atualizar { it.copy(produtoId = valor?.let(::Id)) } },
+                        textoVazio = "Sem produto vinculado",
+                        opcaoVazia = "Remover vínculo com produto"
                     )
                 }
             }
             item {
-                Text("Unidade do rendimento", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                SeletorDeOpcoes(
-                    opcoes = UnidadeDeMedida.entries,
-                    escolhida = atual.unidadeDoRendimento,
-                    rotulo = { it.sigla },
-                    aoEscolher = { valor -> atualizar { it.copy(unidadeDoRendimento = valor) } }
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                    CampoDeFormulario(
-                        rotulo = "Preparo · minutos",
-                        valor = atual.tempoDePreparoEmMinutos,
-                        aoMudar = { valor -> atualizar { it.copy(tempoDePreparoEmMinutos = valor) } },
-                        modifier = Modifier.weight(1f),
-                        dica = "45",
-                        apoio = "Opcional.",
-                        teclado = KeyboardType.Number,
-                        erro = erro("tempoDePreparo")
+                SecaoDeFormulario("Rendimento e conservação", detalhe = "2 de 4 · Porções, preparo e prazo", icone = Icons.Outlined.Scale) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                        CampoDeFormulario(
+                            rotulo = "Número de porções",
+                            valor = atual.porcoes,
+                            aoMudar = { valor -> atualizar { it.copy(porcoes = valor) } },
+                            modifier = Modifier.weight(1f),
+                            dica = "4",
+                            teclado = KeyboardType.Number,
+                            erro = erro("porcoes")
+                        )
+                        CampoDeFormulario(
+                            rotulo = "Rendimento final",
+                            valor = atual.rendimento,
+                            aoMudar = { valor -> atualizar { it.copy(rendimento = valor) } },
+                            modifier = Modifier.weight(1f),
+                            dica = "1000",
+                            teclado = KeyboardType.Decimal,
+                            erro = erro("rendimento")
+                        )
+                    }
+                    Text("Unidade do rendimento", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    SeletorDeOpcoes(
+                        opcoes = UnidadeDeMedida.entries,
+                        escolhida = atual.unidadeDoRendimento,
+                        rotulo = { it.sigla },
+                        aoEscolher = { valor -> atualizar { it.copy(unidadeDoRendimento = valor) } }
                     )
-                    CampoDeFormulario(
-                        rotulo = "Validade · dias",
-                        valor = atual.validadeEmDias,
-                        aoMudar = { valor -> atualizar { it.copy(validadeEmDias = valor) } },
-                        modifier = Modifier.weight(1f),
-                        dica = "3",
-                        apoio = "Opcional.",
-                        teclado = KeyboardType.Number,
-                        erro = erro("validade")
+                    Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
+                        CampoDeFormulario(
+                            rotulo = "Preparo · minutos",
+                            valor = atual.tempoDePreparoEmMinutos,
+                            aoMudar = { valor -> atualizar { it.copy(tempoDePreparoEmMinutos = valor) } },
+                            modifier = Modifier.weight(1f),
+                            dica = "45",
+                            apoio = "Opcional.",
+                            teclado = KeyboardType.Number,
+                            erro = erro("tempoDePreparo")
+                        )
+                        CampoDeFormulario(
+                            rotulo = "Validade · dias",
+                            valor = atual.validadeEmDias,
+                            aoMudar = { valor -> atualizar { it.copy(validadeEmDias = valor) } },
+                            modifier = Modifier.weight(1f),
+                            dica = "3",
+                            apoio = "Opcional.",
+                            teclado = KeyboardType.Number,
+                            erro = erro("validade")
+                        )
+                    }
+                    Text("Conservação após preparo", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    SeletorDeOpcoes(
+                        opcoes = Conservacao.entries,
+                        escolhida = atual.conservacao,
+                        rotulo = { it.rotulo },
+                        aoEscolher = { valor -> atualizar { it.copy(conservacao = valor) } }
                     )
                 }
             }
-            item {
-                Text("Conservação após preparo", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                SeletorDeOpcoes(
-                    opcoes = Conservacao.entries,
-                    escolhida = atual.conservacao,
-                    rotulo = { it.rotulo },
-                    aoEscolher = { valor -> atualizar { it.copy(conservacao = valor) } }
-                )
-            }
-            item {
-                Regua()
-                Text("Ingredientes", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                Text("Ingredientes", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                Text("3 de 4 · Composição da receita", style = MaterialTheme.typography.bodySmall, color = cores.acento)
                 Text(
                     "Informe a quantidade bruta retirada do estoque. O fator de correção converte o peso bruto no peso comestível.",
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.tinta3
                 )
                 erro("ingredientes")?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico) }
+                }
             }
             atual.ingredientes.forEachIndexed { indice, linha ->
                 item(key = "ingrediente-$indice") {
@@ -275,35 +362,35 @@ fun TelaNovaFicha(
                     )
                 }
             }
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 BotaoSecundario("Adicionar ingrediente") {
                     atualizar { it.copy(ingredientes = it.ingredientes + RascunhoDeIngrediente()) }
                 }
             }
             item {
-                CampoDeFormulario(
-                    rotulo = "Modo de preparo",
-                    valor = atual.modoDePreparo,
-                    aoMudar = { valor -> atualizar { it.copy(modoDePreparo = valor) } },
-                    dica = "Um passo por linha",
-                    apoio = "Até 50 passos, um por linha. Inicie com [CRÍTICO] para destacar um ponto crítico na produção.",
-                    erro = erro("modoDePreparo"),
-                    linhas = 5
-                )
-            }
-            item {
-                CampoDeFormulario(
-                    rotulo = "Utensílios",
-                    valor = atual.utensilios,
-                    aoMudar = { valor -> atualizar { it.copy(utensilios = valor) } },
-                    dica = "Panela, balança, liquidificador",
-                    apoio = "Opcional. Separe por vírgula ou por linha.",
-                    erro = erro("utensilios"),
-                    linhas = 2
-                )
+                SecaoDeFormulario("Modo de preparo", detalhe = "4 de 4 · Instruções e utensílios da produção", icone = Icons.Outlined.Restaurant) {
+                    CampoDeFormulario(
+                        rotulo = "Modo de preparo",
+                        valor = atual.modoDePreparo,
+                        aoMudar = { valor -> atualizar { it.copy(modoDePreparo = valor) } },
+                        dica = "Um passo por linha",
+                        apoio = "Até 50 passos, um por linha. Inicie com [CRÍTICO] para destacar um ponto crítico na produção.",
+                        erro = erro("modoDePreparo"),
+                        linhas = 5
+                    )
+                    CampoDeFormulario(
+                        rotulo = "Utensílios",
+                        valor = atual.utensilios,
+                        aoMudar = { valor -> atualizar { it.copy(utensilios = valor) } },
+                        dica = "Panela, balança, liquidificador",
+                        apoio = "Opcional. Separe por vírgula ou por linha.",
+                        erro = erro("utensilios"),
+                        linhas = 2
+                    )
+                }
             }
             if (preview != null) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.acentoFundo).padding(Medidas.espaco),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -314,40 +401,13 @@ fun TelaNovaFicha(
                     }
                 }
             }
-            mensagem?.let { item { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico) } }
+            mensagem?.let { item(span = { GridItemSpan(maxLineSpan) }) { AvisoDeFormulario(it) } }
             item { Spacer(Modifier.height(Medidas.espacoCurto)) }
         }
 
-        Column(Modifier.padding(Medidas.margem)) {
-            BotaoPrimario("Salvar ficha", habilitado = !salvando) {
-                val validacao = ValidacaoDeFichaTecnica.validar(atual, mapaDeInsumos)
-                if (validacao.isNotEmpty()) {
-                    erros = validacao
-                    return@BotaoPrimario
-                }
-                val estado = sessao ?: return@BotaoPrimario
-                salvando = true
-                mensagem = null
-                escopo.launch {
-                    val resultado = try {
-                        app.repositorioDeCadastro.salvarFicha(atual, estado.autoria(), estado.perfil)
-                    } catch (cancelamento: kotlinx.coroutines.CancellationException) {
-                        throw cancelamento
-                    } catch (erro: Exception) {
-                        mensagem = "Não foi possível salvar a ficha. Seus dados continuam no formulário; tente novamente."
-                        return@launch
-                    } finally {
-                        salvando = false
-                    }
-                    when (resultado) {
-                        is RepositorioDeCadastro.ResultadoDaFicha.Salva -> {
-                            TrabalhoDeSincronizacao.agora(contexto)
-                            aoSalvar()
-                        }
-                        RepositorioDeCadastro.ResultadoDaFicha.SemPermissao -> mensagem = "Seu perfil não pode criar fichas técnicas."
-                        is RepositorioDeCadastro.ResultadoDaFicha.Invalida -> mensagem = resultado.mensagens.joinToString(" ")
-                    }
-                }
+        Column(Modifier.align(Alignment.End).widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
+            BotaoPrimario(if (salvando) "Salvando…" else "Salvar ficha", habilitado = !salvando && !formulario.salva, emAndamento = salvando) {
+                sessao?.let { modelo.salvar(mapaDeInsumos, it) }
             }
         }
     }
@@ -364,7 +424,7 @@ private fun BlocoDeIngrediente(
 ) {
     val cores = LocalCores.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2).padding(Medidas.espaco),
+        Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel).border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2)).padding(Medidas.espaco),
         verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -429,18 +489,19 @@ private fun SeletorDeRegistro(
 ) {
     val cores = LocalCores.current
     var expandido by remember(selecionado?.first, opcoes.size) { mutableStateOf(false) }
+    val rotacao by animateFloatAsState(if (expandido) 90f else 0f, label = "lista de registros")
     Column {
         Text(rotulo, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         Spacer(Modifier.height(6.dp))
         Box {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel)
-                    .clickable { expandido = true }.padding(horizontal = 12.dp, vertical = 14.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2)
+                    .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+                    .clickable { expandido = true }.padding(horizontal = 14.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(selecionado?.second ?: textoVazio, style = MaterialTheme.typography.bodyMedium, color = if (selecionado == null) cores.tinta4 else cores.tinta)
-                if (selecionado != null && selecionado.second.length > 45) {
-                    Text("Toque para alterar", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                }
+                Text(selecionado?.second ?: textoVazio, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (selecionado == null) cores.tinta3 else cores.tinta)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cores.tinta3, modifier = Modifier.rotate(rotacao))
             }
             DropdownMenu(expanded = expandido, onDismissRequest = { expandido = false }) {
                 if (opcaoVazia != null) {

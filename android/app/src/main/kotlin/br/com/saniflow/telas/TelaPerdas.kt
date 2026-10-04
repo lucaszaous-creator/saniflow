@@ -5,16 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -24,11 +26,9 @@ import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.relatorio.RelatorioDePerdas
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeLeitura
-import br.com.saniflow.design.CartaoDeMetrica
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /**
@@ -52,6 +53,8 @@ import java.time.LocalDate
  * onde ele veio.
  */
 class ModeloDePerdas(private val aplicacao: SaniflowApp) : ViewModel() {
+    val mostraCusto: StateFlow<Boolean> = aplicacao.sessao.estado.map { it.perfil.veCusto }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val hoje: LocalDate = LocalDate.now()
     val de: LocalDate = hoje.minusDays(DIAS_DO_PERIODO)
@@ -75,9 +78,10 @@ class ModeloDePerdas(private val aplicacao: SaniflowApp) : ViewModel() {
 fun TelaPerdas(aoVoltar: () -> Unit) {
     val modelo: ModeloDePerdas = lembrarModelo { ModeloDePerdas(it) }
     val relatorio by modelo.relatorio.collectAsStateWithLifecycle()
+    val mostraCusto by modelo.mostraCusto.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
-    Column(Modifier.fillMaxSize()) {
+    AreaResponsiva(larguraMaxima = 960.dp) {
         CabecalhoDeTela(
             titulo = "Relatório de perdas",
             subtitulo = relatorio?.let { "Período de ${it.periodo}" } ?: "Últimos 30 dias",
@@ -87,57 +91,39 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
             }
         )
 
-        val dados = relatorio ?: return@Column
+        val dados = relatorio
+        if (dados == null) {
+            Row(Modifier.padding(Medidas.margem), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = cores.acento)
+                Text("Carregando perdas", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+            }
+            return@AreaResponsiva
+        }
 
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
-                horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-            ) {
-                CartaoDeMetrica(
-                    rotulo = "Baixados",
-                    valor = dados.lotesBaixados.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                CartaoDeMetrica(
-                    rotulo = "Perdidos",
-                    valor = dados.lotesPerdidos.toString(),
-                    modifier = Modifier.weight(1f),
-                    corDoValor = if (dados.lotesPerdidos > 0) cores.atencao else null
-                )
-                CartaoDeMetrica(
-                    rotulo = "Descarte",
-                    valor = dados.indiceFormatado(),
-                    modifier = Modifier.weight(1f),
-                    corDoValor = when (tomDoIndice(dados)) {
-                        TomDeSelo.CRITICO -> cores.critico
-                        TomDeSelo.ATENCAO -> cores.atencao
-                        else -> cores.ok
-                    }
-                )
-            }
-            Regua(forte = true)
+            IndicadoresDaArea(listOf(dados.lotesBaixados.toString() to "Lotes baixados", dados.lotesPerdidos.toString() to "Perdas", dados.indiceFormatado() to "Descarte"))
+            if (dados.lotesBaixados == 0) EstadoDaArea("Sem baixas neste período", "Quando um lote receber destinação, o resultado aparece aqui.", icone = IconeDaArea.PRODUTO)
 
-            Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Custo estimado")
+            if (mostraCusto) DuasColunasDaArea(principal = {
+            BlocoDaArea {
+                Text("Impacto das perdas", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espaco))
                 Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)) {
                     CampoDeLeitura(
                         rotulo = "Perda no período",
                         valor = dados.custoPerdido.formatado(),
-                        mono = true,
+                        mono = false,
                         corDoValor = if (dados.custoPerdido.centavos > 0) cores.critico else null
                     )
                     CampoDeLeitura(
                         rotulo = "Sem ficha técnica",
                         valor = "${dados.custoSemFicha} lotes",
-                        mono = true
+                        mono = false
                     )
                 }
 
@@ -147,7 +133,7 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
                         "${dados.custoSemFicha} lotes perdidos não têm ficha técnica e ficam fora do custo. " +
                             "O valor acima é piso, não total."
                     } else {
-                        "Todos os lotes perdidos no período têm ficha técnica: o custo acima é o total."
+                        if (dados.lotesPerdidos == 0) "Nenhuma perda registrada no período." else "Todos os lotes perdidos têm ficha técnica vinculada."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.tinta3,
@@ -155,22 +141,22 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Regua(forte = true)
-
-            Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Como este número é feito")
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Text(
-                    "Conta os lotes manipulados no período que receberam baixa, e chama de perda " +
-                        "os que foram baixados por vencimento, avaria ou sobra — devolução e " +
-                        "transferência não entram. A perda pertence ao mês em que o alimento foi " +
-                        "produzido, e não ao mês em que foi descartado.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cores.tinta2
-                )
-                Spacer(Modifier.height(96.dp))
-            }
+            }, apoio = {
+                MetodologiaDasPerdas(mostraCusto = true)
+            }) else MetodologiaDasPerdas(mostraCusto = false)
         }
+    }
+}
+
+@Composable
+private fun MetodologiaDasPerdas(mostraCusto: Boolean) {
+    val cores = LocalCores.current
+    BlocoDaArea {
+        Text("Como calculamos", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text("Vencimento, avaria e sobra contam como perda. Devoluções e transferências ficam fora. " +
+            "O período segue a data de produção do lote." +
+            if (mostraCusto) " O custo usa as fichas técnicas vinculadas." else "",
+            style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
     }
 }
 

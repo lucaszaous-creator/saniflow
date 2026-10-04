@@ -1,0 +1,1229 @@
+{
+  "postgres_bin": "C:\\Program Files\\PostgreSQL\\18\\bin",
+  "versao": "postgres (PostgreSQL) 18.4",
+  "maquina": {
+    "sistema": "Windows",
+    "arquitetura": "AMD64",
+    "cpus_logicos": 12
+  },
+  "host": "127.0.0.1",
+  "porta": 56459,
+  "ambiente": "Cluster descartável próprio; Auth/Storage SQL mínimos; nenhum Supabase remoto",
+  "limite": "postgres (PostgreSQL) 18.4 local; config Supabase alvo declara PostgreSQL 15. As interfaces Auth/Storage deste runner são SQL mínimas; não testa equivalência completa do provedor.",
+  "resultados": [
+    {
+      "teste": "Interfaces SQL locais de Auth e Storage",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE ROLE\nCREATE ROLE\nCREATE ROLE\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nCREATE FUNCTION\nCREATE FUNCTION\nGRANT\nGRANT\nGRANT\nCREATE SCHEMA\nCREATE TABLE\nCREATE TABLE\nALTER TABLE\nGRANT\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20260927000000_security_foundation.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE SCHEMA\nCREATE EXTENSION\nCREATE SCHEMA\nREVOKE\nGRANT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nALTER TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMENT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE TRIGGER\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nCREATE POLICY\nREVOKE\nGRANT\nGRANT\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\nGRANT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nGRANT\nGRANT\nGRANT\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20260928000000_document_storage.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\n"
+    },
+    {
+      "teste": "Migration 20260928010000_unit_administration.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20260928020000_unit_access.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "ALTER TABLE\nCREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003000000_safe_record_projection.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nREVOKE\nGRANT\nDROP POLICY\nCREATE POLICY\nDROP POLICY\nCREATE POLICY\nDROP POLICY\nCREATE POLICY\nCREATE VIEW\nREVOKE\nGRANT\nCOMMENT\nCREATE FUNCTION\nCOMMENT\nREVOKE\nGRANT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003001000_require_sync_base_version.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003002000_account_context.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\n"
+    },
+    {
+      "teste": "Migration 20261003003000_record_contracts.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003004000_document_approval.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nGRANT\nALTER DEFAULT PRIVILEGES\nCREATE TABLE\nALTER TABLE\nREVOKE\nCREATE INDEX\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003006000_active_sessions.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nCREATE FUNCTION\nDO\nCREATE POLICY\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003009000_readiness.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003010000_stripe_billing.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nGRANT\nALTER DEFAULT PRIVILEGES\nALTER DEFAULT PRIVILEGES\nCREATE TABLE\nCREATE TABLE\nCREATE INDEX\nALTER TABLE\nALTER TABLE\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\n"
+    },
+    {
+      "teste": "Migration 20261003011000_evidence_access.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nDO\nGRANT\nALTER DEFAULT PRIVILEGES\nCREATE TABLE\nALTER TABLE\nREVOKE\nCREATE INDEX\nCREATE INDEX\nCREATE FUNCTION\nREVOKE\nCREATE TRIGGER\nINSERT 0 1\nALTER TABLE\nALTER TABLE\nALTER TABLE\nALTER TABLE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE POLICY\nCREATE POLICY\nCREATE FUNCTION\nREVOKE\nCREATE TRIGGER\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nREVOKE\nGRANT\nALTER FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nCREATE POLICY\nCREATE POLICY\nCREATE VIEW\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003012000_file_readiness.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE FUNCTION\nREVOKE\nGRANT\n"
+    },
+    {
+      "teste": "Migration 20261003013000_snapshot_json_wire.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMENT\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003014000_record_read_projection.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nALTER TABLE\nCOMMENT\nCREATE VIEW\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003015000_snapshot_single_body.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003017000_lot_range_allocation.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nCREATE TABLE\nCREATE INDEX\nCREATE TABLE\nCREATE TABLE\nREVOKE\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nCREATE TRIGGER\nINSERT 0 0\nCREATE FUNCTION\nREVOKE\nGRANT\nCREATE FUNCTION\nCREATE TRIGGER\nCREATE FUNCTION\nALTER FUNCTION\nCREATE FUNCTION\nALTER FUNCTION\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nREVOKE\nCREATE FUNCTION\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003018000_lot_range_readiness.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nREVOKE\nGRANT\nCOMMIT\n"
+    },
+    {
+      "teste": "Migration 20261003019000_lot_validity_metadata.sql",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nCREATE FUNCTION\nALTER FUNCTION\nCREATE FUNCTION\nREVOKE\nCOMMIT\n"
+    },
+    {
+      "teste": "Fixtures de duas organizações e cinco usuários, inclusive perfis diferentes por tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 5\nINSERT 0 5\nINSERT 0 2\nINSERT 0 6\nINSERT 0 3\nINSERT 0 3\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\n"
+    },
+    {
+      "teste": "Readiness v2 responde booleano verdadeiro ao anon com schema completo",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Readiness v2 detecta helper de fuso ausente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nALTER FUNCTION\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Readiness v2 detecta trigger de código desativado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nALTER TABLE\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Readiness v2 detecta grant indevido de reserva ao anon",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nGRANT\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Mapeamento de módulos usa corpo SQL pré-analisado sem elevação nem configuração de sessão",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Mapeamento de módulos não usa operador forjado no search_path do chamador",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "CREATE SCHEMA\nCREATE FUNCTION\nCREATE OPERATOR\nSET\nfichas\nRESET\nDROP SCHEMA\npsql:C:/Users/Lucass/Desktop/saniflow/tmp/postgres-audit-pzv1_z6d/case-27.sql:8: NOTICE:  drop cascades to 2 other objects\nDETAIL:  drop cascades to function module_shadow.text_eq(text,text)\ndrop cascades to operator module_shadow.=(text,text)\n"
+    },
+    {
+      "teste": "Projeção calculada é STORED e reproduz a remoção financeira original",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Projeção preserva null legítimo e remove null financeiro recursivo",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Projeção não aceita payload fornecido mesmo pelo dono do banco",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nt\n"
+    },
+    {
+      "teste": "Preço e composição alterados recalculam a mesma versão antes da leitura da cozinha",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nSET\nSET\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Coluna calculada não libera dados brutos ao cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente vê somente unidade atribuída na projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Técnica A não lê organização B",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Técnica B não lê organização A",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Snapshot respeita filtro de unidades",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente não escreve diretamente na tabela",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Anon não executa sync",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Trilha não concede UPDATE ou DELETE",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custos ocultos na leitura direta do cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custos ocultos no histórico do cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custos ocultos no RPC direto do cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente não tem leitura das tabelas brutas ou histórico",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cozinha recebe dados nutricionais e custo aninhado é removido",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Manager mantém preço e histórico da própria organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Projeção preserva ID, unidade e versão",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Anon não lê projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Função interna de sync não é executável pelo cliente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Papéis distintos por organização não promovem acesso financeiro",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sem JWT snapshot é recusado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Account context contém apenas perfil próprio e organização autorizada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Account context seleciona deterministicamente primeiro tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Account context sem JWT não revela perfil",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Anon não executa account context",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\n"
+    },
+    {
+      "teste": "Snapshot JSON preserva o contrato JSONB e custos por perfil",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Snapshot JSON mantém dados completos somente do tenant técnico",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Snapshot JSON não concede função interna ou acesso anon",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Snapshot JSON sem JWT exige sessão ativa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Cliente não administra unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Usuário suspenso perde leitura",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Account context suspenso não libera organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Remoção de módulo bloqueia dados sem remover vínculo",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Módulo restaurado restaura projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Organização suspensa some de snapshot e projeção",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Organização reativada volta ao snapshot",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sync cria registro e replay idempotente não duplica versão",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Sync rejeita update sem versão, conflito e autoria forjada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "IDOR de escrita não altera organização alheia",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Reuso de ID com payload diferente é recusado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cliente não cria dados nem escolhe tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cozinha com módulos não modifica catálogos, custos, fichas ou visita técnica",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Faixa para fixture de lote usa data local da unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\n{\"fim\": 99, \"data\": \"2026-10-03\", \"inicio\": 1, \"timeZone\": \"America/Sao_Paulo\", \"reservaId\": \"02660052-9ea8-4426-8fe3-62fde53283bd\", \"unidadeId\": \"00000000-0000-0000-0000-00000000000b\"}\n"
+    },
+    {
+      "teste": "Contratos reais permitem lote, documento, visita e compromisso válidos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Produto não aceita regra de validade negativa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote não aceita quantidade negativa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote não referencia produto de outra unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Validade de lote não antecede manipulação",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Documento não aceita número de versão como texto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Documento não aceita data inexistente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Agenda não referencia profissional de outro tenant",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Agenda não aceita duração como texto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Visita não aceita score maior que 100",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Visita não permite trocar autoria do dono",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Faixas privadas não podem ser lidas ou modificadas por JWT ou workers",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Calendário de lote usa ano e converte Z/offset para timezone da unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Dois owners e dispositivos concorrentes recebem blocos disjuntos persistidos",
+      "passou": true,
+      "saida": "[{\"fim\": 99, \"data\": \"2026-10-04\", \"inicio\": 1, \"timeZone\": \"America/Sao_Paulo\", \"reservaId\": \"e4cc937e-566a-485d-9697-097a71cf4793\", \"unidadeId\": \"00000000-0000-0000-0000-00000000000b\"}, {\"fim\": 198, \"data\": \"2026-10-04\", \"inicio\": 100, \"timeZone\": \"America/Sao_Paulo\", \"reservaId\": \"f20cc4dd-5226-4bca-bd48-7bf9c1df6c97\", \"unidadeId\": \"00000000-0000-0000-0000-00000000000b\"}]"
+    },
+    {
+      "teste": "Retry reaproveita exatamente a reserva persistida e não incrementa contador",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Perda do contador não reutiliza intervalos já persistidos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nDELETE 1\nSET\nSET\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Request ID não promove outro owner nem aceita payload diferente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nSET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Faixa nega cliente, tenant alheio e unidade não atribuída",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nSET\nSET\nSET\nDO\nSET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Faixa sem sessão e após revogação é recusada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nDELETE 1\nSET\nSET\nSET\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Faixa não amplia módulo etiquetagem para escrita de validades",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nSET\nSET\nSET\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Faixa usa calendário da unidade e recusa datas fora de hoje até mais sete",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nSET\nSET\nSET\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Lote novo sem faixa é rejeitado sem recodificar o payload",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Update base zero não cria lote novo sem prova de reserva",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Faixa de outro owner não autoriza lote mesmo na mesma unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sequência fora da faixa e prefixo de outra data são rejeitados",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Código já emitido não pode identificar outro UUID de lote",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Faixas emitidas não mudam nem pelo owner e não aparecem no snapshot",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Dois lotes de UUID distintos no mesmo batch aceitam somente um código",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Reserva pode emitir outro lote com sequência diferente sem alterar o wire Z",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote guarda ISO original sem normalização e bloqueia troca de código ou reserva",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Mudança de timezone não invalida faixa antiga nem reinterpreta etiqueta ISO Z já emitida",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nSET\nSET\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Lote aceita horário local como o mesmo instante ISO Z sem recodificar",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Baixa de outra plataforma mantém instante da etiqueta e grava wire enviado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Instante de manipulação um minuto diferente é recusado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Data do portal equivale à meia-noite local sem mudar etiqueta",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Update aceita date-only como timestamp local equivalente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Fuso de reserva também mantém instante em update após mudança da unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nSET\nSET\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Histórico conserva representações originais antes e depois de update equivalente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Trigger bloqueia instante distinto tanto UPDATE direto quanto INSERT upsert",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nt\n"
+    },
+    {
+      "teste": "Regra nativa válida persiste sem recalcular vencimento nem mudar origem",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Snapshot de regra nativa preserva metadados e vencimento enviados",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Regra vazia do portal permanece desconhecida sem gerar sugestão",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Legado manual sem regra continua aceito sem preencher metadados",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Regra omitida ou vazia permanece assim no corpo e no histórico",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: regra string",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: regra array",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: regra null",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: objeto parcial",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade negativa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade fracionária",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade texto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: quantidade enorme",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: unidade inválida",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: base inválida",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: boolean texto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: norma objeto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Lote rejeita metadados de validade malformados: observação enorme",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Update não injeta regra inválida em lote já persistido",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Metadata válida não contorna prova de faixa do lote",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Validator de metadados de lote não concede execução aos clientes",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Excluir lote mantém código reservado permanentemente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Duas conexões criando lotes distintos com o mesmo código aceitam exatamente um",
+      "passou": true,
+      "saida": "[{\"aceitos\": [], \"recusados\": [{\"id\": \"00000000-0000-0000-0000-0000000c8ed9\", \"motivo\": \"LOTE_CODIGO_DUPLICADO\"}]}, {\"aceitos\": [\"00000000-0000-0000-0000-0000000c8edb\"], \"recusados\": []}]"
+    },
+    {
+      "teste": "Fixture histórica mantém duplicatas impressas anteriores sem recodificar",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nALTER TABLE\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\nALTER TABLE\nCOMMIT\nt\n"
+    },
+    {
+      "teste": "Reserva começa após legado do mesmo dia e ignora DDMM de outro ano",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Legados duplicados permitem revisão operacional sem trocar identidade impressa",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Snapshot lote entrega fuso autoritativo externo e mantém corpo, custos e compatibilidade JSON",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nSET\nSET\nSET\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Helper de fuso não usa reserva de outra unidade ou organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nUPDATE 1\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Faixas encerram em 999 sem sobrepor ou reiniciar sequência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Cozinha não injeta custo e null não apaga custo existente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Custo autorizado permanece preservado após update operacional",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Resposta de checklist válida deriva unidade e ID composto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Resposta de checklist rejeita valor fora do enum",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Gestora altera unidade, audita e replay não duplica",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Gestora de outra organização não altera unidade",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Versão concorrente é recusada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Fixture de arquivos vinculados e órfãos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nINSERT 0 1\nINSERT 0 2\n"
+    },
+    {
+      "teste": "Arquivo vinculado sem aprovação permanece em quarentena",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "JWT não aprova arquivo e validator não tem acesso bruto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Validator recusa actor de outro tenant e aprova somente arquivo autorizado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Storage SQL permite apenas arquivo atualmente vinculado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Storage SQL não expõe arquivo de outra organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Storage SQL recusa upload em organização alheia",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Cota de 100 objetos por tenant bloqueia upload adicional",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 98\nSET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Histórico e trilha recusam UPDATE/DELETE até pelo owner",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nt\n"
+    },
+    {
+      "teste": "Hash chain tem sequência contínua e predecessor correto",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Duas atualizações simultâneas aceitam somente uma versão",
+      "passou": true,
+      "respostas": [
+        {
+          "aceitos": [],
+          "recusados": [
+            {
+              "id": "00000000-0000-0000-0000-000000000835",
+              "motivo": "VERSAO_CONFLITANTE",
+              "versaoNoServidor": 2
+            }
+          ]
+        },
+        {
+          "aceitos": [
+            "00000000-0000-0000-0000-000000000836"
+          ],
+          "recusados": []
+        }
+      ]
+    },
+    {
+      "teste": "Concorrência gravou versão 2 exatamente uma vez",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Worker de evidências tem somente os dois RPCs e não acessa tabelas",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Reserva é idempotente e rejeita ator, sessão, tamanho e hash incompatíveis",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Upload JPEG sem reserva é recusado por RLS",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Objeto reservado fica em quarentena inclusive para seu ator",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Retry troca caminho de quarentena sem aprovar bytes antigos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nt\nRESET\nt\n"
+    },
+    {
+      "teste": "Worker recusa aprovação com caminho anterior e aprova somente bytes atuais",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nDO\nRESET\nt\n"
+    },
+    {
+      "teste": "Ator baixa evidência aprovada antes do vínculo",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Equipe não baixa pré-vínculo e outro tenant não acessa evidência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\nRESET\nSET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "NC válida conserva vínculo da evidência à visita",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Vínculo à resposta permite leitura autorizada por visita",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nUPDATE 1\nUPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Pai excluído oculta evidência e resposta em RLS, view e snapshot",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Pai restaurado recupera evidência aprovada",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "NC legada com pai em outra unidade é ocultada mesmo para gestor",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nINSERT 0 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Grant etiquetagem lê produto/lote somente na unidade sem liberar escrita validades",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Grant rotulagem lê nutrição e fichas sem preços nem escrita fichas",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Dependência de leitura não amplia permissão de update operacional",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Metadados aprovados não mudam nem pelo owner",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DO\nt\n"
+    },
+    {
+      "teste": "Sync não vincula anexo inexistente e aceita evidência aprovada da visita",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cota de reservas bloqueia milésima primeira evidência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nINSERT 0 999\nSET\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Cota de objetos conta também quarentena e bloqueia após 1000",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nINSERT 0 998\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Cota de bytes de evidências bloqueia acima de 1 GiB",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "BEGIN\nINSERT 0 1\nDO\nt\nROLLBACK\n"
+    },
+    {
+      "teste": "Fim das fixtures de evidências restaura módulos de documentos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 2\nt\n"
+    },
+    {
+      "teste": "Stripe worker não acessa tabelas e JWT não executa worker",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Stripe worker não tem superuser ou bypass RLS",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "t\n"
+    },
+    {
+      "teste": "Stripe status é exclusivo gestor da organização",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Cozinha não lê status financeiro",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe worker reserva intenção idempotente e vincula customer",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe eventos exigem lease, rejeitam replay e recebem estado canônico",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe manager recebe estado da própria conta",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Stripe cliente não lê tabelas financeiras nem histórico de eventos",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Stripe entitlement verifica pertença e vigência da assinatura",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Stripe assinatura vencida não autoriza operação",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão revogada bloqueia imediatamente tabelas, perfil próprio e permissões",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "DELETE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão revogada bloqueia todos os RPCs de conta, sync e trilha",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Sessão revogada bloqueia metadata, bytes e nova reserva de evidência",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\nRESET\nSET\nDO\nt\n"
+    },
+    {
+      "teste": "Sessão revogada não altera display_name do próprio perfil",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "SET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Nova sessão válida restaura acesso autorizado",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "INSERT 0 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão vencida não permite leitura mesmo com JWT existente",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Sessão revalidada encerra fixture de revogação",
+      "passou": true,
+      "exit_code": 0,
+      "saida": "UPDATE 1\nSET\nSET\nSET\nt\n"
+    },
+    {
+      "teste": "Cluster isolado encerrado",
+      "passou": true,
+      "exit_code": 0
+    }
+  ],
+  "carga": null
+}

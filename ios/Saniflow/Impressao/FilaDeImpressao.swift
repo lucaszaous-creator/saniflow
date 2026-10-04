@@ -124,7 +124,8 @@ final class FilaDeImpressao {
             let etiqueta = EtiquetaDeManipulado(
                 lote: lote,
                 nomeDaUnidade: nomeDaUnidade,
-                normas: NormasDaEtiqueta.para(uf: repositorio.unidade(lote.unidadeId)?.uf)
+                normas: NormasDaEtiqueta.para(uf: repositorio.unidade(lote.unidadeId)?.uf),
+                timeZone: repositorio.fusoDoLoteImpresso(lote.id, unidade: lote.unidadeId)
             )
             let faltando = itens[indice].quantidade - itens[indice].emitidas
 

@@ -1,0 +1,23 @@
+[
+  {
+    "comando": "node --test",
+    "exit_code": 0,
+    "saida": "✔ configuração recusa service_role antiga e nova, aceita anon pública (1.295ms)\n✔ produção exige HTTPS e origens exatas (0.2365ms)\n✔ proxy exige lista explícita e produção exige cookies seguros (5.3039ms)\n✔ health informa vida do processo e proíbe cache (208.0779ms)\n✔ origem externa recebe 403 sem permissão CORS (27.6719ms)\n✔ preflight permite somente origem autorizada com credenciais (19.7161ms)\n✔ leituras privadas exigem sessão ou bearer (29.5527ms)\n✔ logout web recusa CSRF ausente ou diferente antes de acessar Auth (25.2212ms)\n✔ login recusa corpo inválido antes de acessar Auth (19.7644ms)\n✔ limite de corpo rejeita carga excessiva (20.8429ms)\n✔ login web entrega cookies seguros, sem JWT no corpo (48.3305ms)\n✔ IP encaminhado só participa do rate limit quando proxy é confiável (49.1479ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 774.4607\n"
+  },
+  {
+    "comando": "node --check src/server.js",
+    "exit_code": 0,
+    "saida": ""
+  },
+  {
+    "comando": "node --check src/environment.js",
+    "exit_code": 0,
+    "saida": ""
+  },
+  {
+    "comando": "npm.cmd audit --omit=dev --json",
+    "diretorio": "api",
+    "exit_code": 0,
+    "saida": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {},\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 0\n    },\n    \"dependencies\": {\n      \"prod\": 68,\n      \"dev\": 0,\n      \"optional\": 0,\n      \"peer\": 0,\n      \"peerOptional\": 0,\n      \"total\": 67\n    }\n  }\n}\n"
+  }
+]

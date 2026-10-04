@@ -1,0 +1,85 @@
+{
+  "commitRuntime": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "fontes_comparadas": [
+    {
+      "arquivo": "infra/supabase/migrations/20261003015000_snapshot_single_body.sql",
+      "identico": true,
+      "sha256Git": "9200599d940ca9e22de15c77426d9e75426231a65db622c7ac99d0f68fa06bad"
+    },
+    {
+      "arquivo": "infra/supabase/migrations/20261003020000_lot_registration_metadata.sql",
+      "identico": true,
+      "sha256Git": "32ac61c6cbed6499e2e5c0eeb999dc6f4442dc7783f0457544bd3cd3671efa14"
+    }
+  ],
+  "perfil_isolado": [
+    {
+      "variante": "escopo_e_leitura_sem_json",
+      "execution_ms": 9.231,
+      "temp_written_blocks": 0
+    },
+    {
+      "variante": "snapshot_jsonb_atual",
+      "execution_ms": 122.508,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "agregacao_json_com_cast_final_jsonb",
+      "execution_ms": 85.487,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "agregacao_json_wire",
+      "execution_ms": 54.375,
+      "temp_written_blocks": 328
+    },
+    {
+      "variante": "json_wire_row_to_json",
+      "execution_ms": 46.983,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "json_wire_sem_corpo_unico",
+      "execution_ms": 50.757,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "json_wire_cliente_com_mascara",
+      "execution_ms": 54.761,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "json_wire_cozinha_com_mascara",
+      "execution_ms": 56.611,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "corpo_unico_materializado_tecnico",
+      "execution_ms": 51.239,
+      "temp_written_blocks": 318
+    },
+    {
+      "variante": "corpo_unico_materializado_cliente",
+      "execution_ms": 46.229,
+      "temp_written_blocks": 0
+    },
+    {
+      "variante": "modulo_case_sem_definer_cliente",
+      "execution_ms": 51.107,
+      "temp_written_blocks": 551
+    },
+    {
+      "variante": "corpo_unico_modulo_case_cliente",
+      "execution_ms": 50.555,
+      "temp_written_blocks": 0
+    },
+    {
+      "variante": "cliente_mascara_em_leitura_para_comparacao",
+      "execution_ms": 536.639,
+      "temp_written_blocks": 0
+    }
+  ],
+  "diagnostico": "Construção/serialização do snapshot completo domina o perfil isolado; não houve mudança dessas fontes SQL. Planos e índices observados se mantiveram. Os artefatos não permitem atribuir a variação a CPU/disco ou afirmar instabilidade do runner.",
+  "proxima_correcao": "Avaliar DTO tipado e construir envelope JSON uma vez; reduzir materialização/spill e cópias de parse/encode na API. Validar equivalência de payload, ordem, ACL, custos, Auth e dataset completo antes de ativar. O perfil row_to_json é candidato, não correção pronta ou prova de SLA.",
+  "limites": "Sem novas execuções ou mudanças de produto; critério de carga continua reprovado."
+}

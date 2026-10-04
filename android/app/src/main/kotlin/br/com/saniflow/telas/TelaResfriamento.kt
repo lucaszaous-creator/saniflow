@@ -1,7 +1,8 @@
 package br.com.saniflow.telas
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,12 +15,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,19 +40,27 @@ import br.com.saniflow.core.modelo.Resfriamento
 import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeLeitura
+import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.EstadoVazio
+import br.com.saniflow.design.SecaoDeFormulario
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Thermostat
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -67,25 +79,51 @@ class ModeloDeResfriamento(
     private val resfriamentoId: Id
 ) : ViewModel() {
 
+    data class Operacao(
+        val carregado: Boolean = false,
+        val salvando: Boolean = false,
+        val erro: String? = null,
+        val confirmacao: String? = null,
+        val gravacoes: Int = 0
+    )
+    private val interno = MutableStateFlow(Operacao())
+    val operacao: StateFlow<Operacao> = interno.asStateFlow()
+
     val resfriamento: StateFlow<Resfriamento?> =
         aplicacao.repositorioDeTemperaturas.resfriamento(resfriamentoId)
+            .onEach { interno.value = interno.value.copy(carregado = true) }
+            .catch { erro ->
+                if (erro is kotlinx.coroutines.CancellationException) throw erro
+                interno.value = interno.value.copy(carregado = true, erro = "Não foi possível carregar o resfriamento. Volte e tente novamente.")
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun medir(temperatura: Double) {
-        viewModelScope.launch {
-            val sessao = aplicacao.estadoDaSessao()
-            aplicacao.repositorioDeTemperaturas.medirResfriamento(
-                resfriamentoId, temperatura, sessao.autoria()
-            )
-        }
-    }
+    fun medir(temperatura: Double) = registrar(temperatura, concluir = false)
+    fun concluir(temperatura: Double) = registrar(temperatura, concluir = true)
 
-    fun concluir(temperatura: Double) {
+    private fun registrar(temperatura: Double, concluir: Boolean) {
+        if (interno.value.salvando || resfriamento.value?.concluidoEm != null) return
+        interno.value = interno.value.copy(salvando = true, erro = null, confirmacao = null)
         viewModelScope.launch {
-            val sessao = aplicacao.estadoDaSessao()
-            aplicacao.repositorioDeTemperaturas.concluirResfriamento(
-                resfriamentoId, temperatura, sessao.autoria()
-            )
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                val resultado = if (concluir) {
+                    aplicacao.repositorioDeTemperaturas.concluirResfriamento(resfriamentoId, temperatura, sessao.autoria())
+                } else {
+                    aplicacao.repositorioDeTemperaturas.medirResfriamento(resfriamentoId, temperatura, sessao.autoria())
+                }
+                checkNotNull(resultado) { "Este resfriamento não está mais disponível." }
+                interno.value = interno.value.copy(
+                    confirmacao = if (concluir) "Resfriamento concluído e salvo neste aparelho." else "Medição salva neste aparelho.",
+                    gravacoes = interno.value.gravacoes + 1
+                )
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível registrar. Confira a leitura e tente novamente.")
+            } finally {
+                interno.value = interno.value.copy(salvando = false)
+            }
         }
     }
 }
@@ -94,10 +132,14 @@ class ModeloDeResfriamento(
 fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
     val modelo: ModeloDeResfriamento = lembrarModelo { ModeloDeResfriamento(it, resfriamentoId) }
     val resfriamento by modelo.resfriamento.collectAsStateWithLifecycle()
+    val operacao by modelo.operacao.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
     var leitura by remember { mutableStateOf("") }
     var agora by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(operacao.gravacoes) {
+        if (operacao.gravacoes > 0) leitura = ""
+    }
 
     // O relógio da tela avança sozinho: um cronômetro que só atualiza ao tocar
     // não é cronômetro.
@@ -111,7 +153,7 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
     val atual = resfriamento
     val estado = atual?.let { AnaliseDeResfriamento.estado(it, agora) }
 
-    Column(Modifier.fillMaxSize()) {
+    MolduraDoFormulario(larguraMaxima = 720.dp) { amplo ->
         CabecalhoDeTela(
             titulo = "Resfriamento",
             subtitulo = atual?.nomeDoProduto,
@@ -130,18 +172,24 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
             }
         )
 
-        if (atual == null || estado == null) return@Column
+        if (atual == null || estado == null) {
+            EstadoVazio(
+                titulo = if (operacao.carregado) "Resfriamento indisponível" else "Carregando resfriamento",
+                detalhe = operacao.erro ?: if (operacao.carregado) "O processo não foi encontrado neste aparelho. Volte à lista de temperaturas." else "Buscando o processo e as medições registradas."
+            )
+            return@MolduraDoFormulario
+        }
 
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         formatarTemperatura(estado.temperaturaAtual),
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = Monoespacada),
+                        style = MaterialTheme.typography.headlineSmall,
                         color = if (estado.alcancouAlvo) cores.ok else cores.tinta
                     )
                     Spacer(Modifier.width(Medidas.espacoCurto))
@@ -155,7 +203,7 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                 Row {
                     Text(
                         estado.rotuloDoRestante(),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Monoespacada),
+                        style = MaterialTheme.typography.titleMedium,
                         color = when (estado.situacao) {
                             AnaliseDeResfriamento.Situacao.ESTOURADO -> cores.critico
                             else -> cores.acento
@@ -185,8 +233,8 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
             }
             Regua(forte = true)
 
-            Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Curva medida")
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
+                Text("Evolução da temperatura", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espaco))
                 CurvaDeResfriamento(atual)
             }
@@ -197,36 +245,44 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                     "Início",
                     atual.iniciadoEm.atZone(ZoneId.systemDefault()).toLocalDateTime()
                         .let { "%02d:%02d".format(it.hour, it.minute) },
-                    mono = true
+                    mono = false
                 )
                 Regua()
-                CampoDeLeitura("Leituras", atual.leituras.size.toString(), mono = true)
+                CampoDeLeitura("Medições registradas", atual.leituras.size.toString())
                 atual.codigoDoLote?.let {
                     Regua()
                     CampoDeLeitura("Lote", it, mono = true)
                 }
             }
 
+            Column(Modifier.padding(horizontal = Medidas.margem).animateContentSize()) {
+                AnimatedVisibility(operacao.erro != null || operacao.confirmacao != null) {
+                    AvisoDeFormulario(operacao.erro ?: operacao.confirmacao.orEmpty(),
+                        erro = operacao.erro != null, modifier = Modifier.padding(vertical = 12.dp))
+                }
+            }
+
             if (atual.concluidoEm == null) {
                 Spacer(Modifier.height(Medidas.espacoLongo))
-                Column(
-                    Modifier.padding(horizontal = Medidas.margem),
-                    verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    CampoNumerico(leitura, { leitura = it }, "Temperatura medida em °C")
+                SecaoDeFormulario("Nova medição", modifier = Modifier.padding(horizontal = Medidas.margem),
+                    detalhe = "Registre a leitura atual antes de concluir", icone = Icons.Outlined.Thermostat) {
+                    CampoDeFormulario(
+                        rotulo = "Temperatura medida em °C", valor = leitura, aoMudar = { leitura = it },
+                        teclado = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                        habilitado = !operacao.salvando, icone = Icons.Outlined.Thermostat
+                    )
                     BotaoPrimario(
-                        texto = "Registrar medição",
-                        habilitado = leitura.paraTemperatura() != null
+                        texto = if (operacao.salvando) "Registrando…" else "Registrar medição",
+                        habilitado = !operacao.salvando && leitura.paraTemperatura() != null,
+                        emAndamento = operacao.salvando
                     ) {
                         leitura.paraTemperatura()?.let(modelo::medir)
-                        leitura = ""
                     }
                     BotaoSecundario(
                         texto = "Concluir resfriamento",
-                        habilitado = leitura.paraTemperatura() != null
+                        habilitado = !operacao.salvando && leitura.paraTemperatura() != null
                     ) {
                         leitura.paraTemperatura()?.let(modelo::concluir)
-                        leitura = ""
                     }
                     Text(
                         "Concluir grava a última leitura e encerra o processo. A curva inteira " +

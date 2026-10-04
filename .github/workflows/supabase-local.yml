@@ -1,0 +1,150 @@
+name: Supabase localhost
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: supabase-local-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deployment-template:
+    name: Template VPS (Compose, Caddy e imagem da API)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Preparar somente configuração fictícia
+        run: |
+          mkdir -p tmp
+          cat > tmp/api-deploy.env <<'EOF'
+          NODE_ENV=production
+          SUPABASE_URL=https://supabase.example.invalid
+          SUPABASE_PUBLIC_KEY=sb_publishable_local_fixture
+          WEB_ORIGINS=https://app.example.invalid
+          PASSWORD_RECOVERY_URL=https://app.example.invalid/portal/
+          COOKIE_SECURE=true
+          EOF
+          cat > tmp/deploy.env <<EOF
+          ACME_EMAIL=operacao@example.invalid
+          API_DOMAIN=api.example.invalid
+          PORTAL_DOMAIN=app.example.invalid
+          SITE_DOMAIN=example.invalid
+          SANIFLOW_API_ENV_FILE=$PWD/tmp/api-deploy.env
+          EOF
+      - name: Validar Compose e Caddy sem emitir certificados
+        run: |
+          docker compose --env-file tmp/deploy.env -f infra/deploy/compose.yaml config --quiet
+          docker run --rm \
+            -e ACME_EMAIL=operacao@example.invalid \
+            -e API_DOMAIN=api.example.invalid \
+            -e PORTAL_DOMAIN=app.example.invalid \
+            -e SITE_DOMAIN=example.invalid \
+            -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Construir e iniciar API com as restrições de produção
+        run: |
+          docker build -t saniflow-api-local ./api
+          docker run -d --name saniflow-api-local --read-only --tmpfs /tmp:size=16m,noexec,nosuid \
+            --cap-drop ALL --security-opt no-new-privileges:true --memory 768m --cpus 2 --pids-limit 128 \
+            --env-file tmp/api-deploy.env -p 127.0.0.1:8080:8080 saniflow-api-local
+          for attempt in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:8080/health > tmp/container-health.json; then break; fi
+            sleep 1
+          done
+          node -e "if(JSON.parse(require('fs').readFileSync('tmp/container-health.json')).status!=='ok')process.exit(1)"
+          test "$(curl --silent -o tmp/container-ready.json -w '%{http_code}' http://127.0.0.1:8080/ready)" = 503
+          test "$(docker inspect -f '{{.Config.User}}' saniflow-api-local)" = node
+      - name: Verificar vulnerabilidades conhecidas da imagem da API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          scan-type: image
+          image-ref: saniflow-api-local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: tmp/trivy-api.json
+      - name: Verificar vulnerabilidades conhecidas do proxy fixado
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          skip-setup-trivy: 'true'
+          scan-type: image
+          image-ref: caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: tmp/trivy-caddy.json
+      - name: Guardar resultados do scanner
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: vulnerabilidades-imagens
+          path: tmp/trivy-*.json
+          if-no-files-found: ignore
+      - name: Encerrar somente o container de teste
+        if: always()
+        run: docker rm -f saniflow-api-local || true
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 2.119.0
+      - run: npm ci --ignore-scripts
+        working-directory: api
+      - name: Iniciar Supabase somente no localhost do runner
+        run: |
+          mkdir -p tmp
+          umask 077
+          # O CLI imprime chaves locais ao iniciar. Elas ficam apenas no arquivo
+          # temporário, que não integra os artifacts nem o log público do job.
+          if ! supabase start --workdir infra > tmp/supabase-start.log 2>&1; then
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+          print('O stack Supabase local não iniciou.')
+          for line in Path('tmp/supabase-start.log').read_text(errors='replace').splitlines():
+              if re.search(r'error|failed|invalid|unhealthy|exited',line,re.I) and not re.search(r'key|token|secret|password|credential|postgres(?:ql)?://',line,re.I):
+                  print(line[:500])
+          PY
+            exit 1
+          fi
+      - name: Preparar configuração de testes sem imprimir credenciais
+        run: |
+          mkdir -p tmp
+          umask 077
+          supabase status --workdir infra -o json > tmp/supabase-local.json
+      - name: Verificar integração com Auth, REST e Storage reais
+        env:
+          SANIFLOW_LOCAL_RESULT: tmp/ci-supabase/supabase-local.json
+          SANIFLOW_LOCAL_MOBILE: 'true'
+        run: node api/scripts/supabase-local.mjs
+      - name: Guardar somente resultados sem tokens
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: supabase-local-resultados
+          path: |
+            tmp/ci-supabase/supabase-local.json
+            tmp/ci-supabase/portal-lot-manual.snapshot.json
+            tmp/ci-supabase/lot-minimal.snapshot.json
+          if-no-files-found: ignore
+      - name: Encerrar somente stack local
+        if: always()
+        run: supabase stop --workdir infra --no-backup

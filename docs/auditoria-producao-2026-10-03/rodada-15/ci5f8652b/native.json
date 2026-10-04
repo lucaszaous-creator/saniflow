@@ -1,0 +1,59 @@
+{
+  "geradoEm": "2026-10-03T20:56:44.384376+00:00",
+  "sha": "5f8652b62e8c1c3d98c2517fbf38121f559e8221",
+  "runId": 37152875094,
+  "fonte": "GitHub Actions logs e relatório relatorio-nucleo; somente evidências sanitizadas",
+  "swiftKit": {
+    "jobId": 111290176772,
+    "resultado": "PASS",
+    "testes": 161,
+    "falhas": 0
+  },
+  "kotlinCore": {
+    "jobId": 111290176794,
+    "resultado": "PASS",
+    "testes": 195,
+    "falhas": 0,
+    "pulados": 0
+  },
+  "swiftApp": {
+    "jobId": 111290256238,
+    "compilacao": "PASS",
+    "testes": 41,
+    "falhas": 5,
+    "casosFalharam": 2,
+    "resultado": "FAIL",
+    "causas": [
+      "Parser Foundation aceitou offset inválido +99:00 sem rejeitar, alterando instante importado",
+      "Teste de criação tentou Keychain sob CODE_SIGNING_ALLOWED=NO; guardar credencial retornou false e identidade lançou armazenamento"
+    ],
+    "correcaoPreparada": [
+      "Validação explícita offset <=18h/minutos<=59 e18h apenas00min, compatível com Java OffsetDateTime",
+      "Leitores de credencial/device injetáveis no Repositorio; produção continua defaults Keychain, cenário unsigned usa fixture e confere negação de credencial ausente/outra conta"
+    ],
+    "novaExecucao": "PENDENTE próximo checkpoint macOS; correção não executada no Windows"
+  },
+  "android": {
+    "jobId": 111290176792,
+    "resultado": "PASS",
+    "passaram": 43,
+    "falhas": 0,
+    "pulados": 1,
+    "pulado": "Ktor Supabase localhost opt-in executado em workflow próprio; agente Stripe responsável",
+    "assemble": "PASS",
+    "lint": {
+      "erros": 0,
+      "avisos": 47
+    },
+    "OSV": {
+      "coordenadas": 130,
+      "pacotesComAchados": 0,
+      "ids": []
+    }
+  },
+  "limites": [
+    "Keychain real SecItemAdd não homologado; exige alvo assinado/aparelho",
+    "Impressoras e aparelhos físicos continuam gate",
+    "Ktor real localhost coordenado pelo agente Stripe"
+  ]
+}

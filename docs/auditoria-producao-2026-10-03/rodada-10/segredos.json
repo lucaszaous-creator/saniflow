@@ -1,0 +1,73 @@
+{
+  "arquivosLidos": 528,
+  "chaveJevEncontradaEmArquivos": [],
+  "candidatos": [
+    {
+      "arquivo": "api/test/document-store.test.js",
+      "linha": 5,
+      "fixtureReconhecida": true,
+      "sha256": "a14d14b7ade4a689f31525e3bfe348400feb773d62827f93b43c75c2989e4eb6"
+    },
+    {
+      "arquivo": "api/test/document-store.test.js",
+      "linha": 9,
+      "fixtureReconhecida": true,
+      "sha256": "1dd51fd35103917a93baf7d5fa76d13ec73e88eaeeb77d84a8e621acff1d67df"
+    },
+    {
+      "arquivo": "api/test/document-store.test.js",
+      "linha": 11,
+      "fixtureReconhecida": true,
+      "sha256": "a14d14b7ade4a689f31525e3bfe348400feb773d62827f93b43c75c2989e4eb6"
+    },
+    {
+      "arquivo": "api/test/evidence.test.js",
+      "linha": 62,
+      "fixtureReconhecida": true,
+      "sha256": "feafc770af17ad6ec9ce2da97a95b8fab949c03557a5af6439e261d07c956c0b"
+    },
+    {
+      "arquivo": "api/test/evidence.test.js",
+      "linha": 63,
+      "fixtureReconhecida": true,
+      "sha256": "04e401b7b032e8e205de6cb3a76bbdd838256ea8f5cb7b38e1bac0be63a1084e"
+    },
+    {
+      "arquivo": "api/test/evidence.test.js",
+      "linha": 66,
+      "fixtureReconhecida": true,
+      "sha256": "04e401b7b032e8e205de6cb3a76bbdd838256ea8f5cb7b38e1bac0be63a1084e"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 9,
+      "fixtureReconhecida": true,
+      "sha256": "68cd3f564ae4d04279c73034e879149766129fd209d637dd812a834bbec95ab8"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 46,
+      "fixtureReconhecida": true,
+      "sha256": "1dd51fd35103917a93baf7d5fa76d13ec73e88eaeeb77d84a8e621acff1d67df"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 47,
+      "fixtureReconhecida": true,
+      "sha256": "68cd3f564ae4d04279c73034e879149766129fd209d637dd812a834bbec95ab8"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "linha": 48,
+      "fixtureReconhecida": true,
+      "sha256": "68cd3f564ae4d04279c73034e879149766129fd209d637dd812a834bbec95ab8"
+    },
+    {
+      "arquivo": "ferramentas/testar-postgres-local.py",
+      "linha": 894,
+      "fixtureReconhecida": true,
+      "sha256": "a3a66c125a8c1f7143f69d67843494e8309ecc8a6ce8e164d9df81ee71ec1320"
+    }
+  ],
+  "limites": "Busca de padrões e igualdade da chave Jev; não comprova ausência de todos os segredos nem faz varredura integral do histórico Git. Valores não registrados."
+}

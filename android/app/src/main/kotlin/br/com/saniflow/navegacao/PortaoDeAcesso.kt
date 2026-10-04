@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import br.com.saniflow.SaniflowApp
@@ -34,7 +35,8 @@ import kotlinx.coroutines.launch
  * pessoa a tocar em "negar" sem ler.
  */
 @Composable
-fun PortaoDeAcesso(controlador: NavHostController = rememberNavController()) {
+fun PortaoDeAcesso(controlador: NavHostController? = null,
+    rotaPendente: String? = null, aoConsumirRota: () -> Unit = {}) {
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
 
@@ -50,14 +52,19 @@ fun PortaoDeAcesso(controlador: NavHostController = rememberNavController()) {
     // faria a tela piscar em toda abertura de quem já entrou.
     val estado = sessao ?: return
     if (!escopoPronto) return
+    // O acesso mantém seu escopo; apenas a pilha de telas pertence ao perfil ativo.
+    val navegacao = controlador ?: key(estado.profissionalId?.valor, estado.emDemonstracao) {
+        rememberNavController()
+    }
 
     when {
-        !estado.autenticado -> TelaEntrada(aoEntrar = { })
+        !estado.autenticado -> TelaEntrada(aoEntrar = { }, escopoDeAcesso = escopo)
         !estado.preparoConcluido ->
             TelaPreparo(aoConcluir = { escopo.launch { app.sessao.concluirPreparo() } })
         !estado.temUnidade -> TelaEscolhaDeUnidade(aoEscolher = { })
         estado.perfil == Perfil.CLIENTE -> AreaDoCliente(app)
-        else -> NavegacaoSaniflow(controlador = controlador, rotaInicial = Rotas.INICIO)
+        else -> NavegacaoSaniflow(controlador = navegacao, rotaInicial = Rotas.INICIO,
+            rotaPendente = rotaPendente, aoConsumirRota = aoConsumirRota)
     }
 }
 
@@ -97,7 +104,7 @@ private fun AreaDoCliente(app: SaniflowApp) {
         else -> TelaInicio(
             aoAbrirValidades = {},
             aoAbrirTemperaturas = {},
-            aoEtiquetar = {},
+            aoRegistrarLote = {},
             aoAbrirAgenda = {},
             aoAbrirFichas = { mostraFichas = true },
             aoAbrirProdutos = {},

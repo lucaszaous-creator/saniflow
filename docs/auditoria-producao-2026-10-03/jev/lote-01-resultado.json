@@ -1,0 +1,34 @@
+{
+  "modelo_solicitado": "jev-1.13.0",
+  "sha256_pedido": "886946cd61160aca827fd06b6239a05cf462228bcf8462c69fc9332d57102653",
+  "answers": {
+    "P01": {
+      "choice": "sustentado",
+      "confidence": 0.68
+    },
+    "P02": {
+      "choice": "sustentado",
+      "confidence": 0.67
+    },
+    "P03": {
+      "choice": "sustentado",
+      "confidence": 0.68
+    },
+    "P04": {
+      "choice": "sustentado",
+      "confidence": 0.63
+    },
+    "P05": {
+      "choice": "sustentado",
+      "confidence": 0.68
+    },
+    "P06": {
+      "choice": "sustentado",
+      "confidence": 0.67
+    }
+  },
+  "usage": {
+    "input_tokens": 16275,
+    "output_tokens": 297
+  }
+}

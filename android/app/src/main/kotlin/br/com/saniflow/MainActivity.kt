@@ -8,13 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.compose.rememberNavController
 import br.com.saniflow.captura.Qr
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.TemaSaniflow
@@ -30,30 +30,24 @@ import br.com.saniflow.navegacao.Rotas
  * assumir.
  */
 class MainActivity : ComponentActivity() {
+    private var rotaPendente by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        rotaPendente = rotaDe(intent)
 
         setContent {
             TemaSaniflow {
                 val cores = LocalCores.current
-                val controlador = rememberNavController()
-                var rotaPendente by remember { mutableStateOf(rotaDe(intent)) }
-
-                LaunchedEffect(rotaPendente) {
-                    rotaPendente?.let {
-                        controlador.navigate(it)
-                        rotaPendente = null
-                    }
-                }
-
                 Box(
                     Modifier
                         .fillMaxSize()
                         .background(cores.papel)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
                 ) {
-                    PortaoDeAcesso(controlador = controlador)
+                    PortaoDeAcesso(rotaPendente = rotaPendente,
+                        aoConsumirRota = { rotaPendente = null })
                 }
             }
         }
@@ -62,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        rotaPendente = rotaDe(intent)
     }
 
     /**
@@ -72,7 +67,7 @@ class MainActivity : ComponentActivity() {
      * tem. Uma única forma de código, dois públicos.
      */
     private fun rotaDe(intent: Intent?): String? {
-        intent?.getStringExtra(EXTRA_ROTA)?.let { return it }
+        intent?.getStringExtra(EXTRA_ROTA)?.let { return Rotas.rotaOperacional(it) }
 
         val dados = intent?.data ?: return null
         return Qr.loteDe(dados.toString())?.let { Rotas.rastreio(it) }

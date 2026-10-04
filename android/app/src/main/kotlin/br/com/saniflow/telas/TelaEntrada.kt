@@ -1,9 +1,13 @@
 package br.com.saniflow.telas
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,35 +20,41 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.BuildConfig
 import br.com.saniflow.R
 import br.com.saniflow.core.acesso.CampoDeEntrada
 import br.com.saniflow.core.acesso.ErroDeEntrada
 import br.com.saniflow.core.acesso.PedidoDeEntrada
 import br.com.saniflow.dados.repositorio.RepositorioDeAcesso
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Entrada no aplicativo.
@@ -57,11 +67,13 @@ import kotlinx.coroutines.launch
  * do iPhone, palavra por palavra.
  */
 @Composable
-fun TelaEntrada(aoEntrar: () -> Unit) {
+fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
     val cores = LocalCores.current
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
-    val escopo = rememberCoroutineScope()
+    // O portão mantém este escopo vivo após a sessão trocar a tela de entrada
+    // pela escolha de unidade. A importação inicial precisa terminar nessa troca.
+    val escopo = escopoDeAcesso
 
     var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
@@ -83,118 +95,116 @@ fun TelaEntrada(aoEntrar: () -> Unit) {
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cores.papel)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Medidas.margem),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Spacer(Modifier.height(Medidas.espacoLongo))
-        Image(
-            painter = painterResource(R.drawable.saniflow_mark),
-            contentDescription = "Marca Saniflow",
-            modifier = Modifier.size(56.dp)
-        )
-        Spacer(Modifier.height(Medidas.espacoCurto))
-        Text(
-            "Segurança alimentar,\nda cozinha ao laudo.",
-            style = MaterialTheme.typography.headlineMedium,
-            color = cores.tinta
-        )
-        Spacer(Modifier.height(Medidas.espacoCurto))
-        Text(
-            "Entre uma vez com sinal. Depois disso o aplicativo trabalha offline, " +
-                "e sobe o que registrou quando a rede voltar.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = cores.tinta3
-        )
+    fun entrar() {
+        if (enviando) return
+        enviando = true
+        erros = emptyList()
+        escopo.launch { tratar(app.repositorioDeAcesso.entrar(PedidoDeEntrada(email, senha))) }
+    }
 
-        Spacer(Modifier.height(Medidas.espacoLongo * 2))
+    val formulario: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
+            Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio3))
+                .background(cores.papel).padding(20.dp)) {
+                Text("Bem-vindo de volta", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                Spacer(Modifier.height(4.dp))
+                Text("Entre com o acesso criado pela sua equipe.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                Spacer(Modifier.height(20.dp))
 
-        CampoDeFormulario(
-            rotulo = "E-mail",
-            valor = email,
-            aoMudar = { email = it; erros = emptyList() },
-            dica = "voce@empresa.com.br",
-            erro = erroDe(CampoDeEntrada.EMAIL),
-            teclado = KeyboardType.Email,
-            habilitado = !enviando
-        )
+                CampoDeFormulario(
+                    rotulo = "E-mail",
+                    valor = email,
+                    aoMudar = { email = it; erros = emptyList() },
+                    dica = "voce@empresa.com.br",
+                    erro = erroDe(CampoDeEntrada.EMAIL),
+                    teclado = KeyboardType.Email,
+                    habilitado = !enviando,
+                    icone = Icons.Outlined.MailOutline
+                )
 
-        Spacer(Modifier.height(Medidas.espaco))
+                Spacer(Modifier.height(Medidas.espaco))
 
-        CampoDeFormulario(
-            rotulo = "Senha",
-            valor = senha,
-            aoMudar = { senha = it; erros = emptyList() },
-            erro = erroDe(CampoDeEntrada.SENHA),
-            segredo = true,
-            teclado = KeyboardType.Password,
-            acaoDoTeclado = ImeAction.Done,
-            habilitado = !enviando
-        )
+                CampoDeFormulario(
+                    rotulo = "Senha",
+                    valor = senha,
+                    aoMudar = { senha = it; erros = emptyList() },
+                    erro = erroDe(CampoDeEntrada.SENHA),
+                    segredo = true,
+                    teclado = KeyboardType.Password,
+                    acaoDoTeclado = ImeAction.Done,
+                    habilitado = !enviando,
+                    icone = Icons.Outlined.Lock,
+                    aoConcluir = ::entrar
+                )
 
-        androidx.compose.material3.TextButton(enabled = !enviando, onClick = {
-            try {
-                contexto.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://app.saniflow.com.br/#recuperar")))
-            } catch (erro: android.content.ActivityNotFoundException) {
-                erroDeRecuperacao = "Abra app.saniflow.com.br no navegador e toque em Esqueci minha senha."
+                androidx.compose.material3.TextButton(enabled = !enviando, onClick = {
+                    try {
+                        contexto.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("${BuildConfig.PORTAL_BASE}/portal/#recuperar")))
+                    } catch (erro: android.content.ActivityNotFoundException) {
+                        erroDeRecuperacao = "Abra ${BuildConfig.PORTAL_BASE}/portal/ no navegador e toque em Esqueci minha senha."
+                    }
+                }) { Text("Esqueci minha senha") }
+                erroDeRecuperacao?.let { AvisoDeFormulario(it) }
+
+                if (erroGeral != null) {
+                    Spacer(Modifier.height(Medidas.espaco))
+                    AvisoDeFormulario(erroGeral)
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                BotaoPrimario(
+                    texto = if (enviando) "Entrando…" else "Entrar",
+                    habilitado = !enviando,
+                    emAndamento = enviando,
+                    aoTocar = ::entrar
+                )
             }
-        }) { Text("Esqueci minha senha") }
-        erroDeRecuperacao?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
 
-        if (erroGeral != null) {
-            Spacer(Modifier.height(Medidas.espaco))
-            Text(erroGeral, style = MaterialTheme.typography.bodyMedium, color = cores.critico)
+            Spacer(Modifier.height(16.dp))
+            BotaoSecundario(texto = "Entrar em demonstração", habilitado = !enviando) {
+                enviando = true
+                erros = emptyList()
+                escopo.launch { tratar(app.repositorioDeAcesso.entrarEmDemonstracao()) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Uma cozinha de exemplo, sem envio ao servidor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+            Spacer(Modifier.height(Medidas.espacoLongo))
         }
-
-        Spacer(Modifier.height(Medidas.espacoLongo))
-
-        BotaoPrimario(
-            texto = if (enviando) "Entrando…" else "Entrar",
-            habilitado = !enviando
-        ) {
-            enviando = true
-            erros = emptyList()
-            escopo.launch {
-                tratar(app.repositorioDeAcesso.entrar(PedidoDeEntrada(email, senha)))
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel2)
+        .windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.Center) {
+        if (maxWidth >= 840.dp) {
+            Row(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 32.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    MarcaDaEntrada()
+                    Text("Sua operação,\nem dia.", style = MaterialTheme.typography.headlineLarge, color = cores.acentoForte)
+                    Text("Produção organizada, prazos acompanhados e registros da sua equipe no mesmo lugar.",
+                        style = MaterialTheme.typography.bodyLarge, color = cores.tinta2)
+                    Text("Acesse a unidade e continue de onde parou.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+                }
+                formulario(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()))
+            }
+        } else {
+            Column(Modifier.widthIn(max = 420.dp).fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = Medidas.margem, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                MarcaDaEntrada()
+                formulario(Modifier.fillMaxWidth())
             }
         }
+    }
+}
 
-        Spacer(Modifier.height(Medidas.espacoLongo * 2))
-        Regua(Modifier.fillMaxWidth())
-        Spacer(Modifier.height(Medidas.espacoLongo))
-
-        /*
-         * A entrada de demonstração é um caminho separado e rotulado, e não um
-         * atalho escondido. O servidor de produção ainda não existe; sem isto não
-         * há como percorrer o aplicativo. Sai quando a autenticação entrar — está
-         * na lista de pendências do README.
-         */
-        Text(
-            "Sem conta ainda?",
-            style = MaterialTheme.typography.titleSmall,
-            color = cores.tinta
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "A autenticação de produção ainda não está no ar. A entrada de " +
-                "demonstração abre o aplicativo com a unidade e os lotes de exemplo, " +
-                "sem nada subir para servidor nenhum.",
-            style = MaterialTheme.typography.bodySmall,
-            color = cores.tinta3
-        )
-        Spacer(Modifier.height(Medidas.espaco))
-        BotaoSecundario(texto = "Entrar em demonstração", habilitado = !enviando) {
-            enviando = true
-            erros = emptyList()
-            escopo.launch { tratar(app.repositorioDeAcesso.entrarEmDemonstracao()) }
+@Composable
+private fun MarcaDaEntrada() {
+    val cores = LocalCores.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Image(painterResource(R.drawable.saniflow_mark), contentDescription = "Marca Saniflow", modifier = Modifier.size(38.dp))
+        Column {
+            Text("Saniflow", style = MaterialTheme.typography.titleLarge, color = cores.acentoForte)
+            Text("Sua operação, em dia.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
-        Spacer(Modifier.height(Medidas.espacoLongo))
     }
 }

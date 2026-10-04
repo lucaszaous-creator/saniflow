@@ -1,6 +1,8 @@
 package br.com.saniflow.telas
 
 import android.net.Uri
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -10,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +22,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.foundation.layout.size
+import br.com.saniflow.design.SecaoDeFormulario
+import br.com.saniflow.design.CampoDeFormulario
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,15 +53,13 @@ import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.checklist.EncerramentoDaVisita
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LinhaDeValor
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
@@ -85,7 +92,9 @@ class ModeloDeApontamento(
         val responsavel: String = "",
         val anexos: List<Anexo> = emptyList(),
         val salvando: Boolean = false,
+        val preparandoFoto: Boolean = false,
         val salvo: Boolean = false,
+        val erro: String? = null,
         val avisoDeLocalizacao: String? = null
     ) {
         val podeSalvar: Boolean
@@ -114,10 +123,11 @@ class ModeloDeApontamento(
         }
     }
 
-    fun mudarDescricao(texto: String) { interno.value = interno.value.copy(descricao = texto) }
-    fun mudarResponsavel(texto: String) { interno.value = interno.value.copy(responsavel = texto) }
+    fun mudarDescricao(texto: String) { if (!interno.value.salvando) interno.value = interno.value.copy(descricao = texto) }
+    fun mudarResponsavel(texto: String) { if (!interno.value.salvando) interno.value = interno.value.copy(responsavel = texto) }
 
     fun mudarGravidade(gravidade: Gravidade) {
+        if (interno.value.salvando) return
         interno.value = interno.value.copy(
             gravidade = gravidade,
             prazo = EncerramentoDaVisita.prazoSugerido(gravidade, LocalDate.now())
@@ -126,55 +136,58 @@ class ModeloDeApontamento(
 
     /** Carimba a foto recém-capturada e anexa ao apontamento. */
     fun anexarFoto(arquivo: File) {
+        if (interno.value.salvando || interno.value.salvo) return
+        interno.value = interno.value.copy(salvando = true, preparandoFoto = true, erro = null)
         viewModelScope.launch {
-            interno.value = interno.value.copy(salvando = true)
-            val sessao = aplicacao.estadoDaSessao()
-            val onde = aplicacao.captura.coordenadaAtual()
-
-            val resultado = aplicacao.captura.carimbar(
-                arquivoOriginal = arquivo,
-                capturadoEm = Instant.now(),
-                onde = onde,
-                rotuloDaUnidade = sessao.nomeDaUnidadeAtual
-            )
-
-            interno.value = interno.value.copy(
-                anexos = interno.value.anexos + resultado.anexo,
-                salvando = false,
-                avisoDeLocalizacao = if (onde == null) {
-                    "Sem sinal de GPS: a foto foi carimbada com data e hora, sem coordenada."
-                } else null
-            )
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                val onde = aplicacao.captura.coordenadaAtual()
+                val resultado = aplicacao.captura.carimbar(
+                    arquivoOriginal = arquivo,
+                    capturadoEm = Instant.now(),
+                    onde = onde,
+                    rotuloDaUnidade = sessao.nomeDaUnidadeAtual
+                )
+                interno.value = interno.value.copy(
+                    anexos = interno.value.anexos + resultado.anexo,
+                    avisoDeLocalizacao = if (onde == null) {
+                        "Sem sinal de GPS: a foto foi carimbada com data e hora, sem coordenada."
+                    } else null
+                )
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível preparar a foto. Tente capturar novamente.")
+            } finally {
+                interno.value = interno.value.copy(salvando = false, preparandoFoto = false)
+            }
         }
     }
 
     fun salvar() {
         val atual = interno.value
-        if (atual.salvando || atual.salvo) return
-        interno.value = atual.copy(salvando = true)
+        if (!atual.podeSalvar || atual.salvo) return
+        interno.value = atual.copy(salvando = true, erro = null)
         viewModelScope.launch {
             try {
-            interno.value = atual.copy(salvando = true)
-            val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return@launch
-            val sessao = aplicacao.estadoDaSessao()
-
-            aplicacao.repositorioDeVisitas.apontar(
-                visitaId = visitaId,
-                unidadeId = Id(cabecalho.unidadeId),
-                itemId = itemId,
-                descricao = atual.descricao,
-                gravidade = atual.gravidade,
-                prazo = atual.prazo,
-                responsavel = atual.responsavel,
-                anexos = atual.anexos,
-                autoria = sessao.autoria(onde = atual.anexos.firstNotNullOfOrNull { it.onde })
-            )
-
-            interno.value = interno.value.copy(salvando = false, salvo = true)
-                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                val cabecalho = checkNotNull(aplicacao.banco.visitaDao().buscar(visitaId.valor)) { "Esta visita não está mais disponível." }
+                val sessao = aplicacao.estadoDaSessao()
+                aplicacao.repositorioDeVisitas.apontar(
+                    visitaId = visitaId,
+                    unidadeId = Id(cabecalho.unidadeId),
+                    itemId = itemId,
+                    descricao = atual.descricao,
+                    gravidade = atual.gravidade,
+                    prazo = atual.prazo,
+                    responsavel = atual.responsavel,
+                    anexos = atual.anexos,
+                    autoria = sessao.autoria(onde = atual.anexos.firstNotNullOfOrNull { it.onde })
+                )
+                interno.value = interno.value.copy(salvo = true)
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+                interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível salvar. Tente novamente.")
             } finally { interno.value = interno.value.copy(salvando = false) }
         }
     }
@@ -189,14 +202,15 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
     val cores = LocalCores.current
     val contexto = LocalContext.current
 
-    var arquivoPendente by remember { mutableStateOf<File?>(null) }
+    // Somente o caminho temporário vai no estado da Activity; File não é serializado.
+    var caminhoPendente by rememberSaveable(visitaId.valor, itemId?.valor) { mutableStateOf<String?>(null) }
 
     val capturar = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { deuCerto ->
-        val arquivo = arquivoPendente
+        val arquivo = caminhoPendente?.let(::File)
         if (deuCerto && arquivo != null) modelo.anexarFoto(arquivo)
-        arquivoPendente = null
+        caminhoPendente = null
     }
 
     val pedirCamera = rememberLauncherForActivityResult(
@@ -204,7 +218,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
     ) { concedida ->
         if (concedida) {
             val arquivo = modelo.arquivoDeCaptura()
-            arquivoPendente = arquivo
+            caminhoPendente = arquivo.absolutePath
             capturar.launch(uriDe(contexto, arquivo))
         }
     }
@@ -213,10 +227,10 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
         if (estado.salvo) aoVoltar()
     }
 
-    Column(Modifier.fillMaxSize()) {
+    MolduraDoFormulario(larguraMaxima = 720.dp) { amplo ->
         CabecalhoDeTela(
             titulo = "Apontamento",
-            subtitulo = "Foto com data, hora e coordenada gravadas",
+            subtitulo = "Evidência e ação corretiva",
             aoVoltar = aoVoltar,
             // A gravidade escolhida fica no cabeçalho, como no mockup: é ela que
             // define o prazo, e quem revisa o apontamento depois lê primeiro o
@@ -239,28 +253,27 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                 .verticalScroll(rememberScrollState())
         ) {
             // ── Evidência ─────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Evidência")
-                Spacer(Modifier.height(Medidas.espacoCurto))
+            SecaoDeFormulario("Evidência", modifier = Modifier.padding(Medidas.margem).animateContentSize(),
+                detalhe = "1 de 2 · Registre o que foi encontrado", icone = Icons.Outlined.PhotoCamera) {
 
                 if (estado.anexos.isEmpty()) {
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(180.dp)
+                            .height(136.dp)
                             .clip(RoundedCornerShape(Medidas.raio2))
                             .background(cores.papel3)
                             .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-                            .clickable {
+                            .clickable(enabled = !estado.salvando) {
                                 pedirCamera.launch(android.Manifest.permission.CAMERA)
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            "Tocar para fotografar",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = cores.tinta3
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = cores.acento, modifier = Modifier.size(28.dp))
+                            Text("Adicionar foto", style = MaterialTheme.typography.titleSmall, color = cores.acentoForte)
+                            Text("A captura registra data e hora", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                        }
                     }
                 } else {
                     estado.anexos.forEach { anexo ->
@@ -282,7 +295,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                         }
                         Text(
                             buildString {
-                                append("FOTO · ")
+                                append("Foto · ")
                                 append(
                                     anexo.capturadoEm.atZone(java.time.ZoneId.systemDefault())
                                         .toLocalDateTime()
@@ -293,36 +306,41 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                                     append(it.rotulo())
                                 }
                             },
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = Monoespacada),
+                            style = MaterialTheme.typography.bodySmall,
                             color = cores.tinta3
                         )
                         Spacer(Modifier.height(Medidas.espacoCurto))
                     }
-                    BotaoSecundario("Adicionar outra foto") {
+                    BotaoSecundario("Adicionar outra foto", habilitado = !estado.salvando) {
                         pedirCamera.launch(android.Manifest.permission.CAMERA)
                     }
                 }
 
+                AnimatedVisibility(estado.preparandoFoto) {
+                    Text("Preparando e carimbando a foto…", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                }
+
                 estado.avisoDeLocalizacao?.let {
                     Spacer(Modifier.height(Medidas.espacoCurto))
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = cores.atencao)
+                    AvisoDeFormulario(it, erro = false)
                 }
             }
             Regua(forte = true)
 
             // ── Campos ────────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Item")
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                CampoDeTextoSimples(
+            SecaoDeFormulario("Correção", modifier = Modifier.padding(Medidas.margem),
+                detalhe = "2 de 2 · Descreva e atribua a responsabilidade", icone = Icons.Outlined.Assignment) {
+                CampoDeFormulario(
+                    rotulo = "O que foi encontrado",
                     valor = estado.descricao,
                     aoMudar = modelo::mudarDescricao,
                     dica = "O que foi encontrado",
+                    habilitado = !estado.salvando,
                     linhas = 2
                 )
 
                 Spacer(Modifier.height(Medidas.espacoLongo))
-                RotuloMono("Gravidade")
+                Text("Gravidade", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 SeletorDeOpcoes(
                     opcoes = Gravidade.entries,
@@ -345,24 +363,28 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                 )
 
                 Spacer(Modifier.height(Medidas.espacoLongo))
-                RotuloMono("Responsável")
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                CampoDeTextoSimples(
+                CampoDeFormulario(
+                    rotulo = "Responsável pela correção",
                     valor = estado.responsavel,
                     aoMudar = modelo::mudarResponsavel,
-                    dica = "Quem responde pela correção no estabelecimento"
+                    dica = "Quem responde pela correção no estabelecimento",
+                    habilitado = !estado.salvando
                 )
             }
 
             Column(
-                Modifier.padding(horizontal = Medidas.margem),
+                Modifier.padding(horizontal = Medidas.margem).animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
             ) {
                 BotaoPrimario(
-                    texto = "Salvar apontamento",
+                    texto = if (estado.preparandoFoto) "Preparando foto…" else if (estado.salvando) "Salvando…" else "Salvar apontamento",
                     habilitado = estado.podeSalvar,
+                    emAndamento = estado.preparandoFoto || estado.salvando,
                     aoTocar = modelo::salvar
                 )
+                AnimatedVisibility(estado.erro != null) {
+                    AvisoDeFormulario(estado.erro.orEmpty())
+                }
                 if (!estado.podeSalvar && !estado.salvando) {
                     Text(
                         "Descrição e responsável são obrigatórios: sem eles o plano de ação não pode ser cobrado.",

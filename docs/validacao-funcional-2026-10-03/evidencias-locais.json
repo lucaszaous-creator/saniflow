@@ -1,0 +1,137 @@
+{
+  "android": {
+    "junit": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "xmls": [
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.AnexosLocalhostTest.xml",
+        "sha256": "c0e84c3693d831ed67304bdac3cad2b423d7bdea5edfb8a65fdccd8dc8741932",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.ChaveDeVersaoTest.xml",
+        "sha256": "21aa618d588858ab08cc13ca1bdac8874f3fcb01c6ced0e8ac1cb10e948ffc8b",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.ContratoDeLoteTest.xml",
+        "sha256": "d72f1a592ec608a0a60fe4c8a52cb7af19d3bbee3569a85e306e00fefa746a94",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.ConversoresTest.xml",
+        "sha256": "f926cef101d00e19f2ac7731a46d2f373c90acb57f382341f32d1ddf82bb9ea2",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.DataHoraDoLoteTest.xml",
+        "sha256": "bbdccbcd9ba32bf2af330be4fd829830252afe5441e8e015929b89d7091a3809",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.MobileSupabaseLocalTest.xml",
+        "sha256": "3a7cdbea7247f23a24d61bca50f7973696e1ff6b1e997a98202800da3259a910",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.PlanejamentoDaFilaTest.xml",
+        "sha256": "28c1ff61dad098b837c34e759cb8ce5cd5b77027f7a4a02eb79300e3b3f9544c",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.ReservadorDeFaixasTest.xml",
+        "sha256": "99dfaf697bd0e982fee7496c23a5f539fb6081317702f83d56293d9b6afa05c6",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.RotasSemImpressaoTest.xml",
+        "sha256": "926b8b0eb348af4dea82085233bf48c952602140de32f830938da928e1064434",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.SincronizacaoLocalhostTest.xml",
+        "sha256": "bdeba35f60cd0033677ec34f0aeb03b3fa71081cdb1c7e01946788b235762c58",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "arquivo": "android/app/build/test-results/testDebugUnitTest/TEST-br.com.saniflow.UnidadeDoLoteNoContratoTest.xml",
+        "sha256": "f669371e5195f074b67159a93e28526b695aa40d540c8df4a2ecfbf9a18389cb",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "apk": {
+      "arquivo": "android/app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 26160024,
+      "sha256": "fb8814abb702fc5a36652bfea9c197c194533321426da9865a7d911c86784375"
+    }
+  },
+  "host": "Windows",
+  "ios_local": "xcodebuild/xcrun/swift não encontrados no PATH Windows; não há build iOS local confirmado",
+  "web": {
+    "smoke": "10 cenários executados por site/test/portal-local.e2e.cjs com Microsoft Edge headless e servidor localhost4173; processo exit0",
+    "capturas": [
+      {
+        "arquivo": "assinatura-desktop.png",
+        "sha256": "ffdbe45608c3c45565b7b39d9037e7c6b56770218e2d463bcc6b881bb86c49e5"
+      },
+      {
+        "arquivo": "assinatura-mobile.png",
+        "sha256": "0481cc69474a9d1cc29d6cb26a1e1cee6fa6a95d6ef5db02bbd3b91e09135cf8"
+      },
+      {
+        "arquivo": "lotes-desktop.png",
+        "sha256": "91b51b003ca62ed1be266b934da9479f0efd34c1061ecfde6a664d2bb11adda8"
+      }
+    ]
+  },
+  "seed_local": {
+    "schema": 1,
+    "regras_produto": {
+      "RESFRIADO": {
+        "quantidade": 3,
+        "unidade": "DIAS",
+        "base": "MANIPULACAO",
+        "venceNoFimDoDia": true,
+        "normaReferencia": null,
+        "observacao": "Prazo fictÃ­cio para teste; revisar pela responsÃ¡vel tÃ©cnica."
+      }
+    }
+  }
+}

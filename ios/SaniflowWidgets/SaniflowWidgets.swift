@@ -13,7 +13,6 @@ import SaniflowKit
 struct SaniflowWidgets: WidgetBundle {
     var body: some Widget {
         ResfriamentoAoVivo()
-        ImpressaoAoVivo()
         VisitaAoVivo()
         WidgetDeValidades()
         WidgetDaProximaVisita()
@@ -164,81 +163,6 @@ private struct TelaDeBloqueioDoResfriamento: View {
             }
         }
         .padding(14)
-    }
-}
-
-// MARK: - Impressão
-
-struct ImpressaoAoVivo: Widget {
-    var body: some WidgetConfiguration {
-        ActivityConfiguration(for: AtributosDeImpressao.self) { contexto in
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(contexto.state.concluido ? "Lote impresso" : "Imprimindo etiquetas")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text("\(contexto.attributes.nome) · \(contexto.attributes.impressora)")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text("\(contexto.state.emitidas) de \(contexto.state.total)")
-                        .font(.system(size: 15, weight: .medium, design: .monospaced))
-                }
-
-                ProgressView(value: contexto.state.progresso)
-                    .tint(contexto.state.erro == nil ? Cor.verdeClaro : Cor.vermelho)
-
-                if let erro = contexto.state.erro {
-                    Text(erro).font(.system(size: 11)).foregroundStyle(Cor.vermelho)
-                }
-            }
-            .padding(14)
-            .activityBackgroundTint(Color.black.opacity(0.55))
-        } dynamicIsland: { contexto in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Imprimindo")
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Cor.tinta3)
-                        Text(contexto.attributes.nome)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                    }
-                    .padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Text("\(contexto.state.emitidas)/\(contexto.state.total)")
-                        .font(.system(size: 20, weight: .medium, design: .monospaced))
-                        .padding(.trailing, 4)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        ProgressView(value: contexto.state.progresso).tint(Cor.verdeClaro)
-                        HStack {
-                            Text(contexto.attributes.impressora)
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(Cor.tinta3)
-                            Spacer()
-                            Link(destination: URL(string: "saniflow://impressao/\(contexto.attributes.trabalhoId)")!) {
-                                Text("Ver lote").font(.system(size: 12, weight: .medium))
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                }
-            } compactLeading: {
-                Image(systemName: "printer.fill").foregroundStyle(Cor.verdeClaro)
-            } compactTrailing: {
-                Text("\(contexto.state.percentual)%")
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
-            } minimal: {
-                Image(systemName: "printer.fill").foregroundStyle(Cor.verdeClaro)
-            }
-            .widgetURL(URL(string: "saniflow://impressao/\(contexto.attributes.trabalhoId)"))
-            .keylineTint(Cor.verdeClaro)
-        }
     }
 }
 

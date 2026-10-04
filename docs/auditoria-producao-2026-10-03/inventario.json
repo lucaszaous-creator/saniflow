@@ -1,0 +1,1162 @@
+{
+  "data": "2026-10-03",
+  "commit_base": "75cbb3c044f30b3e87455e5626bf06dc42143273",
+  "limites": "Auditoria de código/documentação do repositório e CI, mais testes locais HTTP com Supabase simulado. Sem Docker/PostgreSQL, produção, painel de DNS/lojas/SMTP, navegador ponta a ponta ou aparelhos reais. Ausência no Git não prova ausência externa. Não há probabilidade estatística de completude global. Nenhuma feature nova é presumida obrigatória; falhas em recursos existentes e limites do lançamento são considerados. Correções locais ainda não publicadas.",
+  "arquivos_versionados": [
+    ".github/workflows/verificacao.yml",
+    ".gitignore",
+    "README.md",
+    "android/README.md",
+    "android/app/build.gradle.kts",
+    "android/app/proguard-rules.pro",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/1.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/10.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/11.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/2.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/3.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/4.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/5.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/6.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/7.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/8.json",
+    "android/app/schemas/br.com.saniflow.dados.local.BancoLocal/9.json",
+    "android/app/src/main/AndroidManifest.xml",
+    "android/app/src/main/kotlin/br/com/saniflow/MainActivity.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/SaniflowApp.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/captura/CapturaComCarimbo.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/captura/Qr.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/CofreDeCredencial.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/Semente.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/Sessao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/local/BancoLocal.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/local/Conversores.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/local/Daos.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/local/Entidades.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/local/ImportadorDeSnapshot.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/local/Mapeamentos.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/rede/ApiSaniflow.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/ArquivosDeDocumentos.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/Auditoria.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/DossieExportavel.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/PermissaoDeEscrita.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeAcesso.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeCadastro.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeLotes.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeTemperaturas.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeVisitas.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/design/Componentes.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/design/ComponentesDeDensidade.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/design/EtiquetaDesenhada.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/design/Tema.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/impressao/RepositorioDeImpressao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/impressao/ServicoDeImpressao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/impressao/Transporte.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/navegacao/NavegacaoSaniflow.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/navegacao/PortaoDeAcesso.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/navegacao/Rotas.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/notificacao/Notificacoes.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/notificacao/ReceptorDeAcaoDeNotificacao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/notificacao/ServicoDeResfriamento.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/notificacao/TrabalhoDeAlertas.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/pdf/RelatorioEmPdf.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/sync/Sincronizacao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/Comum.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaAgenda.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaApontamento.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaChecklist.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaDocumentos.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaEncerramento.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaEntrada.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaEquipe.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaEscolhaDeUnidade.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaFichaTecnica.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaFilaDeImpressao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaImpressoras.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaInicio.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaInsumos.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaItemDoRoteiro.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaMinhaConta.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaNovaEtiqueta.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaNovaFicha.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaPerdas.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaPlanoDeAcao.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaPreparo.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaPreviaDaEtiqueta.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaProdutos.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaRastreio.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaResfriamento.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaTemperaturas.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaValidades.kt",
+    "android/app/src/main/kotlin/br/com/saniflow/telas/TelaVisitas.kt",
+    "android/app/src/main/res/drawable-nodpi/saniflow_mark.png",
+    "android/app/src/main/res/drawable/frente_icone.xml",
+    "android/app/src/main/res/drawable/fundo_icone.xml",
+    "android/app/src/main/res/drawable/ic_aba_etiquetar.xml",
+    "android/app/src/main/res/drawable/ic_aba_inicio.xml",
+    "android/app/src/main/res/drawable/ic_aba_temperaturas.xml",
+    "android/app/src/main/res/drawable/ic_aba_validades.xml",
+    "android/app/src/main/res/drawable/ic_aba_visitas.xml",
+    "android/app/src/main/res/drawable/ic_saniflow.xml",
+    "android/app/src/main/res/font/ibm_plex_mono_medium.ttf",
+    "android/app/src/main/res/font/ibm_plex_mono_regular.ttf",
+    "android/app/src/main/res/font/ibm_plex_mono_semibold.ttf",
+    "android/app/src/main/res/font/instrument_sans_bold.ttf",
+    "android/app/src/main/res/font/instrument_sans_medium.ttf",
+    "android/app/src/main/res/font/instrument_sans_regular.ttf",
+    "android/app/src/main/res/font/instrument_sans_semibold.ttf",
+    "android/app/src/main/res/font/inter_medium.ttf",
+    "android/app/src/main/res/font/inter_regular.ttf",
+    "android/app/src/main/res/font/inter_semibold.ttf",
+    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "android/app/src/main/res/values-night/colors.xml",
+    "android/app/src/main/res/values-night/themes.xml",
+    "android/app/src/main/res/values/colors.xml",
+    "android/app/src/main/res/values/strings.xml",
+    "android/app/src/main/res/values/themes.xml",
+    "android/app/src/main/res/xml/caminhos_de_arquivo.xml",
+    "android/app/src/main/res/xml/regras_de_extracao.xml",
+    "android/app/src/test/kotlin/br/com/saniflow/ConversoresTest.kt",
+    "android/build.gradle.kts",
+    "android/gradle.properties",
+    "android/gradle/libs.versions.toml",
+    "android/gradle/wrapper/gradle-wrapper.jar",
+    "android/gradle/wrapper/gradle-wrapper.properties",
+    "android/gradlew",
+    "android/gradlew.bat",
+    "android/settings.gradle.kts",
+    "api/.env.example",
+    "api/Dockerfile",
+    "api/README.md",
+    "api/package-lock.json",
+    "api/package.json",
+    "api/src/server.js",
+    "commercial/.prettierrc",
+    "commercial/README.md",
+    "commercial/eslint.config.mjs",
+    "commercial/generate-bed.cjs",
+    "commercial/package-lock.json",
+    "commercial/package.json",
+    "commercial/public/saniflow-mark.png",
+    "commercial/public/trilha-saniflow.wav",
+    "commercial/remotion.config.ts",
+    "commercial/src/Composition.tsx",
+    "commercial/src/Root.tsx",
+    "commercial/src/index.css",
+    "commercial/src/index.ts",
+    "commercial/tsconfig.json",
+    "core/build.gradle.kts",
+    "core/gradle/wrapper/gradle-wrapper.jar",
+    "core/gradle/wrapper/gradle-wrapper.properties",
+    "core/gradlew",
+    "core/gradlew.bat",
+    "core/settings.gradle.kts",
+    "core/src/main/kotlin/br/com/saniflow/core/acesso/Entrada.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/acesso/Permissao.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/agenda/Recorrencia.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/cadastro/RascunhoDeFichaTecnica.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/cadastro/RascunhoDeInsumo.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/cadastro/RascunhoDeProduto.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/checklist/Comparativo.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/checklist/RoteiroRdc216.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/checklist/Score.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/documento/SituacaoDoDocumento.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/Dialetos.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/Etiqueta.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/Layout.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/RenderizadorCpcl.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/RenderizadorEpl.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/RenderizadorEscPos.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/RenderizadorZpl.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/etiqueta/TextosDaEtiqueta.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/ficha/CustoDoLote.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/ficha/FichaTecnica.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/ficha/FolhaDeProducao.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/ficha/Nutricao.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/lote/GeradorDeLote.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/modelo/Basico.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/modelo/Cadastro.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/modelo/Medidas.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/modelo/Registros.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/relatorio/RelatorioDeVisita.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/relatorio/ResumoDaUnidade.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/rotulagem/DeclaracaoFrontal.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/rotulagem/TabelaNutricional.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/rotulagem/ValoresDiarios.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/sync/Outbox.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/sync/Trilha.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/temperatura/Resfriamento.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/validade/BloqueioDeLote.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/validade/RegraDeValidade.kt",
+    "core/src/main/kotlin/br/com/saniflow/core/validade/Semaforo.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/AcessoTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/CadastroDeProdutoTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/EtiquetaTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/FichaTecnicaTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/PromessasDoSiteTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/RotulagemTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/SincronizacaoTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/TemperaturaTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/ValidadeTest.kt",
+    "core/src/test/kotlin/br/com/saniflow/core/VisitaTest.kt",
+    "design-system/README.md",
+    "design-system/android/README.md",
+    "design-system/ios/README.md",
+    "design-system/tokens.json",
+    "design-system/web/tokens.css",
+    "docs/analise-proapp.md",
+    "docs/arquitetura-e-custos.html",
+    "docs/arquivos-de-documentos.md",
+    "docs/baixas-e-perdas.md",
+    "docs/baseline-seguranca-api.md",
+    "docs/como-testar.md",
+    "docs/gerenciador-web.md",
+    "docs/licencas-de-fonte.txt",
+    "docs/recuperacao-de-senha.md",
+    "docs/regras-de-dominio.md",
+    "docs/relatorios-arquivados-android.md",
+    "ferramentas/conferir-design.py",
+    "ferramentas/conferir-espelho.py",
+    "ferramentas/conferir-etiqueta.py",
+    "ferramentas/conferir-kotlin.py",
+    "ferramentas/conferir-layout.py",
+    "ferramentas/conferir-promessas.py",
+    "ferramentas/conferir-swift.py",
+    "ferramentas/conferir-telas.py",
+    "ferramentas/sincronizar-design.py",
+    "infra/supabase/README.md",
+    "infra/supabase/config.toml",
+    "infra/supabase/migrations/20260927000000_security_foundation.sql",
+    "infra/supabase/migrations/20260928000000_document_storage.sql",
+    "infra/supabase/migrations/20260928010000_unit_administration.sql",
+    "infra/supabase/migrations/20260928020000_unit_access.sql",
+    "infra/supabase/templates/recovery.html",
+    "ios/Fontes/ibm_plex_mono_medium.ttf",
+    "ios/Fontes/ibm_plex_mono_regular.ttf",
+    "ios/Fontes/ibm_plex_mono_semibold.ttf",
+    "ios/Fontes/instrument_sans_bold.ttf",
+    "ios/Fontes/instrument_sans_medium.ttf",
+    "ios/Fontes/instrument_sans_regular.ttf",
+    "ios/Fontes/instrument_sans_semibold.ttf",
+    "ios/Fontes/inter_medium.ttf",
+    "ios/Fontes/inter_regular.ttf",
+    "ios/Fontes/inter_semibold.ttf",
+    "ios/README.md",
+    "ios/Saniflow/AoVivo/GerenteDeAtividades.swift",
+    "ios/Saniflow/Captura/CapturaComCarimbo.swift",
+    "ios/Saniflow/Captura/Qr.swift",
+    "ios/Saniflow/Dados/Cofre.swift",
+    "ios/Saniflow/Dados/Modelos.swift",
+    "ios/Saniflow/Dados/Repositorio.swift",
+    "ios/Saniflow/Dados/RepositorioAcoes.swift",
+    "ios/Saniflow/Dados/RepositorioDeAcesso.swift",
+    "ios/Saniflow/Dados/Semente.swift",
+    "ios/Saniflow/Dados/Serializacao.swift",
+    "ios/Saniflow/Dados/Sessao.swift",
+    "ios/Saniflow/Dados/Sincronizacao.swift",
+    "ios/Saniflow/Design/Componentes+Densidade.swift",
+    "ios/Saniflow/Design/Componentes.swift",
+    "ios/Saniflow/Design/Etiqueta+Desenho.swift",
+    "ios/Saniflow/Design/Tema.swift",
+    "ios/Saniflow/Impressao/FilaDeImpressao.swift",
+    "ios/Saniflow/Impressao/Impressora.swift",
+    "ios/Saniflow/Pdf/RelatorioEmPdf.swift",
+    "ios/Saniflow/Recursos/Assets.xcassets/AppIcon.appiconset/Contents.json",
+    "ios/Saniflow/Recursos/Assets.xcassets/Contents.json",
+    "ios/Saniflow/Recursos/Assets.xcassets/FundoDeAbertura.colorset/Contents.json",
+    "ios/Saniflow/Recursos/Assets.xcassets/SaniflowMark.imageset/Contents.json",
+    "ios/Saniflow/Recursos/Assets.xcassets/SaniflowMark.imageset/saniflow-mark.png",
+    "ios/Saniflow/Saniflow.entitlements",
+    "ios/Saniflow/SaniflowApp.swift",
+    "ios/Saniflow/Telas/PortaoDeAcesso.swift",
+    "ios/Saniflow/Telas/TelaAgendaEFichas.swift",
+    "ios/Saniflow/Telas/TelaDocumentos.swift",
+    "ios/Saniflow/Telas/TelaEncerramento.swift",
+    "ios/Saniflow/Telas/TelaEntrada.swift",
+    "ios/Saniflow/Telas/TelaEquipe.swift",
+    "ios/Saniflow/Telas/TelaEscolhaDeUnidade.swift",
+    "ios/Saniflow/Telas/TelaFichaTecnica.swift",
+    "ios/Saniflow/Telas/TelaImpressaoEImpressoras.swift",
+    "ios/Saniflow/Telas/TelaInicio.swift",
+    "ios/Saniflow/Telas/TelaItemDoRoteiro.swift",
+    "ios/Saniflow/Telas/TelaNovaEtiqueta.swift",
+    "ios/Saniflow/Telas/TelaPerdas.swift",
+    "ios/Saniflow/Telas/TelaPreparo.swift",
+    "ios/Saniflow/Telas/TelaPreviaDaEtiqueta.swift",
+    "ios/Saniflow/Telas/TelaProdutos.swift",
+    "ios/Saniflow/Telas/TelaRaiz.swift",
+    "ios/Saniflow/Telas/TelaTemperaturas.swift",
+    "ios/Saniflow/Telas/TelaValidades.swift",
+    "ios/Saniflow/Telas/TelaVisitas.swift",
+    "ios/SaniflowKit/Package.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Acesso/Entrada.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Acesso/Permissao.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Agenda/Recorrencia.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/AoVivo/Atributos.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Cadastro/RascunhoDeProduto.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Checklist/Comparativo.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Checklist/RoteiroRdc216.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Checklist/Score.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Documento/SituacaoDoDocumento.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/Dialetos.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/Etiqueta.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/Renderizadores.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/TextosDaEtiqueta.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Ficha/FichaTecnica.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Ficha/FolhaDeProducao.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Ficha/Medidas.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Lote/GeradorDeLote.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Modelo/Basico.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Modelo/Registros.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Relatorio/Relatorio.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Rotulagem/Rotulagem.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Sync/Sincronizacao.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Temperatura/Resfriamento.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Validade/BloqueioDeLote.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Validade/RegraDeValidade.swift",
+    "ios/SaniflowKit/Sources/SaniflowKit/Validade/Semaforo.swift",
+    "ios/SaniflowKit/Tests/SaniflowKitTests/AcessoECadastroTests.swift",
+    "ios/SaniflowKit/Tests/SaniflowKitTests/DominioTests.swift",
+    "ios/SaniflowKit/Tests/SaniflowKitTests/EtiquetaESincronizacaoTests.swift",
+    "ios/SaniflowKit/Tests/SaniflowKitTests/FichaERotulagemTests.swift",
+    "ios/SaniflowKit/Tests/SaniflowKitTests/PromessasDoSiteTests.swift",
+    "ios/SaniflowTests/RotaTests.swift",
+    "ios/SaniflowWidgets/Info.plist",
+    "ios/SaniflowWidgets/SaniflowWidgets.swift",
+    "ios/project.yml",
+    "site/app.js",
+    "site/comercial-poster.png",
+    "site/demo-refresh.css",
+    "site/demo-unified.css",
+    "site/demo.css",
+    "site/demo.html",
+    "site/demo.js",
+    "site/design-tokens.css",
+    "site/index.html",
+    "site/manager-site.css",
+    "site/manager.css",
+    "site/mobile-preview.css",
+    "site/mobile-preview.html",
+    "site/mobile-preview.js",
+    "site/portal/design-tokens.css",
+    "site/portal/index.html",
+    "site/portal/portal-api.js",
+    "site/portal/portal.css",
+    "site/portal/portal.js",
+    "site/portal/saniflow-mark.png",
+    "site/robots.txt",
+    "site/saniflow-comercial-30s.mp4",
+    "site/saniflow-mark.png",
+    "site/screens/android-checklist.png",
+    "site/screens/android-home.png",
+    "site/screens/dashboard.png",
+    "site/screens/ios-label.png",
+    "site/screens/ios-visits.png",
+    "site/screens/issues-desktop.png",
+    "site/screens/labels-desktop.png",
+    "site/screens/manager-actions.png",
+    "site/screens/manager-agenda.png",
+    "site/screens/manager-checklists.png",
+    "site/screens/manager-units.png",
+    "site/screens/reports-desktop.png",
+    "site/screens/routines-desktop.png",
+    "site/site-unified.css",
+    "site/site-v2.css"
+  ],
+  "ci_base": {
+    "sha": "75cbb3c044f30b3e87455e5626bf06dc42143273",
+    "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/36405101884",
+    "jobs": [
+      {
+        "nome": "DomÃ­nio iOS (Swift)",
+        "conclusao": "success"
+      },
+      {
+        "nome": "Android (Kotlin e Compose)",
+        "conclusao": "success"
+      },
+      {
+        "nome": "NÃºcleo (Kotlin)",
+        "conclusao": "success"
+      },
+      {
+        "nome": "ConferÃªncias rÃ¡pidas",
+        "conclusao": "failure"
+      },
+      {
+        "nome": "Aplicativo iOS (SwiftUI)",
+        "conclusao": "success"
+      }
+    ]
+  },
+  "achados": [
+    {
+      "id": "P01",
+      "prioridade": "P0",
+      "area": "Segurança",
+      "titulo": "Custos acessíveis fora da API",
+      "diagnostico": "O mascaramento de preço existe na API, mas can_read_record permite insumos ao perfil com módulo fichas; synced_records e record_versions têm SELECT e portal_snapshot retorna body integral. A configuração versionada oferece um caminho direto com JWT para contornar o mascaramento. Não foi explorado em servidor real.",
+      "acao": "Restringir colunas sensíveis na origem, incluindo histórico e auditoria; manter uma projeção autorizada para composição nutricional. Não basta filtrar o JSON na API.",
+      "aceite": "JWT de cozinha/cliente consulta REST, RPC, versões e auditoria diretamente sem receber custos; técnica autorizada continua recebendo custos.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "infra/supabase/migrations/20260927000000_security_foundation.sql",
+          "linha": 274,
+          "trecho": "271:                             when 'produto' then 'validades'\n272:                             when 'equipamento' then 'temperaturas'\n273:                             when 'local' then 'etiquetagem'\n274:                             when 'insumo' then 'fichas'\n275:                             when 'unidade' then 'equipe'\n276:                             when 'profissional' then 'equipe'\n277:                             when 'ficha_tecnica' then 'fichas'\n278:                             when 'lote' then 'validades'\n279:                             when 'movimento_de_lote' then 'validades'\n280:                             when 'medicao' then 'temperaturas'\n281:                             when 'resfriamento' then 'temperaturas'\n282:                             when 'visita' then 'visitas'\n283:                             when 'resposta_de_visita' then 'visitas'\n284:                             when 'nao_conformidade' then 'visitas'\n285:                             when 'documento' then 'documentos'\n286:                             when 'anexo' then 'documentos'\n287:                             when 'compromisso' then 'agenda'\n288:                             else null\n289:                         end) = any(um.modules)\n290:                   )\n291:               )\n292:           )\n293:     );"
+        },
+        {
+          "arquivo": "infra/supabase/migrations/20260927000000_security_foundation.sql",
+          "linha": 614,
+          "trecho": "611: revoke all on table public.organizations, public.profiles, public.organization_memberships,\n612:     public.units, public.unit_memberships, public.synced_records, public.record_versions,\n613:     public.audit_events from public, anon, authenticated, service_role;\n614: grant select on table public.organizations, public.profiles, public.organization_memberships,\n615:     public.units, public.unit_memberships, public.synced_records, public.record_versions,\n616:     public.audit_events to authenticated;\n617: grant update (display_name) on public.profiles to authenticated;\n618: \n619: -- Helper execution is intentionally limited to authenticated policy evaluation and owner RPCs.\n620: revoke all on all functions in schema app_private from public, anon, authenticated, service_role;\n621: grant execute on function app_private.is_organization_member(uuid) to authenticated;\n622: grant execute on function app_private.is_organization_manager(uuid) to authenticated;\n623: grant execute on function app_private.can_read_unit(uuid) to authenticated;\n624: grant execute on function app_private.can_read_record(uuid, text) to authenticated;\n625: grant execute on function app_private.can_read_profile(uuid) to authenticated;\n626: \n627: create or replace function public.apply_sync_batch(p_changes jsonb)\n628: returns jsonb\n629: language plpgsql security definer\n630: set search_path = ''\n631: as $$\n632: declare\n633:     v_actor uuid := auth.uid();"
+        },
+        {
+          "arquivo": "infra/supabase/migrations/20260927000000_security_foundation.sql",
+          "linha": 1681,
+          "trecho": "1678:                                      'id', r.record_id,\n1679:                                      'unidadeId', r.unit_id,\n1680:                                      'versao', r.version,\n1681:                                      'corpo', r.body,\n1682:                                      'atualizadoEm', r.updated_at\n1683:                                  ) order by r.updated_at desc, r.record_id\n1684:                              ) as items\n1685:                         from public.synced_records r\n1686:                        where not r.is_deleted\n1687:                        group by r.entity\n1688:                   ) g\n1689:             ),\n1690:             '{}'::jsonb\n1691:         )\n1692:     );\n1693: $$;\n1694: comment on function public.portal_snapshot() is\n1695: 'SECURITY INVOKER portal projection. Its contents are limited by synced_records SELECT grant and RLS for auth.uid().';\n1696: \n1697: revoke all on function public.apply_sync_batch(jsonb) from public, anon, service_role;\n1698: revoke all on function public.apply_portal_change(jsonb) from public, anon, service_role;\n1699: revoke all on function public.append_audit_events(jsonb) from public, anon, service_role;\n1700: revoke all on function public.portal_snapshot() from public, anon, service_role;"
+        },
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 631,
+          "trecho": "628:         const body=row.corpo&&typeof row.corpo==='object'?row.corpo:{};\n629:         if(entity==='lote')return {...row,corpo:{...body,baixaCustoEstimado:null}};\n630:         if(entity!=='insumo')return row;\n631:         return {...row,corpo:{...body,precoCentavos:null,precoPorQuantidade:null,custoOculto:true}};\n632:       }):[]\n633:     ]))\n634:   });\n635: });\n636: \n637: app.post('/v1/web/acesso/recuperar',{\n638:   schema:{body:{...jsonObject,required:['email'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$'}}}},\n639:   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}\n640: },async(request,reply)=>{\n641:   requireWebOrigin(request);\n642:   const {error}=await client().auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});\n643:   if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});\n644:   return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});\n645: });\n646: \n647: app.post('/v1/web/acesso/redefinir',{\n648:   schema:{body:{...jsonObject,required:['tokenHash','senha'],properties:{\n649:     tokenHash:{type:'string',minLength:20,maxLength:512,pattern:'^[A-Za-z0-9_-]+$'},\n650:     senha:{type:'string',minLength:8,maxLength:128}"
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "prioridade": "P0",
+      "area": "iOS",
+      "titulo": "Dados locais e sincronização iOS",
+      "diagnostico": "O iOS abre um ModelContainer único e planta Semente nele; o login real não importa snapshot nem troca contêiner por conta. O código de sincronização existe, mas sua ligação no início do aplicativo não está demonstrada. Bloqueia disponibilizar iOS para contas reais.",
+      "acao": "Separar demonstração e cada conta, importar dados reais, conectar envio e trilha, renovação e revogação de sessão, validar identidade do token.",
+      "aceite": "Alternar demo/A/B sem dados cruzados; modo avião e retomada preservam fila, anexos e autoria; revogação e expiração exercitadas.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "ios/Saniflow/SaniflowApp.swift",
+          "linha": 23,
+          "trecho": "20:     /// emitida, foto de não conformidade, medição de câmara. Migração quebrada tem\n21:     /// que falhar alto, na atualização, e não sumir com evidência sanitária em\n22:     /// silêncio.\n23:     private let contêiner: ModelContainer = {\n24:         let esquema = Schema([\n25:             UnidadeLocal.self, ProfissionalLocal.self, ProdutoLocal.self, EquipamentoLocal.self,\n26:             LoteLocal.self, MovimentoLocal.self, MedicaoLocal.self, ResfriamentoLocal.self,\n27:             RoteiroLocal.self, VisitaLocal.self, RespostaLocal.self, NaoConformidadeLocal.self,\n28:             DocumentoLocal.self, CompromissoLocal.self, InsumoLocal.self, FichaLocal.self,\n29:             ImpressoraLocal.self, TrabalhoDeImpressaoLocal.self,\n30:             AlteracaoPendenteLocal.self, EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self\n31:         ])\n32: \n33:         /*\n34:          O banco fica no grupo compartilhado para que a extensão possa ler o que\n35:          precisar sem duplicar dado.\n36: \n37:          O grupo é verificado antes de ser pedido. Sem a verificação, um perfil\n38:          de provisionamento sem o App Group derruba o aplicativo na abertura —\n39:          e derrubava mesmo: é o que acontecia ao rodar sem assinatura. Cair para\n40:          o domínio privado custa o widget, que passa a mostrar o último resumo\n41:          publicado; matar o aplicativo custa a vistoria inteira.\n42: "
+        },
+        {
+          "arquivo": "ios/Saniflow/SaniflowApp.swift",
+          "linha": 90,
+          "trecho": "87:         let repositorio = Repositorio(contexto: contêiner.mainContext)\n88: \n89:         if !sessao.dadosDeDemonstracao {\n90:             Semente.plantar(em: contêiner.mainContext)\n91:             sessao.marcarDadosDeDemonstracao()\n92:         }\n93: \n94: \n95:         publicarResumoParaWidget(repositorio: repositorio)\n96: \n97:         await GerenteDeAtividades.compartilhado.encerrarOrfas(\n98:             resfriamentosAtivos: repositorio.todosResfriamentosAtivos().map(\\.id),\n99:             trabalhosAtivos: repositorio\n100:                 .buscarModelos(TrabalhoDeImpressaoLocal.self, onde: #Predicate { $0.concluidoEm == nil })\n101:                 .map { Id($0.identificador) }\n102:         )\n103:     }\n104: \n105:     @MainActor\n106:     private func publicarResumoParaWidget(repositorio: Repositorio) {\n107:         guard let unidade = sessao.unidadeAtual else { return }\n108: \n109:         let agora = Date.now"
+        },
+        {
+          "arquivo": "ios/Saniflow/Dados/RepositorioDeAcesso.swift",
+          "linha": 37,
+          "trecho": "34:     /// A validação local vem antes da rede: recusar uma senha de seis caracteres\n35:     /// sem sair do aparelho é mais rápido e não expõe o servidor a tentativa que\n36:     /// já se sabe inválida.\n37:     func entrar(_ pedido: PedidoDeEntrada) async -> Resultado {\n38:         let errosLocais = ValidacaoDeEntrada.validar(pedido)\n39:         guard errosLocais.isEmpty else { return .recusado(errosLocais) }\n40: \n41:         do {\n42:             let entrada = try await api.entrar(pedido)\n43:             guard cofre.guardar(entrada.credencial) else {\n44:                 return .recusado([.servidorIndisponivel])\n45:             }\n46:             sessao.entrar(\n47:                 profissionalId: Id(entrada.credencial.profissionalId),\n48:                 nome: entrada.nome,\n49:                 registroProfissional: entrada.registroProfissional,\n50:                 perfil: perfil(de: entrada.perfilBruto)\n51:             )\n52:             return .entrou\n53:         } catch {\n54:             return .recusado([motivo(de: error)])\n55:         }\n56:     }"
+        },
+        {
+          "arquivo": "ios/Saniflow/Dados/Sincronizacao.swift",
+          "linha": 61,
+          "trecho": "58:     /// aceito é o que evita perder registro de campo por causa de um vizinho\n59:     /// problemático.\n60:     @discardableResult\n61:     func enviarPendentes() async -> Bool {\n62:         guard !sessao.emDemonstracao,\n63:               let profissionalId = sessao.profissionalId?.valor,\n64:               let token = await api.token()?.trimmingCharacters(in: .whitespacesAndNewlines),\n65:               !token.isEmpty\n66:         else { return true }\n67: \n68:         let fila = repositorio.alteracoesPendentes()\n69:         let pendentes = fila.filter { $0.autoria.profissionalId.valor == profissionalId }\n70:         guard !pendentes.isEmpty else {\n71:             if fila.isEmpty { sessao.registrarSincronizacao(em: .now) }\n72:             return true\n73:         }\n74: \n75:         let lote = FilaDeSaida.proximoLote(\n76:             FilaDeSaida.colapsarCadastros(pendentes),\n77:             agora: .now\n78:         )\n79:         guard !lote.isEmpty else { return false }\n80: "
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "prioridade": "P1",
+      "area": "Sincronização",
+      "titulo": "Conflitos e recusas offline",
+      "diagnostico": "O cliente Android decodifica recusados, mas enviar devolve apenas aceitos; o iOS também devolve apenas aceitos. A documentação admite atualizações sem versaoBase com last-write-wins. É necessário fechar o tratamento de recusas permanentes e concorrência antes do uso em campo.",
+      "acao": "Propagar versão e motivo da recusa até a fila/tela; definir reconciliação sem apagar pendências.",
+      "aceite": "Duas edições offline concorrentes, replay idêntico, ID repetido com conteúdo diferente, conta suspensa, erro permanente e reinício não perdem dados nem deixam falha invisível.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "android/app/src/main/kotlin/br/com/saniflow/dados/rede/ApiSaniflow.kt",
+          "linha": 282,
+          "trecho": "279: \n280:         when (resposta.status) {\n281:             HttpStatusCode.OK, HttpStatusCode.Accepted ->\n282:                 resposta.body<RespostaDeEnvio>().aceitos.filter { it in idsEnviados }.distinct()\n283:             HttpStatusCode.Unauthorized ->\n284:                 error(\"Sessão expirada. Entre novamente para retomar a sincronização.\")\n285:             else -> error(\"O servidor respondeu ${resposta.status.value}\")\n286:         }\n287:     }\n288: \n289:     suspend fun enviarTrilha(\n290:         eventos: List<EventoDeTrilhaEntidade>,\n291:         credencial: Credencial\n292:     ): Result<Unit> = runCatching {\n293:         require(eventos.all { it.autorId == credencial.profissionalId }) {\n294:             \"A trilha contém eventos de outra conta.\"\n295:         }\n296:         val resposta = cliente.post(\"$base/v1/sincronizacao/trilha\") {\n297:             autorizar(credencial)\n298:             setBody(\n299:                 eventos.map { evento ->\n300:                     EventoParaEnvio(\n301:                         id = evento.id,"
+        },
+        {
+          "arquivo": "ios/Saniflow/Dados/Sincronizacao.swift",
+          "linha": 270,
+          "trecho": "267: \n268:         switch http.statusCode {\n269:         case 200, 202:\n270:             return try JSONDecoder().decode(RespostaDeEnvio.self, from: dados).aceitos\n271:         case 401:\n272:             throw ErroDaApi.sessaoExpirada\n273:         default:\n274:             throw ErroDaApi.respostaInesperada(http.statusCode)\n275:         }\n276:     }\n277: }"
+        },
+        {
+          "arquivo": "infra/supabase/README.md",
+          "linha": 95,
+          "trecho": "92: UUID com conteúdo diferente é recusado. Criação aceita base nula ou zero. Se\n93: `versaoBase` vier em update/delete, precisa ser exatamente a versão atual.\n94: Update sem `versaoBase` é serializado pelo lock da organização, aceito como nova\n95: versão e tem semântica last-write-wins; as versões anteriores permanecem em\n96: `record_versions`. Exclusão sem base é recusada.\n97: \n98: Nesta primeira fatia, `unidade`, `profissional` e `anexo` são gerenciados pelo\n99: servidor e recusados no sync genérico. Upload seguro de anexos ainda não está\n100: definido.\n101: \n102: ### `public.apply_portal_change(p_change jsonb) -> jsonb`\n103: \n104: Recebe um único objeto de alteração do portal. O wire não aceita `autorId`: a\n105: API valida o objeto, injeta o usuário autenticado e o RPC o substitui por\n106: `auth.uid()` novamente. Os campos permitidos são `id`, `entidade`, `registroId`,\n107: `tipo`, `corpo`, `criadaEmMillis` e `versaoBase` opcional. `corpo` é uma string\n108: JSON, como no sync móvel. A API exige cookie de sessão, origem permitida e CSRF\n109: antes de chamar este RPC.\n110: \n111: O wrapper chama `apply_sync_batch` com somente essa alteração, reutilizando suas\n112: regras de formato, entidade, versão, organização, unidade e módulo. Uma recusa\n113: retorna os arrays `aceitos` e `recusados` sem evento de auditoria. Uma alteração\n114: aceita acrescenta `audit_events` na mesma transação, com ator e escopo derivados"
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "prioridade": "P1",
+      "area": "Arquivos",
+      "titulo": "Evidências e relatórios ainda locais",
+      "diagnostico": "PDFs do acervo têm Storage privado preparado. Evidências de visitas continuam locais segundo o contrato; o relatório de visita Android é arquivado em arquivo local com hash. Perda do aparelho exige estratégia explícita para recuperar esses binários.",
+      "acao": "Concluir persistência remota dos documentos prometidos, retenção e restauração; limitar o escopo do lançamento enquanto faltar.",
+      "aceite": "Trocar de aparelho e restaurar fotos, assinatura e PDF original com hash, autorização e referências válidas.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "infra/supabase/README.md",
+          "linha": 213,
+          "trecho": "210: - Clientes iOS atualizados incluem `visitaId` no payload de sync da resposta,\n211:   sem alterar o modelo de domínio. Versões antigas que omitam o campo serão\n212:   recusadas com `IDENTIFICADOR_RESPOSTA_INVALIDO` até serem atualizadas.\n213: - Evidências de visitas (`anexo`) continuam locais. A migração\n214:   `20260928000000_document_storage.sql` acrescenta bucket privado e políticas\n215:   para PDFs do acervo de documentos. Upload e download estão conectados no portal;\n216:   aplicação da migração e validação de RLS ainda estão pendentes. Veja\n217:   `docs/arquivos-de-documentos.md` para o contrato e as limitações.\n218: - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco\n219:   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou\n220:   âncora externa antes de apresentar a trilha como prova inviolável.\n221: - A migration não foi executada por ausência de Docker. Faça revisão SQL e\n222:   validação de RLS/RPC em stack descartável antes de produção."
+        },
+        {
+          "arquivo": "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeVisitas.kt",
+          "linha": 496,
+          "trecho": "493:     }\n494: \n495:     /** Reabre a cópia emitida sem recalcular o roteiro nem substituir a assinatura. */\n496:     suspend fun pdfArquivado(visitaId: Id, profissionalId: Id): java.io.File? {\n497:         permissaoDeEscrita.exigirAutoria(profissionalId)\n498:         val registro = visitaDao.relatorioArquivado(visitaId.valor) ?: return null\n499:         require(registro.profissionalId == profissionalId.valor) { \"Entre com a conta que emitiu este relatório.\" }\n500:         permissaoDeEscrita.exigirModulo(Id(registro.unidadeId), \"visitas\")\n501:         val arquivo = java.io.File(registro.caminho)\n502:         check(arquivo.isFile && hashDoRelatorio(arquivo) == registro.sha256) {\n503:             \"O PDF arquivado está ausente ou danificado neste aparelho. A visita permanece encerrada.\"\n504:         }\n505:         permissaoDeEscrita.exigirAutoria(profissionalId)\n506:         return arquivo\n507:     }\n508: \n509:     private suspend fun hashDoRelatorio(arquivo: java.io.File): String =\n510:         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {\n511:             val hash = java.security.MessageDigest.getInstance(\"SHA-256\")\n512:             arquivo.inputStream().use { entrada ->\n513:                 val buffer = ByteArray(8192)\n514:                 var tamanho = entrada.read(buffer)\n515:                 while (tamanho != -1) {"
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "prioridade": "P0",
+      "area": "Homologação",
+      "titulo": "RLS e RPC sem prova de execução",
+      "diagnostico": "Há migrations com RLS e RPCs, mas o repositório registra que não foram executadas por ausência de Docker. O inventário não contém suíte SQL de isolamento. Código e revisão não comprovam isolamento em execução.",
+      "acao": "Criar ambiente descartável e testes de autorização pelas APIs e diretamente no Supabase; exercitar migrations de instalação e atualização.",
+      "aceite": "Duas organizações, unidades distintas, quatro perfis, suspensões e custos; todas as leituras, escritas, exports, arquivos e RPCs negam acessos indevidos.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "infra/supabase/README.md",
+          "linha": 221,
+          "trecho": "218: - O hash chain detecta alterações/inconsistências, mas o dono/superuser do banco\n219:   pode desativar triggers ou reescrever a cadeia. Use exportação assinada ou\n220:   âncora externa antes de apresentar a trilha como prova inviolável.\n221: - A migration não foi executada por ausência de Docker. Faça revisão SQL e\n222:   validação de RLS/RPC em stack descartável antes de produção."
+        },
+        {
+          "arquivo": "infra/supabase/migrations/20260927000000_security_foundation.sql",
+          "linha": 601,
+          "trecho": "598: for select to authenticated using (\n599:     user_id = auth.uid() or app_private.is_organization_manager(organization_id)\n600: );\n601: create policy synced_records_unit_read on public.synced_records\n602: for select to authenticated using (app_private.can_read_record(unit_id, entity));\n603: create policy record_versions_unit_read on public.record_versions\n604: for select to authenticated using (app_private.can_read_record(unit_id, entity));\n605: create policy audit_events_scope_read on public.audit_events\n606: for select to authenticated using (\n607:     (unit_id is not null and app_private.can_read_record(unit_id, entity))\n608:     or (unit_id is null and app_private.is_organization_member(organization_id))\n609: );\n610: \n611: revoke all on table public.organizations, public.profiles, public.organization_memberships,\n612:     public.units, public.unit_memberships, public.synced_records, public.record_versions,\n613:     public.audit_events from public, anon, authenticated, service_role;\n614: grant select on table public.organizations, public.profiles, public.organization_memberships,\n615:     public.units, public.unit_memberships, public.synced_records, public.record_versions,\n616:     public.audit_events to authenticated;\n617: grant update (display_name) on public.profiles to authenticated;\n618: \n619: -- Helper execution is intentionally limited to authenticated policy evaluation and owner RPCs.\n620: revoke all on all functions in schema app_private from public, anon, authenticated, service_role;"
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "prioridade": "P1",
+      "area": "Identidade",
+      "titulo": "Provisionamento e e-mail transacional",
+      "diagnostico": "Recuperação de senha já está implementada. Ainda exige SMTP, template específico e redirects do Auth. Signup está desabilitado no config local; criação inicial de organização/usuário continua exigindo procedimento controlado. Não foi consultado painel de produção.",
+      "acao": "Configurar remetente e autenticação de domínio, template, entrega e limites; documentar criação, convite, suspensão e desligamento das contas.",
+      "aceite": "Primeira conta entra na organização correta; e-mail chega; link expirado/usado é recusado; redefinição e desligamento têm efeito validado.",
+      "responsavel": "Engenharia e Operação",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "docs/recuperacao-de-senha.md",
+          "linha": 10,
+          "trecho": "7: \n8: ## Configuração necessária\n9: \n10: 1. Configure SMTP no projeto Supabase.\n11: 2. Defina `PASSWORD_RECOVERY_URL=https://app.saniflow.com.br/` na API e inclua essa\n12:    URL entre os redirecionamentos permitidos do Supabase Auth.\n13: 3. Substitua o template **Reset Password** pelo conteúdo de\n14:    `infra/supabase/templates/recovery.html`. O template padrão não atende a este fluxo.\n15: 4. Implante a API e os arquivos atualizados do portal juntos.\n16: \n17: O link carrega apenas o hash de recuperação no fragmento. O portal remove o\n18: fragmento do histórico e mantém o valor apenas em memória. O hash só é consumido\n19: quando a pessoa envia a nova senha e sua confirmação. A API verifica o OTP de tipo\n20: `recovery`, atualiza a senha e encerra a sessão de recuperação. Nenhum JWT é enviado\n21: ao JavaScript do portal. O usuário entra novamente após a conclusão.\n22: \n23: Links inválidos, expirados ou usados exibem uma mensagem para solicitar outro.\n24: Se o Auth rejeitar a senha após consumir o link, também será necessário outro link.\n25: As regras de complexidade adicionais seguem a configuração de senha do Supabase.\n26: \n27: ## Estado da entrega\n28: \n29: Fluxo implementado no código; envio de e-mail, expiração e redefinição real ainda"
+        },
+        {
+          "arquivo": "infra/supabase/config.toml",
+          "linha": 37,
+          "trecho": "34: enabled = true\n35: site_url = \"http://localhost:3000\"\n36: additional_redirect_urls = [\"http://127.0.0.1:3000\"]\n37: enable_signup = false\n38: \n39: [analytics]\n40: enabled = false"
+        },
+        {
+          "arquivo": "infra/supabase/README.md",
+          "linha": 163,
+          "trecho": "160: `GET /v1/portal/snapshot` em `api/src/server.js` projeta essa resposta para o\n161: DTO do portal e não expõe a estrutura interna do banco ao navegador.\n162: \n163: ## Inicialização local\n164: \n165: Docker precisa estar instalado e ativo. A CLI Supabase está disponível neste\n166: ambiente, mas Docker não; por isso a migração ainda não foi aplicada nem\n167: validada com PostgreSQL em execução.\n168: \n169: Na raiz do repositório:\n170: \n171: ```powershell\n172: supabase start --workdir infra/supabase\n173: supabase db reset --workdir infra/supabase\n174: ```\n175: \n176: `db reset` recria o banco local e aplica `migrations/`. Não há seed de pessoas,\n177: organizações ou registros demonstrativos.\n178: \n179: ## Implantação\n180: \n181: Crie primeiro o projeto Supabase no ambiente e região aprovados, configure Auth,\n182: backup e retenção, e guarde URL/chaves no cofre do servidor. Este repositório"
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "prioridade": "P1",
+      "area": "API",
+      "titulo": "Proteções de configuração e cache",
+      "diagnostico": "A revisão local acrescentou recusa de JWT service_role legado, HTTPS em produção, origens exatas e Cache-Control no-store. Os testes de configuração e HTTP passaram; a configuração implantada continua sem validação.",
+      "acao": "Usar as novas validações na implantação e executar smoke tests sobre TLS/cookies no host real.",
+      "aceite": "A API recusa segredo administrativo e HTTP em produção; respostas autenticadas e erros não são cacheados.",
+      "responsavel": "Engenharia",
+      "estado": "Corrigido localmente; validar deploy",
+      "evidencias": [
+        {
+          "arquivo": "api/src/environment.js",
+          "linha": 4,
+          "trecho": "1: import { isIP } from 'node:net';\n2: \n3: // Valida apenas configuração; a assinatura de tokens de usuário pertence ao Auth.\n4: export function validateEnvironment(env){\n5:   const key=env.SUPABASE_PUBLIC_KEY||'';\n6:   if(env.SUPABASE_SERVICE_ROLE_KEY||key.startsWith('sb_secret_'))throw new Error('Use somente uma chave pública Supabase.');\n7:   if(!key.startsWith('sb_publishable_')){\n8:     let payload;\n9:     try{payload=JSON.parse(Buffer.from(key.split('.')[1]||'','base64url').toString('utf8'));}catch{}\n10:     if(key.split('.').length!==3||payload?.role!=='anon')throw new Error('SUPABASE_PUBLIC_KEY precisa ser publishable ou JWT anon; service_role é proibida.');\n11:   }\n12:   const origins=(env.WEB_ORIGINS||'https://app.saniflow.com.br').split(',').map(value=>value.trim());\n13:   for(const value of [env.SUPABASE_URL,...origins]){\n14:     let url;\n15:     try{url=new URL(value);}catch{throw new Error('URL de Supabase/origem inválida.');}\n16:     if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw new Error('Configure URLs de origem sem credenciais, caminho ou parâmetros.');\n17:     if(env.NODE_ENV==='production'&&url.protocol!=='https:')throw new Error('HTTPS obrigatório em produção.');\n18:   }\n19:   if(env.TRUSTED_PROXIES){\n20:     for(const value of env.TRUSTED_PROXIES.split(',').map(value=>value.trim())){\n21:       const [address,prefix,...extra]=value.split('/');\n22:       const version=isIP(address);\n23:       if(!version||extra.length||(prefix!==undefined&&(!/^\\d+$/.test(prefix)||Number(prefix)<1||Number(prefix)>(version===4?32:128))))throw new Error('TRUSTED_PROXIES aceita apenas IPs/CIDRs explícitos, sem curinga ou /0.');"
+        },
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 46,
+          "trecho": "43:   trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false\n44: });\n45: \n46: app.addHook('onRequest',async(_request,reply)=>{reply.header('Cache-Control','no-store');});\n47: await app.register(cookie);\n48: await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});\n49: await app.register(cors,{\n50:   credentials:true,\n51:   methods:['GET','POST','OPTIONS'],\n52:   allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],\n53:   origin(origin,callback){\n54:     if(!origin||webOrigins.has(origin))return callback(null,true);\n55:     return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);\n56:   }\n57: });\n58: await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});\n59: \n60: const jsonObject={type:'object',additionalProperties:false};\n61: const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254},senha:{type:'string',minLength:8,maxLength:128}}}};\n62: const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:16,maxLength:4096}}}};\n63: const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};\n64: \n65: function authCookies(reply,session){"
+        },
+        {
+          "arquivo": "api/test/security.test.js",
+          "linha": 15,
+          "trecho": "12:   return app;\n13: }\n14: \n15: test('configuração recusa service_role antiga e nova, aceita anon pública',()=>{\n16:   for(const key of ['sb_secret_example',jwt({role:'service_role'}),'invalid']){\n17:     assert.throws(()=>validateEnvironment({...env,SUPABASE_PUBLIC_KEY:key}));\n18:   }\n19:   assert.doesNotThrow(()=>validateEnvironment({...env,SUPABASE_PUBLIC_KEY:jwt({role:'anon'})}));\n20: });\n21: test('produção exige HTTPS e origens exatas',()=>{\n22:   for(const change of [{SUPABASE_URL:'http://example.com'},{WEB_ORIGINS:'http://example.com'},{WEB_ORIGINS:'*'},{WEB_ORIGINS:origin+'/path'},{SUPABASE_URL:'https://user:password@example.com'}]){\n23:     assert.throws(()=>validateEnvironment({...env,...change}));\n24:   }\n25: });\n26: test('proxy exige lista explícita e produção exige cookies seguros',async()=>{\n27:   for(const value of ['true','*','0.0.0.0/0','::/0','127.0.0.1/99','localhost'])assert.throws(()=>validateEnvironment({...env,TRUSTED_PROXIES:value}));\n28:   assert.doesNotThrow(()=>validateEnvironment({...env,TRUSTED_PROXIES:'127.0.0.1,::1,10.0.0.0/24'}));\n29:   await assert.rejects(buildApp({env:{...env,COOKIE_SECURE:'false'},logger:false}));\n30: });\n31: test('health informa vida do processo e proíbe cache',async t=>{\n32:   const app=await setup(t);\n33:   const response=await app.inject('/health');\n34:   assert.equal(response.statusCode,200);"
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "prioridade": "P1",
+      "area": "API",
+      "titulo": "Limites e proxy",
+      "diagnostico": "Foi reproduzido e corrigido localmente o retorno 500 quando o limite de login deveria gerar 429. TRUSTED_PROXIES passou a aceitar lista explícita. O limitador permanece em memória por instância; não há configuração versionada de limite compartilhado ou por conta.",
+      "acao": "Configurar proxy confiável com firewall; definir controle de abuso por conta/organização e borda antes de escalar réplicas.",
+      "aceite": "429 com Retry-After; IP forjado não contorna limite; usuários atrás do proxy não compartilham um único bloqueio; comportamento documentado com múltiplas instâncias.",
+      "responsavel": "Engenharia",
+      "estado": "Correção parcial local",
+      "evidencias": [
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 58,
+          "trecho": "55:     return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);\n56:   }\n57: });\n58: await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});\n59: \n60: const jsonObject={type:'object',additionalProperties:false};\n61: const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254},senha:{type:'string',minLength:8,maxLength:128}}}};\n62: const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:16,maxLength:4096}}}};\n63: const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};\n64: \n65: function authCookies(reply,session){\n66:   const options={path:'/',secure:secureCookies,httpOnly:true,sameSite:'lax'};\n67:   const accessAge=Math.max(1,Number(session.expires_in)||3600);\n68:   reply.setCookie(COOKIE_ACCESS,session.access_token,{...options,maxAge:accessAge});\n69:   reply.setCookie(COOKIE_REFRESH,session.refresh_token,{...options,maxAge:SESSION_MAX_AGE});\n70:   return accessAge;\n71: }\n72: function csrfCookie(reply,value){\n73:   reply.setCookie(COOKIE_CSRF,value,{path:'/',secure:secureCookies,httpOnly:false,sameSite:'strict',maxAge:SESSION_MAX_AGE});\n74: }\n75: function clearAuthCookies(reply){\n76:   const options={path:'/',secure:secureCookies,sameSite:'lax'};\n77:   reply.clearCookie(COOKIE_ACCESS,options);"
+        },
+        {
+          "arquivo": "api/test/security.test.js",
+          "linha": 108,
+          "trecho": "105:   assert.ok(seen.includes('/auth/v1/token'));\n106: });\n107: \n108: test('IP encaminhado só participa do rate limit quando proxy é confiável',async t=>{\n109:   const rejectLogin=async()=>new Response(JSON.stringify({msg:'Invalid credentials'}),{status:400,headers:{'content-type':'application/json'}});\n110:   for(const trusted of [false,true]){\n111:     const app=await setup(t,trusted?{TRUSTED_PROXIES:'127.0.0.1'}:{},rejectLogin);\n112:     for(let i=0;i<6;i++){\n113:       const response=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',remoteAddress:'127.0.0.1',headers:{origin,'x-forwarded-for':`192.0.2.${i+1}`},payload:{email:'test@example.invalid',senha:'FakePassword123!'}});\n114:       assert.equal(response.statusCode,!trusted&&i===5?429:401);\n115:     }\n116:   }\n117: });"
+        },
+        {
+          "arquivo": "api/src/environment.js",
+          "linha": 19,
+          "trecho": "16:     if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw new Error('Configure URLs de origem sem credenciais, caminho ou parâmetros.');\n17:     if(env.NODE_ENV==='production'&&url.protocol!=='https:')throw new Error('HTTPS obrigatório em produção.');\n18:   }\n19:   if(env.TRUSTED_PROXIES){\n20:     for(const value of env.TRUSTED_PROXIES.split(',').map(value=>value.trim())){\n21:       const [address,prefix,...extra]=value.split('/');\n22:       const version=isIP(address);\n23:       if(!version||extra.length||(prefix!==undefined&&(!/^\\d+$/.test(prefix)||Number(prefix)<1||Number(prefix)>(version===4?32:128))))throw new Error('TRUSTED_PROXIES aceita apenas IPs/CIDRs explícitos, sem curinga ou /0.');\n24:     }\n25:   }\n26: }"
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "prioridade": "P1",
+      "area": "Infraestrutura",
+      "titulo": "DNS, TLS e hospedagem estática",
+      "diagnostico": "Há Dockerfile da API e arquivos estáticos, mas não há configuração de reverse proxy/TLS/deploy do site no inventário. Os clientes usam api.saniflow.com.br; o portal precisa ser servido em app.saniflow.com.br. Existência externa de domínios não foi verificada.",
+      "acao": "Configurar DNS, certificados renováveis, redirect HTTPS, cabeçalhos do site/portal, portas privadas e limite de upload.",
+      "aceite": "Site, portal, API, recovery e downloads funcionam nas origens finais; certificado renovável; nenhum segredo/arquivo interno publicado.",
+      "responsavel": "Infraestrutura",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "api/Dockerfile",
+          "linha": 1,
+          "trecho": "1: FROM node:22-alpine\n2: ENV NODE_ENV=production\n3: WORKDIR /app\n4: COPY package.json package-lock.json ./\n5: RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force\n6: COPY --chown=node:node src ./src\n7: USER node\n8: EXPOSE 8080\n9: CMD [\"node\", \"src/server.js\"]"
+        },
+        {
+          "arquivo": "site/portal/portal-api.js",
+          "linha": 6,
+          "trecho": "3: \n4:   // URL pública da API. Somente cookies HttpOnly autenticam o portal; esta\n5:   // configuração não contém chave ou segredo de cliente.\n6:   const API_BASE = 'https://api.saniflow.com.br';\n7:   let csrfToken = '';\n8: \n9:   async function request(path, {method='GET', body, csrf=true, allowConflict=false}={}) {\n10:     const headers = new Headers({Accept:'application/json'});\n11:     if (body !== undefined) headers.set('Content-Type','application/json');\n12:     if (csrf && csrfToken) headers.set('X-CSRF-Token',csrfToken);\n13:     let response;\n14:     try {\n15:       response = await fetch(`${API_BASE}${path}`, {\n16:         method, headers, credentials:'include', cache:'no-store',\n17:         body:body === undefined ? undefined : JSON.stringify(body),\n18:         redirect:'error', referrerPolicy:'strict-origin-when-cross-origin'\n19:       });\n20:     } catch {\n21:       throw new Error('Não foi possível conectar à API do Saniflow. Tente novamente quando o serviço estiver disponível.');\n22:     }\n23:     const payload = await response.json().catch(()=>({}));\n24:     if (allowConflict&&Array.isArray(payload.aceitos)&&Array.isArray(payload.recusados)) return payload;\n25:     if (!response.ok) {"
+        }
+      ]
+    },
+    {
+      "id": "P10",
+      "prioridade": "P1",
+      "area": "Ambientes",
+      "titulo": "Separação de homologação e produção",
+      "diagnostico": "Android Debug aponta para api-staging; portal e cliente iOS têm URL da API fixa de produção. Falta definir e comprovar um conjunto coerente de configurações de homologação, cookies e redirects para todas as superfícies.",
+      "acao": "Parametrizar configurações públicas por ambiente e garantir dados/credenciais separados.",
+      "aceite": "Testar todo o fluxo em homologação sem acessar produção; artefatos de release apontam para o destino correto.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "android/app/build.gradle.kts",
+          "linha": 31,
+          "trecho": "28:         debug {\n29:             applicationIdSuffix = \".debug\"\n30:             versionNameSuffix = \"-debug\"\n31:             buildConfigField(\"String\", \"API_BASE\", \"\\\"https://api-staging.saniflow.com.br\\\"\")\n32:         }\n33:         release {\n34:             isMinifyEnabled = true\n35:             isShrinkResources = true\n36:             proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n37:         }\n38:     }\n39: \n40:     compileOptions {\n41:         sourceCompatibility = JavaVersion.VERSION_17\n42:         targetCompatibility = JavaVersion.VERSION_17\n43:     }\n44: \n45:     kotlinOptions {\n46:         jvmTarget = \"17\"\n47:     }\n48: \n49:     buildFeatures {\n50:         compose = true"
+        },
+        {
+          "arquivo": "site/portal/portal-api.js",
+          "linha": 6,
+          "trecho": "3: \n4:   // URL pública da API. Somente cookies HttpOnly autenticam o portal; esta\n5:   // configuração não contém chave ou segredo de cliente.\n6:   const API_BASE = 'https://api.saniflow.com.br';\n7:   let csrfToken = '';\n8: \n9:   async function request(path, {method='GET', body, csrf=true, allowConflict=false}={}) {\n10:     const headers = new Headers({Accept:'application/json'});\n11:     if (body !== undefined) headers.set('Content-Type','application/json');\n12:     if (csrf && csrfToken) headers.set('X-CSRF-Token',csrfToken);\n13:     let response;\n14:     try {\n15:       response = await fetch(`${API_BASE}${path}`, {\n16:         method, headers, credentials:'include', cache:'no-store',\n17:         body:body === undefined ? undefined : JSON.stringify(body),\n18:         redirect:'error', referrerPolicy:'strict-origin-when-cross-origin'\n19:       });\n20:     } catch {\n21:       throw new Error('Não foi possível conectar à API do Saniflow. Tente novamente quando o serviço estiver disponível.');\n22:     }\n23:     const payload = await response.json().catch(()=>({}));\n24:     if (allowConflict&&Array.isArray(payload.aceitos)&&Array.isArray(payload.recusados)) return payload;\n25:     if (!response.ok) {"
+        },
+        {
+          "arquivo": "ios/Saniflow/Dados/Sincronizacao.swift",
+          "linha": 117,
+          "trecho": "114:     let token: @Sendable () async -> String?\n115: \n116:     init(\n117:         base: URL = URL(string: \"https://api.saniflow.com.br\")!,\n118:         token: @escaping @Sendable () async -> String? = { nil }\n119:     ) {\n120:         self.base = base\n121:         self.token = token\n122:     }\n123: \n124:     private struct AlteracaoParaEnvio: Encodable {\n125:         let id: String\n126:         let entidade: String\n127:         let registroId: String\n128:         let tipo: String\n129:         let corpo: String\n130:         let criadaEmMillis: Int\n131:         let autorId: String\n132:         let versaoBase: Int?\n133:     }\n134: \n135:     private struct RespostaDeEnvio: Decodable {\n136:         let aceitos: [String]"
+        }
+      ]
+    },
+    {
+      "id": "P11",
+      "prioridade": "P1",
+      "area": "Operação",
+      "titulo": "Custódia de segredos e acessos",
+      "diagnostico": "O repositório ignora arquivos de segredos e a API exige chave pública. Não há evidência versionada de responsáveis, rotação, MFA de consoles, acesso emergencial ou inventário de credenciais operacionais. Não significa que esses controles inexistan fora do Git.",
+      "acao": "Definir responsáveis e menor privilégio para DNS, Supabase, VPS, GitHub, e-mail e lojas; guardar segredos em cofre com rotação e recuperação.",
+      "aceite": "Revisão de acessos registrada; desligar um operador revoga seu acesso; equipe consegue recuperar credenciais e assinaturas sem compartilhamento informal.",
+      "responsavel": "Operação",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": ".gitignore",
+          "linha": 16,
+          "trecho": "13: .expo-shared/\n14: *.tsbuildinfo\n15: \n16: # Ambiente e segredos — nunca versionar\n17: .env\n18: .env.*\n19: !.env.example\n20: *.pem\n21: *.p12\n22: *.mobileprovision\n23: *.keystore\n24: *.jks\n25: google-services.json\n26: GoogleService-Info.plist\n27: service-account*.json\n28: \n29: # Mobile nativo\n30: ios/Pods/\n31: ios/build/\n32: ios/*.xcodeproj/\n33: ios/*.xcworkspace/\n34: ios/DerivedData/\n35: ios/SaniflowKit/.build/"
+        }
+      ]
+    },
+    {
+      "id": "P12",
+      "prioridade": "P0",
+      "area": "Continuidade",
+      "titulo": "Backup e restauração integral",
+      "diagnostico": "Não há automação/runbook de backup e restauração no inventário. Dados e metadados do banco não bastam para restaurar PDFs/fotos do Storage. O que ainda está apenas offline no aparelho não está no backup do servidor.",
+      "acao": "Definir RPO/RTO, retenção, cópia externa e recuperação conjunta de banco, Auth/configuração, Storage e chaves necessárias.",
+      "aceite": "Restauração ensaiada em ambiente isolado dentro dos prazos definidos, conferindo usuários, arquivos, hashes e vínculos; perda do aparelho tem procedimento.",
+      "responsavel": "Infraestrutura e Operação",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "infra/supabase/README.md",
+          "linha": 182,
+          "trecho": "179: ## Implantação\n180: \n181: Crie primeiro o projeto Supabase no ambiente e região aprovados, configure Auth,\n182: backup e retenção, e guarde URL/chaves no cofre do servidor. Este repositório\n183: não define ref, URL, senha, chave pública nem segredo de produção.\n184: \n185: Depois da revisão da migração e do backup do ambiente alvo, vincule e aplique:\n186: \n187: ```powershell\n188: supabase link --workdir infra/supabase --project-ref <PROJECT_REF>\n189: supabase db push --workdir infra/supabase\n190: ```\n191: \n192: Esses comandos não foram executados. Aplique primeiro em staging e valide o\n193: `portal_snapshot()` e os dois RPCs com contas e memberships representativos.\n194: Não habilite contas reais até passar o gate da baseline de segurança.\n195: \n196: ## Integração e decisões pendentes\n197: \n198: - Esta migração não provisiona organização/unidade, convite, suspensão ou\n199:   atribuição de papel/módulo. Isso exige API administrativa auditada; não permita\n200:   autoinscrição em organização.\n201: - `/v1/acesso/entrar` continua como adaptador da API: autentica no Supabase Auth"
+        },
+        {
+          "arquivo": "android/app/src/main/res/xml/regras_de_extracao.xml",
+          "linha": 9,
+          "trecho": "6:         autorizada é a do servidor, na região brasileira. O que fica no aparelho\n7:         é cache de trabalho mais a fila do que ainda não subiu.\n8:     -->\n9:     <cloud-backup>\n10:         <exclude domain=\"root\" />\n11:         <exclude domain=\"database\" />\n12:         <exclude domain=\"sharedpref\" />\n13:         <exclude domain=\"file\" />\n14:         <exclude domain=\"external\" />\n15:     </cloud-backup>\n16:     <device-transfer>\n17:         <exclude domain=\"root\" />\n18:         <exclude domain=\"database\" />\n19:         <exclude domain=\"sharedpref\" />\n20:         <exclude domain=\"file\" />\n21:         <exclude domain=\"external\" />\n22:     </device-transfer>\n23: </data-extraction-rules>"
+        }
+      ]
+    },
+    {
+      "id": "P13",
+      "prioridade": "P1",
+      "area": "Operação",
+      "titulo": "Monitoramento e alertas",
+      "diagnostico": "A API tem logs e /health que retorna status ok do processo. O inventário não traz monitores externos, alertas de falha de sincronização/e-mail, métricas ou procedimento de escalonamento. /health não testa banco/Auth/Storage.",
+      "acao": "Definir sondas de dependências, uptime externo, erros e latência, filas atrasadas, disco, backup e orçamento; alertas com responsáveis.",
+      "aceite": "Induzir falha e demonstrar detecção, alerta e recuperação; logs não contêm tokens, senha, documento ou dados pessoais desnecessários.",
+      "responsavel": "Operação",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 481,
+          "trecho": "478:   return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,models,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null};\n479: }\n480: \n481: app.get('/health',async()=>({status:'ok'}));\n482: \n483: app.post('/v1/acesso/entrar',{schema:signInSchema,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{\n484:   const email=request.body.email.trim().toLowerCase();\n485:   const supabase=client();\n486:   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});\n487:   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});\n488:   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}\n489:   catch(error){await supabase.auth.signOut({scope:'local'}).catch(()=>{});throw error;}\n490: });\n491: \n492: app.post('/v1/acesso/renovar',{schema:refreshSchema,config:{rateLimit:{max:20,timeWindow:'15 minutes'}}},async(request,reply)=>{\n493:   const supabase=client();\n494:   const {data,error}=await supabase.auth.refreshSession({refresh_token:request.body.renovacao});\n495:   if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'Sessão inválida ou expirada.'});\n496:   return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));\n497: });\n498: \n499: app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{\n500:   const refresh=request.body.renovacao;"
+        },
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 41,
+          "trecho": "38: \n39: const app=Fastify({\n40:   bodyLimit:512*1024,\n41:   logger:logger??{redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},\n42:   requestTimeout:30000,\n43:   trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false\n44: });\n45: \n46: app.addHook('onRequest',async(_request,reply)=>{reply.header('Cache-Control','no-store');});\n47: await app.register(cookie);\n48: await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});\n49: await app.register(cors,{\n50:   credentials:true,\n51:   methods:['GET','POST','OPTIONS'],\n52:   allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],\n53:   origin(origin,callback){\n54:     if(!origin||webOrigins.has(origin))return callback(null,true);\n55:     return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);\n56:   }\n57: });\n58: await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});\n59: \n60: const jsonObject={type:'object',additionalProperties:false};"
+        }
+      ]
+    },
+    {
+      "id": "P14",
+      "prioridade": "P1",
+      "area": "Entrega",
+      "titulo": "Release, migração e rollback",
+      "diagnostico": "O workflow atual compila/testa aplicativos e agora testa a API; não existe pipeline versionado de deploy/rollback. O Dockerfile constrói a API, mas não define restart/healthcheck do serviço nem restauração de release.",
+      "acao": "Criar artefato imutável por versão, implantação controlada, smoke test, reinício automático e rollback compatível com schema. SIGTERM agora chama close com prazo de 15 s.",
+      "aceite": "Publicar em homologação, falhar propositalmente e voltar à versão anterior sem perda; ensaiar migração e compatibilidade de clientes antigos.",
+      "responsavel": "Engenharia",
+      "estado": "Encerramento gracioso implementado; entrega pendente",
+      "evidencias": [
+        {
+          "arquivo": ".github/workflows/verificacao.yml",
+          "linha": 19,
+          "trecho": "16:   group: verificacao-${{ github.ref }}\n17:   cancel-in-progress: true\n18: \n19: jobs:\n20:   api:\n21:     name: API (contratos e segurança)\n22:     runs-on: ubuntu-latest\n23:     permissions:\n24:       contents: read\n25:     defaults:\n26:       run:\n27:         working-directory: api\n28:     steps:\n29:       - uses: actions/checkout@v5\n30:       - uses: actions/setup-node@v5\n31:         with:\n32:           node-version: '22'\n33:           cache: npm\n34:           cache-dependency-path: api/package-lock.json\n35:       - run: npm ci --ignore-scripts\n36:       - run: npm run check\n37:       - run: npm test\n38:       - run: npm audit --omit=dev --audit-level=high"
+        },
+        {
+          "arquivo": "api/Dockerfile",
+          "linha": 9,
+          "trecho": "6: COPY --chown=node:node src ./src\n7: USER node\n8: EXPOSE 8080\n9: CMD [\"node\", \"src/server.js\"]"
+        },
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 857,
+          "trecho": "854:   const port=Number(process.env.API_PORT||8080),host=process.env.API_HOST||'0.0.0.0';\n855:   await app.listen({port,host});\n856:   let closing=false;\n857:   const shutdown=async()=>{\n858:     if(closing)return;\n859:     closing=true;\n860:     const deadline=setTimeout(()=>process.exit(1),15000).unref();\n861:     try{await app.close();clearTimeout(deadline);}\n862:     catch{app.log.error('Falha ao encerrar a API');process.exitCode=1;}\n863:   };\n864:   process.once('SIGTERM',shutdown);\n865:   process.once('SIGINT',shutdown);\n866: }"
+        }
+      ]
+    },
+    {
+      "id": "P15",
+      "prioridade": "P1",
+      "area": "Capacidade",
+      "titulo": "Carga e crescimento dos snapshots",
+      "diagnostico": "portal_snapshot agrega todos os registros autorizados em JSON sem paginação explícita; Android substitui o snapshot completo preservando pendências. Não há testes de carga no inventário. Limites reais de tamanho/latência não foram medidos.",
+      "acao": "Definir volume esperado, usuários concorrentes e limites; medir e decidir paginação/sync incremental ou limite operacional documentado.",
+      "aceite": "Carga representativa mede p95, memória, CPU e consumo de rede; timeout e pico de uploads não derrubam a operação.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "infra/supabase/migrations/20260927000000_security_foundation.sql",
+          "linha": 1664,
+          "trecho": "1661: comment on function public.append_audit_events(jsonb) is\n1662: 'Atomic, idempotent append to the organization hash chain. Actor and organization are derived server-side; client actor name is ignored.';\n1663: \n1664: create or replace function public.portal_snapshot()\n1665: returns jsonb\n1666: language sql stable security invoker\n1667: set search_path = ''\n1668: as $$\n1669:     select pg_catalog.jsonb_build_object(\n1670:         'geradoEm', pg_catalog.statement_timestamp(),\n1671:         'registros', coalesce(\n1672:             (\n1673:                 select pg_catalog.jsonb_object_agg(g.entity, g.items)\n1674:                   from (\n1675:                       select r.entity,\n1676:                              pg_catalog.jsonb_agg(\n1677:                                  pg_catalog.jsonb_build_object(\n1678:                                      'id', r.record_id,\n1679:                                      'unidadeId', r.unit_id,\n1680:                                      'versao', r.version,\n1681:                                      'corpo', r.body,\n1682:                                      'atualizadoEm', r.updated_at\n1683:                                  ) order by r.updated_at desc, r.record_id"
+        },
+        {
+          "arquivo": "android/app/src/main/kotlin/br/com/saniflow/dados/local/ImportadorDeSnapshot.kt",
+          "linha": 76,
+          "trecho": "73:             val temperaturas = banco.temperaturaDao()\n74:             val visitas = banco.visitaDao()\n75: \n76:             // O snapshot é completo e não contém tombstones. A substituição só\n77:             // pode concluir se todos os registros conhecidos forem importáveis;\n78:             // qualquer falha abaixo desfaz também estas remoções.\n79:             cadastro.limparUnidadesDoSnapshot()\n80:             cadastro.limparProfissionaisDoSnapshot()\n81:             cadastro.limparProdutosConfirmados()\n82:             cadastro.limparEquipamentosDoSnapshot()\n83:             cadastro.limparLocaisDoSnapshot()\n84:             cadastro.limparDocumentosDoSnapshot()\n85:             cadastro.limparCompromissosDoSnapshot()\n86:             cadastro.limparInsumosDoSnapshot()\n87:             cadastro.limparFichasConfirmadas()\n88:             lotes.limparLotesConfirmados()\n89:             lotes.limparMovimentosConfirmados()\n90:             temperaturas.limparMedicoesConfirmadas()\n91:             temperaturas.limparResfriamentosConfirmados()\n92:             visitas.limparVisitasConfirmadas()\n93:             visitas.limparRespostasConfirmadas()\n94:             visitas.limparNaoConformidadesConfirmadas()\n95: "
+        }
+      ]
+    },
+    {
+      "id": "P16",
+      "prioridade": "P1",
+      "area": "Qualidade",
+      "titulo": "Testes ponta a ponta e integração",
+      "diagnostico": "Foram acrescentados 12 testes locais da API com Auth simulado e um job de CI. Eles não executam Supabase, navegador ou dispositivos. Não há suíte ponta a ponta/SQL no inventário.",
+      "acao": "Automatizar login, sessão, recovery, permissões, CRUD, sync, arquivos, export e regressão da integração; guardar resultados por release.",
+      "aceite": "Jornadas críticas passam com duas organizações reais de homologação, navegador e app; dependência indisponível e reconexão têm comportamento validado.",
+      "responsavel": "Engenharia",
+      "estado": "Testes HTTP locais adicionados; integração pendente",
+      "evidencias": [
+        {
+          "arquivo": "api/test/security.test.js",
+          "linha": 78,
+          "trecho": "75:   assert.equal(response.statusCode,413);\n76: });\n77: \n78: test('login web entrega cookies seguros, sem JWT no corpo',async t=>{\n79:   const user={id:'00000000-0000-0000-0000-000000000001',email:'test@example.invalid'};\n80:   const access=jwt({sub:user.id,exp:Math.floor(Date.now()/1000)+3600});\n81:   const seen=[];\n82:   const app=await setup(t,{},async(input,options)=>{\n83:     const url=new URL(input instanceof Request?input.url:input);seen.push(url.pathname);\n84:     let data;\n85:     if(url.pathname==='/auth/v1/token')data={access_token:access,refresh_token:'fake-refresh-token-for-test',token_type:'bearer',expires_in:3600,user};\n86:     else if(url.pathname==='/auth/v1/user')data=user;\n87:     else if(url.pathname==='/rest/v1/profiles')data={id:user.id,display_name:'Teste'};\n88:     else if(url.pathname==='/rest/v1/organization_memberships')data=[{organization_id:'test-org',role:'nutricionista',status:'active'}];\n89:     else if(url.pathname==='/rest/v1/organizations')data=[{id:'test-org',name:'Organização fictícia'}];\n90:     else throw new Error('Rota inesperada '+url.pathname);\n91:     return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});\n92:   });\n93:   const response=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:user.email,senha:'FakePassword123!'}});\n94:   assert.equal(response.statusCode,200,response.body);\n95:   assert.equal(response.json().usuario.id,user.id);\n96:   assert.ok(response.json().csrfToken);\n97:   assert.ok(!response.body.includes(access));"
+        },
+        {
+          "arquivo": ".github/workflows/verificacao.yml",
+          "linha": 21,
+          "trecho": "18: \n19: jobs:\n20:   api:\n21:     name: API (contratos e segurança)\n22:     runs-on: ubuntu-latest\n23:     permissions:\n24:       contents: read\n25:     defaults:\n26:       run:\n27:         working-directory: api\n28:     steps:\n29:       - uses: actions/checkout@v5\n30:       - uses: actions/setup-node@v5\n31:         with:\n32:           node-version: '22'\n33:           cache: npm\n34:           cache-dependency-path: api/package-lock.json\n35:       - run: npm ci --ignore-scripts\n36:       - run: npm run check\n37:       - run: npm test\n38:       - run: npm audit --omit=dev --audit-level=high\n39: \n40:   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,"
+        }
+      ]
+    },
+    {
+      "id": "P17",
+      "prioridade": "P1",
+      "area": "Qualidade",
+      "titulo": "CI vermelho no commit auditado",
+      "diagnostico": "O run 36405101884 do commit 75cbb3c falhou na conferência textual Kotlin; os jobs de build/teste Android, núcleo, Swift e iOS passaram. Era falso positivo causado por strings aninhadas no texto de um lote. A expressão foi simplificada e as oito conferências locais passaram. Não há nova execução remota desta alteração.",
+      "acao": "Enviar a alteração para revisão e exigir CI verde no commit de release.",
+      "aceite": "Workflow completo verde para o SHA exato publicado, incluindo a API.",
+      "responsavel": "Engenharia",
+      "estado": "Causa corrigida localmente; CI remoto pendente",
+      "evidencias": [
+        {
+          "arquivo": "android/app/src/main/kotlin/br/com/saniflow/dados/repositorio/RepositorioDeCadastro.kt",
+          "linha": 396,
+          "trecho": "393:                 )\n394:             }),\n395:             SecaoDoDossieExportavel(\"Movimentações dos lotes\", movimentos.size, movimentos.map { movimento ->\n396:                 val nomeDoLote = lotesPorId[movimento.loteId]?.let { \"${it.nomeDoProduto} · lote ${it.codigo}\" }\n397:                     ?: \"Lote ${movimento.loteId.take(8)}\"\n398:                 ItemDoDossieExportavel(\n399:                     \"$nomeDoLote · \" +\n400:                         runCatching { br.com.saniflow.core.modelo.TipoDeMovimento.valueOf(movimento.tipo).rotulo }\n401:                             .getOrDefault(movimento.tipo),\n402:                     listOfNotNull(\n403:                         \"${fmtDataHora(movimento.em)} · lote ${movimento.loteId}\",\n404:                         movimento.detalhe?.let { \"Detalhe: $it\" },\n405:                         movimento.temperatura?.let { \"Temperatura registrada: $it °C\" },\n406:                         \"Responsável: ${movimento.autorNome}\",\n407:                         if (movimento.latitude != null && movimento.longitude != null) {\n408:                             \"Localização registrada: ${Coordenada(movimento.latitude, movimento.longitude).rotulo()}\"\n409:                         } else null\n410:                     )\n411:                 )\n412:             }),\n413:             SecaoDoDossieExportavel(\"Trilha de auditoria\", eventos.size, eventos.map { evento ->\n414:                 ItemDoDossieExportavel(\n415:                     \"${evento.acao.rotulo} · ${evento.entidade}\","
+        },
+        {
+          "arquivo": "docs/auditoria-producao-2026-10-03/verificacoes-locais.json",
+          "linha": 18,
+          "trecho": "15:     \"saida\": \"Etiqueta · campos desenhados\\n────────────────────────────\\n  ✓ Android\\n  ✓ iOS\\n\\nTela de conferência\\n───────────────────\\n  ✓ Android\\n  ✓ iOS\\n\\nRótulos do site\\n───────────────\\n  ✓ MANIPULAÇÃO\\n  ✓ VALIDADE\\n  ✓ CONSERVAÇÃO\\n  ✓ LOTE\\n  ✓ RESPONSÁVEL\\n\\nEspelho das frases\\n──────────────────\\n  ✓ 19 frases idênticas nos dois lados\\n\\n✓ 43 conferências: a etiqueta desenha o que a norma exige,\\n  nas duas plataformas, com os rótulos do site.\\n\"\n16:   },\n17:   {\n18:     \"comando\": \"python ferramentas\\\\conferir-kotlin.py\",\n19:     \"exit_code\": 0,\n20:     \"saida\": \"✓ 116 arquivos Kotlin sem import ambíguo, repetido ou faltando.\\n\"\n21:   },\n22:   {\n23:     \"comando\": \"python ferramentas\\\\conferir-layout.py\",\n24:     \"exit_code\": 0,\n25:     \"saida\": \"✓ Nenhuma caixa de largura fixa nem coluna numérica sem limite de linha.\\n\"\n26:   },\n27:   {\n28:     \"comando\": \"python ferramentas\\\\conferir-promessas.py\",\n29:     \"exit_code\": 0,\n30:     \"saida\": \"\\nMódulos anunciados (R01–R09)\\n────────────────────────────\\n  ✓ R01 Etiquetagem\\n  ✓ R01 · impressão em lote\\n  ✓ R01 · QR rastreável\\n  ✓ R02 Validades\\n  ✓ R02 · alerta escalonado\\n  ✓ R02 · baixa com justificativa\\n  ✓ R02 · relatório de perdas\\n  ✓ R02 · bloqueio de lote vencido\\n  ✓ R03 Visitas técnicas\\n  ✓ R03 · foto com carimbo\\n  ✓ R03 · assinatura na tela\\n  ✓ R03 · score de conformidade\\n  ✓ R03 · comparativo entre visitas\\n  ✓ R04 Temperaturas\\n  ✓ R04 · resfriamento\\n  ✓ R04 · ação corretiva\\n  ✓ R05 Documentos\\n  ✓ R05 · alerta de renovação\\n  ✓ R05 · dossiê exportável\\n  ✓ R06 Equipe e carteira\\n  ✓ R06 · permissões por unidade\\n  ✓ R07 Fichas técnicas\\n  ✓ R07 · custo por porção\\n  ✓ R07 · folha de produção\\n  ✓ R08 Rotulagem nutricional\\n  ✓ R08 · declaração frontal\\n  ✓ R08 · vertical e horizontal\\n  ✓ R09 Agenda e roteiro\\n  ✓ R09 · recorrência contratual\\n\\nAs doze telas\\n─────────────\\n  ✓ Início\\n  ✓ Nova etiqueta\\n  ✓ Fila de impressão\\n  ✓ Validades\\n  ✓ Rastreio\\n  ✓ Checklist\\n  ✓ Item do roteiro\\n  ✓ Apontamento\\n  ✓ Temperaturas\\n  ✓ Encerramento\\n  ✓ Agenda\\n  ✓ Ficha técnica\\n\\nFora do aplicativo\\n──────────────────\\n  ✓ iOS · Live Activity\\n  ✓ iOS · Dynamic Island\\n  ✓ iOS · widgets\\n  ✓ Android · Live Update\\n  ✓ Android · alerta de vencimento\\n\\nAs 46 promessas do site têm quem as cumpra nos dois aplicativos.\\n\"\n31:   },\n32:   {\n33:     \"comando\": \"python ferramentas\\\\conferir-swift.py\",\n34:     \"exit_code\": 0,\n35:     \"saida\": \"✓ 67 arquivos Swift sem membro declarado duas vezes no mesmo tipo.\\n\"\n36:   },\n37:   {"
+        }
+      ]
+    },
+    {
+      "id": "P18",
+      "prioridade": "P1",
+      "area": "Android",
+      "titulo": "Pacote assinado e distribuição Android",
+      "diagnostico": "Release tem otimização, mas não há signingConfig no build; workflow monta assembleDebug. O inventário não prova conta Play, chave de upload, AAB assinado, ficha de privacidade ou teste fechado.",
+      "acao": "Definir distribuição, custodiar chave, produzir e testar AAB release, preencher ficha e fornecer conta de revisão.",
+      "aceite": "Instalação e atualização do release preservam banco/pendências; permissões e backup revisados; distribuição autorizada pela loja ou canal corporativo.",
+      "responsavel": "Engenharia e titular da loja",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "android/app/build.gradle.kts",
+          "linha": 33,
+          "trecho": "30:             versionNameSuffix = \"-debug\"\n31:             buildConfigField(\"String\", \"API_BASE\", \"\\\"https://api-staging.saniflow.com.br\\\"\")\n32:         }\n33:         release {\n34:             isMinifyEnabled = true\n35:             isShrinkResources = true\n36:             proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n37:         }\n38:     }\n39: \n40:     compileOptions {\n41:         sourceCompatibility = JavaVersion.VERSION_17\n42:         targetCompatibility = JavaVersion.VERSION_17\n43:     }\n44: \n45:     kotlinOptions {\n46:         jvmTarget = \"17\"\n47:     }\n48: \n49:     buildFeatures {\n50:         compose = true\n51:         buildConfig = true\n52:     }"
+        },
+        {
+          "arquivo": ".github/workflows/verificacao.yml",
+          "linha": 138,
+          "trecho": "135: \n136:       - name: Montar o aplicativo de depuração\n137:         working-directory: android\n138:         run: ./gradlew assembleDebug --no-daemon\n139: \n140:       # O APK sai separado dos relatórios de propósito: quem vai instalar no\n141:       # celular para testar não precisa baixar vinte megabytes de relatório de\n142:       # lint junto. O identificador é `br.com.saniflow.debug`, então convive com\n143:       # uma futura versão de loja no mesmo aparelho.\n144:       - name: Guardar o aplicativo para instalar\n145:         if: success()\n146:         uses: actions/upload-artifact@v6\n147:         with:\n148:           name: saniflow-android-debug\n149:           path: android/app/build/outputs/apk/debug/*.apk\n150:           if-no-files-found: warn\n151: \n152:       - name: Guardar os relatórios\n153:         if: always()\n154:         uses: actions/upload-artifact@v6\n155:         with:\n156:           name: relatorios-android\n157:           path: android/app/build/reports"
+        }
+      ]
+    },
+    {
+      "id": "P19",
+      "prioridade": "P1",
+      "area": "iOS",
+      "titulo": "Assinatura e requisitos de distribuição iOS",
+      "diagnostico": "DEVELOPMENT_TEAM está vazio; CI usa CODE_SIGNING_ALLOWED=NO e simulador. AppIcon declara imagem 1024 sem filename. Não há PrivacyInfo.xcprivacy no inventário. Publicação requer completar e validar esses itens conforme APIs usadas.",
+      "acao": "Configurar conta/time, certificados, App Groups e capacidades, ícone final, privacidade e manifesto aplicável; archive real e TestFlight.",
+      "aceite": "Archive validado no App Store Connect e instalado em aparelho, widget e permissões funcionam; cumprir P02 antes de liberar contas reais.",
+      "responsavel": "Engenharia e titular da loja",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "ios/project.yml",
+          "linha": 22,
+          "trecho": "19: settings:\n20:   base:\n21:     SWIFT_VERSION: \"5.9\"\n22:     DEVELOPMENT_TEAM: \"\"\n23:     CODE_SIGN_STYLE: Automatic\n24:     SWIFT_STRICT_CONCURRENCY: complete\n25:     ENABLE_USER_SCRIPT_SANDBOXING: YES\n26:     MARKETING_VERSION: \"0.1.0\"\n27:     CURRENT_PROJECT_VERSION: \"1\"\n28:     # O aplicativo é em português do Brasil e não tem tradução: forçar a base\n29:     # evita que um iPhone em inglês misture o texto do sistema com o nosso.\n30:     DEVELOPMENT_LANGUAGE: pt-BR\n31: \n32: packages:\n33:   SaniflowKit:\n34:     path: SaniflowKit\n35: \n36: targets:\n37:   Saniflow:\n38:     type: application\n39:     platform: iOS\n40:     sources:\n41:       - path: Saniflow"
+        },
+        {
+          "arquivo": "ios/Saniflow/Recursos/Assets.xcassets/AppIcon.appiconset/Contents.json",
+          "linha": 2,
+          "trecho": "1: {\n2:   \"images\": [\n3:     { \"idiom\": \"universal\", \"platform\": \"ios\", \"size\": \"1024x1024\" }\n4:   ],\n5:   \"info\": { \"author\": \"xcode\", \"version\": 1 }\n6: }"
+        },
+        {
+          "arquivo": ".github/workflows/verificacao.yml",
+          "linha": 213,
+          "trecho": "210:             -scheme Saniflow \\\n211:             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \\\n212:             -derivedDataPath build \\\n213:             CODE_SIGNING_ALLOWED=NO \\\n214:             | xcbeautify --renderer github-actions\n215: \n216:       # Sem `--renderer github-actions` aqui, e de propósito.\n217:       #\n218:       # Em `xcodebuild test` a saída de **execução** do aplicativo entra no mesmo\n219:       # cano que os diagnósticos do compilador: o CoreData do simulador imprime\n220:       # `Failed to stat path .../default.store` na primeira abertura, porque o\n221:       # arquivo ainda não existe, e o renderizador transformava cada uma dessas\n222:       # linhas em anotação de erro. Dez erros vermelhos numa execução verde, toda\n223:       # vez — e anotação de erro contra a qual ninguém pode agir é o que ensina a\n224:       # próxima pessoa a ignorar a que importa.\n225:       #\n226:       # O passo de compilação acima continua com o renderizador: ali a anotação\n227:       # aponta arquivo e linha de verdade. Aqui a falha de teste continua\n228:       # derrubando a execução pelo `pipefail` e sai escrita no registro.\n229:       - name: Testar o alvo do aplicativo\n230:         working-directory: ios\n231:         run: |\n232:           set -o pipefail"
+        }
+      ]
+    },
+    {
+      "id": "P20",
+      "prioridade": "P1",
+      "area": "Campo",
+      "titulo": "Homologação com aparelhos e impressoras",
+      "diagnostico": "README registra ausência de execução em aparelho real com impressora térmica. Compilação e testes de simulador já existem; não provam Bluetooth, câmera, permissões, bateria e legibilidade da etiqueta no equipamento real.",
+      "acao": "Executar matriz dos aparelhos/OS e impressoras suportados, acessibilidade e modo avião em cozinha; restringir suporte ao que for aprovado.",
+      "aceite": "Etiqueta real tem QR legível, medidas corretas e dados conferidos; sem rede, bateria baixa, reinício e falta de papel têm recuperação.",
+      "responsavel": "QA e responsável técnica",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "README.md",
+          "linha": 175,
+          "trecho": "172: \n173: > **Compilar não é o mesmo que funcionar.** O fluxo `Verificação` prova que os dois\n174: > aplicativos constroem, que o lint do Android está limpo e que os testes passam — o do\n175: > iOS inclusive sobe no simulador. Nenhum dos dois foi executado em aparelho real, com\n176: > impressora térmica de verdade e com sinal de cozinha industrial, e é lá que moram as\n177: > surpresas de Bluetooth, de câmera e de bateria.\n178: \n179: ### Pendências antes de publicar nas lojas\n180: \n181: - **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o\n182:   cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:\n183:   `api.saniflow.com.br` não está no ar. Enquanto isso, a entrada de demonstração é um caminho\n184:   separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.\n185: - **Sincronização contínua no Android e iOS.** No Android, o login autenticado baixa um snapshot\n186:   por bearer e o importa no Room particionado por UUID de conta; o WorkManager atualiza a carteira\n187:   a cada quinze minutos quando há rede e após envios. A demonstração usa arquivo separado. Fichas\n188:   e insumos agora entram no snapshot Android; responsáveis técnicas e nutricionistas podem cadastrar\n189:   insumos e criar fichas técnicas pelo Android ou pelo portal. O iOS ainda não baixa snapshot e\n190:   anexos binários não entram na sincronização móvel.\n191: - **Validação das normas por profissional habilitado.** Prazos de validade sugeridos, valores\n192:   diários da IN 75/2020, regras de arredondamento, escopo da lupa da RDC 429/2020 e o texto\n193:   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente\n194:   para poderem ser corrigidos sem reescrever código — a lista está no fim de"
+        }
+      ]
+    },
+    {
+      "id": "P21",
+      "prioridade": "P1",
+      "area": "Integração",
+      "titulo": "QR e links de aplicativo",
+      "diagnostico": "Android declara autoVerify e iOS trata URL app.saniflow.com.br/l/id. O inventário não contém assetlinks.json nem apple-app-site-association, e site não possui rota de rastreio dedicada /l/. Destino externo não foi verificado.",
+      "acao": "Publicar associações de domínio, definir rota/fallback e política de dados visíveis sem login; validar QR dos releases assinados.",
+      "aceite": "QR abre lote correto com app instalado e página autorizada sem app; lote de outra organização não é exposto.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "android/app/src/main/AndroidManifest.xml",
+          "linha": 74,
+          "trecho": "71:                 Leitura do QR da etiqueta pela câmera do sistema: o link abre\n72:                 direto na tela de rastreio do lote, sem passar pelo navegador.\n73:             -->\n74:             <intent-filter android:autoVerify=\"true\">\n75:                 <action android:name=\"android.intent.action.VIEW\" />\n76:                 <category android:name=\"android.intent.category.DEFAULT\" />\n77:                 <category android:name=\"android.intent.category.BROWSABLE\" />\n78:                 <data android:scheme=\"https\" android:host=\"app.saniflow.com.br\" android:pathPrefix=\"/l/\" />\n79:             </intent-filter>\n80:         </activity>\n81: \n82:         <!--\n83:             A fila de impressão fala com a impressora pareada e não pode ser\n84:             interrompida no meio de um lote de quarenta etiquetas: metade do\n85:             lote impresso sem registro é pior que nenhuma etiqueta.\n86:         -->\n87:         <service\n88:             android:name=\".impressao.ServicoDeImpressao\"\n89:             android:exported=\"false\"\n90:             android:foregroundServiceType=\"connectedDevice\" />\n91: \n92:         <!--\n93:             O cronômetro de resfriamento precisa continuar contando com a tela"
+        },
+        {
+          "arquivo": "ios/Saniflow/SaniflowApp.swift",
+          "linha": 193,
+          "trecho": "190:         let componentes = url.pathComponents.filter { $0 != \"/\" }\n191: \n192:         if url.scheme == \"https\", url.host() == \"app.saniflow.com.br\",\n193:            componentes.first == \"l\", let identificador = componentes.dropFirst().first {\n194:             return .rastreio(Id(identificador))\n195:         }\n196: \n197:         guard url.scheme == \"saniflow\" else { return nil }\n198:         let alvo = url.host() ?? componentes.first\n199:         let argumento = url.host() != nil ? componentes.first : componentes.dropFirst().first\n200: \n201:         switch alvo {\n202:         case \"rastreio\": return argumento.map { .rastreio(Id($0)) }\n203:         case \"resfriamento\": return argumento.map { .resfriamento(Id($0)) }\n204:         case \"impressao\": return argumento.map { .impressao(Id($0)) }\n205:         case \"checklist\": return argumento.map { .checklist(Id($0)) }\n206:         case \"validades\": return .validades\n207:         case \"agenda\": return .agenda\n208:         default: return nil\n209:         }\n210:     }\n211: }"
+        }
+      ]
+    },
+    {
+      "id": "P22",
+      "prioridade": "P1",
+      "area": "Privacidade",
+      "titulo": "Privacidade, termos e direitos dos titulares",
+      "diagnostico": "README registra ausência de páginas de privacidade/termos e o inventário confirma ausência desses artefatos. Há coleta de identidade, localização, fotos e assinaturas. Base legal, retenção e responsabilidades não foram auditadas juridicamente.",
+      "acao": "Definir controlador/operador e contratos, inventário de dados, canal de titulares, retenção/exportação/exclusão e informações das lojas; avaliar exigência de exclusão conforme criação de conta e canal de distribuição.",
+      "aceite": "Políticas e contratos aprovados, acessíveis no site/app; pedido de titular executado respeitando retenções justificadas; práticas reais correspondem ao texto.",
+      "responsavel": "Responsável pelo negócio e jurídico",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "README.md",
+          "linha": 208,
+          "trecho": "205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,\n206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio\n207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.\n208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;\n209:   não há canal comercial autorizado nem páginas de privacidade e termos.\n210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os\n211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.\n212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.\n213: \n214: ---\n215: \n216: ## Não pode haver achismo\n217: \n218: > **Não dá para prometer X e vender Y.**\n219: \n220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.\n221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma\n222: verificação que **falha** quando a conformidade se quebra — não de uma frase\n223: escrita por quem fez o trabalho.\n224: \n225: A regra tem três partes:\n226: \n227: 1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e"
+        },
+        {
+          "arquivo": "ios/project.yml",
+          "linha": 92,
+          "trecho": "89:         NSCameraUsageDescription: >-\n90:           A câmera é usada para fotografar a não conformidade encontrada na visita\n91:           técnica. A foto recebe data, hora e localização gravadas na imagem.\n92:         NSLocationWhenInUseUsageDescription: >-\n93:           A localização é gravada na foto da não conformidade e no registro da\n94:           visita, para comprovar onde a vistoria aconteceu.\n95:         NSBluetoothAlwaysUsageDescription: >-\n96:           O Bluetooth é usado para enviar a etiqueta do manipulado direto para a\n97:           impressora térmica, sem depender de internet.\n98:         NSPhotoLibraryAddUsageDescription: >-\n99:           Usado apenas quando você escolhe salvar uma foto de evidência ou o\n100:           relatório da visita no aparelho.\n101:         NSFaceIDUsageDescription: >-\n102:           Usado para desbloquear o aplicativo quando o aparelho é compartilhado\n103:           entre a equipe da cozinha.\n104:         UIBackgroundModes:\n105:           - fetch\n106:           - processing\n107:           - bluetooth-central\n108:         BGTaskSchedulerPermittedIdentifiers:\n109:           - br.com.saniflow.sincronizacao\n110:           - br.com.saniflow.alertas\n111:         # O QR da etiqueta é uma URL: funciona no navegador de quem não tem o"
+        }
+      ]
+    },
+    {
+      "id": "P23",
+      "prioridade": "P1",
+      "area": "Operação",
+      "titulo": "Suporte e resposta a incidentes",
+      "diagnostico": "Não foi localizado no inventário procedimento de suporte, incidente, comunicação, escalonamento ou plantão. Isso é ausência de evidência no repositório, sem conclusão sobre documentos externos.",
+      "acao": "Definir canal e horário de suporte, responsáveis, severidades, mitigação, comunicação e registro de incidentes; treinar atendimento.",
+      "aceite": "Ensaio de indisponibilidade e suspeita de acesso indevido com responsáveis acionáveis, restauração e comunicação avaliadas.",
+      "responsavel": "Operação e negócio",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "README.md",
+          "linha": 208,
+          "trecho": "205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,\n206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio\n207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.\n208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;\n209:   não há canal comercial autorizado nem páginas de privacidade e termos.\n210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os\n211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.\n212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.\n213: \n214: ---\n215: \n216: ## Não pode haver achismo\n217: \n218: > **Não dá para prometer X e vender Y.**\n219: \n220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.\n221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma\n222: verificação que **falha** quando a conformidade se quebra — não de uma frase\n223: escrita por quem fez o trabalho.\n224: \n225: A regra tem três partes:\n226: \n227: 1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e"
+        }
+      ]
+    },
+    {
+      "id": "P24",
+      "prioridade": "P2",
+      "area": "Comercial",
+      "titulo": "Modelo comercial e operação inicial",
+      "diagnostico": "README informa preços e contato não definidos. Os botões levam à demonstração. Falta evidência de condições de contratação, limites e processo de cobrança/suporte; gateway automático não é obrigatório para um piloto contratado manualmente.",
+      "acao": "Definir plano, escopo por plataforma, preço, onboarding, cobrança/faturamento e cancelamento; aprovar contato e conteúdo público.",
+      "aceite": "Primeiro cliente consegue contratar, receber acesso e suporte com responsabilidades e limites claros.",
+      "responsavel": "Negócio",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "README.md",
+          "linha": 208,
+          "trecho": "205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,\n206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio\n207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.\n208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;\n209:   não há canal comercial autorizado nem páginas de privacidade e termos.\n210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os\n211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.\n212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.\n213: \n214: ---\n215: \n216: ## Não pode haver achismo\n217: \n218: > **Não dá para prometer X e vender Y.**\n219: \n220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.\n221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma\n222: verificação que **falha** quando a conformidade se quebra — não de uma frase\n223: escrita por quem fez o trabalho.\n224: \n225: A regra tem três partes:\n226: \n227: 1. **A fonte da verdade visual é `design-system/tokens.json`.** Cores, raios e"
+        }
+      ]
+    },
+    {
+      "id": "P25",
+      "prioridade": "P1",
+      "area": "Domínio sanitário",
+      "titulo": "Validação técnica das regras e promessas",
+      "diagnostico": "README lista validação por profissional habilitado como pendência para validade sugerida, composição nutricional, arredondamento, lupa e checklist. Conferidores de promessa são textuais e não certificam conformidade sanitária.",
+      "acao": "Obter revisão técnica documentada das regras aplicáveis ao público e jurisdição; revisar alegações de trilha inviolável e validade jurídica de assinatura.",
+      "aceite": "Responsável habilitado aprova casos de referência e limites de uso; etiquetas/relatórios reais são conferidos; marketing corresponde ao escopo validado.",
+      "responsavel": "Responsável técnica e negócio",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "README.md",
+          "linha": 191,
+          "trecho": "188:   e insumos agora entram no snapshot Android; responsáveis técnicas e nutricionistas podem cadastrar\n189:   insumos e criar fichas técnicas pelo Android ou pelo portal. O iOS ainda não baixa snapshot e\n190:   anexos binários não entram na sincronização móvel.\n191: - **Validação das normas por profissional habilitado.** Prazos de validade sugeridos, valores\n192:   diários da IN 75/2020, regras de arredondamento, escopo da lupa da RDC 429/2020 e o texto\n193:   dos 48 itens da RDC 216/2004 estão implementados como parâmetro em ponto único, exatamente\n194:   para poderem ser corrigidos sem reescrever código — a lista está no fim de\n195:   `docs/regras-de-dominio.md`.\n196: - **Conta Apple Developer de organização.** Exige número D-U-N-S, que leva de uma a duas\n197:   semanas.\n198: - **Ícones e capturas de tela** das duas lojas.\n199: - **Índices do SwiftData no iOS.** A macro `#Index` é iOS 18 e o piso do aplicativo é\n200:   o iOS 17. Decidir se o piso sobe — a mesma geração de iPhone roda as duas versões,\n201:   então o custo é só de quem não atualizou — ou se as consultas ficam sem índice.\n202: \n203: ### Pendências no site\n204: \n205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,\n206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio\n207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.\n208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;\n209:   não há canal comercial autorizado nem páginas de privacidade e termos.\n210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os"
+        },
+        {
+          "arquivo": "ferramentas/conferir-promessas.py",
+          "linha": 11,
+          "trecho": "8: fiscal que o dossiê que ela prometeu não existe.\n9: \n10: Esta ferramenta lê as promessas do próprio `site/index.html` e confere cada uma\n11: contra um artefato real do código. Não valida comportamento: valida que existe\n12: alguém encarregado de cumprir a promessa, nos dois aplicativos. O resto é\n13: responsabilidade dos testes.\n14: \n15: O mapa abaixo é escrito à mão de propósito. Adivinhar a correspondência por\n16: semelhança de nome daria falso verde no dia em que alguém renomeasse um arquivo.\n17: \n18:     python3 ferramentas/conferir-promessas.py\n19: \"\"\"\n20: import html\n21: import re\n22: import sys\n23: from pathlib import Path\n24: \n25: RAIZ = Path(__file__).resolve().parent.parent\n26: SITE = RAIZ / \"site\" / \"index.html\"\n27: \n28: # Onde procurar. Um símbolo precisa existir nos dois aplicativos, ou no núcleo\n29: # quando é regra compartilhada.\n30: ANDROID = RAIZ / \"android/app/src/main/kotlin\""
+        }
+      ]
+    },
+    {
+      "id": "P26",
+      "prioridade": "P2",
+      "area": "Site",
+      "titulo": "Lançamento público, acessibilidade e SEO",
+      "diagnostico": "Landing está noindex e usa Google Fonts. README registra ausência de metadados finais e sitemap. Os conferidores locais verificam composição; desempenho e acessibilidade no navegador real não foram demonstrados nesta auditoria.",
+      "acao": "Concluir contato/legal, capturas reais e metadados; liberar indexação apenas na landing aprovada; avaliar carregamento, teclado, leitor de tela, zoom e dependências externas.",
+      "aceite": "Landing indexável e portal privado permanece noindex; links sem erro, layout e fluxos usáveis em mobile/desktop e tecnologias assistivas.",
+      "responsavel": "Produto e engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "site/index.html",
+          "linha": 10,
+          "trecho": "7:   <meta name=\"color-scheme\" content=\"light\">\n8:   <title>Software de segurança alimentar para nutricionistas | Saniflow</title>\n9:   <meta name=\"description\" content=\"Conheça o Saniflow: uma proposta de software para organizar visitas técnicas, checklists, não conformidades, ações corretivas e etiquetas por unidade.\">\n10:   <meta name=\"robots\" content=\"noindex,follow\">\n11:   <meta property=\"og:type\" content=\"website\">\n12:   <meta property=\"og:locale\" content=\"pt_BR\">\n13:   <meta property=\"og:site_name\" content=\"Saniflow\">\n14:   <meta property=\"og:title\" content=\"Software de segurança alimentar para nutricionistas | Saniflow\">\n15:   <meta property=\"og:description\" content=\"Conheça o Saniflow: uma proposta de software para organizar visitas técnicas, checklists, não conformidades, ações corretivas e etiquetas por unidade.\">\n16:   <meta name=\"twitter:card\" content=\"summary\">\n17:   <meta name=\"twitter:title\" content=\"Software de segurança alimentar para nutricionistas | Saniflow\">\n18:   <meta name=\"twitter:description\" content=\"Conheça a proposta Saniflow para organizar rotinas, registros, ações e etiquetas em serviços de alimentação.\">\n19:   <link rel=\"icon\" type=\"image/png\" href=\"saniflow-mark.png\">\n20:   <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n21:   <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n22:   <link href=\"https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap\" rel=\"stylesheet\">\n23:   <link rel=\"stylesheet\" href=\"design-tokens.css\">\n24:   <link rel=\"stylesheet\" href=\"site-v2.css\">\n25:   <link rel=\"stylesheet\" href=\"site-unified.css\">\n26:   <link rel=\"stylesheet\" href=\"manager-site.css\">\n27: </head>\n28: <body>\n29:   <a class=\"skip-link\" href=\"#conteudo\">Pular para o conteúdo</a>"
+        },
+        {
+          "arquivo": "site/index.html",
+          "linha": 20,
+          "trecho": "17:   <meta name=\"twitter:title\" content=\"Software de segurança alimentar para nutricionistas | Saniflow\">\n18:   <meta name=\"twitter:description\" content=\"Conheça a proposta Saniflow para organizar rotinas, registros, ações e etiquetas em serviços de alimentação.\">\n19:   <link rel=\"icon\" type=\"image/png\" href=\"saniflow-mark.png\">\n20:   <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n21:   <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n22:   <link href=\"https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap\" rel=\"stylesheet\">\n23:   <link rel=\"stylesheet\" href=\"design-tokens.css\">\n24:   <link rel=\"stylesheet\" href=\"site-v2.css\">\n25:   <link rel=\"stylesheet\" href=\"site-unified.css\">\n26:   <link rel=\"stylesheet\" href=\"manager-site.css\">\n27: </head>\n28: <body>\n29:   <a class=\"skip-link\" href=\"#conteudo\">Pular para o conteúdo</a>\n30:   <header class=\"site-header\" id=\"topo\">\n31:     <div class=\"container header-inner\">\n32:       <a class=\"brand\" href=\"#topo\" aria-label=\"Saniflow, voltar ao início\"><img src=\"saniflow-mark.png\" alt=\"\" width=\"36\" height=\"36\"><span>saniflow<span class=\"brand-period\">.</span></span></a>\n33:       <noscript><nav class=\"no-script-nav\" aria-label=\"Navegação principal\"><a href=\"#plataforma\">Plataforma</a><a href=\"#gestao\">Gestão</a><a href=\"#app\">Android e iOS</a><a href=\"#recursos\">Recursos</a><a href=\"#etiquetas\">Etiquetas</a><a href=\"#comercial\">Apresentação</a><a href=\"portal/index.html\">Área do cliente</a><a href=\"demo.html\">Explorar a demo ↗</a></nav></noscript>\n34:       <nav class=\"desktop-nav\" aria-label=\"Navegação principal\"><a href=\"#plataforma\">Plataforma</a><a href=\"#gestao\">Gestão</a><a href=\"#app\">Android e iOS</a><a href=\"#recursos\">Recursos</a><a href=\"#etiquetas\">Etiquetas</a><a href=\"#comercial\">Apresentação</a></nav>\n35:       <a class=\"portal-link\" href=\"portal/index.html\">Área do cliente</a>\n36:       <a class=\"header-cta\" href=\"demo.html\">Explorar a demo <span aria-hidden=\"true\">↗</span></a>\n37:       <button class=\"menu-toggle\" type=\"button\" aria-controls=\"mobile-nav\" aria-expanded=\"false\" aria-label=\"Abrir menu\"><span></span><span></span><span></span></button>\n38:     </div>\n39:     <nav class=\"mobile-nav\" id=\"mobile-nav\" aria-label=\"Navegação móvel\" hidden><a href=\"#plataforma\">Plataforma</a><a href=\"#gestao\">Gestão</a><a href=\"#app\">Android e iOS</a><a href=\"#recursos\">Recursos</a><a href=\"#etiquetas\">Etiquetas</a><a href=\"#comercial\">Apresentação</a><a href=\"portal/index.html\">Área do cliente</a><a href=\"demo.html\">Explorar a demo ↗</a></nav>"
+        },
+        {
+          "arquivo": "README.md",
+          "linha": 205,
+          "trecho": "202: \n203: ### Pendências no site\n204: \n205: - **Domínio público e SEO:** a landing está marcada como `noindex`; canônica, URLs sociais com imagem,\n206:   dados estruturados e sitemap foram retirados para não publicar o endereço privado. Definir o domínio\n207:   oficial, restaurar esses metadados e validar o sitemap antes de liberar a indexação.\n208: - **Contato, preços e jurídico:** ainda não definidos pela cliente. Os botões levam à demonstração;\n209:   não há canal comercial autorizado nem páginas de privacidade e termos.\n210: - **Capturas nativas de aparelho:** as quatro prévias publicadas seguem o código e os\n211:   tokens, mas devem ser substituídas por capturas verificadas em Android e iOS antes do lançamento.\n212: - **Painel web de produção:** `site/portal/` combina prévia fictícia local e interface autenticada. Agenda, medições, produtos, fichas e insumos, lotes, ocorrências vinculadas a visitas, baixas e atribuição/execução/verificação de ações corretivas usam gravação versionada e auditável. A API e o banco ainda não foram implantados; respostas completas do checklist, anexos, convites e administração seguem pendentes.\n213: \n214: ---\n215: \n216: ## Não pode haver achismo\n217: \n218: > **Não dá para prometer X e vender Y.**\n219: \n220: `site/index.html` é o contrato. Quem assina leu aquilo, não este repositório.\n221: Toda afirmação de conformidade com o site neste projeto precisa vir de uma\n222: verificação que **falha** quando a conformidade se quebra — não de uma frase\n223: escrita por quem fez o trabalho.\n224: "
+        }
+      ]
+    },
+    {
+      "id": "P27",
+      "prioridade": "P1",
+      "area": "Storage",
+      "titulo": "Validação, cotas e arquivos órfãos",
+      "diagnostico": "Upload verifica tamanho e prefixo %PDF-, depois cria caminho aleatório no bucket. Vínculo ao documento é alteração separada. Políticas não concedem UPDATE/DELETE. Não há análise de conteúdo, cota por organização nem limpeza de órfãos implementada no trecho/inventário.",
+      "acao": "Definir validação de PDF e tratamento de conteúdo ativo/malicioso, quotas, fluxo de finalização, limpeza segura e retenção.",
+      "aceite": "Arquivo inválido ou malicioso é recusado/isolado; upload interrompido não acumula objetos sem controle; revogação e URL expirada impedem download.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 825,
+          "trecho": "822:   requireWebOrigin(request);requireCsrf(request);\n823:   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);\n824:   const content=Buffer.from(request.body.conteudo,'base64');\n825:   if(content.length>10*1024*1024||content.subarray(0,5).toString('ascii')!=='%PDF-')return reply.code(400).send({erro:'Selecione um PDF de até 10 MB.'});\n826:   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString('hex')}.pdf`;\n827:   const {error}=await context.supabase.storage.from('saniflow-documentos').upload(path,content,{contentType:'application/pdf',upsert:false});\n828:   if(error)return reply.code(403).send({erro:'Não foi possível enviar o PDF. Confira sua permissão e a configuração do armazenamento.'});\n829:   return reply.code(201).send({caminho:path,nome:request.body.nome.replace(/[\\x00-\\x1f\\x7f/\\\\]/g,'_')});\n830: });\n831: app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,body:jsonObject}},async(request,reply)=>{\n832:   requireWebOrigin(request);requireCsrf(request);\n833:   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);\n834:   const path=document.body.arquivoCaminho,prefix=`${document.organization_id}/${document.unit_id}/${document.record_id}/`;\n835:   if(typeof path!=='string'||!path.startsWith(prefix)||!new RegExp('^[0-9a-f]{32}\\\\.pdf$').test(path.slice(prefix.length)))return reply.code(404).send({erro:'Este documento ainda não tem um PDF disponível.'});\n836:   const {data,error}=await context.supabase.storage.from('saniflow-documentos').createSignedUrl(path,60,{download:true});\n837:   if(error||!data?.signedUrl)return reply.code(404).send({erro:'O arquivo não está disponível. Atualize o acervo e tente novamente.'});\n838:   return reply.header('Cache-Control','no-store').send({url:data.signedUrl,expiraEmSegundos:60});\n839: });\n840: \n841: app.setErrorHandler((error,request,reply)=>{\n842:   if(reply.sent)return;\n843:   const status=error.statusCode&&error.statusCode>=400&&error.statusCode<500?error.statusCode:500;\n844:   if(status>=500)request.log.error({name:error.name},'Falha inesperada na API');"
+        },
+        {
+          "arquivo": "infra/supabase/migrations/20260928000000_document_storage.sql",
+          "linha": 28,
+          "trecho": "25: using (bucket_id='saniflow-documentos' and app_private.can_access_document_file(name,false));\n26: create policy saniflow_document_insert on storage.objects for insert to authenticated\n27: with check (bucket_id='saniflow-documentos' and app_private.can_access_document_file(name,true));\n28: -- Sem UPDATE/DELETE: uma nova versão de arquivo ganha outro caminho."
+        }
+      ]
+    },
+    {
+      "id": "P28",
+      "prioridade": "P1",
+      "area": "Sessões",
+      "titulo": "Revogação e dados offline em aparelho compartilhado",
+      "diagnostico": "Android mantém dados por UUID e valida/renova credencial; regras excluem backup de aparelho. iOS apenas limpa Keychain/sessão no logout. Não há prova de homologação de prazo de acesso offline após suspensão, perda do aparelho e revogação de JWT/refresh.",
+      "acao": "Definir prazo e política offline, bloqueio local, retenção e expurgo com preservação de pendências; testar revogação real e troca de perfil.",
+      "aceite": "Conta suspensa não sincroniza/consulta servidor; acesso offline respeita política aprovada; troca de usuário não expõe dados anteriores e pendências têm dono.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "android/app/src/main/kotlin/br/com/saniflow/SaniflowApp.kt",
+          "linha": 180,
+          "trecho": "177:     suspend fun credencialDeSincronizacao(): Credencial? {\n178:         val sessaoAtual = estadoDaSessao()\n179:         if (sessaoAtual.emDemonstracao) return null\n180:         val profissionalAtual = sessaoAtual.profissionalId?.valor ?: return null\n181:         val guardada=cofre.ler()?.takeIf {\n182:             it.token.isNotBlank() && it.profissionalId == profissionalAtual\n183:         } ?: return null\n184:         val agora=Instant.now()\n185:         if (!guardada.precisaRenovar(agora, Duration.ofMinutes(5))) return guardada\n186: \n187:         val renovada=api.renovar(guardada).getOrNull()\n188:         if (renovada!=null && renovada.profissionalId==profissionalAtual && renovada.valida(agora)) {\n189:             cofre.guardar(renovada)\n190:             return renovada\n191:         }\n192:         // Uma falha de rede poucos minutos antes da expiração não impede esta\n193:         // tentativa de sync; se a sessão venceu, exige nova entrada.\n194:         return guardada.takeIf { it.valida(agora) }\n195:     }\n196: \n197:     private companion object {\n198:         const val ETIQUETA = \"Saniflow\"\n199:     }"
+        },
+        {
+          "arquivo": "ios/Saniflow/Dados/RepositorioDeAcesso.swift",
+          "linha": 88,
+          "trecho": "85:     /// Limpa o cofre e a sessão, e não o banco. O que foi registrado em campo e\n86:     /// ainda não subiu continua no aparelho: apagar seria perder etiqueta emitida\n87:     /// e foto de não conformidade porque alguém trocou de turno.\n88:     func sair() {\n89:         cofre.limpar()\n90:         sessao.sair()\n91:     }\n92: \n93:     private func motivo(de erro: Error) -> ErroDeEntrada {\n94:         if let falha = erro as? ApiSaniflow.FalhaDeEntrada { return falha.motivo }\n95:         let urlErro = erro as NSError\n96:         if urlErro.domain == NSURLErrorDomain {\n97:             switch urlErro.code {\n98:             case NSURLErrorNotConnectedToInternet,\n99:                  NSURLErrorNetworkConnectionLost,\n100:                  NSURLErrorTimedOut:\n101:                 return .semRede\n102:             default:\n103:                 return .servidorIndisponivel\n104:             }\n105:         }\n106:         return .servidorIndisponivel\n107:     }"
+        }
+      ]
+    },
+    {
+      "id": "P29",
+      "prioridade": "P2",
+      "area": "Manutenção",
+      "titulo": "Dependências e atualizações contínuas",
+      "diagnostico": "npm audit --omit=dev retornou zero vulnerabilidades conhecidas na API nesta consulta. Isso não cobre Android/iOS, imagem base ou falhas desconhecidas. Workflow agora inclui audit da API; inventário não traz Dependabot/renovação programada de versões.",
+      "acao": "Manter inventário de componentes/licenças, revisar advisories, imagem base, SDKs e compatibilidade; definir prazo de atualização e responsável.",
+      "aceite": "Release registra versões e revisão de riscos; processo de atualização ensaiado e componentes críticos acompanhados.",
+      "responsavel": "Engenharia",
+      "estado": "Audit API limpo; processo contínuo pendente",
+      "evidencias": [
+        {
+          "arquivo": "api/package.json",
+          "linha": 12,
+          "trecho": "9:     \"check\": \"node --check src/server.js && node --check src/environment.js\",\n10:     \"test\": \"node --test\"\n11:   },\n12:   \"dependencies\": {\n13:     \"@fastify/cookie\": \"^11.0.2\",\n14:     \"@fastify/cors\": \"^11.1.0\",\n15:     \"@fastify/helmet\": \"^13.0.2\",\n16:     \"@fastify/rate-limit\": \"^10.3.0\",\n17:     \"@supabase/supabase-js\": \"^2.95.0\",\n18:     \"fastify\": \"^5.12.5\"\n19:   }\n20: }"
+        },
+        {
+          "arquivo": "api/Dockerfile",
+          "linha": 1,
+          "trecho": "1: FROM node:22-alpine\n2: ENV NODE_ENV=production\n3: WORKDIR /app\n4: COPY package.json package-lock.json ./\n5: RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force\n6: COPY --chown=node:node src ./src\n7: USER node\n8: EXPOSE 8080\n9: CMD [\"node\", \"src/server.js\"]"
+        },
+        {
+          "arquivo": ".github/workflows/verificacao.yml",
+          "linha": 38,
+          "trecho": "35:       - run: npm ci --ignore-scripts\n36:       - run: npm run check\n37:       - run: npm test\n38:       - run: npm audit --omit=dev --audit-level=high\n39: \n40:   # Roda primeiro e em segundos: se as duas implementações divergiram no texto,\n41:   # não vale gastar quatro máquinas para descobrir isso depois.\n42:   espelho:\n43:     name: Conferências rápidas\n44:     runs-on: ubuntu-latest\n45:     steps:\n46:       - uses: actions/checkout@v5\n47: \n48:       # Um token para web, Android e iOS; a etapa falha em qualquer divergência.\n49:       - name: Conferir o design system nas três plataformas\n50:         run: python3 ferramentas/conferir-design.py\n51: \n52:       # As prévias móveis precisam apontar para telas e componentes reais.\n53:       - name: Conferir as prévias contra os aplicativos\n54:         run: python3 ferramentas/conferir-telas.py\n55: \n56:       - name: Conferir as frases compartilhadas\n57:         run: python3 ferramentas/conferir-espelho.py"
+        }
+      ]
+    },
+    {
+      "id": "P30",
+      "prioridade": "P2",
+      "area": "Documentação",
+      "titulo": "Documentação de prontidão inconsistente",
+      "diagnostico": "Baseline afirma não haver recuperação de senha e menciona controles como ainda ausentes; código e documento específico de recuperação já implementam o fluxo. Gestão de unidades e acessos também existe na API. Não é correto contabilizar tudo isso como feature inexistente.",
+      "acao": "Usar esta auditoria como índice de bloqueios e revisar documentos antigos; separar implementado, testado localmente e validado em produção.",
+      "aceite": "Checklist por release com evidência, responsável e aceite; nenhum item encerrado só porque compilou.",
+      "responsavel": "Engenharia e produto",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "docs/baseline-seguranca-api.md",
+          "linha": 21,
+          "trecho": "18: `infra/supabase/migrations/20260927000000_security_foundation.sql` prepara organizações,\n19: associações, registros versionados, RLS e trilha append-only. Esses arquivos não foram aplicados\n20: a um projeto Supabase nem implantados. A primeira configuração de conta/organização continua sendo\n21: manual e não há fluxo de cadastro ou recuperação de senha.\n22: \n23: Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos\n24: campos; os contratos móveis de autenticação e sincronização existem no código da API, mas não\n25: estão disponíveis em produção. A entrada de demonstração é separada, rotulada e não armazena\n26: credenciais no cofre do aparelho. No Android, o worker captura\n27: uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token\n28: vazio, mas ainda não confere validade nem identidade do token. Essas proteções locais não substituem\n29: autenticação e autorização no servidor. O sincronismo automático de fundo do iOS ainda não está\n30: ligado. A landing importa as fontes pelo Google Fonts e não possui formulário de cadastro, upload\n31: ou sessão web.\n32: \n33: No Android, uma entrada autenticada chama `GET /v1/sincronizacao/snapshot` com bearer e importa a\n34: carga em uma transação Room. O WorkManager atualiza a carteira a cada quinze minutos com rede e\n35: após envios de alterações, preservando linhas com alterações ainda pendentes. A demonstração usa o\n36: banco legado separado; contas reais usam um arquivo Room por UUID e mantêm seus dados offline ao\n37: sair. O iOS ainda não baixa snapshot. O Android importa fichas técnicas e insumos; anexos binários\n38: ainda não são baixados pela projeção móvel. A rota e o banco não foram implantados, então esses contratos ainda\n39: precisam ser verificados no ambiente Supabase antes do uso real.\n40: "
+        },
+        {
+          "arquivo": "docs/recuperacao-de-senha.md",
+          "linha": 29,
+          "trecho": "26: \n27: ## Estado da entrega\n28: \n29: Fluxo implementado no código; envio de e-mail, expiração e redefinição real ainda\n30: dependem de configuração e verificação no projeto Supabase. Não foram enviados\n31: e-mails durante a implementação.\n32: \n33: Referências: [recuperação de senha](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail),\n34: [verificação de OTP](https://supabase.com/docs/reference/javascript/auth-verifyotp) e\n35: [templates](https://supabase.com/docs/guides/auth/auth-email-templates)."
+        },
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 729,
+          "trecho": "726:   return reply.send(data);\n727: });\n728: \n729: app.post('/v1/portal/unidades',{\n730:   schema:{body:{type:'object',additionalProperties:false,required:['id','operacaoId','versaoBase','dados'],properties:{\n731:     id:{type:'string',format:'uuid'},operacaoId:{type:'string',format:'uuid'},\n732:     versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},\n733:     dados:{type:'object',additionalProperties:false,required:['nome','segmento','fuso'],properties:{\n734:       nome:{type:'string',minLength:2,maxLength:160},segmento:{type:'string',enum:['cozinha_industrial','restaurante','alimentacao_escolar','hospital','padaria','hotelaria','rede','catering']},\n735:       cnpj:{type:'string',pattern:'^([0-9]{14})?$'},municipio:{type:'string',maxLength:120},\n736:       uf:{type:'string',pattern:'^([A-Z]{2})?$'},responsavel:{type:'string',maxLength:160},fuso:{type:'string',minLength:1,maxLength:80}\n737:     }}\n738:   }}},config:{rateLimit:{max:30,timeWindow:'15 minutes'}}\n739: },async(request,reply)=>{\n740:   requireWebOrigin(request);requireCsrf(request);\n741:   const context=await requireWebSession(request,reply);\n742:   const {data,error}=await context.supabase.rpc('save_portal_unit',{\n743:     p_organization_id:context.account.organizacao.id,p_id:request.body.id,\n744:     p_request_id:request.body.operacaoId,p_base_version:request.body.versaoBase,p_body:request.body.dados\n745:   });\n746:   if(error){\n747:     const status=error.code==='42501'?403:['40001','23505'].includes(error.code)?409:400;\n748:     return reply.code(status).send({erro:status===403?'Seu perfil não pode administrar unidades.':status===409?'A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.':'Não foi possível salvar. Revise os dados e a configuração do serviço.'});"
+        }
+      ]
+    },
+    {
+      "id": "P31",
+      "prioridade": "P0",
+      "area": "iOS",
+      "titulo": "Contrato de perfis iOS incompatível com a API",
+      "diagnostico": "A API devolve perfis móveis em maiúsculas, como CLIENTE e RESPONSAVEL_TECNICA. O enum Swift usa raw values camelCase e o repositório faz Perfil(rawValue: bruto) ?? .equipeCozinha. Assim, CLIENTE retornado pela API cai localmente em equipeCozinha; as permissões do servidor continuam sendo autoridade, mas o cliente está incorreto. Não foi testado em aparelho.",
+      "acao": "Mapear explicitamente todos os perfis de rede no Swift e usar cliente como fallback mais restrito; testar o contrato do login.",
+      "aceite": "Os quatro perfis retornados pela API produzem o perfil correto no iOS; perfil desconhecido não adquire escrita. CI Swift e teste real de conta CLIENTE passam.",
+      "responsavel": "Engenharia",
+      "estado": "Pendente",
+      "evidencias": [
+        {
+          "arquivo": "api/src/server.js",
+          "linha": 155,
+          "trecho": "153: }\n154: \n155: function mobileSessionBody(session,account){\n156:   const roles={responsavelTecnica:'RESPONSAVEL_TECNICA',nutricionista:'NUTRICIONISTA',equipeCozinha:'EQUIPE_COZINHA',cliente:'CLIENTE'};\n157:   return {\n158:     token:session.access_token,\n159:     expiraEmMillis:(Number(session.expires_at)||Math.floor(Date.now()/1000)+(Number(session.expires_in)||3600))*1000,\n160:     profissionalId:account.id,\n161:     nome:account.nome,\n162:     registroProfissional:account.registroProfissional,\n163:     perfil:roles[account.perfil]||'CLIENTE',\n164:     renovacao:session.refresh_token\n165:   };\n166: }\n167: function sanitizeChanges(value,user){\n168:   if(!Array.isArray(value)||value.length>50)throw Object.assign(new Error('O lote excede o limite permitido.'),{statusCode:413});\n169:   return value.map(item=>{\n170:     const timestamp=item?.criadaEmMillis;\n171:     const version=item?.versaoBase;\n172:     const allowed=['id','entidade','registroId','tipo','corpo','criadaEmMillis','autorId','versaoBase'];\n173:     if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.id!=='string'||item.id.length>128||typeof item.entidade!=='string'||item.entidade.length>80||typeof item.registroId!=='string'||item.registroId.length>128||typeof item.tipo!=='string'||item.tipo.length>80||typeof item.corpo!=='string'||Buffer.byteLength(item.corpo,'utf8')>256*1024||!Number.isSafeInteger(timestamp)||timestamp<0||(version!==undefined&&version!==null&&(!Number.isSafeInteger(version)||version<0))||Object.keys(item).some(key=>!allowed.includes(key)))throw Object.assign(new Error('Uma alteração está fora do contrato.'),{statusCode:400});\n174:     return {id:item.id,entidade:item.entidade,registroId:item.registroId,tipo:item.tipo,corpo:item.corpo,criadaEmMillis:timestamp,autorId:user.id,...(version===undefined?{}:{versaoBase:version})};"
+        },
+        {
+          "arquivo": "ios/Saniflow/Dados/RepositorioDeAcesso.swift",
+          "linha": 114,
+          "trecho": "112:     /// antigo: quem vê custo de insumo e quem assina laudo é decisão que erra\n113:     /// para o lado seguro.\n114:     private func perfil(de bruto: String) -> Perfil {\n115:         Perfil(rawValue: bruto) ?? .equipeCozinha\n116:     }\n117: }"
+        },
+        {
+          "arquivo": "ios/SaniflowKit/Sources/SaniflowKit/Modelo/Basico.swift",
+          "linha": 15,
+          "trecho": "13: \n14: /// Perfil de acesso. O mesmo aplicativo serve à nutricionista em campo e à equipe da cozinha.\n15: public enum Perfil: String, Codable, CaseIterable, Sendable {\n16:     case responsavelTecnica\n17:     case nutricionista\n18:     case equipeCozinha\n19:     case cliente\n20: \n21:     public var rotulo: String {\n22:         switch self {\n23:         case .responsavelTecnica: \"Responsável técnica\"\n24:         case .nutricionista: \"Nutricionista\"\n25:         case .equipeCozinha: \"Equipe da cozinha\"\n26:         case .cliente: \"Portal do cliente\"\n27:         }\n28:     }\n29: \n30:     /// Quem pode conduzir visita técnica e assinar relatório.\n31:     public var conduzVisita: Bool { self == .responsavelTecnica || self == .nutricionista }\n32: \n33:     /// Quem enxerga custo de insumo e margem.\n34:     public var veCusto: Bool { self == .responsavelTecnica || self == .nutricionista }"
+        }
+      ]
+    }
+  ]
+}

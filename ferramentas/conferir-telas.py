@@ -17,12 +17,19 @@ IOS = RAIZ / "ios/Saniflow/Telas"
 ROTAS_ANDROID = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/navegacao/Rotas.kt"
 ROTAS_IOS = RAIZ / "ios/Saniflow/Telas/TelaRaiz.swift"
 
-# Tela publicada → screenshot, código Android, código iOS, componentes-chave.
+# Tela publicada → screenshot, código Android, código iOS, componentes por plataforma.
+# A composição nativa pode evoluir sem exigir o mesmo helper nos dois sistemas.
 TELAS = {
-    "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift", "FaixaDeContadores"),
-    "visits": ("ios-visits.png", "TelaVisitas.kt", "TelaVisitas.swift", "LinhaDeLista"),
-    "checklist": ("android-checklist.png", "TelaChecklist.kt", "TelaVisitas.swift", "TelaChecklist"),
-    "label": ("ios-label.png", "TelaNovaEtiqueta.kt", "TelaNovaEtiqueta.swift", "BotaoPrimario"),
+    "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift",
+             {"Android": ("InicioCompacto", "InicioAmplo", "ResumoDaUnidade"),
+              "iOS": ("FaixaDeContadores",)}),
+    "visits": ("ios-visits.png", "TelaVisitas.kt", "TelaVisitas.swift",
+               {"Android": ("IndicadoresDaArea", "CartaoDeRegistro"),
+                "iOS": ("LinhaDeLista",)}),
+    "checklist": ("android-checklist.png", "TelaChecklist.kt", "TelaVisitas.swift",
+                  {"Android": ("TelaChecklist",), "iOS": ("TelaChecklist",)}),
+    "production": (None, "TelaNovoLote.kt", "TelaNovoLote.swift",
+                   {"Android": ("BotaoPrimario",), "iOS": ("BotaoPrimario",)}),
 }
 
 
@@ -37,7 +44,7 @@ def main() -> int:
         r'<button\b(?=[^>]*\bdata-screen="([^"]+)")(?=[^>]*\baria-label="([^"]+)")[^>]*>',
         html_previa,
     )
-    esperadas = [("home", "Início"), ("label", "Etiquetar"),
+    esperadas = [("home", "Início"), ("production", "Produção"),
                  ("validity", "Validades"), ("temperature", "Temperaturas"),
                  ("visits", "Visitas")]
     if abas != esperadas:
@@ -50,19 +57,23 @@ def main() -> int:
     if "name==='checklist'" not in previa:
         erros.append("o checklist deve abrir em pilha, sem a barra de abas")
 
-    for tela, (imagem, kt, sw, componente) in TELAS.items():
-        caminho = RAIZ / "site/screens" / imagem
-        if not caminho.exists() or caminho.stat().st_size < 10_000:
-            erros.append(f"{tela}: screenshot ausente ou incompleto: {imagem}")
-        if imagem not in site:
-            erros.append(f"{tela}: screenshot não aparece no site")
+    for tela, (imagem, kt, sw, componentes) in TELAS.items():
+        if imagem:
+            caminho = RAIZ / "site/screens" / imagem
+            if not caminho.exists() or caminho.stat().st_size < 10_000:
+                erros.append(f"{tela}: screenshot ausente ou incompleto: {imagem}")
+            if imagem not in site:
+                erros.append(f"{tela}: screenshot não aparece no site")
         if not re.search(rf"\b{tela}\s*:", previa):
             erros.append(f"{tela}: prévia navegável ausente")
         for plataforma, arquivo in (("Android", ANDROID / kt), ("iOS", IOS / sw)):
             if not arquivo.exists():
                 erros.append(f"{tela}: {plataforma} não implementa {arquivo.name}")
-            elif componente not in arquivo.read_text(encoding="utf-8"):
-                erros.append(f"{tela}: {plataforma} não usa {componente}")
+            else:
+                fonte = arquivo.read_text(encoding="utf-8")
+                for componente in componentes[plataforma]:
+                    if componente not in fonte:
+                        erros.append(f"{tela}: {plataforma} não usa {componente}")
 
     if erros:
         for erro in erros:

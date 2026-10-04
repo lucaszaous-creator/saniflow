@@ -2,7 +2,7 @@
 
 Aplicativo nativo em Kotlin com Jetpack Compose. Não usa Expo, React Native nem
 camada intermediária: as telas são Compose, o banco é Room, o trabalho de fundo é
-WorkManager e a impressora é falada por socket Bluetooth direto.
+WorkManager. A produção registra lotes sem impressão de etiquetas.
 
 ## Requisitos
 
@@ -16,8 +16,31 @@ WorkManager e a impressora é falada por socket Bluetooth direto.
 Use um JDK 17 no `JAVA_HOME`. O Android SDK precisa estar instalado e apontado
 por `ANDROID_HOME` ou `android/local.properties`.
 
-O piso em API 26 é deliberado: abaixo dele não há `java.time` nativo nem o
-suporte a Bluetooth que a impressão térmica exige sem contorno.
+O piso em API 26 mantém suporte nativo a `java.time`.
+
+## Testar em localhost
+
+O APK debug usa `http://10.0.2.2:8080` para API e `http://10.0.2.2:4173` para o portal.
+`10.0.2.2` aponta para o computador anfitrião no emulador Android. Para um aparelho USB:
+
+```powershell
+adb reverse tcp:8080 tcp:8080
+adb reverse tcp:4173 tcp:4173
+./gradlew.bat assembleDebug -Psaniflow.apiBase=http://localhost:8080 -Psaniflow.portalBase=http://localhost:4173
+```
+
+No Windows, escolha o JDK compatível antes de construir (o Java global pode ser diferente):
+
+```powershell
+$env:JAVA_HOME = 'C:/Program Files/Java/jdk-17'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA/Android/Sdk"
+./gradlew.bat assembleDebug testDebugUnitTest lintDebug
+```
+
+A conta da fixture local é `teste@example.invalid` / `LocalTeste123!`.
+Ela usa a API local com Auth/RPC simulados e serve exclusivamente para validação.
+O botão Demonstração permanece separado e nunca envia dados.
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Construir
 
@@ -54,7 +77,6 @@ app/src/main/kotlin/br/com/saniflow/
 │  ├─ repositorio/         Regras de escrita, sempre com trilha e fila de saída
 │  ├─ Sessao.kt            Perfil, unidade atual e última sincronização
 │  └─ Semente.kt           Dados de demonstração
-├─ impressao/              Canal Bluetooth e Wi-Fi, fila e serviço em primeiro plano
 ├─ notificacao/            Live Updates, alerta escalonado e cronômetro de resfriamento
 ├─ captura/                Foto com carimbo de data, hora e coordenada; QR
 ├─ pdf/                    Relatório de visita gerado no aparelho
@@ -68,8 +90,7 @@ app/src/main/kotlin/br/com/saniflow/
 | Tela | Arquivo | O que faz |
 |---|---|---|
 | Início | `TelaInicio.kt` | Resumo da unidade e fila de ações |
-| Nova etiqueta | `TelaNovaEtiqueta.kt` | Validade calculada pela regra do produto |
-| Fila de impressão | `TelaFilaDeImpressao.kt` | Lote de produção acompanhado ao vivo |
+| Produção | `TelaNovoLote.kt` | Registro de lote, quantidade e validade, com rastreio e fila offline |
 | Validades | `TelaValidades.kt` | Semáforo por câmara, prateleira e lote |
 | Rastreio | `TelaRastreio.kt` | Histórico completo na leitura do QR |
 | Visitas | `TelaVisitas.kt` | Abertura e histórico de vistorias |
@@ -84,25 +105,17 @@ app/src/main/kotlin/br/com/saniflow/
 | Ações corretivas | `TelaPlanoDeAcao.kt` | Plano, responsável, prazo, execução e verificação técnica de eficácia |
 | Minha conta | `TelaMinhaConta.kt` | Identidade, unidade ativa e saída sem apagar dados locais |
 
-## Impressão térmica
+## Produção sem impressão
 
-Não existe biblioteca única que fale com todas as impressoras. A camada em
-`../core/.../etiqueta/` recebe um layout semântico e traduz para o dialeto do
-modelo pareado:
-
-| Dialeto | Modelos | Observação |
-|---|---|---|
-| ZPL II | Zebra ZD220 e compatíveis | Aceita UTF-8 com `^CI28` |
-| ESC/POS | Elgin, Brother e a maior parte do mercado | Linha a linha, página de código CP850 |
-| CPCL | Zebra ZQ220 e portáteis | Posiciona por ponto, sem UTF-8 |
-| EPL2 | Argox OS-214 e Zebra antigas | Fontes fixas, texto transliterado |
-
-Modelo não reconhecido cai em ESC/POS e fica marcado como não homologado. A lista
-de homologados só cresce com a impressora física em mãos.
+A aba **Produção** registra um lote com produto, conservação, quantidade, unidade de medida,
+validade e autoria. O lote entra no banco Room e na fila de sincronização sem impressora,
+pareamento ou trabalho de impressão. Links antigos de impressão retornam ao Início.
+A implementação de impressão e suas permissões Bluetooth foram retiradas; tabelas e
+registros históricos permanecem preservados, sem mudança de versão ou migração destrutiva.
 
 ## Live Updates
 
-No Android 16 a fila de impressão e a curva de resfriamento usam
+No Android 16 a curva de resfriamento usa
 `Notification.ProgressStyle` com `setRequestPromotedOngoing`, o que coloca o
 progresso na tela de bloqueio. Nas versões anteriores há queda para notificação
 contínua com barra comum: perde o destaque, mantém a informação.
@@ -119,8 +132,12 @@ assumidas no projeto:
 - **Visita travada por profissional.** Quem abre é dono até encerrar. Duas pessoas
   preenchendo a mesma vistoria sem sinal não têm mesclagem automática, porque
   mesclar vistoria é inventar resposta.
-- **Etiqueta com faixa de sequencial reservada.** Cada aparelho consome a sua
-  faixa do dia, então dois celulares da mesma cozinha não geram o mesmo lote.
+- **Lote com faixa de sequencial reservada.** Cada aparelho consome a sua
+  faixa aprovada por `POST /v1/lotes/faixa`, então dois celulares da mesma cozinha
+  não geram o mesmo código. A reserva inicial exige conexão e fica disponível
+  offline naquele dia. Ao esgotar a faixa, conecte-se para reservar outra; o limite
+  é 999 códigos por unidade e dia. Faixas locais antigas não são consideradas
+  reservas aprovadas. Códigos já impressos permanecem preservados para revisão.
 
 Ao entrar com uma conta, o Android chama `GET /v1/sincronizacao/snapshot` com o
 bearer recebido em `/v1/acesso/entrar`. A resposta reúne a RPC `portal_snapshot`,

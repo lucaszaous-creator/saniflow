@@ -1,9 +1,7 @@
 package br.com.saniflow.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -13,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,19 +26,54 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,11 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Peças reaproveitadas nas doze telas.
- *
- * O aplicativo inteiro é feito de superfície branca separada por régua de um
- * pixel — sem sombra, sem cartão flutuante. Concentrar isso aqui é o que impede
- * que cada tela invente a própria borda e o produto vire uma colcha.
+ * Componentes compartilhados: cartões claros, hierarquia legível e alvos de toque grandes.
  */
 
 /** Cabeçalho de tela, com título à esquerda e um indicador opcional à direita. */
@@ -76,15 +106,16 @@ fun CabecalhoDeTela(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = Medidas.alvoDeToque)
-                .padding(horizontal = Medidas.margem),
+                .heightIn(min = 68.dp)
+                .padding(horizontal = Medidas.margem, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (aoVoltar != null) {
                 Box(
                     Modifier
-                        .size(Medidas.alvoDeToque)
-                        .clip(RoundedCornerShape(Medidas.raio2))
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(cores.papel2)
                         .clickable(role = Role.Button, onClick = aoVoltar)
                         .semantics { contentDescription = "Voltar" },
                     contentAlignment = Alignment.Center
@@ -100,9 +131,9 @@ fun CabecalhoDeTela(
             Column(Modifier.weight(1f)) {
                 Text(
                     titulo,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = PadraoVisual.tituloDeTela),
                     color = cores.tinta,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (subtitulo != null) {
@@ -110,14 +141,15 @@ fun CabecalhoDeTela(
                         subtitulo,
                         style = MaterialTheme.typography.bodySmall,
                         color = cores.tinta3,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+            MarcaSaniflow(tamanho = PadraoVisual.marcaDeCabecalho)
+            if (acessorio != null) Spacer(Modifier.width(8.dp))
             acessorio?.invoke()
         }
-        Regua()
     }
 }
 
@@ -133,14 +165,14 @@ fun Regua(modifier: Modifier = Modifier, forte: Boolean = false) {
     )
 }
 
-/** Rótulo monoespaçado em caixa alta, como o `01 O PROBLEMA` do site. */
+/** Legenda de seção; o nome permanece compatível com as telas existentes. */
 @Composable
 fun RotuloMono(texto: String, modifier: Modifier = Modifier, cor: Color? = null) {
     val cores = LocalCores.current
     Text(
-        texto.uppercase(),
+        texto,
         modifier = modifier,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
         color = cor ?: cores.tinta3
     )
 }
@@ -157,10 +189,12 @@ fun CartaoDeMetrica(
     val cores = LocalCores.current
     Column(
         modifier
-            .clip(RoundedCornerShape(Medidas.raio2))
+                        .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel)
             .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .heightIn(min = 72.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }
     ) {
         Text(
@@ -173,7 +207,7 @@ fun CartaoDeMetrica(
         Spacer(Modifier.height(2.dp))
         Text(
             valor,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = corDoValor ?: cores.tinta
         )
     }
@@ -197,10 +231,10 @@ fun Selo(
     Text(
         texto,
         modifier = modifier
-            .clip(RoundedCornerShape(Medidas.raio1))
+            .clip(RoundedCornerShape(50.dp))
             .background(fundo)
-            .padding(horizontal = 7.dp, vertical = 3.dp),
-        style = MaterialTheme.typography.labelSmall,
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        style = MaterialTheme.typography.bodySmall,
         color = frente,
         fontWeight = FontWeight.Medium
     )
@@ -208,55 +242,87 @@ fun Selo(
 
 enum class TomDeSelo { NEUTRO, OK, ATENCAO, CRITICO, INFO }
 
-/** Botão principal — largura cheia, altura de alvo grande. */
+/** Agrupa campos relacionados sem misturar seleção, preenchimento e confirmação. */
 @Composable
-fun BotaoPrimario(
-    texto: String,
+fun SecaoDeFormulario(
+    titulo: String,
     modifier: Modifier = Modifier,
-    habilitado: Boolean = true,
-    aoTocar: () -> Unit
+    detalhe: String? = null,
+    icone: ImageVector? = null,
+    conteudo: @Composable ColumnScope.() -> Unit
 ) {
     val cores = LocalCores.current
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(Medidas.alvoDeToque)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(if (habilitado) cores.acento else cores.papel3)
-            .clickable(enabled = habilitado, role = Role.Button, onClick = aoTocar),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            texto,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (habilitado) Color.White else cores.tinta4
-        )
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(PadraoVisual.raioDoFormulario))
+        .background(cores.papel).border(1.dp, cores.linha2, RoundedCornerShape(PadraoVisual.raioDoFormulario))
+        .padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                icone?.let { Icon(it, contentDescription = null, tint = cores.acento, modifier = Modifier.size(20.dp)) }
+                Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+            }
+            detalhe?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
+        }
+        conteudo()
     }
 }
 
-/** Botão secundário — contorno fino, sem preenchimento. */
+/** Contexto e prioridade real da área, antes dos registros ou do formulário. */
 @Composable
-fun BotaoSecundario(
-    texto: String,
-    modifier: Modifier = Modifier,
-    habilitado: Boolean = true,
-    aoTocar: () -> Unit
-) {
+fun ResumoDeArea(titulo: String, detalhe: String, modifier: Modifier = Modifier,
+    tom: TomDeSelo = TomDeSelo.INFO) {
     val cores = LocalCores.current
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(Medidas.alvoDeToque)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .clickable(enabled = habilitado, role = Role.Button, onClick = aoTocar),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            texto,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (habilitado) cores.tinta else cores.tinta4
-        )
+    val fundo = when (tom) {
+        TomDeSelo.OK -> cores.okFundo
+        TomDeSelo.ATENCAO -> cores.atencaoFundo
+        TomDeSelo.CRITICO -> cores.criticoFundo
+        else -> cores.acentoFundo
+    }
+    Column(modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = 12.dp)
+        .clip(RoundedCornerShape(Medidas.raio3)).background(fundo).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+        Text(detalhe, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+    }
+}
+
+/** Botão principal — largura cheia, altura de alvo grande. */
+@Composable
+fun BotaoPrimario(texto: String, modifier: Modifier = Modifier,
+    habilitado: Boolean = true, emAndamento: Boolean = false, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    val interacao = remember { MutableInteractionSource() }
+    val pressionado by interacao.collectIsPressedAsState()
+    val escala by animateFloatAsState(if (pressionado) .98f else 1f, tween(120), label = "toque-na-acao")
+    Button(onClick = aoTocar, enabled = habilitado && !emAndamento,
+        modifier = modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao)
+            .graphicsLayer { scaleX = escala; scaleY = escala }
+            .semantics { if (emAndamento) stateDescription = "Em andamento" },
+        interactionSource = interacao,
+        shape = RoundedCornerShape(PadraoVisual.raioDoCampo),
+        colors = ButtonDefaults.buttonColors(containerColor = cores.acento,
+            contentColor = Color.White,
+            disabledContainerColor = if (emAndamento) cores.acentoFundo else cores.papel3,
+            disabledContentColor = if (emAndamento) cores.acentoForte else cores.tinta4),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
+        if (emAndamento) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = cores.acento)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontSize = PadraoVisual.textoPrincipal))
+    }
+}
+
+/** Ação secundária com estado de toque e altura acessível. */
+@Composable
+fun BotaoSecundario(texto: String, modifier: Modifier = Modifier,
+    habilitado: Boolean = true, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    OutlinedButton(onClick = aoTocar, enabled = habilitado,
+        modifier = modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao),
+        shape = RoundedCornerShape(PadraoVisual.raioDoCampo), border = BorderStroke(1.dp, cores.linha),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = cores.tinta, disabledContentColor = cores.tinta4),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
+        Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontSize = PadraoVisual.textoPrincipal))
     }
 }
 
@@ -274,9 +340,13 @@ fun LinhaDeLista(
     Row(
         modifier
             .fillMaxWidth()
+            .padding(horizontal = Medidas.margem, vertical = 5.dp)
+                        .clip(RoundedCornerShape(Medidas.raio2))
+            .background(cores.papel)
+            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2))
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = Medidas.alvoDeToque)
-            .padding(horizontal = Medidas.margem, vertical = 12.dp),
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (marcador != null) {
@@ -302,7 +372,7 @@ fun LinhaDeLista(
                     detalhe,
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.tinta3,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -310,6 +380,11 @@ fun LinhaDeLista(
         if (selo != null) {
             Spacer(Modifier.width(Medidas.espaco))
             selo()
+        }
+        if (aoTocar != null) {
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                tint = cores.tinta4, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -338,7 +413,7 @@ fun CampoDeLeitura(
     }
 }
 
-/** Barra de progresso fina, usada na fila de impressão e no resfriamento. */
+/** Barra de progresso fina, para acompanhar processos em andamento. */
 @Composable
 fun BarraDeProgresso(
     progresso: Float,
@@ -373,15 +448,29 @@ fun EstadoVazio(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(Medidas.margem),
+            .padding(Medidas.margem)
+            .clip(RoundedCornerShape(Medidas.raio3))
+            .background(cores.papel)
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
     ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(cores.acentoFundo),
+            contentAlignment = Alignment.Center) {
+            if (titulo.startsWith("Carregando")) {
+                CircularProgressIndicator(Modifier.size(28.dp), color = cores.acento, strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Outlined.Info, contentDescription = null,
+                    tint = cores.acento, modifier = Modifier.size(30.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text(titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         Text(
             detalhe,
-            style = MaterialTheme.typography.bodyMedium,
-            color = cores.tinta3
+            style = MaterialTheme.typography.bodySmall,
+            color = cores.tinta3,
+            textAlign = TextAlign.Center
         )
         if (acao != null) {
             Spacer(Modifier.height(Medidas.espacoCurto))
@@ -429,29 +518,29 @@ fun CampoDeTextoSimples(
     dica: String,
     modifier: Modifier = Modifier,
     habilitado: Boolean = true,
-    linhas: Int = 1
+    linhas: Int = 1,
+    teclado: KeyboardType = KeyboardType.Text,
+    acaoDoTeclado: ImeAction = if (linhas > 1) ImeAction.Default else ImeAction.Done
 ) {
+    CampoDeFormulario(rotulo = dica, valor = valor, aoMudar = aoMudar,
+        modifier = modifier, habilitado = habilitado, linhas = linhas,
+        teclado = teclado, acaoDoTeclado = acaoDoTeclado)
+}
+
+/** Feedback próximo à operação, anunciado sem roubar o foco de quem preenche. */
+@Composable
+fun AvisoDeFormulario(mensagem: String, modifier: Modifier = Modifier, erro: Boolean = true) {
     val cores = LocalCores.current
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .background(cores.papel)
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-    ) {
-        if (valor.isEmpty()) {
-            Text(dica, style = MaterialTheme.typography.bodyMedium, color = cores.tinta4)
-        }
-        BasicTextField(
-            value = valor,
-            onValueChange = aoMudar,
-            enabled = habilitado,
-            minLines = linhas,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cores.tinta),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(cores.acento),
-            modifier = Modifier.fillMaxWidth()
-        )
+    val cor = if (erro) cores.critico else cores.acentoForte
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(PadraoVisual.raioDoCampo))
+        .background(if (erro) cores.criticoFundo else cores.acentoFundo)
+        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+        .padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top) {
+        Icon(if (erro) Icons.Outlined.ErrorOutline else Icons.Outlined.TaskAlt,
+            contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
+        Text(mensagem, style = MaterialTheme.typography.bodySmall,
+            color = cor, modifier = Modifier.weight(1f))
     }
 }
 
@@ -478,53 +567,42 @@ fun CampoDeFormulario(
     teclado: KeyboardType = KeyboardType.Text,
     acaoDoTeclado: ImeAction = ImeAction.Next,
     habilitado: Boolean = true,
-    linhas: Int = 1
+    linhas: Int = 1,
+    icone: ImageVector? = null,
+    aoConcluir: (() -> Unit)? = null
 ) {
     val cores = LocalCores.current
-    val borda = if (erro != null) cores.critico else cores.linha
-
-    Column(modifier.fillMaxWidth()) {
-        Text(
-            rotulo,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (erro != null) cores.critico else cores.tinta3
+    val foco = LocalFocusManager.current
+    var senhaVisivel by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(rotulo, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = if (erro != null) cores.critico else cores.tinta2)
+        OutlinedTextField(
+            value = valor, onValueChange = aoMudar, enabled = habilitado,
+            singleLine = linhas == 1, minLines = linhas, isError = erro != null,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = PadraoVisual.textoPrincipal),
+            placeholder = { Text(dica, style = MaterialTheme.typography.bodyMedium.copy(fontSize = PadraoVisual.textoPrincipal)) },
+            leadingIcon = if (icone == null) null else ({ Icon(icone, null, tint = cores.tinta3, modifier = Modifier.size(20.dp)) }),
+            trailingIcon = if (!segredo) null else ({
+                IconButton(onClick = { senhaVisivel = !senhaVisivel }, enabled = habilitado) {
+                    Icon(if (senhaVisivel) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = if (senhaVisivel) "Ocultar senha" else "Mostrar senha", tint = cores.tinta3)
+                }
+            }),
+            visualTransformation = if (segredo && !senhaVisivel) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = teclado, imeAction = acaoDoTeclado),
+            keyboardActions = KeyboardActions(onNext = { foco.moveFocus(FocusDirection.Next) },
+                onDone = { if (aoConcluir == null) foco.clearFocus() else aoConcluir() }),
+            shape = RoundedCornerShape(PadraoVisual.raioDoCampo),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = cores.papel2, unfocusedContainerColor = cores.papel2,
+                focusedBorderColor = cores.acento, unfocusedBorderColor = cores.linha2,
+                focusedTextColor = cores.tinta, unfocusedTextColor = cores.tinta,
+                cursorColor = cores.acento, errorBorderColor = cores.critico),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = rotulo }
         )
-        Spacer(Modifier.height(6.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Medidas.alvoDeToque)
-                .clip(RoundedCornerShape(Medidas.raio2))
-                .border(1.dp, borda, RoundedCornerShape(Medidas.raio2))
-                .background(if (habilitado) cores.papel else cores.papel3)
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-        ) {
-            if (valor.isEmpty() && dica.isNotEmpty()) {
-                Text(dica, style = MaterialTheme.typography.bodyMedium, color = cores.tinta4)
-            }
-            BasicTextField(
-                value = valor,
-                onValueChange = aoMudar,
-                enabled = habilitado,
-                singleLine = linhas == 1,
-                minLines = linhas,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = cores.tinta),
-                cursorBrush = SolidColor(cores.acento),
-                visualTransformation =
-                    if (segredo) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = KeyboardOptions(keyboardType = teclado, imeAction = acaoDoTeclado),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        val abaixo = erro ?: apoio
-        if (abaixo != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                abaixo,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (erro != null) cores.critico else cores.tinta3
-            )
-        }
+        (erro ?: apoio)?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+            color = if (erro != null) cores.critico else cores.tinta3) }
     }
 }
 
@@ -539,6 +617,7 @@ fun CampoDeFormulario(
  * Acima de quatro opções o rótulo começa a ser cortado no aparelho estreito;
  * nesse caso a lista suspensa é o componente certo, e este não deve ser usado.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> SeletorDeOpcoes(
     opcoes: List<T>,
@@ -549,54 +628,37 @@ fun <T> SeletorDeOpcoes(
     aoEscolher: (T) -> Unit
 ) {
     val cores = LocalCores.current
-    // `.sc-seg` do site: trilho em `--p3`, 2px de folga, e o escolhido em papel
-    // branco com sombra — não em acento sólido. A diferença importa: o acento
-    // sólido pesa como botão de ação, e isto é escolha de leitura.
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Medidas.alvoDeToque)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(cores.papel3)
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         opcoes.forEach { opcao ->
             val ativa = opcao == escolhida
             val podeEscolher = habilitada(opcao)
+            val fundo by animateColorAsState(if (ativa) cores.acentoFundo else cores.papel, tween(180), label = "opcao-selecionada")
             Box(
                 Modifier
-                    .weight(1f)
-                    .fillMaxSize()
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(Medidas.raio1))
-                    .then(
-                        if (ativa) {
-                            Modifier
-                                .shadow(1.dp, RoundedCornerShape(Medidas.raio1))
-                                .background(cores.papel)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .clickable(role = Role.RadioButton, enabled = podeEscolher) {
+                    .background(fundo)
+                    .border(1.dp, if (ativa) cores.acento else cores.linha, RoundedCornerShape(Medidas.raio1))
+                    .selectable(selected = ativa, role = Role.RadioButton, enabled = podeEscolher) {
                         aoEscolher(opcao)
                     },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     rotulo(opcao),
-                    Modifier.padding(horizontal = 6.dp),
-                    style = MaterialTheme.typography.labelLarge.copy(
+                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = if (ativa) FontWeight.Medium else FontWeight.Normal
                     ),
                     color = when {
                         // Indisponível continua visível: sumir com a opção
                         // esconde que ela existe, e a pessoa fica procurando.
                         !podeEscolher -> cores.tinta4
-                        ativa -> cores.tinta
+                        ativa -> cores.acentoForte
                         else -> cores.tinta3
                     },
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
@@ -634,11 +696,12 @@ fun LinhaDeValidade(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = Medidas.margem, vertical = 3.dp)
-            .clip(RoundedCornerShape(Medidas.raio1))
-            .background(fundo)
+            .padding(horizontal = Medidas.margem, vertical = 5.dp)
+            .clip(RoundedCornerShape(Medidas.raio2))
+            .background(if (fundo == Color.Transparent) cores.papel else fundo)
+            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2))
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = Medidas.alvoDeToque),
+            .heightIn(min = 80.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -650,7 +713,7 @@ fun LinhaDeValidade(
         Column(
             Modifier
                 .weight(1f)
-                .padding(horizontal = Medidas.espaco, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Text(
                 titulo,
@@ -661,7 +724,7 @@ fun LinhaDeValidade(
             )
             Text(
                 detalhe,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -751,8 +814,14 @@ fun Nota(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Medidas.raio1))
-            .background(cores.papel2)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .background(when (tom) {
+                TomDeSelo.OK -> cores.okFundo
+                TomDeSelo.CRITICO -> cores.criticoFundo
+                TomDeSelo.ATENCAO -> cores.atencaoFundo
+                TomDeSelo.INFO -> cores.infoFundo
+                TomDeSelo.NEUTRO -> cores.papel3
+            })
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -765,9 +834,7 @@ fun Nota(
         Text(
             texto,
             style = MaterialTheme.typography.bodySmall,
-            color = cores.tinta3,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            color = cores.tinta2
         )
     }
 }

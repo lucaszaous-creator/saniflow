@@ -71,7 +71,7 @@ def main() -> int:
     achados = []
     conferidos = 0
 
-    print("Etiqueta · campos desenhados")
+    print("Domínio histórico de etiqueta · campos desenhados")
     print("─" * 28)
 
     for plataforma, caminho in DESENHO.items():
@@ -94,22 +94,25 @@ def main() -> int:
         else:
             print(f"  ✓ {plataforma}")
 
-    print("\nTela de conferência")
-    print("─" * 19)
-    for plataforma, caminho in TELA.items():
-        corpo = texto(caminho)
-        ausentes = [a for a in DO_NUCLEO if a not in corpo]
-        conferidos += len(DO_NUCLEO)
-        if not corpo:
-            print(f"  ✗ {plataforma} — arquivo ausente")
-            achados.append(f"{plataforma}: tela de prévia ausente")
-        elif ausentes:
-            print(f"  ✗ {plataforma} — decide sozinha, sem {', '.join(ausentes)}")
-            achados.append(f"{plataforma}: prévia sem {', '.join(ausentes)}")
+    print("\nImpressão retirada da fase atual; domínio histórico preservado")
+    grafo_android = texto(RAIZ / 'android/app/src/main/kotlin/br/com/saniflow/navegacao/NavegacaoSaniflow.kt')
+    grafo_ios = texto(RAIZ / 'ios/Saniflow/Telas/TelaRaiz.swift')
+    manifesto = texto(RAIZ / 'android/app/src/main/AndroidManifest.xml')
+    projeto = texto(RAIZ / 'ios/project.yml')
+    for plataforma, grafo in [('Android', grafo_android), ('iOS', grafo_ios)]:
+        conferidos += 1
+        if not grafo or any(alvo in grafo for alvo in ['TelaFilaDeImpressao(', 'TelaPreviaDaEtiqueta(', 'TelaImpressoras(']):
+            achados.append(f'{plataforma}: navegação ainda expõe impressão')
+        elif 'TelaNovoLote(' not in grafo:
+            achados.append(f'{plataforma}: produção sem impressão ausente')
         else:
-            print(f"  ✓ {plataforma}")
+            print(f'  ✓ {plataforma}: navegação de produção sem impressão')
+    if not manifesto or 'ServicoDeImpressao' in manifesto or 'android.permission.BLUETOOTH' in manifesto:
+        achados.append('Android: serviço/permissão de impressão ainda ativo')
+    if not all(alvo in projeto for alvo in ['Impressao/**', 'Telas/TelaImpressaoEImpressoras.swift', 'Telas/TelaPreviaDaEtiqueta.swift']):
+        achados.append('iOS: implementação de impressão não foi excluída do target')
 
-    print("\nRótulos do site")
+    print("\nRótulos históricos compartilhados")
     print("─" * 15)
     kotlin, swift = texto(KOTLIN_TEXTOS), texto(SWIFT_TEXTOS)
     for frase in DO_SITE:

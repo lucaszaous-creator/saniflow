@@ -1,0 +1,68 @@
+{
+  "commit": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "workflow": 37162132916,
+  "job": 111317573539,
+  "conclusion": "failure",
+  "sql": {
+    "casos": 267,
+    "falhas": [
+      "Carga SQL: isolamento, zero erros e p95 <= 2 s",
+      "Integração HTTP com PostgreSQL local"
+    ],
+    "fases": [
+      {
+        "fase": "primeira_rodada",
+        "p95_ms": 2527.678,
+        "erros": 0
+      },
+      {
+        "fase": "dados_aquecidos",
+        "p95_ms": 2561.187,
+        "erros": 0
+      }
+    ]
+  },
+  "http": {
+    "casos": 100,
+    "falhas": [
+      "Carga HTTP local atende referência p95 <= 5s"
+    ],
+    "carga": {
+      "usuarios_simultaneos": 50,
+      "tenants": 20,
+      "unidades": 200,
+      "registros_total": 100000,
+      "registros_por_tenant": 5000,
+      "p50_ms": 5588.63,
+      "p95_ms": 6186.09,
+      "max_ms": 6223.98,
+      "duracao_ms": 6234.31,
+      "erros": 0,
+      "vazamentos_ou_incompletos": 0,
+      "integridade_custos_e_nutricao": true,
+      "por_perfil": [
+        {
+          "papel": "nutricionista",
+          "usuarios": 17,
+          "p95_ms": 6046.84,
+          "erros": 0
+        },
+        {
+          "papel": "cliente",
+          "usuarios": 17,
+          "p95_ms": 6205.76,
+          "erros": 0
+        },
+        {
+          "papel": "equipeCozinha",
+          "usuarios": 16,
+          "p95_ms": 6223.98,
+          "erros": 0
+        }
+      ],
+      "alvo_p95_ms": 5000,
+      "passou": false
+    }
+  },
+  "limite": "Falha de desempenho preservada; não atesta regressão causal da Stripe nem capacidade da VPS. Não repetido para buscar verde."
+}

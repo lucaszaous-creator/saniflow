@@ -1,0 +1,117 @@
+{
+  "geradoEm": "2026-10-03T20:47:24.729181+00:00",
+  "base": "17692f4; implementação P33 ainda aguardando checkpoint compartilhado",
+  "escopo": "Correções P33/P34 Android local Windows/localhost e Room no emulator-5560; sem Supabase remoto ou deploy",
+  "problema": "Dois aparelhos inventavam a mesma faixa a partir do snapshot local. Android falhava após 999 e iOS repetia 999.",
+  "implementacao": {
+    "endpoint": "POST /v1/lotes/faixa bearer",
+    "pedido": [
+      "unidadeId",
+      "deviceId",
+      "data",
+      "requestId"
+    ],
+    "confirmacao": [
+      "reservaId",
+      "unidadeId",
+      "data",
+      "inicio",
+      "fim",
+      "timeZone"
+    ],
+    "limite": "99 códigos por faixa, até 999 por unidade/dia; primeira reserva e refil exigem conexão",
+    "persistencia": "Intenção requestId guardada antes do HTTP e reutilizada após resposta perdida; ACK validado antes de liberar sequencial",
+    "dispositivo": "Android prefs privadas com allowBackup=false e regras de extração; iOS Keychain AfterFirstUnlockThisDeviceOnly",
+    "origem": "Faixa sem reservaId/deviceId/timeZone aprovado não autoriza novos lotes; não há fallback para máximo local em conta real",
+    "legados": "Criações sem reserva e movimentos dependentes permanecem na fila com LOTE_SEM_RESERVA, sem substituir corpo/código/versaoBase",
+    "fuso": "Faixa guarda timeZone imutável aprovado. iOS consumo/código/manipulação/validade/reimpressão usa a origem; unidade do snapshot serve à próxima reserva. Android horários iniciais usam fuso da faixa disponível ou unidade",
+    "snapshot": "Importadores guardam metadado externo registro.timeZone no lote local; timeZone do corpo não é adotado como autoridade",
+    "migracao": "Room 14 não destrutivo; opcionais iOS preservam modelos existentes; faixa legada não é promovida a aprovada",
+    "preparo": "Login agenda reserva atual das unidades permitidas; snapshot prepara somente hoje no fuso da unidade; criação valida acesso/autoria e busca reserva antes da transação"
+  },
+  "android": {
+    "jvm": {
+      "passaram": 43,
+      "falhas": 0,
+      "erros": 0,
+      "pulados": 1,
+      "pulado": "MobileSupabaseLocalTest opt-in: exige stack real localhost; rodada normal sem fixtures"
+    },
+    "instrumentacao": {
+      "passaram": 9,
+      "falhas": 0,
+      "erros": 0,
+      "dispositivo": "SaniflowLocalQA emulator-5560; Android 17 API37",
+      "comando": "gradlew testDebugUnitTest connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.saniflow.IsolamentoESnapshotTest --no-daemon",
+      "resultado": "BUILD SUCCESSFUL em 50s"
+    },
+    "assemble": "PASS",
+    "lint": {
+      "erros": 0,
+      "avisos": 46,
+      "resultado": "JVM + lintDebug BUILD SUCCESSFUL em 1m34s após fontes finais"
+    },
+    "regressoesP33": [
+      "duas instâncias recebem faixas distintas",
+      "requestId persiste após resposta perdida/reabertura",
+      "faixa confirmada funciona offline sem reiniciar proximo",
+      "ACK de outra unidade/limite inválido rejeitado",
+      "exaustão sem sintetizar 999",
+      "faixa legada e clonada exigem nova aprovação",
+      "troca de conta impede gravação do ACK",
+      "meia-noite depende do fuso da unidade",
+      "fuso de reserva imutável",
+      "fila legada mantém código/base e bloqueia dependências"
+    ],
+    "ktorLocal": "Teste opt-in inclui duas reservas/deviceIds, replay, tenant/read-only, códigos distintos/duplicado e baixa patch mantendo identidade/datas/regra. Nova execução aguarda próximo CI Supabase localhost completo."
+  },
+  "ios": {
+    "verificacaoEstatica": "82 arquivos sem membros repetidos; não confirma compilação",
+    "novosTestes": 17,
+    "alvoApp": 41,
+    "alvoDominio": 161,
+    "regressoesP33": [
+      "pedido persistido após reabertura",
+      "duas instâncias/faixas distintas",
+      "ACK inválido",
+      "exaustão sem repetição",
+      "troca de conta",
+      "ACK concorrente não reinicia sequencial",
+      "meia-noite/timeZone unidade",
+      "mudança de unitTZ mantém origem offline",
+      "criação real autentica autor e envia reservaId",
+      "fila legada preservada",
+      "transporte JSON bearer e confirmação"
+    ],
+    "execucao": "PENDENTE macOS/Xcode no próximo checkpoint. Windows não executou Swift."
+  },
+  "gatesRestantes": [
+    "CI macOS compilar e executar 41 XCTest aplicativo/161 domínio no próximo checkpoint",
+    "Ktor obrigatório contra Supabase/GoTrue/PostgREST/Storage reais localhost no próximo checkpoint",
+    "Validação em aparelhos e impressoras físicas continua externa"
+  ],
+  "P34": {
+    "datas": "Lote offset/Z convertido em instante no row.timeZone; local/data civil literal no fuso da origem. Data inválida aborta snapshot em transação; nunca updatedAt como substituto. Outras entidades mantidas.",
+    "baixa": "Android e iOS enviam somente campos da baixa; código/reserva/manipulação/validade/autor da criação não são reescritos, evitando perda de precisão em timestamps importados.",
+    "regra": "Android envia RegraJson efetivamente aplicada. Regra ausente/null/{} permanece desconhecida, regraSugerida false; presente inválida recusa snapshot. Datas explícitas preservadas; cálculo de novos lotes continua com regra.",
+    "medida": "UNIDADE/GRAMA/QUILO/MILILITRO/LITRO importadas como un./g/kg/ml/L.",
+    "fixtures": [
+      "api/test/fixtures/android-lot.snapshot.json (comparada ao serializer Android real no JVM)",
+      "api/test/fixtures/ios-lot.snapshot.json (comparada ao wire Swift real no próximo Mac XCTest)",
+      "api/test/fixtures/portal-lot-manual.snapshot.json (corpo do formulário portal, datas manuais/regra{})"
+    ],
+    "regressoesAndroid": [
+      "4 parsers JVM: ISOZ meia-noite, offset com fração, datas civis, inválidos",
+      "3 JVM contratos: serializer Android real, regra desconhecida/inválida, medida",
+      "2 instrumentados novos: iOS ISOZ→Android/reprint/baixa/rollback; três fixtures→Room/regra/medida/rollback"
+    ],
+    "regressoesIos": [
+      "Android local Manaus→iOS/reimpressão/baixa",
+      "Portal data civil/rollback inválidos",
+      "offset/fração/instante",
+      "fixtures Android/iOS/portal→SwiftData/regra/medida",
+      "fixture iOS comparada ao serializer real",
+      "regra ausente versus inválida em transação"
+    ]
+  }
+}

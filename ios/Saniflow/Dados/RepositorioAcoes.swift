@@ -4,6 +4,17 @@ import SaniflowKit
 
 /// Wire payload for sync. The domain model remains visit-agnostic, while the
 /// server needs the visit ID to derive a stable response key per visit/item.
+private struct BaixaDeLoteParaSync: Encodable {
+    let unidadeId: String
+    let baixaMotivo: String
+    let baixaQuantidade: Double
+    let baixaObservacao: String?
+    let baixaCustoEstimado: Int?
+    let baixaEmMillis: Int
+    let baixaAutorId: String
+    let baixaAutorNome: String
+}
+
 private struct RespostaDeVisitaParaSync: Encodable {
     let visitaId: Id
     let itemId: Id
@@ -34,10 +45,12 @@ extension Repositorio {
         conservacao: Conservacao,
         manipuladoEm: Date
     ) -> ValidadeCalculada {
-        CalculadoraDeValidade.calcular(
+        let produtoDaUnidade = produto(produtoId)
+        return CalculadoraDeValidade.calcular(
             manipuladoEm: manipuladoEm,
             conservacao: conservacao,
-            regraDoProduto: produto(produtoId)?.regra(para: conservacao)
+            regraDoProduto: produtoDaUnidade?.regra(para: conservacao),
+            calendario: produtoDaUnidade.map { calendarioDoLote($0.unidadeId, instante: manipuladoEm) } ?? ReservadorDeFaixas.calendario("America/Sao_Paulo")
         )
     }
 
@@ -58,10 +71,11 @@ extension Repositorio {
         nomeDoLocal: String? = nil,
         autoria: Autoria
     ) -> (lote: Lote, etiqueta: EtiquetaDeManipulado)? {
-        let validade = previsaoDeValidade(
-            produtoId: produto.id, conservacao: conservacao, manipuladoEm: manipuladoEm
-        )
-        guard let codigo = proximoCodigo(unidadeId: unidadeId, data: manipuladoEm) else { return nil }
+        guard podeRegistrar(em: unidadeId, modulo: .validades, autoria: autoria), quantidade.isFinite, quantidade > 0, produto.unidadeId == unidadeId else { return nil }
+        guard let emissao = proximoCodigo(unidadeId: unidadeId, data: manipuladoEm) else { return nil }
+        let codigo = emissao.codigo
+        let validade = CalculadoraDeValidade.calcular(manipuladoEm: manipuladoEm, conservacao: conservacao,
+            regraDoProduto: produto.regra(para: conservacao), calendario: ReservadorDeFaixas.calendario(emissao.timeZone))
 
         let lote = Lote(
             unidadeId: unidadeId,
@@ -93,15 +107,8 @@ extension Repositorio {
                 autorId: autoria.profissionalId.valor,
                 autorNome: autoria.nome,
                 autorRegistro: autoria.registroProfissional,
-                criadoEm: autoria.em
+                criadoEm: autoria.em, reservaId: emissao.reservaId, timeZone: emissao.timeZone
             )
-        )
-
-        registrarMovimento(
-            loteId: lote.id,
-            tipo: .etiquetaEmitida,
-            detalhe: "\(codigo) · \(produto.nome)",
-            autoria: autoria
         )
 
         registrar(
@@ -109,12 +116,14 @@ extension Repositorio {
             registroId: lote.id,
             tipo: .criacao,
             acao: .criacao,
-            descricao: "Etiqueta emitida · \(codigo)",
-            corpo: Serializacao.texto(lote),
+            descricao: "Lote registrado · \(codigo)",
+            corpo: corpoDoLote(lote, reservaId: emissao.reservaId),
             autoria: autoria,
             unidadeId: unidadeId,
             valorNovo: codigo
         )
+        registrarMovimento(loteId: lote.id, tipo: .etiquetaEmitida,
+            detalhe: "\(codigo) · \(produto.nome)", autoria: autoria)
 
         // A norma estadual do rodapé vem da unidade — é a vigilância do estado
         // que a cobra. Sem isso a etiqueta impressa citaria só a federal e
@@ -125,7 +134,8 @@ extension Repositorio {
                 lote: lote,
                 nomeDaUnidade: nomeDaUnidade,
                 autoria: autoria,
-                normas: NormasDaEtiqueta.para(uf: unidade(unidadeId)?.uf)
+                normas: NormasDaEtiqueta.para(uf: unidade(unidadeId)?.uf),
+                timeZone: emissao.timeZone
             )
         )
     }
@@ -137,8 +147,9 @@ extension Repositorio {
         autoria: Autoria,
         temperatura: Double? = nil
     ) {
-        contexto.insert(
-            MovimentoLocal(
+        guard let lote = lote(loteId), podeRegistrar(em: lote.unidadeId, modulo: .validades, autoria: autoria) else { return }
+        if let temperatura, !temperatura.isFinite || !(-100...300).contains(temperatura) { return }
+        let movimento = MovimentoLocal(
                 identificador: Id.novo().valor,
                 loteId: loteId.valor,
                 tipo: tipo.rawValue,
@@ -150,8 +161,10 @@ extension Repositorio {
                 latitude: autoria.onde?.latitude,
                 longitude: autoria.onde?.longitude
             )
-        )
-        salvar()
+        contexto.insert(movimento)
+        registrar(entidade: .movimentoDeLote, registroId: Id(movimento.identificador), tipo: .criacao,
+            acao: .criacao, descricao: "Movimento do lote · \(tipo.rotulo)",
+            corpo: Serializacao.texto(movimento.dominio), autoria: autoria, unidadeId: lote.unidadeId)
     }
 
     /// Baixa do lote — sempre com motivo.
@@ -169,6 +182,7 @@ extension Repositorio {
             LoteLocal.self, onde: #Predicate { $0.identificador == chave }
         ), linha.ativo else { return }
 
+        guard podeRegistrar(em: Id(linha.unidadeId), modulo: .validades, autoria: autoria), linha.quantidade.isFinite, linha.quantidade > 0 else { return }
         linha.baixaMotivo = motivo.rawValue
         linha.baixaQuantidade = linha.quantidade
         linha.baixaObservacao = observacao
@@ -184,7 +198,9 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .baixa,
             descricao: "Baixa · \(linha.nomeDoProduto) · \(motivo.rotulo)",
-            corpo: Serializacao.texto(linha.dominio),
+            corpo: Serializacao.texto(BaixaDeLoteParaSync(unidadeId: linha.unidadeId, baixaMotivo: motivo.rawValue.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1_$2", options: .regularExpression).uppercased(),
+                baixaQuantidade: linha.quantidade, baixaObservacao: observacao, baixaCustoEstimado: linha.baixaCustoEstimado,
+                baixaEmMillis: Int(autoria.em.timeIntervalSince1970 * 1000), baixaAutorId: autoria.profissionalId.valor, baixaAutorNome: autoria.nome)),
             autoria: autoria,
             unidadeId: Id(linha.unidadeId),
             valorAnterior: "ativo",
@@ -206,15 +222,17 @@ extension Repositorio {
 
     func contarEtiquetasImpressas(loteId: Id, quantidade: Int, autoria: Autoria) {
         let chave = loteId.valor
-        if let linha = primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == chave }) {
-            linha.etiquetasImpressas += quantidade
-        }
+        guard quantidade > 0, quantidade <= 10_000,
+              let linha = primeiroModelo(LoteLocal.self, onde: #Predicate { $0.identificador == chave }),
+              podeRegistrar(em: Id(linha.unidadeId), modulo: .validades, autoria: autoria) else { return }
+        linha.etiquetasImpressas += quantidade
         apenasTrilha(
             entidade: .lote,
             registroId: loteId,
             acao: .impressao,
             descricao: "\(quantidade) etiqueta(s) impressa(s)",
             autoria: autoria,
+            unidadeId: Id(linha.unidadeId),
             valorNovo: String(quantidade)
         )
     }
@@ -245,37 +263,50 @@ extension Repositorio {
 
     /// Próximo código de lote do dia para esta unidade.
     ///
-    /// Consome a faixa reservada para este aparelho. Quando a faixa acaba — raro,
-    /// mas acontece em produção de escola — continua a partir do maior sequencial
-    /// já usado na unidade, aceitando o risco de colisão em vez de travar a
-    /// cozinha.
-    private func proximoCodigo(unidadeId: Id, data: Date) -> String? {
-        let calendario = Calendar.brasileiro
-        let dia = calendario.startOfDay(for: data)
-        let chave = "\(unidadeId.valor):\(dia.timeIntervalSince1970)"
+    /// Consome apenas a faixa aprovada para este aparelho. A tela reserva outra
+    /// online ao esgotar. A demonstração usa códigos locais até o limite de 999.
+    private func corpoDoLote(_ lote: Lote, reservaId: String?) -> String {
+        let original = Serializacao.texto(lote)
+        guard let reservaId, var objeto = try? JSONSerialization.jsonObject(with: Data(original.utf8)) as? [String: Any] else { return original }
+        objeto["reservaId"] = reservaId
+        guard let dados = try? JSONSerialization.data(withJSONObject: objeto, options: [.sortedKeys]) else { return original }
+        return String(decoding: dados, as: UTF8.self)
+    }
 
-        if let guardada = primeiroModelo(
-            FaixaDeSequencialLocal.self, onde: #Predicate { $0.chave == chave }
-        ),
-           let faixa = FaixaDeSequencial(
+    private func proximoCodigo(unidadeId: Id, data: Date) -> (codigo: String, reservaId: String?, timeZone: String)? {
+        var calendario = calendarioDaUnidade(unidadeId)
+        let dia = calendario.startOfDay(for: data)
+        let chave = ReservadorDeFaixas.chave(unidadeId.valor, data, timeZone: calendario.timeZone.identifier)
+        let guardada: FaixaDeSequencialLocal?
+        if emDemonstracao { guardada = primeiroModelo(FaixaDeSequencialLocal.self, onde: #Predicate { $0.chave == chave }) }
+        else {
+            guard let aparelho = try? obterAparelho() else { return nil }
+            guardada = try? ReservadorDeFaixas.aprovada(contexto, unidade: unidadeId.valor, instante: data, deviceId: aparelho)
+        }
+        if let guardada {
+            if let fuso = guardada.timeZone { calendario = ReservadorDeFaixas.calendario(fuso) }
+            if let faixa = FaixaDeSequencial(
                data: guardada.data, inicio: guardada.inicio,
                fim: guardada.fim, proximo: guardada.proximo
            ),
-           let consumida = faixa.consumir() {
+           let consumida = faixa.consumir(calendario: calendario) {
             guardada.proximo = consumida.restante.proximo
-            salvar()
-            return consumida.codigo
+            do { try contexto.save() } catch { contexto.rollback(); return nil }
+            return (consumida.codigo, guardada.reservaId, calendario.timeZone.identifier)
+            }
         }
 
-        let codigosDoDia = lotesAtivos(daUnidade: unidadeId)
+        guard emDemonstracao else { return nil }
+        let codigosDoDia = buscarModelos(LoteLocal.self).filter { $0.unidadeId == unidadeId.valor }.map(\.dominio)
             .filter { calendario.isDate($0.validade.manipuladoEm, inSameDayAs: dia) }
             .map(\.codigo)
 
         let sequencial = GeradorDeLote.proximoSequencial(codigosDoDia: codigosDoDia)
+        guard sequencial <= 999 else { return nil }
         guard let faixa = FaixaDeSequencial(
             data: dia, inicio: sequencial, fim: min(sequencial + 98, 999), proximo: sequencial
-        ), let consumida = faixa.consumir() else {
-            return GeradorDeLote.gerar(data: dia, sequencial: min(sequencial, 999))
+        ), let consumida = faixa.consumir(calendario: calendario) else {
+            return nil
         }
 
         contexto.insert(
@@ -286,7 +317,7 @@ extension Repositorio {
             )
         )
         salvar()
-        return consumida.codigo
+        return (consumida.codigo, nil, calendario.timeZone.identifier)
     }
 
     // MARK: - Temperatura
@@ -296,7 +327,8 @@ extension Repositorio {
         equipamento: Equipamento,
         leitura: Double,
         autoria: Autoria
-    ) -> MedicaoDeTemperatura {
+    ) -> MedicaoDeTemperatura? {
+        guard podeRegistrar(em: unidadeId, modulo: .temperaturas, autoria: autoria), equipamento.unidadeId == unidadeId, leitura.isFinite, (-100...300).contains(leitura) else { return nil }
         let turno = Turno.de(hora: Calendar.brasileiro.component(.hour, from: autoria.em))
         let medicao = MedicaoDeTemperatura(
             unidadeId: unidadeId, equipamentoId: equipamento.id,
@@ -341,10 +373,11 @@ extension Repositorio {
         descricao: String,
         autoria: Autoria
     ) {
+        guard podeRegistrar(em: unidadeId, modulo: .temperaturas, autoria: autoria), descricao.trimmingCharacters(in: .whitespacesAndNewlines).count >= 4 else { return }
         let chave = medicaoId.valor
         guard let linha = primeiroModelo(
             MedicaoLocal.self, onde: #Predicate { $0.identificador == chave }
-        ) else { return }
+        ), linha.unidadeId == unidadeId.valor else { return }
 
         linha.acaoCorretiva = descricao
         linha.acaoCorretivaEm = autoria.em
@@ -355,7 +388,8 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .alteracao,
             descricao: "Ação corretiva registrada",
-            corpo: Serializacao.texto(["medicaoId": medicaoId.valor, "acaoCorretiva": descricao]),
+            corpo: Serializacao.texto(AcaoCorretivaParaSync(unidadeId: unidadeId, acaoCorretiva: descricao,
+                acaoCorretivaEmMillis: Int64(autoria.em.timeIntervalSince1970 * 1000))),
             autoria: autoria,
             unidadeId: unidadeId,
             valorNovo: descricao
@@ -373,7 +407,8 @@ extension Repositorio {
         temperaturaAlvo: Double = 4,
         limiteEmHoras: Int = 6,
         autoria: Autoria
-    ) -> Resfriamento {
+    ) -> Resfriamento? {
+        guard podeRegistrar(em: unidadeId, modulo: .temperaturas, autoria: autoria), temperaturaInicial.isFinite, temperaturaAlvo.isFinite, limiteEmHoras > 0 else { return nil }
         let resfriamento = Resfriamento(
             unidadeId: unidadeId, loteId: loteId, nomeDoProduto: nomeDoProduto,
             codigoDoLote: codigoDoLote, iniciadoEm: autoria.em,
@@ -427,6 +462,7 @@ extension Repositorio {
             ResfriamentoLocal.self, onde: #Predicate { $0.identificador == chave }
         ) else { return nil }
 
+        guard podeRegistrar(em: Id(linha.unidadeId), modulo: .temperaturas, autoria: autoria), temperatura.isFinite, (-100...300).contains(temperatura) else { return nil }
         var leituras = Serializacao.leituras(de: linha.leiturasJson)
         leituras.append(LeituraDeResfriamento(em: autoria.em, temperatura: temperatura))
         linha.leiturasJson = Serializacao.texto(leituras)
@@ -472,7 +508,8 @@ extension Repositorio {
         nomeDaUnidade: String,
         roteiro: Roteiro,
         autoria: Autoria
-    ) -> Visita {
+    ) -> Visita? {
+        guard podeRegistrar(em: unidadeId, modulo: .visitas, autoria: autoria, tecnico: true) else { return nil }
         let visita = Visita(
             unidadeId: unidadeId, nomeDaUnidade: nomeDaUnidade, roteiroId: roteiro.id,
             nomeDoRoteiro: roteiro.nome, donoId: autoria.profissionalId,
@@ -514,7 +551,10 @@ extension Repositorio {
     ) {
         guard let visitaLocal = visita(visitaId) else { return }
 
+        guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria) else { return }
+        guard registrarAnexos(anexos, unidade: Id(visitaLocal.unidadeId), visita: visitaId) else { return }
         let itemChave = itemId.valor
+        let jaExistia = visitaLocal.respostas.contains { $0.itemId == itemChave }
         if let existente = visitaLocal.respostas.first(where: { $0.itemId == itemChave }) {
             existente.resposta = resposta.rawValue
             existente.comentario = comentario
@@ -532,7 +572,7 @@ extension Repositorio {
         registrar(
             entidade: .respostaDeVisita,
             registroId: itemId,
-            tipo: .atualizacao,
+            tipo: jaExistia ? .atualizacao : .criacao,
             acao: .alteracao,
             descricao: "Item respondido · \(resposta.rotulo)",
             corpo: Serializacao.texto(
@@ -561,6 +601,8 @@ extension Repositorio {
     ) -> NaoConformidade? {
         guard let visitaLocal = visita(visitaId) else { return nil }
 
+        guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria, tecnico: true) else { return nil }
+        guard registrarAnexos(anexos, unidade: Id(visitaLocal.unidadeId), visita: visitaId) else { return nil }
         let apontamento = NaoConformidade(
             visitaId: visitaId, itemId: itemId, descricao: descricao, gravidade: gravidade,
             prazo: prazo, responsavel: responsavel, anexos: anexos, abertaEm: autoria.em
@@ -613,6 +655,7 @@ extension Repositorio {
               let roteiro = roteiro(Id(visitaLocal.roteiroId))
         else { return nil }
 
+        guard podeRegistrar(em: Id(visitaLocal.unidadeId), modulo: .visitas, autoria: autoria, tecnico: true), visitaLocal.donoId == autoria.profissionalId.valor else { return nil }
         var emAndamento = visitaLocal.dominio
         emAndamento.assinatura = assinatura
 
@@ -629,6 +672,9 @@ extension Repositorio {
 
         let encerrada = visitaLocal.dominio
         let score = ScoreDeConformidade.de(visita: encerrada, roteiro: roteiro)
+        guard var corpo = (try? JSONSerialization.jsonObject(with: Data(Serializacao.texto(encerrada).utf8))) as? [String: Any] else { return nil }
+        corpo["score"] = score.percentual
+        guard let dados = try? JSONSerialization.data(withJSONObject: corpo, options: [.sortedKeys]) else { return nil }
 
         registrar(
             entidade: .visita,
@@ -636,7 +682,7 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .assinatura,
             descricao: "Relatório assinado · \(visitaLocal.nomeDaUnidade) · \(score.percentual)%",
-            corpo: Serializacao.texto(encerrada),
+            corpo: String(decoding: dados, as: UTF8.self),
             autoria: autoria,
             unidadeId: Id(visitaLocal.unidadeId),
             valorAnterior: SituacaoDaVisita.emAndamento.rawValue,
@@ -668,6 +714,17 @@ extension Repositorio {
             }
         }
         salvar()
+    }
+
+    func confirmarAlteracoes(_ ids: [String], enviadas: [AlteracaoPendente], filaAntes: [AlteracaoPendente]? = nil) {
+        let cadastro: Set<Entidade> = [.unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica]
+        let aceitas = enviadas.filter { ids.contains($0.id.valor) }
+        let remover = (filaAntes ?? enviadas).filter { atual in aceitas.contains { aceita in
+            atual.id == aceita.id || (cadastro.contains(aceita.entidade) && aceita.tipo == .atualizacao && atual.tipo == .atualizacao &&
+                atual.entidade == aceita.entidade && atual.registroId == aceita.registroId && atual.criadaEm <= aceita.criadaEm &&
+                atual.autoria.profissionalId == aceita.autoria.profissionalId)
+        } }.map(\.id.valor)
+        removerAlteracoes(remover)
     }
 
     func registrarFalhaDeEnvio(_ ids: [String], erro: String, em: Date) {
@@ -740,6 +797,7 @@ extension Repositorio {
         perfil: Perfil,
         em agora: Date = .now
     ) -> ResultadoDoProduto {
+        guard podeRegistrar(em: rascunho.unidadeId, modulo: .validades, autoria: autoria, tecnico: true) else { return .semPermissao }
         guard perfil.editaCadastro else { return .semPermissao }
 
         let erros = ValidacaoDeProduto.validar(rascunho)
@@ -781,7 +839,7 @@ extension Repositorio {
             descricao: anterior == nil
                 ? "Produto criado: \(produto.nome)"
                 : "Produto alterado: \(produto.nome)",
-            corpo: Serializacao.texto(regras: produto.regras),
+            corpo: Serializacao.texto(produto),
             autoria: autoria,
             unidadeId: produto.unidadeId,
             valorAnterior: anterior.map(Repositorio.descrever),
@@ -803,4 +861,10 @@ extension Repositorio {
         }
         return partes.isEmpty ? produto.nome : partes.joined(separator: " · ")
     }
+}
+
+private struct AcaoCorretivaParaSync: Encodable {
+    let unidadeId: Id
+    let acaoCorretiva: String
+    let acaoCorretivaEmMillis: Int64
 }

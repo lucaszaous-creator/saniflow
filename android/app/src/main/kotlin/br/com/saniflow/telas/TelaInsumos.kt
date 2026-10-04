@@ -1,9 +1,13 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,18 +24,22 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -47,10 +54,11 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.UnidadeDeMedida
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
+import br.com.saniflow.design.SecaoDeFormulario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
@@ -61,6 +69,7 @@ import br.com.saniflow.sync.TrabalhoDeSincronizacao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun TelaInsumos(
@@ -78,38 +87,41 @@ fun TelaInsumos(
         unidade?.let { app.repositorioDeCadastro.insumos(it) } ?: flowOf(emptyList())
     }.collectAsState(initial = emptyList())
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cores.papel)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
+    var busca by remember(unidade) { mutableStateOf("") }
+    val visiveis = insumos.filter { it.nome.contains(busca, ignoreCase = true) }
+
+    AreaResponsiva {
+        val colunas = colunasDaArea()
         CabecalhoDeTela(
             titulo = "Insumos",
             subtitulo = "Custos, composição nutricional e alergênicos",
             aoVoltar = aoVoltar
         )
         if (!podeEditar) {
-            EstadoVazio(
+            EstadoDaArea(
                 titulo = "Acesso técnico restrito",
                 detalhe = "Custos e dados nutricionais ficam disponíveis para a responsável técnica e a nutricionista."
             )
-            return@Column
+            return@AreaResponsiva
         }
         if (insumos.isEmpty()) {
-            EstadoVazio(
+            EstadoDaArea(
                 titulo = "Nenhum insumo cadastrado",
                 detalhe = "Cadastre os ingredientes e os dados do fornecedor para alimentar custos e rótulos.",
                 acao = { BotaoPrimario("Novo insumo", aoTocar = aoNovo) }
             )
-            return@Column
+            return@AreaResponsiva
         }
 
+        BuscaDaArea(busca, "Buscar insumo") { busca = it }
         LazyColumn(Modifier.weight(1f)) {
-            items(insumos, key = { it.id.valor }) { insumo ->
-                LinhaDeLista(
+            item { SecaoDaArea("${visiveis.size} ingredientes", detalhe = "Preço e composição das fichas") }
+            if (visiveis.isEmpty()) item { EstadoDaArea("Nenhum resultado", "Tente outro nome na busca.") }
+            registrosEmColunas(visiveis, colunas, key = { it.id.valor }) { insumo ->
+                CartaoDeRegistro(
                     titulo = insumo.nome,
-                    detalhe = "${insumo.preco.rotulo()} · densidade ${insumo.densidade}",
+                    detalhe = insumo.preco.rotulo(),
+                    icone = IconeDaArea.INSUMO,
                     selo = {
                         Selo(
                             texto = if (insumo.alergenicos.isEmpty() && insumo.podeConter.isEmpty()) "Sem alertas" else "Alergênicos",
@@ -118,11 +130,10 @@ fun TelaInsumos(
                     },
                     aoTocar = { aoEditar(insumo.id) }
                 )
-                Regua()
             }
             item { Spacer(Modifier.height(Medidas.espacoLongo)) }
         }
-        Column(Modifier.padding(Medidas.margem)) {
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
             BotaoPrimario("Novo insumo", aoTocar = aoNovo)
         }
     }
@@ -141,6 +152,7 @@ fun TelaInsumo(
     val sessao by app.sessao.estado.collectAsState(initial = null)
     var rascunho by remember { mutableStateOf<RascunhoDeInsumo?>(null) }
     var erros by remember { mutableStateOf(emptyList<ErroDeInsumo>()) }
+    var mostrandoAlergenicos by remember(insumoId) { mutableStateOf(false) }
     var salvando by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
 
@@ -164,12 +176,7 @@ fun TelaInsumo(
         mensagem = null
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cores.papel)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
+    AreaResponsiva(larguraMaxima = 760.dp) {
         CabecalhoDeTela(
             titulo = if (insumoId == null) "Novo insumo" else "Editar insumo",
             subtitulo = "Use os dados do rótulo ou do laudo do fornecedor",
@@ -180,14 +187,14 @@ fun TelaInsumo(
                 titulo = if (insumoId == null) "Carregando" else "Insumo indisponível",
                 detalhe = if (insumoId == null) "Preparando o cadastro da unidade." else "Atualize a lista de insumos e abra o cadastro novamente."
             )
-            return@Column
+            return@AreaResponsiva
         }
         if (!podeEditar) {
             EstadoVazio(
                 titulo = "Acesso técnico restrito",
                 detalhe = "Custos e dados nutricionais ficam disponíveis para a responsável técnica e a nutricionista."
             )
-            return@Column
+            return@AreaResponsiva
         }
 
         LazyColumn(
@@ -195,6 +202,7 @@ fun TelaInsumo(
             verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
         ) {
             item {
+                SecaoDeFormulario("Identificação e compra", detalhe = "Use o preço e a quantidade da mesma compra.") {
                 CampoDeFormulario(
                     rotulo = "Nome do insumo",
                     valor = atual.nome,
@@ -204,8 +212,6 @@ fun TelaInsumo(
                     erro = erro("nome"),
                     acaoDoTeclado = ImeAction.Next
                 )
-            }
-            item {
                 Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
                     CampoDeFormulario(
                         rotulo = "Preço de compra (R$)",
@@ -226,10 +232,10 @@ fun TelaInsumo(
                         erro = erro("quantidadeDeCompra")
                     )
                 }
+                }
             }
             item {
-                Text("Unidade e densidade", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
-                Spacer(Modifier.height(Medidas.espacoCurto))
+                SecaoDeFormulario("Medidas", detalhe = "Unidade da compra e conversão para a receita.") {
                 SeletorDeOpcoes(
                     opcoes = UnidadeDeMedida.entries,
                     escolhida = atual.unidadeDeCompra,
@@ -246,17 +252,11 @@ fun TelaInsumo(
                     erro = erro("densidade"),
                     teclado = KeyboardType.Decimal
                 )
+                }
             }
             item {
-                Regua()
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Text("Composição por 100 g ou 100 ml", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
-                Text(
-                    "Copie os valores declarados no rótulo ou laudo. Informe 0 somente quando o valor declarado for zero.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cores.tinta3
-                )
-                Spacer(Modifier.height(Medidas.espaco))
+                SecaoDeFormulario("Composição por 100 g ou 100 ml",
+                    detalhe = "Copie o rótulo ou laudo. Use zero somente quando declarado.") {
                 RascunhoDeInsumo.CAMPOS_NUTRICIONAIS.chunked(2).forEach { par ->
                     Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
                         par.forEach { (chave, rotulo) ->
@@ -274,39 +274,37 @@ fun TelaInsumo(
                     }
                     Spacer(Modifier.height(Medidas.espacoCurto))
                 }
-            }
-            item {
-                Regua()
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Text("Alergênicos", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
-                Text("Marque se contém ou se pode conter. Um mesmo item não pode estar nas duas listas.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                erro("alergenicos")?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Alergenico.values().forEach { alergeno ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(alergeno.rotulo.replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = cores.tinta)
-                        Text("Contém", style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
-                        Checkbox(
-                            checked = alergeno in atual.alergenicos,
-                            onCheckedChange = { checked -> atualizar { r -> r.copy(alergenicos = if (checked) r.alergenicos + alergeno else r.alergenicos - alergeno) } }
-                        )
-                        Text("Pode", style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
-                        Checkbox(
-                            checked = alergeno in atual.podeConter,
-                            onCheckedChange = { checked -> atualizar { r -> r.copy(podeConter = if (checked) r.podeConter + alergeno else r.podeConter - alergeno) } }
-                        )
-                    }
-                    Regua()
                 }
             }
             item {
-                Regua()
-                Spacer(Modifier.height(Medidas.espacoCurto))
-                Text("Origem dos dados", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
-                Spacer(Modifier.height(Medidas.espacoCurto))
+                SecaoDeFormulario("Alergênicos", modifier = Modifier.animateContentSize(),
+                    detalhe = "Selecione uma declaração por ingrediente.") {
+                Text("${atual.alergenicos.size} contém · ${atual.podeConter.size} pode conter",
+                    style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                TextButton(onClick = { mostrandoAlergenicos = !mostrandoAlergenicos }) {
+                    Text(if (mostrandoAlergenicos) "Recolher alergênicos" else "Conferir alergênicos")
+                }
+                erro("alergenicos")?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
+                AnimatedVisibility(mostrandoAlergenicos || erro("alergenicos") != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Alergenico.entries.forEach { alergeno ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(alergeno.rotulo.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                            SeletorDeOpcoes(opcoes = listOf("Não marcado", "Contém", "Pode conter"),
+                                modifier = Modifier.semantics { contentDescription = "Declaração sobre ${alergeno.rotulo}" },
+                                escolhida = when { alergeno in atual.alergenicos -> "Contém"; alergeno in atual.podeConter -> "Pode conter"; else -> "Não marcado" },
+                                rotulo = { it }, aoEscolher = { escolha -> atualizar { r ->
+                                    r.copy(alergenicos = if (escolha == "Contém") r.alergenicos + alergeno else r.alergenicos - alergeno,
+                                        podeConter = if (escolha == "Pode conter") r.podeConter + alergeno else r.podeConter - alergeno)
+                                } })
+                        }
+                    }
+                    }
+                }
+                }
+            }
+            item {
+                SecaoDeFormulario("Fonte e referência", detalhe = "Identifique a origem da composição informada.") {
                 SeletorDeOpcoes(
                     opcoes = OrigemDaComposicao.entries,
                     escolhida = atual.origem,
@@ -332,21 +330,24 @@ fun TelaInsumo(
                     linhas = 2
                 )
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).clickable { atualizar { it.copy(transgenico = !it.transgenico) } }.padding(vertical = Medidas.espaco),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2))
+                        .toggleable(value = atual.transgenico, role = Role.Switch, onValueChange = { valor -> atualizar { it.copy(transgenico = valor) } })
+                        .padding(vertical = Medidas.espaco),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Ingrediente transgênico", style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                         Text("Use a informação declarada pelo fornecedor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                     }
-                    Switch(checked = atual.transgenico, onCheckedChange = { atualizar { r -> r.copy(transgenico = it) } })
+                    Switch(checked = atual.transgenico, onCheckedChange = null)
+                }
                 }
             }
-            mensagem?.let { item { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico) } }
+            mensagem?.let { item { AvisoDeFormulario(it) } }
             item { Spacer(Modifier.height(Medidas.espacoCurto)) }
         }
-        Column(Modifier.padding(Medidas.margem)) {
-            BotaoPrimario("Salvar insumo", habilitado = !salvando) {
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
+            BotaoPrimario("Salvar insumo", habilitado = !salvando, emAndamento = salvando) {
                 val validacao = ValidacaoDeInsumo.validar(atual)
                 if (validacao.isNotEmpty()) {
                     erros = validacao
@@ -356,15 +357,23 @@ fun TelaInsumo(
                 salvando = true
                 mensagem = null
                 escopo.launch {
+                    try {
                     val resultado = app.repositorioDeCadastro.salvarInsumo(atual, estado.autoria(), estado.perfil)
-                    salvando = false
                     when (resultado) {
                         is RepositorioDeCadastro.ResultadoDoInsumo.Salvo -> {
                             TrabalhoDeSincronizacao.agora(contexto)
+                            android.widget.Toast.makeText(contexto, "Insumo salvo", android.widget.Toast.LENGTH_SHORT).show()
                             aoSalvar()
                         }
                         RepositorioDeCadastro.ResultadoDoInsumo.SemPermissao -> mensagem = "Seu perfil não pode alterar insumos."
                         is RepositorioDeCadastro.ResultadoDoInsumo.Invalido -> mensagem = resultado.mensagens.joinToString(" ")
+                    }
+                    } catch (cancelamento: CancellationException) {
+                        throw cancelamento
+                    } catch (_: Exception) {
+                        mensagem = "Não foi possível salvar o insumo. Tente novamente."
+                    } finally {
+                        salvando = false
                     }
                 }
             }

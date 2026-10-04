@@ -1,0 +1,68 @@
+{
+  "escopo": "Stripe sandbox real, SDK/API/Customer/Checkout/Portal/faturas, listener assinado e PostgreSQL descartÃ¡vel reais; autenticaÃ§Ã£o/origin/CSRF sÃ£o fixtures locais",
+  "contaSandbox": "acct_1UMSkLIzACTVaOFb",
+  "apiVersion": "2026-09-30.endive",
+  "livemode": false,
+  "plano": {
+    "moeda": "brl",
+    "valorCentavos": 1000,
+    "intervalo": "month",
+    "trialDias": 0
+  },
+  "casos": [
+    {
+      "teste": "Chave restrita lÃª o Price exclusivo do sandbox autorizado",
+      "passou": true
+    },
+    {
+      "teste": "Conexão dedicada confirma migrations e ACL necessárias ao Billing",
+      "passou": true
+    },
+    {
+      "teste": "Perfis cliente e cozinha nÃ£o criam Customer",
+      "passou": true
+    },
+    {
+      "teste": "Origin, CSRF e organizaÃ§Ã£o arbitrÃ¡ria sÃ£o rejeitados antes de chamar Stripe",
+      "passou": true
+    },
+    {
+      "teste": "Backend cria Checkout real de assinatura A com chave restrita",
+      "passou": true
+    },
+    {
+      "teste": "Retry retorna a mesma sessÃ£o real",
+      "passou": true
+    },
+    {
+      "teste": "Backend cria Checkout real distinto para empresa B",
+      "passou": true
+    },
+    {
+      "teste": "Checkout tem modo test, Customers distintos, sem Tax/trial e referÃªncias corretas",
+      "passou": true
+    },
+    {
+      "teste": "Sandbox: validaÃ§Ã£o final",
+      "passou": false,
+      "codigo": "falha_na_etapa_pagamento_e_webhooks"
+    },
+    {
+      "teste": "Checkout hospedado e webhook real concluÃ­dos dentro da sessÃ£o",
+      "passou": false,
+      "codigo": "falhou"
+    }
+  ],
+  "passou": false,
+  "webhooks": {
+    "recebidos": 3,
+    "sucesso": 0
+  },
+  "errosProvedor": [],
+  "limites": [
+    "NÃ£o executa Supabase GoTrue/PostgREST/Storage",
+    "NÃ£o prova renovaÃ§Ã£o, cartÃ£o recusado, disputa, Tax ou Connect",
+    "Cancelamento administrativo de teste; cancelamento pelo Customer Portal requer roteiro prÃ³prio",
+    "Sem benchmark ou garantia de produÃ§Ã£o; novas sessÃµes de teste abertas permanecem no sandbox"
+  ]
+}

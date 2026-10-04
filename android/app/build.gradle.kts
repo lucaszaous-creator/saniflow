@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -28,9 +30,23 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            buildConfigField("String", "API_BASE", "\"https://api-staging.saniflow.com.br\"")
+            val apiDeTeste = providers.gradleProperty("saniflow.apiBase").getOrElse("http://10.0.2.2:8080")
+            val uri = URI(apiDeTeste)
+            require(uri.userInfo == null && uri.query == null && uri.fragment == null && uri.path in listOf("", "/") &&
+                (uri.scheme == "https" || (uri.scheme == "http" && uri.host in setOf("localhost", "127.0.0.1", "10.0.2.2")))) {
+                "saniflow.apiBase precisa ser HTTPS ou localhost."
+            }
+            buildConfigField("String", "API_BASE", "\"${apiDeTeste.trimEnd('/')}\"")
+            val portalDeTeste = providers.gradleProperty("saniflow.portalBase").getOrElse("http://10.0.2.2:4173")
+            val portal = URI(portalDeTeste)
+            require(portal.userInfo == null && portal.query == null && portal.fragment == null && portal.path in listOf("", "/") &&
+                (portal.scheme == "https" || (portal.scheme == "http" && portal.host in setOf("localhost", "127.0.0.1", "10.0.2.2")))) {
+                "saniflow.portalBase precisa ser HTTPS ou localhost."
+            }
+            buildConfigField("String", "PORTAL_BASE", "\"${portalDeTeste.trimEnd('/')}\"")
         }
         release {
+            buildConfigField("String", "PORTAL_BASE", "\"https://app.saniflow.com.br\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -80,6 +96,9 @@ android {
     sourceSets["main"].java.srcDir("src/main/kotlin")
     sourceSets["test"].java.srcDir("src/test/kotlin")
     sourceSets["androidTest"].java.srcDir("src/androidTest/kotlin")
+    sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
+    sourceSets["test"].resources.srcDir("$projectDir/../../api/test/fixtures")
+    sourceSets["androidTest"].assets.srcDir("$projectDir/../../api/test/fixtures")
 }
 
 dependencies {

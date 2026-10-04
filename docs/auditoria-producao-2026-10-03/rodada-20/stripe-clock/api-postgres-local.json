@@ -1,0 +1,157 @@
+{
+  "escopo": "Stripe Test Clock real + CLI OAuth administrativo + chave restrita SDK + listener assinado + Fastify/PG dedicados localhost",
+  "contaSandbox": "acct_1UMSkLIzACTVaOFb",
+  "livemode": false,
+  "apiVersion": "2026-09-30.endive",
+  "webhookApiVersion": "2026-08-26.dahlia",
+  "etapaFinal": "falha_cobranca",
+  "catalogo": {
+    "moeda": "brl",
+    "valorCentavos": 1000,
+    "intervalo": "month",
+    "trialDias": 0,
+    "tax": false
+  },
+  "casos": [
+    {
+      "teste": "Sandbox e catálogo autorizados: mensal BRL 1000, chave restrita test",
+      "passou": true
+    },
+    {
+      "teste": "Worker PostgreSQL tem schema/ACL necessários para Billing",
+      "passou": true
+    },
+    {
+      "teste": "Bootstrap explícito vincula Customers distintos antes dos webhooks; B inicia sem assinatura",
+      "passou": true
+    },
+    {
+      "teste": "Primeira fatura real paga BRL 1000, sem trial/Tax",
+      "passou": true
+    },
+    {
+      "teste": "Webhook real assinado concede active e entitlement somente A",
+      "passou": true
+    },
+    {
+      "teste": "Eventos recebidos da Stripe usam somente dahlia test",
+      "passou": true
+    },
+    {
+      "teste": "Um ciclo mensal gera nova fatura paga com período canônico avançado",
+      "passou": true
+    },
+    {
+      "teste": "Renovação recebida por webhook atualiza período no PG e mantém entitlement",
+      "passou": true
+    },
+    {
+      "teste": "Clock: falha_cobranca",
+      "passou": false,
+      "codigo": "timeout_failure_webhook_invoice_failed"
+    },
+    {
+      "teste": "Limpeza cancela somente a assinatura fictícia deste roteiro",
+      "passou": true
+    },
+    {
+      "teste": "Webhook real de limpeza revoga entitlement A",
+      "passou": true
+    }
+  ],
+  "observacoes": [
+    {
+      "etapa": "primeira_cobranca",
+      "statusLocal": "active",
+      "statusStripe": "active",
+      "fatura": "paid",
+      "total": 1000,
+      "periodoFim": 1793747090
+    },
+    {
+      "etapa": "renovacao_mensal",
+      "statusLocal": "active",
+      "statusStripe": "active",
+      "fatura": "paid",
+      "total": 1000,
+      "periodoFim": 1796339090
+    }
+  ],
+  "passou": false,
+  "webhooks": {
+    "recebidos": 9,
+    "aceitos": 7,
+    "versoes": [
+      "2026-08-26.dahlia"
+    ],
+    "eventos": [
+      {
+        "tipo": "customer.subscription.created",
+        "status": 500
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200
+      },
+      {
+        "tipo": "invoice.paid",
+        "status": 200
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200
+      },
+      {
+        "tipo": "invoice.payment_failed",
+        "status": 500
+      },
+      {
+        "tipo": "customer.subscription.updated",
+        "status": 200
+      },
+      {
+        "tipo": "customer.subscription.deleted",
+        "status": 200
+      }
+    ]
+  },
+  "limpeza": [
+    {
+      "recurso": "assinatura_ficticia",
+      "concluido": true
+    },
+    {
+      "recurso": "clock_ficticio",
+      "concluido": true
+    },
+    {
+      "recurso": "customer_ficticio",
+      "concluido": true
+    },
+    {
+      "recurso": "customer_ficticio",
+      "concluido": true
+    }
+  ],
+  "fontes": [
+    "https://docs.stripe.com/billing/testing/test-clocks/api-advanced-usage",
+    "https://docs.stripe.com/testing#declined-payments",
+    "https://docs.stripe.com/api/invoices/pay"
+  ],
+  "limites": [
+    "Auth/account claims/CSRF são fixtures locais do runner PostgreSQL; não testa GoTrue ou cookies reais",
+    "Bootstrap administrativo cria dois tenants e associa Customers pela função worker; não corresponde a signup/Checkout do produto",
+    "Assinatura criada administrativamente para Test Clock; não prova Checkout hospedado, que possui roteiro independente",
+    "Avanço de tempo e PMs são fixtures oficiais Stripe; nenhum pagamento live ou email enviado",
+    "Não prova política comercial de suspensão/dunning, disputas, Tax ou Connect",
+    "Sem benchmark de carga ou garantia de produção"
+  ]
+}

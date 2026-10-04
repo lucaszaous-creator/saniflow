@@ -1,0 +1,33 @@
+{
+  "url": "http://localhost:4173/portal/",
+  "api": "http://localhost:8080",
+  "ambiente": "Navegador real + API Fastify real em loopback; Auth e respostas REST simulados, com dados fictícios; sem envio a Supabase remoto",
+  "resultados": [
+    {
+      "teste": "Senha incorreta recusada na interface",
+      "passou": true
+    },
+    {
+      "teste": "Login com conta fictícia local",
+      "passou": true
+    },
+    {
+      "teste": "Snapshot renderizado com organização e unidade fictícias",
+      "passou": true
+    },
+    {
+      "teste": "Recarregamento preserva sessão",
+      "passou": true
+    },
+    {
+      "teste": "Logout retorna à entrada",
+      "passou": true
+    },
+    {
+      "teste": "Recarregamento após logout continua sem sessão",
+      "passou": true
+    }
+  ],
+  "imagem": "localhost-painel.png",
+  "limites": "Não exercita CRUD persistente, e-mail real, upload real, Supabase HTTP nem aplicativo nativo."
+}

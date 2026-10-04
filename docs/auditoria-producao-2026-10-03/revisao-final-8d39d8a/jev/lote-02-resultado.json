@@ -1,0 +1,14 @@
+{
+  "modelo_solicitado": "jev-1.13.0",
+  "sha256_pedido": "d5672f9bf9ea87011a47094db32ce838a95b7f275a91a6ab8fb4d0f2bd7c729f",
+  "answers": {
+    "F07": {
+      "choice": "sustentado",
+      "confidence": 0.86
+    }
+  },
+  "usage": {
+    "input_tokens": 6080,
+    "output_tokens": 52
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "commit": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "runId": 37162132919,
+  "resultado": [
+    {
+      "arquivo": "trivy-api.json",
+      "high_critical": 0,
+      "schema": 2
+    },
+    {
+      "arquivo": "trivy-caddy.json",
+      "high_critical": 0,
+      "schema": 2
+    }
+  ],
+  "limites": "Scan configurado para HIGH/CRITICAL. Outras severidades não medidas; não prova ausência de novas vulnerabilidades."
+}

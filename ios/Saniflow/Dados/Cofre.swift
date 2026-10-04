@@ -39,7 +39,13 @@ struct Cofre {
             kSecValueData as String: dados,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        let status = SecItemAdd(item as CFDictionary, nil)
+        #if DEBUG
+        if status != errSecSuccess {
+            NSLog("Saniflow Keychain: falha ao gravar credencial (OSStatus %d).", status)
+        }
+        #endif
+        return status == errSecSuccess
     }
 
     /// Devolve a credencial guardada, ou nulo.

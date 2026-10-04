@@ -1,0 +1,102 @@
+{
+  "geradoEm": "2026-10-03T23:40:58.971269+00:00",
+  "sourceSHA": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "runId": 37162132916,
+  "resultadoRun": "FAIL",
+  "fonte": "GitHub Actions: metadados, contagens dos logs nativos e relatorio-nucleo; sem logs Supabase status",
+  "api": {
+    "jobId": 111317573394,
+    "resultado": "PASS",
+    "testes": 102,
+    "passaram": 102,
+    "falhas": 0,
+    "pulados": 0
+  },
+  "swiftApp": {
+    "jobId": 111317642787,
+    "compilacao": "PASS",
+    "resultado": "PASS",
+    "testes": 43,
+    "falhas": 0,
+    "artifactId": 11287952252
+  },
+  "swiftKit": {
+    "jobId": 111317573531,
+    "resultado": "PASS",
+    "testes": 161,
+    "falhas": 0
+  },
+  "kotlinCore": {
+    "jobId": 111317573565,
+    "resultado": "PASS",
+    "testes": 195,
+    "falhas": 0,
+    "pulados": 0,
+    "artifactId": 11287224620
+  },
+  "android": {
+    "jobId": 111317573536,
+    "resultado": "PASS",
+    "jvm": {
+      "testesDeclarados": 44,
+      "passaram": 43,
+      "falhas": 0,
+      "pulados": 1,
+      "pulado": "MobileSupabaseLocalTest opt-in; fullstack obrigatorio avaliado pelo responsavel raiz no workflow Supabase separado"
+    },
+    "assemble": "PASS",
+    "lint": {
+      "erros": 0,
+      "avisos": 47
+    },
+    "OSV": {
+      "resultado": "PASS, consulta atual bem-sucedida",
+      "coordenadas": 130,
+      "pacotesComAchados": 0,
+      "advisories": 0,
+      "rerunNecessario": false
+    },
+    "artifactRelatorios": 11288107379,
+    "artifactInventarioOSV": 11287763344
+  },
+  "conferenciasRapidas": {
+    "jobId": 111317573599,
+    "resultado": "PASS"
+  },
+  "banco": {
+    "jobId": 111317573539,
+    "resultado": "FAIL",
+    "analise": "Responsavel raiz coleta e classifica os resultados do banco; sem rerun solicitado por este agente."
+  },
+  "falhaHistoricaPreservada": {
+    "runId": 37156581908,
+    "sourceSHA": "ed920944e4fb8c4794dcdf434d72230611bbab4f",
+    "resultadoRun": "FAILURE",
+    "jobId": 111301093988,
+    "etapa": "Testar RLS, RPCs, arquivos, sessoes e carga SQL/HTTP",
+    "artifactId": 11285298617,
+    "sql": {
+      "testes": 252,
+      "falhas": 1,
+      "casoQueFalhou": "Carga SQL: isolamento, zero erros e p95 <= 2 s"
+    },
+    "http": {
+      "testes": 64,
+      "falhas": 0,
+      "resultado": "PASS"
+    },
+    "classificacao": "Limite de desempenho SQL excedido; sem atribuir automaticamente a flakiness."
+  },
+  "limites": [
+    "Simulador iOS com CODE_SIGNING_ALLOWED=NO: Keychain SecItemAdd real em app assinado/aparelho permanece gate.",
+    "Impressoras e aparelhos fisicos permanecem gate.",
+    "Nenhuma suite ou carga local repetida por este agente; resultados pertencem ao SHA indicado.",
+    "CI geral nao liberado: Verificacao terminou FAIL no job de banco. Native, API e OSV passaram; falha do banco preservada para analise do responsavel raiz."
+  ],
+  "workflowSupabase": {
+    "runId": 37162132919,
+    "sourceSHA": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+    "resultado": "PASS",
+    "fonte": "Somente metadados do workflow; root coleta testes e artifacts fullstack."
+  }
+}

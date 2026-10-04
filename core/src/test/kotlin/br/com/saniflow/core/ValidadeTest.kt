@@ -39,7 +39,7 @@ class ValidadeTest {
         val resultado = CalculadoraDeValidade.calcular(manipulacao, Conservacao.CONGELADO, null)
 
         assertTrue(resultado.regraSugerida, "A tela precisa saber que a regra não foi confirmada")
-        assertEquals(90, resultado.regraAplicada.quantidade)
+        assertEquals(90, requireNotNull(resultado.regraAplicada).quantidade)
         assertEquals(LocalDateTime.of(2026, 11, 24, 23, 59), resultado.venceEm)
     }
 
@@ -49,7 +49,7 @@ class ValidadeTest {
         val resultado = CalculadoraDeValidade.calcular(manipulacao, Conservacao.CONGELADO, regra)
 
         assertFalse(resultado.regraSugerida)
-        assertEquals("Manual da unidade", resultado.regraAplicada.normaReferencia)
+        assertEquals("Manual da unidade", requireNotNull(resultado.regraAplicada).normaReferencia)
     }
 
     @Test

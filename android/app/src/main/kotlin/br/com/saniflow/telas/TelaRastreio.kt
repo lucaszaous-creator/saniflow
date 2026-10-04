@@ -1,8 +1,12 @@
 package br.com.saniflow.telas
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,16 +18,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,17 +53,17 @@ import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.CampoDeLeitura
+import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.SecaoDeFormulario
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -75,7 +83,12 @@ class ModeloDeRastreio(
     private val falha = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val erro: StateFlow<String?> = falha
 
+    private val lendo = kotlinx.coroutines.flow.MutableStateFlow(true)
+    val carregando: StateFlow<Boolean> = lendo
+    private val gravandoBaixa = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val salvandoBaixa: StateFlow<Boolean> = gravandoBaixa
     val lote: StateFlow<Lote?> = aplicacao.repositorioDeLotes.observar(loteId)
+        .onEach { lendo.value = false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val movimentos: StateFlow<List<MovimentoDeLote>> =
@@ -83,6 +96,8 @@ class ModeloDeRastreio(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun darBaixa(motivo: MotivoDeBaixa, observacao: String?) {
+        if (gravandoBaixa.value) return
+        gravandoBaixa.value = true
         viewModelScope.launch {
             falha.value = null
             try {
@@ -101,6 +116,8 @@ class ModeloDeRastreio(
                 throw cancelamento
             } catch (erro: Exception) {
                 falha.value = erro.message ?: "Não foi possível salvar a baixa. Tente novamente."
+            } finally {
+                gravandoBaixa.value = false
             }
         }
     }
@@ -138,12 +155,38 @@ class ModeloDeRastreio(
 fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
     val modelo: ModeloDeRastreio = lembrarModelo { ModeloDeRastreio(it, loteId) }
     val erro by modelo.erro.collectAsStateWithLifecycle()
+    val carregando by modelo.carregando.collectAsStateWithLifecycle()
     val lote by modelo.lote.collectAsStateWithLifecycle()
     val movimentos by modelo.movimentos.collectAsStateWithLifecycle()
+    val salvandoBaixa by modelo.salvandoBaixa.collectAsStateWithLifecycle()
     val cores = LocalCores.current
     var escolhendoMotivo by remember { mutableStateOf(false) }
+    var motivoSelecionado by remember(loteId) { mutableStateOf<MotivoDeBaixa?>(null) }
+    var observacao by remember(loteId) { mutableStateOf("") }
+    LaunchedEffect(lote?.ativo) {
+        if (lote?.ativo == false) { motivoSelecionado = null; escolhendoMotivo = false }
+    }
 
-    Column(Modifier.fillMaxSize()) {
+    motivoSelecionado?.let { motivo ->
+        AlertDialog(onDismissRequest = { if (!salvandoBaixa) motivoSelecionado = null },
+            title = { Text("Confirmar baixa") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("${lote?.nomeDoProduto.orEmpty()} · ${lote?.codigo.orEmpty()}", style = MaterialTheme.typography.bodyMedium)
+                    DetalheDaArea("Motivo", motivo.rotulo)
+                    Text("A baixa usa toda a quantidade deste lote e permanece no histórico.", style = MaterialTheme.typography.bodySmall)
+                    CampoDeFormulario("Observação (opcional)", observacao, { observacao = it },
+                        dica = "Contexto para a equipe", linhas = 2, habilitado = !salvandoBaixa)
+                    erro?.let { Text(it, color = cores.critico, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = { TextButton(enabled = !salvandoBaixa, onClick = {
+                modelo.darBaixa(motivo, observacao.trim().takeIf { it.isNotEmpty() })
+            }) { Text(if (salvandoBaixa) "Salvando…" else "Confirmar baixa") } },
+            dismissButton = { TextButton(enabled = !salvandoBaixa, onClick = { motivoSelecionado = null }) { Text("Cancelar") } })
+    }
+
+    AreaResponsiva(larguraMaxima = 920.dp) {
         CabecalhoDeTela(
             titulo = "Rastreio do lote",
             subtitulo = lote?.codigo,
@@ -164,7 +207,13 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
             }
         )
 
-        val atual = lote ?: return@Column
+        val atual = lote
+        if (atual == null) {
+            EstadoDaArea(if (carregando) "Carregando lote" else "Lote não encontrado",
+                if (carregando) "Consultando os registros locais." else "Volte às validades para consultar outro registro.",
+                icone = IconeDaArea.HISTORICO)
+            return@AreaResponsiva
+        }
 
         LazyColumn(Modifier.fillMaxSize()) {
             erro?.let { mensagem -> item { Text(mensagem, Modifier.padding(Medidas.margem), color = cores.critico) } }
@@ -184,7 +233,7 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
                         Spacer(Modifier.height(4.dp))
                         Text(
                             atual.codigo,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
+                            style = MaterialTheme.typography.bodySmall,
                             color = cores.acento
                         )
                     }
@@ -210,51 +259,26 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
             }
 
             item {
-                Column(Modifier.padding(horizontal = Medidas.margem)) {
-                    CampoDeLeitura(
-                        "Manipulação",
-                        atual.validade.manipuladoEm.formatoCompletoBr(),
-                        mono = true
-                    )
-                    Regua()
-                    CampoDeLeitura(
-                        "Validade",
-                        atual.validade.venceEm.toLocalDate().formatoBr(),
-                        mono = true,
-                        corDoValor = if (atual.situacao(LocalDateTime.now()) == SituacaoDeValidade.VENCIDO) {
-                            cores.critico
-                        } else {
-                            cores.tinta
-                        }
-                    )
-                    Regua()
-                    CampoDeLeitura("Conservação", atual.validade.conservacao.descricaoEtiqueta)
-                    Regua()
-                    CampoDeLeitura(
-                        "Quantidade",
-                        formatarQuantidade(atual.quantidade, atual.unidadeDeMedida),
-                        mono = true
-                    )
-                    Regua()
-                    CampoDeLeitura("Responsável", atual.autoria.rotuloEtiqueta())
-                    atual.nomeDoLocal?.let {
-                        Regua()
-                        CampoDeLeitura("Local", it)
+                BlocoDaArea {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        DetalheDaArea("Validade", atual.validade.venceEm.toLocalDate().formatoBr(), Modifier.weight(1f),
+                            corDoValor = if (atual.situacao(LocalDateTime.now()) == SituacaoDeValidade.VENCIDO) cores.critico else cores.tinta)
+                        DetalheDaArea("Manipulação", atual.validade.manipuladoEm.formatoCompletoBr(), Modifier.weight(1f))
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        DetalheDaArea("Quantidade", formatarQuantidade(atual.quantidade, atual.unidadeDeMedida), Modifier.weight(1f))
+                        DetalheDaArea("Conservação", atual.validade.conservacao.descricaoEtiqueta.lowercase().replaceFirstChar { it.uppercase() }, Modifier.weight(1f))
+                    }
+                    DetalheDaArea("Responsável", atual.autoria.rotuloEtiqueta())
+                    atual.nomeDoLocal?.let { DetalheDaArea("Armazenamento", it) }
                     atual.baixa?.let { baixa ->
-                        Regua()
-                        CampoDeLeitura(
-                            "Baixa",
-                            listOfNotNull(baixa.motivo.rotulo, baixa.observacao).joinToString(" · "),
-                            corDoValor = cores.critico
-                        )
+                        DetalheDaArea("Destinação", listOfNotNull(baixa.motivo.rotulo, baixa.observacao).joinToString(" · "), corDoValor = cores.critico)
                     }
                 }
-                Regua(forte = true)
             }
 
             item {
-                RotuloMono(
+                SecaoDaArea(
                     "Histórico",
                     Modifier.padding(Medidas.margem, Medidas.espaco)
                 )
@@ -264,20 +288,27 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
                 LinhaDoHistorico(movimento)
                 Regua()
             }
+            if (movimentos.isEmpty()) item {
+                Text("Sem movimentos registrados neste aparelho.", Modifier.padding(horizontal = Medidas.margem, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+            }
 
             item {
                 Spacer(Modifier.height(Medidas.espacoLongo))
                 Column(
-                    Modifier.padding(horizontal = Medidas.margem),
+                    Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = Medidas.margem).animateContentSize(),
                     verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
                 ) {
                     if (atual.ativo) {
-                        if (escolhendoMotivo) {
-                            RotuloMono("Motivo da baixa")
+                        BotaoPrimario(if (escolhendoMotivo) "Fechar motivos" else "Registrar baixa") {
+                            escolhendoMotivo = !escolhendoMotivo
+                        }
+                        AnimatedVisibility(escolhendoMotivo) {
+                            SecaoDeFormulario("Motivo da baixa", detalhe = "Escolha o destino e confirme antes de registrar.") {
                             MotivoDeBaixa.entries.forEach { motivo ->
                                 BotaoSecundario(motivo.rotulo) {
-                                    modelo.darBaixa(motivo, null)
-                                    escolhendoMotivo = false
+                                    observacao = ""
+                                    motivoSelecionado = motivo
                                 }
                             }
                             Text(
@@ -285,8 +316,7 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cores.tinta3
                             )
-                        } else {
-                            BotaoPrimario("Registrar baixa") { escolhendoMotivo = true }
+                            }
                         }
                     } else {
                         Text(

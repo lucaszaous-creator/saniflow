@@ -13,6 +13,8 @@ import br.com.saniflow.core.modelo.Perfil
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -28,6 +30,9 @@ private val Context.armazenamentoDeSessao: DataStore<Preferences> by preferences
  * cozinha é perdido, emprestado e roubado com frequência.
  */
 class Sessao(private val contexto: Context) {
+    private val carteiraCarregando = MutableStateFlow(false)
+    val carteiraEmAtualizacao = carteiraCarregando.asStateFlow()
+    internal fun definirCarteiraEmAtualizacao(carregando: Boolean) { carteiraCarregando.value = carregando }
 
     private val preferenciasDeEscopo = contexto.getSharedPreferences("escopo_local", Context.MODE_PRIVATE)
     private val transicaoDeSessao = Mutex()
@@ -97,7 +102,7 @@ class Sessao(private val contexto: Context) {
             nome = p[Chaves.profissionalNome].orEmpty(),
             registroProfissional = p[Chaves.profissionalRegistro],
             perfil = p[Chaves.perfil]?.let { runCatching { Perfil.valueOf(it) }.getOrNull() }
-                ?: Perfil.EQUIPE_COZINHA,
+                ?: Perfil.CLIENTE,
             unidadeAtual = p[Chaves.unidadeAtual]?.let(::Id),
             nomeDaUnidadeAtual = p[Chaves.nomeDaUnidadeAtual].orEmpty(),
             ultimaSincronizacao = p[Chaves.ultimaSincronizacao]?.let(Instant::ofEpochMilli),

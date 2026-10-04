@@ -2,32 +2,80 @@ package br.com.saniflow.telas
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
@@ -37,23 +85,14 @@ import br.com.saniflow.core.relatorio.HorizonteDaAcao
 import br.com.saniflow.core.relatorio.ResumoDaUnidade
 import br.com.saniflow.core.relatorio.SituacaoDaUnidade
 import br.com.saniflow.core.relatorio.TipoDeAcao
+import br.com.saniflow.core.sync.FilaDeSaida
 import br.com.saniflow.dados.Sessao
-import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.BotaoSecundario
-import br.com.saniflow.design.CabecalhoDeTela
-import br.com.saniflow.design.Contador
 import br.com.saniflow.design.EstadoVazio
-import br.com.saniflow.design.FaixaDeContadores
-import br.com.saniflow.design.FaixaDeSincronizacao
-import br.com.saniflow.design.LinhaDeLista
+import br.com.saniflow.design.EntradaSuave
+import br.com.saniflow.design.MarcaSaniflow
 import br.com.saniflow.design.LocalCores
-import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Monoespacada
-import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
-import br.com.saniflow.core.sync.FilaDeSaida
 import br.com.saniflow.sync.paraDominio
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,16 +103,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/**
- * Tela inicial — resumo da unidade e fila de ações.
- *
- * Não é um painel de indicadores: é uma lista do que fazer agora. Os quatro
- * números existem para dizer se está tudo em ordem; abaixo deles vem o trabalho,
- * ordenado por urgência. Quem abre o aplicativo às sete da manhã com o celular na
- * mão precisa saber em dois segundos se pode começar a produção.
- */
 class ModeloDeInicio(private val aplicacao: SaniflowApp) : ViewModel() {
 
     data class Estado(
@@ -125,20 +159,23 @@ class ModeloDeInicio(private val aplicacao: SaniflowApp) : ViewModel() {
         viewModelScope.launch {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
-            interno.value = interno.value.copy(
-                resumo = aplicacao.repositorioDeCadastro.resumoDaUnidade(
-                    unidade, sessao.nomeDaUnidadeAtual, LocalDateTime.now()
-                )
+            val resumo = aplicacao.repositorioDeCadastro.resumoDaUnidade(
+                unidade, sessao.nomeDaUnidadeAtual, LocalDateTime.now()
             )
+            val atual = aplicacao.estadoDaSessao()
+            if (atual.unidadeAtual != unidade || atual.profissionalId != sessao.profissionalId) return@launch
+            interno.value = interno.value.copy(carregando = false,
+                nomeDaUnidade = atual.nomeDaUnidadeAtual, resumo = resumo)
         }
     }
 }
 
+/** Dashboard operacional: prioridade, atalhos e registros derivados do banco local. */
 @Composable
 fun TelaInicio(
     aoAbrirValidades: () -> Unit,
     aoAbrirTemperaturas: () -> Unit,
-    aoEtiquetar: () -> Unit,
+    aoRegistrarLote: () -> Unit,
     aoAbrirAgenda: () -> Unit,
     aoAbrirFichas: () -> Unit,
     aoAbrirProdutos: () -> Unit,
@@ -153,256 +190,462 @@ fun TelaInicio(
 ) {
     val modelo: ModeloDeInicio = lembrarModelo { ModeloDeInicio(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
-    val cores = LocalCores.current
+    val sessao by modelo.sessao.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
+    val preferencias = remember { contexto.getSharedPreferences("apresentacao", android.content.Context.MODE_PRIVATE) }
+    var apresentar by remember { mutableStateOf(false) }
+    val chaveDeApresentacao = sessao?.profissionalId?.valor?.let { "vista-$it" }
+    LaunchedEffect(chaveDeApresentacao, sessao?.emDemonstracao) {
+        apresentar = chaveDeApresentacao != null && sessao?.emDemonstracao == false &&
+            !preferencias.getBoolean(chaveDeApresentacao, false)
+    }
+    if (apresentar) ApresentacaoDoApp {
+        chaveDeApresentacao?.let { preferencias.edit().putBoolean(it, true).apply() }
+        apresentar = false
+    }
+    var mostrandoPendencias by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { modelo.atualizar() }
+    if (mostrandoPendencias) PendenciasDeSincronizacao { mostrandoPendencias = false }
 
-    Column(Modifier.fillMaxSize()) {
-        FaixaDeUnidade(nome = estado.nomeDaUnidade, aoTrocar = aoTrocarUnidade)
-        CabecalhoDeTela(
-            titulo = estado.nomeDaUnidade.ifBlank { "Saniflow" },
-            // A frase vem do núcleo, e não da tela: `SituacaoDaUnidade.rotulo` já
-            // dizia exatamente isto, e o iOS já o lia. Repetir os três textos
-            // aqui era o que fazia `conferir-espelho.py` não ter o que comparar.
-            subtitulo = estado.resumo?.situacao()?.rotulo,
-            acessorio = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    estado.resumo?.let { resumo ->
-                        Selo(
-                            texto = resumo.situacao().selo,
-                            tom = when (resumo.situacao()) {
-                                SituacaoDaUnidade.NO_PRAZO -> TomDeSelo.OK
-                                SituacaoDaUnidade.ATENCAO -> TomDeSelo.ATENCAO
-                                SituacaoDaUnidade.ATENCAO_IMEDIATA -> TomDeSelo.CRITICO
-                            }
-                        )
+    val acoes = estado.resumo?.acoes.orEmpty().filter { it.tipo != TipoDeAcao.IMPRIMIR }
+    fun abrirAcao(acao: AcaoPendente) {
+        when (acao.tipo) {
+            TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
+            TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
+            TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
+            TipoDeAcao.PLANO_DE_ACAO -> aoAbrirPlanoDeAcao()
+            TipoDeAcao.VISITA -> aoAbrirAgenda()
+            TipoDeAcao.IMPRIMIR -> Unit
+        }
+    }
+    val iniciais = sessao?.nome.orEmpty().split(' ').filter { it.isNotBlank() }.take(2)
+        .map { it.first().uppercaseChar() }.joinToString("").ifEmpty { "SF" }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (maxWidth >= 840.dp) {
+        InicioAmplo(estado, acoes, iniciais, somenteLeitura, aoAbrirConta, aoTrocarUnidade,
+            aoRegistrarLote, aoAbrirValidades, aoAbrirTemperaturas, ::abrirAcao,
+            listOf(
+                AtalhoDoInicio("Agenda e roteiro", "Próximas visitas", Icons.Outlined.Event, aoAbrirAgenda),
+                AtalhoDoInicio("Fichas técnicas", "Receitas e custos", Icons.Outlined.RestaurantMenu, aoAbrirFichas),
+                AtalhoDoInicio("Produtos", "Seu catálogo", Icons.Outlined.Inventory2, aoAbrirProdutos),
+                AtalhoDoInicio("Documentos", "Pasta da unidade", Icons.Outlined.Description, aoAbrirDocumentos),
+                AtalhoDoInicio("Relatório de perdas", "Baixas do período", Icons.Outlined.TrendingDown, aoAbrirPerdas),
+                AtalhoDoInicio("Ações corretivas", "Responsáveis e prazos", Icons.Outlined.Assignment, aoAbrirPlanoDeAcao),
+                AtalhoDoInicio("Equipe e carteira", "Pessoas e acessos", Icons.Outlined.Groups, aoAbrirEquipe)
+            ), aoVerSincronizacao = { mostrandoPendencias = true }, aoConhecerApp = { apresentar = true })
+    } else {
+        InicioCompacto(estado, acoes, iniciais, sessao?.nome.orEmpty(), somenteLeitura,
+            aoAbrirConta, aoTrocarUnidade, aoRegistrarLote, aoAbrirValidades, aoAbrirTemperaturas,
+            ::abrirAcao, listOf(
+                AtalhoDoInicio("Agenda e roteiro", "Próximas visitas", Icons.Outlined.Event, aoAbrirAgenda),
+                AtalhoDoInicio("Fichas técnicas", "Receitas e custos", Icons.Outlined.RestaurantMenu, aoAbrirFichas),
+                AtalhoDoInicio("Produtos", "Seu catálogo", Icons.Outlined.Inventory2, aoAbrirProdutos),
+                AtalhoDoInicio("Documentos", "Pasta da unidade", Icons.Outlined.Description, aoAbrirDocumentos),
+                AtalhoDoInicio("Relatório de perdas", "Baixas do período", Icons.Outlined.TrendingDown, aoAbrirPerdas),
+                AtalhoDoInicio("Ações corretivas", "Responsáveis e prazos", Icons.Outlined.Assignment, aoAbrirPlanoDeAcao),
+                AtalhoDoInicio("Equipe e carteira", "Pessoas e acessos", Icons.Outlined.Groups, aoAbrirEquipe)
+            ), aoVerSincronizacao = { mostrandoPendencias = true }, aoConhecerApp = { apresentar = true })
+    }
+    }
+}
+
+@Composable
+private fun InicioCompacto(
+    estado: ModeloDeInicio.Estado, acoes: List<AcaoPendente>, iniciais: String, nome: String,
+    somenteLeitura: Boolean, aoAbrirConta: () -> Unit, aoTrocarUnidade: () -> Unit,
+    aoRegistrarLote: () -> Unit, aoAbrirValidades: () -> Unit, aoAbrirTemperaturas: () -> Unit,
+    aoAbrirAcao: (AcaoPendente) -> Unit, modulos: List<AtalhoDoInicio>,
+    aoVerSincronizacao: () -> Unit, aoConhecerApp: () -> Unit
+) {
+    val cores = LocalCores.current
+    var todos by remember { mutableStateOf(false) }
+    var todasPrioridades by remember { mutableStateOf(false) }
+    val saudacao = when (java.time.LocalTime.now().hour) { in 5..11 -> "Bom dia"; in 12..17 -> "Boa tarde"; else -> "Boa noite" }
+    LazyColumn(Modifier.fillMaxSize().background(cores.papel2).windowInsetsPadding(WindowInsets.statusBars),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            EntradaSuave(ordem = 0) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(cores.acentoFundo)
+                    .clickable(role = Role.Button, onClick = aoAbrirConta).semantics { contentDescription = "Minha conta" },
+                    contentAlignment = Alignment.Center) {
+                    Text(iniciais, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.acento)
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (nome.isBlank()) saudacao else "$saudacao, ${nome.substringBefore(' ')}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row {
+                        Text("Visão geral", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
+                        Text(" · ${LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale("pt", "BR")))}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
                     }
-                    BotaoDeConta(aoAbrirConta)
+                }
+                IconButton(onClick = aoConhecerApp) { Icon(Icons.Outlined.HelpOutline, "Conhecer o app", tint = cores.tinta3, modifier = Modifier.size(21.dp)) }
+                IconButton(onClick = aoVerSincronizacao) {
+                    Icon(Icons.Outlined.NotificationsNone, "Ver pendências de sincronização", tint = if (estado.temPendencia) cores.atencao else cores.tinta3,
+                        modifier = Modifier.size(21.dp))
                 }
             }
-        )
 
-        if (estado.temPendencia) FaixaDeSincronizacao(estado.sincronizacao)
+            }
+        }
+        item {
+            EntradaSuave(ordem = 1) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = aoTrocarUnidade).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MarcaSaniflow(tamanho = 24.dp)
+                Text(estado.nomeDaUnidade.ifBlank { "Selecionar unidade" }, style = MaterialTheme.typography.bodySmall,
+                    color = cores.tinta2, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Trocar unidade", tint = cores.tinta3, modifier = Modifier.size(18.dp))
+            }
 
+            }
+        }
         val resumo = estado.resumo
-        if (resumo == null) {
-            EstadoVazio(
-                titulo = if (estado.carregando) "Carregando" else "Nenhuma unidade selecionada",
-                detalhe = if (estado.carregando) {
-                    "Lendo os registros gravados no aparelho."
-                } else {
-                    "Escolha a unidade em que você está trabalhando para começar."
-                }
-            )
-            return@Column
-        }
-
-        LazyColumn(Modifier.fillMaxSize()) {
-            item {
-                // Os quatro números em faixa única, no lugar de dois pares de
-                // cartões: 96dp a menos antes da primeira linha de trabalho, e a
-                // tela existe para mostrar trabalho, não indicador.
-                FaixaDeContadores(
-                    listOf(
-                        Contador(
-                            "Lotes", resumo.lotesAtivos.toString(),
-                            aoTocar = aoAbrirValidades.takeUnless { somenteLeitura }
-                        ),
-                        Contador(
-                            "Críticas",
-                            resumo.criticas.toString(),
-                            cor = if (resumo.criticas > 0) cores.critico else null,
-                            aoTocar = aoAbrirValidades.takeUnless { somenteLeitura }
-                        ),
-                        Contador("Checklist", resumo.conformidade?.let { "$it%" } ?: "—"),
-                        Contador(
-                            "Câmaras",
-                            resumo.equipamentosAtivos.toString(),
-                            aoTocar = aoAbrirTemperaturas.takeUnless { somenteLeitura }
-                        )
-                    )
-                )
-                Regua(forte = true)
+        if (resumo == null) item {
+            EntradaSuave(ordem = 2) { EstadoVazio(if (estado.carregando) "Carregando" else "Escolha uma unidade", "Sua operação aparece aqui.")
             }
-
-            if (somenteLeitura) {
-                item {
-                    EstadoVazio(
-                        titulo = "Acesso somente para leitura",
-                        detalhe = "Consulte os indicadores, fichas técnicas e documentos da sua unidade. As operações de campo ficam disponíveis para a equipe autorizada.",
-                        acao = {
-                            Column(verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)) {
-                                BotaoPrimario("Fichas técnicas", aoTocar = aoAbrirFichas)
-                                BotaoSecundario("Pasta documental e dossiê", aoTocar = aoAbrirDocumentos)
+        }
+        else {
+            item {
+            EntradaSuave(ordem = 3) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cores.papel)
+                    .padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).then(if (somenteLeitura) Modifier else Modifier.clickable(role = Role.Button, onClick = aoAbrirValidades))
+                            .semantics(mergeDescendants = true) { contentDescription = "Lotes ativos: ${resumo.lotesAtivos}" }) {
+                            Text("Lotes ativos", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                            AnimatedContent(resumo.lotesAtivos, label = "contagem-de-lotes") { total ->
+                                Text(total.toString(), style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp, lineHeight = 44.sp), color = cores.tinta)
                             }
                         }
-                    )
-                }
-            } else if (resumo.acoes.isEmpty()) {
-                item {
-                    RotuloMono(
-                        "Próximas ações",
-                        Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
-                    )
-                    EstadoVazio(
-                        titulo = "Nada pendente agora",
-                        detalhe = "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido.",
-                        acao = {
-                            BotaoPrimario("Etiquetar produção", aoTocar = aoEtiquetar)
+                        if (!somenteLeitura) Button(onClick = aoRegistrarLote, shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+                            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                            Text("Registrar lote", Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
                         }
-                    )
+                    }
+                    HorizontalDivider(color = cores.linha2)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (resumo.criticas > 0) cores.criticoFundo else cores.papel2)
+                            .then(if (somenteLeitura) Modifier else Modifier.clickable(role = Role.Button, onClick = aoAbrirValidades)).padding(12.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = "Críticas: ${resumo.criticas}" }) {
+                            Text("Validades críticas", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
+                            Text(resumo.criticas.toString(), style = MaterialTheme.typography.headlineSmall,
+                                color = if (resumo.criticas > 0) cores.critico else cores.tinta)
+                        }
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(cores.papel2)
+                            .then(if (somenteLeitura) Modifier else Modifier.clickable(role = Role.Button, onClick = aoAbrirTemperaturas)).padding(12.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = "Equipamentos: ${resumo.equipamentosAtivos}" }) {
+                            Text("Equipamentos", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
+                            Text(resumo.equipamentosAtivos.toString(), style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
+                        }
+                    }
                 }
+
+            }
+        }
+            if (!somenteLeitura) item {
+            EntradaSuave(ordem = 4) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cores.papel).animateContentSize().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Para acompanhar", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+                        Selo("${acoes.size}", if (acoes.any { it.urgente }) TomDeSelo.ATENCAO else TomDeSelo.NEUTRO)
+                    }
+                    if (acoes.isEmpty()) Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Outlined.CheckCircle, null, tint = cores.ok, modifier = Modifier.size(24.dp))
+                        Column {
+                            Text("Nada pendente agora", style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                            Text("As próximas ações aparecem aqui.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                        }
+                    } else {
+                        (if (todasPrioridades) acoes else acoes.take(3)).forEachIndexed { indice, acao ->
+                            if (indice > 0) HorizontalDivider(color = cores.linha2)
+                            LinhaDePrioridade(acao) { aoAbrirAcao(acao) }
+                        }
+                        if (acoes.size > 3) TextButton(onClick = { todasPrioridades = !todasPrioridades }) {
+                            Text(if (todasPrioridades) "Mostrar menos" else "Ver todas as prioridades", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+
+            }
+        }
+            item {
+            EntradaSuave(ordem = 4) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cores.papel).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Sua unidade", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+                        if (!somenteLeitura) TextButton(onClick = { todos = !todos }) {
+                            Text(if (todos) "Mostrar menos" else "Todos os módulos", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp))
+                        }
+                    }
+                    val principais = if (somenteLeitura) modulos.filter { it.titulo in setOf("Fichas técnicas", "Documentos") } else modulos.take(4)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        principais.forEach { atalho ->
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = atalho.aoTocar)
+                                .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(cores.acentoFundo), contentAlignment = Alignment.Center) {
+                                    Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(21.dp))
+                                }
+                                Text(atalho.titulo, style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 14.sp),
+                                    color = cores.tinta2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                    AnimatedVisibility(todos && !somenteLeitura) {
+                        Column {
+                            modulos.drop(4).forEach { atalho ->
+                                HorizontalDivider(color = cores.linha2)
+                                Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = atalho.aoTocar).padding(vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(20.dp))
+                                    Text(atalho.titulo, style = MaterialTheme.typography.bodyMedium, color = cores.tinta, modifier = Modifier.weight(1f))
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta3, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+
+            }
+        }
+            item {
+            EntradaSuave(ordem = 4) {
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = aoVerSincronizacao).heightIn(min = 48.dp).padding(horizontal = 2.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Sync, null, tint = if (estado.temPendencia) cores.atencao else cores.ok, modifier = Modifier.size(16.dp))
+                    Text("Sincronização: ${estado.sincronizacao}", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
+                }
+
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun LinhaDePrioridade(acao: AcaoPendente, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = aoTocar).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(if (acao.urgente) cores.criticoFundo else cores.acentoFundo),
+            contentAlignment = Alignment.Center) {
+            Icon(if (acao.urgente) Icons.Outlined.WarningAmber else when (acao.tipo) {
+                TipoDeAcao.MEDIR -> Icons.Outlined.Thermostat
+                TipoDeAcao.DOCUMENTO -> Icons.Outlined.Description
+                TipoDeAcao.VISITA -> Icons.Outlined.Event
+                else -> Icons.Outlined.Assignment
+            }, null, tint = if (acao.urgente) cores.critico else cores.acento, modifier = Modifier.size(18.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(acao.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = cores.tinta)
+            Text(acao.detalhe, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp), color = cores.tinta3,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        acao.prazo?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = if (acao.urgente) cores.critico else cores.tinta3) }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta3, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun InicioAmplo(
+    estado: ModeloDeInicio.Estado, acoes: List<AcaoPendente>, iniciais: String, somenteLeitura: Boolean,
+    aoAbrirConta: () -> Unit, aoTrocarUnidade: () -> Unit, aoRegistrarLote: () -> Unit,
+    aoAbrirValidades: () -> Unit, aoAbrirTemperaturas: () -> Unit, aoAbrirAcao: (AcaoPendente) -> Unit,
+    modulos: List<AtalhoDoInicio>, aoVerSincronizacao: () -> Unit, aoConhecerApp: () -> Unit
+) {
+    val cores = LocalCores.current
+    var todos by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(Modifier.widthIn(max = 1360.dp).fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Visão geral", style = MaterialTheme.typography.displaySmall, color = cores.tinta)
+                        Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("pt", "BR"))),
+                            style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+                    }
+                    IconButton(onClick = aoConhecerApp) { Icon(Icons.Outlined.HelpOutline, "Conhecer o app", tint = cores.tinta3) }
+                    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(cores.papel)
+                        .clickable(role = Role.Button, onClick = aoTrocarUnidade).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Outlined.RestaurantMenu, null, tint = cores.acento, modifier = Modifier.size(20.dp))
+                        Text(estado.nomeDaUnidade.ifBlank { "Selecionar unidade" }, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Trocar unidade", tint = cores.tinta3, modifier = Modifier.size(18.dp))
+                    }
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(cores.acentoFundo)
+                        .clickable(role = Role.Button, onClick = aoAbrirConta).semantics { contentDescription = "Minha conta" },
+                        contentAlignment = Alignment.Center) {
+                        Text(iniciais, style = MaterialTheme.typography.titleMedium, color = cores.acento)
+                    }
+                }
+            }
+            val resumo = estado.resumo
+            if (resumo == null) {
+                item { EstadoVazio(if (estado.carregando) "Carregando" else "Escolha uma unidade",
+                    "Sua operação aparece aqui assim que a unidade estiver disponível.") }
             } else {
-                // A fila é cortada por horizonte: quem abre o aplicativo precisa
-                // saber na primeira linha se algo exige levantar agora, sem ler
-                // as dez pendências até o fim.
-                HorizonteDaAcao.entries.forEach { horizonte ->
-                    val doGrupo = resumo.acoes.filter { it.horizonte == horizonte }
-                    if (doGrupo.isEmpty()) return@forEach
-
-                    item(key = "horizonte-${horizonte.name}") {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = Medidas.margem,
-                                    vertical = Medidas.espaco
-                                ),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            RotuloMono(horizonte.rotulo)
-                            RotuloMono(doGrupo.size.toString())
-                        }
-                    }
-
-                    items(doGrupo, key = { it.referencia.valor + it.tipo.name }) { acao ->
-                        LinhaDeAcao(acao) {
-                            when (acao.tipo) {
-                                TipoDeAcao.DESCARTAR -> aoAbrirLote(acao.referencia)
-                                TipoDeAcao.MEDIR, TipoDeAcao.ACAO_CORRETIVA -> aoAbrirTemperaturas()
-                                TipoDeAcao.IMPRIMIR -> aoEtiquetar()
-                                TipoDeAcao.PLANO_DE_ACAO -> aoAbrirPlanoDeAcao()
-                                TipoDeAcao.VISITA -> aoAbrirAgenda()
-                                TipoDeAcao.DOCUMENTO -> aoAbrirDocumentos()
-                            }
-                        }
-                        Regua()
-                    }
-                }
-            }
-
-            if (!somenteLeitura) {
                 item {
-                    Spacer(Modifier.height(Medidas.espacoLongo))
-                    Column(Modifier.padding(horizontal = Medidas.margem)) {
-                        BotaoPrimario("Nova etiqueta", aoTocar = aoEtiquetar)
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        IndicadorAmplo("Lotes ativos", resumo.lotesAtivos.toString(), "Produção em acompanhamento",
+                            Icons.Outlined.Inventory2, Modifier.weight(1f), aoTocar = aoAbrirValidades.takeUnless { somenteLeitura })
+                        IndicadorAmplo("Críticas", resumo.criticas.toString(), if (resumo.criticas > 0) "Exigem avaliação da equipe" else "Nenhuma validade crítica",
+                            Icons.Outlined.WarningAmber, Modifier.weight(1f), resumo.criticas > 0, aoAbrirValidades.takeUnless { somenteLeitura })
+                        IndicadorAmplo("Equipamentos", resumo.equipamentosAtivos.toString(), "Controle de temperaturas",
+                            Icons.Outlined.Thermostat, Modifier.weight(1f), aoTocar = aoAbrirTemperaturas.takeUnless { somenteLeitura })
                     }
-                    Spacer(Modifier.height(Medidas.espacoLongo))
-                    Regua(forte = true)
-                    RotuloMono(
-                        "Módulos",
-                        Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco)
-                    )
                 }
-
-                /*
-                 * Lista e não fileira de botões: são seis destinos, e o site anuncia
-                 * nove módulos. Botões lado a lado só cabem em pares — no sétimo a
-                 * coluna vira uma escada de blocos verdes, e no aparelho estreito o
-                 * rótulo mais longo é cortado no meio da palavra.
-                 */
-                items(MODULOS, key = { it.rotulo }) { modulo ->
-                    LinhaDeLista(
-                        titulo = modulo.rotulo,
-                        detalhe = modulo.detalhe,
-                        aoTocar = {
-                            when (modulo.destino) {
-                                Destino.AGENDA -> aoAbrirAgenda()
-                                Destino.FICHAS -> aoAbrirFichas()
-                                Destino.PRODUTOS -> aoAbrirProdutos()
-                                Destino.DOCUMENTOS -> aoAbrirDocumentos()
-                                Destino.EQUIPE -> aoAbrirEquipe()
-                                Destino.PERDAS -> aoAbrirPerdas()
-                                Destino.PLANO_DE_ACAO -> aoAbrirPlanoDeAcao()
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Column(Modifier.weight(.9f).clip(RoundedCornerShape(24.dp))
+                            .background(cores.papel)
+                            .padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Sua operação hoje", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+                                Icon(Icons.Outlined.Shield, null, tint = cores.acento)
+                            }
+                            Text(if (acoes.any { it.urgente }) "Vamos cuidar das prioridades." else if (acoes.isNotEmpty()) "Seu próximo passo está aqui." else "Tudo em dia por aqui.",
+                                style = MaterialTheme.typography.displaySmall, color = cores.tinta)
+                            Text(acoes.firstOrNull()?.titulo ?: "Nenhuma pendência identificada na unidade.",
+                                style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+                            if (!somenteLeitura) Button(onClick = aoRegistrarLote, shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = cores.acento, contentColor = Color.White),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)) {
+                                Icon(Icons.Outlined.Add, null, Modifier.size(20.dp))
+                                Text("Registrar lote", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                             }
                         }
-                    )
-                    Regua()
+                        Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Para acompanhar", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                                Text("${acoes.size} pendências", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                            }
+                            if (somenteLeitura) {
+                                Text("Consulte os documentos e fichas da unidade abaixo.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+                            } else if (acoes.isEmpty()) {
+                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cores.okFundo).padding(24.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.CheckCircle, null, tint = cores.ok)
+                                    Column {
+                                        Text("Nada pendente agora", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                                        Text("As próximas ações aparecem aqui.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                                    }
+                                }
+                            } else acoes.take(3).forEach { acao -> CartaoDeAcao(acao) { aoAbrirAcao(acao) } }
+                        }
+                    }
                 }
-            }
-
-            item {
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                Text(
-                    "Sincronização: ${estado.sincronizacao}",
-                    Modifier.padding(horizontal = Medidas.margem),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cores.tinta3
-                )
-                Spacer(Modifier.height(96.dp))
+                if (!somenteLeitura && acoes.size > 3) items(acoes.drop(3), key = { it.referencia.valor + it.tipo.name }) { acao ->
+                    CartaoDeAcao(acao) { aoAbrirAcao(acao) }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Explore sua unidade", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                        if (!somenteLeitura) TextButton(onClick = { todos = !todos }) {
+                            Text(if (todos) "Mostrar menos" else "Todos os módulos", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    val visiveis = if (somenteLeitura) modulos.filter { it.titulo in setOf("Fichas técnicas", "Documentos") }
+                        else if (todos) modulos else modulos.take(4)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        visiveis.chunked(4).forEach { linha ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                linha.forEach { atalho -> CartaoDeAtalho(atalho, Modifier.weight(1f)) }
+                                repeat(4 - linha.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = aoVerSincronizacao).padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Sync, null, tint = if (estado.temPendencia) cores.atencao else cores.acento, modifier = Modifier.size(18.dp))
+                        Text("Sincronização: ${estado.sincronizacao}", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                        Text("Ver pendências", style = MaterialTheme.typography.bodySmall, color = cores.acento)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LinhaDeAcao(acao: AcaoPendente, aoTocar: () -> Unit) {
+private fun IndicadorAmplo(rotulo: String, valor: String, apoio: String, icone: ImageVector,
+    modifier: Modifier, alerta: Boolean = false, aoTocar: (() -> Unit)? = null) {
     val cores = LocalCores.current
-    LinhaDeLista(
-        titulo = acao.titulo,
-        detalhe = acao.detalhe,
-        marcador = if (acao.urgente) cores.critico else cores.atencao,
-        // O prazo em mono no lugar do selo do tipo: é o número que decide se a
-        // pessoa levanta agora. O tipo continua legível pela cor do marcador.
-        selo = acao.prazo?.let { prazo ->
-            {
-                Text(
-                    prazo,
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
-                    color = if (acao.urgente) cores.critico else cores.tinta2,
-                    maxLines = 1
-                )
+    Row(modifier.clip(RoundedCornerShape(18.dp)).background(cores.papel)
+        .then(if (aoTocar == null) Modifier else Modifier.clickable(role = Role.Button, onClick = aoTocar))
+        .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }.padding(22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (alerta) cores.criticoFundo else cores.acentoFundo),
+            contentAlignment = Alignment.Center) {
+            Icon(icone, null, tint = if (alerta) cores.critico else cores.acento, modifier = Modifier.size(24.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(valor, style = MaterialTheme.typography.displaySmall, color = if (alerta) cores.critico else cores.tinta)
+                Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
             }
-        },
-        aoTocar = aoTocar
-    )
-}
-
-@Composable
-private fun BotaoDeConta(aoTocar: () -> Unit) {
-    val cores = LocalCores.current
-    Box(
-        Modifier
-            .size(width = 54.dp, height = Medidas.alvoDeToque)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(cores.papel)
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .clickable(role = Role.Button, onClick = aoTocar)
-            .semantics { contentDescription = "Minha conta" },
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Conta", style = MaterialTheme.typography.labelMedium, color = cores.acento)
+            Text(apoio, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        }
     }
 }
 
-/** Para onde cada linha da lista de módulos leva. */
-private enum class Destino { AGENDA, FICHAS, PRODUTOS, DOCUMENTOS, EQUIPE, PERDAS, PLANO_DE_ACAO }
+private data class AtalhoDoInicio(val titulo: String, val apoio: String, val icone: ImageVector, val aoTocar: () -> Unit)
 
-private class LinhaDeModulo(val rotulo: String, val detalhe: String, val destino: Destino)
+@Composable
+private fun CartaoDeAtalho(atalho: AtalhoDoInicio, modifier: Modifier) {
+    val cores = LocalCores.current
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(cores.papel)
+        .clickable(role = Role.Button, onClick = atalho.aoTocar).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(22.dp))
+        Text(atalho.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+            color = cores.tinta, minLines = 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(atalho.apoio, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
-/**
- * Os módulos que não têm aba própria.
- *
- * A ordem é a de uso na rotina da consultoria, não a do site: agenda e fichas
- * abrem todo dia; equipe, quase nunca.
- */
-private val MODULOS = listOf(
-    LinhaDeModulo("Agenda e roteiro", "Visitas contratuais e reinspeções", Destino.AGENDA),
-    LinhaDeModulo("Fichas técnicas", "Custo por porção, rótulo e folha de produção", Destino.FICHAS),
-    LinhaDeModulo("Produtos", "Catálogo e regras de validade da unidade", Destino.PRODUTOS),
-    LinhaDeModulo("Documentos", "POP, laudos e alvará, com dossiê de inspeção", Destino.DOCUMENTOS),
-    LinhaDeModulo("Relatório de perdas", "Descarte do período, com custo estimado", Destino.PERDAS),
-    LinhaDeModulo("Ações corretivas", "Responsável, prazo, execução e verificação de eficácia", Destino.PLANO_DE_ACAO),
-    LinhaDeModulo("Equipe e carteira", "Perfis, permissões e portal do cliente", Destino.EQUIPE)
-)
+@Composable
+private fun MetricaDoInicio(rotulo: String, valor: String, icone: ImageVector, modifier: Modifier,
+    destaque: Boolean = false, aoTocar: (() -> Unit)? = null) {
+    val cores = LocalCores.current
+    Column(modifier.then(if (aoTocar == null) Modifier else Modifier.clickable(role = Role.Button, onClick = aoTocar))
+        .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Icon(icone, null, tint = if (destaque) cores.critico else cores.tinta3, modifier = Modifier.size(17.dp))
+        Text(valor, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp), color = if (destaque) cores.critico else cores.tinta)
+        Text(rotulo, style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = cores.tinta3,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CartaoDeAcao(acao: AcaoPendente, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cores.papel)
+        .clickable(role = Role.Button, onClick = aoTocar).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (acao.urgente) cores.criticoFundo else cores.acentoFundo),
+            contentAlignment = Alignment.Center) {
+            Icon(if (acao.urgente) Icons.Outlined.WarningAmber else Icons.Outlined.Assignment, null,
+                tint = if (acao.urgente) cores.critico else cores.acento, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(acao.titulo, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp), color = cores.tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(acao.detalhe, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = cores.tinta3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        acao.prazo?.let { Selo(it, if (acao.urgente) TomDeSelo.CRITICO else TomDeSelo.NEUTRO) }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta4, modifier = Modifier.size(18.dp))
+    }
+}

@@ -1,0 +1,79 @@
+{
+  "geradoEm": "2026-10-03T17:55:21.438Z",
+  "escopo": "Fastify HTTP localhost + PostgreSQL real, Auth e transporte REST simulados",
+  "limites": [
+    "Não executa GoTrue/PostgREST/Storage reais",
+    "Uma rodada local; não estima VPS",
+    "50 usuários com snapshots completos e composição/custos, não binários ou uso prolongado"
+  ],
+  "casos": [
+    {
+      "teste": "Snapshot HTTP da técnica permanece na organização A",
+      "passou": true
+    },
+    {
+      "teste": "Cliente HTTP recebe apenas unidade atribuída, composição e custos ocultos",
+      "passou": true
+    },
+    {
+      "teste": "Técnica B não recebe unidades ou registros da organização A",
+      "passou": true
+    },
+    {
+      "teste": "JWT de teste com assinatura adulterada é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Escrita HTTP usa autoria autenticada e persistência SQL",
+      "passou": true
+    },
+    {
+      "teste": "Autor fornecido pelo cliente não substitui autor autenticado",
+      "passou": true
+    },
+    {
+      "teste": "Replay HTTP é idempotente no banco",
+      "passou": true
+    },
+    {
+      "teste": "Escrita HTTP em tenant alheio é recusada",
+      "passou": true
+    },
+    {
+      "teste": "Perfil cliente não grava via HTTP",
+      "passou": true
+    },
+    {
+      "teste": "Update HTTP sem versão é recusado",
+      "passou": true
+    },
+    {
+      "teste": "Update HTTP com versão antiga é recusado",
+      "passou": true
+    },
+    {
+      "teste": "50 snapshots HTTP simultâneos com 5 mil registros preservam escopo",
+      "passou": true
+    },
+    {
+      "teste": "Carga HTTP local atende referência p95 <= 5s",
+      "passou": true
+    }
+  ],
+  "carga": {
+    "usuarios_simultaneos": 50,
+    "tenants": 20,
+    "unidades": 200,
+    "registros_total": 100000,
+    "registros_por_tenant": 5000,
+    "p50_ms": 3423.23,
+    "p95_ms": 4013.7,
+    "max_ms": 4034.39,
+    "duracao_ms": 4038.85,
+    "erros": 0,
+    "vazamentos_ou_incompletos": 0,
+    "alvo_p95_ms": 5000,
+    "passou": true
+  },
+  "passou": true
+}

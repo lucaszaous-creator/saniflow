@@ -131,11 +131,13 @@ class RepositorioDeVisitas(
     fun observar(visitaId: Id): Flow<Visita?> = combine(
         visitaDao.observar(visitaId.valor),
         visitaDao.respostas(visitaId.valor),
-        visitaDao.naoConformidades(visitaId.valor)
-    ) { cabecalho, respostas, apontamentos ->
+        visitaDao.naoConformidades(visitaId.valor),
+        anexoDao.observarTodos()
+    ) { cabecalho, respostas, apontamentos, arquivos ->
+        val porId = arquivos.associate { it.id to it.paraDominio() }
         cabecalho?.paraDominio(
-            respostas = respostas.associate { Id(it.itemId) to it.paraDominio() },
-            naoConformidades = apontamentos.map { it.paraDominio() }
+            respostas = respostas.associate { Id(it.itemId) to it.paraDominio(it.anexos.mapNotNull(porId::get)) },
+            naoConformidades = apontamentos.map { it.paraDominio(it.anexos.mapNotNull(porId::get)) }
         )
     }
 
@@ -197,7 +199,10 @@ class RepositorioDeVisitas(
         permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
         val visitaAtual = requireNotNull(visitaDao.buscar(visitaId.valor)) { "Visita indisponível." }
         require(visitaAtual.unidadeId == unidadeId.valor && visitaAtual.encerradaEm == null) { "A visita não está aberta nesta unidade." }
-        anexos.forEach { anexoDao.salvar(it.paraEntidade()) }
+        anexos.forEach { anexo ->
+            val existente = anexoDao.buscarUm(anexo.id.valor)
+            anexoDao.salvar((existente ?: anexo.paraEntidade()).copy(unidadeId = unidadeId.valor, visitaId = visitaId.valor))
+        }
 
         val registro = RespostaDeVisita(
             itemId = itemId,
@@ -206,12 +211,13 @@ class RepositorioDeVisitas(
             anexos = anexos,
             respondidoEm = autoria.em
         )
+        val jaExistia = visitaDao.respostasAgora(visitaId.valor).any { it.itemId == itemId.valor }
         visitaDao.salvarResposta(registro.paraEntidade(visitaId))
 
         auditoria.registrar(
             entidade = Entidade.RESPOSTA_DE_VISITA,
             registroId = itemId,
-            tipo = TipoDeAlteracao.ATUALIZACAO,
+            tipo = if (jaExistia) TipoDeAlteracao.ATUALIZACAO else TipoDeAlteracao.CRIACAO,
             acao = AcaoDeTrilha.ALTERACAO,
             descricao = "Item respondido · ${resposta.rotulo}",
             corpo = JsonDoAplicativo.encodeToString(
@@ -246,7 +252,10 @@ class RepositorioDeVisitas(
         permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
         val visitaAtual = requireNotNull(visitaDao.buscar(visitaId.valor)) { "Visita indisponível." }
         require(visitaAtual.unidadeId == unidadeId.valor && visitaAtual.encerradaEm == null) { "A visita não está aberta nesta unidade." }
-        anexos.forEach { anexoDao.salvar(it.paraEntidade()) }
+        anexos.forEach { anexo ->
+            val existente = anexoDao.buscarUm(anexo.id.valor)
+            anexoDao.salvar((existente ?: anexo.paraEntidade()).copy(unidadeId = unidadeId.valor, visitaId = visitaId.valor))
+        }
 
         val apontamento = NaoConformidade(
             visitaId = visitaId,

@@ -19,6 +19,9 @@ struct TelaDocumentos: View {
     @State private var documentos: [DocumentoNaLista] = []
     @State private var dossie: DossieDeInspecao?
     @State private var gerando = false
+    @State private var abrindoDocumento: String?
+    @State private var arquivoAberto: ArquivoParaPrevia?
+    @State private var erroDoArquivo: String?
 
     /// Seis meses: o período que a fiscalização costuma pedir.
     private static let mesesDoDossie = 6
@@ -70,7 +73,11 @@ struct TelaDocumentos: View {
                         .padding(.vertical, Medidas.espaco)
 
                         ForEach(documentos) { linha in
-                            LinhaDeDocumento(linha: linha)
+                            Button { Task { await abrir(linha.documento.id) } } label: {
+                                LinhaDeDocumento(linha: linha)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(abrindoDocumento != nil)
                             Regua()
                         }
                     }
@@ -83,6 +90,10 @@ struct TelaDocumentos: View {
         .navigationBarHidden(true)
         .task { carregar() }
         .refreshable { carregar() }
+        .sheet(item: $arquivoAberto) { arquivo in PreviaDeDocumento(url: arquivo.url) }
+        .alert("Abrir documento", isPresented: Binding(get: { erroDoArquivo != nil }, set: { if !$0 { erroDoArquivo = nil } })) {
+            Button("Entendi", role: .cancel) { erroDoArquivo = nil }
+        } message: { Text(erroDoArquivo ?? "") }
     }
 
     /// O dossiê exportável.
@@ -154,6 +165,17 @@ struct TelaDocumentos: View {
     private func carregar() {
         guard let unidade = sessao.unidadeAtual else { return }
         documentos = Repositorio(contexto: contexto).pastaDeDocumentos(daUnidade: unidade)
+    }
+
+    @MainActor
+    private func abrir(_ id: Id) async {
+        guard abrindoDocumento == nil else { return }
+        abrindoDocumento = id.valor
+        defer { abrindoDocumento = nil }
+        do {
+            let arquivos = ArquivosDeDocumentos(repositorio: Repositorio(contexto: contexto), sessao: sessao)
+            arquivoAberto = ArquivoParaPrevia(url: try await arquivos.obter(id))
+        } catch { erroDoArquivo = error.localizedDescription }
     }
 
     private func gerarDossie() {

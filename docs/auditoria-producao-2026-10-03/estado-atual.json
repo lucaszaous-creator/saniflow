@@ -1,0 +1,256 @@
+{
+  "data": "2026-10-03",
+  "checkpoint": "Geral 8d39d8a (histórico); Stripe 7eb1efa atual, CI de carga reprovado",
+  "liberacao": "BLOQUEADA",
+  "rodada_sql": "rodada-19/ci8d39d8a/postgres-ci.json",
+  "rodada_http": "rodada-19/ci8d39d8a/api-postgres-local.json",
+  "rodada_mobile": "rodada-17/p36-mobile-local.json",
+  "ci": "rodada-19/ci8d39d8a/ci-metadata.json",
+  "revisao_jev": "revisao-final-8d39d8a",
+  "pr": "https://github.com/lucaszaous-creator/saniflow/pull/7",
+  "bloqueios": [
+    "Stripe sandbox R$10/mês comprovada: Checkout/Portal/fatura/cancelamento, renovação, recusa e recuperação. Para produção faltam catálogo/política comercial, segredos live, webhook HTTPS endive, autorização/cookies reais no ambiente alvo e operação de risco. Planner MCP permanece indisponível; plano baseado em skills oficiais. Connect futuro; Tax desativado.",
+    "Comprovar DNS/TLS, SMTP e recuperação de contas, cofre/rotação de segredos, provisionamento e separação de ambientes. Ensaiar backup e restauração de banco, Storage e segredos, com RPO/RTO, alertas, rollback e responsável pelo suporte.",
+    "Corrigir desempenho: no CI Linux com 2 CPUs, p95 SQL 2527,678/2561,187 ms excedeu 2000 ms; HTTP 6186,09 ms excedeu 5000 ms. Zero erros/vazamentos detectados. Medir capacidade e margem na VPS com escrita, anexos e uso prolongado antes de liberar produção.",
+    "Homologar builds assinadas, Keychain real, câmera, impressoras/etiquetas e QR/links em aparelhos suportados. Revisar explicitamente lotes antigos sem reserva; não reemitir etiquetas ou reconstruir autoria/prazos automaticamente.",
+    "Obter aceite das regras e etiquetas pelo responsável técnico e definir termos, privacidade, retenção e política comercial. Testes estruturais não equivalem a aprovação sanitária."
+  ],
+  "achados": {
+    "P01": "Corrigido nos cenários locais: leitura financeira segregada no banco; repetir no serviço alvo.",
+    "P02": "Persistência, fila e snapshot por conta validados; CI 8d39d8a compilou SwiftUI e passou 43 XCTest. Dispositivos e jornada iOS em campo pendentes.",
+    "P03": "Versão base, fila e revisão preservam alterações recusadas; conflitos/replay passaram na stack Supabase localhost. Recuperação de todo legado e operação em campo exigem homologação.",
+    "P04": "JPEG/PDF e hash de download validados na stack Supabase completa local com Ktor Android real; homologação de câmera e relatórios em campo pendente.",
+    "P05": "CI 8d39d8a passou 252 verificações SQL e 70 cenários Supabase completos localhost. Isolamento demonstrado nos cenários exercitados; configuração e acessos do ambiente alvo permanecem pendentes.",
+    "P06": "Provisionamento manual e recuperação implementados; SMTP efetivo e operação de contas não demonstrados.",
+    "P07": "Chaves administrativas recusadas, produção exige TLS/origens/cookies seguros e no-store; configuração publicada pendente.",
+    "P08": "Rate limit por IP/conta e proxy explícito; template usa uma réplica. Validar limites na VPS e compartilhamento se escalar.",
+    "P09": "Compose/Caddy/CSP preparados e testados em CI; DNS, titularidade e TLS público não verificados.",
+    "P10": "Separação operacional de sandbox/homologação/produção e acessos precisa ser comprovada fora do Git.",
+    "P11": "Exemplos sem valores secretos e workers dedicados; cofre, acessos, rotação e configuração real pendentes.",
+    "P12": "Restauração integral de DB, Storage e segredos não demonstrada; bloqueio para dados reais.",
+    "P13": "Health/readiness e logs redigidos implementados; alertas, painéis e acionamento de responsável pendentes.",
+    "P14": "Template e encerramento preparados; sequência de migrations, backup e rollback precisam de ensaio.",
+    "P15": "A carga da versão 7eb1efa (20 empresas,100 mil registros,50 usuários) excedeu os alvos de 2 s SQL / 5 s HTTP: SQL 2528/2561 ms e HTTP 6186 ms. Zero erros/vazamentos/divergências detectados. O resultado anterior 8d39d8a não comprova capacidade estável. Medidor e limites preservados; não repetimos a carga para buscar verde.",
+    "P16": "CI 8d39d8a: API 74 testes, SQL 252/252 e HTTP/PG 64/64 aprovados. Stack Supabase completa localhost 70/70, incluindo jornada Ktor obrigatória. Não substituem homologação da implantação.",
+    "P17": "Os dois workflows finais 8d39d8a passaram: PG15, API, core, SwiftKit, SwiftUI, Android, OSV e Supabase localhost/VPS. Falhas anteriores preservadas; resultado técnico do código executável é aprovado, liberação depende dos gates externos.",
+    "P18": "Android debug e release sem assinatura compilados; chave de assinatura/distribuição e atualização reais pendentes.",
+    "P19": "SwiftUI compilou e passou 43 XCTest; SaniflowKit 161/161 no CI 8d39d8a. Teste de credencial injeta leitores no simulador unsigned; Keychain real, assinatura e distribuição pendentes.",
+    "P20": "Room em emulador passou; câmera, Bluetooth, impressoras e iPhone real exigem homologação em campo.",
+    "P21": "QR/links existentes exigem validação com domínios e aplicativos assinados na implantação.",
+    "P22": "Privacidade, termos, retenção e atendimento aos direitos precisam de aceite e operação comprovados.",
+    "P23": "Responsáveis, atendimento, incidentes e escalonamento precisam ser definidos e exercitados.",
+    "P24": "Assinatura implementada e fixtures validadas. OAuth MCP concluído; não fornece chave backend. Planner não carregou nesta sessão. Sandbox real, Prices, Portal e política comercial pendentes; Connect futuro, Tax desativado.",
+    "P25": "Prazos persistidos não são recalculados. Regra de lote ausente fica explicitamente indisponível; validade manual exige homologação técnica. Testes estruturais não são aprovação sanitária.",
+    "P26": "Conferências de layout/promessas passaram; acessibilidade prática, SEO/domínios e conteúdo público precisam de revisão.",
+    "P27": "Quarentena, roles, hash, validação e cotas provados via Supabase Storage local real; limpeza e retenção operacional ainda pendentes.",
+    "P28": "Revogação no servidor e bancos por conta implementados; dados offline/legado e aparelho compartilhado exigem política e testes.",
+    "P29": "CI 8d39d8a: API/Caddy 0 HIGH/CRITICAL no Trivy e 130 coordenadas Maven consultadas no OSV sem achados conhecidos. Scanner de imagem filtrou somente HIGH/CRITICAL; outras severidades não medidas. Não comprova ausência de futuras vulnerabilidades.",
+    "P30": "Relatório final consolida 36 achados, 19 controles e 9 grupos funcionais, com SHA e limites das provas. Jev final sustentou 7 diagnósticos, confiança 86–95%; metadados históricos 86%. Não foi demonstrado 90% em tudo; histórico preservado.",
+    "P31": "Contrato de perfis iOS corrigido e testado; snapshots e projeções financeiros passam nos cenários locais. Jornada iOS assinada e operação em campo ainda exigem homologação.",
+    "P32": "Cookie maxAge corrigido e teste de sessão passou; HTTPS publicado permanece gate de implantação.",
+    "P33": "Reserva atômica/idempotente e privada por tenant/unidade/ator, fuso de origem e esgotamento 999 validados em SQL/API/móveis. CI 8d39d8a e stack Supabase 70/70 aprovados. Legado sem reserva exige revisão explícita; impressão física e recuperação de todo legado não homologadas.",
+    "P34": "Datas Z/offset/local estritas, fuso de origem, medida e regra desconhecida corrigidos. Igualdade de datas importa sem estender vencimento a fim do dia; datas anteriores rejeitam. Suítes Android/iOS e stack Supabase do 8d39d8a passaram. Impressão e regras sanitárias exigem aceite.",
+    "P35": "RPC portal recebe contrato estrito, autoria externa removida apenas no adaptador e ator derivado no banco. API 74/74, HTTP/PG 64/64 com 13 regressões portal e Supabase 70/70 passaram no 8d39d8a; nenhuma autorização relaxada.",
+    "P36": "Registro servidor da versão 1 por organização, unidade e registro exposto somente fora do corpo como registradoEmMillis; captura declarada tem prioridade, autoria ausente fica indisponível. Opcionais malformados rejeitados. SQL 252/252, Android 43 JVM + 10 Room e SwiftUI 43 passaram; RPC real preservou corpo/hash/histórico. Testes nativos cobrem contrato equivalente, sem execução Swift direta dos dois novos JSONs finais. Jev sustentou este diagnóstico com 86%; legado completo ainda exige revisão."
+  },
+  "seguranca": [
+    [
+      "1",
+      "Ambiente exposto",
+      "Exemplos sem segredos, contexto Docker reduzido e rejeição de service_role",
+      "Cofre/acessos/rotação reais"
+    ],
+    [
+      "2",
+      "Validação frontend",
+      "Campos, limites e estados de envio preparados nas interfaces",
+      "Jornada completa e acessibilidade de todas as telas"
+    ],
+    [
+      "3",
+      "Validação backend",
+      "AJV estrito e contratos SQL para entidades/estados/versões",
+      "70 cenários Supabase localhost aprovados no 8d39d8a; validar configuração e contratos no ambiente alvo."
+    ],
+    [
+      "4",
+      "SQL injection",
+      "Parâmetros vinculados; roles sem acesso direto ao banco privado",
+      "Verificar credenciais/permissões efetivas da implantação"
+    ],
+    [
+      "5",
+      "Autenticação fraca",
+      "getUser, conta verificada, sessões ativas e recuperação com senha forte",
+      "SMTP/recuperação reais e controle dos administradores"
+    ],
+    [
+      "6",
+      "IDOR",
+      "RLS, RPC, API e arquivos verificam tenant/unidade/perfil/vínculo",
+      "Homologar configuração e casos representativos no serviço alvo; teste local completo aprovado."
+    ],
+    [
+      "7",
+      "Senhas no banco",
+      "Senha pertence ao provedor Auth; tabelas do Saniflow não armazenam senha",
+      "Configuração efetiva e gestão de acessos ao Auth"
+    ],
+    [
+      "8",
+      "Força bruta",
+      "Limites por conta e IP, HMAC e resposta genérica",
+      "Limites distribuídos se houver réplicas e alertas operacionais"
+    ],
+    [
+      "9",
+      "Bloquear durante envio",
+      "Estados de envio e idempotência persistida em sync/Checkout/upload",
+      "Retries, replay e conflitos cobertos nos testes locais; rede ruim, dispositivos e impressão física exigem homologação."
+    ],
+    [
+      "10",
+      "CSRF",
+      "Origin e token nas mutações web; cookie SameSite",
+      "Navegador HTTPS do ambiente publicado"
+    ],
+    [
+      "11",
+      "Upload",
+      "Decoder JPEG/PDF, tamanho/hash, workers limitados e quarentena privada",
+      "Storage local real aprovado; limpeza, restauração e retenção operacionais pendentes."
+    ],
+    [
+      "12",
+      "XSS e informação",
+      "Saída codificada, CSP/cabeçalhos, erros genéricos e logs redigidos",
+      "CSP efetiva e observabilidade sem dados sensíveis"
+    ],
+    [
+      "13",
+      "Dependências",
+      "Lockfile, ações/imagens fixadas, npm audit e Trivy",
+      "npm audit, OSV 130 e scanners API/Caddy HIGH/CRITICAL aprovados no 8d39d8a; manter consulta e atualização contínuas."
+    ],
+    [
+      "14",
+      "Tokens",
+      "Cookies HttpOnly e cofre móvel; rotação e sessão ativa",
+      "Refresh e revogação provados com Auth local real; política de acesso offline e operação pendentes."
+    ],
+    [
+      "15",
+      "Rate limit",
+      "Limites de rota/conta/IP, corpo/pool/worker e cotas por tenant",
+      "Dimensionar na VPS e compartilhar entre réplicas quando necessário"
+    ],
+    [
+      "16",
+      "Dados sensíveis",
+      "Projeção financeira, Storage privado e logs sem tokens",
+      "Retenção, backup, acesso operacional e dados offline"
+    ],
+    [
+      "17",
+      "SSRF",
+      "Origem fixa de Supabase, sem redirects, deadline e URLs autorizadas",
+      "Configuração/rede efetiva dos serviços"
+    ],
+    [
+      "18",
+      "Cookies",
+      "__Host, Secure, HttpOnly, SameSite e sem JWT no corpo web",
+      "TLS/Caddy/cliente navegador efetivos"
+    ],
+    [
+      "19",
+      "CORS",
+      "Lista exata de origens e 403 para origem externa",
+      "Domínios reais coincidem com a lista e fluxos autorizados"
+    ]
+  ],
+  "funcoes": [
+    [
+      "Login, refresh, logout, recuperação",
+      "API e apps implementados",
+      "Login, refresh e revogação passaram com GoTrue local real; SMTP e recuperação por e-mail em serviço publicado pendentes."
+    ],
+    [
+      "Unidades, profissionais, acessos e cadastros",
+      "Portal/API e snapshots móveis",
+      "Contratos e isolamento passaram localmente; provisionamento inicial manual, operação de acessos exige homologação."
+    ],
+    [
+      "Lotes, baixas/perdas e movimentos",
+      "Android/iOS presentes",
+      "P33/P34/P36 aprovados em SQL/API e testes nativos; stack Supabase 70/70. Fuso e datas preservados, autoria ausente explícita. JSONs RPC finais não executados diretamente no Swift; todo legado, impressão e aparelhos exigem homologação."
+    ],
+    [
+      "Temperaturas e resfriamento",
+      "Android/iOS e regras do domínio",
+      "Domínio validado e medição de temperatura sincronizada no Ktor real; notificações e Live Activities exigem aparelhos."
+    ],
+    [
+      "Fichas técnicas, insumos e custos",
+      "Android/iOS, snapshot com projeção por perfil",
+      "Custos e composição segregados/preservados nos três perfis. Carga localhost passou no medidor atual; comparação legada inicial excedeu 2 s. Capacidade da VPS e escrita/anexos permanecem pendentes."
+    ],
+    [
+      "Visitas, respostas, NC e ação corretiva",
+      "Portal/apps/API e vínculos SQL",
+      "JPEG, respostas, NC e vínculos validados com Storage local real; regras sanitárias e campo precisam de aceite."
+    ],
+    [
+      "Documentos, PDF, evidências e dossiê",
+      "Transporte e exportação presentes",
+      "Upload/download de PDF e hash aprovados com serviço local real; relatório/exportação e impressão exigem campo."
+    ],
+    [
+      "Etiquetas, QR e impressão",
+      "Android/iOS implementados",
+      "Reserva, esgotamento, importação, baixa e prazo sem recálculo cobertos nos testes. Regra manual indisponível explícita. Impressoras, reimpressão física e QR publicado exigem homologação."
+    ],
+    [
+      "Assinatura e faturas",
+      "Stripe SaaS implementada",
+      "25 casos Stripe com PostgreSQL real, HTTP Stripe simulado; chave, Prices, sandbox real e política comercial pendentes."
+    ]
+  ],
+  "supabase_local": "rodada-19/ci8d39d8a/supabase-local/supabase-local.json",
+  "titulos_adicionais": {
+    "P33": "Unicidade do código de lote entre aparelhos offline e limite diário",
+    "P34": "Importação de lotes entre plataformas: datas, regras e medidas",
+    "P35": "Gravação do portal rejeitada por autoria fora do contrato RPC",
+    "P36": "Metadados ausentes em lotes históricos aceitos pelo banco"
+  },
+  "revisoes_jev": [
+    "revisao-checkpoint-f5424ca",
+    "revisao-p33-em-desenvolvimento",
+    "revisao-final-8d39d8a",
+    "rodada-20/revisao-stripe",
+    "rodada-20/revisao-carga"
+  ],
+  "rodada_carga": "rodada-19/ci8d39d8a/postgres-ci.json",
+  "resumo_carga": "CI 8d39d8a, PostgreSQL 15.19/Linux com 2 CPUs: p95 SQL 1777,108/1814,345 ms e HTTP 3557,88 ms; todas as fases e perfis do medidor atual abaixo dos alvos, zero erros, vazamentos ou divergência detectados. No mesmo código/hardware/dataset, a primeira fase do medidor legado marcou 2017,960 ms, excedendo 2 s em 17,960 ms; aquecida 1723,823 ms. Trocar a verificação JSON do harness não demonstra ganho de desempenho do produto. Dados preparados não significam cache frio. VPS, escrita prolongada, anexos e distribuição entre todas as entidades continuam sem prova.",
+  "api_unitarios": 74,
+  "scanner_checkpoint": "8d39d8a",
+  "osv_coordenadas": 130,
+  "texto_apps": "No CI 8d39d8a: Android 43 JVM aprovados e 1 opt-in skip; o Ktor obrigatório passou separadamente no fullstack com guard de 1 teste/0 skips. Kotlin core 195, SwiftKit 161 e SwiftUI 43 testes passaram; builds Android/iOS aprovadas, lint Android 0 erros/47 avisos. Android local final: 43 JVM + 10 Room. Fixtures nativas cobrem o contrato histórico; os dois JSONs recém-exportados do RPC final não foram executados diretamente no Swift. Keychain real, câmera, impressão e distribuição assinada continuam pendentes de aparelhos.",
+  "ci_nativo": "rodada-19/ci8d39d8a/native.json",
+  "ci_supabase": "rodada-19/ci8d39d8a/metadados.json",
+  "ci_scanners": "rodada-19/ci8d39d8a/scanners/resumo.json",
+  "stripe_rodada_atual": "rodada-20/relatorio.html",
+  "stripe_checkpoint": "7eb1efa; funcional Stripe aprovado, CI geral reprovado por carga SQL/HTTP",
+  "stripe_resultados": {
+    "api": 102,
+    "stripe_pg": 53,
+    "checkout_portal": 27,
+    "test_clock": 17,
+    "readiness_http": 8,
+    "jev_diagnosticos": 6,
+    "jev_confianca_minima": 0.89,
+    "jev_confianca_maxima": 0.9,
+    "producao_liberada": false
+  },
+  "carga_checkpoint_atual": "rodada-20/ci7eb1efa/banco-resumo.json"
+}

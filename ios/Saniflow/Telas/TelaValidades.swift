@@ -223,6 +223,7 @@ struct TelaRastreio: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(lote.nomeDoProduto).font(Tipografia.secao).foregroundStyle(cores.tinta)
                 Text(lote.codigo).font(Tipografia.mono).foregroundStyle(cores.acento)
+                    .accessibilityIdentifier("lot.code")
             }
             Spacer()
             QrDeRastreio(conteudo: EtiquetaDeManipulado.baseDoQr + lote.id.valor)
@@ -278,7 +279,8 @@ struct TelaRastreio: View {
                 .padding(.top, 6)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(movimento.tipo.rotulo)
+                Text(movimento.tipo == .etiquetaEmitida && lote?.etiquetasImpressas == 0
+                    ? "Lote registrado" : movimento.tipo.rotulo)
                     .font(Tipografia.cabecalhoDeLinha)
                     .foregroundStyle(cores.tinta)
                 if let detalhe = movimento.detalhe {

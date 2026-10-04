@@ -1,0 +1,40 @@
+{
+  "geradoEm": "2026-10-03T22:41:59.151Z",
+  "escopo": "Readiness HTTP com conexão PostgreSQL worker real; sem carga",
+  "limites": "Auth settings simuladas; Stripe HTTP não é chamado; cluster é exclusivo do runner localhost.",
+  "casos": [
+    {
+      "teste": "Stripe readiness PG usa login worker real e aprova implantação correta",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG recusa core210 liberado ao worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG recupera após restaurar core210 liberado ao worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG recusa tabela financeira liberada ao worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG recupera após restaurar tabela financeira liberada ao worker",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG recusa função de deployment ausente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG recupera após restaurar função de deployment ausente",
+      "passou": true
+    },
+    {
+      "teste": "Stripe readiness PG não cria ou altera contas e eventos",
+      "passou": true
+    }
+  ],
+  "passou": true
+}

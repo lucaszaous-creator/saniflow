@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="br.com.saniflow.CarteiraAposFalhaTest" tests="16" failures="0" errors="0" skipped="0" time="14.818" timestamp="2026-10-04T02:17:23" hostname="localhost">
+  <properties>
+    <property name="device" value="SaniflowApi36QA(AVD) - 16" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="repetirCarteiraSemRepetirLoginPreservaOffline" classname="br.com.saniflow.CarteiraAposFalhaTest" time="2.79" />
+  <testcase name="loginPelaTelaImportaCarteiraSemNovaTentativa" classname="br.com.saniflow.EntradaLocalhostNaTelaTest" time="2.522" />
+  <testcase name="loteIosImportaInstantesNoFusoDeOrigemEBaixaPreservaIdentidade" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.08" />
+  <testcase name="snapshotNaoAceitaRegistroForaDasUnidadesAutorizadas" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.035" />
+  <testcase name="fixtureRealMinimalExigeRegistroConfirmadoENaoInventaAutoria" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.082" />
+  <testcase name="fixturesCrossPlatformPreservamDatasRegraEMedidas" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.111" />
+  <testcase name="snapshotMalformadoDesfazRemocoesEmTransacao" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.032" />
+  <testcase name="anexoAprovadoPreservaRevisaoERecusaTrocaDeHash" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.03" />
+  <testcase name="migracaoDoBanco11PreservaFilaOffline" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.209" />
+  <testcase name="migracao13PreservaFaixaLegadaSemInventarOrigem" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.133" />
+  <testcase name="snapshotPreservaPendenciaEAVersaoOriginal" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.03" />
+  <testcase name="contasDiferentesNaoCompartilhamFilaOuMetadados" classname="br.com.saniflow.IsolamentoESnapshotTest" time="0.083" />
+  <testcase name="loginSnapshotLoteSincronizacaoESnapshotLocal" classname="br.com.saniflow.ProducaoLocalhostTest" time="0.339" />
+  <testcase name="registraProducaoPelaInterfaceNativa" classname="br.com.saniflow.ProducaoNaTelaTest" time="1.855" />
+  <testcase name="navegaPelasAreasEVoltaParaInicio" classname="br.com.saniflow.ProducaoNaTelaTest" time="5.584" />
+  <testcase name="registraLoteSemImpressoraMantendoRastreioEFilaOffline" classname="br.com.saniflow.ProducaoSemImpressaoTest" time="0.159" />
+</testsuite>

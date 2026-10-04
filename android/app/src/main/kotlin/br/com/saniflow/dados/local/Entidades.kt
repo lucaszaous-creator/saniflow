@@ -1,11 +1,16 @@
 package br.com.saniflow.dados.local
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+
+/** Versão confirmada do corpo que foi importado, compartilhada por todos os módulos. */
+@Entity(tableName = "versao_de_registro", primaryKeys = ["entidade", "registroId"])
+data class VersaoDeRegistroEntidade(val entidade: String, val registroId: String, val versao: Long)
 
 /** Cópia imutável do PDF emitido; permanece local mesmo após importar snapshots. */
 @Entity(tableName = "relatorio_arquivado")
@@ -41,7 +46,8 @@ data class UnidadeEntidade(
     val uf: String?,
     val responsavelLocal: String?,
     val ativa: Boolean = true,
-    val atualizadoEm: Instant
+    val atualizadoEm: Instant,
+    @ColumnInfo(defaultValue = "'America/Sao_Paulo'") val timeZone: String = "America/Sao_Paulo"
 )
 
 @Entity(tableName = "profissional")
@@ -137,7 +143,9 @@ data class LoteEntidade(
     val baixaAutorRegistro: String? = null,
     /** Degraus de alerta já disparados: evita repetir o aviso a cada abertura. */
     val alertasEnviados: List<String> = emptyList(),
-    val pendente: Boolean = true
+    val pendente: Boolean = true,
+    val reservaId: String? = null,
+    val timeZone: String? = null
 )
 
 @Entity(
@@ -296,7 +304,10 @@ data class AnexoEntidade(
     val longitude: Double?,
     val precisao: Double?,
     val enviado: Boolean = false,
-    val urlRemota: String? = null
+    val urlRemota: String? = null,
+    val unidadeId: String? = null,
+    val visitaId: String? = null,
+    val sha256: String? = null
 )
 
 @Entity(
@@ -489,5 +500,9 @@ data class FaixaDeSequencialEntidade(
     val data: LocalDate,
     val inicio: Int,
     val fim: Int,
-    val proximo: Int
+    val proximo: Int,
+    val reservaId: String? = null,
+    val requestId: String? = null,
+    val deviceId: String? = null,
+    val timeZone: String? = null
 )

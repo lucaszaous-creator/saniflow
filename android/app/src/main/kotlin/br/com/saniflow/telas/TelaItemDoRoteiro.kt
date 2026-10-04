@@ -1,8 +1,23 @@
 package br.com.saniflow.telas
 
+import androidx.activity.compose.BackHandler
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +33,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,19 +46,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
-import br.com.saniflow.core.modelo.Anexo
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.ItemDeRoteiro
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.RespostaDeVisita
+import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
-import br.com.saniflow.design.RotuloMono
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +79,8 @@ class ModeloDeItem(
     private val itemId: Id
 ) : ViewModel() {
 
+    enum class Saida { VOLTAR, PROXIMO, APONTAMENTO }
+
     data class Estado(
         val item: ItemDeRoteiro? = null,
         val resposta: RespostaDeVisita? = null,
@@ -74,14 +88,22 @@ class ModeloDeItem(
         val totalDoBloco: Int = 0,
         val bloco: String = "",
         val proximoItem: Id? = null,
-        val somenteLeitura: Boolean = false
+        val somenteLeitura: Boolean = false,
+        val comentario: String = "",
+        val salvando: Boolean = false,
+        val erro: String? = null,
+        val saida: Saida? = null
     )
 
     private val interno = MutableStateFlow(Estado())
     val estado: StateFlow<Estado> = interno.asStateFlow()
 
     init {
-        viewModelScope.launch { carregar() }
+        viewModelScope.launch {
+            try { carregar() }
+            catch (cancelado: kotlinx.coroutines.CancellationException) { throw cancelado }
+            catch (erro: Exception) { interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível abrir este item.") }
+        }
     }
 
     private suspend fun carregar() {
@@ -98,14 +120,18 @@ class ModeloDeItem(
         val ordenados = roteiro.itens.sortedBy { it.ordem }
         val indiceGeral = ordenados.indexOfFirst { it.id == itemId }
 
-        interno.value = Estado(
+        val anexos = minha?.anexos.orEmpty().map { id ->
+            checkNotNull(aplicacao.banco.anexoDao().buscarUm(id)) { "Uma evidência deste item está indisponível. Sincronize e tente novamente." }.paraDominio()
+        }
+        interno.value = interno.value.copy(
             item = item,
             resposta = minha?.let {
                 RespostaDeVisita(
                     itemId = Id(it.itemId),
                     resposta = RespostaDeItem.valueOf(it.resposta),
                     comentario = it.comentario,
-                    respondidoEm = it.respondidoEm
+                    respondidoEm = it.respondidoEm,
+                    anexos = anexos
                 )
             },
             posicao = posicao + 1,
@@ -113,30 +139,63 @@ class ModeloDeItem(
             bloco = item.bloco,
             proximoItem = ordenados.getOrNull(indiceGeral + 1)?.id,
             somenteLeitura = sessao.profissionalId != Id(cabecalho.donoId) ||
-                cabecalho.encerradaEm != null
+                cabecalho.encerradaEm != null,
+            comentario = minha?.comentario.orEmpty()
         )
     }
 
-    fun responder(resposta: RespostaDeItem, comentario: String?, anexos: List<Anexo> = emptyList()) {
+    fun comentar(texto: String) {
+        if (!interno.value.salvando && !interno.value.somenteLeitura)
+            interno.value = interno.value.copy(comentario = texto, erro = null)
+    }
+
+    fun consumirSaida() { interno.value = interno.value.copy(saida = null) }
+
+    fun sair(destino: Saida) {
+        val atual = interno.value
+        if (atual.salvando) return
+        val resposta = atual.resposta
+        if (atual.somenteLeitura || atual.comentario.takeIf(String::isNotBlank) == resposta?.comentario) {
+            interno.value = atual.copy(saida = destino)
+        } else if (resposta != null) {
+            responder(resposta.resposta, destino)
+        } else {
+            interno.value = atual.copy(erro = "Selecione uma resposta para salvar esta observação antes de sair.")
+        }
+    }
+
+    fun responder(resposta: RespostaDeItem, destino: Saida? = null) {
+        val atual = interno.value
+        if (atual.salvando || atual.somenteLeitura || atual.item == null) return
+        val comentario = atual.comentario.takeIf(String::isNotBlank)
+        val registrada = atual.resposta
+        if (registrada != null && registrada.resposta == resposta && registrada.comentario == comentario) {
+            interno.value = atual.copy(saida = destino)
+            return
+        }
+        interno.value = atual.copy(salvando = true, erro = null)
         viewModelScope.launch {
             try {
-            val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return@launch
-            val sessao = aplicacao.estadoDaSessao()
-
-            aplicacao.repositorioDeVisitas.responder(
-                visitaId = visitaId,
-                unidadeId = Id(cabecalho.unidadeId),
-                itemId = itemId,
-                resposta = resposta,
-                comentario = comentario?.takeIf { it.isNotBlank() },
-                anexos = anexos,
-                autoria = sessao.autoria()
-            )
-            carregar()
-                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                val cabecalho = checkNotNull(aplicacao.banco.visitaDao().buscar(visitaId.valor)) { "Esta visita não está mais disponível." }
+                val sessao = aplicacao.estadoDaSessao()
+                check(sessao.profissionalId == Id(cabecalho.donoId) && cabecalho.encerradaEm == null) { "Esta visita não está aberta para edição por sua conta." }
+                aplicacao.repositorioDeVisitas.responder(
+                    visitaId = visitaId,
+                    unidadeId = Id(cabecalho.unidadeId),
+                    itemId = itemId,
+                    resposta = resposta,
+                    comentario = comentario,
+                    anexos = atual.resposta?.anexos.orEmpty(),
+                    autoria = sessao.autoria()
+                )
+                carregar()
+                interno.value = interno.value.copy(saida = destino)
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
-                android.widget.Toast.makeText(aplicacao, erro.message ?: "Não foi possível salvar. Tente novamente.", android.widget.Toast.LENGTH_LONG).show()
+                interno.value = interno.value.copy(erro = erro.message ?: "Não foi possível salvar. Sua observação foi preservada; tente novamente.")
+            } finally {
+                interno.value = interno.value.copy(salvando = false)
             }
         }
     }
@@ -154,16 +213,22 @@ fun TelaItemDoRoteiro(
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val cores = LocalCores.current
 
-    var comentario by remember(itemId) { mutableStateOf("") }
-    LaunchedEffect(estado.resposta) {
-        estado.resposta?.comentario?.let { comentario = it }
+    BackHandler { modelo.sair(ModeloDeItem.Saida.VOLTAR) }
+    LaunchedEffect(estado.saida) {
+        val saida = estado.saida ?: return@LaunchedEffect
+        modelo.consumirSaida()
+        when (saida) {
+            ModeloDeItem.Saida.VOLTAR -> aoVoltar()
+            ModeloDeItem.Saida.PROXIMO -> estado.proximoItem?.let(aoIrParaItem)
+            ModeloDeItem.Saida.APONTAMENTO -> aoAbrirApontamento(itemId)
+        }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    MolduraDoFormulario(larguraMaxima = 720.dp) { amplo ->
         CabecalhoDeTela(
             titulo = estado.bloco.ifBlank { "Item do roteiro" },
-            subtitulo = "${estado.posicao}/${estado.totalDoBloco}",
-            aoVoltar = aoVoltar,
+            subtitulo = "Item ${estado.posicao} de ${estado.totalDoBloco}",
+            aoVoltar = { modelo.sair(ModeloDeItem.Saida.VOLTAR) },
             acessorio = {
                 estado.resposta?.let {
                     Selo(
@@ -178,14 +243,14 @@ fun TelaItemDoRoteiro(
             }
         )
 
-        val item = estado.item ?: return@Column
+        val item = estado.item ?: return@MolduraDoFormulario
 
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).animateContentSize().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = cores.tinta3)) {
@@ -198,50 +263,50 @@ fun TelaItemDoRoteiro(
                 )
                 item.normaReferencia?.let {
                     Spacer(Modifier.height(Medidas.espacoCurto))
-                    RotuloMono(it)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 }
             }
             Regua(forte = true)
 
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
+                    .selectableGroup()
                     .padding(Medidas.margem),
-                horizontalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+                verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
             ) {
                 BotaoDeResposta(
                     texto = "Conforme",
-                    marca = "✓",
+                    icone = Icons.Outlined.CheckCircleOutline,
                     escolhido = estado.resposta?.resposta == RespostaDeItem.CONFORME,
                     cor = cores.ok,
                     fundo = cores.okFundo,
-                    modifier = Modifier.weight(1f),
-                    habilitado = !estado.somenteLeitura
-                ) { modelo.responder(RespostaDeItem.CONFORME, comentario) }
+                    modifier = Modifier.fillMaxWidth(),
+                    habilitado = !estado.somenteLeitura && !estado.salvando
+                ) { modelo.responder(RespostaDeItem.CONFORME) }
 
                 BotaoDeResposta(
-                    texto = "Não conf.",
-                    marca = "✕",
+                    texto = "Não conforme",
+                    icone = Icons.Outlined.ErrorOutline,
                     escolhido = estado.resposta?.resposta == RespostaDeItem.NAO_CONFORME,
                     cor = cores.critico,
                     fundo = cores.criticoFundo,
-                    modifier = Modifier.weight(1f),
-                    habilitado = !estado.somenteLeitura
+                    modifier = Modifier.fillMaxWidth(),
+                    habilitado = !estado.somenteLeitura && !estado.salvando
                 ) {
-                    modelo.responder(RespostaDeItem.NAO_CONFORME, comentario)
-                    aoAbrirApontamento(item.id)
+                    modelo.responder(RespostaDeItem.NAO_CONFORME, ModeloDeItem.Saida.APONTAMENTO)
                 }
 
                 if (item.permiteNaoSeAplica) {
                     BotaoDeResposta(
-                        texto = "N/A",
-                        marca = "—",
+                        texto = "Não se aplica",
+                        icone = Icons.Outlined.RemoveCircleOutline,
                         escolhido = estado.resposta?.resposta == RespostaDeItem.NAO_SE_APLICA,
                         cor = cores.tinta3,
                         fundo = cores.papel3,
-                        modifier = Modifier.weight(1f),
-                        habilitado = !estado.somenteLeitura
-                    ) { modelo.responder(RespostaDeItem.NAO_SE_APLICA, comentario) }
+                        modifier = Modifier.fillMaxWidth(),
+                        habilitado = !estado.somenteLeitura && !estado.salvando
+                    ) { modelo.responder(RespostaDeItem.NAO_SE_APLICA) }
                 }
             }
 
@@ -257,14 +322,14 @@ fun TelaItemDoRoteiro(
             Spacer(Modifier.height(Medidas.espaco))
             Regua()
 
-            Column(Modifier.padding(Medidas.margem)) {
-                RotuloMono("Comentário")
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
+                Text("Observação", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 CampoDeTextoSimples(
-                    valor = comentario,
-                    aoMudar = { comentario = it },
+                    valor = estado.comentario,
+                    aoMudar = modelo::comentar,
                     dica = "Observação sobre o item, opcional",
-                    habilitado = !estado.somenteLeitura,
+                    habilitado = !estado.somenteLeitura && !estado.salvando,
                     linhas = 4
                 )
                 if (estado.resposta?.resposta == RespostaDeItem.NAO_CONFORME &&
@@ -291,11 +356,13 @@ fun TelaItemDoRoteiro(
                 Modifier.padding(horizontal = Medidas.margem),
                 verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
             ) {
+                estado.erro?.let { AvisoDeFormulario(it) }
+                if (estado.salvando) Text("Salvando resposta…", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 if (estado.resposta?.resposta == RespostaDeItem.NAO_CONFORME) {
-                    BotaoSecundario("Abrir apontamento com foto") { aoAbrirApontamento(item.id) }
+                    BotaoSecundario("Abrir apontamento com foto", habilitado = !estado.salvando) { modelo.sair(ModeloDeItem.Saida.APONTAMENTO) }
                 }
                 estado.proximoItem?.let { proximo ->
-                    BotaoPrimario("Próximo item") { aoIrParaItem(proximo) }
+                    BotaoPrimario("Próximo item", habilitado = !estado.salvando, emAndamento = estado.salvando) { modelo.sair(ModeloDeItem.Saida.PROXIMO) }
                 }
             }
             Spacer(Modifier.height(96.dp))
@@ -306,7 +373,7 @@ fun TelaItemDoRoteiro(
 @Composable
 private fun BotaoDeResposta(
     texto: String,
-    marca: String,
+    icone: ImageVector,
     escolhido: Boolean,
     cor: androidx.compose.ui.graphics.Color,
     fundo: androidx.compose.ui.graphics.Color,
@@ -315,21 +382,23 @@ private fun BotaoDeResposta(
     aoTocar: () -> Unit
 ) {
     val cores = LocalCores.current
-    Column(
+    val corDaBorda by animateColorAsState(if (escolhido) cor else cores.linha, label = "resposta do item")
+    val corDoFundo by animateColorAsState(if (escolhido) fundo else cores.papel, label = "fundo da resposta")
+    Row(
         modifier
-            .height(Medidas.alvoDeToqueGrande)
+            .heightIn(min = 60.dp)
             .clip(RoundedCornerShape(Medidas.raio2))
-            .background(if (escolhido) fundo else cores.papel)
-            .border(1.dp, if (escolhido) cor else cores.linha, RoundedCornerShape(Medidas.raio2))
-            .clickable(enabled = habilitado, onClick = aoTocar)
-            .padding(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(corDoFundo)
+            .border(1.dp, corDaBorda, RoundedCornerShape(Medidas.raio2))
+            .selectable(selected = escolhido, enabled = habilitado, role = Role.RadioButton, onClick = aoTocar)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(marca, style = MaterialTheme.typography.titleLarge, color = if (escolhido) cor else cores.tinta3)
+        Icon(icone, contentDescription = null, tint = if (escolhido) cor else cores.tinta3, modifier = Modifier.size(24.dp))
         Text(
             texto,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.titleSmall,
             color = if (escolhido) cor else cores.tinta2
         )
     }

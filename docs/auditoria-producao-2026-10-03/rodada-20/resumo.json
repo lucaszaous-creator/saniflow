@@ -1,0 +1,129 @@
+{
+  "commitRuntime": "7eb1efa77cde44dc61a78c3637480dc1ede21acb",
+  "api": {
+    "casos": 102,
+    "falhas": 0,
+    "skips": 0
+  },
+  "roteiros": {
+    "checkoutPortal": {
+      "casos": 27,
+      "passou": true
+    },
+    "clock": {
+      "casos": 17,
+      "passou": true
+    },
+    "recovery": {
+      "casos": 53,
+      "passou": true
+    },
+    "readiness": {
+      "casos": 8,
+      "passou": true
+    }
+  },
+  "livemode": false,
+  "liberacaoProducao": "BLOQUEADA",
+  "ciNovoSHA": "API/apps/controles funcionais aprovados; carga SQL/HTTP reprovada; Supabase localhost e template VPS aprovados",
+  "fontes": [
+    {
+      "arquivo": "api/src/stripe-billing.js",
+      "sha256Workspace": "4eed3983d505b4689e5c9a21826a8db3035c6522ccfa2d87797b1b09e636c07e",
+      "sha256Git": "4eed3983d505b4689e5c9a21826a8db3035c6522ccfa2d87797b1b09e636c07e"
+    },
+    {
+      "arquivo": "api/src/stripe-readiness.js",
+      "sha256Workspace": "4c355db02a2ec6e3e9e5ebcca8edcb25904d3421a077442627e064297df8ef0c",
+      "sha256Git": "4c355db02a2ec6e3e9e5ebcca8edcb25904d3421a077442627e064297df8ef0c"
+    },
+    {
+      "arquivo": "api/src/server.js",
+      "sha256Workspace": "64388221a05e35c7c7299e24b24d62ff616584bccaf04dcab980b2840f2e1159",
+      "sha256Git": "64388221a05e35c7c7299e24b24d62ff616584bccaf04dcab980b2840f2e1159"
+    },
+    {
+      "arquivo": "infra/supabase/migrations/20261003021000_stripe_checkout_recovery.sql",
+      "sha256Workspace": "8fc70925aac0a20bb861b879b620aeb38d9c19a78730272775b4de7cf92fd2a5",
+      "sha256Git": "8fc70925aac0a20bb861b879b620aeb38d9c19a78730272775b4de7cf92fd2a5"
+    },
+    {
+      "arquivo": "infra/supabase/migrations/20261003022000_stripe_readiness.sql",
+      "sha256Workspace": "f1fac11c01a767f8e1c54d8b2e9986a0dc69aa2d6c662d863b53e2bd163c4d03",
+      "sha256Git": "f1fac11c01a767f8e1c54d8b2e9986a0dc69aa2d6c662d863b53e2bd163c4d03"
+    },
+    {
+      "arquivo": "api/test/stripe-billing.test.js",
+      "sha256Workspace": "df80e25684231f07cfb832e70af1c8d0c53deae24c2ebeaec9471a54367401cb",
+      "sha256Git": "df80e25684231f07cfb832e70af1c8d0c53deae24c2ebeaec9471a54367401cb"
+    },
+    {
+      "arquivo": "api/test/stripe-postgres.integration.mjs",
+      "sha256Workspace": "ec42d483a9ed471d80c230e8825996fb99cf55c32d86716699db298d7167b2c2",
+      "sha256Git": "ec42d483a9ed471d80c230e8825996fb99cf55c32d86716699db298d7167b2c2"
+    },
+    {
+      "arquivo": "api/test/stripe-readiness-postgres.integration.mjs",
+      "sha256Workspace": "a4244a6ae17f2dd407b8ff102b6c17d5a32670e103a006ec57d44d5eb3dafc76",
+      "sha256Git": "a4244a6ae17f2dd407b8ff102b6c17d5a32670e103a006ec57d44d5eb3dafc76"
+    },
+    {
+      "arquivo": "api/test/stripe-sandbox.local.mjs",
+      "sha256Workspace": "019a1b92dfd60290c8d45e1d047c65fcb514920ca44fa10498e06df78dcda8b5",
+      "sha256Git": "e869d6f12fae4071c14595fa2a2df653ee1943973b1ea004774369d4dc150fea"
+    },
+    {
+      "arquivo": "api/test/stripe-clock.local.mjs",
+      "sha256Workspace": "96ad048761b276f568347d4c9a5174f9274d6db855f175fe78842ece37795289",
+      "sha256Git": "96ad048761b276f568347d4c9a5174f9274d6db855f175fe78842ece37795289"
+    },
+    {
+      "arquivo": "api/scripts/test-api-postgres.mjs",
+      "sha256Workspace": "dc809f0e7172c0d2713fa4f3d4ef7effdf2cbe86881f679f45ae5f14d54b537c",
+      "sha256Git": "95936bf2f83af74da05d57a6eee56a37b4b3bf6c5a18f52fa39f817868a5f7cd"
+    },
+    {
+      "arquivo": "ferramentas/testar-postgres-local.py",
+      "sha256Workspace": "2a001308dd4a9e060a5afea596ab52ba26b113a2e9420df971c58c34818530ce",
+      "sha256Git": "a6496aa36eda4c263a2a67708c6aaaa63aa7457f81ec06030880499db45c597c"
+    }
+  ],
+  "jev": {
+    "S01": {
+      "choice": "sustentado",
+      "confidence": 0.89
+    },
+    "S02": {
+      "choice": "sustentado",
+      "confidence": 0.9
+    },
+    "S03": {
+      "choice": "sustentado",
+      "confidence": 0.89
+    },
+    "S04": {
+      "choice": "sustentado",
+      "confidence": 0.89
+    },
+    "S05": {
+      "choice": "sustentado",
+      "confidence": 0.9
+    },
+    "S06": {
+      "choice": "sustentado",
+      "confidence": 0.9
+    },
+    "C01": {
+      "choice": "sustentado",
+      "confidence": 0.86
+    }
+  },
+  "cargaFinal": "ci7eb1efa/banco-resumo.json",
+  "supabaseLocal": {
+    "casos": 70,
+    "passou": true,
+    "stripeReal": false,
+    "prova": "ci7eb1efa/supabase-local/supabase-local.json"
+  },
+  "scanners": "ci7eb1efa/scanners-resumo.json"
+}

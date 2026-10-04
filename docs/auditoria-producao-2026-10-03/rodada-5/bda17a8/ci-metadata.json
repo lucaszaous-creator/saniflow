@@ -1,0 +1,18 @@
+{
+  "vpsTemplateAndImageScans": "success",
+  "integrationJob": 111273041421,
+  "sha": "bda17a8d8ac8509fe413f8511678a47428c88e25",
+  "url": "https://github.com/lucaszaous-creator/saniflow/actions/runs/37147044735",
+  "runId": 37147044735,
+  "integration": "failure",
+  "limits": [
+    "Esta execução não inclui o gancho móvel posterior.",
+    "Falha antes dos casos finais de refresh/logout/recovery.",
+    "Stripe sandbox externo não executado; autenticação/chaves privadas ausentes."
+  ],
+  "vpsTemplateJob": 111273041611,
+  "passedCases": 44,
+  "failedCases": [
+    "Renovação concorrente usa rotação real do Auth"
+  ]
+}

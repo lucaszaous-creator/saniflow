@@ -11,6 +11,7 @@ import SaniflowKit
 struct TelaEscolhaDeUnidade: View {
     @Environment(\.cores) private var cores
     @Environment(Sessao.self) private var sessao
+    @Environment(BancoLocal.self) private var banco
     @Environment(\.modelContext) private var contexto
     @Environment(\.dismiss) private var fechar
 
@@ -18,6 +19,8 @@ struct TelaEscolhaDeUnidade: View {
     var comoFolha = false
 
     @State private var unidades: [Unidade] = []
+    @State private var sincronizando = false
+    @State private var erro: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -50,14 +53,48 @@ struct TelaEscolhaDeUnidade: View {
                             }
                         }
                     }
+                    .accessibilityIdentifier("unit.choice.\(unidade.id.valor)")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(cores.papel)
                 }
                 .listStyle(.plain)
             }
+            if let erro {
+                Text(erro).font(Tipografia.miudo).padding(.horizontal, Medidas.margem)
+            }
+            HStack {
+                Button(sincronizando ? "Atualizando…" : "Atualizar unidades") {
+                    Task { await atualizar() }
+                }
+                .disabled(sincronizando || sessao.emDemonstracao)
+                Spacer()
+                Button("Sair da conta") { sair() }
+            }
+            .font(Tipografia.botao)
+            .padding(Medidas.margem)
         }
         .background(cores.papel)
-        .task { unidades = Repositorio(contexto: contexto).unidades() }
+        .task(id: sessao.ultimaSincronizacao) { unidades = Repositorio(contexto: contexto).unidades() }
+    }
+
+    @MainActor
+    private func atualizar() async {
+        guard !sincronizando else { return }
+        sincronizando = true
+        defer { sincronizando = false }
+        let repo = Repositorio(contexto: contexto, sessao: sessao)
+        let sucesso = await Sincronizacao(repositorio: repo, sessao: sessao).enviarPendentes()
+        unidades = repo.unidades()
+        erro = sucesso ? nil : "Não foi possível atualizar. Confira a conexão e tente novamente."
+    }
+
+    private func sair() {
+        let credencial = Cofre().ler()
+        Cofre().limpar()
+        sessao.sair()
+        try? banco.fecharSessao()
+        if let credencial { Task { await ApiSaniflow().sair(credencial) } }
+        if comoFolha { fechar() }
     }
 }
 
