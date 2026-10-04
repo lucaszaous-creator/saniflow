@@ -38,7 +38,7 @@ struct TelaInicio: View {
             .padding(.horizontal, Medidas.margem)
 
             CabecalhoDeTela(
-                titulo: sessao.nomeDaUnidadeAtual.isEmpty ? "Saniflow" : sessao.nomeDaUnidadeAtual,
+                titulo: sessao.nomeDaUnidadeAtual.isEmpty ? "Bopra" : sessao.nomeDaUnidadeAtual,
                 subtitulo: resumo?.situacao.rotulo
             ) {
                 if let resumo {

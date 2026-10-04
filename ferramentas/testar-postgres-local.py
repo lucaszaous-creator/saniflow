@@ -44,6 +44,8 @@ insert into public.organization_memberships(organization_id,user_id,role)
 select (lpad(to_hex(10000+((n-1)%20)+1),32,'0'))::uuid,(lpad(to_hex(20000+n),32,'0'))::uuid,
 {role_expression}
 from generate_series(1,50) n;
+insert into app_private.billing_accounts(organization_id,status,price_id,period_end)
+select (lpad(to_hex(10000+n),32,'0'))::uuid,'trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint from generate_series(1,20) n;
 insert into public.units(id,organization_id,name,segment)
 select (lpad(to_hex(30000+o*10+u),32,'0'))::uuid,(lpad(to_hex(10000+o),32,'0'))::uuid,'Cozinha de carga '||u,'restaurante'
 from generate_series(1,20) o cross join generate_series(1,10) u;
@@ -406,6 +408,15 @@ values ('{uid(org)}','{uid(unit)}','insumo','{uid(record)}',1,'{body}','{uid(rec
         execute('Stripe readiness detecta role com criação de privilégios',sql='begin; alter role saniflow_billing_worker createrole; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
         execute('Stripe readiness detecta associação de worker a outra role',sql='begin; grant saniflow_evidence_validator to saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
         execute('Stripe readiness detecta permissão de criar função privada',sql='begin; grant create on schema app_private to saniflow_billing_worker; set role saniflow_billing_worker; select not app_private.billing_readiness(); rollback;',expected='t')
+        # Explicit domain fixture: the commercial gate is real, never disabled.
+        # Keep readiness's empty-account assertion and the separate billing cycle
+        # tests independent of this fictional, current 14-day trial.
+        execute('Fixtures de domínio recebem trial vigente explícito no plano Rede',sql=f"""
+update app_private.plan_capacity set price_id='price_DomainFixtureRede' where plan='rede';
+insert into app_private.billing_accounts(organization_id,status,price_id,period_end)
+values('{uid(10)}','trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint),
+('{uid(20)}','trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint);
+select true;""",expected='t')
         execute('Mapeamento de módulos usa corpo SQL pré-analisado sem elevação nem configuração de sessão',sql="""
 select not prosecdef and prosqlbody is not null and proconfig is null
 and not has_function_privilege('authenticated','app_private.module_for_entity(text)','EXECUTE')
@@ -972,6 +983,7 @@ raise exception 'Cota de bytes excedida'; exception when sqlstate '54000' then n
 select true; rollback;""",expected='t')
             execute('Fim das fixtures de evidências restaura módulos de documentos',sql=f"update public.unit_memberships set modules=array['fichas','documentos'] where user_id in('{uid(2)}','{uid(3)}'); select true;",expected='t')
         if (ROOT/'infra/supabase/migrations/20261003010000_stripe_billing.sql').exists():
+            execute('Ciclo Stripe começa sem trial das fixtures de domínio',sql=f"delete from app_private.billing_accounts where organization_id in('{uid(10)}','{uid(20)}'); select true;",expected='t')
             execute('Stripe worker não acessa tabelas e JWT não executa worker',sql=actor(1)+"""
 select not has_function_privilege('authenticated','app_private.billing_worker(text,jsonb)','EXECUTE')
 and not has_table_privilege('saniflow_billing_worker','app_private.billing_accounts','SELECT')

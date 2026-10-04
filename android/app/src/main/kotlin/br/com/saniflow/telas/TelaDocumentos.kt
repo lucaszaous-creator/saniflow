@@ -199,7 +199,7 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
             val uri = modelo.uriDe(arquivo)
             val abrir = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/pdf")
-                clipData = ClipData.newUri(contexto.contentResolver, "Documento Saniflow", uri)
+                clipData = ClipData.newUri(contexto.contentResolver, "Documento Bopra", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             contexto.startActivity(Intent.createChooser(abrir, "Abrir documento PDF"))
@@ -217,7 +217,7 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
             val compartilhar = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newUri(contexto.contentResolver, "Dossiê Saniflow", uri)
+                clipData = ClipData.newUri(contexto.contentResolver, "Dossiê Bopra", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             contexto.startActivity(Intent.createChooser(compartilhar, "Compartilhar dossiê PDF"))

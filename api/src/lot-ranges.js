@@ -1,3 +1,4 @@
+import { subscriptionRpcError } from './subscription-access.js';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const schema={body:{type:'object',additionalProperties:false,required:['unidadeId','deviceId','data','requestId'],properties:{
   unidadeId:{type:'string',format:'uuid'},deviceId:{type:'string',format:'uuid'},requestId:{type:'string',format:'uuid'},
@@ -30,6 +31,7 @@ export async function registerLotRanges(app,{requireBearer,accountFor,requireWeb
       p_unit_id:unidadeId.toLowerCase(),p_device_id:deviceId.toLowerCase(),p_date:date,p_request_id:requestId.toLowerCase()
     });
     if(error){
+      const billingError=subscriptionRpcError(error);if(billingError)throw billingError;
       const statusCode=error.code==='28000'?401:error.code==='42501'?403:
         ['54000','40001','23505','55000'].includes(error.code)?409:error.code==='22023'?400:503;
       throw Object.assign(new Error(statusCode===409?'Não foi possível reservar a faixa. Tente outro pedido ou dia.':

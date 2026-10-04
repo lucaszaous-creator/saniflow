@@ -11,7 +11,7 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const bytes=Buffer.from(jpeg.encode({width:8,height:8,data:Buffer.alloc(8*8*4,180)},80).data);
 const expires=Math.floor(Date.now()/1000)+3600;
 const token=n=>'eyJhbGciOiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({sub:uid(n),session_id:uid(500+n),exp:expires})).toString('base64url')+'.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-const env={NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.saniflow.com.br'};
+const env={NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.bopra.example'};
 const body={unidadeId:uid(11),visitaId:uid(101),tipo:'image/jpeg',capturadoEmMillis:1780000000000,sha256:hash(bytes),conteudo:bytes.toString('base64')};
 
 async function fixture(t,{disabled=false,uploadError=false,approvalError=false,reserveCode,approvalCode}={}){
@@ -82,7 +82,7 @@ test('evidence refuses foreign actor, malformed contracts and unauthenticated or
   const f=await fixture(t);
   assert.equal((await f.send(4)).statusCode,403);
   assert.equal((await f.app.inject({method:'GET',url:`/v1/anexos/${uid(201)}/arquivo`})).statusCode,401);
-  assert.equal((await f.app.inject({method:'POST',url:`/v1/anexos/${uid(201)}/arquivo`,headers:{origin:'https://app.saniflow.com.br'},payload:body})).statusCode,403);
+  assert.equal((await f.app.inject({method:'POST',url:`/v1/anexos/${uid(201)}/arquivo`,headers:{origin:'https://app.bopra.example'},payload:body})).statusCode,403);
   assert.equal((await f.send(1,{...body,organizationId:uid(10)})).statusCode,400);
   assert.equal((await f.send(1,{...body,tipo:'image/svg+xml'})).statusCode,400);
   assert.equal((await f.send(1,{...body,capturadoEmMillis:'1780000000000'})).statusCode,400);

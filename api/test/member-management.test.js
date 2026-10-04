@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { registerMembers,authAdminConfiguration,isolatedAuthAdmin } from '../src/member-management.js';
+import { subscriptionAccess } from '../src/subscription-access.js';
 
 const origin='http://localhost:4173',organization=randomUUID(),actor=randomUUID();
 const env={SUPABASE_URL:'http://localhost:54321',SUPABASE_AUTH_ADMIN_KEY:'sb_secret_local_members_mock'};
 const createInput=()=>({operacaoId:randomUUID(),nome:'Pessoa nova',email:'pessoa@example.invalid',senha:'SenhaLocalSegura123!',perfil:'equipeCozinha',unidades:[]});
-async function setup(t,{configured=true,finalizeError,existingForeign=false}={}){
+async function setup(t,{configured=true,finalizeError,existingForeign=false,entitled=true}={}){
   const seen=[],users=new Map(),reservations=new Map(),receipts=new Map();let createCount=0;
   const app=Fastify({logger:false,ajv:{customOptions:{removeAdditional:false}}});t.after(()=>app.close());
   const fetchImplementation=async(input,options={})=>{
@@ -25,6 +26,7 @@ async function setup(t,{configured=true,finalizeError,existingForeign=false}={})
     return user?Response.json(user):Response.json({msg:'User not found'},{status:404});
   };
   const context={account:{id:actor,perfil:'responsavelTecnica',organizacao:{id:organization}},supabase:{rpc:async(name,args)=>{
+    if(name==='subscription_access')return {data:subscriptionAccess({status:entitled?'active':'past_due',periodEnd:Math.floor(Date.now()/1000)+86400}),error:null};
     if(name==='organization_members_context')return {data:{membros:[],uso:{membros:1,unidades:1},limites:{membros:3,unidades:1}},error:null};
     if(name==='prepare_member_creation'){
       assert.equal(args.p_body.senha,undefined);assert.equal(args.p_body.passwordProof.length,128);
@@ -45,7 +47,7 @@ async function setup(t,{configured=true,finalizeError,existingForeign=false}={})
     requireCsrf:request=>{if(request.headers['x-csrf-token']!=='test')throw Object.assign(new Error('csrf'),{statusCode:403});},
     requireWebSession:async request=>{if(request.headers['x-test-auth']!=='manager')throw Object.assign(new Error('auth'),{statusCode:401});return context;}});
   const headers={origin,'x-csrf-token':'test','x-test-auth':'manager'};
-  return {app,headers,seen,users,receipts,reservations,get createCount(){return createCount;}};
+  return {app,headers,seen,users,receipts,reservations,setEntitled:value=>{entitled=value;},get createCount(){return createCount;}};
 }
 
 test('provisionamento usa UUID reservado e somente AuthAdmin; reentrega retorna membro sem recriar',async t=>{
@@ -64,6 +66,16 @@ test('falha SQL retém conta reservada para recuperação, sem DELETE nem sucess
 test('metadados ausentes ou de outro provisionamento não concedem membership',async t=>{
   const s=await setup(t,{existingForeign:true});
   const response=await s.app.inject({method:'POST',url:'/v1/portal/membros',headers:s.headers,payload:createInput()});assert.equal(response.statusCode,409);assert.equal(s.createCount,0);assert.equal(s.receipts.size,0);
+});
+test('reserva anterior vencida não cria Auth órfão; recibo finalizado continua idempotente sem entitlement',async t=>{
+  const expired=await setup(t,{entitled:false});
+  const denied=await expired.app.inject({method:'POST',url:'/v1/portal/membros',headers:expired.headers,payload:createInput()});
+  assert.equal(denied.statusCode,402);assert.equal(expired.createCount,0);assert.equal(expired.seen.length,0);
+  const active=await setup(t),body=createInput();
+  const first=await active.app.inject({method:'POST',url:'/v1/portal/membros',headers:active.headers,payload:body});assert.equal(first.statusCode,200);
+  active.setEntitled(false);
+  const replay=await active.app.inject({method:'POST',url:'/v1/portal/membros',headers:active.headers,payload:body});
+  assert.equal(replay.statusCode,200);assert.deepEqual(replay.json(),first.json());assert.equal(active.createCount,1);
 });
 test('configuração ausente publica capacidadefalse; CSRF/origem/sessão bloqueiam antes do Auth',async t=>{
   const s=await setup(t,{configured:false}),body=createInput();

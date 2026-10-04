@@ -21,7 +21,7 @@ final class EtiquetaTests: XCTestCase {
             responsavel: "A. RIBEIRO · CRN-3 12345",
             normas: "RDC 216/2004 · CVS 5/2013",
             quantidade: "12 un.",
-            urlDoQr: "https://app.saniflow.com.br/l/lote-1"
+            urlDoQr: "https://app.bopra.example/l/lote-1"
         )
     }
 
@@ -136,7 +136,7 @@ final class EtiquetaTests: XCTestCase {
         let saida = try texto(.zebraZD220)
 
         XCTAssertTrue(saida.contains("^BQN,2,"))
-        XCTAssertTrue(saida.contains("https://app.saniflow.com.br/l/lote-1"))
+        XCTAssertTrue(saida.contains("https://app.bopra.example/l/lote-1"))
     }
 
     func testZplRepeteAQuantidadePedida() throws {
@@ -187,7 +187,7 @@ final class EtiquetaTests: XCTestCase {
 
         // GS ( k ... 31 50 30 — comando de armazenamento do dado do QR.
         XCTAssertTrue(contem(bytes, [0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41]))
-        XCTAssertTrue(contem(bytes, Array("https://app.saniflow.com.br/l/lote-1".utf8)))
+        XCTAssertTrue(contem(bytes, Array("https://app.bopra.example/l/lote-1".utf8)))
     }
 
     func testEscPosRepeteAEtiquetaInteiraACadaCopia() throws {
@@ -250,7 +250,7 @@ final class EtiquetaTests: XCTestCase {
         )
         let longa = ApoioDeQr.magnificacao(
             impressora: .zebraZD220, ladoEmMm: 12,
-            conteudo: "https://app.saniflow.com.br/l/" + String(repeating: "x", count: 120)
+            conteudo: "https://app.bopra.example/l/" + String(repeating: "x", count: 120)
         )
 
         XCTAssertLessThan(longa, curta)

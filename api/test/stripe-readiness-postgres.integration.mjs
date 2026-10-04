@@ -17,7 +17,7 @@ export async function runStripeReadinessPostgresChecks({databaseUrl}){
     const sql=(await owner.query("select format('alter role saniflow_billing_worker login password %L',$1::text) as sql",[password])).rows[0].sql;
     await owner.query(sql);enabled=true;
     url.username='saniflow_billing_worker';url.password=password;
-    const origin='https://app.saniflow.com.br';
+    const origin='https://app.bopra.example';
     const fetchImplementation=async input=>{
       const path=new URL(input instanceof Request?input.url:input).pathname;
       if(path==='/auth/v1/settings')return Response.json({});

@@ -8,7 +8,7 @@ verificação da origem do portal em ambos os endpoints.
 ## Configuração necessária
 
 1. Configure SMTP no projeto Supabase.
-2. Defina `PASSWORD_RECOVERY_URL=https://app.saniflow.com.br/` na API e inclua essa
+2. Defina `PASSWORD_RECOVERY_URL=https://app.bopra.example/` na API e inclua essa
    URL entre os redirecionamentos permitidos do Supabase Auth.
 3. Substitua o template **Reset Password** pelo conteúdo de
    `infra/supabase/templates/recovery.html`. O template padrão não atende a este fluxo.

@@ -1,0 +1,30 @@
+{
+  "modelo_solicitado": "jev-1.13.0",
+  "sha256_pedido": "5b5324fd962a50d7d85e2e7249d66bc300c026520c37dc1d73b823e27a11a405",
+  "answers": {
+    "marca_publica": {
+      "choice": "sustentado",
+      "confidence": 0.68
+    },
+    "compatibilidade_persistencia": {
+      "choice": "sustentado",
+      "confidence": 0.67
+    },
+    "dominios_exemplo": {
+      "choice": "sustentado",
+      "confidence": 0.68
+    },
+    "identidade_mobile": {
+      "choice": "sustentado",
+      "confidence": 0.65
+    },
+    "historico": {
+      "choice": "sustentado",
+      "confidence": 0.62
+    }
+  },
+  "usage": {
+    "input_tokens": 4683,
+    "output_tokens": 257
+  }
+}

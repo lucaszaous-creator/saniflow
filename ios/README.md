@@ -1,9 +1,24 @@
-# Saniflow · iOS
+# Bopra · iOS
 
 Aplicativo nativo SwiftUI para iOS 17+, com login pela API, seleção de unidade,
 produção, validades, temperaturas, visitas/checklists, fichas técnicas,
 documentos, perdas e consulta da equipe. Os registros ficam no SwiftData e
 seguem a fila de sincronização da conta.
+
+## Identidade Bopra
+
+O novo aplicativo usa `br.com.bopra`, a extensão usa `br.com.bopra.widgets` e o
+grupo compartilhado é `group.br.com.bopra`. A marca pública e o logo são Bopra.
+O projeto gerado agora é `Bopra.xcodeproj`; o scheme/targets técnicos `Saniflow`
+e pacote `SaniflowKit` permanecem para manter as referências de build/testes.
+Serviços Keychain, chaves de sessão e nomes de arquivos de banco legados não
+foram renomeados ou apagados. O bundle ID novo cria um sandbox próprio e não
+migra automaticamente o banco de outro aplicativo/bundle instalado.
+Links `bopra://` e QR novos são emitidos; o parser mantém leitura dos links
+legados `saniflow://` e `app.saniflow.com.br/l/` para histórico.
+
+A configuração Release usa `https://api.bopra.example`, domínio reservado de
+exemplo, sem serviço publicado. Troque pelo HTTPS real antes de distribuir.
 
 ## Teste local
 
@@ -25,7 +40,7 @@ Em um Mac com Xcode 16+ e XcodeGen:
 ```bash
 cd ios
 xcodegen generate
-open Saniflow.xcodeproj
+open Bopra.xcodeproj
 ```
 
 O simulador alcança o servidor do Mac por `localhost`. Configure
@@ -43,10 +58,10 @@ Ao preparar publicação, configure a base HTTPS do ambiente contratado.
 ## Build e testes
 
 ```bash
-xcodebuild build -project Saniflow.xcodeproj -scheme Saniflow \
+xcodebuild build -project Bopra.xcodeproj -scheme Saniflow \
   -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
   -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
-xcodebuild test -project Saniflow.xcodeproj -scheme Saniflow \
+xcodebuild test -project Bopra.xcodeproj -scheme Saniflow \
   -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
   -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
   -resultBundlePath build/Testes.xcresult

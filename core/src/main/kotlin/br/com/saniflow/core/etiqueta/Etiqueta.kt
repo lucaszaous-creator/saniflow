@@ -37,7 +37,7 @@ data class EtiquetaDeManipulado(
         else venceEm.formatoCompletoBr()
 
     companion object {
-        const val BASE_DO_QR = "https://app.saniflow.com.br/l/"
+        const val BASE_DO_QR = "https://app.bopra.example/l/"
 
         fun de(
             lote: Lote,

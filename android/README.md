@@ -1,4 +1,4 @@
-# Saniflow · Android
+# Bopra · Android
 
 Aplicativo nativo em Kotlin com Jetpack Compose. Não usa Expo, React Native nem
 camada intermediária: as telas são Compose, o banco é Room, o trabalho de fundo é
@@ -26,7 +26,7 @@ O APK debug usa `http://10.0.2.2:8080` para API e `http://10.0.2.2:4173` para o 
 ```powershell
 adb reverse tcp:8080 tcp:8080
 adb reverse tcp:4173 tcp:4173
-./gradlew.bat assembleDebug -Psaniflow.apiBase=http://localhost:8080 -Psaniflow.portalBase=http://localhost:4173
+./gradlew.bat assembleDebug '-Psaniflow.apiBase=http://localhost:8080' '-Psaniflow.portalBase=http://localhost:4173'
 ```
 
 No Windows, escolha o JDK compatível antes de construir (o Java global pode ser diferente):
@@ -196,10 +196,57 @@ Android enviam o horário de cada leitura.
 
 ## Publicação
 
-Compilação e envio por GitHub Actions, com runner Linux. A conta do Google Play
-Console é paga uma única vez. O `applicationId` de produção é `br.com.saniflow`; a
-variante de depuração usa o sufixo `.debug` para conviver no mesmo aparelho.
+Bopra será um **novo aplicativo independente** no Google Play, com identidade
+`br.com.bopra`, nome/logo próprios e versão inicial `1` / `0.1.0`. A variante
+debug usa `.debug` e convive no aparelho com o pacote release. Não substitui
+outros aplicativos da conta do desenvolvedor.
 
-Antes de publicar, ver a lista de pendências no `README.md` da raiz: a
-autenticação de produção e a validação das normas citadas por profissional
-habilitado precisam existir antes de qualquer envio às lojas.
+O namespace gerado de recursos/BuildConfig também é `br.com.bopra`. Os packages
+Kotlin `br.com.saniflow`, nome da build de domínio e pastas internas legadas
+continuam como referências técnicas, assim como nomes Room/DataStore/Keystore.
+A troca de marca não renomeia nem apaga banco/fila. Como o applicationId mudou,
+o Android instala Bopra em um sandbox próprio: dados do app anterior ficam no
+app anterior, sem migração automática entre pacotes. Registros enviados ao
+servidor continuam vinculados à mesma conta e retornam pelo snapshot.
+
+O AAB pode ser construído localmente no Windows, antes de contratar VPS:
+
+```powershell
+# Na raiz do repositório; JAVA_HOME e ANDROID_HOME já configurados.
+./ferramentas/android-release.ps1
+```
+
+O comando gera `app/build/outputs/bundle/release/app-release.aab` e o APK release,
+inspeciona o manifesto protobuf dentro do AAB, identidade, versão, integridade
+e assinatura, e grava `../tmp/android-release/inspection.json`. Sem credenciais
+o resultado é um pacote **sem assinatura**, para revisão local; não instalável
+como APK release e não enviável ao Play. O APK debug continua instalável.
+
+Para assinatura, use quatro variáveis `SANIFLOW_KEYSTORE_PATH`,
+`SANIFLOW_KEYSTORE_PASSWORD`, `SANIFLOW_KEY_ALIAS`, `SANIFLOW_KEY_PASSWORD`, ou
+`SANIFLOW_SIGNING_PROPERTIES` apontando para um arquivo `.properties` fora do
+repositório com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`.
+O keystore também precisa estar fora do repositório, com caminho absoluto.
+Credenciais incompletas fazem o Gradle falhar antes do build. Não passe senhas
+como argumentos `-P`, não use a chave debug e não versione arquivos de assinatura.
+
+```powershell
+# Arquivo externo criado/configurado pelo titular, com acesso restrito.
+$env:SANIFLOW_SIGNING_PROPERTIES = 'C:/caminho-fora-do-repositorio/upload.properties'
+./ferramentas/android-release.ps1 -Signed -VersionCode 1 -VersionName '0.1.0'
+```
+
+O modo `-Signed` exige todas as credenciais e verifica a assinatura JAR do AAB.
+Builds assinados usam `--no-configuration-cache` para não persistir credenciais
+no cache de configuração. Nas atualizações seguintes, incremente `versionCode`
+e preserve a identidade e a chave de upload cadastrada para este app.
+
+As origens HTTPS de release são configuráveis por `-ApiBase` / `-PortalBase`
+no script, ou `saniflow.releaseApiBase` / `saniflow.releasePortalBase` no Gradle.
+Os padrões `https://api.bopra.example` e `https://app.bopra.example` são
+endereços previstos, **não serviços publicados ou validados**. O link de rastreio
+do manifesto ainda usa `app.bopra.example`; se o domínio mudar, ajuste também
+essa declaração e configure o `assetlinks.json` correspondente na implantação.
+
+Veja [evidência e roteiro de distribuição local](../docs/preparacao-local/android-release.md).
+Nenhum comando deste roteiro envia o aplicativo ao Google Play.

@@ -1,0 +1,135 @@
+{
+  "recordedAtUtc": "2026-10-04T12:55:01.698114+00:00",
+  "brand": "Bopra",
+  "applicationId": "br.com.bopra",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "build": {
+    "tasks": [
+      "bundleRelease",
+      "assembleRelease",
+      "assembleDebug",
+      "testDebugUnitTest",
+      "lintDebug"
+    ],
+    "success": true,
+    "duration": "3m52s",
+    "log": "tmp/bopra-android-build.log",
+    "releaseHelperSmokePassed": true,
+    "releaseHelperDuration": "15s"
+  },
+  "coreUnitTests": {
+    "tests": 195,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "androidUnitTests": {
+    "tests": 45,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 48
+  },
+  "aab": {
+    "artifact": "app-release.aab",
+    "bytes": 7114491,
+    "sha256": "b6433d6cf4d36841c7dffc25744ecc2cd49fcaf3d2a14c5bf22c2f68ed32e71c",
+    "applicationId": "br.com.bopra",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "minSdk": 26,
+    "targetSdk": 36,
+    "debuggable": false,
+    "allowBackup": false,
+    "localNetworkConfiguration": false,
+    "zipIntegrity": "passed",
+    "manifestSource": "base/manifest/AndroidManifest.xml (AAB protobuf)",
+    "signed": false,
+    "signatureCryptographicallyVerified": false,
+    "playIdentityConfirmed": false,
+    "productionEndpointsVerified": false,
+    "uploadedToPlay": false
+  },
+  "artifacts": [
+    {
+      "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 24522739,
+      "sha256": "516f695f211b1b3ef7ec055b5ab56f76a45bc9f8e68838f02a017739d4d74e1c"
+    },
+    {
+      "path": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "bytes": 3571029,
+      "sha256": "dd03b0a06d6309ec10a149611f3515aba2f73c98a6e43fa8ceeeeb88da68dca6"
+    },
+    {
+      "path": "android/app/build/outputs/bundle/release/app-release.aab",
+      "bytes": 7114491,
+      "sha256": "b6433d6cf4d36841c7dffc25744ecc2cd49fcaf3d2a14c5bf22c2f68ed32e71c"
+    }
+  ],
+  "negativeChecks": {
+    "missingSigningRequiredRejected": true,
+    "partialSigningRejected": true,
+    "cleartextReleaseOriginRejected": true,
+    "unsignedAabRejectedWhenRequired": true,
+    "unexpectedApplicationIdRejected": true,
+    "unexpectedVersionCodeRejected": true
+  },
+  "manualEmulator": {
+    "device": "emulator-5562",
+    "api": 36,
+    "display": [
+      1284,
+      2778
+    ],
+    "density": 480,
+    "fontScale": 1.0,
+    "newAppInstalledAlongsidePreviousPackage": true,
+    "demoLoginUnitAndHomeOpened": true,
+    "unit": "Vila Nova (DEMO)",
+    "demoHomeCounters": {
+      "activeLots": 6,
+      "criticalValidity": 3,
+      "equipment": 6
+    },
+    "introductionOpenedAndDismissed": true,
+    "realApiLoginExecuted": false,
+    "newInstrumentedSuiteExecuted": false,
+    "screenshots": [
+      "bopra-login.png",
+      "bopra-home.png",
+      "bopra-apresentacao.png"
+    ]
+  },
+  "ios": {
+    "publicBundleId": "br.com.bopra",
+    "widgetBundleId": "br.com.bopra.widgets",
+    "appGroup": "group.br.com.bopra",
+    "project": "Bopra.xcodeproj",
+    "technicalScheme": "Saniflow",
+    "newRoutingTestsAdded": 2,
+    "swiftStaticCheck": "83 files passed",
+    "plistAndAssetsJsonValidated": true,
+    "appIcon": {
+      "width": 1024,
+      "height": 1024,
+      "pngColorType": 2,
+      "alpha": false
+    },
+    "nativeBuildExecutedOnWindows": false
+  },
+  "physicalDeviceTested": false,
+  "uploadKeyGenerated": false,
+  "published": false,
+  "externalDependencies": [
+    "upload signing key",
+    "production HTTPS API and portal",
+    "Play Console app registration/review",
+    "physical Android/iOS QA",
+    "macOS/iOS build for this rebranding"
+  ]
+}

@@ -180,7 +180,7 @@ class TrabalhoDeSincronizacao(
                 registroProfissional = estado.registroProfissional
             )
             if (resultado.registrosInvalidos > 0) {
-                Log.w("SaniflowSync", "Snapshot contém ${resultado.registrosInvalidos} registro(s) de tipos ainda não suportados.")
+                Log.w("BopraSync", "Snapshot contém ${resultado.registrosInvalidos} registro(s) de tipos ainda não suportados.")
             }
             aplicacao.prepararFaixasDeHoje()
             SincronizadorDeAnexos(applicationContext, banco, api, credencial) {
@@ -192,7 +192,7 @@ class TrabalhoDeSincronizacao(
         } catch (erro: Exception) {
             aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
                 "A atualização recebida não pôde ser aplicada. A cópia local foi preservada. Se persistir, os registros do servidor precisam de revisão.")
-            Log.w("SaniflowSync", "Atualização da carteira desfeita; cópia local preservada. Tipo: ${erro.javaClass.simpleName}")
+            Log.w("BopraSync", "Atualização da carteira desfeita; cópia local preservada. Tipo: ${erro.javaClass.simpleName}")
             false
         }
     }

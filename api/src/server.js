@@ -18,12 +18,14 @@ import { registerEvidence } from './evidence.js';
 import { registerLotRanges } from './lot-ranges.js';
 import { projectLotDates } from './lot-dates.js';
 import { registerMembers } from './member-management.js';
+import { registerOperationalMetrics } from './operational-metrics.js';
+import { subscriptionRpcError } from './subscription-access.js';
 
 export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false}={}){
 validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
-const webOrigins=new Set((env.WEB_ORIGINS||'https://app.saniflow.com.br').split(',').map(value=>value.trim()).filter(Boolean));
+const webOrigins=new Set((env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim()).filter(Boolean));
 const port=Number(env.API_PORT||8080);
 const host=env.API_HOST||'0.0.0.0';
 const secureCookies=env.COOKIE_SECURE!=='false';
@@ -31,7 +33,7 @@ const COOKIE_ACCESS='__Host-sf_access';
 const COOKIE_REFRESH='__Host-sf_refresh';
 const COOKIE_CSRF='__Host-sf_csrf';
 const SESSION_MAX_AGE=60*60*24*30;
-const recoveryUrl=new URL(env.PASSWORD_RECOVERY_URL||'https://app.saniflow.com.br/');
+const recoveryUrl=new URL(env.PASSWORD_RECOVERY_URL||'https://app.bopra.example/');
 if(!webOrigins.has(recoveryUrl.origin)||recoveryUrl.hash||recoveryUrl.search||recoveryUrl.username||recoveryUrl.password||
    (env.NODE_ENV==='production'&&recoveryUrl.protocol!=='https:'))throw new Error('PASSWORD_RECOVERY_URL precisa ser uma URL do portal autorizada, sem parâmetros.');
 
@@ -55,6 +57,7 @@ const app=Fastify({
   handlerTimeout:30000,
   trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false
 });
+registerOperationalMetrics(app,env);
 const documentStore=documentStoreImplementation??postgresDocumentStore(env);
 if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
 const evidenceStore=evidenceStoreImplementation??postgresEvidenceStore(env);
@@ -122,18 +125,28 @@ function sameSecret(a,b){
 }
 function requireWebOrigin(request){
   const origin=request.headers.origin;
-  if(!origin||!webOrigins.has(origin))throw Object.assign(new Error('Origem não permitida.'),{statusCode:403});
+  if(typeof origin==='string'&&webOrigins.has(origin))return;
+  // Browsers omit Origin on same-origin reads. Accept only their protected
+  // Fetch Metadata plus an allowlisted Referer matching the original Host.
+  // Mutations still require the explicit Origin and their CSRF token.
+  if(origin===undefined&&['GET','HEAD'].includes(request.method)&&request.headers['sec-fetch-site']==='same-origin'){
+    try{
+      const referer=new URL(request.headers.referer);
+      if(!referer.username&&!referer.password&&webOrigins.has(referer.origin)&&referer.host===request.headers.host)return;
+    }catch{}
+  }
+  throw Object.assign(new Error('Origem não permitida.'),{statusCode:403});
 }
 function requireCsrf(request){
   if(!sameSecret(request.cookies[COOKIE_CSRF],request.headers['x-csrf-token'])){
     throw Object.assign(new Error('Requisição web recusada.'),{statusCode:403});
   }
 }
-function profileName(profile,user){return String(profile?.nome||profile?.name||profile?.full_name||profile?.display_name||user?.email||'Usuário Saniflow');}
+function profileName(profile,user){return String(profile?.nome||profile?.name||profile?.full_name||profile?.display_name||user?.email||'Usuário Bopra');}
 function profileRole(profile,membership){return String(membership?.perfil||membership?.role||profile?.perfil||profile?.role||'CLIENTE');}
 function profileRegistration(profile){return profile?.registro_profissional||profile?.professional_registration||profile?.registration_number||profile?.crn||null;}
 function orgIdFor(membership){return membership?.organizacao_id||membership?.organization_id||membership?.org_id||null;}
-function orgNameFor(organization){return String(organization?.nome||organization?.name||organization?.legal_name||'Saniflow');}
+function orgNameFor(organization){return String(organization?.nome||organization?.name||organization?.legal_name||'Bopra');}
 
 async function accountFor(supabase,user){
   // Uma consulta determina perfil e tenant no mesmo snapshot do banco.
@@ -818,6 +831,7 @@ app.post('/v1/portal/alteracao',{
   delete change.autorId;
   const {data,error}=await context.supabase.rpc('apply_portal_change',{p_change:change});
   if(error){
+    const billingError=subscriptionRpcError(error);if(billingError)throw billingError;
     request.log.error({code:error.code},'Falha ao aplicar alteração do portal');
     const statusCode=error.code==='28000'?401:error.code==='42501'?403:error.code==='40001'?409:400;
     throw Object.assign(new Error('Não foi possível salvar a alteração.'),{statusCode});
@@ -826,7 +840,7 @@ app.post('/v1/portal/alteracao',{
   const response={aceitos:result?.aceitos||[],recusados:result?.recusados||[]};
   const reasonSet=new Set(response.recusados.map(item=>item?.motivo));
   const status=reasonSet.has('VERSAO_CONFLITANTE')||reasonSet.has('VERSAO_BASE_AUSENTE')
-    ?409:reasonSet.has('SEM_PERMISSAO')?403:response.recusados.length?422:200;
+    ?409:reasonSet.has('SEM_PERMISSAO')?403:reasonSet.has('ASSINATURA_NECESSARIA')?402:response.recusados.length?422:200;
   return reply.code(status).send(response);
 });
 

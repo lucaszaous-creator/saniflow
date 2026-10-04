@@ -1,0 +1,36 @@
+{
+  "data": "2026-10-04",
+  "api": {
+    "command": "node --test test/*.test.js",
+    "exitCode": 0,
+    "tests": 155,
+    "pass": 155,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "stdout_sha256": "780876b6896ea1143d1bba59054733447aad9474ac583ae185533f911284b2f0"
+  },
+  "checks": {
+    "api_syntax": "pass",
+    "commercial_eslint_typescript": "pass",
+    "telas": "pass",
+    "design": "pass",
+    "espelho": "pass"
+  },
+  "files": {
+    "api/src/server.js": "aaa9d2e22d6de7666e299b584690c7e35ce1a85fa4b4a91f20d42d7b65199946",
+    "api/src/environment.js": "4f906c5f71376a5f2d91fccb7f51479884f39199d2553810b81f521fa920e720",
+    "api/scripts/localhost-server.mjs": "995ea3dc345b4b40c7252eb4bf9951fa4bcf94ce00769fe057846776afe5b9a3",
+    "api/test/security.test.js": "4c37aa47920c4a96c55a87418756df7079f7ce212804d868d0728b816b78a4d0",
+    "api/test/portal-lot-ranges.test.js": "bc49e591d0ee290d98ddbb51b4df9123e319fbad245048cab47b0d4669801579",
+    "commercial/src/Composition.tsx": "dd45c2750b407b529f3bd68c141789b35eff53848d44b89c7a172e8e79e929d2",
+    "ferramentas/conferir-telas.py": "952b34034e2cd940d4792aee300cbbae94105f6e33ddd57eff9104276908a1c9",
+    "infra/deploy/Caddyfile": "f650d9a6c649581df5d853a08f60a1e1ef13dcb4c0a57012e56f9d6986e6e2c0"
+  },
+  "limits": [
+    "API uses localHTTP/fixtures; no live billing, DNS/TLS or hosted Supabase validation.",
+    "No Caddy/Docker executable available locally; CI validation required.",
+    "No new video export or iOSbuild on Windows.",
+    "No deployment, purchases, commit or push."
+  ]
+}

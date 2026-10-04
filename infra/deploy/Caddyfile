@@ -8,24 +8,38 @@
         -Server
         Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options nosniff
-        X-Frame-Options DENY
         Referrer-Policy strict-origin-when-cross-origin
         Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+    @standalone not path /mobile-preview.html
+    header @standalone {
+        X-Frame-Options DENY
         Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://{$API_DOMAIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    }
+    header /mobile-preview.html {
+        X-Frame-Options SAMEORIGIN
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
     }
 }
 
 {$API_DOMAIN} {
     header -Server
+    @internal path /internal/*
+    respond @internal 404
     reverse_proxy api:8080
 }
 
 {$PORTAL_DOMAIN} {
     import static_security
     header Cache-Control no-store
-    redir / /portal/ 302
-    root * /srv/site
-    file_server
+    handle /v1/* {
+        reverse_proxy api:8080
+    }
+    handle {
+        redir / /portal/ 302
+        root * /srv/site
+        file_server
+    }
 }
 
 {$SITE_DOMAIN} {

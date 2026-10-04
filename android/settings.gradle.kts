@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Saniflow"
+rootProject.name = "Bopra"
 
 /*
  * O núcleo de domínio vive fora de `android/` porque não é código de Android:

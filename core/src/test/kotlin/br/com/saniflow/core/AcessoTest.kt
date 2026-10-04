@@ -26,38 +26,38 @@ class EntradaTest {
 
     @Test
     fun `email e senha corretos passam`() {
-        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana@saniflow.com.br", "senhaforte1"))
+        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana@bopra.example", "senhaforte1"))
         assertTrue(erros.isEmpty())
     }
 
     @Test
     fun `espaco e maiuscula no email sao erro de digitacao, nao credencial diferente`() {
-        val pedido = PedidoDeEntrada("  Ana@Saniflow.Com.BR ", "senhaforte1")
-        assertEquals("ana@saniflow.com.br", pedido.normalizado().email)
+        val pedido = PedidoDeEntrada("  Ana@Bopra.Example ", "senhaforte1")
+        assertEquals("ana@bopra.example", pedido.normalizado().email)
         assertTrue(ValidacaoDeEntrada.validar(pedido).isEmpty())
     }
 
     @Test
     fun `email sem ponto no dominio nao passa`() {
-        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana@saniflow", "senhaforte1"))
+        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana@bopra", "senhaforte1"))
         assertEquals(listOf(ErroDeEntrada.EMAIL_SEM_FORMATO), erros)
     }
 
     @Test
     fun `email sem arroba nao passa`() {
-        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana.saniflow.com.br", "senhaforte1"))
+        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana.bopra.example", "senhaforte1"))
         assertEquals(listOf(ErroDeEntrada.EMAIL_SEM_FORMATO), erros)
     }
 
     @Test
     fun `endereco com mais e sinal continua valido`() {
         // Recusar `ana+cozinha@` é o erro clássico de validar e-mail por conta própria.
-        assertTrue(ValidacaoDeEntrada.pareceEmail("ana+cozinha@saniflow.com.br"))
+        assertTrue(ValidacaoDeEntrada.pareceEmail("ana+cozinha@bopra.example"))
     }
 
     @Test
     fun `senha curta diz o minimo`() {
-        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana@saniflow.com.br", "1234567"))
+        val erros = ValidacaoDeEntrada.validar(PedidoDeEntrada("ana@bopra.example", "1234567"))
         assertEquals(listOf(ErroDeEntrada.SENHA_CURTA), erros)
         assertEquals(CampoDeEntrada.SENHA, erros.single().campo)
     }

@@ -26,7 +26,7 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
-        android:name=".SaniflowApp"
+        android:name="br.com.saniflow.SaniflowApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/regras_de_extracao"
         android:fullBackupContent="false"
@@ -38,7 +38,7 @@
         android:theme="@style/Theme.Saniflow">
 
         <activity
-            android:name=".MainActivity"
+            android:name="br.com.saniflow.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Saniflow">
@@ -55,7 +55,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.saniflow.com.br" android:pathPrefix="/l/" />
+                <data android:scheme="https" android:host="app.bopra.example" android:pathPrefix="/l/" />
             </intent-filter>
         </activity>
 
@@ -64,7 +64,7 @@
             apagada — é o equivalente Android da Live Activity do iOS.
         -->
         <service
-            android:name=".notificacao.ServicoDeResfriamento"
+            android:name="br.com.saniflow.notificacao.ServicoDeResfriamento"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -73,7 +73,7 @@
         </service>
 
         <receiver
-            android:name=".notificacao.ReceptorDeAcaoDeNotificacao"
+            android:name="br.com.saniflow.notificacao.ReceptorDeAcaoDeNotificacao"
             android:exported="false" />
 
         <provider

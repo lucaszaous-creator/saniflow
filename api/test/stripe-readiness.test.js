@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { postgresStripeReadiness } from '../src/stripe-readiness.js';
 import { buildApp } from '../src/server.js';
 
-const origin='https://app.saniflow.com.br';
+const origin='https://app.bopra.example';
 const base={NODE_ENV:'development',SUPABASE_URL:'https://fixture.supabase.co',
   SUPABASE_PUBLIC_KEY:'sb_publishable_fixture',WEB_ORIGINS:origin};
 const env={...base,STRIPE_SECRET_KEY:'rk_test_fixture',STRIPE_WEBHOOK_SECRET:'whsec_fixture',

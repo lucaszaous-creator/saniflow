@@ -2,22 +2,37 @@
 // Não é execução de Auth/PostgREST/Storage reais. Somente loopback, sem credenciais externas.
 import { buildLocalApp, localCredentials } from './localhost-app.mjs';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile,writeFile,mkdir } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { createLocalMailWeb } from './local-mail-web.mjs';
 import { resolve,extname,sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // O caminho do projeto fica dois níveis acima de api/scripts.
 const root=resolve(fileURLToPath(new URL('../../',import.meta.url)),'site');
 const localStateRoot=resolve(root,'../tmp/localhost');
-const statePath=process.env.SANIFLOW_LOCAL_STATE_PATH
-  ?resolve(localStateRoot,process.env.SANIFLOW_LOCAL_STATE_PATH)
+// Canonical product name; the old variable remains compatible with saved fixtures.
+const configuredStatePath=process.env.BOPRA_LOCAL_STATE_PATH??process.env.SANIFLOW_LOCAL_STATE_PATH;
+const statePath=configuredStatePath
+  ?resolve(localStateRoot,configuredStatePath)
   :resolve(localStateRoot,'state.json');
 if(!statePath.startsWith(localStateRoot+sep)||extname(statePath)!=='.json'){
   throw new Error('A fixture local precisa ser um arquivo JSON dentro de tmp/localhost.');
 }
-const app=await buildLocalApp({statePath});
+async function operatorKey(name){
+  await mkdir(localStateRoot,{recursive:true});
+  const path=resolve(localStateRoot,name);
+  try{await writeFile(path,randomBytes(32).toString('base64url')+'\n',{mode:0o600,flag:'wx'});}catch(error){if(error.code!=='EEXIST')throw error;}
+  const key=(await readFile(path,'utf8')).trim();
+  if(!/^[A-Za-z0-9_-]{43}$/.test(key))throw new Error('Chave local incompatível. Revise o arquivo privado de operação.');
+  return key;
+}
+const localMailKey=await operatorKey('local-mail.key'),metricsToken=await operatorKey('metrics.key');
+const app=await buildLocalApp({statePath,localMailKey,metricsToken});
+const mail=await createLocalMailWeb({recovery:app.localMailRecovery,adminKey:localMailKey});
+await mail.listen({host:'127.0.0.1',port:8291});
 await app.listen({host:'127.0.0.1',port:8080});
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.mp4':'video/mp4','.txt':'text/plain; charset=utf-8'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.txt':'text/plain; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -42,11 +57,11 @@ const server=createServer(async(req,res)=>{
       .replace(/<link[^>]*https:\/\/fonts\.[^>]*>/g,'')
       .replace('<title>','<title>TESTE LOCAL — '));
     res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store',
-      'X-Content-Type-Options':'nosniff',
+      'X-Content-Type-Options':'nosniff','X-Frame-Options':pathname==='/mobile-preview.html'?'SAMEORIGIN':'DENY',
       // Mirror the production policy while allowing the explicit loopback API.
-      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"});res.end(req.method==='HEAD'?undefined:content);
+      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors "+(pathname==='/mobile-preview.html'?"'self'":"'none'")});res.end(req.method==='HEAD'?undefined:content);
   }catch{res.writeHead(404);res.end('Arquivo local não encontrado');}
 });
-server.listen(4173,'127.0.0.1',()=>console.log(`Portal http://localhost:4173/portal/ | API http://localhost:8080/health | Auth/banco/cobrança simulados: ${localCredentials.email} / ${localCredentials.senha} | Persistência ${statePath}`));
-const stop=async()=>{server.close();await app.close();};
+server.listen(4173,'127.0.0.1',()=>console.log(`Portal http://localhost:4173/portal/ | API http://localhost:8080/health | Auth/banco/cobrança simulados: ${localCredentials.email} / ${localCredentials.senha} | Persistência ${statePath} | Caixa de teste http://localhost:8291 (chave privada em tmp/localhost/local-mail.key)`));
+const stop=async()=>{server.close();await mail.close();await app.close();};
 process.once('SIGINT',stop);process.once('SIGTERM',stop);

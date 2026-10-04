@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import br.com.saniflow.R
+import br.com.bopra.R
 
 /**
  * Identidade visual do aplicativo.

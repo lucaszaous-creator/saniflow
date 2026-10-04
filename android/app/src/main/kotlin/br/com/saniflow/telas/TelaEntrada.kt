@@ -41,8 +41,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
-import br.com.saniflow.BuildConfig
-import br.com.saniflow.R
+import br.com.bopra.BuildConfig
+import br.com.bopra.R
 import br.com.saniflow.core.acesso.CampoDeEntrada
 import br.com.saniflow.core.acesso.ErroDeEntrada
 import br.com.saniflow.core.acesso.PedidoDeEntrada
@@ -201,9 +201,9 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
 private fun MarcaDaEntrada() {
     val cores = LocalCores.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Image(painterResource(R.drawable.saniflow_mark), contentDescription = "Marca Saniflow", modifier = Modifier.size(38.dp))
+        Image(painterResource(R.drawable.bopra_mark), contentDescription = "Marca Bopra", modifier = Modifier.size(38.dp))
         Column {
-            Text("Saniflow", style = MaterialTheme.typography.titleLarge, color = cores.acentoForte)
+            Text("Bopra", style = MaterialTheme.typography.titleLarge, color = cores.acentoForte)
             Text("Sua operação, em dia.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
     }

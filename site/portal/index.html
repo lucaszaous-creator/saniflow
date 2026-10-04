@@ -5,21 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFFFFF">
   <meta name="robots" content="noindex,nofollow">
-  <title>Área do cliente | Saniflow</title>
-  <meta name="description" content="Área de acesso do Saniflow para gestão de segurança alimentar por unidade.">
-  <link rel="icon" type="image/png" href="saniflow-mark.png">
+  <title>Área do cliente | Bopra</title>
+  <meta name="description" content="Área de acesso do Bopra para gestão de segurança alimentar por unidade.">
+  <link rel="icon" type="image/png" href="../brand/bopra-mark.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="design-tokens.css">
   <link rel="stylesheet" href="portal.css?v=20261003-1">
   <link rel="stylesheet" href="members.css?v=20261003-1">
+  <link rel="stylesheet" href="../brand/broto.css?v=20261004-2">
 </head>
 <body>
   <a class="skip-link" href="#portal-main">Pular para o conteúdo</a>
   <main id="portal-main">
     <section class="login-screen" id="login-screen" aria-labelledby="login-title">
-      <div class="login-brand"><a href="../index.html" aria-label="Saniflow, voltar ao site"><img src="saniflow-mark.png" alt=""><strong>saniflow<span>.</span></strong></a><span>ÁREA DO CLIENTE</span></div>
+      <div class="login-brand"><a href="../index.html" aria-label="Bopra, voltar ao site"><img src="../brand/bopra-mark.png" alt=""><strong>bopra<span>.</span></strong></a><span>ÁREA DO CLIENTE</span></div>
       <div class="login-layout">
         <div class="login-intro">
           <span class="eyebrow"><i></i> SEGURANÇA ALIMENTAR EM FOCO</span>
@@ -28,7 +29,7 @@
           <div class="login-benefits"><div><span>01</span><b>Visitas e rotinas</b><small>Checklists, evidências e histórico.</small></div><div><span>02</span><b>Gestão da qualidade</b><small>Não conformidades e ações até o desfecho.</small></div><div><span>03</span><b>Identificação</b><small>Produtos, lotes e validades no mesmo contexto.</small></div></div>
         </div>
         <div class="login-card">
-          <span class="login-card-mark">SF / CLIENTE</span>
+          <span class="login-card-mark">BOPRA / CLIENTE</span>
           <h2>Acesse sua operação</h2>
           <p class="login-copy">Entre para consultar a operação da sua organização. A sessão real usa cookie seguro e não grava senha ou token neste navegador.</p>
           <form class="portal-login-form" id="portal-login-form" novalidate>
@@ -46,16 +47,16 @@
           <button class="button button-secondary button-full demo-button" type="button" data-action="enter-demo">Explorar espaço demonstrativo</button>
           <div class="demo-credentials"><span class="demo-dot"></span><div><b>Prévia interativa</b><small>Dados fictícios. Sem cadastro ou envio de informações.</small></div></div>
           <p class="login-locked" id="login-environment">O acesso precisa da API configurada para esta organização. A demonstração utiliza dados fictícios.</p>
-          <a class="login-back" href="../index.html">← Voltar ao site Saniflow</a>
+          <a class="login-back" href="../index.html">← Voltar ao site Bopra</a>
         </div>
       </div>
-      <footer class="login-footer"><span>© 2026 Saniflow</span><span>PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO</span></footer>
+      <footer class="login-footer"><span>© 2026 Bopra</span><span>PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO</span></footer>
     </section>
     <noscript><p class="noscript-message">A área do cliente demonstrativa precisa de JavaScript. <a href="../demo.html">Abrir a demonstração comercial</a>.</p></noscript>
 
-    <section class="portal" id="portal-screen" hidden aria-label="Área de trabalho Saniflow">
+    <section class="portal" id="portal-screen" hidden aria-label="Área de trabalho Bopra">
       <aside class="sidebar" id="sidebar">
-        <a class="portal-brand" href="#dashboard" data-view="dashboard"><img src="saniflow-mark.png" alt=""><span>saniflow<b>.</b></span></a>
+        <a class="portal-brand" href="#dashboard" data-view="dashboard"><img src="../brand/bopra-mark.png" alt=""><span>bopra<b>.</b></span></a>
         <div class="workspace-caption">ESPAÇO DE TRABALHO</div>
         <button class="workspace-picker" type="button" data-action="workspace"><span class="workspace-avatar">N+</span><span><b>Consultoria Nutri+</b><small>Plano demonstrativo</small></span><span class="picker-chevron">⌄</span></button>
         <nav class="primary-nav" aria-label="Áreas do painel">
@@ -91,16 +92,18 @@
         <div class="demo-ribbon"><span><i></i> ESPAÇO DEMONSTRATIVO</span><p>Dados ilustrativos salvos somente neste navegador; não há conta de cliente ou sincronização com servidor.</p><button type="button" data-action="sign-out">Encerrar prévia</button></div>
         <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
         <div class="view-root" id="view-root" tabindex="-1"></div>
-        <footer class="portal-footer"><span>Saniflow · Prévia interativa</span><span><a href="../index.html">Site institucional</a><i></i><a href="../demo.html">Demonstração comercial</a></span></footer>
+        <footer class="portal-footer"><span>Bopra · Prévia interativa</span><span><a href="../index.html">Site institucional</a><i></i><a href="../demo.html">Demonstração comercial</a></span></footer>
       </div>
       <div class="sidebar-backdrop" id="sidebar-backdrop" data-action="menu" hidden></div>
     </section>
   </main>
   <dialog class="form-dialog" id="form-dialog" aria-labelledby="dialog-title"></dialog>
+  <script src="../deployment.js" defer></script>
   <script src="../plans.js" defer></script>
   <script src="billing.js?v=20261003-1" defer></script>
   <script src="portal-api.js?v=20261003-2" defer></script>
   <script src="members.js?v=20261003-1" defer></script>
+  <script src="../brand/broto.js?v=20261004-2" defer></script>
   <script src="portal.js?v=20261003-1" defer></script>
 </body>
 </html>

@@ -170,12 +170,12 @@ final class Rota {
     private func destino(de url: URL) -> Destino? {
         let componentes = url.pathComponents.filter { $0 != "/" }
 
-        if url.scheme == "https", url.host() == "app.saniflow.com.br",
+        if url.scheme == "https", ["app.bopra.example", "app.saniflow.com.br"].contains(url.host() ?? ""),
            componentes.first == "l", let identificador = componentes.dropFirst().first {
             return .rastreio(Id(identificador))
         }
 
-        guard url.scheme == "saniflow" else { return nil }
+        guard ["bopra", "saniflow"].contains(url.scheme ?? "") else { return nil }
         let alvo = url.host() ?? componentes.first
         let argumento = url.host() != nil ? componentes.first : componentes.dropFirst().first
 

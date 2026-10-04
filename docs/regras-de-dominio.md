@@ -1,6 +1,6 @@
 # Regras de domínio
 
-Contrato entre as duas implementações do núcleo do Saniflow.
+Contrato entre as duas implementações do núcleo da Bopra. Pacotes e caminhos internos legados permanecem compatíveis.
 
 | Plataforma | Implementação | Testes |
 |---|---|---|

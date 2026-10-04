@@ -1,0 +1,24 @@
+groups:
+  - name: bopra
+    rules:
+      - alert: BopraApiIndisponivel
+        expr: up{job="saniflow-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'API não responde à coleta privada de métricas'
+      - alert: BopraErrosServidor
+        expr: sum(rate(saniflow_http_requests_total{status="5xx"}[5m])) / clamp_min(sum(rate(saniflow_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Mais de 5% das requisições retornam erro de servidor'
+      - alert: BopraLatenciaElevada
+        expr: histogram_quantile(0.95, sum by (le) (rate(saniflow_http_duration_seconds_bucket[5m]))) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Latência p95 acima de 5 segundos'

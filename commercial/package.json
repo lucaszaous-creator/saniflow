@@ -1,7 +1,7 @@
 {
-  "name": "saniflow-commercial",
+  "name": "bopra-commercial",
   "version": "1.0.0",
-  "description": "Comercial demonstrativo de 30 segundos do Saniflow",
+  "description": "Comercial demonstrativo de 30 segundos da Bopra",
   "repository": {},
   "license": "UNLICENSED",
   "private": true,
@@ -27,7 +27,7 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render": "node generate-bed.cjs && remotion render SaniflowComercial saniflow-comercial-30s.mp4"
+    "render": "node generate-bed.cjs && remotion render BopraComercial bopra-comercial-30s.mp4"
   },
   "sideEffects": [
     "*.css"

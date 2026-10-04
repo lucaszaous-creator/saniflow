@@ -1,4 +1,5 @@
 (() => {
+  const demoOnly = window.BopraDeployment?.demoOnly === true;
   const recoveryParameters=new URLSearchParams(location.hash.slice(1));
   let recoveryToken=recoveryParameters.get('recovery_token')||'';
   const hasRecoveryLink=recoveryParameters.has('recovery_token');
@@ -6,7 +7,18 @@
   const STORAGE_KEY = 'saniflow-portal-preview-v1';
   const SESSION_KEY = 'saniflow-demo-access';
   const api = window.SaniflowPortalApi;
-  if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  if(demoOnly){
+    document.getElementById('portal-login-form').hidden=true;
+    document.querySelector('[data-action="recover-password"]').hidden=true;
+    document.querySelector('.login-divider').hidden=true;
+    document.querySelector('.login-card h2').textContent='Conheça o Bopra por dentro';
+    document.querySelector('.login-copy').textContent='Explore as telas e experimente a rotina com dados fictícios. As alterações ficam somente neste navegador. Use apenas informações de teste.';
+    document.getElementById('login-environment').textContent='DEMONSTRAÇÃO PARA AVALIAÇÃO · Sem conta real, sincronização ou cobrança.';
+    const entry=document.querySelector('[data-action="enter-demo"]');
+    entry.textContent='Entrar na demonstração ↗';
+    entry.classList.replace('button-secondary','button-primary');
+  }
+  if(!demoOnly&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
     const environment=document.getElementById('login-environment');
     environment.textContent='AMBIENTE LOCAL: login e registros usam o servidor localhost. A assinatura é simulada, sem cobrança. Use somente dados de teste.';
     const credentials=document.createElement('button');
@@ -390,7 +402,10 @@
       if(item.classList.contains('nav-item')) active?item.setAttribute('aria-current','page'):item.removeAttribute('aria-current');
     });
     if(moveFocus){const h=root.querySelector('h1');if(h){h.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'smooth'});}}
+    publishBrotoContext();
   }
+  function publishBrotoContext(){window.dispatchEvent(new CustomEvent('bopra:context',{detail:{surface:'portal',route:portal.hidden?'login':currentView,active:!portal.hidden,availableRoutes:portal.hidden?[]:Object.keys(labels).filter(isAllowed)}}));}
+  window.addEventListener('bopra:navigate',event=>{const route=event.detail?.route;if(route==='demo'&&portal.hidden){enterDemo();return;}if(route==='recovery'&&portal.hidden){openPasswordRecovery();return;}if(!portal.hidden&&typeof route==='string')go(route);});
   function enterDemo(view=location.hash.slice(1)) {
     account=null;data=loadData();
     setSession(SESSION_KEY,'preview');
@@ -404,6 +419,7 @@
     removeSession(PERSON_KEY);
     portal.hidden=true;login.hidden=false;document.body.classList.remove('menu-open');
     history.replaceState(null,'',location.pathname);
+    publishBrotoContext();
   }
   function enterAccount(user,snapshot,view=location.hash.slice(1)){
     const source=snapshot?.dados??snapshot?.data??snapshot?.snapshot??snapshot;
@@ -420,11 +436,12 @@
     login.hidden=true;portal.hidden=false;
     const destination=labels[view]&&isAllowed(view)?view:'dashboard';
     if(location.hash!==`#${destination}`)history.replaceState(null,'',`#${destination}`);
-    const footer=document.querySelector('.portal-footer>span');footer.textContent='Saniflow · Conta conectada';
+    const footer=document.querySelector('.portal-footer>span');footer.textContent='Bopra · Conta conectada';
     render(destination);
     if(subscriptionPlan&&account.canManageUnits)void openSubscription();
   }
   async function restoreAccount(){
+    if(demoOnly)return;
     const user=await api?.restoreSession();if(!user)return;
     try{const snapshot=await api.loadSnapshot();enterAccount(user,snapshot);}
     catch{document.getElementById('login-error').textContent='Sua sessão existe, mas não foi possível carregar os dados da organização. Tente novamente.';document.getElementById('login-error').hidden=false;}
@@ -432,6 +449,7 @@
   function toast(message,type='') {
     const node=document.createElement('div');node.className=`toast ${type}`;node.textContent=message;
     const region=document.getElementById('toast-region');while(region.children.length>=3)region.firstElementChild.remove();region.append(node);setTimeout(()=>node.remove(),3600);
+    if(type!=='error'&&/salv|registrad|criad|atualizad|adicionad|redefinid|desativad|reativad|conclu|resposta/i.test(message)&&!/não |indispon|ainda|nenhum registro/i.test(message))window.dispatchEvent(new CustomEvent('bopra:success',{detail:{message}}));
   }
   function go(view) { if(!labels[view])return;if(!isAllowed(view)){toast(account?'Esta área não está disponível para seu perfil.':'Esta área não está disponível neste perfil demonstrativo.');return;}history.pushState(null,'',`#${view}`);render(view,true);closeMenu(); }
   function closeMenu(){document.body.classList.remove('menu-open');document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-backdrop').hidden=true;}
@@ -671,7 +689,7 @@
     const number=value=>Number.isFinite(value)?new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3}).format(value):'—';
     const measures={GRAMA:'g',QUILO:'kg',MILILITRO:'ml',LITRO:'L',UNIDADE:'un.'};
     const storage={RESFRIADO:'Resfriado',CONGELADO:'Congelado',AMBIENTE:'Ambiente',DESCONGELAMENTO:'Descongelamento'};
-    return `<article class="production-sheet"><header><span>SANIFLOW · FOLHA DE PRODUÇÃO</span><h2>${escapeHtml(ficha.name)}</h2><p>${escapeHtml(ficha.unit)} · versão ${escapeHtml(ficha.recipeVersion||1)}</p></header>
+    return `<article class="production-sheet"><header><span>BOPRA · FOLHA DE PRODUÇÃO</span><h2>${escapeHtml(ficha.name)}</h2><p>${escapeHtml(ficha.unit)} · versão ${escapeHtml(ficha.recipeVersion||1)}</p></header>
       <dl class="production-summary"><div><dt>Porções planejadas</dt><dd>${number(portions)}</dd></div><div><dt>Rendimento proporcional</dt><dd>${number(Number(production.yieldValue)*ratio)} ${escapeHtml(measures[production.yieldUnit]||production.yieldUnit||'')}</dd></div><div><dt>Conservação</dt><dd>${escapeHtml(storage[production.storage]||'Não informada')}</dd></div><div><dt>Preparo / validade cadastrados</dt><dd>${production.preparationMinutes==null?'—':`${escapeHtml(production.preparationMinutes)} min`} / ${production.shelfDays==null?'—':`${escapeHtml(production.shelfDays)} dias`}</dd></div></dl>
       <h3>Ingredientes</h3><table><thead><tr><th>Insumo</th><th>Quantidade bruta</th><th>Fator de correção</th></tr></thead><tbody>${ficha.ingredients.map(item=>`<tr><td>${escapeHtml(item.name)}${item.resolved?'':' · insumo ausente'}${item.note?`<small>${escapeHtml(item.note)}</small>`:''}</td><td>${number(item.quantity*ratio)} ${escapeHtml(measures[item.measure]||item.measure)}</td><td>${number(item.factor||1)}</td></tr>`).join('')}</tbody></table>
       <h3>Modo de preparo</h3>${production.steps.length?`<ol>${production.steps.slice().sort((a,b)=>a.order-b.order).map(step=>`<li class="${step.critical?'production-critical':''}">${step.critical?'<strong>Ponto crítico</strong> · ':''}${escapeHtml(step.description)}</li>`).join('')}</ol>`:'<p>Modo de preparo não cadastrado.</p>'}
@@ -790,6 +808,7 @@
     if(!item)form.elements.unit.addEventListener('change',updatePeople);
   }
   function openPasswordRecovery(reset=false) {
+    if(demoOnly)return;
     const fields=reset?`${field('Nova senha','senha','password','12 caracteres, maiúscula, minúscula, número e símbolo',true,'autocomplete="new-password" minlength="12" maxlength="128"')}${field('Confirme a nova senha','confirmacao','password','Repita a senha',true,'autocomplete="new-password" minlength="12" maxlength="128"')}`:
       field('E-mail da conta','email','email','voce@empresa.com.br',true,'autocomplete="email" maxlength="254"',document.getElementById('login-email').value);
     dialog.innerHTML=`<div class="dialog-head"><div><span>ACESSO À CONTA</span><h2 id="dialog-title">${reset?'Definir nova senha':'Recuperar senha'}</h2></div><button class="dialog-close" type="button" data-action="close-dialog" aria-label="Fechar">×</button></div><form class="dialog-form">${fields}<p class="login-error" role="alert" data-recovery-error hidden></p><p role="status" data-recovery-status></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-action="close-dialog">Voltar</button><button class="button button-primary" type="submit">${reset?'Salvar nova senha':'Enviar instruções'}</button></div></form>`;
@@ -828,7 +847,7 @@
     if(action==='export:temperatures'&&account){
       if(temperatureFilters.from&&temperatureFilters.to&&temperatureFilters.from>temperatureFilters.to){toast('Revise o período antes de exportar.','error');return;}
       const rows=filteredTemperatures();
-      downloadCsv('saniflow-temperaturas.csv',[
+      downloadCsv('bopra-temperaturas.csv',[
         ['Registro','Unidade','Equipamento','Data (America/Sao_Paulo)','Horário (America/Sao_Paulo)','Leitura (°C)','Mínimo histórico (°C)','Máximo histórico (°C)','Resultado','Responsável pela medição','Ação corretiva','Responsável pela ação','Data da ação (UTC)'],
         ...rows.map(item=>[item._recordId,item.unit,item.equipment,item.date,item.time,item.value??'',item.minimum??'',item.maximum??'',item.status,item.person,item.correction,item.correctionBy,
           item.correctionAt&&Number.isFinite(new Date(item.correctionAt).getTime())?new Date(item.correctionAt).toISOString():''])
@@ -836,7 +855,7 @@
     }
     if(action==='export:disposals'&&account){
       const rows=inScope(data.disposals),costs=account.canSeeCosts;
-      downloadCsv('saniflow-baixas.csv',[
+      downloadCsv('bopra-baixas.csv',[
         ['Lote','Produto','Unidade','Data','Motivo','Conta como perda','Quantidade','Medida','Responsável','Observação',...(costs?['Custo registrado (R$)']:[])],
         ...rows.map(item=>[item.lot,item.product,item.unit,item.date,item.reason,item.isLoss?'Sim':'Não',item.quantity??'',item.measure,item.person,item.notes,...(costs?[item.cost??'']:[])])
       ]);return;
@@ -846,7 +865,7 @@
     if(action==='recover-password'){openPasswordRecovery();return;}
     if(action.startsWith('production-sheet:')){openProductionSheet(action.slice('production-sheet:'.length));return;}
     if(action==='enter-demo'){enterDemo();return;}
-    if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Saniflow · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
+    if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);publishBrotoContext();}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;return;}
     if(action==='close-dialog'){dialog.close();return;}
     if(action.startsWith('visit-detail:')){openVisitDetails(action.slice('visit-detail:'.length));return;}
@@ -1015,11 +1034,11 @@
     if(action.startsWith('product-detail:')){const id=action.slice(15),ficha=data.fichas?.find(item=>item.id===id);if(account&&ficha){document.getElementById(`ficha-${ficha.id}`)?.scrollIntoView({behavior:'smooth',block:'center'});return;}toast(account?'Nenhuma ficha técnica está vinculada a este produto.':`Ficha demonstrativa · ${id}.`);return;}
     if(action.startsWith('team-detail:')){toast(`Permissões de referência para ${action.slice(12)}. Nenhum convite ou dado pessoal foi enviado.`);return;}
     if(action==='export:report'){
-      if(account){const report=accountReportData();downloadCsv('saniflow-relatorio-filtrado.csv',[[`Período: ${report.range}`],[`De: ${report.from}`],[`Até: ${report.to}`],[`Unidade: ${report.unit==='all'?'Todas':report.unit}`],[`Modelo: ${report.model==='all'?'Todos':report.model}`],[],['Unidade','Visitas','Concluídas','Conformidade média','Itens recorrentes','NCs abertas','Situação'],...report.units.map(unit=>[unit.name,unit.visits,unit.completed,Number.isFinite(unit.score)?`${unit.score}%`:'Sem nota',unit.recurring,unit.openIssues,unit.status])]);}
-      else downloadCsv('saniflow-resumo-demonstrativo.csv',[['Unidade','Conformidade','NCs abertas','Situação'],...scopedUnits().map(u=>[u.name,Number.isFinite(u.score)?`${u.score}%`:'Sem nota',u.issues,u.status])]);
+      if(account){const report=accountReportData();downloadCsv('bopra-relatorio-filtrado.csv',[[`Período: ${report.range}`],[`De: ${report.from}`],[`Até: ${report.to}`],[`Unidade: ${report.unit==='all'?'Todas':report.unit}`],[`Modelo: ${report.model==='all'?'Todos':report.model}`],[],['Unidade','Visitas','Concluídas','Conformidade média','Itens recorrentes','NCs abertas','Situação'],...report.units.map(unit=>[unit.name,unit.visits,unit.completed,Number.isFinite(unit.score)?`${unit.score}%`:'Sem nota',unit.recurring,unit.openIssues,unit.status])]);}
+      else downloadCsv('bopra-resumo-demonstrativo.csv',[['Unidade','Conformidade','NCs abertas','Situação'],...scopedUnits().map(u=>[u.name,Number.isFinite(u.score)?`${u.score}%`:'Sem nota',u.issues,u.status])]);
       return;
     }
-    if(action==='export:dossier'){downloadCsv(account?'saniflow-resumo-operacional.csv':'saniflow-dossie-demonstrativo.csv',[['Seção',account?'Registros disponíveis':'Registros de exemplo'],['Visitas',inScope(data.routines).length],['Ocorrências',inScope(data.issues).length],['Ações',inScope(data.actions).length],['Documentos',inScope(data.documents).length]]);toast(account?'Resumo preparado no navegador.':'Resumo demonstrativo preparado localmente.');return;}
+    if(action==='export:dossier'){downloadCsv(account?'bopra-resumo-operacional.csv':'bopra-dossie-demonstrativo.csv',[['Seção',account?'Registros disponíveis':'Registros de exemplo'],['Visitas',inScope(data.routines).length],['Ocorrências',inScope(data.issues).length],['Ações',inScope(data.actions).length],['Documentos',inScope(data.documents).length]]);toast(account?'Resumo preparado no navegador.':'Resumo demonstrativo preparado localmente.');return;}
   }
   function downloadCsv(filename,rows){const csv=rows.map(row=>row.map(cell=>{let value=String(cell??'');if(/^[\s]*[=+@-]/.test(value))value=`'${value}`;return `"${value.replace(/"/g,'""')}"`;}).join(';')).join('\r\n');const blob=new Blob([`\uFEFF${csv}`],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
   function applyFilters() {
@@ -1062,6 +1081,7 @@
   window.addEventListener('hashchange',()=>{if(account||getSession(SESSION_KEY)==='preview'){const requested=location.hash.slice(1);if(!isAllowed(requested)){history.replaceState(null,'',`#dashboard`);render('dashboard');}else render(requested);}});
   document.getElementById('portal-login-form').addEventListener('submit',async event=>{
     event.preventDefault();
+    if(demoOnly)return;
     const form=event.currentTarget,email=form.elements.email.value.trim(),password=form.elements.senha.value;
     const error=document.getElementById('login-error'),submit=form.querySelector('[type="submit"]');
     error.hidden=true;submit.disabled=true;submit.textContent='Conectando…';
@@ -1079,7 +1099,9 @@
       form.elements.senha.value='';error.textContent=failure.message||'Não foi possível entrar. Tente novamente.';error.hidden=false;
     }finally{submit.disabled=false;submit.innerHTML='Entrar na minha conta <span aria-hidden="true">↗</span>';}
   });
-  if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
+  publishBrotoContext();
+  if(demoOnly){if(getSession(SESSION_KEY)==='preview')enterDemo();}
+  else if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
   else if(location.hash==='#recuperar'){history.replaceState(null,'',location.pathname+location.search);login.hidden=false;portal.hidden=true;openPasswordRecovery();}
   else if(getSession(SESSION_KEY)==='preview'){login.hidden=true;portal.hidden=false;render(location.hash.slice(1));}
   else restoreAccount();

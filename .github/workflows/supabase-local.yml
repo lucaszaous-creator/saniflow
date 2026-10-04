@@ -21,15 +21,15 @@ jobs:
           NODE_ENV=production
           SUPABASE_URL=https://supabase.example.invalid
           SUPABASE_PUBLIC_KEY=sb_publishable_local_fixture
-          WEB_ORIGINS=https://app.example.invalid
-          PASSWORD_RECOVERY_URL=https://app.example.invalid/portal/
+          WEB_ORIGINS=https://app.bopra.example
+          PASSWORD_RECOVERY_URL=https://app.bopra.example/portal/
           COOKIE_SECURE=true
           EOF
           cat > tmp/deploy.env <<EOF
           ACME_EMAIL=operacao@example.invalid
-          API_DOMAIN=api.example.invalid
-          PORTAL_DOMAIN=app.example.invalid
-          SITE_DOMAIN=example.invalid
+          API_DOMAIN=api.bopra.example
+          PORTAL_DOMAIN=app.bopra.example
+          SITE_DOMAIN=bopra.example
           SANIFLOW_API_ENV_FILE=$PWD/tmp/api-deploy.env
           EOF
       - name: Validar Compose e Caddy sem emitir certificados
@@ -37,9 +37,9 @@ jobs:
           docker compose --env-file tmp/deploy.env -f infra/deploy/compose.yaml config --quiet
           docker run --rm \
             -e ACME_EMAIL=operacao@example.invalid \
-            -e API_DOMAIN=api.example.invalid \
-            -e PORTAL_DOMAIN=app.example.invalid \
-            -e SITE_DOMAIN=example.invalid \
+            -e API_DOMAIN=api.bopra.example \
+            -e PORTAL_DOMAIN=app.bopra.example \
+            -e SITE_DOMAIN=bopra.example \
             -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Construir e iniciar API com as restrições de produção

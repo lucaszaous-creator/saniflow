@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildApp } from '../src/server.js';
 import { validateEnvironment } from '../src/environment.js';
 
-const origin='https://app.saniflow.com.br';
+const origin='https://app.bopra.example';
 const env={NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:origin};
 const jwt=payload=>`eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.${Buffer.from('test-signature').toString('base64url')}`;
 async function setup(t,overrides={},fetchImplementation=async()=>{throw new Error('Rede não esperada neste teste');}){
@@ -41,6 +41,28 @@ test('origem externa recebe 403 sem permissão CORS',async t=>{
   const response=await app.inject({url:'/v1/web/acesso/sessao',headers:{origin:'https://evil.example'}});
   assert.equal(response.statusCode,403);
   assert.equal(response.headers['access-control-allow-origin'],undefined);
+});
+
+test('GET/HEAD same-origin sem Origin exigem Fetch Metadata, Referer autorizado e Host coincidente',async t=>{
+  const app=await setup(t);
+  const headers={host:'app.bopra.example',referer:origin+'/portal/index.html','sec-fetch-site':'same-origin'};
+  for(const method of ['GET','HEAD']){
+    const response=await app.inject({method,url:'/v1/web/acesso/sessao',headers});
+    assert.equal(response.statusCode,401,'passa pela origem, continua exigindo sessão');
+  }
+  for(const invalid of [
+    {},{...headers,'sec-fetch-site':undefined},{...headers,'sec-fetch-site':'same-site'},
+    {...headers,'sec-fetch-site':'cross-site'},{...headers,referer:undefined},
+    {...headers,referer:'not-a-url'},{...headers,referer:'https://evil.example/portal/'},
+    {...headers,host:'api.bopra.example'},{...headers,host:'app.bopra.example:8443'},
+    {...headers,origin:'https://evil.example'},{...headers,origin:''},
+    {...headers,referer:'https://user:password@app.bopra.example/portal/'}
+  ]){
+    const response=await app.inject({url:'/v1/web/acesso/sessao',headers:Object.fromEntries(Object.entries(invalid).filter(([,value])=>value!==undefined))});
+    assert.equal(response.statusCode,403,JSON.stringify(invalid));
+  }
+  const mutation=await app.inject({method:'POST',url:'/v1/web/acesso/sair',headers:{...headers,cookie:'__Host-sf_csrf=fixture-csrf','x-csrf-token':'fixture-csrf'},payload:{}});
+  assert.equal(mutation.statusCode,403,'Fetch Metadata não substitui Origin em mutações');
 });
 
 test('readiness diferencia processo vivo de dependências indisponíveis',async t=>{
@@ -180,6 +202,9 @@ test('login web entrega cookies seguros, sem JWT no corpo',async t=>{
   const restored=await app.inject({url:'/v1/web/acesso/sessao',headers:{origin,cookie:cookieHeader}});
   assert.equal(restored.statusCode,200,restored.body);
   assert.equal(restored.json().usuario.id,user.id);
+  const sameOriginRead=await app.inject({url:'/v1/web/acesso/sessao',headers:{host:'app.bopra.example',referer:origin+'/portal/','sec-fetch-site':'same-origin',cookie:cookieHeader}});
+  assert.equal(sameOriginRead.statusCode,200,sameOriginRead.body);
+  assert.equal(sameOriginRead.json().usuario.id,user.id);
   const logout=await app.inject({method:'POST',url:'/v1/web/acesso/sair',headers:{origin,cookie:cookieHeader,'x-csrf-token':response.json().csrfToken},payload:{}});
   assert.equal(logout.statusCode,204);
   assert.ok(logout.cookies.every(cookie=>cookie.value===''));

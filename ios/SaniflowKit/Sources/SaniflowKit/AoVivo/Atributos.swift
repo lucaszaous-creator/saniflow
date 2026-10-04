@@ -165,7 +165,7 @@ public struct ResumoParaWidget: Codable, Hashable, Sendable {
     }
 
     public static let chave = "resumo_para_widget"
-    public static let grupo = "group.br.com.saniflow"
+    public static let grupo = "group.br.com.bopra"
 
     /// Publica o resumo para a extensão.
     public static func publicar(_ resumo: ResumoParaWidget) {

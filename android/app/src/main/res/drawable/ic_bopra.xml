@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Silhueta monocromática da marca Bopra para a barra de notificações. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="128" android:viewportHeight="128"
+    android:tint="#FFFFFFFF">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M35,23h17v29c6,-8 14,-12 25,-12 20,0 33,15 33,35s-13,34 -33,34c-11,0 -19,-4 -25,-12v10H35V23zM52,75c0,11 8,19 19,19s20,-8 20,-19 -9,-19 -20,-19 -19,8 -19,19z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M68,32c0,-16 13,-23 29,-21 -1,16 -11,26 -29,21z" />
+</vector>

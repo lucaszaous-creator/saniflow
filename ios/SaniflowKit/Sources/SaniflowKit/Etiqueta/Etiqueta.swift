@@ -19,7 +19,7 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
     public let urlDoQr: String
     public let timeZone: String
 
-    public static let baseDoQr = "https://app.saniflow.com.br/l/"
+    public static let baseDoQr = "https://app.bopra.example/l/"
 
     public init(
         loteId: Id, nomeDaUnidade: String, nomeDoProduto: String, manipuladoEm: Date,

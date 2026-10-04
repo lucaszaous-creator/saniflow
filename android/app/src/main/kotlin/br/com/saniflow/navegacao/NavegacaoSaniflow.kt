@@ -56,7 +56,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import br.com.saniflow.R
+import br.com.bopra.R
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.MarcaSaniflow

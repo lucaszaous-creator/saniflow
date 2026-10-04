@@ -20,6 +20,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  vercel:
+    name: Prévia estática (Vercel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - run: node --test ferramentas/testar-vercel.mjs
+
   api:
     name: API (contratos e segurança)
     runs-on: ubuntu-latest
@@ -203,13 +213,13 @@ jobs:
 
       # O APK sai separado dos relatórios de propósito: quem vai instalar no
       # celular para testar não precisa baixar vinte megabytes de relatório de
-      # lint junto. O identificador é `br.com.saniflow.debug`, então convive com
+      # lint junto. O identificador é `br.com.bopra.debug`, então convive com
       # uma futura versão de loja no mesmo aparelho.
       - name: Guardar o aplicativo para instalar
         if: success()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: saniflow-android-debug
+          name: bopra-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
@@ -271,7 +281,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project Saniflow.xcodeproj \
+            -project Bopra.xcodeproj \
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
@@ -308,12 +318,15 @@ jobs:
           cat /tmp/saniflow-localhost.log
           exit 1
 
+      - name: Preparar trial fictício pelos endpoints locais antes da escrita nativa
+        run: node api/scripts/prepare-native-local-fixture.mjs
+
       - name: Testar o alvo do aplicativo
         working-directory: ios
         run: |
           set -o pipefail
           xcodebuild test \
-            -project Saniflow.xcodeproj \
+            -project Bopra.xcodeproj \
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
@@ -335,7 +348,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: saniflow-ios-testes
+          name: bopra-ios-testes
           path: |
             ios/build/ResultadosDeTeste.xcresult
             ios/build/xcode-test.log
@@ -361,6 +374,6 @@ jobs:
         if: always() && steps.build_ios.conclusion == 'success'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: saniflow-ios-simulador
+          name: bopra-ios-simulador
           path: ios/Saniflow-simulador.zip
           if-no-files-found: warn

@@ -235,7 +235,7 @@ class RelatorioEmPdf(private val contexto: Context) {
 
             quebrarSePreciso(40f)
             tela.drawText(
-                "O Saniflow organiza, registra e evidencia as informações exigidas pela legislação sanitária.",
+                "A Bopra organiza, registra e evidencia as informações exigidas pela legislação sanitária.",
                 MARGEM, y, miudo
             )
             y += 10f
@@ -430,7 +430,7 @@ class RelatorioEmPdf(private val contexto: Context) {
 
     private fun rodape(tela: Canvas, numero: Int) {
         tela.drawLine(MARGEM, ALTURA - MARGEM - 14f, LARGURA - MARGEM, ALTURA - MARGEM - 14f, regua)
-        tela.drawText("Saniflow", MARGEM, ALTURA - MARGEM, miudo)
+        tela.drawText("Bopra", MARGEM, ALTURA - MARGEM, miudo)
         val paginaTexto = "Página $numero"
         tela.drawText(
             paginaTexto,

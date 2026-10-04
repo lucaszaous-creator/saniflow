@@ -39,12 +39,12 @@ test('limite por conta compartilha caixa/espaços e libera após a janela',()=>{
 
 test('rotas web e mobile compartilham limite da conta entre IPs',async t=>{
   let calls=0;
-  const app=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.saniflow.com.br'},logger:false,
+  const app=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.bopra.example'},logger:false,
     fetchImplementation:async()=>{calls++;return new Response(JSON.stringify({msg:'Invalid credentials'}),{status:400,headers:{'content-type':'application/json'}});}});
   t.after(()=>app.close());
   for(let i=0;i<11;i++){
     const response=await app.inject({method:'POST',url:i%2?'/v1/acesso/entrar':'/v1/web/acesso/entrar',remoteAddress:`192.0.2.${i+1}`,
-      headers:{origin:'https://app.saniflow.com.br'},payload:{email:'test@example.invalid',senha:'FakePassword123!'}});
+      headers:{origin:'https://app.bopra.example'},payload:{email:'test@example.invalid',senha:'FakePassword123!'}});
     assert.equal(response.statusCode,i<10?401:429,response.body);
   }
   assert.equal(calls,10);

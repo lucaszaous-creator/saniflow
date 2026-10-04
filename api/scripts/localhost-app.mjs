@@ -1,10 +1,13 @@
 // Executable localhost fixture. Fastify validation/auth/CSRF/projections are real;
 // GoTrue, PostgREST, storage and billing are deliberately simulated, without network.
 import { buildApp } from '../src/server.js';
+import { subscriptionAccess,subscriptionRequiredError,SUBSCRIPTION_REQUIRED } from '../src/subscription-access.js';
+import { applyLocalBillingEvent,localBillingEventSchema } from './local-subscriptions.mjs';
 import { randomUUID, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { hashPassword,checkPassword,isManager,localModules,createMemberSchema,editMemberSchema } from './local-members.mjs';
+import { createLocalMailRecovery, registerLocalMailRoutes } from './local-mail-recovery.mjs';
 
 export const localCredentials=Object.freeze({email:'teste@example.invalid',senha:'LocalTeste123!'});
 export const localIds=Object.freeze({user:'00000000-0000-0000-0000-000000000001',organization:'00000000-0000-0000-0000-000000000010',unit:'00000000-0000-0000-0000-000000000011'});
@@ -34,7 +37,7 @@ const seed=()=>{
     }};
 };
 
-export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[]}={}){
+export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
   if(!['http://localhost:4173','http://127.0.0.1:4173'].includes(webOrigin))throw failure('Origem local inválida.');
   let state=seed();
   if(statePath){
@@ -45,7 +48,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
   const persist=()=>{
     if(!statePath)return Promise.resolve();
     const bytes=JSON.stringify(state,null,2);
-    pending=pending.then(async()=>{await mkdir(dirname(statePath),{recursive:true});await writeFile(statePath+'.next',bytes,{mode:0o600});await rename(statePath+'.next',statePath);});
+    pending=pending.catch(()=>{}).then(async()=>{await mkdir(dirname(statePath),{recursive:true});await writeFile(statePath+'.next',bytes,{mode:0o600});await rename(statePath+'.next',statePath);});
     return pending;
   };
   // Migrate the existing local JSON without deleting operational data. Passwords
@@ -65,6 +68,10 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
   }
   await persist();
   const sessions=new Map(),refreshes=new Map();
+  let mutationQueue=Promise.resolve();
+  const serialized=fn=>{
+    const job=mutationQueue.then(fn);mutationQueue=job.catch(()=>{});return job;
+  };
   const membershipFor=userId=>state.memberships.find(member=>member.user_id===userId&&member.status==='active');
   const userFor=userId=>state.users.find(item=>item.id===userId);
   const accountFor=userId=>{
@@ -77,18 +84,33 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     if(!unit||!member||write&&member.role==='cliente')return false;
     return isManager(member.role)||grantsFor(actor,member.organization_id).some(grant=>grant.unit_id===unitId&&(!module||(write?grant.modules.includes(module):canReadModule(grant.modules,module))));
   };
-  const tokenSession=async userId=>{
+  const tokenSession=userId=>serialized(async()=>{
+    if(!membershipFor(userId))throw failure('Conta sem acesso ativo.',403);
     const stored=userFor(userId),user={id:stored.id,email:stored.email};
     const refresh=randomBytes(32).toString('base64url'),exp=Math.floor(now()/1000)+3600,id=randomUUID();
     const access=`eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({sub:user.id,exp,session_id:id})).toString('base64url')}.${randomBytes(32).toString('base64url')}`;
     const data={access_token:access,refresh_token:refresh,token_type:'bearer',expires_in:3600,expires_at:exp,user};
     sessions.set(access,data);refreshes.set(refresh,data);
     state.sessionMetadata.push({id,userId,createdAt:now(),expiresAt:exp*1000,revokedAt:null});await persist();return data;
-  };
+  });
   const revoke=userId=>{
     for(const [token,data] of sessions)if(data.user.id===userId){sessions.delete(token);refreshes.delete(data.refresh_token);}
     for(const meta of state.sessionMetadata)if(meta.userId===userId&&!meta.revokedAt)meta.revokedAt=now();
   };
+  const recovery=createLocalMailRecovery({
+    findUser:email=>state.users.find(user=>user.email===email),
+    isActive:userId=>Boolean(membershipFor(userId)),
+    createSession:tokenSession, now, recoveryUrl:webOrigin+'/portal/index.html',
+    commitPasswordReset:(userId,password)=>serialized(async()=>{
+      if(!membershipFor(userId))throw failure('Conta sem acesso ativo.',403);
+      const hash=await hashPassword(password),user=userFor(userId),oldPassword=user.password;
+      const metadata=state.sessionMetadata.map(meta=>({...meta}));
+      user.password=hash;
+      for(const meta of state.sessionMetadata)if(meta.userId===userId&&!meta.revokedAt)meta.revokedAt=now();
+      try{await persist();}catch(error){user.password=oldPassword;state.sessionMetadata=metadata;throw error;}
+      revoke(userId);
+    })
+  });
   const organization=orgId=>state.organizations.find(item=>item.id===orgId);
   const usage=orgId=>({unidades:state.units.filter(unit=>unit.active&&unit.organization_id===orgId).length,membros:state.memberships.filter(member=>member.status==='active'&&member.organization_id===orgId).length});
   const currentPlan=orgId=>{
@@ -117,6 +139,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     const unitId=body.unidadeId||body.unitId||previous?.unidadeId||linked?.unidadeId;
     const module=entityModule[entity];
     if(!permitted(actor,unitId,module,true))return reject('SEM_PERMISSAO');
+    if(!subscriptionAccess(effectiveSubscription(membershipFor(actor).organization_id),{nowMs:now()}).permiteOperacoes)return reject(SUBSCRIPTION_REQUIRED);
     if(!isManager(membershipFor(actor).role)){
       if(hasFinancial(body))return reject('CAMPO_FINANCEIRO_NAO_PERMITIDO');
       body=withoutFinancial(body);
@@ -139,6 +162,10 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     const headers=new Headers(options.headers||(input instanceof Request?input.headers:undefined));
     const token=headers.get('authorization')?.replace(/^Bearer /,'');
     const body=options.body?JSON.parse(options.body):{};
+    if(['/auth/v1/recover','/auth/v1/verify'].includes(url.pathname)){
+      const handled=await recovery.handleAuth({url,method:options.method||'GET',body,token});
+      if(handled)return handled;
+    }
     if(url.pathname==='/auth/v1/token'){
       if(url.searchParams.get('grant_type')==='refresh_token'){
         const old=refreshes.get(body.refresh_token);if(!old||!membershipFor(old.user.id))return json({msg:'Invalid refresh token'},400);
@@ -153,6 +180,10 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     const session=sessions.get(token);
     if(!session||session.expires_at<=Math.floor(now()/1000)||!membershipFor(session.user.id))return json({code:'28000',msg:'Invalid session'},401);
     const actor=session.user.id,member=membershipFor(actor),orgId=member.organization_id,account=accountFor(actor);
+    if(url.pathname==='/auth/v1/user'&&options.method==='PUT'){
+      const handled=await recovery.handleAuth({url,method:'PUT',body,token,session});
+      if(handled)return handled;
+    }
     const matching=(rows)=>rows.filter(row=>{
       for(const [key,value] of url.searchParams){
         if(value.startsWith('eq.')&&String(row[key])!==value.slice(3))return false;
@@ -165,12 +196,18 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     const recordSnapshot=()=>Object.fromEntries(Object.entries(state.records).map(([entity,rows])=>[entity,rows.filter(row=>permitted(actor,row.unidadeId,entityModule[entity])).map(row=>isManager(member.role)?row:{...row,corpo:withoutFinancial(row.corpo)})]));
     if(url.pathname==='/auth/v1/user')return json(session.user);
     if(url.pathname==='/auth/v1/logout'){
+      return serialized(async()=>{
       const scope=url.searchParams.get('scope');
       if(scope==='global')revoke(actor);
       else{sessions.delete(token);refreshes.delete(session.refresh_token);const meta=state.sessionMetadata.find(item=>item.id===JSON.parse(Buffer.from(token.split('.')[1],'base64url')).session_id);if(meta)meta.revokedAt=now();}
       await persist();return new Response(null,{status:204});
+      });
     }
     if(url.pathname==='/rest/v1/rpc/account_context')return json(account);
+    if(url.pathname==='/rest/v1/rpc/subscription_access'){
+      if(body.p_organization_id!==orgId)return json({code:'42501'},400);
+      return json(subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}));
+    }
     if(url.pathname==='/rest/v1/profiles'){
       const profiles=matching(visibleProfiles).map(({password,...profile})=>profile);
       return json(headers.get('accept')?.includes('vnd.pgrst.object')?(profiles[0]||null):profiles);
@@ -193,6 +230,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
       if(!permitted(actor,unitId,'validades',true))return json({code:'42501'},400);
       const existing=state.ranges[requestId];
       if(existing){if(existing.unidadeId!==unitId||existing.data!==date||existing.deviceId!==deviceId)return json({code:'23505'},400);return json(existing);}
+      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)return json({code:'P4020'},400);
       const key=`${unitId}:${date}`,start=(state.counters[key]||0)+1,end=Math.min(start+98,999);
       if(start>999)return json({code:'54000'},400);
       const range={reservaId:randomUUID(),unidadeId:unitId,data:date,inicio:start,fim:end,timeZone:state.units.find(unit=>unit.id===unitId).time_zone,deviceId};
@@ -205,6 +243,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
       const operationKey=`${orgId}:${actor}:${body.p_request_id}`,operation=state.operations[operationKey];
       if(operation)return operation.input===JSON.stringify(body)?json(operation.result):json({code:'23505'},400);
       if(body.p_base_version!==(previous?.version??0))return json({code:'40001'},400);
+      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)return json({code:'P4020'},400);
       if(!previous&&usage(orgId).unidades>=currentPlan(orgId).unidades)return json({code:'54000',message:'Limite de unidades do plano local.'},400);
       try{new Intl.DateTimeFormat('pt-BR',{timeZone:body.p_body.fuso});}catch{return json({code:'22023'},400);}
       const data=body.p_body;
@@ -218,12 +257,16 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
       if(operation)return operation.input===JSON.stringify(body)?json(operation.result):json({code:'23505'},400);
       const previous=state.grants.find(grant=>grant.unit_id===body.p_unit_id&&grant.user_id===body.p_user_id);
       if(body.p_base_version!==(previous?.version||0))return json({code:'40001'},400);
+      if(body.p_active&&!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)return json({code:'P4020'},400);
       const grant={organization_id:orgId,user_id:body.p_user_id,unit_id:body.p_unit_id,modules:body.p_modules.filter(module=>modules.includes(module)),active:body.p_active,version:(previous?.version||0)+1};
       state.grants=[...state.grants.filter(item=>item!==previous),grant];const result={versao:grant.version};state.operations[key]={input:JSON.stringify(body),result};await persist();return json(result);
     }
     return json({message:'Operação não implementada no ambiente local simulado'},501);
   };
-  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/',COOKIE_SECURE:'true'},logger:false,fetchImplementation,localMemberRoutes:true});
+  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken},logger:false,fetchImplementation,localMemberRoutes:true});
+  app.decorate('localMailRecovery',recovery);
+  if(localMailKey)registerLocalMailRoutes(app,{recovery,adminKey:localMailKey});
+  else app.addHook('onClose',async()=>recovery.clear());
   app.addHook('onRequest',async(_request,reply)=>{reply.header('X-Saniflow-Ambiente','local-simulado');});
   app.addHook('onClose',async()=>{await pending;});
   const requireLocalSession=async(request,reply,mutating=false)=>{
@@ -245,10 +288,6 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     const user=userFor(member.user_id);
     return {id:user.id,nome:user.display_name,email:user.email,perfil:member.role,ativo:member.status==='active',versao:member.version,
       unidades:state.grants.filter(grant=>grant.user_id===user.id&&grant.organization_id===member.organization_id&&grant.active).map(grant=>({unidadeId:grant.unit_id,modulos:grant.modules}))};
-  };
-  let mutationQueue=Promise.resolve();
-  const serialized=fn=>{
-    const job=mutationQueue.then(fn);mutationQueue=job.catch(()=>{});return job;
   };
   const validateUnits=(units,orgId)=>{
     if(new Set(units.map(item=>item.unidadeId)).size!==units.length)throw failure('Cada unidade deve aparecer uma vez.',400);
@@ -282,6 +321,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
       if(!isManager(membershipFor(account.id)?.role))throw failure('Sessão de gestão encerrada.',403);
       const body=request.body,orgId=account.organizacao.id,op=await memberOperation(account,body);
       if(op.old)return op.old.result;
+      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)throw subscriptionRequiredError();
       validateUnits(body.unidades,orgId);
       if(usage(orgId).membros>=currentPlan(orgId).membros)throw failure('Limite de membros do plano atingido. Desative um membro ou altere o plano.',409);
       const email=body.email.trim().toLowerCase();
@@ -301,6 +341,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
       if(op.old)return op.old.result;
       const member=state.memberships.find(item=>item.user_id===request.params.id&&item.organization_id===orgId);
       if(!member)throw failure('Membro não encontrado nesta organização.',404);
+      if(body.ativo&&!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)throw subscriptionRequiredError();
       if(member.version!==body.versaoBase)throw failure('O membro mudou. Atualize a equipe antes de continuar.',409);
       validateUnits(body.unidades,orgId);
       if(member.status!=='active'&&body.ativo&&usage(orgId).membros>=currentPlan(orgId).membros)throw failure('Limite de membros do plano atingido.',409);
@@ -315,7 +356,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     });
   });
   app.get('/v1/portal/assinatura',async(request,reply)=>{
-    const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),uso:usage(orgId)};
+    const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),acesso:subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}),uso:usage(orgId)};
   });
   const empty={body:{type:'object',additionalProperties:false}};
   app.post('/v1/portal/assinatura/checkout',{schema:{body:{type:'object',additionalProperties:false,required:['plano'],properties:{plano:{type:'string',enum:localPlans.map(plan=>plan.id)}}}}},async(request,reply)=>{
@@ -332,6 +373,14 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     const account=await requireManager(request,reply,true),org=organization(account.organizacao.id),current=effectiveSubscription(org.id);
     if(!['trialing','active'].includes(current.status))throw failure('Não há assinatura local vigente.',409);
     org.subscription={...current,cancel_at_period_end:cancel};await persist();return {simulado:true,assinatura:effectiveSubscription(org.id)};
+  });
+  if(allowBillingSimulation)app.post('/v1/local/assinatura/evento',{schema:localBillingEventSchema},async(request,reply)=>{
+    const account=await requireManager(request,reply,true);
+    return serialized(async()=>{
+      const org=organization(account.organizacao.id);
+      const result=applyLocalBillingEvent(org,request.body,{nowMs:now(),plans:localPlans,usage:usage(org.id)});
+      await persist();return result;
+    });
   });
   app.get('/v1/portal/assinatura/faturas',async(request,reply)=>{await requireManager(request,reply);return {simulado:true,faturas:[]};});
   // Recover/reset and storage aren't silently reported as working.

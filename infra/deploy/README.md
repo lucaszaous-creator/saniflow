@@ -8,9 +8,9 @@ continuam pendentes. Não houve publicação.
 
 1. Concluir os critérios do relatório em `docs/auditoria-producao-2026-10-03/relatorio.html`.
 2. Configurar DNS dos três domínios, regras de entrada 80/443 e a rede privada.
-3. Guardar configuração em `/etc/saniflow/api.env` fora do checkout, com leitura restrita. A API usa JWT do usuário; workers de cobrança/documentos usam roles dedicadas.
+3. Guardar configuração em `/etc/bopra/api.env` fora do checkout, com leitura restrita. A API usa JWT do usuário; workers de cobrança/documentos usam roles dedicadas.
 4. Configurar o compose com um arquivo externo baseado em `.env.example`.
-5. Validar `docker compose --env-file /etc/saniflow/deploy.env -f infra/deploy/compose.yaml config --quiet` e `docker compose ... build`. Nunca publicar a saída de `config`, que pode incluir segredos.
+5. Validar `docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml config --quiet` e `docker compose ... build`. Nunca publicar a saída de `config`, que pode incluir segredos.
 6. Somente após aprovação do gate, iniciar com `docker compose ... up -d`. Verificar TLS, `/health`, `/ready`, cookies, origem/CSRF, dois tenants e webhooks do sandbox.
 
 `172.31.50.10` é o único proxy confiável da API; a porta 8080 não está publicada.
@@ -19,7 +19,13 @@ Não confiar em toda a rede privada. Réplicas adicionais exigem limite comparti
 
 Os domínios precisam coincidir com `WEB_ORIGINS`, `PASSWORD_RECOVERY_URL`,
 `STRIPE_PORTAL_RETURN_URL`, a configuração Auth e `site/portal/portal-api.js`.
-O pacote mantém os domínios já usados pelo código; não comprova sua titularidade ou DNS.
+Os defaults `api.bopra.example`, `app.bopra.example` e `bopra.example` são exemplos
+reservados. Substitua por domínios contratados e comprovados antes de implantar;
+nenhum domínio ou DNS foi adquirido/configurado nesta etapa.
+A configuração do portal usa a própria origem: o host de `PORTAL_DOMAIN` encaminha
+`/v1/*` para a API, preservando o Host e os headers da requisição. Os demais caminhos
+servem o site. O nome Compose `saniflow` e `SANIFLOW_API_ENV_FILE` permanecem para
+preservar a identidade dos volumes/configurações anteriores.
 A política CSP permite estilos locais e fontes do Google; scripts são locais.
 
 ## Operação exigida

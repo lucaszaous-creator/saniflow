@@ -49,7 +49,7 @@ enable_confirmations = true
 secure_password_change = true
 
 [auth.email.template.recovery]
-subject = "Redefinir sua senha no Saniflow"
+subject = "Redefinir sua senha na Bopra"
 content_path = "./supabase/templates/recovery.html"
 
 [analytics]

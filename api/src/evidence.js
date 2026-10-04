@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { subscriptionRpcError } from './subscription-access.js';
 import { jpegCandidate,decodeJpeg } from './image-validation.js';
 
 const uuid='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
@@ -12,6 +13,7 @@ function sessionId(context){
   return id;
 }
 function failStore(error){
+  const billingError=subscriptionRpcError(error);if(billingError)return billingError;
   const status=error.code==='28000'?401:error.code==='42501'?403:['22023','23505','40001','54000','55000','P0001'].includes(error.code)?409:503;
   return Object.assign(new Error(status===401?'Sessão encerrada.':status===403?'Seu perfil não pode enviar esta evidência.':status===409?'O arquivo mudou ou excede o limite da empresa. Revise antes de reenviar.':'O armazenamento de evidências está indisponível.'),{statusCode:status});
 }

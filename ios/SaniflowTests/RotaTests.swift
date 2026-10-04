@@ -18,6 +18,22 @@ final class RotaTests: XCTestCase {
         XCTAssertEqual(rota.pilha, [.rastreio(Id("lote-1"))])
     }
 
+    func testQrBopraAbreORastreioPreservandoLeituraLegada() {
+        let rota = Rota()
+        rota.abrir(URL(string: "https://app.bopra.example/l/lote-bopra")!)
+        XCTAssertEqual(rota.aba, .validades)
+        XCTAssertEqual(rota.pilha, [.rastreio(Id("lote-bopra"))])
+        rota.abrir(URL(string: "https://app.saniflow.com.br/l/lote-antigo")!)
+        XCTAssertEqual(rota.pilha, [.rastreio(Id("lote-antigo"))])
+    }
+
+    func testSchemeBopraAbreResfriamento() {
+        let rota = Rota()
+        rota.abrir(URL(string: "bopra://resfriamento/resf-bopra")!)
+        XCTAssertEqual(rota.aba, .temperaturas)
+        XCTAssertEqual(rota.pilha, [.resfriamento(Id("resf-bopra"))])
+    }
+
     func testLiveActivityDeResfriamentoAbreATelaDoProcesso() {
         let rota = Rota()
         rota.abrir(URL(string: "saniflow://resfriamento/resf-1")!)

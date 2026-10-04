@@ -1,4 +1,8 @@
-# Saniflow
+# Bopra
+
+Nome público atualizado em 2026-10-04. [Marca e compatibilidade](docs/marca-bopra.md)
+explica os identificadores internos preservados, os domínios de exemplo e os limites
+das capturas e exportações anteriores. O repositório continua no diretório `saniflow`.
 
 Gestão inteligente de segurança alimentar — plataforma para nutricionistas responsáveis
 técnicas, consultorias e operações que respondem por serviços de alimentação.
@@ -15,7 +19,8 @@ Conta fictícia: `teste@example.invalid` / `LocalTeste123!`. A API de validaçã
 cookies/CSRF e projeção é executada, mas Auth/PostgREST/Storage/Stripe **não são serviços
 reais nesse modo**. Registros, membros e assinatura de avaliação persistem em
 `tmp/localhost/state.json`; nenhum pagamento é feito. A revisão atual usa
-`SANIFLOW_LOCAL_STATE_PATH=redesign-state.json` para preservar o histórico anterior.
+`BOPRA_LOCAL_STATE_PATH=redesign-state.json` para preservar o histórico anterior;
+`SANIFLOW_LOCAL_STATE_PATH` continua aceito como alias.
 **Equipe e membros → Cadastrar membro** cria um login local individual, com perfil,
 unidades e módulos próprios. Uploads e recuperação por e-mail exigem os serviços
 externos configurados. Veja o roteiro funcional para iniciar a mesma base da revisão.
@@ -167,7 +172,7 @@ projeto em `android/README.md`.
 ```bash
 cd ios
 xcodegen generate       # brew install xcodegen
-open Saniflow.xcodeproj
+open Bopra.xcodeproj
 ```
 
 Requer Xcode 16 e macOS. O `.xcodeproj` não é versionado — a fonte da verdade é
@@ -226,7 +231,7 @@ diagnósticos individuais e não certificam prontidão nem completude da auditor
 
 - **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o
   cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:
-  `api.saniflow.com.br` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
+  `api.bopra.example` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
   separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.
 - **Sincronização contínua no Android e iOS.** No Android, o login autenticado baixa um snapshot
   por bearer e o importa no Room particionado por UUID de conta; o WorkManager atualiza a carteira

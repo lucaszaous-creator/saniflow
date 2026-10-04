@@ -16,7 +16,7 @@ import SaniflowKit
 @MainActor
 final class Sessao {
 
-    static let grupo = "group.br.com.saniflow"
+    static let grupo = "group.br.com.bopra"
 
     private enum Chave {
         static let profissionalId = "profissional_id"

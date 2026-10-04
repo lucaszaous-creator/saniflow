@@ -108,7 +108,7 @@ class RepositorioDeAcesso(
             if (erro is CancellationException) throw erro
             val mensagem = "Não foi possível atualizar as unidades. Sua sessão continua ativa e a cópia local foi preservada. Tente novamente."
             sessao.registrarFalhaDeSincronizacao(credencial.profissionalId, mensagem)
-            android.util.Log.w("SaniflowCarteira", "Falha na atualização: ${erro.javaClass.simpleName}")
+            android.util.Log.w("BopraCarteira", "Falha na atualização: ${erro.javaClass.simpleName}")
             Result.failure(IllegalStateException(mensagem, erro))
         } finally {
             sessao.definirCarteiraEmAtualizacao(false)

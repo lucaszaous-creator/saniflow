@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Confere as quatro prévias móveis publicadas contra telas nativas reais.
+"""Confere a captura Android e as prévias HTML contra telas nativas reais.
 
 É uma conferência de existência e composição, não uma captura de emulador.
 Verificação visual em dispositivos continua em docs/como-testar.md.
 """
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 RAIZ = Path(__file__).resolve().parent.parent
 SITE = RAIZ / "site/index.html"
@@ -23,14 +25,34 @@ TELAS = {
     "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift",
              {"Android": ("InicioCompacto", "InicioAmplo", "ResumoDaUnidade"),
               "iOS": ("FaixaDeContadores",)}),
-    "visits": ("ios-visits.png", "TelaVisitas.kt", "TelaVisitas.swift",
+    "visits": (None, "TelaVisitas.kt", "TelaVisitas.swift",
                {"Android": ("IndicadoresDaArea", "CartaoDeRegistro"),
                 "iOS": ("LinhaDeLista",)}),
-    "checklist": ("android-checklist.png", "TelaChecklist.kt", "TelaVisitas.swift",
+    "checklist": (None, "TelaChecklist.kt", "TelaVisitas.swift",
                   {"Android": ("TelaChecklist",), "iOS": ("TelaChecklist",)}),
     "production": (None, "TelaNovoLote.kt", "TelaNovoLote.swift",
                    {"Android": ("BotaoPrimario",), "iOS": ("BotaoPrimario",)}),
 }
+
+
+class Elementos(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.tags = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+
+def previa_url(value, plataforma, tela):
+    parts = urlsplit(value or '')
+    query = parse_qs(parts.query)
+    if query.get('embed') == ['1']:
+        query.pop('embed')
+    return (not parts.scheme and not parts.netloc and not parts.fragment
+            and parts.path == 'mobile-preview.html'
+            and query == {'platform': [plataforma], 'screen': [tela]})
 
 
 def main() -> int:
@@ -38,6 +60,7 @@ def main() -> int:
     previa = PREVIA.read_text(encoding="utf-8")
     html_previa = PREVIA_HTML.read_text(encoding="utf-8")
     erros = []
+    elementos = Elementos(site).tags
     if "Dados demonstrativos" not in site and "DADOS DEMONSTRATIVOS" not in site:
         erros.append("o site precisa identificar os dados de demonstração")
     abas = re.findall(
@@ -56,6 +79,20 @@ def main() -> int:
         erros.append("Android e iOS precisam manter a mesma ordem de abas da prévia")
     if "name==='checklist'" not in previa:
         erros.append("o checklist deve abrir em pilha, sem a barra de abas")
+    ios_frames = [attrs for tag, attrs in elementos if tag == 'iframe'
+                  and previa_url(attrs.get('src'), 'ios', 'visits')]
+    if len(ios_frames) != 1 or not all(word in ios_frames[0].get('title', '').lower()
+                                     for word in ('prévia', 'ios', 'bopra', 'fictícios')):
+        erros.append('visits: o site precisa incorporar uma prévia iOS real por iframe com título acessível')
+    if not any(tag == 'a' and previa_url(attrs.get('href'), 'android', 'checklist')
+               for tag, attrs in elementos):
+        erros.append('checklist: link navegável da prévia Android ausente no site')
+    if ('Bopra' not in html_previa or 'ilustrativas' not in html_previa
+            or 'não são gravadas' not in html_previa or 'fictícios' not in site):
+        erros.append('as prévias precisam informar Bopra, dados fictícios/ilustrativos e ausência de gravação')
+    if any(tag == 'img' and attrs.get('src') in ('screens/ios-visits.png', 'screens/android-checklist.png')
+           for tag, attrs in elementos):
+        erros.append('capturas anteriores de iOS/checklist devem ficar no histórico, fora da apresentação atual')
 
     for tela, (imagem, kt, sw, componentes) in TELAS.items():
         if imagem:
@@ -64,6 +101,11 @@ def main() -> int:
                 erros.append(f"{tela}: screenshot ausente ou incompleto: {imagem}")
             if imagem not in site:
                 erros.append(f"{tela}: screenshot não aparece no site")
+            elif not any(tag == 'img' and attrs.get('src') == 'screens/' + imagem
+                         and all(word in attrs.get('alt', '').lower()
+                                 for word in ('captura', 'android', 'bopra', 'fictícios'))
+                         for tag, attrs in elementos):
+                erros.append(f'{tela}: captura precisa identificar plataforma, marca e dados fictícios no alt')
         if not re.search(rf"\b{tela}\s*:", previa):
             erros.append(f"{tela}: prévia navegável ausente")
         for plataforma, arquivo in (("Android", ANDROID / kt), ("iOS", IOS / sw)):
@@ -79,7 +121,7 @@ def main() -> int:
         for erro in erros:
             print(f"✗ {erro}")
         return 1
-    print("✓ Quatro prévias móveis publicadas, navegáveis e ligadas às telas Android e iOS.")
+    print("✓ Captura Android, prévia iOS incorporada e quatro fluxos HTML navegáveis ligados às telas nativas.")
     return 0
 
 
