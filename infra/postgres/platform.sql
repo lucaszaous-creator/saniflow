@@ -1,6 +1,6 @@
 begin;
 create or replace function app_private.has_active_session() returns boolean
-language plpgsql stable security definer set search_path='' as $
+language plpgsql stable security definer set search_path='' as $$
 declare session uuid; actor uuid:=auth.uid();
 begin
   if actor is null then return false; end if;
@@ -9,7 +9,7 @@ begin
   return exists(select 1 from auth.sessions s join auth.users u on u.id=s.user_id
     where s.id=session and s.user_id=actor and s.purpose='access' and not u.disabled
       and s.not_after>statement_timestamp() and s.access_expires_at>statement_timestamp());
-end $;
+end $$;
 create function auth.account_enabled(actor uuid) returns boolean
 language sql stable security definer set search_path='' as $$
   select exists(select 1 from public.organization_memberships m join public.organizations o on o.id=m.organization_id
@@ -97,7 +97,7 @@ end $$;
 revoke all on function auth.provision_organization(uuid,uuid,text,text,text) from public,anon,authenticated,service_role;
 grant execute on function auth.provision_organization(uuid,uuid,text,text,text) to bopra_auth;
 create or replace function app_private.billing_worker(p_action text,p_data jsonb) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare a app_private.billing_accounts; before_event app_private.billing_accounts;
   org uuid; result jsonb; reason text; now_seconds bigint:=extract(epoch from now())::bigint;
 begin
@@ -204,15 +204,15 @@ begin
       checkout_creation_intent=null,checkout_creation_until=null
     where organization_id=org returning * into a;
   return to_jsonb(a);
-end $;
+end $$;
 
 alter function public.billing_status(uuid) rename to billing_status_before_native;
 revoke all on function public.billing_status_before_native(uuid) from public,anon,authenticated,service_role;
 create function public.billing_status(p_organization_id uuid)returns jsonb
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select public.billing_status_before_native(p_organization_id)||jsonb_build_object('nativeTrial',
    exists(select 1 from app_private.billing_accounts where organization_id=p_organization_id and status='trialing' and subscription_id is null));
-$;
+$$;
 revoke all on function public.billing_status(uuid) from public,anon,service_role;
 grant execute on function public.billing_status(uuid) to authenticated;
 commit;
