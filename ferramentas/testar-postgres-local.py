@@ -87,6 +87,13 @@ select true;
         source_result=run([*psql,'-f',source_path],timeout=40)
         source=source_result.stdout.strip().rstrip(';')
         implementation_source=source
+        # Diagnostics use the previous wire shape as a stable baseline. The
+        # actual function remains measured as agregacao_json_wire and by both
+        # unchanged 50-session latency gates below.
+        if 'r.wire_body' in source:
+            baseline=(Path(__file__).resolve().parents[1]/'infra/supabase/migrations/20261003020000_lot_registration_metadata.sql').read_text(encoding='utf-8')
+            baseline=baseline[baseline.index('create or replace function app_private.portal_snapshot_json_inner'):]
+            source=baseline.split('as $$',1)[1].split('$$;',1)[0].strip().rstrip(';')
         # Diagnostic aggregation variants omit the lot-only outer metadata;
         # full wire compatibility is verified separately by functional cases.
         source=re.sub(r"case when r\.entity='lote' then json_build_object\(.*?else (json_build_object\('id',r\.record_id,.*?'atualizadoEm',r\.updated_at\)) end",r"\1",source,flags=re.S)

@@ -54,7 +54,7 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const unit=randomUUID(),doc=randomUUID(),change=randomUUID();
   await admin.query("insert into public.units(id,organization_id,name,segment) values($1,$2,'Cozinha','restaurante')",[unit,orgs[0]]);
   const body={id:doc,unidadeId:unit,titulo:'Manual',tipo:'manual',versao:1,emitidoEmIso:'2026-01-01'};
-  await admin.query("insert into public.record_versions(organization_id,entity,record_id,version,base_version,unit_id,change_id,change_type,body,submitted_body,actor_id,client_created_at,request_hash)values($1,'documento',$2,1,0,$3,$4,'criacao',$5,$5,$6,now(),$7)",[orgs[0],doc,unit,change,body,ids[0],'1'.repeat(64)]);
+  await admin.query("insert into public.record_versions(organization_id,entity,record_id,version,base_version,unit_id,change_id,change_type,body,submitted_body,actor_id,client_created_at,request_hash,is_deleted)values($1,'documento',$2,1,0,$3,$4,'criacao',$5,$5,$6,now(),$7,false)",[orgs[0],doc,unit,change,body,ids[0],'1'.repeat(64)]);
   await admin.query("insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)values($1,$2,'documento',$3,1,$4,$5,$6)",[orgs[0],unit,doc,body,change,ids[0]]);
   const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native0@example.invalid',senha:password}});
   assert.equal(web.statusCode,200,web.body);
