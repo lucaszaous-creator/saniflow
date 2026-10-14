@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { PDFDocument } from 'pdf-lib';
 import { randomUUID,randomBytes } from 'node:crypto';
 import { buildApp } from '../src/server.js';
 import { postgresBackend } from '../src/postgres/backend.js';
@@ -35,7 +36,7 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const response=await app.inject('/ready');assert.equal(response.statusCode,200,response.body);
  });
  const login=async i=>{const c=backend.createClient();const r=await c.auth.signInWithPassword({email:'native'+i+'@example.invalid',password});assert.equal(r.error,null);return {c,session:r.data.session};};
- let first=await login(0),other=await login(1);
+ let first=await login(0),other=await login(1),downloadTicket;
  await t.test('HTTP aceita token opaco e retorna somente a organização autorizada',async()=>{
   const response=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email:'native0@example.invalid',senha:password}});
   assert.equal(response.statusCode,200,response.body);assert.equal(response.json().token.length,43);
@@ -48,11 +49,38 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   try{await assert.rejects(api.query('select password_hash from auth.users'),{code:'42501'});await assert.rejects(api.query('set role postgres'),{code:'42501'});}finally{await api.end();}
   const units=await first.c.from('units').select('id,name').eq('organization_id',orgs[1]);assert.deepEqual(units.data,[]);
  });
+
+ await t.test('PDF: upload HTTP validado, bytes privados, ticket e revogação',async()=>{
+  const unit=randomUUID(),doc=randomUUID(),change=randomUUID();
+  await admin.query("insert into public.units(id,organization_id,name,segment) values($1,$2,'Cozinha','restaurante')",[unit,orgs[0]]);
+  const body={id:doc,unidadeId:unit,titulo:'Manual',tipo:'manual',versao:1,emitidoEmIso:'2026-01-01'};
+  await admin.query("insert into public.record_versions(organization_id,entity,record_id,version,base_version,unit_id,change_id,change_type,body,submitted_body,actor_id,client_created_at,request_hash)values($1,'documento',$2,1,0,$3,$4,'criacao',$5,$5,$6,now(),$7)",[orgs[0],doc,unit,change,body,ids[0],'1'.repeat(64)]);
+  await admin.query("insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)values($1,$2,'documento',$3,1,$4,$5,$6)",[orgs[0],unit,doc,body,change,ids[0]]);
+  const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native0@example.invalid',senha:password}});
+  assert.equal(web.statusCode,200,web.body);
+  const headers={origin,cookie:web.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':web.cookies.find(c=>c.name==='__Host-sf_csrf').value};
+  const pdf=await PDFDocument.create();pdf.addPage();const bytes=Buffer.from(await pdf.save());
+  const uploaded=await app.inject({method:'POST',url:'/v1/portal/documentos/'+doc+'/arquivo',headers,payload:{nome:'manual.pdf',conteudo:bytes.toString('base64')}});
+  assert.equal(uploaded.statusCode,201,uploaded.body);
+  const path=uploaded.json().caminho;
+  assert.ok((await first.c.storage.from('saniflow-documentos').download(path)).error);
+  await admin.query("update public.synced_records set body=body||jsonb_build_object('arquivoCaminho',$2::text) where record_id=$1",[doc,path]);
+  const own=await first.c.storage.from('saniflow-documentos').download(path);assert.equal(own.error,null);assert.deepEqual(Buffer.from(await own.data.arrayBuffer()),bytes);
+  assert.ok((await other.c.storage.from('saniflow-documentos').download(path)).error);
+  assert.ok((await other.c.storage.from('saniflow-documentos').upload(path,bytes,{contentType:'application/pdf'})).error);
+  assert.ok((await first.c.storage.from('saniflow-documentos').upload(path,bytes,{contentType:'application/pdf'})).error);
+  const link=await app.inject({method:'POST',url:'/v1/portal/documentos/'+doc+'/download',headers,payload:{}});
+  assert.equal(link.statusCode,200,link.body);downloadTicket=new URL(link.json().url).pathname;
+  const response=await app.inject(downloadTicket);assert.equal(response.statusCode,200);assert.deepEqual(response.rawPayload,bytes);
+  assert.equal(response.headers['cache-control'],'no-store');
+ });
  await t.test('sessão/refresh são armazenados somente como hash; rotação e replay revogam família',async()=>{
   const row=(await admin.query('select * from auth.sessions where id=$1',[first.session.session_id])).rows[0];
   assert.equal(row.access_hash,digest(first.session.access_token));assert.ok(!JSON.stringify(row).includes(first.session.refresh_token));
   const rotated=await first.c.auth.refreshSession({refresh_token:first.session.refresh_token});assert.equal(rotated.error,null);
   assert.ok((await first.c.auth.getUser(first.session.access_token)).error);
+  const concurrent=await backend.createClient().auth.refreshSession({refresh_token:first.session.refresh_token});assert.deepEqual(concurrent.data.session,rotated.data.session);
+  await new Promise(resolve=>setTimeout(resolve,5100));
   assert.ok((await first.c.auth.refreshSession({refresh_token:first.session.refresh_token})).error);
   assert.ok((await first.c.auth.getUser(rotated.data.session.access_token)).error);
   first=await login(0);
@@ -67,6 +95,7 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.ok((await backend.createClient().auth.verifyOtp({type:'recovery',token_hash:secret})).error);
   assert.equal((await reset.auth.updateUser({password:nextPassword})).error,null);
   assert.ok((await first.c.auth.getUser(first.session.access_token)).error);
+  assert.equal((await app.inject(downloadTicket)).statusCode,403);
   assert.equal((await other.c.auth.getUser(other.session.access_token)).error,null);
   const fresh=await backend.createClient().auth.signInWithPassword({email:'native0@example.invalid',password:nextPassword});assert.equal(fresh.error,null);
  });

@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
         env:
           POSTGRES_PASSWORD: disposable-ci-only
           POSTGRES_DB: bopra_test
@@ -36,5 +36,14 @@ jobs:
         working-directory: api
       - run: npm run test:native
         working-directory: api
+      - name: Restaurar backup completo do esquema atual
+        run: node --test test/backup-native.integration.mjs
+        working-directory: api
+      - name: Validar template PostgreSQL
+        run: |
+          mkdir -p tmp
+          touch tmp/api.env tmp/postgres.env tmp/operations.env
+          SANIFLOW_API_ENV_FILE="$PWD/tmp/api.env" BOPRA_POSTGRES_ENV_FILE="$PWD/tmp/postgres.env" BOPRA_OPERATIONS_ENV_FILE="$PWD/tmp/operations.env" ACME_EMAIL=ci@example.invalid docker compose -f infra/deploy/compose.yaml config --quiet
+          docker build -f infra/postgres/Dockerfile -t bopra-operations .
       - name: Construir imagem sem Supabase em produção
         run: docker build -t bopra-api ./api

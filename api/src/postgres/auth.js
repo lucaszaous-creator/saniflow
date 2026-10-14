@@ -26,6 +26,21 @@ export function authService(pool,{sendRecovery,origin}={}){
     if(r.rowCount!==1)throw denied();
     return r.rows[0];
   }
+  // A single API process coalesces browser requests refreshing the same cookie.
+  // Only five seconds of in-memory reuse; revocation is checked on every reuse.
+  const rotations=new Map();
+  async function rotateOnce(value,operation){
+    const key=digest(value),cached=rotations.get(key);
+    if(cached&&cached.until>Date.now()){
+      const out=await cached.promise;
+      if(!out.error)try{await validate(out.data.session.access_token);}catch{return {data:null,error:{code:'28000',status:401}};}
+      return out;
+    }
+    const promise=operation(),entry={promise,until:Date.now()+5000};
+    rotations.set(key,entry);
+    const timer=setTimeout(()=>{if(rotations.get(key)===entry)rotations.delete(key);},5000);timer.unref();
+    const out=await promise;if(out.error)rotations.delete(key);return out;
+  }
   const admin={
     getUserById:id=>result(async()=>{const r=await pool.query('select id,email,raw_user_meta_data,raw_app_meta_data from auth.users where id=$1',[id]);
       if(!r.rowCount)throw Object.assign(new Error('Ausente'),{statusCode:404});return {user:publicUser(r.rows[0])};}),
@@ -111,7 +126,7 @@ export function authService(pool,{sendRecovery,origin}={}){
       })
     };
     async function thisRefresh(value){
-      return result(async()=>{
+      const out=await rotateOnce(value,()=>result(async()=>{
         if(typeof value!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(value))throw denied();
         const refreshed=await transaction(pool,async c=>{
           const old=(await c.query("select s.*,u.email,u.raw_user_meta_data,u.raw_app_meta_data,u.disabled from auth.sessions s join auth.users u on u.id=s.user_id where refresh_hash=$1 and purpose='access' for update of s",[digest(value)])).rows[0];
@@ -129,7 +144,9 @@ export function authService(pool,{sendRecovery,origin}={}){
         });
         if(!refreshed)throw denied();session=refreshed;currentToken=session.access_token;
         return {session,user:session.user};
-      });
+      }));
+      if(!out.error){session=out.data.session;currentToken=session.access_token;}
+      return out;
     }
   }
   return {client,validate,admin};
