@@ -80,9 +80,11 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const unit=(await admin.query('select id from public.units where organization_id=$1 limit 1',[orgs[0]])).rows[0].id;
   const expected={produto:[],insumo:[]};
   for(let i=0;i<24;i++){
-   const id=randomUUID(),entity=i%2?'produto':'insumo',updated='2026-01-0'+(1+i%3)+'T00:00:00.000Z';
+   const id=randomUUID(),change=randomUUID(),entity=i%2?'produto':'insumo',updated='2026-01-0'+(1+i%3)+'T00:00:00.000Z';
    expected[entity].push({id,updated});
-   await admin.query('insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by,updated_at)values($1,$2,$3,$4,1,$5,$6,$7,$8)',[orgs[0],unit,entity,id,{id,unidadeId:unit,nome:'Item '+i},randomUUID(),ids[0],updated]);
+   const body={id,unidadeId:unit,nome:'Item '+i};
+   await admin.query("insert into public.record_versions(organization_id,entity,record_id,version,base_version,unit_id,change_id,change_type,body,submitted_body,actor_id,client_created_at,request_hash,is_deleted)values($1,$2,$3,1,0,$4,$5,'criacao',$6,$6,$7,$8,$9,false)",[orgs[0],entity,id,unit,change,body,ids[0],updated,'1'.repeat(64)]);
+   await admin.query('insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by,updated_at)values($1,$2,$3,$4,1,$5,$6,$7,$8)',[orgs[0],unit,entity,id,body,change,ids[0],updated]);
   }
   const snapshot=await first.c.rpc('portal_snapshot_json');assert.equal(snapshot.error,null);
   for(const [entity,items] of Object.entries(expected)){

@@ -90,7 +90,7 @@ select true;
         # Diagnostics use the previous wire shape as a stable baseline. The
         # actual function remains measured as agregacao_json_wire and by both
         # unchanged 50-session latency gates below.
-        if 'r.wire_' in source:
+        if 'r.wire_' in source or 'app_private.snapshot_payloads' in source:
             baseline=(Path(__file__).resolve().parents[1]/'infra/supabase/migrations/20261003020000_lot_registration_metadata.sql').read_text(encoding='utf-8')
             baseline=baseline[baseline.index('create or replace function app_private.portal_snapshot_json_inner'):]
             source=baseline.split('as $$',1)[1].split('$$;',1)[0].strip().rstrip(';')
