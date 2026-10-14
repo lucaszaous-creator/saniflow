@@ -105,7 +105,15 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
  }
  let closed=false;
  return {createClient,authAdmin:auth.admin,downloadTicket,
-   ready:async()=>{const r=await createClient().rpc('api_readiness_v2');return !r.error&&r.data===true;},
+   ready:async()=>{
+     const [r,apiRole,authRole,queue]=await Promise.all([
+       createClient().rpc('api_readiness_v2'),
+       pool.query("select not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolinherit as safe from pg_roles where rolname=current_user and current_user=session_user"),
+       authPool.query("select not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolinherit as safe from pg_roles where rolname=current_user and current_user=session_user"),
+       authPool.query("select not exists(select 1 from auth.mail_outbox where delivered_at is null and attempts>=3 and created_at>now()-interval '30 minutes') as ready")
+     ]);
+     return !r.error&&r.data===true&&apiRole.rows[0]?.safe===true&&authRole.rows[0]?.safe===true&&queue.rows[0]?.ready===true;
+   },
    close:async()=>{if(closed)return;closed=true;await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
  };
 }

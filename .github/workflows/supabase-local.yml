@@ -47,3 +47,15 @@ jobs:
           docker build -f infra/postgres/Dockerfile -t bopra-operations .
       - name: Construir imagem sem Supabase em produção
         run: docker build -t bopra-api ./api
+
+      - name: Garantir ausência do SDK legado na imagem
+        run: docker run --rm --entrypoint node bopra-api -e "if(require('fs').existsSync('/app/node_modules/@supabase/supabase-js'))process.exit(1)"
+      - name: Auditar imagem da API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.74.0
+          scan-type: image
+          image-ref: bopra-api
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'

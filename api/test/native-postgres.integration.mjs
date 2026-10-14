@@ -74,6 +74,19 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const response=await app.inject(downloadTicket);assert.equal(response.statusCode,200);assert.deepEqual(response.rawPayload,bytes);
   assert.equal(response.headers['cache-control'],'no-store');
  });
+
+ await t.test('membro próprio: provisionamento real, replay e limite do tenant',async()=>{
+  const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native0@example.invalid',senha:password}});
+  assert.equal(web.statusCode,200,web.body);
+  const headers={origin,cookie:web.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':web.cookies.find(c=>c.name==='__Host-sf_csrf').value};
+  const payload={operacaoId:randomUUID(),nome:'Pessoa da equipe',email:'member-native@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[]};
+  const response=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload});
+  assert.equal(response.statusCode,200,response.body);
+  const replay=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload});
+  assert.deepEqual(replay.json(),response.json());
+  assert.equal((await backend.createClient().auth.signInWithPassword({email:payload.email,password})).error,null);
+  assert.equal((await admin.query('select count(*)::int as n from public.organization_memberships where organization_id=$1',[orgs[0]])).rows[0].n,2);
+ });
  await t.test('sessão/refresh são armazenados somente como hash; rotação e replay revogam família',async()=>{
   const row=(await admin.query('select * from auth.sessions where id=$1',[first.session.session_id])).rows[0];
   assert.equal(row.access_hash,digest(first.session.access_token));assert.ok(!JSON.stringify(row).includes(first.session.refresh_token));
@@ -103,6 +116,15 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   await admin.query("update public.organization_memberships set status='suspended' where user_id=$1",[ids[1]]);
   assert.ok((await other.c.auth.getUser(other.session.access_token)).error);
   assert.ok((await other.c.auth.refreshSession({refresh_token:other.session.refresh_token})).error);
+ });
+
+ await t.test('avaliação expirada mantém leitura e bloqueia escrita sem reiniciar prazo',async()=>{
+  const client=backend.createClient();assert.equal((await client.auth.signInWithPassword({email:'native0@example.invalid',password:nextPassword})).error,null);
+  await admin.query("update app_private.billing_accounts set period_end=extract(epoch from now())::bigint-1 where organization_id=$1",[orgs[0]]);
+  assert.equal((await client.rpc('subscription_access',{p_organization_id:orgs[0]})).data.permiteOperacoes,false);
+  assert.equal((await client.rpc('account_context')).error,null);
+  const denied=await client.rpc('save_portal_unit',{p_organization_id:orgs[0],p_id:randomUUID(),p_request_id:randomUUID(),p_base_version:0,p_body:{nome:'Outra cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'}});
+  assert.equal(denied.error.code,'P4020');
  });
  await t.test('fila SMTP cifra o link e entrega por transporte configurado',async()=>{
   const authPool=new pg.Pool({connectionString:env.AUTH_DATABASE_URL,ssl:false}),sent=[];
