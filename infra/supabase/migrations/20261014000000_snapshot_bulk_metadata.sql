@@ -34,7 +34,7 @@ language sql stable security definer set search_path='' set jit=off as $$
         or(om.role in('equipeCozinha','cliente') and um.user_id is not null))
   ), visible_records as materialized(
     select r.entity,r.record_id,r.organization_id,r.unit_id,r.version,
-      case when r.entity='lote' then r.body else null end as body,r.updated_at,scope.time_zone,
+      case when r.entity='lote' then case when scope.manager then r.body else r.body_without_costs end else null end as body,r.updated_at,scope.time_zone,
       case when scope.manager then r.wire_record else r.wire_record_public end as wire
     from public.synced_records r join authorized_units scope on scope.id=r.unit_id
     where not r.is_deleted and(scope.manager or(case when r.entity='anexo' then 'visitas'
