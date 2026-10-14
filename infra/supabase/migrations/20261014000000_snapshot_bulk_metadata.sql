@@ -29,10 +29,10 @@ language sql stable security definer set search_path='' set jit=off as $$
       and om.user_id=auth.uid() and om.status='active'
     left join public.unit_memberships um on um.organization_id=u.organization_id
       and um.unit_id=u.id and um.user_id=auth.uid() and um.active
-    where app_private.has_active_session() and u.active
+    where (select app_private.has_active_session()) and u.active
       and(om.role in('responsavelTecnica','nutricionista')
         or(om.role in('equipeCozinha','cliente') and um.user_id is not null))
-  ), visible_records as materialized(
+  ), visible_records as not materialized(
     select r.entity,r.record_id,r.organization_id,r.unit_id,r.version,
       case when r.entity='lote' then case when scope.manager then r.body else r.body_without_costs end else null end as body,r.updated_at,scope.time_zone,
       case when scope.manager then r.wire_record else r.wire_record_public end as wire

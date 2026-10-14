@@ -36,7 +36,7 @@ create function public.store_private_file(p_bucket text,p_name text,p_bytes byte
 returns void language plpgsql security definer set search_path='' as $$
 declare object_id uuid;
 begin
-  if not app_private.has_active_session() or p_bucket not in('saniflow-documentos','saniflow-evidencias')
+  if not app_private.has_active_session() or p_bucket is null or p_name is null or p_bucket not in('saniflow-documentos','saniflow-evidencias')
     or p_bytes is null or octet_length(p_bytes)<1
     or octet_length(p_bytes)>(case when p_bucket='saniflow-evidencias' then 5242880 else 10485760 end)
     or p_type is distinct from (case when p_bucket='saniflow-evidencias' then 'image/jpeg' else 'application/pdf' end)

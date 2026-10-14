@@ -123,7 +123,8 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   await admin.query("update app_private.billing_accounts set period_end=extract(epoch from now())::bigint-1 where organization_id=$1",[orgs[0]]);
   assert.equal((await client.rpc('subscription_access',{p_organization_id:orgs[0]})).data.permiteOperacoes,false);
   assert.equal((await client.rpc('account_context')).error,null);
-  const denied=await client.rpc('save_portal_unit',{p_organization_id:orgs[0],p_id:randomUUID(),p_request_id:randomUUID(),p_base_version:0,p_body:{nome:'Outra cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'}});
+  const unit=(await admin.query('select id,version from public.units where organization_id=$1 limit 1',[orgs[0]])).rows[0];
+  const denied=await client.rpc('save_portal_unit',{p_organization_id:orgs[0],p_id:unit.id,p_request_id:randomUUID(),p_base_version:Number(unit.version),p_body:{nome:'Outra cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'}});
   assert.equal(denied.error.code,'P4020');
  });
  await t.test('fila SMTP cifra o link e entrega por transporte configurado',async()=>{

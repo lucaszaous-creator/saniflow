@@ -86,7 +86,8 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
        download:name=>result(async()=>bytes(await claims(),bucket,name)),
        createSignedUrl:(name,seconds)=>result(async()=>{
          if(seconds!==60)throw denied();
-         const actor=await claims();await bytes(actor,bucket,name); // RLS before issuing.
+         const actor=await claims();
+         await asActor(actor,async c=>{const r=await c.query('select 1 from storage.objects o join storage.object_data d on d.object_id=o.id where o.bucket_id=$1 and o.name=$2',[bucket,name]);if(!r.rowCount)throw denied();});
          const secret=token();
          await authPool.query("insert into auth.download_tickets(token_hash,user_id,session_id,bucket,name,expires_at) values($1,$2,$3,$4,$5,now()+interval '60 seconds')",
            [digest(secret),actor.id,actor.session_id,bucket,name]);
