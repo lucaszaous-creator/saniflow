@@ -79,7 +79,7 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const authPool=new pg.Pool({connectionString:env.AUTH_DATABASE_URL,ssl:false}),sent=[];
   const mailer=await createMailer({...env,MAIL_ENCRYPTION_KEY:randomBytes(32).toString('base64'),SMTP_FROM:'Bopra <test@example.invalid>'},authPool,{transport:{sendMail:async message=>sent.push(message),close(){}}});
   try{await mailer.enqueue({email:'native@example.invalid',url:origin+'/#recovery_token=secret-value'});
-   const row=(await admin.query('select payload from auth.mail_outbox order by created_at desc limit 1')).rows[0];assert.ok(!row.payload.includes('secret-value'));
+   const row=(await admin.query('select payload from auth.mail_outbox order by created_at desc limit 1')).rows[0];assert.ok(!row.payload.includes('secret-value'));await mailer.drain();assert.equal(sent.length,1);assert.match(sent[0].text,/secret-value/);
   }finally{await mailer.close();await authPool.end();}
  });
 });

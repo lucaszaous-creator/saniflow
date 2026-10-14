@@ -99,8 +99,8 @@ export function authService(pool,{sendRecovery,origin}={}){
       }),
       updateUser:({password})=>result(async()=>{
         const encoded=await hashPassword(password);
+        const user=await validate(currentToken,'recovery');
         await transaction(pool,async c=>{
-          const user=await validate(currentToken,'recovery');
           await c.query('select id from auth.users where id=$1 for update',[user.id]);
           const r=await c.query("delete from auth.sessions where id=$1 and purpose='recovery' and access_hash=$2 and access_expires_at>now() returning user_id",[user.session_id,digest(currentToken)]);
           if(!r.rowCount||!await active(c,user.id))throw denied();

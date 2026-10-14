@@ -38,10 +38,10 @@ declare object_id uuid;
 begin
   if not app_private.has_active_session() or p_bucket not in('saniflow-documentos','saniflow-evidencias')
     or p_bytes is null or octet_length(p_bytes)<1
-    or octet_length(p_bytes)>case when p_bucket='saniflow-evidencias' then 5242880 else 10485760 end
-    or p_type is distinct from case when p_bucket='saniflow-evidencias' then 'image/jpeg' else 'application/pdf' end
-    or not case when p_bucket='saniflow-evidencias' then app_private.can_access_evidence_file(p_name,true)
-      else app_private.can_access_document_file(p_name,true) end then
+    or octet_length(p_bytes)>(case when p_bucket='saniflow-evidencias' then 5242880 else 10485760 end)
+    or p_type is distinct from (case when p_bucket='saniflow-evidencias' then 'image/jpeg' else 'application/pdf' end)
+    or not (case when p_bucket='saniflow-evidencias' then app_private.can_access_evidence_file(p_name,true)
+      else app_private.can_access_document_file(p_name,true) end) then
     raise exception using errcode='42501',message='upload denied';
   end if;
   insert into storage.objects(bucket_id,name,metadata)
@@ -135,7 +135,7 @@ begin
   if not exists(select 1 from public.organizations where id=org and status='active') then
     raise exception using errcode='42501',message='organization inactive';
   end if;
-  if coalesce(p_data->>'plan','') !~ '^[a-z0-9][a-z0-9_-]{0,49} then
+  if coalesce(p_data->>'plan','') !~ '^[a-z0-9][a-z0-9_-]{0,49}$' then
     raise exception using errcode='22023',message='invalid plan';
   end if;
   insert into app_private.billing_accounts(organization_id) values(org) on conflict do nothing;
@@ -187,7 +187,7 @@ begin
       raise exception using errcode='22023',message='checkout recovery not due';
     end if;
   elsif reason in ('expired','terminal') then
-    if coalesce(p_data->>'checkout','') !~ '^cs_[A-Za-z0-9_]+
+    if coalesce(p_data->>'checkout','') !~ '^cs_[A-Za-z0-9_]+$'
        or (a.checkout_id is not null and a.checkout_id<>p_data->>'checkout') then
       raise exception using errcode='22023',message='checkout recovery mismatch';
     end if;
