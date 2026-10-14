@@ -1,0 +1,111 @@
+import { databasePool,transaction,result } from './database.js';
+import { authService } from './auth.js';
+import { token,digest } from './passwords.js';
+import { createMailer } from './mail.js';
+const rpcTypes={
+ account_context:{},portal_snapshot_json:{},api_readiness_v2:{},
+ apply_sync_batch:{p_changes:'jsonb'},append_audit_events:{p_events:'jsonb'},
+ apply_portal_change:{p_change:'jsonb'},
+ reserve_lot_range:{p_unit_id:'uuid',p_device_id:'uuid',p_date:'date',p_request_id:'uuid'},
+ subscription_access:{p_organization_id:'uuid'},billing_status:{p_organization_id:'uuid'},
+ evidence_metadata:{p_id:'uuid'},organization_members_context:{},
+ prepare_member_creation:{p_operation_id:'uuid',p_body:'jsonb'},
+ finalize_member_creation:{p_operation_id:'uuid',p_user_id:'uuid'},
+ save_organization_member:{p_user_id:'uuid',p_operation_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ save_portal_unit:{p_organization_id:'uuid',p_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ save_unit_access:{p_organization_id:'uuid',p_user_id:'uuid',p_unit_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_modules:'text[]',p_active:'boolean'}
+};
+const tables={
+ profiles:['id','email','display_name','professional_registration'],
+ organization_memberships:['organization_id','user_id','role','status','created_at'],
+ units:['id','organization_id','name','segment','cnpj','municipality','state_code','local_responsible','time_zone','active','version'],
+ unit_memberships:['organization_id','unit_id','user_id','modules','active','version'],
+ accessible_synced_records:['record_id','organization_id','unit_id','body','version','entity','is_deleted']
+};
+const denied=()=>Object.assign(new Error('Acesso recusado.'),{code:'42501',statusCode:403});
+const checkBucket=b=>{if(!['saniflow-documentos','saniflow-evidencias'].includes(b))throw denied();};
+export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
+ const pool=databasePool(env.DATABASE_URL,env,{role:'bopra_api'});
+ const authPool=databasePool(env.AUTH_DATABASE_URL,env,{role:'bopra_auth',max:8});
+ const mailer=sendRecovery?null:await createMailer(env,authPool,{transport:mailTransport});
+ const auth=authService(authPool,{sendRecovery:sendRecovery||mailer?.enqueue,origin:env.PASSWORD_RECOVERY_URL});
+ async function asActor(claims,action){
+   return transaction(pool,async c=>{
+     await c.query(claims?'set local role authenticated':'set local role anon');
+     if(claims)await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",
+       [claims.id,JSON.stringify({sub:claims.id,session_id:claims.session_id})]);
+     return action(c);
+   });
+ }
+ async function bytes(claims,bucket,name){
+   checkBucket(bucket);
+   return asActor(claims,async c=>{
+     const r=await c.query('select d.bytes,o.metadata from storage.object_data d join storage.objects o on o.id=d.object_id where o.bucket_id=$1 and o.name=$2',[bucket,name]);
+     if(r.rowCount!==1)throw denied();
+     return new Blob([r.rows[0].bytes],{type:r.rows[0].metadata.mimetype});
+   });
+ }
+ function createClient(headers={},signal){
+   const access=(headers.Authorization||headers.authorization||'').replace(/^Bearer /,'');
+   const clientAuth=auth.client(access);
+   const claims=async()=>{signal?.throwIfAborted();return auth.validate(clientAuth.accessToken);};
+   return {
+     auth:clientAuth,
+     rpc:(name,args={})=>result(async()=>{
+       const spec=rpcTypes[name];if(!spec||Object.keys(args).some(k=>!Object.hasOwn(spec,k)))throw denied();
+       const keys=Object.keys(spec),values=keys.map(k=>spec[k]==='jsonb'?JSON.stringify(args[k]??null):args[k]??null);
+       const sql='select public.'+name+'('+keys.map((k,i)=>k+'=>$'+(i+1)+'::'+spec[k]).join(',')+') as value';
+       return asActor(name==='api_readiness_v2'?null:await claims(),async c=>(await c.query(sql,values)).rows[0].value);
+     }),
+     from(table){
+       const allowed=tables[table];if(!allowed)throw denied();
+       let fields=allowed,filters=[],sort=null,single=false,limit=10000;
+       const column=k=>{if(!allowed.includes(k))throw denied();return '"'+k+'"';};
+       const query={
+         select(value){fields=value==='*'?allowed:value.split(',');fields.forEach(column);return query;},
+         eq(k,v){column(k);filters.push({k,v});return query;},
+         in(k,v){column(k);if(!Array.isArray(v)||v.length>10000)throw denied();filters.push({k,v,list:true});return query;},
+         order(k,{ascending=true}={}){sort=column(k)+(ascending?' asc':' desc');return query;},
+         limit(n){if(!Number.isSafeInteger(n)||n<1||n>10000)throw denied();limit=n;return query;},
+         maybeSingle(){single=true;return query;},
+         then(resolve,reject){return result(async()=>{
+           const values=[],where=filters.map(f=>{values.push(f.v);return column(f.k)+(f.list?' = any($'+values.length+')':' = $'+values.length);});
+           const sql='select '+fields.map(column).join(',')+' from public.'+table+(where.length?' where '+where.join(' and '):'')+(sort?' order by '+sort:'')+' limit '+limit;
+           const rows=await asActor(await claims(),async c=>(await c.query(sql,values)).rows);
+           if(single&&rows.length>1)throw denied();return single?rows[0]||null:rows;
+         }).then(resolve,reject);}
+       };return query;
+     },
+     storage:{from(bucket){checkBucket(bucket);return {
+       upload:(name,content,options)=>result(async()=>{
+         if(options?.upsert)throw denied();
+         const data=Buffer.from(content);const actor=await claims();
+         await asActor(actor,c=>c.query('select public.store_private_file($1,$2,$3,$4)',[bucket,name,data,options.contentType]));
+         return {path:name};
+       }),
+       download:name=>result(async()=>bytes(await claims(),bucket,name)),
+       createSignedUrl:(name,seconds)=>result(async()=>{
+         if(seconds!==60)throw denied();
+         const actor=await claims();await bytes(actor,bucket,name); // RLS before issuing.
+         const secret=token();
+         await authPool.query("insert into auth.download_tickets(token_hash,user_id,session_id,bucket,name,expires_at) values($1,$2,$3,$4,$5,now()+interval '60 seconds')",
+           [digest(secret),actor.id,actor.session_id,bucket,name]);
+         return {signedUrl:new URL('/v1/files/ticket/'+secret,env.API_PUBLIC_URL||env.WEB_ORIGINS.split(',')[0]).href};
+       })
+     };}}
+   };
+ }
+ async function downloadTicket(secret){
+   if(!/^[A-Za-z0-9_-]{43}$/.test(secret))throw denied();
+   const r=await authPool.query(`select t.*,s.user_id from auth.download_tickets t join auth.sessions s on s.id=t.session_id
+     join auth.users u on u.id=s.user_id where t.token_hash=$1 and t.expires_at>now()
+     and s.not_after>now() and s.purpose='access' and not u.disabled and auth.account_enabled(u.id)`,[digest(secret)]);
+   if(r.rowCount!==1)throw denied();const t=r.rows[0];
+   return bytes({id:t.user_id,session_id:t.session_id},t.bucket,t.name);
+ }
+ let closed=false;
+ return {createClient,authAdmin:auth.admin,downloadTicket,
+   ready:async()=>{const r=await createClient().rpc('api_readiness_v2');return !r.error&&r.data===true;},
+   close:async()=>{if(closed)return;closed=true;await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
+ };
+}

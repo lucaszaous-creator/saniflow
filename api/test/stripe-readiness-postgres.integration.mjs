@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { buildApp } from '../src/server.js';
+import { buildApp } from './support/legacy-server.js';
 
 export async function runStripeReadinessPostgresChecks({databaseUrl}){
   const cases=[];

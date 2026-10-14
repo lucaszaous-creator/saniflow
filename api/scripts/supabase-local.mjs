@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PDFDocument } from 'pdf-lib';
 import jpeg from 'jpeg-js';
 import pg from 'pg';
-import { buildApp } from '../src/server.js';
+import { buildApp } from '../test/support/legacy-server.js';
 import { runMobileLocal } from './mobile-local.mjs';
 
 let settings;

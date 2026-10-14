@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import Fastify from 'fastify';
 import { bindRequestSignal } from '../src/network.js';
-import { buildApp } from '../src/server.js';
+import { buildApp } from './support/legacy-server.js';
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function listening(t,app){

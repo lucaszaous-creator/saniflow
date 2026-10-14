@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { registerMembers,authAdminConfiguration,isolatedAuthAdmin } from '../src/member-management.js';
+import { registerMembers,authAdminConfiguration,isolatedAuthAdmin } from './support/legacy-admin.js';
 import { subscriptionAccess } from '../src/subscription-access.js';
 
 const origin='http://localhost:4173',organization=randomUUID(),actor=randomUUID();

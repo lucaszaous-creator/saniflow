@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildApp } from '../src/server.js';
-import { validateEnvironment } from '../src/environment.js';
+import { buildApp } from './support/legacy-server.js';
+import { validateEnvironment } from './support/legacy-environment.js';
 
 const origin='https://app.bopra.example';
 const env={NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:origin};

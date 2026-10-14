@@ -3,7 +3,7 @@
 import pg from 'pg';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { buildApp } from '../src/server.js';
+import { buildApp } from '../test/support/legacy-server.js';
 import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs';
 import { runStripeReadinessPostgresChecks } from '../test/stripe-readiness-postgres.integration.mjs';
 import { runLotRangePostgresChecks } from '../test/lot-range-postgres.integration.mjs';

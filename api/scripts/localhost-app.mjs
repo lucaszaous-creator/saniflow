@@ -1,6 +1,6 @@
 // Executable localhost fixture. Fastify validation/auth/CSRF/projections are real;
 // GoTrue, PostgREST, storage and billing are deliberately simulated, without network.
-import { buildApp } from '../src/server.js';
+import { buildApp } from '../test/support/legacy-server.js';
 import { subscriptionAccess,subscriptionRequiredError,SUBSCRIPTION_REQUIRED } from '../src/subscription-access.js';
 import { applyLocalBillingEvent,localBillingEventSchema } from './local-subscriptions.mjs';
 import { randomUUID, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
