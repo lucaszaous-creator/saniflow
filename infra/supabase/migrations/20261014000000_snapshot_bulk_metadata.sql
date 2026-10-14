@@ -41,7 +41,7 @@ language sql stable security definer set search_path='' set jit=off set work_mem
       else app_private.module_for_entity(r.entity) end)=any(scope.modules))
       and case when r.entity in('resposta_de_visita','nao_conformidade','anexo') then
         app_private.record_parent_visible(r.organization_id,r.unit_id,r.entity,r.record_id,r.body) else true end
-  ), rendered_records as materialized(
+  ), rendered_records as not materialized(
     select r.entity,r.updated_at,r.record_id,case when r.entity='lote' then json_build_object('id',r.record_id,'unidadeId',r.unit_id,'versao',r.version,
       'corpo',r.body,'atualizadoEm',r.updated_at,'timeZone',coalesce(l.unit_zone,r.time_zone),
       'registradoEmMillis',case when r.body->>'criadoEmMillis' is null then floor(extract(epoch from v.server_created_at)*1000)::bigint else null end)
@@ -52,9 +52,13 @@ language sql stable security definer set search_path='' set jit=off set work_mem
     left join public.record_versions v on case when r.entity='lote' then r.body->>'criadoEmMillis' is null else false end
       and v.organization_id=r.organization_id and v.unit_id=r.unit_id and v.entity='lote'
       and v.record_id=r.record_id and v.version=1
+    -- Project the authorized wire value before sorting, without a tuplestore.
+    offset 0
   ), grouped as(
-    select entity,json_agg(wire order by updated_at desc,record_id) as items
-    from rendered_records group by entity
+    select entity,json_agg(wire) as items
+    from (select entity,wire from rendered_records
+      order by entity,updated_at desc,record_id) ordered_records
+    group by entity
   ) select json_build_object('geradoEm',statement_timestamp(),'registros',
       coalesce((select json_object_agg(entity,items) from grouped),'{}'::json));
 $$;
