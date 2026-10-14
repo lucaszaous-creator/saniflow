@@ -1,3 +1,4 @@
+import { pruneExpiredAuth } from '../src/postgres/maintenance.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -118,6 +119,19 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.ok((await other.c.auth.refreshSession({refresh_token:other.session.refresh_token})).error);
  });
 
+ await t.test('limpeza remove credenciais vencidas e preserva sessão ativa',async()=>{
+  const expired=randomUUID();
+  await admin.query("insert into auth.sessions(id,user_id,not_after,access_hash,refresh_hash,access_expires_at) values($1,$2,now()-interval '1 day',$3,$4,now()-interval '1 day')",[expired,ids[0],digest(randomUUID()),digest(randomUUID())]);
+  await admin.query("insert into auth.used_refresh(hash,session_id,expires_at) values($1,$2,now()-interval '1 day')",[digest(randomUUID()),expired]);
+  await admin.query("insert into auth.mail_outbox(payload,created_at)values('expired',now()-interval '2 days')");
+  const live=backend.createClient();const signed=await live.auth.signInWithPassword({email:'native0@example.invalid',password:nextPassword});assert.equal(signed.error,null);
+  const authPool=new pg.Pool({connectionString:env.AUTH_DATABASE_URL,ssl:false});
+  try{await pruneExpiredAuth(authPool);}finally{await authPool.end();}
+  assert.equal((await admin.query('select 1 from auth.sessions where id=$1',[expired])).rowCount,0);
+  assert.equal((await admin.query('select 1 from auth.used_refresh where session_id=$1',[expired])).rowCount,0);
+  assert.equal((await admin.query("select 1 from auth.mail_outbox where payload='expired'")).rowCount,0);
+  assert.equal((await live.auth.getUser(signed.data.session.access_token)).error,null);
+ });
  await t.test('avaliação expirada mantém leitura e bloqueia escrita sem reiniciar prazo',async()=>{
   const client=backend.createClient();assert.equal((await client.auth.signInWithPassword({email:'native0@example.invalid',password:nextPassword})).error,null);
   await admin.query("update app_private.billing_accounts set period_end=extract(epoch from now())::bigint-1 where organization_id=$1",[orgs[0]]);

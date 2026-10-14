@@ -1,3 +1,4 @@
+import { pruneExpiredAuth } from './maintenance.js';
 import { databasePool,transaction,result } from './database.js';
 import { authService } from './auth.js';
 import { token,digest } from './passwords.js';
@@ -104,7 +105,10 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
    if(r.rowCount!==1)throw denied();const t=r.rows[0];
    return bytes({id:t.user_id,session_id:t.session_id},t.bucket,t.name);
  }
- let closed=false;
+ let closed=false,maintenance=null;
+ const maintenanceTimer=setInterval(()=>{
+   if(!closed&&!maintenance)maintenance=pruneExpiredAuth(authPool).catch(()=>{}).finally(()=>{maintenance=null;});
+ },300000);maintenanceTimer.unref();
  return {createClient,authAdmin:auth.admin,downloadTicket,
    ready:async()=>{
      const [r,apiRole,authRole,queue]=await Promise.all([
@@ -115,6 +119,6 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
      ]);
      return !r.error&&r.data===true&&apiRole.rows[0]?.safe===true&&authRole.rows[0]?.safe===true&&queue.rows[0]?.ready===true;
    },
-   close:async()=>{if(closed)return;closed=true;await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
+   close:async()=>{if(closed)return;closed=true;clearInterval(maintenanceTimer);await maintenance;await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
  };
 }

@@ -71,6 +71,10 @@ Configurar monitor para /ready e alertas existentes de erros/latência; falhas
 repetidas da fila de recuperação tornam readiness indisponível. Designar um
 responsável e testar a entrega de alertas.
 
+A API remove sessões, links e tickets vencidos em lotes de até 1.000 a cada cinco
+minutos; mensagens antigas saem após um dia. Sessões ativas e a trilha de
+auditoria são preservadas.
+
 Usar rollback da imagem da API mantendo o schema compatível. Não reverter
 migrações apagando tabelas. Preservar backup antes de cada atualização.
 

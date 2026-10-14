@@ -65,6 +65,13 @@ create table auth.mail_outbox(
 );
 grant select,insert,update,delete on auth.mail_outbox to bopra_auth;
 
+create index sessions_expiry_idx on auth.sessions(not_after);
+create index used_refresh_session_idx on auth.used_refresh(session_id);
+create index recovery_expiry_idx on auth.recovery(expires_at);
+create index download_tickets_expiry_idx on auth.download_tickets(expires_at);
+create index download_tickets_session_idx on auth.download_tickets(session_id);
+create index mail_outbox_created_idx on auth.mail_outbox(created_at);
+
 create table app_private.organization_trials(
   organization_id uuid primary key references public.organizations(id),
   started_at timestamptz not null default now(),
