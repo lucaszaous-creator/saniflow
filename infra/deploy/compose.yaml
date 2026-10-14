@@ -59,6 +59,7 @@ services:
       front:
         ipv4_address: 172.31.50.10
   postgres:
+    command: [postgres, -c, shared_buffers=256MB]
     image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     env_file:
       - path: ${BOPRA_POSTGRES_ENV_FILE:?Informe arquivo externo do PostgreSQL}

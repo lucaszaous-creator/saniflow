@@ -35,6 +35,9 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.equal(roles.rowCount,2);assert.ok(roles.rows.every(r=>!r.rolsuper&&!r.rolbypassrls));
   assert.match((await admin.query('select password_hash from auth.users where id=$1',[ids[0]])).rows[0].password_hash,/^scrypt\$/);
   const response=await app.inject('/ready');assert.equal(response.statusCode,200,response.body);
+  await admin.query('alter table public.synced_records disable trigger refresh_snapshot_payload');
+  try{assert.equal((await app.inject('/ready')).statusCode,503);}finally{await admin.query('alter table public.synced_records enable trigger refresh_snapshot_payload');}
+  assert.equal((await app.inject('/ready')).statusCode,200);
  });
  const login=async i=>{const c=backend.createClient();const r=await c.auth.signInWithPassword({email:'native'+i+'@example.invalid',password});assert.equal(r.error,null);return {c,session:r.data.session};};
  let first=await login(0),other=await login(1),downloadTicket;

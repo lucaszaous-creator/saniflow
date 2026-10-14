@@ -14,6 +14,13 @@ Guardar com permissão restrita, fora do checkout:
 
 Em Compose, substituir o host das conexões por `postgres` e usar
 `DATABASE_TLS=false` exclusivamente nessa rede interna sem porta publicada.
+O template reserva 256 MB para shared_buffers; o snapshot limita work_mem a
+8 MB por operação. Dimensionar a memória total do banco conforme conexões e
+volume na instalação. O benchmark usa o mesmo cache, 50 sessões e os mesmos
+alvos de latência. Após importação em massa ou restore, executar ANALYZE,
+incluindo app_private.snapshot_payloads; acompanhar as estatísticas do pai
+particionado durante a operação.
+
 Banco externo exige TLS/CA verificados. A API nunca recebe POSTGRES_PASSWORD
 nem MIGRATION_DATABASE_URL. Gerar senhas e MAIL_ENCRYPTION_KEY aleatórios; não
 usar valores de exemplo. Produção exige origens HTTPS reais e cookies seguros.

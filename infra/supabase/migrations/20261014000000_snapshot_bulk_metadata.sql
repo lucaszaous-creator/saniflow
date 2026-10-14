@@ -76,27 +76,30 @@ language sql stable security definer set search_path='' set jit=off set work_mem
       and(om.role in('responsavelTecnica','nutricionista')
         or(om.role in('equipeCozinha','cliente') and um.user_id is not null))
   ), visible_records as not materialized(
-    select p.entity,p.record_id,p.organization_id,p.unit_id,r.version,
-      case when p.entity='lote' then case when scope.manager then r.body else r.body_without_costs end else null end as body,
-      p.updated_at,scope.time_zone,p.wire
+    select p.*,scope.time_zone,scope.manager as is_manager
     from app_private.snapshot_payloads p join authorized_units scope on scope.id=p.unit_id and p.manager=scope.manager
-    left join public.synced_records r on r.organization_id=p.organization_id and r.entity=p.entity and r.record_id=p.record_id
+    where scope.manager or(case when p.entity='anexo' then 'visitas'
+      else app_private.module_for_entity(p.entity) end)=any(scope.modules)
+  ), rendered_records as not materialized(
+    select p.entity,p.updated_at,p.record_id,p.wire
+    from visible_records p where p.entity not in('lote','resposta_de_visita','nao_conformidade','anexo')
+    union all
+    select p.entity,p.updated_at,p.record_id,
+      case when p.entity='lote' then json_build_object('id',p.record_id,'unidadeId',p.unit_id,'versao',r.version,
+        'corpo',case when p.is_manager then r.body else r.body_without_costs end,
+        'atualizadoEm',p.updated_at,'timeZone',coalesce(l.unit_zone,p.time_zone),
+        'registradoEmMillis',case when r.body->>'criadoEmMillis' is null then floor(extract(epoch from v.server_created_at)*1000)::bigint else null end)
+      else p.wire end as wire
+    from visible_records p
+    join public.synced_records r on r.organization_id=p.organization_id and r.entity=p.entity and r.record_id=p.record_id
       and r.entity in('lote','resposta_de_visita','nao_conformidade','anexo')
-    where (scope.manager or(case when p.entity='anexo' then 'visitas'
-      else app_private.module_for_entity(p.entity) end)=any(scope.modules))
+    left join app_private.lot_ranges l on l.id=case when p.entity='lote' then app_private.json_uuid(r.body->'reservaId') else null end
+      and l.organization_id=p.organization_id and l.unit_id=p.unit_id
+    left join public.record_versions v on v.record_id=case when p.entity='lote' and r.body->>'criadoEmMillis' is null then p.record_id else null end
+      and v.organization_id=p.organization_id and v.unit_id=p.unit_id and v.entity='lote' and v.version=1
+    where p.entity in('lote','resposta_de_visita','nao_conformidade','anexo')
       and case when p.entity in('resposta_de_visita','nao_conformidade','anexo') then
         app_private.record_parent_visible(p.organization_id,p.unit_id,p.entity,p.record_id,r.body) else true end
-  ), rendered_records as not materialized(
-    select r.entity,r.updated_at,r.record_id,case when r.entity='lote' then json_build_object('id',r.record_id,'unidadeId',r.unit_id,'versao',r.version,
-      'corpo',r.body,'atualizadoEm',r.updated_at,'timeZone',coalesce(l.unit_zone,r.time_zone),
-      'registradoEmMillis',case when r.body->>'criadoEmMillis' is null then floor(extract(epoch from v.server_created_at)*1000)::bigint else null end)
-      else r.wire end as wire
-    from visible_records r
-    left join app_private.lot_ranges l on r.entity='lote' and l.id=case when r.entity='lote' then app_private.json_uuid(r.body->'reservaId') else null end
-      and l.organization_id=r.organization_id and l.unit_id=r.unit_id
-    left join public.record_versions v on case when r.entity='lote' then r.body->>'criadoEmMillis' is null else false end
-      and v.organization_id=r.organization_id and v.unit_id=r.unit_id and v.entity='lote'
-      and v.record_id=r.record_id and v.version=1
     -- Project the authorized wire value before sorting, without a tuplestore.
     offset 0
   ), grouped as(

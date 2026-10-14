@@ -70,6 +70,7 @@ insert into public.synced_records(organization_id,unit_id,entity,record_id,versi
 select organization_id,unit_id,'insumo',record_id,1,body,change_id,actor_id from load_seed;
 drop table load_seed;
 analyze public.synced_records; analyze public.units; analyze public.organization_memberships;
+analyze public.record_versions; analyze app_private.snapshot_payloads;
 select true;
 """
     seed_started=time.perf_counter()
@@ -77,7 +78,7 @@ select true;
         return {'passou':False,'motivo':'Falha ao criar dataset de carga'}
     seed_seconds=round(time.perf_counter()-seed_started,3)
     size_path=workspace/'load-storage.sql'
-    size_path.write_text("select jsonb_build_object('rows',count(*),'heap_bytes',pg_table_size('public.synced_records'),'total_bytes',pg_total_relation_size('public.synced_records'),'mean_body_bytes',round(avg(pg_column_size(body))),'mean_generated_bytes',round(avg(pg_column_size(body_without_costs)))) from public.synced_records;",encoding='utf-8')
+    size_path.write_text("select jsonb_build_object('shared_buffers',current_setting('shared_buffers'),'rows',count(*),'heap_bytes',pg_table_size('public.synced_records'),'total_bytes',pg_total_relation_size('public.synced_records'),'mean_body_bytes',round(avg(pg_column_size(body))),'mean_generated_bytes',round(avg(pg_column_size(body_without_costs)))) from public.synced_records;",encoding='utf-8')
     size_result=run([*psql,'-f',size_path],timeout=40)
     storage=json.loads(size_result.stdout.strip()) if size_result.returncode==0 else {'error':size_result.stderr[:1000]}
     profiles=[]
@@ -249,7 +250,7 @@ from decoded,verified;
             'perfis':{'nutricionista':17,'cliente':17,'equipeCozinha':16} if mixed else {'nutricionista':50}},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
         'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
-        'preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases,
+        'configuracao':'shared_buffers=256MB, igual ao template Compose; ANALYZE após carga em massa; concorrência e SLA inalterados.','preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases,
         'comparativo_verificacao':{'alteracao':'Harness: JSONB decodificado uma vez após relógio do RPC; count e bool_and verificam todos os registros em uma passagem, nas mesmas 50 sessões. Não altera produto, dados, permissões, concorrência ou SLA.',
             'ordem':'Legado primeiro, depois novo; ambas rodadas usam a mesma base, processo e hardware. Dataset previamente preparado; primeira rodada não significa cache frio.',
             'fases_legadas':legacy_phases,'gate':'Somente fases decoded_once; falhas funcionais nas fases legadas também impedem aprovação.'}}
@@ -316,7 +317,7 @@ def main():
     # PGDG on Linux defaults sockets to /var/run/postgresql, which an ordinary
     # runner cannot write. This disposable server uses loopback TCP exclusively.
     with (data/'postgresql.conf').open('a',encoding='utf-8') as config:
-        config.write("\nunix_socket_directories = ''\n")
+        config.write("\nunix_socket_directories = ''\nshared_buffers = '256MB'\n")
     results=[]; started=False; load_result=None
     psql=[executable('psql'),'-X','-w','-h','127.0.0.1','-p',str(port),'-U','saniflow_test','-d','postgres','-v','ON_ERROR_STOP=1','-At']
     def execute(label,sql=None,path=None,expected=None,timeout=40):
