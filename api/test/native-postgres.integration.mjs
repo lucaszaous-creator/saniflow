@@ -76,6 +76,20 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.equal(response.headers['cache-control'],'no-store');
  });
 
+ await t.test('snapshot preserva ordem por atualização e desempate UUID em entidades diferentes',async()=>{
+  const unit=(await admin.query('select id from public.units where organization_id=$1 limit 1',[orgs[0]])).rows[0].id;
+  const expected={produto:[],insumo:[]};
+  for(let i=0;i<24;i++){
+   const id=randomUUID(),entity=i%2?'produto':'insumo',updated='2026-01-0'+(1+i%3)+'T00:00:00.000Z';
+   expected[entity].push({id,updated});
+   await admin.query('insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by,updated_at)values($1,$2,$3,$4,1,$5,$6,$7,$8)',[orgs[0],unit,entity,id,{id,unidadeId:unit,nome:'Item '+i},randomUUID(),ids[0],updated]);
+  }
+  const snapshot=await first.c.rpc('portal_snapshot_json');assert.equal(snapshot.error,null);
+  for(const [entity,items] of Object.entries(expected)){
+   items.sort((a,b)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id));
+   assert.deepEqual(snapshot.data.registros[entity].map(r=>r.id),items.map(r=>r.id));
+  }
+ });
  await t.test('membro próprio: provisionamento real, replay e limite do tenant',async()=>{
   const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native0@example.invalid',senha:password}});
   assert.equal(web.statusCode,200,web.body);
