@@ -17,6 +17,7 @@
     const entry=document.querySelector('[data-action="enter-demo"]');
     entry.textContent='Entrar na demonstração ↗';
     entry.classList.replace('button-secondary','button-primary');
+    document.getElementById('login-footer-note').textContent='PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO';
   }
   if(!demoOnly&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
     const environment=document.getElementById('login-environment');
@@ -202,12 +203,26 @@
       : appointments.slice(0,3).map(item=>`<div class="list-row"><i class="list-icon">▦</i><div><b>${escapeHtml(item.title)}</b><small>${formatDate(item.date)} · ${escapeHtml(item.time)} · ${escapeHtml(item.unit)}</small></div></div>`).join('');
     return `${pageHeader('PANORAMA DA OPERAÇÃO',`${greeting()}, ${name}.`,'Prioridades da equipe, situação das unidades e registros recentes.',isAllowed('agenda')?button('Abrir agenda','go:agenda',true):'')}
       <div class="metrics-row">${metric('Conformidade média',average===null?'—':`${average}%`,account?'média das notas de visitas encerradas':'entre as unidades exibidas','↗',account?'':' +5 pts')}${metric('Visitas concluídas',`${completed} / ${routines.length}`,account?'registros sincronizados':'registradas na prévia de hoje','☷')}${metric('Unidades acompanhadas',String(units.length),account?'na sua carteira':'na sua carteira demonstrativa','⌂')}${metric(person.role==='Equipe da cozinha'?'Medições recentes':'NCs em acompanhamento',String(person.role==='Equipe da cozinha'?inScope(data.temperatures).length:attention),person.role==='Equipe da cozinha'?(account?'na unidade atribuída':'da unidade atribuída'):(account?'em aberto':'com próxima ação definida'),person.role==='Equipe da cozinha'?'♨':'◇')}</div>
-      <div class="dashboard-grid"><div class="stack"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'CARTEIRA DA CONTA':'CARTEIRA DEMONSTRATIVA'}</span><h2>Situação por unidade</h2></div>${isAllowed('units')?'<button class="card-link" type="button" data-action="go:units">Ver todas as unidades →</button>':''}</div><div class="table-wrap"><table><thead><tr><th>UNIDADE</th><th>ÚLTIMO REGISTRO</th><th>ROTINAS</th><th>NCs</th><th>SITUAÇÃO</th></tr></thead><tbody>${unitRows}</tbody></table></div></section>
+      ${renderOnboarding()}
+      <div class="dashboard-grid"><div class="stack"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'CARTEIRA DA CONTA':'CARTEIRA DEMONSTRATIVA'}</span><h2>Situação por unidade</h2></div>${isAllowed('units')?'<button class="card-link" type="button" data-action="go:units">Ver todas as unidades →</button>':''}</div><div class="table-wrap"><table><thead><tr><th>UNIDADE</th><th>ÚLTIMO REGISTRO</th><th>ROTINAS</th><th>NCs</th><th>SITUAÇÃO</th></tr></thead><tbody>${unitRows||`<tr><td colspan="5"><div class="empty-state"><b>Nenhuma unidade cadastrada</b>${account?.canManageUnits?'Cadastre a primeira unidade para começar a registrar visitas, temperaturas e lotes.':'Peça ao administrador da organização para liberar uma unidade para o seu acesso.'}</div></td></tr>`}</tbody></table></div></section>
       <section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">EVOLUÇÃO</span><h2>Conclusão das rotinas</h2></div><span class="legend"><i></i> ${account?'Dados sincronizados':'Semanas recentes'}</span></div><div class="trend-chart">${chart}</div></section>
       ${isAllowed('issues')?`<section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">QUALIDADE</span><h2>Ocorrências recentes</h2></div><button class="card-link" type="button" data-action="go:issues">Abrir não conformidades →</button></div><div class="row-list">${issueRows}</div></section>`:''}</div>
       <aside class="stack"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${isAllowed('agenda')?'AGENDA':'REGISTROS'}</span><h2>${isAllowed('agenda')?'Próximos compromissos':'Últimas medições'}</h2></div>${isAllowed('agenda')?'<button class="card-link" type="button" data-action="go:agenda">Ver tudo →</button>':''}</div><div class="row-list">${next||`<p class="empty-state">${account?'Nenhum registro disponível.':'Nenhum registro nesta prévia.'}</p>`}</div></section>
       ${isAllowed('actions')?`<section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">PRÓXIMA AÇÃO</span><h2>O que pede atenção</h2></div></div><div class="row-list">${actions.filter(a=>a.status!=='Concluída').slice(0,3).map(a=>`<div class="list-row"><i class="list-icon warn">!</i><div><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.unit)} · responsável: ${escapeHtml(a.person)}</small></div></div>`).join('')||'<p class="empty-state">Sem ações pendentes.</p>'}</div></section>`:''}
       <div class="callout"><b>${account?'Dados da sua operação.':'Sobre esta prévia.'}</b> ${account?'Unidades, registros e permissões carregados para sua conta.':'Dados e indicadores são ilustrativos; registros criados ficam neste navegador e não sincronizam com unidades ou contas reais.'}</div></aside></div>`;
+  }
+  // Primeiros passos: aparece para a conta conectada até a operação ter o básico.
+  function renderOnboarding(){
+    if(!account)return '';
+    const steps=[
+      ['units','Cadastre a primeira unidade','Endereço, segmento e responsável técnico.',data.units.length>0],
+      ['team','Cadastre a equipe','Cada pessoa com login, perfil e unidades próprios.',data.team.length>1],
+      ['temperatures','Registre a primeira temperatura','Equipamento, leitura e faixa de referência.',inScope(data.temperatures).length>0||inScope(data.lots).length>0],
+      ['routines','Abra a primeira visita','Siga o checklist e registre o que foi observado.',inScope(data.routines).length>0]
+    ].filter(([view])=>isAllowed(view));
+    const done=steps.filter(step=>step[3]).length;
+    if(!steps.length||done===steps.length)return '';
+    return `<section class="card card-pad onboarding-card" aria-labelledby="onboarding-title"><div class="card-heading"><div><span class="card-kicker">PRIMEIROS PASSOS · ${done} DE ${steps.length}</span><h2 id="onboarding-title">Deixe sua operação pronta em poucos minutos</h2></div><div class="onboarding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}" aria-label="Primeiros passos concluídos"><i style="width:${Math.round(done/steps.length*100)}%"></i></div></div><ol class="onboarding-steps">${steps.map(([view,title,hint,ok])=>`<li class="${ok?'is-done':''}"><span aria-hidden="true">${ok?'✓':''}</span><div><b>${escapeHtml(title)}</b><small>${escapeHtml(hint)}</small></div>${ok?'<em>Concluído</em>':`<button class="card-link" type="button" data-action="go:${view}">Começar →</button>`}</li>`).join('')}</ol></section>`;
   }
   function renderRoutines() {
     const visible=inScope(data.routines);const rows=visible.map(item=>`<tr><td>${escapeHtml(item.time)}</td><td><b>${escapeHtml(item.name)}</b><small>${Number.isInteger(item.total)?`${item.done} de ${item.total} itens registrados`:`${item.done||0} respostas registradas`}</small></td><td>${unitCell(item.unit)}</td><td>${escapeHtml(item.person)}</td><td>${pill(item.status)}</td><td>${account&&item._recordId&&item.status!=='Programado'?`<button class="inline-link" type="button" data-action="visit-detail:${escapeHtml(item._recordId)}">${item.done>0?'Ver respostas →':'Abrir visita →'}</button>`:item.status==='Programado'?`<button class="inline-link" type="button" data-action="start-routine:${escapeHtml(item.name)}:${escapeHtml(item.unit)}">Iniciar check-in</button>`:'<span class="muted">—</span>'}</td></tr>`).join('');
@@ -385,7 +400,7 @@
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
-    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status">Sua conta está conectada. Os formulários habilitados para seu acesso gravam com validação e trilha no servidor. Perfis técnicos e equipe da cozinha com acesso a visitas podem preencher e corrigir respostas em visitas abertas; anexos e encerramento continuam no Android. O cadastro com login próprio aparece em Equipe quando habilitado nesta instalação; convites por e-mail e edição de roteiros aguardam integração.</div>':'')+renderUnitContext()+renderers[currentView]();
+    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status"><b>Conta conectada.</b> Cada registro é gravado com autoria e horário. Anexos e encerramento de visitas são feitos no app Android; convites por e-mail e edição de roteiros ainda não estão disponíveis no portal.</div>':'')+renderUnitContext()+renderers[currentView]();
     if(animatedView!==currentView){animatedView=currentView;animateView();}
     if(account){
       root.querySelectorAll('[data-action]').forEach(node=>{
@@ -439,7 +454,29 @@
     if(location.hash!==`#${destination}`)history.replaceState(null,'',`#${destination}`);
     const footer=document.querySelector('.portal-footer>span');footer.textContent='Bopra · Conta conectada';
     render(destination);
+    void refreshPlanBanner();
     if(subscriptionPlan&&account.canManageUnits)void openSubscription();
+  }
+  // Faixa de assinatura: o cliente vê os dias de avaliação e o caminho para o plano
+  // antes de esbarrar no bloqueio de gravação.
+  async function refreshPlanBanner(){
+    const banner=document.getElementById('plan-banner');if(!banner)return;banner.hidden=true;
+    if(!account?.canManageUnits||!api?.loadSubscription)return;
+    try{
+      const subscription=(await api.loadSubscription())?.assinatura||{},status=subscription.status||'none';
+      const raw=status==='trialing'?subscription.trial_end:subscription.current_period_end;
+      const end=typeof raw==='number'?raw*1000:Date.parse(raw||'');
+      const days=Number.isFinite(end)?Math.ceil((end-Date.now())/86400000):null;
+      let text='';
+      if(status==='trialing'&&days!==null&&days>=0)text=days<=1?'Sua avaliação termina hoje. Escolha um plano para continuar registrando sem interrupção.':`Avaliação gratuita: faltam ${days} dias. Escolha um plano quando quiser; o prazo é preservado.`;
+      else if(status==='past_due'||status==='unpaid')text='Há um pagamento pendente. Regularize para manter os novos registros liberados.';
+      else if(status==='none')text='Comece a avaliação gratuita de 14 dias para registrar a operação. Sem cartão e sem cobrança durante o período.';
+      else if(status!=='active'&&status!=='trialing')text='Sua avaliação ou assinatura não está vigente. O histórico continua disponível; novos registros dependem de um plano.';
+      if(!text||!account)return;
+      banner.className=`plan-banner${status==='trialing'&&days>3?'':' is-urgent'}`;
+      banner.innerHTML=`<p>${escapeHtml(text)}</p><button class="button button-primary button-small" type="button" data-action="billing">${status==='none'?'Começar avaliação':'Ver planos'}</button>`;
+      banner.hidden=false;
+    }catch{}
   }
   async function restoreAccount(){
     if(demoOnly)return;
@@ -856,7 +893,7 @@
   let subscriptionPlan=new URLSearchParams(location.search).get('plano');
   async function openSubscription(){
     if(!account?.canManageUnits)return;
-    await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>{memberManager.invalidate();render();}});
+    await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>{memberManager.invalidate();render();void refreshPlanBanner();}});
     subscriptionPlan=null;
   }
   function handleAction(action) {

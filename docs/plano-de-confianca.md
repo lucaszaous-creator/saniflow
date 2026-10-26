@@ -19,6 +19,38 @@ funciona de ponta a ponta, sem surpresa no primeiro cliente.
   `prefers-reduced-motion`.
 - DX: `.nvmrc` (Node 22), `.editorconfig`, `backup-hook.mjs` usa `python3` fora do Windows.
 
+## Pacote comercial (segunda rodada, mesma branch)
+
+- **Landing:** texto de produção (sem "localhost" ou "em desenvolvimento"), h1 e
+  descrição com termos de busca, parágrafo de entidade, faixa de confiança, guias,
+  FAQ com 11 perguntas reais (RDC 216, preço, avaliação, cancelamento, offline, dados) e
+  seção **Solicitar acesso** com formulário que monta um e-mail pronto.
+  O endereço fica em `data-contact-email` do formulário e no link `contato@bopra.example`
+  de `site/index.html` e do rodapé do portal: **troque pelo canal real antes do lançamento**.
+- **SEO/AEO/GEO:** JSON-LD (Organization, WebSite, SoftwareApplication com os três planos,
+  FAQPage), Open Graph, favicon SVG, `apple-touch-icon`, `site.webmanifest`, `llms.txt`,
+  títulos falsos do mock rebaixados a texto, captura Android em WebP (30 KB em vez de 191 KB).
+  Quatro guias em `site/guias/`, gerados por `ferramentas/gerar-guias.py`; um teste em
+  `ferramentas/testar-vercel.mjs` garante que o FAQ do JSON-LD repete o texto visível.
+- **Demonstração na Vercel:** `ferramentas/build-vercel.mjs` troca o texto comercial pelos
+  avisos de demonstração e falha se a frase de origem sumir.
+- **Portal (CX):** faixa de assinatura com dias restantes da avaliação e atalho para os
+  planos, cartão "Primeiros passos" para contas novas, estado vazio de unidades, rodapé
+  com Guias e Suporte, login sem o aviso "não é ambiente de produção" fora da demonstração.
+- **DX:** README enxuto com "Como rodar" e tabela de pré-requisitos, diário movido para
+  `docs/diario-de-verificacao.md`, `CONTRIBUTING.md`, atalhos `npm run dev|test|check:site`,
+  Dependabot, `engines` alinhado em Node 22 e 14 arquivos sem uso removidos de `site/`.
+
+### Para revisar antes do lançamento
+
+- Canal de contato real (e-mail, WhatsApp ou formulário com backend).
+- Valores numéricos das normas citados nos guias (RDC 216/2004: < 5 °C refrigerado,
+  5 dias a ≤ 4 °C, ≤ −18 °C congelado, > 60 °C por até 6 h, 60 °C → 10 °C em 2 h; RDC 275/2002:
+  grupos 76–100 %, 51–75 %, 0–50 %) e os links das fontes, com aceite da RT que assina os guias.
+- Nome e CRN da responsável técnica no byline dos guias.
+- Ao ter domínio: trocar `https://bopra.example/` no JSON-LD e no `llms.txt`, remover `noindex`
+  e o `X-Robots-Tag` global, tirar o `Disallow: /` do build, publicar canônica e sitemap.
+
 ## 1. Staging sem VPS (maior ganho de confiança)
 
 A API é um processo HTTP único, sem cron e sem escrita em disco (`api/src/server.js`,
