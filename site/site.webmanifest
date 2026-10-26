@@ -1,0 +1,16 @@
+{
+  "name": "Bopra",
+  "short_name": "Bopra",
+  "description": "Gestão de boas práticas e segurança alimentar para responsáveis técnicas, consultorias e serviços de alimentação.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0b6b4c",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "brand/bopra-app-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "brand/bopra-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
