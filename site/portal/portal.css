@@ -104,3 +104,27 @@
 [data-billing-error] {padding:12px;color:#9a1726;background:#fff0f1;border-radius:10px}
 [data-billing-notice]:empty {display:none}
 @media(max-width:680px){.billing-plans,.billing-summary{grid-template-columns:1fr}.billing-dialog .dialog-form{padding:18px}.billing-actions .button{width:100%}}
+/* Acabamento: foco visível com contraste 3:1, respiro para o Broto e movimento curto. */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--sf-acento);outline-offset:3px}
+.global-search input:focus-visible{outline:0}.global-search:focus-within{box-shadow:0 0 0 2px var(--sf-acento)}
+.button-primary{box-shadow:0 1px 2px rgba(8,60,40,.18)}.button-primary:active,.button-secondary:active{transform:translateY(1px)}
+.button{transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .12s}
+.card,.record-card,.issue-card{transition:border-color .2s,box-shadow .2s,transform .2s}
+.record-card:hover,.issue-card:hover,.metric-card:hover{border-color:#cfdde5;box-shadow:0 10px 26px -18px rgba(14,42,56,.45)}
+tbody tr{transition:background .15s}tbody tr:hover{background:#f7fafb}
+@media(max-width:920px){.view-root{padding-bottom:112px}}
+@media(prefers-reduced-motion:no-preference){
+.view-root.view-enter>*{animation:view-in .36s cubic-bezier(.2,.7,.2,1) both}
+.view-root.view-enter>:nth-child(2){animation-delay:.04s}.view-root.view-enter>:nth-child(3){animation-delay:.08s}.view-root.view-enter>:nth-child(n+4){animation-delay:.12s}
+.view-root.view-enter .metrics-row>*{animation:view-in .42s cubic-bezier(.2,.7,.2,1) both}
+.view-root.view-enter .metrics-row>:nth-child(2){animation-delay:.05s}.view-root.view-enter .metrics-row>:nth-child(3){animation-delay:.1s}.view-root.view-enter .metrics-row>:nth-child(4){animation-delay:.15s}
+.view-root.view-enter .chart-column i{transform-origin:bottom;animation:bar-grow .6s .15s cubic-bezier(.2,.7,.2,1) both}
+.record-card:hover,.issue-card:hover,.metric-card:hover{transform:translateY(-2px)}
+dialog[open]{animation:dialog-in .22s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:fade-in .22s ease}
+.login-card{animation:view-in .5s .05s cubic-bezier(.2,.7,.2,1) both}.login-intro{animation:view-in .5s cubic-bezier(.2,.7,.2,1) both}
+.sidebar-backdrop:not([hidden]){animation:fade-in .2s ease}
+}
+@keyframes view-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bar-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}

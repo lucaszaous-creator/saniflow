@@ -180,7 +180,7 @@
   }
   function pill(status) { return `<span class="status-pill ${statusClass(status)}">${escapeHtml(status)}</span>`; }
   function pageHeader(kicker,title,description,actions='') { return `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">${escapeHtml(kicker)}</span><h1 tabindex="-1">${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div><div class="page-header-actions">${actions}</div></header>`; }
-  function button(text,action,secondary=false,extra='') { return `<button class="button ${secondary?'button-secondary':''} button-small" type="button" data-action="${escapeHtml(action)}" ${extra}>${escapeHtml(text)}</button>`; }
+  function button(text,action,secondary=false,extra='') { return `<button class="button ${secondary?'button-secondary':'button-primary'} button-small" type="button" data-action="${escapeHtml(action)}" ${extra}>${escapeHtml(text)}</button>`; }
   function monogram(unit) { const u=data.units.find(item=>item.name===unit); return `<span class="unit-monogram ${u?.status==='Em dia'?'ok':u?.status==='Atenção'?'warm':''}">${escapeHtml(initials(u?.name||unit))}</span>`; }
   function unitCell(unit) { return `<span class="inline-unit">${monogram(unit)}<span><b>${escapeHtml(unit)}</b><small>${escapeHtml(data.units.find(item=>item.name===unit)?.city||'Unidade')}</small></span></span>`; }
   function metric(label,value,foot,symbol,trend='') { return `<article class="card metric-card"><div class="metric-top"><span>${escapeHtml(label)}</span><i class="metric-symbol">${symbol}</i></div><strong class="metric-value">${value}</strong><div class="metric-foot">${trend?`<b class="positive">${escapeHtml(trend)}</b> `:''}${escapeHtml(foot)}</div></article>`; }
@@ -301,7 +301,7 @@
     const losses=disposals.filter(item=>item.isLoss),valued=losses.filter(item=>Number.isFinite(item.cost));
     return `${pageHeader('PRODUÇÃO · CONTROLE DE LOTES','Validades e lotes','Consulte o semáforo, identifique o preparo e registre uma baixa com motivo.',button('Novo lote','new-lot')+button('Registrar perda','new-disposal',true))}
       <div class="metrics-row">${metric('Vencidos',String(lots.filter(l=>l.status==='Vencido').length),'não liberar para uso','!')}${metric('Vencem hoje',String(lots.filter(l=>l.status==='Vence hoje').length),'acompanhar antes do fim do turno','◷')}${metric('Vencem em breve',String(lots.filter(l=>l.status==='Vence em 1 dia').length),account?'lotes sincronizados':'janela de alerta da demonstração','↗')}${metric('No prazo',String(lots.filter(l=>l.status==='No prazo').length),account?'lotes sincronizados':'lotes na prévia','✓')}</div>
-      <div class="callout" style="margin-bottom:13px"><b>Regra de operação:</b> o lote vencido fica bloqueado para novo uso . Consulte o histórico e registre a destinação com justificativa.</div>
+      <div class="callout" style="margin-bottom:13px"><b>Regra de operação:</b> o lote vencido fica bloqueado para novo uso. Consulte o histórico e registre a destinação com justificativa.</div>
       <section class="card"><div class="table-wrap"><table><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.map(lot=>`<tr><td>${escapeHtml(lot.id)}</td><td><b>${escapeHtml(lot.product)}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lot.id)}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></section>
       ${account?`<div class="metrics-row">${metric('Descartes',String(losses.length),'baixas classificadas como perda','↓')}${metric('Outras baixas',String(disposals.length-losses.length),'consumo, transferência ou devolução','↗')}${account.canSeeCosts?metric('Custo registrado',valued.length?formatMoney(valued.reduce((sum,item)=>sum+item.cost,0)):'—',`${losses.length-valued.length} perdas sem custo informado`,'R$'):''}</div>`:''}${disposals.length?`<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">BAIXAS ${account?'SINCRONIZADAS':'DESTA PRÉVIA'}</span><h2>${account?'Histórico de baixas sincronizado':'Motivos registrados neste navegador'}</h2></div>${account?button('Exportar baixas', 'export:disposals',true):''}</div><div class="row-list">${disposals.map(d=>`<div class="list-row"><i class="list-icon warn">!</i><div><b>${escapeHtml(d.product)} · ${escapeHtml(d.lot)}</b><small>${escapeHtml(d.reason)} · ${escapeHtml(d.person)} · ${formatDate(d.date)}</small><small>${d.quantity==null?'Quantidade não informada':escapeHtml(`${d.quantity} ${d.measure||''}`)}${Number.isFinite(d.cost)?` · custo registrado ${formatMoney(d.cost)}`:''}</small>${d.notes?`<p>${escapeHtml(d.notes)}</p>`:''}</div></div>`).join('')}</div></section>`:''}`;
   }
@@ -386,6 +386,7 @@
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
     root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status">Sua conta está conectada. Os formulários habilitados para seu acesso gravam com validação e trilha no servidor. Perfis técnicos e equipe da cozinha com acesso a visitas podem preencher e corrigir respostas em visitas abertas; anexos e encerramento continuam no Android. O cadastro com login próprio aparece em Equipe quando habilitado nesta instalação; convites por e-mail e edição de roteiros aguardam integração.</div>':'')+renderUnitContext()+renderers[currentView]();
+    if(animatedView!==currentView){animatedView=currentView;animateView();}
     if(account){
       root.querySelectorAll('[data-action]').forEach(node=>{
         const action=node.dataset.action;
@@ -452,7 +453,24 @@
     if(type!=='error'&&/salv|registrad|criad|atualizad|adicionad|redefinid|desativad|reativad|conclu|resposta/i.test(message)&&!/não |indispon|ainda|nenhum registro/i.test(message))window.dispatchEvent(new CustomEvent('bopra:success',{detail:{message}}));
   }
   function go(view) { if(!labels[view])return;if(!isAllowed(view)){toast(account?'Esta área não está disponível para seu perfil.':'Esta área não está disponível neste perfil demonstrativo.');return;}history.pushState(null,'',`#${view}`);render(view,true);closeMenu(); }
-  function closeMenu(){document.body.classList.remove('menu-open');document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-backdrop').hidden=true;}
+  function closeMenu(){const wasOpen=document.body.classList.contains('menu-open');document.body.classList.remove('menu-open');document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-backdrop').hidden=true;syncSidebar();if(wasOpen&&document.getElementById('sidebar').contains(document.activeElement))document.querySelector('[data-action="menu"]')?.focus();}
+  // Gaveta fechada no celular fica fora da ordem do Tab e do leitor de tela.
+  const compactLayout=window.matchMedia('(max-width:920px)');
+  function syncSidebar(){const sidebar=document.getElementById('sidebar');if(sidebar)sidebar.inert=compactLayout.matches&&!document.body.classList.contains('menu-open');}
+  compactLayout.addEventListener('change',syncSidebar);syncSidebar();
+  // Troca de área: entrada curta da view e contagem dos indicadores numéricos.
+  let animatedView='';
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function animateView(){
+    if(reducedMotion.matches)return;
+    root.classList.remove('view-enter');void root.offsetWidth;root.classList.add('view-enter');
+    root.querySelectorAll('.metric-value').forEach(node=>{
+      const target=node.textContent.trim();if(!/^\d{1,5}$/.test(target)||target==='0')return;
+      const end=Number(target),start=performance.now(),duration=620;
+      const step=now=>{if(!node.isConnected)return;const t=Math.min(1,(now-start)/duration);node.textContent=String(Math.round(end*(1-Math.pow(1-t,3))));if(t<1)requestAnimationFrame(step);};
+      node.textContent='0';requestAnimationFrame(step);
+    });
+  }
   function field(label,name,type='text',placeholder='',required=true,attrs='',value='') { return `<label class="field-label">${escapeHtml(label)}<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" ${required?'required':''} placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" ${attrs}></label>`; }
   function selectField(label,name,options,selected=options[0]){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${options.map(v=>`<option value="${escapeHtml(v)}" ${v===selected?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select></label>`;}
   function selectChoiceField(label,name,choices,selected=choices[0]?.value){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${choices.map(item=>`<option value="${escapeHtml(item.value)}" ${item.value===selected?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></label>`;}
@@ -866,7 +884,7 @@
     if(action.startsWith('production-sheet:')){openProductionSheet(action.slice('production-sheet:'.length));return;}
     if(action==='enter-demo'){enterDemo();return;}
     if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);publishBrotoContext();}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
-    if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;return;}
+    if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
     if(action==='close-dialog'){dialog.close();return;}
     if(action.startsWith('visit-detail:')){openVisitDetails(action.slice('visit-detail:'.length));return;}
     if(action.startsWith('visit-answer-edit:')){const [,visitId,itemId]=action.split(':');dialog.close();openVisitAnswerEditor(visitId,itemId);return;}
