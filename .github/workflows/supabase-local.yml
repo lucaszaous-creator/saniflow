@@ -78,6 +78,14 @@ jobs:
           exit-code: '1'
           format: json
           output: tmp/trivy-caddy.json
+      - name: Listar vulnerabilidades encontradas
+        if: failure()
+        run: |
+          for report in tmp/trivy-*.json; do
+            [ -f "$report" ] || continue
+            echo "== $report"
+            jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.Severity)\t\(.VulnerabilityID)\t\(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // "sem correção")\t\($t)"' "$report"
+          done
       - name: Guardar resultados do scanner
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
