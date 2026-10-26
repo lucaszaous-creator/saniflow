@@ -41,7 +41,7 @@ jobs:
             -e PORTAL_DOMAIN=app.bopra.example \
             -e SITE_DOMAIN=bopra.example \
             -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+            caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Construir e iniciar API com as restrições de produção
         run: |
           docker build -t saniflow-api-local ./api
@@ -72,7 +72,7 @@ jobs:
           version: v0.74.0
           skip-setup-trivy: 'true'
           scan-type: image
-          image-ref: caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
+          image-ref: caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
           scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: '1'
