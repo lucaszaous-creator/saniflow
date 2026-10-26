@@ -35,13 +35,14 @@ jobs:
       - name: Validar Compose e Caddy sem emitir certificados
         run: |
           docker compose --env-file tmp/deploy.env -f infra/deploy/compose.yaml config --quiet
+          docker build -t bopra-proxy-local infra/deploy/caddy
           docker run --rm \
             -e ACME_EMAIL=operacao@example.invalid \
             -e API_DOMAIN=api.bopra.example \
             -e PORTAL_DOMAIN=app.bopra.example \
             -e SITE_DOMAIN=bopra.example \
             -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+            bopra-proxy-local caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Construir e iniciar API com as restrições de produção
         run: |
           docker build -t saniflow-api-local ./api
@@ -66,13 +67,13 @@ jobs:
           exit-code: '1'
           format: json
           output: tmp/trivy-api.json
-      - name: Verificar vulnerabilidades conhecidas do proxy fixado
+      - name: Verificar vulnerabilidades conhecidas do proxy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.74.0
           skip-setup-trivy: 'true'
           scan-type: image
-          image-ref: caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
+          image-ref: bopra-proxy-local
           scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: '1'

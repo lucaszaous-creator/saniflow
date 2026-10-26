@@ -13,6 +13,8 @@ continuam pendentes. Não houve publicação.
 5. Validar `docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml config --quiet` e `docker compose ... build`. Nunca publicar a saída de `config`, que pode incluir segredos.
 6. Somente após aprovação do gate, iniciar com `docker compose ... up -d`. Verificar TLS, `/health`, `/ready`, cookies, origem/CSRF, dois tenants e webhooks do sandbox.
 
+O proxy é construído por `caddy/Dockerfile`: a imagem oficial `caddy:2.11.7-alpine` (fixada por digest) com `apk upgrade` e o binário do Caddy 2.11.7 recompilado com Go 1.26.9 e `golang.org/x/net` 0.60.0, porque a imagem oficial saiu com versões reprovadas pelo Trivy. `docker compose ... build` monta API e proxy. Quando a imagem oficial trouxer as correções, volte a usá-la diretamente no compose.
+
 `172.31.50.10` é o único proxy confiável da API; a porta 8080 não está publicada.
 Se a rede conflitar com a VPS, alterar a subnet e o IP em ambos os serviços.
 Não confiar em toda a rede privada. Réplicas adicionais exigem limite compartilhado.
