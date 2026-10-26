@@ -25,16 +25,18 @@ await cp(source, output, { recursive: true, filter: async path => {
 await writeFile(join(output, 'deployment.js'), 'window.BopraDeployment = Object.freeze({ demoOnly: true });\n');
 const indexPath = join(output, 'index.html');
 let index = await readFile(indexPath, 'utf8');
-index = index.replace('Avaliação local de 14 dias · sem cartão', 'Demonstração interativa · sem cadastro');
-index = index.replace('Produto em desenvolvimento. Assinatura simulada nos testes.', 'Explore com dados fictícios. Não há cobrança nesta demonstração.');
-index = index.replace('Validação em localhost, sem cobrança.', 'Versão de avaliação, sem cobrança.');
-index = index.replace('teste a operação em localhost.', 'explore a demonstração interativa.');
-index = index.replace('Testar o portal', 'Experimentar o portal');
-index = index.replace('Em desenvolvimento · validação local', 'Demonstração para avaliação');
-index = index.replaceAll('Revisar Essencial', 'Explorar Essencial').replaceAll('Revisar Profissional', 'Explorar Profissional').replaceAll('Revisar Rede', 'Explorar Rede');
-index = index.replace('A avaliação é concedida uma única vez; trocas preservam seu prazo. O portal confere limites e apresenta as condições antes da confirmação.', 'Nesta demonstração não há contratação ou mudança de plano. O cadastro real e a validação dos limites dependem da API.');
-index = index.replace('No portal local, entre com um perfil técnico e abra Equipe e membros → Cadastrar membro. Informe nome, e-mail de teste, senha, perfil e unidades. Cada membro tem login próprio. Nenhum e-mail ou convite é enviado nesta fase.', 'Explore os perfis na área Equipe e membros. A criação de membros com login próprio já pode ser testada no ambiente local com API; esta demonstração pública não cria contas ou envia convites.');
-index = index.replace('Sim. O ambiente localhost oferece avaliação simulada de 14 dias por organização, uma única vez. Não há pagamento, fatura ou renovação automática. Use somente informações fictícias nos testes.', 'Sim. Entre no espaço demonstrativo sem cadastro ou cartão. Os dados são fictícios e as alterações ficam neste navegador, sem pagamento ou renovação automática. A avaliação por organização será parte do acesso com API.');
+// A fonte traz o texto comercial; a prévia pública avisa que é demonstração.
+// Cada troca precisa achar o texto, ou o build falha em vez de publicar sem aviso.
+const swap = (from, to) => {
+  if (!index.includes(from)) throw new Error(`Texto da landing mudou; revise a troca da demonstração: ${from}`);
+  index = index.replaceAll(from, to);
+};
+swap('Avaliação de 14 dias · sem cartão', 'Demonstração interativa · sem cadastro');
+swap('Planos mensais a partir de R$ 99, sem fidelidade.', 'Explore com dados fictícios. Não há cobrança nesta demonstração.');
+swap('A avaliação é concedida uma única vez por organização; trocas preservam seu prazo. O portal confere limites e apresenta as condições antes da confirmação.', 'Nesta demonstração não há contratação ou mudança de plano. O cadastro real e a validação dos limites dependem da API.');
+swap('Cada membro tem login próprio e enxerga apenas os módulos e as unidades liberados para ele.', 'Cada membro tem login próprio e enxerga apenas os módulos e as unidades liberados para ele. Explore os perfis na área Equipe e membros; esta demonstração pública não cria contas ou envia convites.');
+swap('Já tenho conta: revisar ', 'Explorar no portal demonstrativo: ');
+swap('Feito para nutricionistas, RTs e serviços de alimentação', 'Demonstração para avaliação');
 await writeFile(indexPath, index);
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 // The repository's api/ folder is a standalone backend. The default Vercel

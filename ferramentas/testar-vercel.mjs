@@ -85,3 +85,22 @@ test('deployment explícito contém zero Functions e preserva assets e seguranç
     assert.deepEqual(await readFile(join(staticRoot, file.slice(output.length + 1))), await readFile(file));
   }
 });
+
+test('FAQ dos dados estruturados repete o texto visível de cada página', async () => {
+  const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;');
+  for (const page of ['index.html', ...(await readdir(join(root, 'site/guias'))).filter(name => name.endsWith('.html')).map(name => `guias/${name}`)]) {
+    const html = await readFile(join(root, 'site', page), 'utf8');
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.ok(blocks.length <= 1, `${page}: um bloco JSON-LD por página`);
+    if (!blocks.length) continue;
+    const visible = html.replace(blocks[0][0], '');
+    const graph = JSON.parse(blocks[0][1])['@graph'] || [];
+    for (const faq of graph.filter(node => node['@type'] === 'FAQPage')) {
+      for (const question of faq.mainEntity) {
+        for (const text of [question.name, question.acceptedAnswer.text]) {
+          assert.ok(visible.includes(text) || visible.includes(escape(text)), `${page}: FAQ fora de sincronia: ${text.slice(0, 60)}`);
+        }
+      }
+    }
+  }
+});
