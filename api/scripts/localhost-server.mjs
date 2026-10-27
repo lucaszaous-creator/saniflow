@@ -28,7 +28,10 @@ async function operatorKey(name){
   return key;
 }
 const localMailKey=await operatorKey('local-mail.key'),metricsToken=await operatorKey('metrics.key');
-const app=await buildLocalApp({statePath,localMailKey,metricsToken});
+// Só o servidor local de testes aceita outro limite global: a suíte e2e abre o
+// portal dezenas de vezes por minuto do mesmo IP. A API publicada mantém 120.
+const localRateLimit=Number(process.env.BOPRA_LOCAL_RATE_LIMIT||0);
+const app=await buildLocalApp({statePath,localMailKey,metricsToken,...(localRateLimit>0?{globalRateLimitMax:localRateLimit}:{})});
 const mail=await createLocalMailWeb({recovery:app.localMailRecovery,adminKey:localMailKey});
 await mail.listen({host:'127.0.0.1',port:8291});
 await app.listen({host:'127.0.0.1',port:8080});

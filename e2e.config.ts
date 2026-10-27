@@ -11,7 +11,7 @@ const app = {
   command: {
     executable: 'sh',
     args: ['-c', 'rm -f tmp/localhost/e2e-state.json && exec node api/scripts/localhost-server.mjs'],
-    env: { BOPRA_LOCAL_STATE_PATH: 'e2e-state.json' },
+    env: { BOPRA_LOCAL_STATE_PATH: 'e2e-state.json', BOPRA_LOCAL_RATE_LIMIT: '2000' },
     log: '.e2e/logs/app.log',
     startupTimeout: 60_000,
   },
