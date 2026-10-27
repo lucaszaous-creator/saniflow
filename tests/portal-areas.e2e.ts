@@ -35,6 +35,10 @@ describe('portal por dentro', { tags: ['portal', 'areas'], session: 'rt' }, () =
     await dialogo.getByRole('button', 'Salvar compromisso').tap();
     await expect(dialogo).toBeHidden();
     await expect(screen.getByRole('main').getByText('Visita técnica de rotina').first()).toBeVisible();
+    // A linha mostra a duração, não o identificador interno do registro.
+    const linha = screen.getByRole('row').filter({ hasText: 'Visita técnica de rotina' }).first();
+    await expect(linha).toContainText('90 minutos');
+    await expect(linha).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
 
   test('Temperaturas: cadastra equipamento e registra leitura fora da faixa', async ({ app, screen, browser }) => {

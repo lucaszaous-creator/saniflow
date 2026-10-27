@@ -72,11 +72,15 @@ Ask one concrete thing per `agent.assert`, and check the route, heading and
 width exactly with `expect`.
 
 Jev only sees the viewport. Before asking, scroll the element into view and
-hide the floating Broto (`.broto-widget`), which covers content. The landing
+hide the floating Broto (`.broto-widget` with `hidden`), so the capture shows
+only the page. The landing
 animates without stopping; call `browser.emulateMedia({ reducedMotion:
 'reduce' })` first. Jev did not notice a 2 px gap between two cards, so
 spacing regressions need a measurement (see "o aviso da conta não encosta no
-seletor de unidade" in `tests/portal.e2e.ts`).
+seletor de unidade" in `tests/portal.e2e.ts`). The same goes for the Broto:
+`tests/broto.e2e.ts` measures, screen by screen, that no visible text crosses
+it (it tucks into an edge tab or steps away over text), because Jev could not
+reliably tell a whole Broto from a tucked one.
 
 ## Evidence
 
