@@ -35,7 +35,7 @@ test('publicação contém somente assets do site e conserva o modo local', asyn
 });
 
 test('páginas carregam o modo antes dos scripts e referências locais existem', async () => {
-  for (const page of ['index.html', 'portal/index.html']) {
+  for (const page of ['index.html', 'es/index.html', 'portal/index.html']) {
     const html = await readFile(join(output, page), 'utf8');
     assert.ok(html.indexOf('deployment.js') < html.indexOf(page.startsWith('portal') ? 'portal.js?' : 'app.js?'));
   }
@@ -88,7 +88,7 @@ test('deployment explícito contém zero Functions e preserva assets e seguranç
 
 test('FAQ dos dados estruturados repete o texto visível de cada página', async () => {
   const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;');
-  for (const page of ['index.html', ...(await readdir(join(root, 'site/guias'))).filter(name => name.endsWith('.html')).map(name => `guias/${name}`)]) {
+  for (const page of ['index.html', 'es/index.html', ...(await readdir(join(root, 'site/guias'))).filter(name => name.endsWith('.html')).map(name => `guias/${name}`)]) {
     const html = await readFile(join(root, 'site', page), 'utf8');
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(blocks.length <= 1, `${page}: um bloco JSON-LD por página`);
@@ -103,4 +103,23 @@ test('FAQ dos dados estruturados repete o texto visível de cada página', async
       }
     }
   }
+});
+
+test('versões pt-BR e es se apontam com canonical e hreflang recíprocos', async () => {
+  const pages = { 'index.html': ['pt-BR', 'https://bopra.example/'], 'es/index.html': ['es', 'https://bopra.example/es/'] };
+  for (const [page, [lang, canonical]] of Object.entries(pages)) {
+    const html = await readFile(join(root, 'site', page), 'utf8');
+    assert.match(html, new RegExp(`<html lang="${lang}">`), `${page}: idioma do documento`);
+    assert.match(html, /<meta name="robots" content="noindex,follow">/, `${page}: mesmo robots nas duas versões`);
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${page}: canonical`);
+    for (const [hreflang, href] of [['pt-BR', 'https://bopra.example/'], ['es', 'https://bopra.example/es/'], ['x-default', 'https://bopra.example/']]) {
+      assert.ok(html.includes(`<link rel="alternate" hreflang="${hreflang}" href="${href}">`), `${page}: hreflang ${hreflang}`);
+    }
+    const site = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find(node => node['@type'] === 'WebSite');
+    assert.equal(site.inLanguage, lang, `${page}: WebSite.inLanguage`);
+  }
+  const es = await readFile(join(root, 'site/es/index.html'), 'utf8');
+  const offers = JSON.parse(es.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find(node => node['@type'] === 'SoftwareApplication').offers;
+  assert.deepEqual(offers.map(offer => [offer.price, offer.priceCurrency]), [['19.00', 'USD'], ['49.00', 'USD'], ['119.00', 'USD']]);
+  assert.doesNotMatch(es, /R\$/, 'página em espanhol sem preços em reais');
 });

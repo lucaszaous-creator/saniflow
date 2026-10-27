@@ -55,6 +55,8 @@ await writeFile(join(vercelOutput, 'config.json'), JSON.stringify({
     { src: '/(.*)', headers, continue: true },
     { src: '^/$', dest: '/index.html' },
     { src: '^/portal/?$', dest: '/portal/index.html' },
+    // Pastas com índice: versão em espanhol e guias nos dois idiomas.
+    { src: '^/(es|guias|es/guias)/?$', dest: '/$1/index.html' },
     { handle: 'filesystem' }
   ]
 }, null, 2) + '\n');

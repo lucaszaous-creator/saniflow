@@ -7,14 +7,18 @@
   const celebrationPreload = new Image(); celebrationPreload.src = celebrateAsset;
   const storage = { get(key) { try { return localStorage.getItem(key); } catch { return null; } }, set(key, value) { try { localStorage.setItem(key, value); } catch {} } };
   const preference = `bopra-broto:${surface}:v1`;
+  // Só a landing tem versão em espanhol; o portal segue em português.
+  const es = surface === 'landing' && /^es\b/i.test(document.documentElement.lang || '');
+  const ui = es ? { aside: 'Consejos de Broto', kicker: 'BROTO · COMPAÑERO DE BOPRA', closeTips: 'Cerrar consejos de Broto', openTips: 'Abrir consejos de Broto', prefs: 'Consejos de navegación', drag: 'Haz clic para abrir consejos o arrastra a Broto a otra esquina', hello: 'Saludar', helloBack: '¡Hola! Aquí estoy cuando me necesites.', pause: 'Pausar movimiento', resume: 'Activar movimiento' }
+    : { aside: 'Dicas do Broto', kicker: 'BROTO · COMPANHEIRO DO BOPRA', closeTips: 'Fechar dicas do Broto', openTips: 'Abrir dicas do Broto', prefs: 'Dicas de navegação', drag: 'Clique para abrir dicas ou arraste o Broto para outro canto', hello: 'Mandar um oi', helloBack: 'Oi! Quando precisar, estou por aqui.', pause: 'Pausar movimento', resume: 'Ativar movimento' };
   let context = { surface, route: surface === 'portal' ? 'login' : location.hash.slice(1), availableRoutes: [], active: surface !== 'portal' };
   let automaticTimer, reactionTimer, tuckFrame = 0;
   const unavailable = () => widget.hidden || widget.classList.contains('is-obstructed');
-  const widget = document.createElement('aside'); widget.className = 'broto-widget'; widget.setAttribute('aria-label', 'Dicas do Broto');
-  widget.innerHTML = `<section class="broto-panel" id="broto-panel" hidden role="dialog" aria-labelledby="broto-title" aria-describedby="broto-copy"><div class="broto-panel-head"><div><p class="broto-kicker">BROTO · COMPANHEIRO DO BOPRA</p><h2 class="broto-title" id="broto-title"></h2></div><button class="broto-close" type="button" aria-label="Fechar dicas do Broto">×</button></div><p class="broto-copy" id="broto-copy"></p><div class="broto-actions"></div><p class="broto-feedback" role="status" aria-live="polite"></p><div class="broto-preferences"><span>Dicas de navegação</span><button class="broto-pause" type="button"></button></div></section><button class="broto-launcher" type="button" aria-label="Abrir dicas do Broto" aria-expanded="false" aria-controls="broto-panel"><img class="broto-sprite" src="${asset}" alt="" width="76" height="76" draggable="false"><span class="broto-name">Broto</span></button>`;
+  const widget = document.createElement('aside'); widget.className = 'broto-widget'; widget.setAttribute('aria-label', ui.aside);
+  widget.innerHTML = `<section class="broto-panel" id="broto-panel" hidden role="dialog" aria-labelledby="broto-title" aria-describedby="broto-copy"><div class="broto-panel-head"><div><p class="broto-kicker">${ui.kicker}</p><h2 class="broto-title" id="broto-title"></h2></div><button class="broto-close" type="button" aria-label="${ui.closeTips}">×</button></div><p class="broto-copy" id="broto-copy"></p><div class="broto-actions"></div><p class="broto-feedback" role="status" aria-live="polite"></p><div class="broto-preferences"><span>${ui.prefs}</span><button class="broto-pause" type="button"></button></div></section><button class="broto-launcher" type="button" aria-label="${ui.openTips}" aria-expanded="false" aria-controls="broto-panel"><img class="broto-sprite" src="${asset}" alt="" width="76" height="76" draggable="false"><span class="broto-name">Broto</span></button>`;
   document.body.append(widget); document.body.classList.add(`broto-surface-${surface}`);
   const panel = widget.querySelector('.broto-panel'), launcher = widget.querySelector('.broto-launcher'), sprite = widget.querySelector('.broto-sprite'), close = widget.querySelector('.broto-close'), title = widget.querySelector('.broto-title'), copy = widget.querySelector('.broto-copy'), actions = widget.querySelector('.broto-actions'), feedback = widget.querySelector('.broto-feedback'), pause = widget.querySelector('.broto-pause');
-  launcher.title = 'Clique para abrir dicas ou arraste o Broto para outro canto';
+  launcher.title = ui.drag;
   const hints = {
     dashboard: ['Um bom começo para o dia', 'Abra uma área para conferir os registros da unidade. Seu acesso acompanha as permissões da sua conta.', ['routines', 'temperatures', 'lots']],
     routines: ['Uma visita, passo a passo', 'Confira a unidade e a visita antes de continuar o checklist. Use as observações para dar contexto a cada resposta.', ['issues', 'agenda']],
@@ -39,9 +43,15 @@
   function render() {
     actions.replaceChildren(); feedback.textContent = '';
     if (surface === 'landing') {
+      if (es) {
+        title.textContent = context.route === 'planos' ? 'Encuentra tu punto de partida' : 'Tu rutina, con más claridad';
+        copy.textContent = 'Soy Broto. Te muestro los planes y cómo sumarte al acceso anticipado de Bopra en español. Empieza por lo que tenga sentido para tu operación.';
+        action('Ver los planes', '#planos'); action('Unirme al acceso anticipado', '#contato');
+      } else {
       title.textContent = context.route === 'planos' ? 'Encontre seu ponto de partida' : 'Sua rotina, com mais clareza';
       copy.textContent = 'Sou o Broto. Posso te mostrar os planos e o caminho para conhecer o Bopra. Comece pelo que faz sentido para sua operação.';
       action('Conhecer os planos', '#planos'); action('Entrar no portal', 'portal/index.html');
+      }
       } else if (!context.active) {
         const demoOnly = window.BopraDeployment?.demoOnly === true;
         title.textContent = demoOnly ? 'Conheça o Bopra por dentro' : 'Vamos entrar no Bopra?';
@@ -51,12 +61,12 @@
       const hint = hints[context.route] || hints.dashboard; title.textContent = hint[0]; copy.textContent = hint[1];
       hint[2].filter(route => context.availableRoutes.includes(route)).slice(0, 2).forEach(route => action(labels[route], route, true));
     }
-    const greeting = document.createElement('button'); greeting.type = 'button'; greeting.className = 'broto-action'; greeting.textContent = 'Mandar um oi';
-    greeting.addEventListener('click', () => { react('is-success'); feedback.textContent = 'Oi! Quando precisar, estou por aqui.'; }); actions.append(greeting);
+    const greeting = document.createElement('button'); greeting.type = 'button'; greeting.className = 'broto-action'; greeting.textContent = ui.hello;
+    greeting.addEventListener('click', () => { react('is-success'); feedback.textContent = ui.helloBack; }); actions.append(greeting);
     updatePause();
     if (!panel.hidden) positionPanel();
   }
-  function updatePause() { const paused = storage.get(preference + ':paused') === 'true'; widget.classList.toggle('is-paused', paused); pause.textContent = paused ? 'Ativar movimento' : 'Pausar movimento'; pause.setAttribute('aria-pressed', String(paused)); }
+  function updatePause() { const paused = storage.get(preference + ':paused') === 'true'; widget.classList.toggle('is-paused', paused); pause.textContent = paused ? ui.resume : ui.pause; pause.setAttribute('aria-pressed', String(paused)); }
   function react(kind) { clearTimeout(reactionTimer); widget.classList.remove('is-reacting', 'is-success'); sprite.src = kind === 'is-success' ? celebrateAsset : asset; void launcher.offsetWidth; widget.classList.add(kind); reactionTimer = setTimeout(() => { widget.classList.remove(kind); sprite.src = asset; }, 900); }
   function positionPanel() {
     if (panel.hidden || unavailable()) return;
@@ -72,8 +82,8 @@
     const desiredTop = openAbove ? button.top - panelHeight - 14 : button.bottom + 14;
     panel.style.top = `${Math.max(top + 14, Math.min(desiredTop, top + height - panelHeight - 14))}px`;
   }
-  function open(manual = true) { clearTimeout(automaticTimer); widget.classList.remove('is-tucked', 'is-away'); render(); panel.hidden = false; positionPanel(); launcher.setAttribute('aria-expanded', 'true'); launcher.setAttribute('aria-label', 'Fechar dicas do Broto'); if (manual) close.focus({ preventScroll: true }); }
-  function dismiss(restoreFocus = true) { clearTimeout(automaticTimer); panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.setAttribute('aria-label', 'Abrir dicas do Broto'); storage.set(preference + ':dismissed', 'true'); scheduleTuck(); if (restoreFocus) launcher.focus({ preventScroll: true }); }
+  function open(manual = true) { clearTimeout(automaticTimer); widget.classList.remove('is-tucked', 'is-away'); render(); panel.hidden = false; positionPanel(); launcher.setAttribute('aria-expanded', 'true'); launcher.setAttribute('aria-label', ui.closeTips); if (manual) close.focus({ preventScroll: true }); }
+  function dismiss(restoreFocus = true) { clearTimeout(automaticTimer); panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.setAttribute('aria-label', ui.openTips); storage.set(preference + ':dismissed', 'true'); scheduleTuck(); if (restoreFocus) launcher.focus({ preventScroll: true }); }
   let drag = null, suppressClick = false, movedPosition = null;
   function place(left, top) {
     const viewport = window.visualViewport, bounds = widget.getBoundingClientRect();
