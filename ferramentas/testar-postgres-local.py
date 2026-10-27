@@ -304,7 +304,7 @@ select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::t
     for item in legacy_phases+phases:
         print(f"  {item['fase']}: {item['leituras']} leituras, {item['erros']} erros, sql p50 {item['sql_ms']['p50']} ms, p95 {item['sql_ms']['p95']} ms"
             +('' if item['verificacao']!='client_decoded' else f", alvo p95 <= {LOAD_P95_LIMIT_MS} ms"),flush=True)
-    print('Carga SQL (isolamento, zero erros e p95 <= 2 s): '+('FALHOU' if failures else 'PASSOU'),flush=True)
+    print(f'Carga SQL (isolamento, zero erros e p95 <= {LOAD_P95_LIMIT_MS} ms): '+('FALHOU' if failures else 'PASSOU'),flush=True)
     for failure in failures:print('  condição não atendida: '+failure,flush=True)
     return {'passou':not failures,'falhas':failures,'configuracao':f'shared_buffers={SHARED_BUFFERS} (padrão initdb de 128MB é menor que o heap de synced_records da carga); concorrência e SLA inalterados.',
         'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50,
