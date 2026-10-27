@@ -5,134 +5,146 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bopra · App · telas-chave</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap">
 <style>
-/* App (Operate). Três telas lado a lado: Painel do dia, Registrar temperatura (luva, 64 pt), Visita RDC 216. */
-:root{
-  --bg:#F4F6F3; --card:#FFFFFF; --fg:#10291F; --mute:#3D5348; --line:#DDE5DF; --line-2:#C9D6CE; --soft:#EAF0EB;
-  --brand:#0B6B4C; --brand-h:#064A34; --brand-tint:#DDF5E8; --dark:#0F2E27; --dark-2:#1B2621;
-  --ok:#0B6B4C; --ok-bg:#DDF5E8; --warn:#8A4105; --warn-bg:#FDF1E3; --crit:#A11F15; --crit-bg:#FDECEA;
-  --font:"Figtree",system-ui,sans-serif; --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --r:16px;
-}
+:root{--bg:#F6F5F0;--fg:#0B1324;--mute:#55607A;--line:#E3E4EA;--brand:#1D4ED8;--display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;--body:"Figtree",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
 .wrap{max-width:1200px;margin:0 auto;padding:40px max(20px,env(safe-area-inset-left,0px)) 64px}
-h1{margin:0;font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.03em}
-.wrap>p{margin:8px 0 36px;color:var(--mute);max-width:70ch}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:start}
-figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
-figcaption{text-align:center;color:var(--mute);font-size:13px;max-width:34ch}
-figcaption b{display:block;color:var(--fg);font-weight:500;font-size:14px;margin-bottom:2px}
-.phone{position:relative;width:320px;height:660px;border-radius:48px;background:#0B0F0D;padding:10px;box-shadow:0 30px 50px -30px rgba(18,26,22,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
-.scr{background:var(--bg);border-radius:40px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
-.sb{padding:16px 22px 0;display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--mute)}
-.hd{padding:12px 18px 8px;display:flex;align-items:center;gap:10px}
-.hd h2{margin:0;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
-.hd small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:2px}
-.hd .back{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;background:#fff}
-.tag{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--font);padding:3px 8px;border-radius:6px;white-space:nowrap}
-.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.t-ok{background:var(--ok-bg);color:var(--ok)}.t-w{background:var(--warn-bg);color:var(--warn)}.t-c{background:var(--crit-bg);color:var(--crit)}
-.sec{margin:8px 12px 0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:4px 12px}
-.sec h4{margin:0;padding:8px 0 4px;font:500 11px var(--font);color:var(--mute);letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
-.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-height:56px}
-.it .st{width:8px;height:8px;border-radius:50%;flex:none}
-.s-c{background:var(--crit)}.s-w{background:var(--warn)}.s-o{background:var(--ok)}
-.it b{display:block;font-weight:500}.it span{color:var(--mute);font-size:12px}
-.it .v{margin-left:auto;font:500 12px var(--font);color:var(--brand)}
-.tabbar{margin-top:auto;border-top:1px solid var(--line);background:#fff;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0 14px}
-.tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--mute)}
-.tabbar div.on{color:var(--brand)}
-.fab{margin:10px 12px 0;background:var(--brand);color:#fff;border-radius:var(--r);padding:16px;text-align:center;font-weight:500;font-size:15px;min-height:56px}
-.off{margin:8px 12px 0;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
-.off i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+h1{margin:0;font:700 30px/1.1 var(--display);letter-spacing:-.03em}
+.wrap>p{margin:8px 0 40px;color:var(--mute);max-width:70ch}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:start;justify-items:center}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:18px}
+figcaption{text-align:center;color:var(--mute);font-size:13.5px;max-width:34ch}
+figcaption b{display:block;color:var(--fg);font-weight:600;font-size:15px;margin-bottom:2px;font-family:var(--display)}
+/* iPhone + telas iOS da Bopra. Fonte do sistema (SF no iPhone), listas agrupadas, barra de abas, Dynamic Island. */
+.ios{position:relative;width:300px;height:640px;border-radius:50px;background:#101012;padding:7px;box-shadow:0 0 0 2px #45454a,0 0 0 3px #0a0a0a,0 40px 70px -30px rgba(10,15,30,.55);flex:none}
+.ios::before,.ios::after{content:"";position:absolute;background:#2b2b2f;border-radius:2px}
+.ios::before{left:-4px;top:150px;width:3px;height:64px;box-shadow:0 84px 0 #2b2b2f}
+.ios::after{right:-4px;top:200px;width:3px;height:92px}
+.ios .scr{position:relative;height:100%;border-radius:43px;overflow:hidden;background:#F2F2F7;color:#000;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:15px;line-height:1.3;letter-spacing:-.01em}
+.ios .di{position:absolute;left:50%;top:10px;translate:-50%;width:118px;height:34px;border-radius:20px;background:#000;z-index:3}
+.ios .sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px 28px;font:600 15px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.ios .sb svg{height:12px;width:auto;display:block}
+.ios .sb .r{display:flex;gap:6px;align-items:center}
+.ios .home{position:absolute;left:50%;bottom:8px;translate:-50%;width:134px;height:5px;border-radius:3px;background:#000;z-index:3}
+.ios .nav{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 0;font-size:17px;color:var(--brand);min-height:36px}
+.ios .nav b{color:#000;font-weight:600}
+.ios .nav .bk{display:inline-flex;align-items:center;gap:2px}
+.ios .lt{padding:8px 16px 6px}
+.ios .lt small{display:block;font-size:13px;color:#6C6C70;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.ios .lt h2{margin:0;font:700 30px/1.1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.025em}
+.ios .gh{padding:14px 16px 6px;font-size:13px;color:#6C6C70;text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between}
+.ios .grp{margin:0 16px;background:#fff;border-radius:12px;overflow:hidden}
+.ios .cell{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px 8px 16px;border-top:.5px solid #C6C6C8;position:relative}
+.ios .grp .cell:first-child{border-top:0}
+.ios .cell .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.ios .cell .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .cell .tx{flex:1;min-width:0}
+.ios .cell .tx b{display:block;font-weight:600;font-size:15px}
+.ios .cell .tx span{display:block;font-size:13px;color:#6C6C70}
+.ios .cell .chev{color:#C4C4C6;font-size:20px;line-height:1}
+.ios .cell .val{font-size:15px;color:#6C6C70}
+.ios .cell .val.c{color:#C62E1F;font-weight:600}
+.ios .cell .val.w{color:#B4690E;font-weight:600}
+.ios .ic.c{background:#E0372B}.ios .ic.w{background:#F0A020}.ios .ic.o{background:#2BA462}.ios .ic.b{background:var(--brand)}.ios .ic.g{background:#8E8E93}
+.ios .big{margin:10px 16px 0;background:var(--brand);color:#fff;border-radius:14px;padding:15px 16px;font-size:17px;font-weight:600;text-align:center;min-height:56px;display:grid;place-items:center}
+.ios .sync{margin:10px 16px 0;display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
+.ios .sync i{width:7px;height:7px;border-radius:50%;background:#F0A020}
+.ios .tab{margin-top:auto;background:rgba(249,249,249,.94);backdrop-filter:blur(20px);border-top:.5px solid #C6C6C8;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0 26px;flex:none}
+.ios .tab div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#8E8E93;font-weight:500}
+.ios .tab div.on{color:var(--brand)}
+.ios .tab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .seg{margin:10px 16px 0;background:#E3E3E8;border-radius:9px;padding:2px;display:grid;grid-template-columns:repeat(3,1fr)}
+.ios .seg span{text-align:center;padding:7px 0;font-size:13px;font-weight:500;border-radius:7px;color:#000}
+.ios .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.ios .disp{margin:12px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.ios .disp b{font:600 50px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#C62E1F;font-variant-numeric:tabular-nums}
+.ios .disp b small{font-size:22px;color:#6C6C70;margin-left:4px;font-weight:500}
+.ios .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
+.ios .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ios .pill.c{background:#FDECEA;color:#C62E1F}.ios .pill.o{background:#E3F3EA;color:#0B6B4C}.ios .pill.w{background:#FDF1E3;color:#B4690E}
+.ios .pad{margin:12px 16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .pad div{background:#fff;border-radius:12px;height:58px;display:grid;place-items:center;font:500 26px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;box-shadow:0 1px 0 #D1D1D6}
+.ios .pad div.alt{background:#E3E3E8;font-size:17px;font-weight:600}
+.ios .save{margin:12px 16px 0;background:var(--brand);color:#fff;border-radius:14px;height:56px;display:grid;place-items:center;font-size:17px;font-weight:600}
+.ios .save.off{background:#C62E1F}
+.ios .prog{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px}
+.ios .prog .l{display:flex;justify-content:space-between;font-size:13px;color:#6C6C70;margin-bottom:8px}
+.ios .prog .l b{color:#000;font-weight:600;font-variant-numeric:tabular-nums}
+.ios .prog .bar{height:6px;background:#E3E3E8;border-radius:3px;overflow:hidden}
+.ios .prog .bar i{display:block;height:100%;width:94%;background:var(--brand);border-radius:3px}
+.ios .q{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.ios .q p{margin:0;font-size:15px;font-weight:500;line-height:1.3}
+.ios .q p small{display:block;font-size:12px;color:#6C6C70;font-weight:400;margin-bottom:2px}
+.ios .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .opts div{height:46px;border-radius:10px;background:#F2F2F7;display:grid;place-items:center;font-size:14px;font-weight:600;color:#3A3A3C}
+.ios .opts .c.on{background:#2BA462;color:#fff}.ios .opts .nc.on{background:#E0372B;color:#fff}
+.ios .ph{display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
+.ios .ph div{width:48px;height:48px;border-radius:10px;background:#E3E3E8;display:grid;place-items:center;color:#6C6C70}
+.ios .ph div.has{background:linear-gradient(135deg,#8E8E93,#3A3A3C)}
+.ios .ph svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .warn{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#C62E1F;font-weight:500}
+.ios .warn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .scroll{flex:1;min-height:0;overflow:hidden}
+.ios .ac{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#F2F2F7 60%);height:40px;pointer-events:none}
 
-/* registrar temperatura */
-.eq{margin:8px 12px 0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
-.eq b{display:block;font-weight:500;font-size:15px}.eq span{color:var(--mute);font-size:12px}
-.turn{margin:8px 12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.turn div{border:1px solid var(--line);border-radius:8px;padding:9px 0;text-align:center;font-weight:500;background:#fff;color:var(--mute);min-height:44px}
-.turn div.on{border-color:var(--brand);color:var(--brand);background:var(--brand-tint)}
-.disp{margin:10px 12px 0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between}
-.disp b{font:500 52px/1 var(--mono);letter-spacing:-.04em;color:var(--crit)}
-.disp b small{font-size:22px;color:var(--mute);margin-left:4px}
-.disp .tag{align-self:center}
-.pad{margin:10px 12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pad div{background:#fff;border:1px solid var(--line-2);border-radius:var(--r);height:64px;display:grid;place-items:center;font:500 24px var(--mono)}
-.pad div.alt{background:var(--soft);font:500 15px var(--font)}
-.save{margin:10px 12px 12px;background:var(--brand);color:#fff;border-radius:var(--r);padding:0;height:64px;display:grid;place-items:center;font-weight:500;font-size:16px}
-
-/* visita */
-.prog{margin:8px 12px 0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
-.prog .l{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}
-.prog .l b{color:var(--fg);font-weight:500;font-family:var(--mono)}
-.prog .bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
-.prog .bar i{display:block;height:100%;width:94%;background:var(--brand)}
-.blk{margin:8px 12px 0;font:500 11px var(--font);color:var(--mute);letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
-.q{margin:6px 12px 0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.q p{margin:0;font-weight:500;line-height:1.35}
-.q .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.q .opts div{border:1px solid var(--line-2);border-radius:8px;height:48px;display:grid;place-items:center;font-weight:500;font-size:13px;color:var(--mute);background:#fff}
-.q .opts .c.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.q .opts .nc.on{background:var(--crit);border-color:var(--crit);color:#fff}
-.q .need{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--crit)}
-.q .photo{display:flex;gap:8px;align-items:center}
-.q .photo div{width:52px;height:52px;border-radius:8px;background:var(--soft);border:1px dashed var(--line-2);display:grid;place-items:center;color:var(--mute)}
-.q .photo div.has{background:#D9DED8;border-style:solid}
-.lock{margin:8px 12px 12px;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font-size:12.5px;color:var(--mute);display:flex;gap:10px;align-items:flex-start;background:#fff}
-.lock svg.i{color:var(--warn);margin-top:2px}
-
-@media (max-width:1100px){.row3{grid-template-columns:1fr;justify-items:center}}
-@media (max-width:400px){.phone{width:100%;height:auto;min-height:640px}}
-.phone::after{content:"";position:absolute;left:50%;top:20px;translate:-50%;width:112px;height:32px;border-radius:18px;background:#000}
-.sec{background:#fff}.sec.m{background:var(--brand-tint);border-color:var(--brand-tint)}.fab,.save{box-shadow:0 10px 24px -12px rgba(11,107,76,.7)}
+@media (max-width:1100px){.row3{grid-template-columns:1fr}}
 </style>
 </head>
 <body><div class="wrap">
   <h1>App · as três telas que decidem o produto</h1>
-  <p>Mesma linguagem da landing e do portal, com a densidade da cozinha: alvos de 56 a 64 pt, estado nunca só por cor, funciona sem sinal. Dados de exemplo.</p>
+  <p>iOS nativo: título grande, listas agrupadas, barra de abas e Dynamic Island. Alvos de 56 pt, estado nunca só por cor, funciona sem sinal. Android segue o Material com os mesmos fluxos. Dados de exemplo.</p>
   <div class="row3">
-
-    <figure><div class="phone"><div class="scr">
-      <div class="sb"><span>09:41</span><span>●●● ⌔</span></div>
-      <div class="hd"><div><h2>Painel do dia</h2><small>Cozinha Central · terça, 27 de outubro</small></div></div>
-      <div class="off"><i></i>2 registros aguardando sinal para sincronizar</div>
-      <div class="sec"><h4>Pendências <span>3</span></h4>
-        <div class="it"><i class="st s-c"></i><div><b>Geladeira 2 · 7,8 °C</b><span>fora da faixa 0 a 5 °C · há 25 min</span></div><span class="v">agir</span></div>
-        <div class="it"><i class="st s-w"></i><div><b>L-2510-03 Feijão cozido</b><span>vence amanhã · base: fim da cocção</span></div><span class="v">baixar</span></div>
-        <div class="it"><i class="st s-w"></i><div><b>Visita · 3 itens sem resposta</b><span>bloco 7 · manipuladores</span></div><span class="v">abrir</span></div>
-      </div>
-      <div class="sec m"><h4>Turno da manhã <span>6 de 6</span></h4>
-        <div class="it"><i class="st s-o"></i><div><b>Leituras feitas</b><span>Ana · 06:02 a 06:14</span></div></div>
-        <div class="it"><i class="st s-o"></i><div><b>2 lotes etiquetados</b><span>Bruna · 07:30</span></div></div>
-      </div>
-      <div class="fab">Registrar temperatura</div>
-      <div class="tabbar"><div class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Painel</div><div><svg class="i" viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg>Temperaturas</div><div><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>Lotes</div><div><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Visitas</div></div>
-    </div></div><figcaption><b>Painel do dia</b>A pendência vem antes de tudo. O que está esperando sinal fica dito, não escondido.</figcaption></figure>
-
-    <figure><div class="phone"><div class="scr">
-      <div class="sb"><span>14:10</span><span>●●● ⌔</span></div>
-      <div class="hd"><div class="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div><div><h2>Registrar temperatura</h2><small>leitura por turno</small></div></div>
-      <div class="eq"><div><b>Geladeira 2</b><span>faixa 0 a 5 °C · última: 3,8 °C às 06:02</span></div><svg class="i" viewBox="0 0 24 24"><path d="M8 10l4 4 4-4"/></svg></div>
-      <div class="turn"><div>Manhã</div><div class="on">Tarde</div><div>Noite</div></div>
-      <div class="disp"><b>7,8<small>°C</small></b><span class="tag t-c">fora da faixa</span></div>
-      <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div class="alt">−</div><div>0</div><div class="alt">,</div></div>
-      <div class="save">Salvar leitura · abre pendência</div>
-    </div></div><figcaption><b>Registrar temperatura</b>Teclado de 64 pt para mão de luva. A faixa do equipamento aparece antes de digitar; fora dela, o botão já avisa que abre pendência.</figcaption></figure>
-
-    <figure><div class="phone"><div class="scr">
-      <div class="sb"><span>09:15</span><span>●●● ⌔</span></div>
-      <div class="hd"><div class="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div><div><h2>Visita técnica</h2><small>Escola 14 · roteiro RDC 216 · 48 itens</small></div></div>
-      <div class="prog"><div class="l"><span>Respondidos</span><b>45 / 48</b></div><div class="bar"><i></i></div></div>
-      <div class="blk"><span>Bloco 7 · Manipuladores</span><span>3 de 5</span></div>
-      <div class="q"><p>7.3 Manipuladores usam uniforme limpo, completo e exclusivo da área?</p><div class="opts"><div class="c on">Conforme</div><div class="nc">Não conf.</div><div>N/A</div></div></div>
-      <div class="q"><p>7.4 Lixeiras com tampa acionada sem contato manual?</p><div class="opts"><div class="c">Conforme</div><div class="nc on">Não conf.</div><div>N/A</div></div><div class="photo"><div class="has"><svg class="i" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span style="font-size:12px;color:var(--mute)">1 foto · obrigatória na NC</span></div></div>
-      <div class="q"><p>7.5 Há lavatório exclusivo para as mãos na área de manipulação?</p><div class="opts"><div class="c">Conforme</div><div class="nc">Não conf.</div><div>N/A</div></div><div class="need"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>Sem resposta. A visita não encerra assim.</div></div>
-      <div class="lock"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Encerrar e assinar fica disponível quando os 48 itens tiverem resposta e toda NC tiver foto e responsável.</span></div>
-    </div></div><figcaption><b>Visita RDC 216</b>Três botões grandes por item. A NC exige foto; o encerramento só destrava sem lacuna.</figcaption></figure>
-
+    <figure><div class="ios" aria-label="App da Bopra · Painel do dia"><div class="scr">
+  <div class="di"></div>
+  <div class="sb"><span>9:41</span><span class="r"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#000"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#000"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#000"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#000"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.2 1.6 4.8A9 9 0 0 1 14.4 4.8z" fill="none"/><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#000"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#000"/></svg><svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#000"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity=".4"/></svg></span></div>
+  <div class="lt"><small>Terça, 27 de outubro</small><h2>Painel do dia</h2></div>
+  <div class="sync"><i></i>2 registros aguardando sinal · Cozinha Central</div>
+  <div class="scroll">
+    <div class="gh"><span>Pendências</span><span>3</span></div>
+    <div class="grp">
+      <div class="cell"><div class="ic c"><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg></div><div class="tx"><b>Geladeira 2 · 7,8 °C</b><span>Fora da faixa 0 a 5 °C · há 25 min</span></div><span class="val c">Agir</span><span class="chev">›</span></div>
+      <div class="cell"><div class="ic w"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg></div><div class="tx"><b>L-2510-03 Feijão cozido</b><span>Vence amanhã · base: fim da cocção</span></div><span class="val w">Baixar</span><span class="chev">›</span></div>
+      <div class="cell"><div class="ic w"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div class="tx"><b>Visita · 3 itens sem resposta</b><span>Bloco 7 · manipuladores</span></div><span class="chev">›</span></div>
+    </div>
+    <div class="gh"><span>Turno da manhã</span><span>6 de 6</span></div>
+    <div class="grp">
+      <div class="cell"><div class="ic o"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>Leituras feitas</b><span>Ana · 06:02 a 06:14</span></div><span class="chev">›</span></div>
+      <div class="cell"><div class="ic o"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>2 lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="chev">›</span></div>
+    </div>
+    <div class="big">Registrar temperatura</div>
+    <div class="ac"></div>
+  </div>
+  <div class="tab"><div class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Painel</div><div><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg>Temperaturas</div><div><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>Lotes</div><div><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Visitas</div></div>
+  <div class="home"></div>
+</div></div><figcaption><b>Painel do dia</b>A pendência vem antes de tudo. O que espera sinal fica dito, não escondido.</figcaption></figure>
+    <figure><div class="ios" aria-label="App da Bopra · Registrar temperatura"><div class="scr">
+  <div class="di"></div>
+  <div class="sb"><span>14:10</span><span class="r"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#000"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#000"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#000"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#000"/></svg><svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#000"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity=".4"/></svg></span></div>
+  <div class="nav"><span>Cancelar</span><b>Nova leitura</b><span style="opacity:.35">Salvar</span></div>
+  <div class="gh"><span>Equipamento</span></div>
+  <div class="grp"><div class="cell"><div class="ic b"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M9 6h.01M9 14h.01"/></svg></div><div class="tx"><b>Geladeira 2</b><span>Faixa 0 a 5 °C · última 3,8 °C às 06:02</span></div><span class="chev">›</span></div></div>
+  <div class="seg"><span>Manhã</span><span class="on">Tarde</span><span>Noite</span></div>
+  <div class="disp"><b>7,8<small>°C</small></b><span class="pill c">fora da faixa</span></div>
+  <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div class="alt">−</div><div>0</div><div class="alt">,</div></div>
+  <div class="save off">Salvar e abrir pendência</div>
+  <div class="home"></div>
+</div></div><figcaption><b>Nova leitura</b>Teclado grande para mão de luva. A faixa aparece antes de digitar; fora dela, o botão já avisa que abre pendência.</figcaption></figure>
+    <figure><div class="ios" aria-label="App da Bopra · Visita técnica"><div class="scr">
+  <div class="di"></div>
+  <div class="sb"><span>9:15</span><span class="r"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#000"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#000"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#000"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#000"/></svg><svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#000"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity=".4"/></svg></span></div>
+  <div class="nav"><span class="bk">‹ Visitas</span><b>Escola 14</b><span>Encerrar</span></div>
+  <div class="prog"><div class="l"><span>Roteiro RDC 216 · 48 itens</span><b>45 / 48</b></div><div class="bar"><i></i></div></div>
+  <div class="scroll">
+    <div class="gh"><span>Bloco 7 · Manipuladores</span><span>3 de 5</span></div>
+    <div class="q"><p><small>7.3</small>Manipuladores usam uniforme limpo, completo e exclusivo da área?</p><div class="opts"><div class="c on">Conforme</div><div class="nc">Não conf.</div><div>N/A</div></div></div>
+    <div class="q"><p><small>7.4</small>Lixeiras com tampa acionada sem contato manual?</p><div class="opts"><div class="c">Conforme</div><div class="nc on">Não conf.</div><div>N/A</div></div><div class="ph"><div class="has"></div><div><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span>1 foto · obrigatória na NC<br>Responsável: a definir</span></div></div>
+    <div class="q"><p><small>7.5</small>Há lavatório exclusivo para as mãos na área de manipulação?</p><div class="opts"><div class="c">Conforme</div><div class="nc">Não conf.</div><div>N/A</div></div><div class="warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>Sem resposta. A visita não encerra assim.</div></div>
+    <div class="ac"></div>
+  </div>
+  <div class="home"></div>
+</div></div><figcaption><b>Visita RDC 216</b>Três botões por item. A não conformidade exige foto; o encerramento só destrava sem lacuna.</figcaption></figure>
   </div>
 </div></body>
 </html>

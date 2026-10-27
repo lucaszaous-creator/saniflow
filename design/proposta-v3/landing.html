@@ -9,8 +9,8 @@
 <style>
 /* Proposta 2 · Cozinha viva. Clara e amigável: o produto é o herói, mini-interfaces vivas nos cartões, Broto em poses. */
 :root{
-  --bg:#F4F6F3; --card:#FFFFFF; --fg:#0E1A15; --mute:#5A6963; --line:#DCE3DE;
-  --bopra:#0B6B4C; --bopra-dk:#075239; --mint:#DDF5E8; --mint-2:#BFEBD0; --petrol:#0F2E27;
+  --bg:#F6F5F0; --card:#FFFFFF; --fg:#0B1324; --mute:#5A6963; --line:#DCE3DE;
+  --bopra:#1D4ED8; --bopra-dk:#1E3A8A; --mint:#E8EEFF; --mint-2:#BFD3FF; --petrol:#0B1324;
   --amber:#F2B544; --amber-bg:#FFF4DC; --amber-ink:#7A4D00; --red:#C8321F; --red-bg:#FDEAE7;
   --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --ease:cubic-bezier(.16,1,.3,1); --r:22px;
@@ -25,7 +25,7 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 :focus-visible{outline:2px solid var(--bopra);outline-offset:3px}
 .btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:14px;border:1px solid transparent;font:600 15px var(--body);text-decoration:none;color:var(--fg);cursor:pointer;transition:transform .35s var(--ease),background .25s,box-shadow .25s}
 .btn:active{transform:scale(.98)}
-.btn-p{background:var(--bopra);color:#fff;box-shadow:0 10px 24px -12px rgba(11,107,76,.7)}
+.btn-p{background:var(--bopra);color:#fff;box-shadow:0 10px 24px -12px rgba(29,78,216,.7)}
 .btn-p:hover{background:var(--bopra-dk)}
 .btn-s{background:#fff;border-color:var(--line)}
 .btn-s:hover{border-color:var(--fg)}
@@ -52,9 +52,9 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .hero .note{margin:14px 0 0;font-size:13px;color:var(--mute)}
 @keyframes draw{to{stroke-dashoffset:0}}
 
-.stage{position:relative;min-height:600px;display:flex;justify-content:flex-end;align-items:center;padding-right:48px}
+.stage{position:relative;min-height:660px;display:flex;justify-content:flex-end;align-items:center;padding-right:48px}
 .stage .halo{position:absolute;inset:8% 4%;border-radius:40px;background:radial-gradient(70% 60% at 50% 40%,#E3F3EA,transparent 70%)}
-.phone{position:relative;width:300px;height:600px;border-radius:44px;background:#0E1A15;padding:12px;box-shadow:0 40px 60px -30px rgba(14,26,21,.45),0 0 0 1px rgba(0,0,0,.2);animation:rise .9s var(--ease) both}
+.phone{position:relative;width:300px;height:600px;border-radius:44px;background:#0B1324;padding:12px;box-shadow:0 40px 60px -30px rgba(10,15,30,.45),0 0 0 1px rgba(0,0,0,.2);animation:rise .9s var(--ease) both}
 .phone .scr{background:#F7F9F6;border-radius:34px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:12.5px}
 .phone .top{padding:16px 18px 0;display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--mute)}
 .phone .ttl{padding:14px 18px 6px;font:700 20px/1.05 var(--display);letter-spacing:-.02em}
@@ -69,15 +69,15 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .row span{color:var(--mute);font-size:11.5px}
 .row .v{margin-left:auto;font:500 12px var(--mono)}
 .phone .fab{margin:auto 14px 16px;background:var(--bopra);color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:600;font-size:14px}
-.chip{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 18px 30px -18px rgba(14,26,21,.35);font-size:13px;display:flex;gap:10px;align-items:center;animation:gfloat 5.2s ease-in-out infinite alternate,rise .9s var(--ease) both}
+.chip{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 18px 30px -18px rgba(10,15,30,.35);font-size:13px;display:flex;gap:10px;align-items:center;animation:gfloat 5.2s ease-in-out infinite alternate,rise .9s var(--ease) both}
 .chip b{font-weight:600}
-.chip .mono{font-size:12px;color:var(--mute)}
+.chip .mono{font-size:12px;color:var(--mute);white-space:nowrap}
 .chip .ok{background:var(--mint);color:var(--bopra-dk);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600}
 .chip .at{background:var(--amber-bg);color:var(--amber-ink);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600}
 .c1{left:0;top:12%;max-width:210px;animation-duration:5.6s,.9s;animation-delay:0s,.2s}
 .c2{left:0;top:42%;max-width:210px;animation-duration:4.8s,.9s;animation-delay:.6s,.35s}
 .c3{left:0;bottom:12%;max-width:210px;animation-duration:6s,.9s;animation-delay:1s,.5s}
-.broto{position:absolute;right:-24px;bottom:-10px;width:150px;height:auto;animation:gfloat 6.4s ease-in-out infinite alternate;filter:drop-shadow(0 20px 20px rgba(14,26,21,.25))}
+.broto{position:absolute;right:-56px;bottom:-34px;width:150px;height:auto;animation:gfloat 6.4s ease-in-out infinite alternate;filter:drop-shadow(0 20px 20px rgba(10,15,30,.25))}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @keyframes gfloat{from{translate:0 0}to{translate:0 -12px}}
 
@@ -164,17 +164,17 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .devs li i svg{width:18px;height:18px;stroke:var(--bopra-dk);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .devs li b{display:block}.devs li span{color:var(--mute);font-size:14px}
 .devs .note{margin:18px 0 0;font-size:12.5px;color:var(--mute);max-width:40ch}
-.iph{position:relative;width:300px;height:620px;border-radius:48px;background:#0B0F0D;padding:10px;box-shadow:0 40px 60px -30px rgba(14,26,21,.5),inset 0 0 0 2px #2a312d;animation:gfloat 6s ease-in-out infinite alternate}
-.iph .scr{position:relative;height:100%;border-radius:40px;overflow:hidden;color:#fff;background:radial-gradient(90% 60% at 50% 100%,#6FC795 0%,#1C8562 40%,#0F2E27 100%)}
+.iph{position:relative;width:300px;height:620px;border-radius:48px;background:#0B0F0D;padding:10px;box-shadow:0 40px 60px -30px rgba(10,15,30,.5),inset 0 0 0 2px #2a312d;animation:gfloat 6s ease-in-out infinite alternate}
+.iph .scr{position:relative;height:100%;border-radius:40px;overflow:hidden;color:#fff;background:radial-gradient(90% 60% at 50% 100%,#3B82F6 0%,#1E3A8A 45%,#0B1324 100%)}
 .iph .sb{display:flex;justify-content:space-between;padding:16px 26px 0;font:600 12px var(--body)}
 .iph .di{position:absolute;left:50%;top:12px;translate:-50%;height:36px;width:160px;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 6px;font:600 13px var(--mono);box-shadow:0 0 0 1px rgba(255,255,255,.06)}
 .iph .di img{width:24px;height:24px;object-fit:contain}
-.iph .di b{color:#FFB38A;font-weight:600}
+.iph .di b{color:#FF9F8A;font-weight:600}
 .iph .di i{width:8px;height:8px;border-radius:50%;background:#E2593F;margin-right:6px;font-style:normal}
 .iph .clock{margin-top:62px;text-align:center}
 .iph .clock small{display:block;font:500 15px var(--body);opacity:.9}
 .iph .clock b{display:block;font:500 74px/1 var(--display);letter-spacing:-.045em}
-.la{margin:40px 10px 0;background:rgba(16,41,31,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
+.la{margin:40px 10px 0;background:rgba(11,19,36,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .la .h{display:flex;align-items:center;gap:8px;font-weight:600}
 .la .h img{width:26px;height:26px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
 .la .h span{margin-left:auto;font-weight:400;opacity:.7;font-size:11.5px}
@@ -184,38 +184,38 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .la .st i{width:8px;height:8px;border-radius:50%;background:#E2593F;font-style:normal;box-shadow:0 0 0 4px rgba(226,89,63,.25)}
 .la .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:2px}
 .la .steps span{height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
-.la .steps span.on{background:#BFEBD0}.la .steps span.now{background:#FFB38A}
+.la .steps span.on{background:#7FE0A8}.la .steps span.now{background:#FFB38A}
 .la .lbl{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:10.5px;opacity:.75}
 .la .lbl span:nth-child(2){text-align:center}.la .lbl span:last-child{text-align:right}
 .la .btns{display:flex;gap:8px;margin-top:2px}
 .la .btns span{flex:1;text-align:center;padding:9px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:600}
-.la .btns span.p{background:#fff;color:#0F2E27}
-.ntf{margin:10px 10px 0;background:rgba(255,255,255,.9);color:#10291F;border-radius:20px;padding:12px 14px;display:flex;gap:10px;font-size:12.5px}
+.la .btns span.p{background:#fff;color:#0B1324}
+.ntf{margin:10px 10px 0;background:rgba(255,255,255,.9);color:#0B1324;border-radius:20px;padding:12px 14px;display:flex;gap:10px;font-size:12.5px}
 .ntf img{width:30px;height:30px;border-radius:8px}
-.ntf b{display:block}.ntf span{color:#3D5348}.ntf .t{margin-left:auto;font-size:11px;color:#3D5348;white-space:nowrap}
-.and{position:relative;width:300px;height:620px;border-radius:32px;background:#15181A;padding:8px;box-shadow:0 40px 60px -30px rgba(14,26,21,.5),inset 0 0 0 2px #2d3235;animation:gfloat 6.6s ease-in-out infinite alternate;animation-delay:.8s}
-.and .scr{height:100%;border-radius:25px;overflow:hidden;background:#0F2E27;color:#fff;display:flex;flex-direction:column;position:relative}
+.ntf b{display:block}.ntf span{color:#55607A}.ntf .t{margin-left:auto;font-size:11px;color:#55607A;white-space:nowrap}
+.and{position:relative;width:300px;height:620px;border-radius:32px;background:#15181A;padding:8px;box-shadow:0 40px 60px -30px rgba(10,15,30,.5),inset 0 0 0 2px #2d3235;animation:gfloat 6.6s ease-in-out infinite alternate;animation-delay:.8s}
+.and .scr{height:100%;border-radius:25px;overflow:hidden;background:#0B1324;color:#fff;display:flex;flex-direction:column;position:relative}
 .and .hole{position:absolute;left:50%;top:12px;translate:-50%;width:12px;height:12px;border-radius:50%;background:#000;box-shadow:0 0 0 2px #1a1f1c}
 .and .sb{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0;font:600 12px var(--body)}
 .and .chip{position:static;animation:none;max-width:none;box-shadow:none;border:0;padding:3px 8px 3px 4px;border-radius:999px;background:#E2593F;color:#fff;font:600 11.5px var(--mono);display:inline-flex;align-items:center;gap:5px}
 .and .chip img{width:16px;height:16px;object-fit:contain;background:#fff;border-radius:50%;padding:1px}
 .and .shade{margin:22px 10px 0;display:flex;flex-direction:column;gap:8px}
 .and .qs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.and .qs span{height:44px;border-radius:22px;background:#BFEBD0;color:#0F2E27;display:flex;align-items:center;padding:0 16px;font:600 12px var(--body)}
+.and .qs span{height:44px;border-radius:22px;background:#DBE4FF;color:#0B1324;display:flex;align-items:center;padding:0 16px;font:600 12px var(--body)}
 .and .qs span.off{background:rgba(255,255,255,.14);color:#fff}
-.lu{background:#F6F7F2;color:#10291F;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
-.lu .h{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#3D5348}
+.lu{background:#F6F5F0;color:#0B1324;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.lu .h{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#55607A}
 .lu .h img{width:18px;height:18px;border-radius:5px}
 .lu .h span{margin-left:auto}
 .lu .t{font:700 15px/1.2 var(--display);letter-spacing:-.01em}
 .lu .t em{font-style:normal;color:#A11F15}
-.lu p{margin:0;color:#3D5348}
+.lu p{margin:0;color:#55607A}
 .lu .pb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
-.lu .pb span{height:6px;border-radius:3px;background:#DDE5DF}
+.lu .pb span{height:6px;border-radius:3px;background:#E3E4EA}
 .lu .pb span.on{background:#0B6B4C}.lu .pb span.now{background:#E2593F}
-.lu .lbl{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:10.5px;color:#3D5348}
+.lu .lbl{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:10.5px;color:#55607A}
 .lu .lbl span:nth-child(2){text-align:center}.lu .lbl span:last-child{text-align:right}
-.lu .btns{display:flex;gap:14px;font-weight:600;color:#0B6B4C;margin-top:2px}
+.lu .btns{display:flex;gap:14px;font-weight:600;color:#1D4ED8;margin-top:2px}
 .lu.sm{gap:4px}.lu.sm .t{font-size:13px}
 @media (max-width:1100px){.devs{grid-template-columns:1fr 1fr}.devs>div:first-child{grid-column:1/-1}}
 @media (max-width:700px){.devs{grid-template-columns:1fr;justify-items:center}.devs>div:first-child{justify-self:stretch}}
@@ -256,7 +256,7 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .trust li b{display:block}
 .trust li span{color:var(--mute);font-size:14px}
 .trust .fig{display:flex;justify-content:center}
-.trust .fig img{width:min(360px,80%);height:auto;animation:gfloat 6s ease-in-out infinite alternate;filter:drop-shadow(0 30px 24px rgba(14,26,21,.22))}
+.trust .fig img{width:min(360px,80%);height:auto;animation:gfloat 6s ease-in-out infinite alternate;filter:drop-shadow(0 30px 24px rgba(10,15,30,.22))}
 
 .plans h2{text-align:center}
 .plans .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
@@ -293,6 +293,86 @@ footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;fle
   .steps svg.line{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.bars .b i{width:var(--w)}.hero h1 em path,.steps path,.vis .sig path{stroke-dashoffset:0}}
+
+/* verde só como estado "conforme" e na marca */
+.t-ok,.ok,.p-g,.chip .ok{background:#E3F3EA;color:#0B6B4C}
+.d-g,.s-o,.row .st.s-o{background:#0B6B4C}
+.tile.dark .check label.on i{background:#7FE0A8;color:#0B1324}
+.bars .b i{background:var(--bopra)}
+.plan.rec::before{background:var(--bopra)}
+/* iPhone + telas iOS da Bopra. Fonte do sistema (SF no iPhone), listas agrupadas, barra de abas, Dynamic Island. */
+.ios{position:relative;width:300px;height:640px;border-radius:50px;background:#101012;padding:7px;box-shadow:0 0 0 2px #45454a,0 0 0 3px #0a0a0a,0 40px 70px -30px rgba(10,15,30,.55);flex:none}
+.ios::before,.ios::after{content:"";position:absolute;background:#2b2b2f;border-radius:2px}
+.ios::before{left:-4px;top:150px;width:3px;height:64px;box-shadow:0 84px 0 #2b2b2f}
+.ios::after{right:-4px;top:200px;width:3px;height:92px}
+.ios .scr{position:relative;height:100%;border-radius:43px;overflow:hidden;background:#F2F2F7;color:#000;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:15px;line-height:1.3;letter-spacing:-.01em}
+.ios .di{position:absolute;left:50%;top:10px;translate:-50%;width:118px;height:34px;border-radius:20px;background:#000;z-index:3}
+.ios .sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px 28px;font:600 15px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.ios .sb svg{height:12px;width:auto;display:block}
+.ios .sb .r{display:flex;gap:6px;align-items:center}
+.ios .home{position:absolute;left:50%;bottom:8px;translate:-50%;width:134px;height:5px;border-radius:3px;background:#000;z-index:3}
+.ios .nav{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 0;font-size:17px;color:var(--brand);min-height:36px}
+.ios .nav b{color:#000;font-weight:600}
+.ios .nav .bk{display:inline-flex;align-items:center;gap:2px}
+.ios .lt{padding:8px 16px 6px}
+.ios .lt small{display:block;font-size:13px;color:#6C6C70;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.ios .lt h2{margin:0;font:700 30px/1.1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.025em}
+.ios .gh{padding:14px 16px 6px;font-size:13px;color:#6C6C70;text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between}
+.ios .grp{margin:0 16px;background:#fff;border-radius:12px;overflow:hidden}
+.ios .cell{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px 8px 16px;border-top:.5px solid #C6C6C8;position:relative}
+.ios .grp .cell:first-child{border-top:0}
+.ios .cell .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.ios .cell .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .cell .tx{flex:1;min-width:0}
+.ios .cell .tx b{display:block;font-weight:600;font-size:15px}
+.ios .cell .tx span{display:block;font-size:13px;color:#6C6C70}
+.ios .cell .chev{color:#C4C4C6;font-size:20px;line-height:1}
+.ios .cell .val{font-size:15px;color:#6C6C70}
+.ios .cell .val.c{color:#C62E1F;font-weight:600}
+.ios .cell .val.w{color:#B4690E;font-weight:600}
+.ios .ic.c{background:#E0372B}.ios .ic.w{background:#F0A020}.ios .ic.o{background:#2BA462}.ios .ic.b{background:var(--brand)}.ios .ic.g{background:#8E8E93}
+.ios .big{margin:10px 16px 0;background:var(--brand);color:#fff;border-radius:14px;padding:15px 16px;font-size:17px;font-weight:600;text-align:center;min-height:56px;display:grid;place-items:center}
+.ios .sync{margin:10px 16px 0;display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
+.ios .sync i{width:7px;height:7px;border-radius:50%;background:#F0A020}
+.ios .tab{margin-top:auto;background:rgba(249,249,249,.94);backdrop-filter:blur(20px);border-top:.5px solid #C6C6C8;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0 26px;flex:none}
+.ios .tab div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#8E8E93;font-weight:500}
+.ios .tab div.on{color:var(--brand)}
+.ios .tab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .seg{margin:10px 16px 0;background:#E3E3E8;border-radius:9px;padding:2px;display:grid;grid-template-columns:repeat(3,1fr)}
+.ios .seg span{text-align:center;padding:7px 0;font-size:13px;font-weight:500;border-radius:7px;color:#000}
+.ios .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.ios .disp{margin:12px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.ios .disp b{font:600 50px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#C62E1F;font-variant-numeric:tabular-nums}
+.ios .disp b small{font-size:22px;color:#6C6C70;margin-left:4px;font-weight:500}
+.ios .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
+.ios .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ios .pill.c{background:#FDECEA;color:#C62E1F}.ios .pill.o{background:#E3F3EA;color:#0B6B4C}.ios .pill.w{background:#FDF1E3;color:#B4690E}
+.ios .pad{margin:12px 16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .pad div{background:#fff;border-radius:12px;height:58px;display:grid;place-items:center;font:500 26px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;box-shadow:0 1px 0 #D1D1D6}
+.ios .pad div.alt{background:#E3E3E8;font-size:17px;font-weight:600}
+.ios .save{margin:12px 16px 0;background:var(--brand);color:#fff;border-radius:14px;height:56px;display:grid;place-items:center;font-size:17px;font-weight:600}
+.ios .save.off{background:#C62E1F}
+.ios .prog{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px}
+.ios .prog .l{display:flex;justify-content:space-between;font-size:13px;color:#6C6C70;margin-bottom:8px}
+.ios .prog .l b{color:#000;font-weight:600;font-variant-numeric:tabular-nums}
+.ios .prog .bar{height:6px;background:#E3E3E8;border-radius:3px;overflow:hidden}
+.ios .prog .bar i{display:block;height:100%;width:94%;background:var(--brand);border-radius:3px}
+.ios .q{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.ios .q p{margin:0;font-size:15px;font-weight:500;line-height:1.3}
+.ios .q p small{display:block;font-size:12px;color:#6C6C70;font-weight:400;margin-bottom:2px}
+.ios .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .opts div{height:46px;border-radius:10px;background:#F2F2F7;display:grid;place-items:center;font-size:14px;font-weight:600;color:#3A3A3C}
+.ios .opts .c.on{background:#2BA462;color:#fff}.ios .opts .nc.on{background:#E0372B;color:#fff}
+.ios .ph{display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
+.ios .ph div{width:48px;height:48px;border-radius:10px;background:#E3E3E8;display:grid;place-items:center;color:#6C6C70}
+.ios .ph div.has{background:linear-gradient(135deg,#8E8E93,#3A3A3C)}
+.ios .ph svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .warn{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#C62E1F;font-weight:500}
+.ios .warn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .scroll{flex:1;min-height:0;overflow:hidden}
+.ios .ac{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#F2F2F7 60%);height:40px;pointer-events:none}
+
+.stage .ios{animation:rise .9s var(--ease) both}
 </style>
 </head>
 <body>
@@ -312,20 +392,29 @@ footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;fle
   </div>
   <div class="stage">
     <div class="halo"></div>
-    <div class="phone" aria-label="App da Bopra, painel do dia"><div class="scr">
-      <div class="top"><span>09:41</span><span>Cozinha Central</span></div>
-      <div class="ttl">Painel do dia<small>terça, 27 de outubro · turno da manhã</small></div>
-      <div class="pend"><h4>Pendências</h4>
-        <div class="row"><i class="dot d-r"></i><div><b>Geladeira 2 · 7,8 °C</b><span>fora da faixa 0 a 5 °C · há 25 min</span></div><span class="v">agir</span></div>
-        <div class="row"><i class="dot d-a"></i><div><b>L-2510-03 Feijão cozido</b><span>vence amanhã</span></div><span class="v">baixar</span></div>
-        <div class="row"><i class="dot d-a"></i><div><b>Visita · 3 itens sem resposta</b><span>bloco 7 · manipulação</span></div><span class="v">abrir</span></div>
-      </div>
-      <div class="pend"><h4>Feito hoje</h4>
-        <div class="row"><i class="dot d-g"></i><div><b>6 leituras do turno</b><span>Ana · 06:02 a 06:14</span></div><span class="v">ok</span></div>
-        <div class="row"><i class="dot d-g"></i><div><b>2 lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="v">ok</span></div>
-      </div>
-      <div class="fab">Registrar temperatura</div>
-    </div></div>
+    <div class="ios" aria-label="App da Bopra · Painel do dia"><div class="scr">
+  <div class="di"></div>
+  <div class="sb"><span>9:41</span><span class="r"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#000"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#000"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#000"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#000"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.2 1.6 4.8A9 9 0 0 1 14.4 4.8z" fill="none"/><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#000"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#000"/></svg><svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#000"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity=".4"/></svg></span></div>
+  <div class="lt"><small>Terça, 27 de outubro</small><h2>Painel do dia</h2></div>
+  <div class="sync"><i></i>2 registros aguardando sinal · Cozinha Central</div>
+  <div class="scroll">
+    <div class="gh"><span>Pendências</span><span>3</span></div>
+    <div class="grp">
+      <div class="cell"><div class="ic c"><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg></div><div class="tx"><b>Geladeira 2 · 7,8 °C</b><span>Fora da faixa 0 a 5 °C · há 25 min</span></div><span class="val c">Agir</span><span class="chev">›</span></div>
+      <div class="cell"><div class="ic w"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg></div><div class="tx"><b>L-2510-03 Feijão cozido</b><span>Vence amanhã · base: fim da cocção</span></div><span class="val w">Baixar</span><span class="chev">›</span></div>
+      <div class="cell"><div class="ic w"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div class="tx"><b>Visita · 3 itens sem resposta</b><span>Bloco 7 · manipuladores</span></div><span class="chev">›</span></div>
+    </div>
+    <div class="gh"><span>Turno da manhã</span><span>6 de 6</span></div>
+    <div class="grp">
+      <div class="cell"><div class="ic o"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>Leituras feitas</b><span>Ana · 06:02 a 06:14</span></div><span class="chev">›</span></div>
+      <div class="cell"><div class="ic o"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>2 lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="chev">›</span></div>
+    </div>
+    <div class="big">Registrar temperatura</div>
+    <div class="ac"></div>
+  </div>
+  <div class="tab"><div class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Painel</div><div><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg>Temperaturas</div><div><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>Lotes</div><div><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Visitas</div></div>
+  <div class="home"></div>
+</div></div>
     <div class="chip c1"><div><b>Geladeira 2</b><div class="mono">14:10 · 7,8 °C</div></div><span class="at">fora da faixa</span></div>
     <div class="chip c2"><div><b>Ação corretiva</b><div class="mono">14:25 · Ana</div></div><span class="ok">registrada</span></div>
     <div class="chip c3"><div><b>Visita RDC 216</b><div class="mono">45 de 48 itens</div></div><span class="ok">94%</span></div>
@@ -423,8 +512,7 @@ footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;fle
         <div class="tbl"><div><span>Hora</span><span>Pendência</span><span>Unidade</span><span>Estado</span></div><div><span class="mono">14:10</span><span class="s">Geladeira 2 · 7,8 °C</span><span>Cozinha Central</span><span style="color:var(--red)">aguardando</span></div><div><span class="mono">13:52</span><span class="s">Freezer 1 · −12 °C</span><span>Padaria Sul</span><span style="color:var(--red)">aguardando</span></div><div><span class="mono">11:30</span><span class="s">L-2510-03 vence amanhã</span><span>Cozinha Central</span><span style="color:var(--amber-ink)">baixa pendente</span></div></div>
       </div>
     </div></div>
-    <div class="phone"><div class="scr"><div class="top"><span>09:41</span></div><div class="ttl" style="font-size:14px">Geladeira 2<small>faixa 0 a 5 °C</small></div><div class="pend"><div class="row"><i class="dot d-r"></i><div><b>7,8 °C</b><span>14:10</span></div></div></div></div></div>
-  </div>
+      </div>
 </div></section>
 
 <section class="sec trust"><div class="wrap">

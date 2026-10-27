@@ -1,0 +1,71 @@
+/* iPhone + telas iOS da Bopra. Fonte do sistema (SF no iPhone), listas agrupadas, barra de abas, Dynamic Island. */
+.ios{position:relative;width:300px;height:640px;border-radius:50px;background:#101012;padding:7px;box-shadow:0 0 0 2px #45454a,0 0 0 3px #0a0a0a,0 40px 70px -30px rgba(10,15,30,.55);flex:none}
+.ios::before,.ios::after{content:"";position:absolute;background:#2b2b2f;border-radius:2px}
+.ios::before{left:-4px;top:150px;width:3px;height:64px;box-shadow:0 84px 0 #2b2b2f}
+.ios::after{right:-4px;top:200px;width:3px;height:92px}
+.ios .scr{position:relative;height:100%;border-radius:43px;overflow:hidden;background:#F2F2F7;color:#000;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:15px;line-height:1.3;letter-spacing:-.01em}
+.ios .di{position:absolute;left:50%;top:10px;translate:-50%;width:118px;height:34px;border-radius:20px;background:#000;z-index:3}
+.ios .sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px 28px;font:600 15px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.ios .sb svg{height:12px;width:auto;display:block}
+.ios .sb .r{display:flex;gap:6px;align-items:center}
+.ios .home{position:absolute;left:50%;bottom:8px;translate:-50%;width:134px;height:5px;border-radius:3px;background:#000;z-index:3}
+.ios .nav{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 0;font-size:17px;color:var(--brand);min-height:36px}
+.ios .nav b{color:#000;font-weight:600}
+.ios .nav .bk{display:inline-flex;align-items:center;gap:2px}
+.ios .lt{padding:8px 16px 6px}
+.ios .lt small{display:block;font-size:13px;color:#6C6C70;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.ios .lt h2{margin:0;font:700 30px/1.1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.025em}
+.ios .gh{padding:14px 16px 6px;font-size:13px;color:#6C6C70;text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between}
+.ios .grp{margin:0 16px;background:#fff;border-radius:12px;overflow:hidden}
+.ios .cell{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px 8px 16px;border-top:.5px solid #C6C6C8;position:relative}
+.ios .grp .cell:first-child{border-top:0}
+.ios .cell .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.ios .cell .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .cell .tx{flex:1;min-width:0}
+.ios .cell .tx b{display:block;font-weight:600;font-size:15px}
+.ios .cell .tx span{display:block;font-size:13px;color:#6C6C70}
+.ios .cell .chev{color:#C4C4C6;font-size:20px;line-height:1}
+.ios .cell .val{font-size:15px;color:#6C6C70}
+.ios .cell .val.c{color:#C62E1F;font-weight:600}
+.ios .cell .val.w{color:#B4690E;font-weight:600}
+.ios .ic.c{background:#E0372B}.ios .ic.w{background:#F0A020}.ios .ic.o{background:#2BA462}.ios .ic.b{background:var(--brand)}.ios .ic.g{background:#8E8E93}
+.ios .big{margin:10px 16px 0;background:var(--brand);color:#fff;border-radius:14px;padding:15px 16px;font-size:17px;font-weight:600;text-align:center;min-height:56px;display:grid;place-items:center}
+.ios .sync{margin:10px 16px 0;display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
+.ios .sync i{width:7px;height:7px;border-radius:50%;background:#F0A020}
+.ios .tab{margin-top:auto;background:rgba(249,249,249,.94);backdrop-filter:blur(20px);border-top:.5px solid #C6C6C8;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0 26px;flex:none}
+.ios .tab div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#8E8E93;font-weight:500}
+.ios .tab div.on{color:var(--brand)}
+.ios .tab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .seg{margin:10px 16px 0;background:#E3E3E8;border-radius:9px;padding:2px;display:grid;grid-template-columns:repeat(3,1fr)}
+.ios .seg span{text-align:center;padding:7px 0;font-size:13px;font-weight:500;border-radius:7px;color:#000}
+.ios .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.ios .disp{margin:12px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.ios .disp b{font:600 50px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#C62E1F;font-variant-numeric:tabular-nums}
+.ios .disp b small{font-size:22px;color:#6C6C70;margin-left:4px;font-weight:500}
+.ios .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
+.ios .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ios .pill.c{background:#FDECEA;color:#C62E1F}.ios .pill.o{background:#E3F3EA;color:#0B6B4C}.ios .pill.w{background:#FDF1E3;color:#B4690E}
+.ios .pad{margin:12px 16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .pad div{background:#fff;border-radius:12px;height:58px;display:grid;place-items:center;font:500 26px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;box-shadow:0 1px 0 #D1D1D6}
+.ios .pad div.alt{background:#E3E3E8;font-size:17px;font-weight:600}
+.ios .save{margin:12px 16px 0;background:var(--brand);color:#fff;border-radius:14px;height:56px;display:grid;place-items:center;font-size:17px;font-weight:600}
+.ios .save.off{background:#C62E1F}
+.ios .prog{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px}
+.ios .prog .l{display:flex;justify-content:space-between;font-size:13px;color:#6C6C70;margin-bottom:8px}
+.ios .prog .l b{color:#000;font-weight:600;font-variant-numeric:tabular-nums}
+.ios .prog .bar{height:6px;background:#E3E3E8;border-radius:3px;overflow:hidden}
+.ios .prog .bar i{display:block;height:100%;width:94%;background:var(--brand);border-radius:3px}
+.ios .q{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.ios .q p{margin:0;font-size:15px;font-weight:500;line-height:1.3}
+.ios .q p small{display:block;font-size:12px;color:#6C6C70;font-weight:400;margin-bottom:2px}
+.ios .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .opts div{height:46px;border-radius:10px;background:#F2F2F7;display:grid;place-items:center;font-size:14px;font-weight:600;color:#3A3A3C}
+.ios .opts .c.on{background:#2BA462;color:#fff}.ios .opts .nc.on{background:#E0372B;color:#fff}
+.ios .ph{display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
+.ios .ph div{width:48px;height:48px;border-radius:10px;background:#E3E3E8;display:grid;place-items:center;color:#6C6C70}
+.ios .ph div.has{background:linear-gradient(135deg,#8E8E93,#3A3A3C)}
+.ios .ph svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .warn{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#C62E1F;font-weight:500}
+.ios .warn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .scroll{flex:1;min-height:0;overflow:hidden}
+.ios .ac{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#F2F2F7 60%);height:40px;pointer-events:none}
