@@ -1,22 +1,16 @@
-/* Molduras de aparelho. iPhone 15 Pro (titânio) e Pixel 9 (alumínio polido). Dimensões em proporção real. */
-.ios,.pixel{position:relative;flex:none;box-shadow:0 60px 90px -40px rgba(10,15,30,.65),0 24px 40px -28px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.4) inset}
-/* iPhone */
-.ios{width:302px;height:654px;border-radius:58px;padding:4px;background:linear-gradient(150deg,#e6e6e9 0%,#b7b8bc 18%,#86878c 42%,#5e5f64 58%,#9fa0a5 80%,#d8d9dc 100%)}
-.ios .scr{position:relative;height:100%;border:11px solid #060607;border-radius:54px;overflow:hidden;background:#F2F2F7;color:#000;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:15px;line-height:1.3;letter-spacing:-.01em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-.ios .scr::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 26%,transparent 42%);pointer-events:none;z-index:6}
-.ios::before,.ios::after,.ios .pw{content:"";position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#c6c7ca,#7d7e83)}
-.ios::before{left:-3px;top:116px;height:26px}
-.ios::after{left:-3px;top:168px;height:54px;box-shadow:0 66px 0 0 #a9aaae}
-.ios .pw{right:-3px;left:auto;top:196px;height:86px;background:linear-gradient(90deg,#7d7e83,#c6c7ca)}
-.ios .ant{position:absolute;left:62px;top:0;width:5px;height:4px;background:#f1f1f3;border-radius:1px;box-shadow:173px 0 0 #f1f1f3,0 650px 0 #f1f1f3,173px 650px 0 #f1f1f3,-62px 120px 0 #f1f1f3}
-.ios .di{position:absolute;left:50%;top:11px;translate:-50%;width:120px;height:35px;border-radius:20px;background:#000;z-index:5}
-.ios .di::after{content:"";position:absolute;right:8px;top:50%;translate:0 -50%;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#2c3747 0%,#0a0d12 55%,#000 100%);box-shadow:inset 0 0 0 1px #171c24,0 0 0 1px #0b0d10}
-.ios .home{position:absolute;left:50%;bottom:8px;translate:-50%;width:134px;height:5px;border-radius:3px;background:#000;z-index:5}
-/* Pixel */
-.pixel{width:300px;height:664px;border-radius:42px;padding:3px;background:linear-gradient(160deg,#ececee 0%,#bfc0c4 30%,#8e8f94 55%,#b4b5b9 75%,#e2e3e6 100%)}
-.pixel .scr{position:relative;height:100%;border:9px solid #050506;border-radius:39px;overflow:hidden;background:#FBF8FF;color:#1B1B1F;display:flex;flex-direction:column;font-family:Roboto,"Google Sans",system-ui,sans-serif;font-size:14px;line-height:1.4}
-.pixel .scr::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 26%,transparent 42%);pointer-events:none;z-index:6}
-.pixel .pw,.pixel .vol{position:absolute;right:-3px;width:3px;border-radius:2px;background:linear-gradient(90deg,#8e8f94,#d6d7da)}
-.pixel .pw{top:150px;height:40px}.pixel .vol{top:208px;height:84px}
-.pixel .cam{position:absolute;left:50%;top:13px;translate:-50%;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#1a2230 0%,#05070a 60%,#000 100%);box-shadow:0 0 0 2px #0a0a0c;z-index:5}
-.pixel .gest{position:absolute;left:50%;bottom:7px;translate:-50%;width:108px;height:4px;border-radius:2px;background:#1b1b1f;z-index:5}
+/* Aparelhos: moldura fina, bezel discreto, tela clara e arejada. iPhone 15 Pro e Pixel 9 em proporção real. */
+.ios,.pixel,.iph,.and{position:relative;flex:none}
+.ios,.iph{width:282px;height:600px;border-radius:47px;padding:2px;background:linear-gradient(165deg,#e3e5ea 0%,#b9bcc6 45%,#dfe1e7 100%);box-shadow:0 36px 70px -34px rgba(11,19,36,.5),0 10px 24px -18px rgba(11,19,36,.35)}
+.ios .scr,.iph .scr{position:relative;height:100%;border:7px solid #0f1013;border-radius:45px;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:12.5px;line-height:1.35;letter-spacing:-.005em}
+.ios::before,.ios::after,.iph::before,.iph::after{content:"";position:absolute;width:2px;border-radius:1px;background:#b4b7c0}
+.ios::before,.iph::before{left:-2px;top:104px;height:22px;box-shadow:0 44px 0 0 #b4b7c0,0 96px 0 0 #b4b7c0}
+.ios::after,.iph::after{right:-2px;top:176px;height:74px}
+.ios .di,.iph .di{position:absolute;left:50%;top:9px;translate:-50%;width:96px;height:28px;border-radius:16px;background:#000;z-index:5}
+.ios .di::after{content:"";position:absolute;right:7px;top:50%;translate:0 -50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#262e3a,#07090c 60%);box-shadow:inset 0 0 0 1px #151a21}
+.ios .home,.iph .home{position:absolute;left:50%;bottom:7px;translate:-50%;width:118px;height:4px;border-radius:2px;background:#111;z-index:5;opacity:.9}
+.pixel,.and{width:280px;height:608px;border-radius:38px;padding:2px;background:linear-gradient(165deg,#e3e5ea 0%,#b9bcc6 45%,#dfe1e7 100%);box-shadow:0 36px 70px -34px rgba(11,19,36,.5),0 10px 24px -18px rgba(11,19,36,.35)}
+.pixel .scr,.and .scr{position:relative;height:100%;border:6px solid #0f1013;border-radius:36px;overflow:hidden;background:#fff;color:#1b1b1f;display:flex;flex-direction:column;font-family:Roboto,"Google Sans",system-ui,sans-serif;font-size:12.5px;line-height:1.4}
+.pixel::before,.pixel::after,.and::before,.and::after{content:"";position:absolute;right:-2px;width:2px;border-radius:1px;background:#b4b7c0}
+.pixel::before,.and::before{top:140px;height:34px}.pixel::after,.and::after{top:190px;height:70px}
+.pixel .cam,.and .hole{position:absolute;left:50%;top:11px;translate:-50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#1a2230,#05070a 60%);box-shadow:0 0 0 1.5px #0d0e11;z-index:5}
+.pixel .gest,.and .gest{position:absolute;left:50%;bottom:6px;translate:-50%;width:96px;height:3px;border-radius:2px;background:#1b1b1f;z-index:5;opacity:.85}

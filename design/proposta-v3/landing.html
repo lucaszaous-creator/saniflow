@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bopra · Landing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=Roboto:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=Roboto:wght@300;400;500&display=swap">
 <style>
 /* Proposta 2 · Cozinha viva. Clara e amigável: o produto é o herói, mini-interfaces vivas nos cartões, Broto em poses. */
 :root{
@@ -157,25 +157,23 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .alerts{padding-block:96px 0}
 .alerts .wrap>h2{font-size:clamp(34px,4.4vw,52px);max-width:22ch}
 .alerts .wrap>.sub{margin:14px 0 0;color:var(--mute);max-width:58ch;font-size:17px}
-.devs{display:grid;grid-template-columns:minmax(0,1fr) 302px 300px;gap:40px;align-items:center;margin-top:48px}
+.devs{display:grid;grid-template-columns:minmax(0,1fr) 282px 280px;gap:40px;align-items:center;margin-top:48px}
 .devs ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .devs li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
 .devs li i{flex:none;width:34px;height:34px;border-radius:10px;background:var(--mint);display:grid;place-items:center}
 .devs li i svg{width:18px;height:18px;stroke:var(--bopra-dk);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .devs li b{display:block}.devs li span{color:var(--mute);font-size:14px}
 .devs .note{margin:18px 0 0;font-size:12.5px;color:var(--mute);max-width:40ch}
-.iph{position:relative;width:302px;height:654px;border-radius:58px;padding:4px;background:linear-gradient(150deg,#e6e6e9 0%,#b7b8bc 18%,#86878c 42%,#5e5f64 58%,#9fa0a5 80%,#d8d9dc 100%);box-shadow:0 60px 90px -40px rgba(10,15,30,.65),0 24px 40px -28px rgba(0,0,0,.5);animation:gfloat 6s ease-in-out infinite alternate}
-.iph::before,.iph::after{content:"";position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#c6c7ca,#7d7e83)}.iph::before{left:-3px;top:116px;height:26px}.iph::after{left:-3px;top:168px;height:54px;box-shadow:0 66px 0 0 #a9aaae}
-.iph .scr{position:relative;height:100%;border:11px solid #060607;border-radius:54px;overflow:hidden;color:#fff;background:radial-gradient(90% 60% at 50% 100%,#3B82F6 0%,#1E3A8A 45%,#0B1324 100%)}
-.iph .sb{display:flex;justify-content:space-between;padding:14px 22px 0;font:600 15px -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
-.iph .di{position:absolute;left:50%;top:11px;translate:-50%;height:35px;width:168px;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 6px;font:600 13px var(--mono);box-shadow:0 0 0 1px rgba(255,255,255,.06)}
-.iph .di img{width:24px;height:24px;object-fit:contain}
+.iph .scr{color:#fff;background:radial-gradient(90% 60% at 50% 100%,#3B82F6 0%,#1E3A8A 45%,#0B1324 100%)}
+.iph .sb{display:flex;justify-content:space-between;padding:12px 20px 0;font:600 13px -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.iph .di{width:150px;height:28px;padding:0 6px 0 5px;font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 6px 0 5px;font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 6px 0 5px;font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 6px;font:600 13px var(--mono);box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.iph .di img{width:20px;height:20px;object-fit:contain}
 .iph .di b{color:#FF9F8A;font-weight:600}
 .iph .di i{width:8px;height:8px;border-radius:50%;background:#E2593F;margin-right:6px;font-style:normal}
-.iph .clock{margin-top:62px;text-align:center}
+.iph .clock{margin-top:56px;text-align:center}
 .iph .clock small{display:block;font:500 15px var(--body);opacity:.9}
-.iph .clock b{display:block;font:500 74px/1 var(--display);letter-spacing:-.045em}
-.la{margin:40px 10px 0;background:rgba(11,19,36,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
+.iph .clock b{display:block;font:500 68px/1 var(--display);letter-spacing:-.045em}
+.la{margin:30px 10px 0;background:rgba(11,19,36,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .la .h{display:flex;align-items:center;gap:8px;font-weight:600}
 .la .h img{width:26px;height:26px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
 .la .h span{margin-left:auto;font-weight:400;opacity:.7;font-size:11.5px}
@@ -194,16 +192,13 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03
 .ntf{margin:10px 10px 0;background:rgba(255,255,255,.9);color:#0B1324;border-radius:20px;padding:12px 14px;display:flex;gap:10px;font-size:12.5px}
 .ntf img{width:30px;height:30px;border-radius:8px}
 .ntf b{display:block}.ntf span{color:#55607A}.ntf .t{margin-left:auto;font-size:11px;color:#55607A;white-space:nowrap}
-.and{position:relative;width:300px;height:664px;border-radius:42px;padding:3px;background:linear-gradient(160deg,#ececee 0%,#bfc0c4 30%,#8e8f94 55%,#b4b5b9 75%,#e2e3e6 100%);box-shadow:0 60px 90px -40px rgba(10,15,30,.65),0 24px 40px -28px rgba(0,0,0,.5);animation:gfloat 6.6s ease-in-out infinite alternate;animation-delay:.8s}
-.and::before,.and::after{content:"";position:absolute;right:-3px;width:3px;border-radius:2px;background:linear-gradient(90deg,#8e8f94,#d6d7da)}.and::before{top:150px;height:40px}.and::after{top:208px;height:84px}
-.and .scr{height:100%;border:9px solid #050506;border-radius:39px;overflow:hidden;background:#0B1324;color:#fff;display:flex;flex-direction:column;position:relative;font-family:Roboto,system-ui,sans-serif}
-.and .hole{position:absolute;left:50%;top:13px;translate:-50%;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#1a2230 0%,#05070a 60%,#000 100%);box-shadow:0 0 0 2px #0a0a0c}
-.and .sb{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 0;font:500 14px Roboto,system-ui,sans-serif}
+.and .scr{background:#0B1324;color:#fff}
+.and .sb{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 0;font:500 12.5px Roboto,system-ui,sans-serif}
 .and .chip{position:static;animation:none;max-width:none;box-shadow:none;border:0;padding:3px 8px 3px 4px;border-radius:999px;background:#E2593F;color:#fff;font:600 11.5px var(--mono);display:inline-flex;align-items:center;gap:5px}
 .and .chip img{width:16px;height:16px;object-fit:contain;background:#fff;border-radius:50%;padding:1px}
-.and .shade{margin:22px 10px 0;display:flex;flex-direction:column;gap:8px}
+.and .shade{margin:18px 8px 0;display:flex;flex-direction:column;gap:8px}
 .and .qs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.and .qs span{height:44px;border-radius:22px;background:#DBE4FF;color:#0B1324;display:flex;align-items:center;padding:0 16px;font:600 12px var(--body)}
+.and .qs span{height:40px;border-radius:22px;background:#DBE4FF;color:#0B1324;display:flex;align-items:center;padding:0 16px;font:600 12px var(--body)}
 .and .qs span.off{background:rgba(255,255,255,.14);color:#fff}
 .lu{background:#F6F5F0;color:#0B1324;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
 .lu .h{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#55607A}
@@ -302,94 +297,113 @@ footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;fle
 .tile.dark .check label.on i{background:#7FE0A8;color:#0B1324}
 .bars .b i{background:var(--bopra)}
 .plan.rec::before{background:var(--bopra)}
-/* Molduras de aparelho. iPhone 15 Pro (titânio) e Pixel 9 (alumínio polido). Dimensões em proporção real. */
-.ios,.pixel{position:relative;flex:none;box-shadow:0 60px 90px -40px rgba(10,15,30,.65),0 24px 40px -28px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.4) inset}
-/* iPhone */
-.ios{width:302px;height:654px;border-radius:58px;padding:4px;background:linear-gradient(150deg,#e6e6e9 0%,#b7b8bc 18%,#86878c 42%,#5e5f64 58%,#9fa0a5 80%,#d8d9dc 100%)}
-.ios .scr{position:relative;height:100%;border:11px solid #060607;border-radius:54px;overflow:hidden;background:#F2F2F7;color:#000;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:15px;line-height:1.3;letter-spacing:-.01em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-.ios .scr::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 26%,transparent 42%);pointer-events:none;z-index:6}
-.ios::before,.ios::after,.ios .pw{content:"";position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#c6c7ca,#7d7e83)}
-.ios::before{left:-3px;top:116px;height:26px}
-.ios::after{left:-3px;top:168px;height:54px;box-shadow:0 66px 0 0 #a9aaae}
-.ios .pw{right:-3px;left:auto;top:196px;height:86px;background:linear-gradient(90deg,#7d7e83,#c6c7ca)}
-.ios .ant{position:absolute;left:62px;top:0;width:5px;height:4px;background:#f1f1f3;border-radius:1px;box-shadow:173px 0 0 #f1f1f3,0 650px 0 #f1f1f3,173px 650px 0 #f1f1f3,-62px 120px 0 #f1f1f3}
-.ios .di{position:absolute;left:50%;top:11px;translate:-50%;width:112px;height:34px;border-radius:20px;background:#000;z-index:5}
-.ios .di::after{content:"";position:absolute;right:8px;top:50%;translate:0 -50%;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#2c3747 0%,#0a0d12 55%,#000 100%);box-shadow:inset 0 0 0 1px #171c24,0 0 0 1px #0b0d10}
-.ios .home{position:absolute;left:50%;bottom:8px;translate:-50%;width:134px;height:5px;border-radius:3px;background:#000;z-index:5}
-/* Pixel */
-.pixel{width:300px;height:664px;border-radius:42px;padding:3px;background:linear-gradient(160deg,#ececee 0%,#bfc0c4 30%,#8e8f94 55%,#b4b5b9 75%,#e2e3e6 100%)}
-.pixel .scr{position:relative;height:100%;border:9px solid #050506;border-radius:39px;overflow:hidden;background:#FBF8FF;color:#1B1B1F;display:flex;flex-direction:column;font-family:Roboto,"Google Sans",system-ui,sans-serif;font-size:14px;line-height:1.4}
-.pixel .scr::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 26%,transparent 42%);pointer-events:none;z-index:6}
-.pixel .pw,.pixel .vol{position:absolute;right:-3px;width:3px;border-radius:2px;background:linear-gradient(90deg,#8e8f94,#d6d7da)}
-.pixel .pw{top:150px;height:40px}.pixel .vol{top:208px;height:84px}
-.pixel .cam{position:absolute;left:50%;top:13px;translate:-50%;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#1a2230 0%,#05070a 60%,#000 100%);box-shadow:0 0 0 2px #0a0a0c;z-index:5}
-.pixel .gest{position:absolute;left:50%;bottom:7px;translate:-50%;width:108px;height:4px;border-radius:2px;background:#1b1b1f;z-index:5}
+/* Aparelhos: moldura fina, bezel discreto, tela clara e arejada. iPhone 15 Pro e Pixel 9 em proporção real. */
+.ios,.pixel,.iph,.and{position:relative;flex:none}
+.ios,.iph{width:282px;height:600px;border-radius:47px;padding:2px;background:linear-gradient(165deg,#e3e5ea 0%,#b9bcc6 45%,#dfe1e7 100%);box-shadow:0 36px 70px -34px rgba(11,19,36,.5),0 10px 24px -18px rgba(11,19,36,.35)}
+.ios .scr,.iph .scr{position:relative;height:100%;border:7px solid #0f1013;border-radius:45px;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:12.5px;line-height:1.35;letter-spacing:-.005em}
+.ios::before,.ios::after,.iph::before,.iph::after{content:"";position:absolute;width:2px;border-radius:1px;background:#b4b7c0}
+.ios::before,.iph::before{left:-2px;top:104px;height:22px;box-shadow:0 44px 0 0 #b4b7c0,0 96px 0 0 #b4b7c0}
+.ios::after,.iph::after{right:-2px;top:176px;height:74px}
+.ios .di,.iph .di{position:absolute;left:50%;top:9px;translate:-50%;width:96px;height:28px;border-radius:16px;background:#000;z-index:5}
+.ios .di::after{content:"";position:absolute;right:7px;top:50%;translate:0 -50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#262e3a,#07090c 60%);box-shadow:inset 0 0 0 1px #151a21}
+.ios .home,.iph .home{position:absolute;left:50%;bottom:7px;translate:-50%;width:118px;height:4px;border-radius:2px;background:#111;z-index:5;opacity:.9}
+.pixel,.and{width:280px;height:608px;border-radius:38px;padding:2px;background:linear-gradient(165deg,#e3e5ea 0%,#b9bcc6 45%,#dfe1e7 100%);box-shadow:0 36px 70px -34px rgba(11,19,36,.5),0 10px 24px -18px rgba(11,19,36,.35)}
+.pixel .scr,.and .scr{position:relative;height:100%;border:6px solid #0f1013;border-radius:36px;overflow:hidden;background:#fff;color:#1b1b1f;display:flex;flex-direction:column;font-family:Roboto,"Google Sans",system-ui,sans-serif;font-size:12.5px;line-height:1.4}
+.pixel::before,.pixel::after,.and::before,.and::after{content:"";position:absolute;right:-2px;width:2px;border-radius:1px;background:#b4b7c0}
+.pixel::before,.and::before{top:140px;height:34px}.pixel::after,.and::after{top:190px;height:70px}
+.pixel .cam,.and .hole{position:absolute;left:50%;top:11px;translate:-50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#1a2230,#05070a 60%);box-shadow:0 0 0 1.5px #0d0e11;z-index:5}
+.pixel .gest,.and .gest{position:absolute;left:50%;bottom:6px;translate:-50%;width:96px;height:3px;border-radius:2px;background:#1b1b1f;z-index:5;opacity:.85}
 
-/* iPhone + telas iOS da Bopra. Fonte do sistema (SF no iPhone), listas agrupadas, barra de abas, Dynamic Island. */
-.ios .sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 7px 26px;font:600 15px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
-.ios .sb svg{height:11px;width:auto;display:block}
+/* Telas iOS da Bopra: fundo branco, cartões suaves, texto pequeno, cor só em números e selos, barra de abas flutuante. */
+.ios{--p:#1D4ED8;--pt:#EAF0FF;--g:#8A8F9C;--ln:#EEF0F4;--c:#D93025;--cb:#FDECEB;--w:#B7791F;--wb:#FFF4DF;--o:#1E8E5A;--ob:#E6F6EE}
+.ios .sb{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 8px 24px;font:600 13px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.ios .sb svg{height:10px;width:auto;display:block}
 .ios .sb .r{display:flex;gap:4px;align-items:center}
-.ios .nav{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 0;font-size:17px;color:var(--brand);min-height:36px}
-.ios .nav b{color:#000;font-weight:600}
-.ios .nav .bk{display:inline-flex;align-items:center;gap:2px}
-.ios .lt{padding:8px 16px 6px}
-.ios .lt small{display:block;font-size:13px;color:#6C6C70;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
-.ios .lt h2{margin:0;font:700 30px/1.1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.025em}
-.ios .gh{padding:14px 16px 6px;font-size:13px;color:#6C6C70;text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between}
-.ios .grp{margin:0 16px;background:#fff;border-radius:12px;overflow:hidden}
-.ios .cell{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px 8px 12px;border-top:.5px solid #C6C6C8;position:relative}
+.ios .hd{display:flex;align-items:center;gap:10px;padding:10px 18px 4px}
+.ios .hd .av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#C7D2FE,#1D4ED8);color:#fff;display:grid;place-items:center;font:600 11px -apple-system,Inter,system-ui,sans-serif}
+.ios .hd .t{flex:1}
+.ios .hd .t b{display:block;font-size:14px;font-weight:600}
+.ios .hd .t span{font-size:11px;color:var(--g);white-space:nowrap}
+.ios .hd .ic{position:relative;width:30px;height:30px;border-radius:50%;background:#F4F5F8;display:grid;place-items:center;color:#333}
+.ios .hd .ic svg,.ios .nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .hd .ic i{position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--c);border:1.5px solid #fff}
+.ios .nav{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 2px;font-size:14px;color:var(--p)}
+.ios .nav b{color:#111;font-weight:600}
+.ios .lt{padding:6px 18px 2px}
+.ios .lt h2{margin:0;font:700 22px/1.15 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.ios .lt small{display:block;font-size:11.5px;color:var(--g);margin-top:2px}
+.ios .sum{margin:10px 14px 0;background:#F6F7FA;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.ios .sum span{font-size:11px;color:var(--g)}
+.ios .sum b{font:600 30px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ios .sum b small{font-size:13px;color:var(--g);font-weight:500;margin-left:6px;letter-spacing:0}
+.ios .sum .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ios .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.ios .pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.ios .pill.c{background:var(--cb);color:var(--c)}.ios .pill.w{background:var(--wb);color:var(--w)}.ios .pill.o{background:var(--ob);color:var(--o)}.ios .pill.p{background:var(--pt);color:var(--p)}
+.ios .gh{padding:14px 18px 6px;display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600}
+.ios .gh span{font-size:11px;color:var(--p);font-weight:500}
+.ios .grp{margin:0 14px;background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.03)}
+.ios .cell{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px 8px 14px;border-top:1px solid var(--ln)}
 .ios .grp .cell:first-child{border-top:0}
-.ios .cell .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
-.ios .cell .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ios .cell .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.ios .dot.c{background:var(--c)}.ios .dot.w{background:#F0A020}.ios .dot.o{background:#2BA462}.ios .dot.g{background:#C9CDD6}
 .ios .cell .tx{flex:1;min-width:0}
-.ios .cell .tx b{display:block;font-weight:600;font-size:14px;letter-spacing:-.015em}
-.ios .cell .tx span{display:block;font-size:12px;color:#6C6C70}
-.ios .cell .chev{color:#C4C4C6;font-size:20px;line-height:1}
-.ios .cell .val{font-size:14px;color:#6C6C70}
-.ios .cell .val.c{color:#C62E1F;font-weight:600}
-.ios .cell .val.w{color:#B4690E;font-weight:600}
-.ios .ic.c{background:#E0372B}.ios .ic.w{background:#F0A020}.ios .ic.o{background:#2BA462}.ios .ic.b{background:var(--brand)}.ios .ic.g{background:#8E8E93}
-.ios .big{margin:12px 16px 2px;background:var(--brand);color:#fff;border-radius:14px;padding:15px 16px;font-size:17px;font-weight:600;text-align:center;min-height:56px;display:grid;place-items:center}
-.ios .sync{margin:10px 16px 0;display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
-.ios .sync i{width:7px;height:7px;border-radius:50%;background:#F0A020}
-.ios .tab{margin-top:auto;background:rgba(249,249,249,.94);backdrop-filter:blur(20px);border-top:.5px solid #C6C6C8;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0 26px;flex:none}
-.ios .tab div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#8E8E93;font-weight:500}
-.ios .tab div.on{color:var(--brand)}
-.ios .tab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ios .seg{margin:10px 16px 0;background:#E3E3E8;border-radius:9px;padding:2px;display:grid;grid-template-columns:repeat(3,1fr)}
-.ios .seg span{text-align:center;padding:7px 0;font-size:13px;font-weight:500;border-radius:7px;color:#000}
-.ios .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
-.ios .disp{margin:12px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
-.ios .disp b{font:600 50px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#C62E1F;font-variant-numeric:tabular-nums}
-.ios .disp b small{font-size:22px;color:#6C6C70;margin-left:4px;font-weight:500}
-.ios .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
-.ios .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.ios .pill.c{background:#FDECEA;color:#C62E1F}.ios .pill.o{background:#E3F3EA;color:#0B6B4C}.ios .pill.w{background:#FDF1E3;color:#B4690E}
-.ios .pad{margin:12px 16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.ios .pad div{background:#fff;border-radius:12px;height:58px;display:grid;place-items:center;font:500 26px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;box-shadow:0 1px 0 #D1D1D6}
-.ios .pad div.alt{background:#E3E3E8;font-size:17px;font-weight:600}
-.ios .save{margin:12px 16px 0;background:var(--brand);color:#fff;border-radius:14px;height:56px;display:grid;place-items:center;font-size:17px;font-weight:600}
-.ios .save.off{background:#C62E1F}
-.ios .prog{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px}
-.ios .prog .l{display:flex;justify-content:space-between;font-size:13px;color:#6C6C70;margin-bottom:8px}
-.ios .prog .l b{color:#000;font-weight:600;font-variant-numeric:tabular-nums}
-.ios .prog .bar{height:6px;background:#E3E3E8;border-radius:3px;overflow:hidden}
-.ios .prog .bar i{display:block;height:100%;width:94%;background:var(--brand);border-radius:3px}
-.ios .q{margin:8px 16px 0;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
-.ios .q p{margin:0;font-size:15px;font-weight:500;line-height:1.3}
-.ios .q p small{display:block;font-size:12px;color:#6C6C70;font-weight:400;margin-bottom:2px}
+.ios .cell .tx b{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios .cell .tx span{display:block;font-size:11px;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios .cell .val{font-size:12px;font-weight:600;white-space:nowrap}
+.ios .cell .val.c{color:var(--c)}.ios .cell .val.w{color:var(--w)}.ios .cell .val.g{color:var(--g);font-weight:500}
+.ios .cell .chev{color:#C9CDD6;font-size:16px;line-height:1;margin-left:-2px}
+.ios .bar{height:5px;border-radius:3px;background:#EEF0F4;overflow:hidden}
+.ios .bar i{display:block;height:100%;border-radius:3px;background:var(--p)}
+.ios .prog{margin:10px 14px 0;background:#F6F7FA;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ios .prog .l{display:flex;justify-content:space-between;font-size:11.5px;color:var(--g)}
+.ios .prog .l b{color:#111;font-weight:600;font-variant-numeric:tabular-nums}
+.ios .btn{margin:12px 14px 0;background:var(--p);color:#fff;border-radius:12px;height:46px;display:grid;place-items:center;font-size:13.5px;font-weight:600}
+.ios .btn.c{background:var(--c)}
+.ios .sync{margin:8px 18px 0;display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--g)}
+.ios .sync i{width:6px;height:6px;border-radius:50%;background:#F0A020}
+.ios .tab{position:absolute;left:14px;right:14px;bottom:18px;height:56px;border-radius:28px;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border:1px solid var(--ln);box-shadow:0 8px 24px -10px rgba(17,24,39,.25);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 6px;z-index:4}
+.ios .tab div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:var(--g);font-weight:500}
+.ios .tab div.on{color:var(--p)}
+.ios .tab div.on i{background:var(--pt)}
+.ios .tab i{width:38px;height:30px;border-radius:15px;display:grid;place-items:center;font-style:normal}
+.ios .tab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .scroll{flex:1;min-height:0;overflow:hidden;position:relative;padding-bottom:70px}
+.ios .seg{margin:10px 14px 0;background:#F1F2F6;border-radius:10px;padding:2px;display:grid;grid-template-columns:repeat(3,1fr)}
+.ios .seg span{text-align:center;padding:7px 0;font-size:12px;font-weight:500;border-radius:8px;color:#333}
+.ios .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600}
+.ios .disp{margin:12px 14px 0;padding:6px 4px 0;display:flex;align-items:flex-end;justify-content:space-between}
+.ios .disp b{font:300 56px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.04em;color:#111;font-variant-numeric:tabular-nums}
+.ios .disp b small{font-size:20px;color:var(--g);margin-left:4px;font-weight:400}
+.ios .disp .pill{margin-bottom:10px}
+.ios .pad{margin:14px 14px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .pad div{background:#F6F7FA;border-radius:12px;height:48px;display:grid;place-items:center;font:400 22px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;color:#111}
+.ios .pad div.alt{background:#EEF0F4;font-size:16px;color:#555}
+.ios .q{margin:8px 14px 0;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(17,24,39,.03)}
+.ios .q p{margin:0;font-size:12.5px;font-weight:500;line-height:1.35}
+.ios .q p small{display:block;font-size:10.5px;color:var(--g);font-weight:400;margin-bottom:2px}
 .ios .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.ios .opts div{height:44px;border-radius:10px;background:#F2F2F7;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:#3A3A3C;letter-spacing:-.01em;white-space:nowrap}
-.ios .opts .c.on{background:#2BA462;color:#fff}.ios .opts .nc.on{background:#E0372B;color:#fff}
-.ios .ph{display:flex;gap:8px;align-items:center;font-size:12px;color:#6C6C70}
-.ios .ph div{width:48px;height:48px;border-radius:10px;background:#E3E3E8;display:grid;place-items:center;color:#6C6C70}
-.ios .ph div.has{background:linear-gradient(135deg,#8E8E93,#3A3A3C)}
-.ios .ph svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ios .warn{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#C62E1F;font-weight:500}
-.ios .warn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ios .scroll{flex:1;min-height:0;overflow:hidden}
-.ios .ac{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#F2F2F7 60%);height:40px;pointer-events:none}
+.ios .opts div{height:38px;border-radius:9px;background:#F6F7FA;display:grid;place-items:center;font-size:11.5px;font-weight:600;color:#555;white-space:nowrap}
+.ios .opts .c.on{background:var(--ob);color:var(--o)}.ios .opts .nc.on{background:var(--cb);color:var(--c)}
+.ios .ph{display:flex;gap:8px;align-items:center;font-size:10.5px;color:var(--g)}
+.ios .ph div{width:40px;height:40px;border-radius:9px;background:#F1F2F6;display:grid;place-items:center;color:var(--g)}
+.ios .ph div.has{background:linear-gradient(135deg,#C7CBD6,#6B7280)}
+.ios .ph svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.ios .warn{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--c);font-weight:500}
+.ios .warn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+.ios .scroll::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:linear-gradient(rgba(255,255,255,0),#fff 60%);pointer-events:none;z-index:3}
+
 .stage .ios{animation:rise .9s var(--ease) both}
+
+/* avisos: tela de bloqueio escura e aba de notificações do Android (vem depois das molduras) */
+.iph .scr{color:#fff;background:radial-gradient(90% 60% at 50% 100%,#3B82F6 0%,#1E3A8A 45%,#0B1324 100%)}
+.and .scr{background:#0B1324;color:#fff}
+.iph .di{width:150px;height:28px;padding:0 6px 0 5px;font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 6px 0 5px;font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 6px 0 5px;font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between}
+.iph .sb span:last-child{visibility:hidden}
+.iph .di{width:132px}
+.la .btns span{padding:8px 6px;font-size:12px;white-space:nowrap}
+.la .big{font-size:20px}
 </style>
 </head>
 <body>
@@ -409,29 +423,22 @@ footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;fle
   </div>
   <div class="stage">
     <div class="halo"></div>
-    <div class="ios" aria-label="App da Bopra · Painel do dia"><i class="pw"></i><span class="ant"></span><div class="scr">
-  <div class="di"></div>
-  <div class="sb"><span>9:41</span><span class="r"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#000"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#000"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#000"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#000"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.2 1.6 4.8A9 9 0 0 1 14.4 4.8z" fill="none"/><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#000"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#000"/></svg><svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#000"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity=".4"/></svg></span></div>
-  <div class="lt"><small>Terça, 27 de outubro</small><h2>Painel do dia</h2></div>
+    <div class="ios" aria-label="iOS · Painel do dia"><div class="scr"><div class="di"></div><div class="sb"><span>9:41</span><span class="r"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#111"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#111"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#111"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#111"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#111"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#111"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#111" stroke-opacity=".35"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#111"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#111" fill-opacity=".35"/></svg></span></div>
+  <div class="hd"><div class="av">AL</div><div class="t"><b>Bom dia, Ana</b><span>Cozinha Central · terça, 27 de outubro</span></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><i></i></div></div>
+  <div class="sum"><span>Pendências abertas hoje</span><b>3<small>2 críticas · 1 atenção</small></b><div class="chips"><span class="pill c">Geladeira 2 · 7,8 °C</span><span class="pill w">lote vence amanhã</span></div></div>
   <div class="sync"><i></i>2 registros aguardando sinal</div>
-  <div class="big">Registrar temperatura</div>
   <div class="scroll">
-    <div class="gh"><span>Pendências</span><span>3</span></div>
+    <div class="gh">Pendências<span>Ver todas</span></div>
     <div class="grp">
-      <div class="cell"><div class="ic c"><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg></div><div class="tx"><b>Geladeira 2 · 7,8 °C</b><span>Fora da faixa 0 a 5 °C · 25 min</span></div><span class="val c">Agir</span><span class="chev">›</span></div>
-      <div class="cell"><div class="ic w"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg></div><div class="tx"><b>Feijão cozido · L-2510-03</b><span>Vence amanhã</span></div><span class="val w">Baixar</span><span class="chev">›</span></div>
-      <div class="cell"><div class="ic w"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div class="tx"><b>Visita · 3 itens sem resposta</b><span>Bloco 7 · manipuladores</span></div><span class="chev">›</span></div>
+      <div class="cell"><i class="dot c"></i><div class="tx"><b>Geladeira 2</b><span>Fora da faixa 0 a 5 °C · há 25 min</span></div><span class="val c">7,8 °C</span><span class="chev">›</span></div>
+      <div class="cell"><i class="dot w"></i><div class="tx"><b>Feijão cozido · L-2510-03</b><span>Base: fim da cocção</span></div><span class="val w">vence amanhã</span><span class="chev">›</span></div>
+      <div class="cell"><i class="dot w"></i><div class="tx"><b>Visita · Escola 14</b><span>Bloco 7 · manipuladores</span></div><span class="val w">3 sem resposta</span><span class="chev">›</span></div>
     </div>
-    <div class="gh"><span>Turno da manhã</span><span>6 de 6</span></div>
+    <div class="gh">Turno da manhã<span>6 de 6</span></div>
     <div class="grp">
-      <div class="cell"><div class="ic o"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>Leituras feitas</b><span>Ana · 06:02 a 06:14</span></div><span class="chev">›</span></div>
-      <div class="cell"><div class="ic o"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>2 lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="chev">›</span></div>
-    </div>
-    <div class="ac"></div>
-  </div>
-  <div class="tab"><div class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Painel</div><div><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg>Temperaturas</div><div><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>Lotes</div><div><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Visitas</div></div>
-  <div class="home"></div>
-</div></div>
+      <div class="cell"><i class="dot o"></i><div class="tx"><b>Leituras do turno</b><span>Ana · 06:02 a 06:14</span></div><span class="val g">feito</span></div>
+      <div class="cell"><i class="dot o"></i><div class="tx"><b>Lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="val g">2</span></div>
+    </div><div class="btn">Registrar temperatura</div></div><div class="tab"><div class="on"><i><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg></i>Painel</div><div><i><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg></i>Temperaturas</div><div><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg></i>Lotes</div><div><i><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Visitas</div></div><div class="home"></div></div></div>
     <div class="chip c1"><div><b>Geladeira 2</b><div class="mono">14:10 · 7,8 °C</div></div><span class="at">fora da faixa</span></div>
     <div class="chip c2"><div><b>Ação corretiva</b><div class="mono">14:25 · Ana</div></div><span class="ok">registrada</span></div>
     <div class="chip c3"><div><b>Visita RDC 216</b><div class="mono">45 de 48 itens</div></div><span class="ok">94%</span></div>
@@ -501,7 +508,7 @@ footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;fle
       <div class="ntf"><img src="img/mark.svg" alt=""><div><b>L-2510-03 Feijão cozido vence amanhã</b><span>Bruna etiquetou seg. · base: fim da cocção</span></div><span class="t">11:30</span></div>
     </div></div>
     <div class="and" aria-label="Android com Live Update da Bopra"><div class="scr">
-      <div class="hole"></div>
+      <div class="hole"></div><div class="gest"></div><div class="gest"></div><div class="gest"></div>
       <div class="sb"><span>14:22</span><span class="chip"><img src="img/broto.png" alt="">7,8 °C</span></div>
       <div class="shade">
         <div class="qs"><span>Wi-Fi · Cozinha</span><span class="off">Modo avião</span></div>
