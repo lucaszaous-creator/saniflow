@@ -96,7 +96,8 @@ const C = {
 
 /* ---------- renderer / cena ---------- */
 const palco = document.getElementById('palco');
-const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true, alpha:false });
+const ALPHA = params.get('alpha') === '1';        // still com fundo transparente (usado na landing)
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true, alpha:ALPHA });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -107,7 +108,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 palco.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xE8ECE7);
+scene.background = ALPHA ? null : new THREE.Color(0xE8ECE7);
+if (ALPHA) document.documentElement.style.background = document.body.style.background = 'transparent';
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
 
@@ -370,7 +372,7 @@ const brotoPartes = {};
   broto.add(olhos);
   // sorriso
   const sorriso = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0028, 12, 32, Math.PI*0.78), new THREE.MeshStandardMaterial({ color:0x0E3D28, roughness:.5 }));
-  sorriso.rotation.z = Math.PI + Math.PI*0.11; sorriso.position.set(0, 0.163, 0.1115); sorriso.rotation.x = -0.25; broto.add(sorriso);
+  sorriso.rotation.z = Math.PI + Math.PI*0.11; sorriso.position.set(0, 0.163, 0.1175); sorriso.rotation.x = -0.25; broto.add(sorriso);
   // bochechas
   for (const s of [-1,1]){
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.014, 20, 14), new THREE.MeshStandardMaterial({ color:0xF2A99A, roughness:0.9, transparent:true, opacity:0.55 }));
@@ -382,7 +384,7 @@ const brotoPartes = {};
   const ombro = new THREE.Group(); ombro.position.set(0.112, 0.13, 0.03); broto.add(ombro);
   const bracoD = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.055, 8, 20), pele);
   bracoD.position.set(0.0, 0.045, 0); ombro.add(bracoD);
-  ombro.rotation.z = -0.95; brotoPartes.ombro = ombro;
+  ombro.rotation.z = -1.9; brotoPartes.ombro = ombro;
   // pés
   for (const s of [-1,1]){
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 16), pele);
@@ -416,7 +418,7 @@ const enquadros = {
   cena:       { alvo:[0.15, 0.92, 0],   cam:[2.4, 1.55, 3.3],  objs:null },
   geladeira:  { alvo:[-0.75, 0.98, 0.2], cam:[0.85, 1.45, 3.9], objs:[geladeira] },
   pote:       { alvo:[0.25, 0.96, 0.1], cam:[0.52, 1.14, 0.78], objs:[pote] },
-  termometro: { alvo:[0.6, 0.915, 0.2], cam:[0.74, 1.12, 0.45], objs:[termometro] },
+  termometro: { alvo:[0.655, 0.915, 0.16], cam:[0.86, 1.15, 0.55], objs:[termometro] },
   broto:      { alvo:[0.98, 1.13, 0.05],cam:[1.42, 1.32, 1.36], objs:[broto] },
 };
 let destino = null;
@@ -442,9 +444,10 @@ if (STILL){
   if (STILL !== 'cena'){
     const so = enquadros[STILL].objs;
     for (const g of [geladeira, bancada, pote, termometro, broto]) g.visible = so.includes(g);
-    if (STILL !== 'geladeira'){ // objetos de bancada: mostra apenas o tampo como apoio
+    if (STILL !== 'geladeira' && !ALPHA){ // objetos de bancada: mostra a bancada como apoio
       bancada.visible = true;
     }
+    if (ALPHA && STILL === 'broto'){ broto.position.y = 0; broto.rotation.y = 0.25; enquadros.broto.alvo = [0.98, 0.25, 0.05]; enquadros.broto.cam = [1.42, 0.5, 1.62]; }
   }
   if (params.get('desvio') === '1') aplicarDesvio(true);
   enquadrar(STILL, true);
@@ -496,13 +499,13 @@ function quadro(){
     if (camera.position.distanceTo(destino.cam) < 0.002) destino = null;
   }
   if (!reduzir && !STILL){
-    brotoPartes.ombro.rotation.z = -0.95 - Math.max(0, Math.sin(t*2.2))*0.5;   // aceno
+    brotoPartes.ombro.rotation.z = -1.9 - Math.sin(t*4.4)*0.3;   // aceno
     broto.position.y = 0.9 + Math.abs(Math.sin(t*1.1))*0.004;
     piscar -= dt; const o = brotoPartes.olhos;
     if (piscar < 0){ o.scale.y = Math.max(0.1, o.scale.y - dt*18); if (piscar < -0.12){ piscar = 2 + Math.random()*3; } }
     else o.scale.y = Math.min(1, o.scale.y + dt*14);
   } else if (STILL === 'broto' || STILL === 'cena'){
-    brotoPartes.ombro.rotation.z = -1.35;
+    brotoPartes.ombro.rotation.z = -2.05;
   }
   controls.update();
   renderer.render(scene, camera);
