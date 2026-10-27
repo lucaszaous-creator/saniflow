@@ -44,8 +44,13 @@ Signed-in tests declare `{ session: 'rt' }`. A fresh account cannot write
 anything until a plan is active (HTTP 402, alert "Sua assinatura precisa
 estar vigente"); the `rt` setup handles it. Live: no `e2e mcp` server is
 registered in this repo yet; add one with `npx e2e init` (topic `mcp`) when
-you need to walk a screen. No model is configured, so `agent.*` steps,
-`e2e explore` and the bug bash need one added first (topic `agent`).
+you need to walk a screen. The model is Jev (TypeSafe decision model,
+`jev-1.14.0`), loaded only when `TYPESAFE_AI_API_KEY` (or `TYPESAFE_API_KEY`)
+is set: it runs `agent.act` and `agent.assert` through `decisionExecutor`
+with `vision: true` and filters tests with `--changed-since`. It has no text
+model, so a goal that needs typing fails; type with `screen` instead and keep
+agent steps to taps, selects and checks. Without the key, `tests/visual.e2e.ts`
+is skipped and exact tests still run.
 
 ## Evidence
 
