@@ -45,7 +45,10 @@ def json_field(value,key):
 
 def verify_client_snapshot(stdout,role,allowed):
     """Decodifica o snapshot uma vez e confere todos os registros de insumo."""
-    meta,_,data_text=stdout.lstrip('\n').partition('\n')
+    # psql -At imprime as respostas de SET antes da linha de metadados.
+    marker=stdout.find('{"sql_ms"')
+    if marker<0:return {}
+    meta,_,data_text=stdout[marker:].partition('\n')
     finished=time.perf_counter()
     try:
         value=json.loads(meta);data=json.loads(data_text)
