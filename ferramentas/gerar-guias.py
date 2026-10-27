@@ -660,8 +660,478 @@ GUIDES.append(dict(
     sources=[CODEX, NOM251, R2674, CAA2, CAA5],
 ))
 
+# ---------------------------------------------------------------------------
+# Páginas de referência e de decisão: glossário, guia de escolha de software e
+# comparação entre papel, planilha e aplicativo. Mesmo cabeçalho, autoria,
+# aviso e CSS dos guias. `kind` muda só a montagem do corpo e do JSON-LD;
+# `group` define a seção no índice.
+# ---------------------------------------------------------------------------
+
+# Codex CXC 1-1969 em espanhol (texto revisado em 2020 e 2022), seção 6
+# "Definiciones", conferido em 27/10/2026. As definições abaixo citam esse texto.
+CODEX_ES_PDF = ('Codex Alimentarius — CXC 1-1969, Principios generales de higiene de los alimentos, texto en español (sección 6, Definiciones), copia publicada por el Comité Nacional del Codex de Bolivia',
+                'https://www.codexbolivia.produccion.gob.bo/recursos/doc_publicaciones/CXC_001s_.pdf')
+CODEX_PT = ('Codex Alimentarius (FAO/OMS) — CXC 1-1969, Princípios gerais de higiene dos alimentos (revisado em 2020 e 2022): definições de APPCC, ponto crítico de controle, medida corretiva e verificação. Buscar «CXC 1-1969» no site oficial do Codex',
+            'https://codex.fao.org/')
+
+GUIDES.append(dict(
+    slug='glossario-boas-praticas-seguranca-alimentar',
+    lang='pt', pair='glosario-inocuidad-alimentaria', kind='glossario', group='referencia',
+    title='Glossário de boas práticas e segurança alimentar | Bopra',
+    desc='Definições curtas de boas práticas, RT, POP, APPCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.',
+    h1='Glossário de boas práticas e segurança alimentar',
+    eyebrow='Glossário',
+    lede='Os termos que aparecem em visitas técnicas, checklists, manuais e registros de serviços de alimentação, com a norma de origem quando ela existe.',
+    card='Definições objetivas de boas práticas, POP, APPCC, PVPS, não conformidade, ação corretiva, lote e das RDCs 216 e 275.',
+    answer=None,
+    terms=[
+        ('boas-praticas', 'Boas Práticas',
+         'Procedimentos que os serviços de alimentação devem adotar para garantir a qualidade higiênico-sanitária e a conformidade dos alimentos com a legislação sanitária. Abrangem instalações, higienização, controle de pragas, água, manipuladores, preparo, armazenamento, documentação e registros.',
+         'RDC 216/2004, definições (item 2)', 'checklist-boas-praticas-rdc-216-275'),
+        ('responsavel-tecnico', 'Responsável técnico (RT)',
+         'Profissional legalmente habilitado, como um nutricionista, que responde tecnicamente pelas boas práticas de um estabelecimento. A RDC 216/2004 exige um responsável pela manipulação, que pode ser o proprietário ou um funcionário designado e capacitado, sem prejuízo dos casos com previsão legal de responsabilidade técnica.',
+         'RDC 216/2004, item 4.12.1', None),
+        ('manual-de-boas-praticas', 'Manual de Boas Práticas',
+         'Documento que descreve as operações realizadas pelo estabelecimento, incluindo, no mínimo, edificação, higienização de instalações e equipamentos, controle da água, controle de pragas, capacitação, higiene e saúde dos manipuladores, manejo de resíduos e controle de qualidade do alimento preparado.',
+         'RDC 216/2004, definições (item 2)', None),
+        ('pop', 'POP (Procedimento Operacional Padronizado)',
+         'Procedimento escrito de forma objetiva, com instruções sequenciais para operações rotineiras e específicas. Em serviços de alimentação, a RDC 216/2004 exige POPs de higienização de instalações, equipamentos e móveis; controle de vetores e pragas; higienização do reservatório; e higiene e saúde dos manipuladores.',
+         'RDC 216/2004, item 4.11.4', None),
+        ('lista-de-verificacao', 'Checklist (lista de verificação)',
+         'Lista de itens usada em visitas ou autoinspeções para avaliar se o estabelecimento atende às boas práticas. A lista do Anexo II da RDC 275/2002 classifica pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).',
+         'RDC 275/2002, Anexo II', 'checklist-boas-praticas-rdc-216-275'),
+        ('appcc', 'APPCC (HACCP)',
+         'Análise de Perigos e Pontos Críticos de Controle: sistema que identifica, avalia e controla os perigos significativos para a segurança do alimento. O Codex Alimentarius o organiza em sete princípios, apoiados em programas de pré-requisitos, como as boas práticas.',
+         'Codex Alimentarius CXC 1-1969', None),
+        ('pcc', 'Ponto crítico de controle (PCC)',
+         'Etapa em que se aplica uma ou mais medidas de controle para um perigo significativo, dentro de um sistema APPCC. Cada PCC tem limite crítico, monitoramento, ação corretiva e verificação definidos.',
+         'Codex Alimentarius CXC 1-1969, definições', None),
+        ('pvps', 'PVPS',
+         'Primeiro que vence, primeiro que sai: regra de organização do estoque em que os itens com validade mais próxima são usados antes. Depende de identificação correta e de conferência diária. É uma variação do PEPS, primeiro que entra, primeiro que sai.',
+         None, 'controle-de-validade-alimentos-manipulados'),
+        ('nao-conformidade', 'Não conformidade',
+         'Não atendimento a um requisito da legislação, do Manual de Boas Práticas ou de um procedimento interno, identificado em visita, checklist ou registro de rotina. Deve ser descrita com evidência e tratada com ação corretiva, responsável e prazo.',
+         None, 'checklist-boas-praticas-rdc-216-275'),
+        ('acao-corretiva', 'Ação corretiva',
+         'Medida tomada quando ocorre um desvio para restabelecer o controle, decidir o destino do produto afetado e evitar que o problema se repita. Difere da correção imediata, que trata só o efeito, como descartar um alimento ou fechar a porta da geladeira.',
+         'Codex Alimentarius CXC 1-1969, definição de medida corretiva', None),
+        ('verificacao-da-eficacia', 'Verificação da eficácia',
+         'Confirmação, por observação, medição ou novo registro, de que a ação corretiva eliminou a causa do problema. A não conformidade só deve ser encerrada quando a verificação mostra que o desvio não voltou a ocorrer.',
+         'Conceito de verificação do Codex Alimentarius CXC 1-1969', None),
+        ('faixa-de-temperatura', 'Faixa de temperatura',
+         'Intervalo aceitável definido para cada equipamento ou etapa. A RDC 216/2004 traz referências como alimento preparado refrigerado abaixo de 5 °C, congelado a −18 °C ou menos e conservado a quente acima de 60 °C. Normas locais podem ser mais restritivas.',
+         'RDC 216/2004', 'planilha-temperatura-geladeira-rdc-216'),
+        ('lote', 'Lote',
+         'Conjunto de unidades de um mesmo produto, preparadas ou fracionadas nas mesmas condições e no mesmo período, identificado por um código ou data. No serviço de alimentação, liga a preparação à data de preparo, aos ingredientes e ao responsável.',
+         None, 'etiqueta-de-manipulados-anvisa'),
+        ('rastreabilidade', 'Rastreabilidade',
+         'Capacidade de seguir um alimento pelas etapas de recebimento, preparo, armazenamento e distribuição, sabendo de onde veio cada ingrediente e para onde foi cada lote. Permite localizar e retirar um produto rapidamente quando surge um problema.',
+         None, None),
+        ('rdc-216-2004', 'RDC 216/2004',
+         'Resolução da Anvisa, de 15 de setembro de 2004, que aprova o Regulamento Técnico de Boas Práticas para Serviços de Alimentação, como restaurantes, cozinhas industriais, cantinas, padarias e bufês. Exige Manual de Boas Práticas, POPs e registros mantidos por, no mínimo, 30 dias.',
+         'RDC 216/2004, item 4.11', None),
+        ('rdc-275-2002', 'RDC 275/2002',
+         'Resolução da Anvisa, de 21 de outubro de 2002, sobre POPs para estabelecimentos produtores e industrializadores de alimentos, com a Lista de Verificação das Boas Práticas de Fabricação. Prevê oito POPs, entre eles potabilidade da água e programa de recolhimento de alimentos.',
+         'RDC 275/2002, Anexos I e II', 'checklist-boas-praticas-rdc-216-275'),
+    ],
+    body='''
+<h2>Como usar este glossário</h2>
+<p>Cada definição foi escrita para ser lida sozinha. Quando o termo vem de uma norma, a referência aparece logo abaixo; quando não há definição legal, o texto descreve o uso mais comum na rotina de boas práticas. Normas estaduais e municipais podem usar termos ou critérios próprios: em caso de dúvida, prevalece o texto oficial aplicável à sua unidade.</p>
+''',
+    faq=[],
+    sources=[S216, S275, CODEX_PT, SANV],
+))
+
+GUIDES.append(dict(
+    slug='glosario-inocuidad-alimentaria',
+    lang='es', pair='glossario-boas-praticas-seguranca-alimentar', kind='glossario', group='referencia',
+    title='Glosario de inocuidad alimentaria y BPM | Bopra',
+    desc='Definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251 y Resolución 2674.',
+    h1='Glosario de inocuidad alimentaria y buenas prácticas',
+    eyebrow='Glosario',
+    lede='Los términos que aparecen en visitas, checklists, manuales y registros de servicios de alimentos, con la norma de origen cuando existe.',
+    card='Definiciones directas de BPM, POES, HACCP, PEPS, no conformidad, acción correctiva y de las normas de México, Colombia y el Codex.',
+    answer=None,
+    terms=[
+        ('inocuidad', 'Inocuidad de los alimentos',
+         'Garantía de que los alimentos no causarán efectos adversos en la salud del consumidor cuando se preparen o se consuman de acuerdo con su uso previsto. Es distinta de la idoneidad, que se refiere a que el alimento sea aceptable para el consumo.',
+         'Codex CXC 1-1969, sección 6', None),
+        ('bpm', 'Buenas prácticas de manufactura (BPM)',
+         'Condiciones y procedimientos que reducen el riesgo de contaminar los alimentos: instalaciones, limpieza, plagas, agua, personal, temperaturas y registros. El Codex las llama buenas prácticas de higiene (BPH): medidas y condiciones fundamentales aplicadas en cualquier fase de la cadena alimentaria.',
+         'Codex CXC 1-1969, sección 6', 'checklist-bpm-servicios-de-alimentos'),
+        ('poes', 'POES',
+         'Procedimientos operativos estandarizados de saneamiento: instrucciones escritas que indican qué se limpia y desinfecta, cómo, con qué frecuencia y quién lo hace y lo verifica. El Código Alimentario Argentino exige BPM y POES como prerrequisitos a los elaboradores que implementen HACCP.',
+         'Código Alimentario Argentino, art. 18 bis', None),
+        ('plan-de-saneamiento', 'Plan de saneamiento',
+         'Programa escrito que la Resolución 2674 de 2013 exige en Colombia, con procedimientos, cronogramas, registros, listas de chequeo y responsables. Reúne los programas de limpieza y desinfección, residuos sólidos, control de plagas y abastecimiento de agua potable.',
+         'Resolución 2674 de 2013, art. 26', None),
+        ('haccp', 'HACCP (APPCC)',
+         'Análisis de peligros y puntos críticos de control: sistema que identifica, evalúa y controla los peligros significativos para la inocuidad. El Codex lo organiza en siete principios y lo apoya en programas de prerrequisitos, como las buenas prácticas de higiene.',
+         'Codex CXC 1-1969, segunda parte', None),
+        ('pcc', 'Punto crítico de control (PCC)',
+         'Fase en la que se aplican una o varias medidas de control para un peligro significativo, en un sistema HACCP. Cada PCC tiene un límite crítico, monitoreo, medidas correctivas y verificación definidos.',
+         'Codex CXC 1-1969, sección 6', None),
+        ('peps', 'PEPS',
+         'Primeras entradas, primeras salidas: los productos rotan según su fecha de recepción o su vida útil, de modo que lo que vence primero se usa primero. La NOM-251 de México lo exige y la Resolución 2674 de Colombia pide control PEPS en el almacenamiento.',
+         'NOM-251-SSA1-2009, 5.6.9; Resolución 2674 de 2013, art. 28', 'control-de-vencimientos-alimentos-preparados'),
+        ('no-conformidad', 'No conformidad',
+         'Incumplimiento de un requisito de la normativa, del manual de buenas prácticas o de un procedimiento interno, detectado en una visita, un checklist o un registro de rutina. Debe describirse con evidencia y tratarse con acción correctiva, responsable y plazo.',
+         None, 'checklist-bpm-servicios-de-alimentos'),
+        ('accion-correctiva', 'Acción correctiva',
+         'Toda medida que se toma cuando se produce una desviación para restablecer el control, segregar y determinar el destino del producto afectado y prevenir o reducir la recurrencia. El Codex la llama medida correctiva.',
+         'Codex CXC 1-1969, sección 6', None),
+        ('verificacion', 'Verificación',
+         'Aplicación de métodos, procedimientos, ensayos y otras evaluaciones, además del monitoreo, para constatar si una medida de control funciona o ha funcionado como se previó. En la rutina, confirma que la acción correctiva resolvió el problema.',
+         'Codex CXC 1-1969, sección 6', None),
+        ('rango-de-temperatura', 'Rango de temperatura',
+         'Intervalo aceptable definido para cada equipo o etapa. Lo fija cada país: en México, la NOM-251 pide equipos de refrigeración a 7 °C como máximo; en Colombia, la Resolución 2674 indica 4 °C ± 2 °C y congelación a −18 °C o menos.',
+         'NOM-251-SSA1-2009, 5.5.2; Resolución 2674 de 2013, arts. 18 y 28', 'registro-temperatura-refrigeradores-camaras'),
+        ('lote', 'Lote',
+         'Conjunto de unidades de un mismo producto elaboradas o fraccionadas en las mismas condiciones y en el mismo período, identificado con un código o una fecha. En la cocina, vincula la preparación con su fecha, sus insumos y su responsable.',
+         None, 'rotulado-alimentos-preparados'),
+        ('trazabilidad', 'Trazabilidad',
+         'Capacidad de seguir un alimento por las etapas de recepción, elaboración, almacenamiento y distribución, sabiendo de dónde vino cada insumo y adónde fue cada lote. El Codex la vincula con la posibilidad de retirar productos del mercado cuando sea necesario.',
+         'Codex CXC 1-1969, remite a CXG 60-2006', None),
+        ('nom-251', 'NOM-251-SSA1-2009',
+         'Norma Oficial Mexicana sobre prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios, publicada en el Diario Oficial de la Federación el 1 de marzo de 2010. Tiene un capítulo para establecimientos de servicio de alimentos o bebidas.',
+         'Diario Oficial de la Federación, 01/03/2010', None),
+        ('resolucion-2674', 'Resolución 2674 de 2013',
+         'Norma del Ministerio de Salud y Protección Social de Colombia con los requisitos sanitarios para quienes fabrican, preparan, almacenan y comercializan alimentos. Incluye el plan de saneamiento y un capítulo para restaurantes y establecimientos gastronómicos.',
+         'Resolución 2674 de 2013, arts. 26 y 32 a 36', None),
+        ('codex-cxc-1-1969', 'Codex CXC 1-1969',
+         'Principios generales de higiene de los alimentos del Codex Alimentarius (FAO/OMS), revisados en 2020 y 2022. Es la referencia internacional para las buenas prácticas de higiene y el sistema HACCP, y sirve de base a muchas normas nacionales.',
+         None, None),
+    ],
+    body='''
+<h2>Cómo usar este glosario</h2>
+<p>Cada definición está escrita para leerse sola. Cuando el término viene de una norma, la referencia aparece debajo; cuando no hay una definición legal, el texto describe el uso más común en la rutina de buenas prácticas. Cada país, provincia o municipio puede usar términos y criterios propios: ante la duda, prevalece el texto oficial aplicable a su establecimiento.</p>
+''',
+    faq=[],
+    sources=[CODEX_ES_PDF, NOM251, R2674, CAA2],
+))
+
+GUIDES.append(dict(
+    slug='como-escolher-software-boas-praticas',
+    lang='pt', pair='como-elegir-software-inocuidad-alimentaria', group='decisao',
+    title='Como escolher software de boas práticas | Bopra',
+    desc='Dez critérios para escolher um software de boas práticas e segurança alimentar, perguntas para o fornecedor, erros comuns e o que o Bopra cobre hoje.',
+    h1='Como escolher um software de boas práticas e segurança alimentar',
+    eyebrow='Escolha de software',
+    lede='Critérios objetivos para nutricionistas responsáveis técnicas, consultorias e serviços de alimentação compararem ferramentas antes de contratar.',
+    card='Dez critérios de avaliação, perguntas para o fornecedor, erros comuns e os limites atuais do Bopra.',
+    answer='Escolha pelo que o software registra e comprova: dados por unidade e equipamento, trilha de auditoria com autoria e horário, ação corretiva com prazo e verificação da eficácia, uso no celular e sem internet, permissões por perfil, exportação dos dados, preço claro, aderência às normas do seu país e um teste com a rotina real.',
+    body='''
+<h2>Antes de comparar: defina o que precisa ser registrado</h2>
+<p>Liste as rotinas que a ferramenta precisa cobrir — temperaturas, validades e lotes, visitas técnicas com checklist, não conformidades, documentos e POPs — e quem vai registrar cada uma: a equipe da cozinha no turno, a responsável técnica na visita ou a consultoria que acompanha várias unidades. Um software bom para uma cozinha única pode ser fraco para uma carteira de clientes, e o contrário também vale.</p>
+
+<h2>Dez critérios para avaliar</h2>
+<h3>1. Registro por unidade e por equipamento</h3>
+<p>Cada leitura de temperatura deve ficar ligada a um equipamento com faixa própria, e cada equipamento a uma unidade. Sem essa estrutura, o histórico vira uma lista solta, difícil de usar na visita ou na fiscalização.</p>
+<h3>2. Trilha de auditoria com autoria e horário</h3>
+<p>Confira se cada registro guarda quem fez, quando e em qual unidade, e se alterações posteriores ficam visíveis. Um registro que pode ser editado sem rastro tem pouco valor como evidência.</p>
+<h3>3. Ação corretiva com responsável, prazo e verificação da eficácia</h3>
+<p>Um desvio de temperatura ou um item não conforme do checklist precisa virar uma ação com dono e prazo, e só ser encerrado depois de verificado. Veja se a ferramenta acompanha esse ciclo ou apenas anota o problema.</p>
+<h3>4. Uso no celular e sem internet</h3>
+<p>Câmaras frias e cozinhas costumam ter sinal fraco. Pergunte o que funciona no celular, o que funciona sem conexão e como o envio é sincronizado depois. Confirme se os aplicativos já estão publicados nas lojas.</p>
+<h3>5. Permissões por perfil e por unidade</h3>
+<p>A equipe de uma unidade não deve ver os dados de outra, e quem registra temperatura não precisa editar o checklist. Permissões por perfil e por unidade reduzem erros e protegem clientes de consultorias.</p>
+<h3>6. Exportação dos dados</h3>
+<p>Os registros pertencem à sua operação. Verifique em que formato é possível exportá-los (por exemplo, CSV ou PDF), com que nível de detalhe e se a exportação continua disponível ao cancelar o contrato.</p>
+<h3>7. Preço por organização ou por usuário</h3>
+<p>Preço por usuário pode encarecer equipes grandes com turnos; preço por organização costuma ter limites de unidades e membros. Faça a conta com o número real de unidades e pessoas, hoje e daqui a um ano.</p>
+<h3>8. Idioma e normas do país</h3>
+<p>A interface deve estar no idioma da equipe, e os modelos de checklist devem partir da norma aplicável — no Brasil, a RDC 216/2004 e as normas estaduais e municipais. Desconfie de critérios fixos que não podem ser ajustados pela responsável técnica.</p>
+<h3>9. Suporte e implantação</h3>
+<p>Pergunte quem ajuda no cadastro inicial de unidades, equipamentos e equipe, por qual canal o suporte responde e em quanto tempo. A implantação costuma ser a fase em que a ferramenta é abandonada.</p>
+<h3>10. Período de teste com a rotina real</h3>
+<p>Teste por tempo suficiente para cobrir ao menos um ciclo de visita e alguns desvios reais. Avalie o uso pela equipe da cozinha, não só pela demonstração do fornecedor.</p>
+
+<h2>Perguntas para fazer ao fornecedor</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: perguntas para o fornecedor">
+<table>
+<caption>Checklist de avaliação de software de boas práticas</caption>
+<thead><tr><th scope="col">Pergunta para o fornecedor</th><th scope="col">Por que importa</th></tr></thead>
+<tbody>
+<tr><td>Cada leitura fica ligada a um equipamento e a uma unidade, com faixa própria?</td><td>Permite achar desvios recorrentes por equipamento e mostrar o histórico na visita</td></tr>
+<tr><td>Cada registro mostra quem fez, quando e o que foi alterado depois?</td><td>Sem trilha de auditoria, o registro não serve como evidência</td></tr>
+<tr><td>Uma não conformidade tem responsável, prazo e verificação da eficácia?</td><td>Fecha o ciclo entre encontrar o problema e comprovar a correção</td></tr>
+<tr><td>O que funciona no celular e sem internet? Os aplicativos já estão nas lojas?</td><td>O registro acontece na cozinha e na câmara fria, não no escritório</td></tr>
+<tr><td>Posso limitar o acesso por perfil e por unidade?</td><td>Protege dados de clientes diferentes e evita edições indevidas</td></tr>
+<tr><td>Em que formato exporto os dados, e por quanto tempo depois de cancelar?</td><td>Evita ficar preso à ferramenta e perder histórico exigido</td></tr>
+<tr><td>O preço é por usuário ou por organização? Quais são os limites?</td><td>Define o custo real quando a equipe ou a carteira cresce</td></tr>
+<tr><td>Os checklists partem da norma do meu país e podem ser ajustados?</td><td>Critérios fixos de outra norma geram falsos conformes</td></tr>
+<tr><td>Quem ajuda na implantação e como funciona o suporte?</td><td>A fase de cadastro inicial é onde muitas equipes desistem</td></tr>
+<tr><td>Há período de teste com todos os módulos? Precisa de cartão?</td><td>Permite avaliar com a rotina real antes de assumir custo</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Erros comuns na escolha</h2>
+<ul>
+<li>Decidir pela demonstração, sem testar com a equipe da cozinha.</li>
+<li>Comparar só o preço mensal, sem contar unidades, membros e crescimento.</li>
+<li>Aceitar checklists prontos sem conferir a norma de origem.</li>
+<li>Ignorar como os dados saem da ferramenta.</li>
+<li>Contar com funções anunciadas como “em breve” para cumprir uma exigência de hoje.</li>
+</ul>
+
+<h2>Onde o Bopra se encaixa</h2>
+<p>O Bopra é uma das opções para quem trabalha com boas práticas no Brasil. Reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
+<p>Os planos são mensais por organização: Essencial R$ 99 (1 unidade, 3 membros ativos), Profissional R$ 249 (5 unidades, 15 membros) e Rede R$ 599 (20 unidades, 50 membros), com 14 dias de avaliação por organização, sem cartão de crédito.</p>
+<div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; os aplicativos Android e iOS, pensados para registrar sem internet, ainda não estão publicados nas lojas. A interface está em português do Brasil.</p></div>
+<p><a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+''',
+    faq=[
+        ('Preciso de um software para cumprir a RDC 216?',
+         'Não. A RDC 216/2004 exige procedimentos descritos e registros, não um meio específico. Papel, planilha ou software podem atender, desde que o registro seja confiável, identifique quem fez e quando e fique disponível para consulta. O software ajuda quando o volume de registros, unidades ou pessoas torna o papel difícil de controlar.'),
+        ('Um software de boas práticas substitui o responsável técnico?',
+         'Não. O software organiza registros, prazos e ações, mas os critérios, como faixas de temperatura, prazos de validade e conteúdo dos checklists, continuam sendo definidos pelo responsável técnico conforme a legislação. A ferramenta deve permitir ajustar esses critérios, e não impor valores fixos de outra norma.'),
+        ('O que é melhor: preço por usuário ou por organização?',
+         'Depende da operação. Preço por usuário favorece equipes pequenas e fixas, mas encarece cozinhas com turnos e rotatividade. Preço por organização costuma ter limites de unidades e membros, mais previsíveis para consultorias e redes. Compare o custo total com o número real de pessoas e unidades, hoje e no próximo ano.'),
+        ('Quanto tempo deve durar o teste de um software?',
+         'O suficiente para cobrir ao menos um ciclo de visita técnica e alguns desvios reais, o que costuma levar uma ou duas semanas. Teste com a equipe da cozinha registrando no turno, não só com a demonstração. No Bopra, cada organização tem 14 dias de avaliação, uma única vez, sem cartão de crédito.'),
+        ('O que o Bopra ainda não faz?',
+         'Nesta fase, o Bopra não imprime etiquetas e não gera dossiê em PDF; há resumos e exportação em CSV. Os aplicativos Android e iOS ainda não estão publicados nas lojas, e o portal web precisa de conexão. A interface está em português, e a versão em espanhol está em acesso antecipado.'),
+    ],
+    sources=[S216, SANV],
+))
+
+GUIDES.append(dict(
+    slug='como-elegir-software-inocuidad-alimentaria',
+    lang='es', pair='como-escolher-software-boas-praticas', group='decisao',
+    title='Cómo elegir un software de inocuidad alimentaria | Bopra',
+    desc='Diez criterios para elegir un software de buenas prácticas e inocuidad alimentaria, preguntas para el proveedor, errores comunes y el estado de Bopra.',
+    h1='Cómo elegir un software de buenas prácticas e inocuidad alimentaria',
+    eyebrow='Elección de software',
+    lede='Criterios concretos para que nutricionistas, responsables técnicos, consultorías y servicios de alimentos comparen herramientas antes de contratar.',
+    card='Diez criterios de evaluación, preguntas para el proveedor, errores comunes y el estado actual de Bopra en español.',
+    answer='Elija por lo que el software registra y demuestra: datos por local y por equipo, trazabilidad de cada cambio con autor y hora, acciones correctivas con plazo y verificación, uso en el celular y sin conexión, permisos por perfil, exportación de datos, precio claro, idioma y normativa de su país, soporte y una prueba con la rutina real.',
+    body='''
+<h2>Antes de comparar: defina qué necesita registrar</h2>
+<p>Liste las rutinas que la herramienta debe cubrir — temperaturas, vencimientos y lotes, visitas con checklist, no conformidades, documentos y procedimientos — y quién registra cada una: el equipo de cocina en su turno, el responsable técnico en la visita o la consultoría que atiende varios locales. Un software adecuado para una sola cocina puede quedarse corto para una cartera de clientes, y al revés.</p>
+
+<h2>Diez criterios para evaluar</h2>
+<h3>1. Registro por local y por equipo</h3>
+<p>Cada lectura de temperatura debe quedar vinculada a un equipo con su propio rango, y cada equipo a un local. Sin esa estructura, el historial es una lista suelta, difícil de usar en una visita o una inspección.</p>
+<h3>2. Trazabilidad de cada cambio, con autor y hora</h3>
+<p>Compruebe que cada registro guarda quién lo hizo, cuándo y en qué local, y que las modificaciones posteriores quedan visibles. Un registro que se edita sin rastro vale poco como evidencia.</p>
+<h3>3. Acción correctiva con responsable, plazo y verificación</h3>
+<p>Un desvío de temperatura o un ítem que no cumple debe convertirse en una acción con dueño y plazo, y cerrarse solo después de verificar que funcionó. Vea si la herramienta sigue ese ciclo o solo anota el problema.</p>
+<h3>4. Uso en el celular y sin conexión</h3>
+<p>Las cámaras frías y las cocinas suelen tener mala señal. Pregunte qué funciona en el celular, qué funciona sin conexión y cómo se sincroniza después. Confirme si las apps ya están publicadas en las tiendas.</p>
+<h3>5. Permisos por perfil y por local</h3>
+<p>El equipo de un local no debería ver los datos de otro, y quien registra temperaturas no necesita editar el checklist. Los permisos por perfil y por local reducen errores y protegen a los clientes de una consultoría.</p>
+<h3>6. Exportación de los datos</h3>
+<p>Los registros pertenecen a su operación. Verifique en qué formato pueden exportarse (por ejemplo, CSV o PDF), con qué detalle y si la exportación sigue disponible al cancelar el contrato.</p>
+<h3>7. Precio por organización o por usuario</h3>
+<p>El precio por usuario puede encarecer equipos grandes con turnos; el precio por organización suele tener límites de locales y miembros. Haga la cuenta con la cantidad real de locales y personas, hoy y dentro de un año, y confirme la moneda de cobro.</p>
+<h3>8. Idioma y normativa de su país</h3>
+<p>La interfaz debe estar en el idioma del equipo, y los checklists deben partir de la norma aplicable, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino. Desconfíe de criterios fijos que el responsable técnico no puede ajustar.</p>
+<h3>9. Soporte e implementación</h3>
+<p>Pregunte quién ayuda a cargar locales, equipos y equipo humano, por qué canal responde el soporte, en qué idioma y en cuánto tiempo. La implementación suele ser la etapa en la que se abandona la herramienta.</p>
+<h3>10. Prueba con la rutina real</h3>
+<p>Pruebe durante el tiempo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales. Evalúe el uso por parte del equipo de cocina, no solo la demostración del proveedor.</p>
+
+<h2>Preguntas para hacerle al proveedor</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: preguntas para el proveedor">
+<table>
+<caption>Checklist para evaluar un software de buenas prácticas</caption>
+<thead><tr><th scope="col">Pregunta para el proveedor</th><th scope="col">Por qué importa</th></tr></thead>
+<tbody>
+<tr><td>¿Cada lectura queda vinculada a un equipo y a un local, con su propio rango?</td><td>Permite detectar desvíos repetidos por equipo y mostrar el historial en la visita</td></tr>
+<tr><td>¿Cada registro muestra quién lo hizo, cuándo y qué se modificó después?</td><td>Sin trazabilidad de cambios, el registro no sirve como evidencia</td></tr>
+<tr><td>¿Una no conformidad tiene responsable, plazo y verificación de eficacia?</td><td>Cierra el ciclo entre detectar el problema y demostrar la corrección</td></tr>
+<tr><td>¿Qué funciona en el celular y sin conexión? ¿Las apps ya están en las tiendas?</td><td>El registro ocurre en la cocina y en la cámara, no en la oficina</td></tr>
+<tr><td>¿Puedo limitar el acceso por perfil y por local?</td><td>Protege datos de clientes distintos y evita ediciones indebidas</td></tr>
+<tr><td>¿En qué formato exporto los datos, y hasta cuándo después de cancelar?</td><td>Evita quedar atado a la herramienta y perder historial exigido</td></tr>
+<tr><td>¿El precio es por usuario o por organización? ¿En qué moneda y con qué límites?</td><td>Define el costo real cuando crece el equipo o la cartera</td></tr>
+<tr><td>¿La interfaz está en español y los checklists parten de la norma de mi país?</td><td>Criterios de otra norma generan falsos cumplimientos</td></tr>
+<tr><td>¿Quién ayuda en la implementación y cómo funciona el soporte?</td><td>La carga inicial es donde muchos equipos abandonan</td></tr>
+<tr><td>¿Hay período de prueba con todos los módulos?</td><td>Permite evaluar con la rutina real antes de asumir un costo</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Errores comunes al elegir</h2>
+<ul>
+<li>Decidir por la demostración, sin probar con el equipo de cocina.</li>
+<li>Comparar solo el precio mensual, sin contar locales, miembros y crecimiento.</li>
+<li>Aceptar checklists de otro país sin revisar la norma de origen.</li>
+<li>No preguntar cómo salen los datos de la herramienta.</li>
+<li>Contar con funciones anunciadas como “próximamente” para cumplir una exigencia de hoy.</li>
+</ul>
+
+<h2>Dónde encaja Bopra</h2>
+<p>Bopra es una de las opciones disponibles. Nació en Brasil y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
+<p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 local, 3 miembros activos), Profesional US$49 (5 locales, 15 miembros) y Red US$119 (20 locales, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
+<div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no imprime etiquetas ni genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, todavía no están publicadas en las tiendas.</p></div>
+<p><a href="../index.html">Conozca el acceso anticipado de Bopra en español</a>.</p>
+''',
+    faq=[
+        ('¿Necesito un software para cumplir las buenas prácticas?',
+         'No. Las normas citadas en estas guías exigen procedimientos y registros, no un medio determinado. Papel, planilla o software pueden servir si el registro es confiable, identifica quién lo hizo y cuándo y está disponible para consulta. El software ayuda cuando el volumen de registros, locales o personas vuelve difícil controlar el papel.'),
+        ('¿Un software de inocuidad reemplaza al responsable técnico?',
+         'No. El software ordena registros, plazos y acciones, pero los criterios, como rangos de temperatura, fechas límite de uso y contenido de los checklists, los define el responsable técnico según la normativa de su país. La herramienta debe permitir ajustar esos criterios y no imponer valores fijos de otra norma.'),
+        ('¿Qué conviene más: precio por usuario o por organización?',
+         'Depende de la operación. El precio por usuario favorece equipos pequeños y estables, pero encarece cocinas con turnos y rotación. El precio por organización suele tener límites de locales y miembros, más previsibles para consultorías y cadenas. Compare el costo total con la cantidad real de personas y locales, y confirme la moneda de cobro.'),
+        ('¿Cuánto debe durar la prueba de un software?',
+         'Lo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales, lo que suele llevar una o dos semanas. Pruebe con el equipo de cocina registrando en su turno, no solo con la demostración del proveedor, y verifique que la interfaz y los checklists funcionen en el idioma y la norma de su país.'),
+        ('¿Bopra ya está disponible en español?',
+         'Todavía no. Bopra está en acceso anticipado para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación. No imprime etiquetas ni genera informes en PDF, y las apps para Android e iOS aún no están publicadas en las tiendas. Sumarse a la lista no tiene costo.'),
+    ],
+    sources=[CODEX, NOM251, R2674, CAA2],
+))
+
+GUIDES.append(dict(
+    slug='planilha-papel-ou-aplicativo-boas-praticas',
+    lang='pt', pair='planilla-papel-o-aplicacion-inocuidad', group='decisao',
+    title='Planilha, papel ou aplicativo para boas práticas | Bopra',
+    desc='Comparação neutra entre papel, planilha e aplicativo para registros de boas práticas: custo, auditoria, alertas, autoria, perdas e várias unidades.',
+    h1='Planilha, papel ou aplicativo: como registrar boas práticas',
+    eyebrow='Comparação',
+    lede='Cada meio de registro tem um lugar. Veja o que muda em custo, confiabilidade e esforço da equipe, e quando vale trocar.',
+    card='Comparação entre papel, planilha e aplicativo em sete critérios, com os casos em que cada um faz sentido.',
+    answer='Papel funciona bem em uma cozinha pequena, com poucos registros e o responsável por perto. A planilha ajuda a organizar e somar dados, mas depende de disciplina para não ser alterada sem rastro. O aplicativo compensa quando há várias unidades, equipes por turno ou necessidade de alertas, autoria e histórico fácil de consultar.',
+    body='''
+<h2>O que a norma exige do registro</h2>
+<p>A <strong>RDC nº 216/2004</strong> exige que os procedimentos de boas práticas estejam descritos e que os registros sejam mantidos por, no mínimo, 30 dias a partir da data de preparação dos alimentos. A norma federal não define o meio: papel, planilha e aplicativo podem atender, desde que o registro seja confiável, identifique quem fez e quando e fique disponível para a equipe e a fiscalização. Normas estaduais e municipais podem trazer exigências próprias.</p>
+
+<h2>Comparação lado a lado</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: papel, planilha e aplicativo comparados">
+<table>
+<caption>Papel, planilha e aplicativo em sete critérios</caption>
+<thead><tr><th scope="col">Critério</th><th scope="col">Papel</th><th scope="col">Planilha</th><th scope="col">Aplicativo</th></tr></thead>
+<tbody>
+<tr><th scope="row">Custo</th><td>Baixo: impressão e pastas</td><td>Baixo, se já houver computador e licença</td><td>Assinatura mensal, geralmente por usuário ou por organização</td></tr>
+<tr><th scope="row">Auditoria das alterações</th><td>Rasuras ficam visíveis, mas a folha pode ser refeita</td><td>Células podem ser alteradas; alguns serviços em nuvem guardam histórico de versões</td><td>Depende do produto: o ideal é guardar autoria, horário e alterações de cada registro</td></tr>
+<tr><th scope="row">Alerta de desvio</th><td>Nenhum: depende de quem lê</td><td>Formatação condicional destaca, mas não avisa ninguém</td><td>Pode sinalizar o desvio no registro e abrir uma ação corretiva</td></tr>
+<tr><th scope="row">Assinatura e autoria</th><td>Rubrica manual, fácil de omitir</td><td>Em geral, sem identificação de quem digitou</td><td>Login individual identifica quem registrou</td></tr>
+<tr><th scope="row">Perda de registros</th><td>Folhas molhadas, rasgadas ou perdidas</td><td>Arquivos duplicados, sobrescritos ou em um único computador</td><td>Dados no servidor; atenção à exportação e ao que acontece ao cancelar</td></tr>
+<tr><th scope="row">Consolidação de várias unidades</th><td>Manual, com transporte ou fotos das folhas</td><td>Possível, mas trabalhosa e sujeita a erro de cópia</td><td>Histórico por unidade e equipamento no mesmo lugar</td></tr>
+<tr><th scope="row">Curva de aprendizado</th><td>Mínima</td><td>Baixa para quem digita; maior para quem monta a planilha</td><td>Exige cadastro inicial e treino da equipe</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Quando cada opção faz sentido</h2>
+<h3>Papel</h3>
+<p>Uma cozinha única e pequena, com poucos equipamentos, equipe estável e o responsável presente com frequência. Funciona bem quando as folhas ficam no local da leitura, são preenchidas no momento e arquivadas por unidade e mês. Não há motivo para trocar um papel que funciona só por trocar.</p>
+<h3>Planilha</h3>
+<p>Quem já registra em papel e quer somar dados, ver tendências ou montar indicadores. Funciona melhor com uma pessoa responsável pelo arquivo, colunas travadas e cópia de segurança. Fica frágil quando várias pessoas editam o mesmo arquivo ou quando os dados vêm de muitas unidades.</p>
+<h3>Aplicativo</h3>
+<p>Várias unidades, equipes por turno, consultorias com carteira de clientes ou necessidade de mostrar autoria e histórico na visita. O ganho aparece quando um desvio vira ação corretiva acompanhada até a verificação, sem depender de alguém ler a folha. Exige escolher bem a ferramenta e investir na implantação.</p>
+
+<h2>Antes de trocar de meio</h2>
+<ol>
+<li><strong>Liste os registros atuais</strong> e o que cada um comprova: temperatura, validade, higienização, recebimento, visitas.</li>
+<li><strong>Mantenha os critérios</strong> do Manual de Boas Práticas; o meio muda, as faixas e os prazos não.</li>
+<li><strong>Rode em paralelo</strong> por algumas semanas em uma unidade antes de expandir.</li>
+<li><strong>Guarde o histórico antigo</strong> pelo prazo exigido, mesmo depois da troca.</li>
+<li><strong>Atualize o POP ou o manual</strong> para descrever o novo meio de registro.</li>
+</ol>
+
+<h2>Erros comuns</h2>
+<ul>
+<li>Preencher papel ou planilha de uma vez, no fim do turno.</li>
+<li>Trocar de meio e mudar os critérios ao mesmo tempo, sem validação do responsável técnico.</li>
+<li>Planilha compartilhada sem controle de quem alterou cada célula.</li>
+<li>Escolher um aplicativo e não cadastrar todos os equipamentos e unidades.</li>
+<li>Descartar o histórico em papel logo após migrar.</li>
+</ul>
+
+<h2>Como o Bopra ajuda</h2>
+<p>O Bopra é uma das opções de aplicativo para quem decide sair do papel ou da planilha. Registra temperaturas por equipamento e unidade, validades e lotes, visitas com checklists e não conformidades com ação corretiva e verificação da eficácia, com autoria e horário em cada registro e exportação de resumos em CSV.</p>
+<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; os aplicativos Android e iOS, que registram sem internet, ainda não estão publicados nas lojas. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+''',
+    faq=[
+        ('Registro de boas práticas em papel é aceito pela vigilância sanitária?',
+         'Em geral, sim. A RDC 216/2004 exige procedimentos descritos e registros mantidos por no mínimo 30 dias, sem definir o meio. O registro em papel precisa estar legível, datado, com identificação de quem preencheu e disponível para consulta. Confirme com a vigilância sanitária local se há exigências de formato.'),
+        ('Planilha de Excel serve como registro de temperatura?',
+         'Pode servir, desde que identifique equipamento, data, hora, valor lido, responsável e ação tomada em caso de desvio, e que o arquivo seja protegido contra alterações sem controle e contra perda. O ponto fraco da planilha é a autoria: muitas vezes não se sabe quem digitou ou alterou cada valor.'),
+        ('Por quanto tempo devo guardar os registros de boas práticas?',
+         'Pela RDC 216/2004, os registros devem ser mantidos por, no mínimo, 30 dias contados a partir da data de preparação dos alimentos. Normas estaduais, municipais e contratos podem exigir prazos maiores. Defina o prazo no Manual de Boas Práticas e mantenha o histórico mesmo ao trocar de papel para planilha ou aplicativo.'),
+        ('Posso usar papel e aplicativo ao mesmo tempo?',
+         'Sim, e é comum durante a transição. Rodar os dois em paralelo por algumas semanas em uma unidade ajuda a validar o novo meio antes de expandir. Defina qual deles é o registro oficial em cada período e descreva isso no Manual de Boas Práticas, para evitar dados divergentes ou lacunas.'),
+        ('O Bopra funciona sem internet?',
+         'O portal web do Bopra precisa de conexão. Os aplicativos Android e iOS foram pensados para registrar sem internet e sincronizar quando a conexão volta, mostrando o estado de cada envio, mas ainda estão em validação e não foram publicados nas lojas. Nesta fase, o Bopra também não imprime etiquetas.'),
+    ],
+    sources=[S216, SCVS, SANV],
+))
+
+GUIDES.append(dict(
+    slug='planilla-papel-o-aplicacion-inocuidad',
+    lang='es', pair='planilha-papel-ou-aplicativo-boas-praticas', group='decisao',
+    title='Planilla, papel o aplicación para inocuidad | Bopra',
+    desc='Comparación neutral entre papel, planilla y aplicación para registros de buenas prácticas: costo, auditoría, alertas, autoría, pérdidas y varios locales.',
+    h1='Planilla, papel o aplicación: cómo registrar las buenas prácticas',
+    eyebrow='Comparación',
+    lede='Cada medio de registro tiene su lugar. Vea qué cambia en costo, confiabilidad y esfuerzo del equipo, y cuándo conviene cambiar.',
+    card='Comparación entre papel, planilla y aplicación en siete criterios, con los casos en que cada uno tiene sentido.',
+    answer='El papel funciona bien en una cocina pequeña, con pocos registros y el responsable cerca. La planilla ayuda a ordenar y sumar datos, pero exige disciplina para que no se modifique sin rastro. La aplicación conviene cuando hay varios locales, equipos por turno o necesidad de alertas, autoría e historial fácil de consultar.',
+    body='''
+<h2>Qué pide la normativa del registro</h2>
+<p>El <strong>Codex Alimentarius</strong> (CXC 1-1969) pide conservar los registros durante un período superior a la vida útil del producto o el que fije la autoridad competente, y reconoce enfoques flexibles para empresas pequeñas al aplicar el HACCP, como registrar solo los resultados del monitoreo cuando hay una desviación, siempre que no se comprometa la inocuidad. Las normas nacionales citadas en estas guías exigen registros, pero no un medio determinado: papel, planilla y aplicación pueden servir si el registro es confiable, identifica quién lo hizo y cuándo y está disponible para la inspección.</p>
+
+<h2>Comparación lado a lado</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: papel, planilla y aplicación comparados">
+<table>
+<caption>Papel, planilla y aplicación en siete criterios</caption>
+<thead><tr><th scope="col">Criterio</th><th scope="col">Papel</th><th scope="col">Planilla</th><th scope="col">Aplicación</th></tr></thead>
+<tbody>
+<tr><th scope="row">Costo</th><td>Bajo: impresión y carpetas</td><td>Bajo, si ya hay computadora y licencia</td><td>Suscripción mensual, en general por usuario o por organización</td></tr>
+<tr><th scope="row">Auditoría de los cambios</th><td>Las tachaduras se ven, pero la hoja puede rehacerse</td><td>Las celdas se pueden cambiar; algunos servicios en la nube guardan historial de versiones</td><td>Depende del producto: lo ideal es guardar autor, hora y cambios de cada registro</td></tr>
+<tr><th scope="row">Alerta de desvío</th><td>Ninguna: depende de quien lee</td><td>El formato condicional resalta, pero no avisa a nadie</td><td>Puede señalar el desvío en el registro y abrir una acción correctiva</td></tr>
+<tr><th scope="row">Firma y autoría</th><td>Firma manual, fácil de omitir</td><td>En general, sin identificar quién escribió</td><td>El inicio de sesión individual identifica quién registró</td></tr>
+<tr><th scope="row">Pérdida de registros</th><td>Hojas mojadas, rotas o extraviadas</td><td>Archivos duplicados, sobrescritos o en una sola computadora</td><td>Datos en el servidor; atención a la exportación y a qué pasa al cancelar</td></tr>
+<tr><th scope="row">Consolidación de varios locales</th><td>Manual, trasladando o fotografiando las hojas</td><td>Posible, pero laboriosa y con errores de copia</td><td>Historial por local y por equipo en un mismo lugar</td></tr>
+<tr><th scope="row">Curva de aprendizaje</th><td>Mínima</td><td>Baja para quien carga datos; mayor para quien arma la planilla</td><td>Requiere carga inicial y capacitación del equipo</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Cuándo tiene sentido cada opción</h2>
+<h3>Papel</h3>
+<p>Una sola cocina pequeña, con pocos equipos, equipo estable y el responsable presente con frecuencia. Funciona bien cuando las hojas están junto al punto de lectura, se completan en el momento y se archivan por local y por mes. No hay motivo para cambiar un papel que funciona solo por cambiar.</p>
+<h3>Planilla</h3>
+<p>Quien ya registra en papel y quiere sumar datos, ver tendencias o armar indicadores. Funciona mejor con una persona a cargo del archivo, columnas bloqueadas y copia de seguridad. Se vuelve frágil cuando varias personas editan el mismo archivo o cuando los datos llegan de muchos locales.</p>
+<h3>Aplicación</h3>
+<p>Varios locales, equipos por turno, consultorías con cartera de clientes o necesidad de mostrar autoría e historial en la visita. La ventaja aparece cuando un desvío se convierte en una acción correctiva con seguimiento hasta la verificación, sin depender de que alguien lea la hoja. Exige elegir bien la herramienta e invertir en la implementación.</p>
+
+<h2>Antes de cambiar de medio</h2>
+<ol>
+<li><strong>Liste los registros actuales</strong> y qué demuestra cada uno: temperatura, vencimiento, limpieza, recepción, visitas.</li>
+<li><strong>Mantenga los criterios</strong> del manual de buenas prácticas: cambia el medio, no los rangos ni los plazos.</li>
+<li><strong>Use ambos en paralelo</strong> durante algunas semanas en un local antes de extender el cambio.</li>
+<li><strong>Conserve el historial anterior</strong> durante el plazo exigido, aun después del cambio.</li>
+<li><strong>Actualice el procedimiento o el manual</strong> para describir el nuevo medio de registro.</li>
+</ol>
+
+<h2>Errores comunes</h2>
+<ul>
+<li>Completar el papel o la planilla de una sola vez al final del turno.</li>
+<li>Cambiar de medio y de criterios al mismo tiempo, sin validación del responsable técnico.</li>
+<li>Planilla compartida sin control de quién modificó cada celda.</li>
+<li>Elegir una aplicación y no cargar todos los equipos y locales.</li>
+<li>Descartar el historial en papel apenas termina la migración.</li>
+</ul>
+''' + ES_BOPRA.format(texto='Es una de las opciones de aplicación para quien decide dejar el papel o la planilla: registra temperaturas por equipo y local, vencimientos y lotes, visitas con checklists y no conformidades con acción correctiva, con autor y hora en cada registro y exportación de resúmenes en CSV. El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, aún no están publicadas en las tiendas.'),
+    faq=[
+        ('¿Se acepta el registro de buenas prácticas en papel?',
+         'En general, sí. Las normas citadas en estas guías exigen registros, no un medio determinado. El registro en papel debe ser legible, tener fecha, identificar a quien lo completó y estar disponible para la inspección. Confirme con la autoridad sanitaria de su país o jurisdicción si existe un formato obligatorio.'),
+        ('¿Una planilla de Excel sirve como registro de temperatura?',
+         'Puede servir si identifica el equipo, la fecha, la hora, el valor leído, el responsable y la acción tomada ante un desvío, y si el archivo está protegido contra cambios sin control y contra pérdidas. Su punto débil es la autoría: muchas veces no se sabe quién escribió o modificó cada valor.'),
+        ('¿Cuánto tiempo hay que conservar los registros?',
+         'El Codex CXC 1-1969 pide conservarlos durante un período superior a la vida útil del producto o el que fije la autoridad competente. Cada país puede establecer plazos propios. Deje el plazo escrito en el manual de buenas prácticas y conserve el historial aunque cambie de papel a planilla o aplicación.'),
+        ('¿Puedo usar papel y aplicación al mismo tiempo?',
+         'Sí, y es habitual durante la transición. Usar ambos en paralelo algunas semanas en un local ayuda a validar el nuevo medio antes de extenderlo. Defina cuál es el registro oficial en cada período y descríbalo en el manual de buenas prácticas, para evitar datos contradictorios o vacíos en el historial.'),
+        ('¿Bopra funciona sin conexión?',
+         'El portal web de Bopra necesita conexión. Las apps para Android e iOS están pensadas para registrar sin conexión y sincronizar cuando vuelve la señal, pero todavía no se publicaron en las tiendas. Además, hoy la plataforma funciona en portugués y la versión en español está en preparación, en acceso anticipado.'),
+    ],
+    sources=[CODEX, NOM251, R2674, CAA2],
+))
+
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">'
-CSS_VERSION = '20261027-1'
+CSS_VERSION = '20261027-2'
 
 # Textos fixos por idioma. `root` é o caminho relativo até site/ e `land`
 # a landing do idioma, ambos a partir da pasta de guias daquele idioma.
@@ -679,9 +1149,10 @@ L = {
         crumb_label='Você está em', guides='Guias', published='Publicado em', updated='Atualizado em',
         answer='Resposta rápida', faq='Perguntas frequentes', sources='Fontes',
         sources_note='Confira sempre o texto oficial vigente e eventuais atualizações das normas citadas.',
-        related='Leia também', read='Ler o guia →', other_label='Leer en español', other_hreflang='es', other_lang='es',
+        related='Leia também', read='Ler o guia →', term_ref='Referência', terms_label='Termos do glossário',
+        groups=[('pratico', 'Rotinas e registros'), ('decisao', 'Para escolher a ferramenta'), ('referencia', 'Referência')], other_label='Leer en español', other_hreflang='es', other_lang='es',
         idx_title='Guias de boas práticas em segurança alimentar | Bopra',
-        idx_desc='Guias práticos sobre RDC 216/2004 e RDC 275/2002: validade de manipulados, temperatura de geladeira, etiquetas e checklist de boas práticas.',
+        idx_desc='Guias de boas práticas e RDC 216/2004: validade, temperatura, etiquetas, checklist, glossário e como escolher entre papel, planilha e software.',
         idx_eyebrow='Conteúdo técnico', idx_h1='Guias de boas práticas',
         idx_lede='Guias objetivos para nutricionistas responsáveis técnicas, consultorias e serviços de alimentação organizarem a rotina de segurança alimentar com base na RDC 216/2004, na RDC 275/2002 e nas normas locais.',
     ),
@@ -698,9 +1169,10 @@ L = {
         crumb_label='Usted está en', guides='Guías', published='Publicado el', updated='Actualizado el',
         answer='Respuesta rápida', faq='Preguntas frecuentes', sources='Fuentes',
         sources_note='Consulte siempre el texto oficial vigente y sus actualizaciones, y confirme con la autoridad sanitaria de su país o jurisdicción.',
-        related='Lea también', read='Leer la guía →', other_label='Ler em português', other_hreflang='pt-BR', other_lang='pt-BR',
+        related='Lea también', read='Leer la guía →', term_ref='Referencia', terms_label='Términos del glosario',
+        groups=[('pratico', 'Rutinas y registros'), ('decisao', 'Para elegir la herramienta'), ('referencia', 'Referencia')], other_label='Ler em português', other_hreflang='pt-BR', other_lang='pt-BR',
         idx_title='Guías de buenas prácticas en inocuidad alimentaria | Bopra',
-        idx_desc='Guías de BPM para servicios de alimentos: vencimientos, temperatura de refrigeradores, etiquetas y checklist según México, Colombia y Argentina.',
+        idx_desc='Guías de BPM para servicios de alimentos: vencimientos, temperaturas, etiquetas, checklist, glosario y cómo elegir entre papel, planilla y software.',
         idx_eyebrow='Contenido técnico', idx_h1='Guías de buenas prácticas',
         idx_lede='Guías directas para nutricionistas, responsables técnicos, consultorías y servicios de alimentos de Latinoamérica, con base en el Codex Alimentarius y en la normativa de México, Colombia y Argentina.',
     ),
@@ -800,34 +1272,77 @@ def write(lang, name, page):
     (out / name).write_text(page, encoding='utf-8')
 
 
+def glossary_html(g, t):
+    """Índice de termos e lista de definições com âncora por termo."""
+    names = {o['slug']: o['h1'] for o in GUIDES if o['lang'] == g['lang']}
+    nav = ''.join(f'<li><a href="#{tid}">{e(name)}</a></li>' for tid, name, *_ in g['terms'])
+    items = []
+    for tid, name, definition, ref, link in g['terms']:
+        notes = []
+        if ref:
+            notes.append(f'{t["term_ref"]}: {e(ref)}')
+        if link:
+            notes.append(f'<a href="{link}.html">{e(names[link])}</a>')
+        note = f'<p class="term-note">{" · ".join(notes)}</p>' if notes else ''
+        items.append(f'<div class="term"><dt id="{tid}"><dfn>{e(name)}</dfn></dt><dd><p>{e(definition)}</p>{note}</dd></div>\n')
+    return (f'<nav class="term-index" aria-label="{t["terms_label"]}"><ul>{nav}</ul></nav>\n'
+            f'<dl class="glossary">\n{"".join(items)}</dl>\n')
+
+
 def build_guide(g):
     lang, t = g['lang'], L[g['lang']]
     url = page_url(lang, g['slug'])
+    kind = g.get('kind', 'guia')
     assert len(g['title']) <= 60, g['title']
-    assert len(g['desc']) <= 155, (len(g['desc']), g['desc'])
-    assert 40 <= words(g['answer']) <= 60, ('answer', words(g['answer']), g['slug'])
+    assert 70 <= len(g['desc']) <= 155, (len(g['desc']), g['desc'])
+    if g.get('answer'):
+        assert 40 <= words(g['answer']) <= 60, ('answer', words(g['answer']), g['slug'])
     for q, a in g['faq']:
         assert 40 <= words(a) <= 60, ('faq', words(a), q)
+    if kind == 'glossario':
+        assert 12 <= len(g['terms']) <= 16, ('termos', len(g['terms']))
+        ids = [term[0] for term in g['terms']]
+        assert len(set(ids)) == len(ids), ('âncora repetida', g['slug'])
+        for tid, name, definition, *_ in g['terms']:
+            assert re.fullmatch(r'[a-z0-9-]+', tid), tid
+            assert words(definition) <= 50, ('definição longa', words(definition), name)
+    else:
+        assert g['faq'], ('guia sem FAQ', g['slug'])
     alternates = None
     if g.get('pair'):
         other_lang = 'es' if lang == 'pt' else 'pt'
         pair = by_slug(other_lang, g['pair'])
         assert pair.get('pair') == g['slug'], ('par assimétrico', g['slug'])
         alternates = {lang: url, other_lang: page_url(other_lang, pair['slug'])}
-    published = g.get('published', PUBLISHED if lang == 'pt' else DATE)
+    published = g.get('published', PUBLISHED if lang == 'pt' and kind == 'guia' and g.get('group', 'pratico') == 'pratico' else DATE)
     graph = [
         {'@type': 'Article', '@id': url + '#artigo', 'headline': g['h1'], 'description': g['desc'],
          'inLanguage': t['html_lang'], 'datePublished': published, 'dateModified': DATE,
          'author': author_jsonld(lang), 'publisher': PUBLISHER,
          'mainEntityOfPage': url, 'image': BASE + 'brand/bopra-app-icon.png'},
-        {'@type': 'FAQPage', '@id': url + '#perguntas', 'inLanguage': t['html_lang'],
-         'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in g['faq']]},
-        {'@type': 'BreadcrumbList', 'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': 'Bopra', 'item': t['landing_url']},
-            {'@type': 'ListItem', 'position': 2, 'name': t['guides'], 'item': page_url(lang)},
-            {'@type': 'ListItem', 'position': 3, 'name': g['h1'], 'item': url}]},
     ]
-    faq_html = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>\n' for q, a in g['faq'])
+    if g['faq']:
+        graph.append({'@type': 'FAQPage', '@id': url + '#perguntas', 'inLanguage': t['html_lang'],
+                      'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in g['faq']]})
+    if kind == 'glossario':
+        set_id = url + '#termos'
+        graph[0]['about'] = {'@id': set_id}
+        graph.append({'@type': 'DefinedTermSet', '@id': set_id, 'name': g['h1'], 'description': g['desc'],
+                      'url': url, 'inLanguage': t['html_lang'],
+                      'hasDefinedTerm': [{'@type': 'DefinedTerm', '@id': f'{url}#{tid}', 'name': name, 'description': definition,
+                                          'url': f'{url}#{tid}', 'inDefinedTermSet': {'@id': set_id}}
+                                         for tid, name, definition, *_ in g['terms']]})
+    graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Bopra', 'item': t['landing_url']},
+        {'@type': 'ListItem', 'position': 2, 'name': t['guides'], 'item': page_url(lang)},
+        {'@type': 'ListItem', 'position': 3, 'name': g['h1'], 'item': url}]})
+    answer = (f'<section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">{t["answer"]}</h2><p>{e(g["answer"])}</p></section>\n'
+              if g.get('answer') else '')
+    terms = glossary_html(g, t) if kind == 'glossario' else ''
+    faq_block = ''
+    if g['faq']:
+        faq_html = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>\n' for q, a in g['faq'])
+        faq_block = f'<h2 id="perguntas-frequentes">{t["faq"]}</h2>\n<div class="faq">\n{faq_html}</div>\n\n'
     src_html = ''.join(f'<li><a href="{u}" rel="noopener">{e(s)}</a></li>\n' for s, u in g['sources'])
     related = ''.join(f'<li><a href="{o["slug"]}.html">{e(o["h1"])}</a></li>' for o in GUIDES if o is not g and o['lang'] == lang)
     dates = f'<span>{t["published"]} <time datetime="{published}">{br_date(published)}</time></span>'
@@ -844,14 +1359,9 @@ def build_guide(g):
 <p class="disclaimer">{e(t['disclaimer'])}</p>
 </header>
 <div class="article-body">
-<section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">{t['answer']}</h2><p>{e(g['answer'])}</p></section>
-{g['body'].strip()}
+{answer}{terms}{g['body'].strip()}
 
-<h2 id="perguntas-frequentes">{t['faq']}</h2>
-<div class="faq">
-{faq_html}</div>
-
-<h2 id="fontes">{t['sources']}</h2>
+{faq_block}<h2 id="fontes">{t['sources']}</h2>
 <ul class="sources">
 {src_html}</ul>
 <p class="disclaimer">{e(t['sources_note'])}</p>
@@ -863,6 +1373,7 @@ def build_guide(g):
 </article>
 </main>
 """ + footer(lang) + '</body>\n</html>\n'
+    assert page.count('<h1') == 1, g['slug']
     write(lang, g['slug'] + '.html', page)
 
 
@@ -870,22 +1381,29 @@ def build_index(lang):
     t = L[lang]
     guides = [g for g in GUIDES if g['lang'] == lang]
     title, desc = t['idx_title'], t['idx_desc']
-    assert len(title) <= 60 and len(desc) <= 155, (len(title), len(desc))
+    assert len(title) <= 60 and 70 <= len(desc) <= 155, (len(title), len(desc))
     url = page_url(lang)
     other_lang = 'es' if lang == 'pt' else 'pt'
     alternates = {lang: url, other_lang: page_url(other_lang)}
+    ordered = [g for key, _ in t['groups'] for g in guides if g.get('group', 'pratico') == key]
+    assert len(ordered) == len(guides), 'guia sem grupo no índice'
     graph = [
         {'@type': 'CollectionPage', '@id': url, 'name': t['idx_h1'], 'description': desc,
          'inLanguage': t['html_lang'], 'datePublished': PUBLISHED if lang == 'pt' else DATE, 'dateModified': DATE,
          'author': author_jsonld(lang), 'publisher': PUBLISHER,
          'mainEntity': {'@type': 'ItemList', 'itemListElement': [
              {'@type': 'ListItem', 'position': i + 1, 'url': page_url(lang, g['slug']), 'name': g['h1']}
-             for i, g in enumerate(guides)]}},
+             for i, g in enumerate(ordered)]}},
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': 'Bopra', 'item': t['landing_url']},
             {'@type': 'ListItem', 'position': 2, 'name': t['guides'], 'item': url}]},
     ]
-    cards = ''.join(f'<li><a class="guide-card" href="{g["slug"]}.html"><span class="eyebrow">{e(g["eyebrow"])}</span><h2>{e(g["h1"])}</h2><p>{e(g["card"])}</p><span class="more" aria-hidden="true">{t["read"]}</span></a></li>\n' for g in guides)
+    sections = ''
+    for key, label in t['groups']:
+        cards = ''.join(f'<li><a class="guide-card" href="{g["slug"]}.html"><span class="eyebrow">{e(g["eyebrow"])}</span><h3>{e(g["h1"])}</h3><p>{e(g["card"])}</p><span class="more" aria-hidden="true">{t["read"]}</span></a></li>\n'
+                        for g in guides if g.get('group', 'pratico') == key)
+        if cards:
+            sections += f'<section class="guide-group" aria-labelledby="grupo-{key}"><h2 id="grupo-{key}">{e(label)}</h2>\n<ul class="guide-list">\n{cards}</ul>\n</section>\n'
     page = head(lang, title, desc, 'website', url, alternates) + jsonld({'@context': 'https://schema.org', '@graph': graph}) + '</head>\n<body>\n' + header(lang) + f"""<main id="conteudo">
 <div class="article-wrap">
 <ol class="breadcrumb" aria-label="{t['crumb_label']}"><li><a href="{t['land']}">Bopra</a></li><li aria-current="page">{t['guides']}</li></ol>
@@ -896,11 +1414,10 @@ def build_index(lang):
 <p class="byline"><span>{e(byline(lang))}</span></p>
 <p class="disclaimer">{e(t['disclaimer'])}</p>
 </header>
-<ul class="guide-list">
-{cards}</ul>
-{t['cta']}</div>
+{sections}{t['cta']}</div>
 </main>
 """ + footer(lang) + '</body>\n</html>\n'
+    assert page.count('<h1') == 1, 'índice'
     write(lang, 'index.html', page)
 
 

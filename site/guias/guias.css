@@ -60,6 +60,21 @@ th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px sol
 thead th{background:var(--paper);font-family:var(--display);font-weight:600}
 tbody tr:last-child td{border-bottom:0}
 
+/* Glossário */
+.term-index ul{list-style:none;padding:0;margin:24px 0;display:flex;flex-wrap:wrap;gap:8px}
+.term-index li{margin:0}
+.term-index a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;text-decoration:none;color:var(--ink);background:#fff}
+.term-index a:hover{border-color:#a4bcad;color:var(--green)}
+.glossary{margin:8px 0 24px}
+.glossary .term{padding:18px 0;border-top:1px solid var(--line)}
+.glossary .term:last-child{border-bottom:1px solid var(--line)}
+.glossary dt{font:600 20px/1.35 var(--display);margin:0 0 6px}
+.glossary dfn{font-style:normal}
+.glossary dd{margin:0}
+.glossary dd p{margin:0 0 8px}
+.glossary .term-note{font-size:14px;color:var(--muted);margin:0}
+.glossary dt:target{color:var(--green)}
+
 /* FAQ */
 .faq{margin-top:12px}
 .faq details{border-top:1px solid var(--line);padding:4px 0}
@@ -90,7 +105,8 @@ tbody tr:last-child td{border-bottom:0}
 .guide-list{list-style:none;padding:0;margin:24px 0;display:grid;gap:14px}
 .guide-card{display:block;padding:20px 22px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:#fff}
 .guide-card:hover{border-color:#a4bcad;background:#fbfdfb}
-.guide-card h2{font-size:21px;margin:0 0 6px;color:var(--ink)}
+.guide-card h2,.guide-card h3{font-size:21px;margin:0 0 6px;color:var(--ink)}
+.guide-group>h2{font-size:clamp(22px,4vw,26px);margin:40px 0 0}
 .guide-card p{margin:0;color:var(--muted);font-size:16px}
 .guide-card .more{display:inline-block;margin-top:10px;color:var(--green);font-weight:600;font-size:15px}
 @media(prefers-reduced-motion:no-preference){.guide-card{transition:border-color .18s,background .18s}}

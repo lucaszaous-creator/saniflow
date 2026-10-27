@@ -102,7 +102,7 @@ test('FAQ dos dados estruturados repete o texto visível de cada página', async
     if (!blocks.length) continue;
     const visible = html.replace(blocks[0][0], '');
     const graph = JSON.parse(blocks[0][1])['@graph'] || [];
-    if (guides.includes(page)) assert.ok(graph.some(node => node['@type'] === 'FAQPage'), `${page}: guia sem FAQ estruturado`);
+    if (guides.includes(page)) assert.ok(graph.some(node => ['FAQPage', 'DefinedTermSet'].includes(node['@type'])), `${page}: guia sem FAQ nem glossário estruturado`);
     for (const faq of graph.filter(node => node['@type'] === 'FAQPage')) {
       for (const question of faq.mainEntity) {
         for (const text of [question.name, question.acceptedAnswer.text]) {
@@ -151,6 +151,44 @@ test('guias em português e espanhol têm idioma, canonical, robots e hreflang r
       const other = alternates[lang === 'es' ? 'pt-BR' : 'es'].slice(base.length);
       const back = await read(other.endsWith('/') ? `${other}index.html` : other);
       assert.ok(back.includes(`<link rel="alternate" hreflang="${lang}" href="${url}">`), `${page}: par sem retorno em ${other}`);
+    }
+  }
+});
+
+test('guias têm título, descrição, um h1, Article e BreadcrumbList; glossários têm termos com âncora', async () => {
+  const unescape = text => text.replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  const expected = {
+    guias: ['glossario-boas-praticas-seguranca-alimentar.html', 'como-escolher-software-boas-praticas.html', 'planilha-papel-ou-aplicativo-boas-praticas.html'],
+    'es/guias': ['glosario-inocuidad-alimentaria.html', 'como-elegir-software-inocuidad-alimentaria.html', 'planilla-papel-o-aplicacion-inocuidad.html'],
+  };
+  for (const folder of Object.keys(expected)) {
+    const names = (await readdir(join(root, 'site', folder))).filter(name => name.endsWith('.html'));
+    for (const name of expected[folder]) assert.ok(names.includes(name), `${folder}/${name}: página gerada`);
+    const index = await readFile(join(root, 'site', folder, 'index.html'), 'utf8');
+    for (const name of names.filter(name => name !== 'index.html')) assert.ok(index.includes(`href="${name}"`), `${folder}/index.html: lista ${name}`);
+    for (const name of names) {
+      const page = `${folder}/${name}`, html = await readFile(join(root, 'site', page), 'utf8');
+      const title = unescape(html.match(/<title>([^<]*)<\/title>/)[1]);
+      const desc = unescape(html.match(/<meta name="description" content="([^"]*)">/)[1]);
+      assert.ok(title.length <= 60, `${page}: título com ${title.length} caracteres`);
+      assert.ok(desc.length >= 70 && desc.length <= 160, `${page}: descrição com ${desc.length} caracteres`);
+      assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${page}: um h1`);
+      assert.doesNotMatch(html, /href="(?:\.\.\/)*(?!portal\/)(?:[a-z-]+\/)*index\.html/, `${page}: links internos em forma de pasta`);
+      const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+      assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'), `${page}: BreadcrumbList`);
+      if (name === 'index.html') continue;
+      const article = graph.find(node => node['@type'] === 'Article');
+      assert.ok(article && article.datePublished && article.dateModified && article.author && article.publisher && article.inLanguage, `${page}: Article completo`);
+      const set = graph.find(node => node['@type'] === 'DefinedTermSet');
+      if (!set) continue;
+      assert.ok(set.hasDefinedTerm.length >= 12 && set.hasDefinedTerm.length <= 16, `${page}: 12 a 16 termos`);
+      for (const term of set.hasDefinedTerm) {
+        const anchor = term.url.split('#')[1];
+        assert.equal(term.inDefinedTermSet['@id'], set['@id'], `${page}: ${term.name} no conjunto`);
+        assert.ok(html.includes(`<dt id="${anchor}">`), `${page}: âncora #${anchor}`);
+        assert.ok(unescape(html).includes(`<p>${term.description}</p>`), `${page}: definição visível de ${term.name}`);
+        assert.ok(term.description.split(/\s+/).length <= 50, `${page}: definição curta de ${term.name}`);
+      }
     }
   }
 });

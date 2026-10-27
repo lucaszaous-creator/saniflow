@@ -10,6 +10,9 @@
 - [Planilha de temperatura da geladeira (RDC 216)](https://bopra.example/guias/planilha-temperatura-geladeira-rdc-216.html): campos da planilha, referências de temperatura com fonte e conduta diante de desvios.
 - [Etiqueta de alimentos manipulados](https://bopra.example/guias/etiqueta-de-manipulados-anvisa.html): campos mínimos exigidos pela RDC 216/2004 e campos recomendados.
 - [Checklist de boas práticas: RDC 216 e RDC 275](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html): diferença entre as normas, adaptação da lista de verificação e acompanhamento de não conformidades.
+- [Glossário de boas práticas e segurança alimentar](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html): definições curtas de Boas Práticas, RT, POP, APPCC, PCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.
+- [Como escolher um software de boas práticas e segurança alimentar](https://bopra.example/guias/como-escolher-software-boas-praticas.html): dez critérios de avaliação, perguntas para o fornecedor, erros comuns e limites atuais do Bopra.
+- [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html): comparação neutra em sete critérios e quando cada meio de registro faz sentido.
 
 ## Español (América Latina)
 
@@ -21,6 +24,9 @@ Bopra para América Latina está en acceso anticipado: la plataforma todavía es
 - [Registro de temperatura de refrigeradores y cámaras](https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html): qué registrar, referencias por país con fuente y qué hacer ante un desvío.
 - [Checklist de BPM para servicios de alimentos](https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html): estructura de la lista de verificación y seguimiento de no conformidades.
 - [Etiqueta de alimentos preparados](https://bopra.example/es/guias/rotulado-alimentos-preparados.html): campos recomendados para el rotulado interno.
+- [Glosario de inocuidad alimentaria y buenas prácticas](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html): definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251, Resolución 2674 y Codex CXC 1-1969.
+- [Cómo elegir un software de buenas prácticas e inocuidad alimentaria](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html): diez criterios, preguntas para el proveedor, errores comunes y estado actual de Bopra en español.
+- [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación neutral en siete criterios y cuándo conviene cada medio de registro.
 
 ## Limites desta fase
 

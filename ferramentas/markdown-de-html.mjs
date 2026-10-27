@@ -11,7 +11,7 @@ const decodificar = texto => texto.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (int
 
 // Partes que não são conteúdo: scripts, ícones, formulários, navegação, o que é só decorativo.
 const DESCARTAR = /<(script|style|svg|noscript|iframe|form|nav|button|template|select)\b[\s\S]*?<\/\1>/gi;
-const BLOCO = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'figure', 'figcaption', 'details', 'aside', 'dl', 'dd', 'dt', 'ul', 'ol', 'table', 'blockquote']);
+const BLOCO = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'figure', 'figcaption', 'details', 'aside', 'dl', 'dd', 'ul', 'ol', 'table', 'blockquote']);
 
 // Fora do texto: o que é só decorativo e a navegação dentro do conteúdo (trilha, troca de idioma).
 const SEM_CONTEUDO = /<([a-z0-9]+)\b[^>]*(?:\baria-hidden="true"|\bclass="[^"]*\b(?:breadcrumb|lang-switch|skip-link)\b[^"]*")[^>]*>/i;
@@ -62,6 +62,8 @@ export function markdownDeHtml(html, urlDaPagina) {
     if (tag === 'span' && !fecha && saida && !/[\s(\[]$/.test(saida)) { saida += ' · '; continue; }
     if (tag === 'strong' || tag === 'b') { saida += '**'; continue; }
     if (tag === 'em') { saida += '_'; continue; }
+    // Termo de glossário (<dt>) vira subtítulo, para a definição ser citável sozinha.
+    if (tag === 'dt') { bloco(); if (!fecha) saida += '### '; continue; }
     if (tag === 'summary') { if (fecha) saida += '**'; else { bloco(); saida += '**'; } continue; }
     if (tag === 'a') {
       if (!fecha) {

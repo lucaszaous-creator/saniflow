@@ -103,4 +103,18 @@ describe('SEO das páginas públicas', { tags: ['seo', 'site'] }, () => {
     await agent.act('vuelve a la versión en portugués del sitio');
     await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/');
   });
+
+  test('o Jev chega ao glossário pelo índice de guias, nos dois idiomas', {
+    tags: ['jev'],
+    ...(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY ? {} : { skip: 'sem TYPESAFE_AI_API_KEY' }),
+  }, async ({ app, agent, browser, screen }) => {
+    await app.open('/guias/');
+    await agent.act('abra o glossário de boas práticas e segurança alimentar');
+    await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/guias/glossario-boas-praticas-seguranca-alimentar.html');
+    await expect(screen.getByRole('heading', { level: 1 })).toContainText('Glossário');
+    await app.open('/es/guias/');
+    await agent.act('abre el glosario de inocuidad alimentaria');
+    await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/es/guias/glosario-inocuidad-alimentaria.html');
+    await expect(screen.getByRole('heading', { level: 1 })).toContainText('Glosario');
+  });
 });
