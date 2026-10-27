@@ -14,7 +14,8 @@ const lerPagina = () => {
   });
   return {
     lingua: document.documentElement.lang,
-    titulo: document.title,
+    // O servidor local marca o título com "TESTE LOCAL — "; o publicado não tem.
+    titulo: document.title.replace(/^TESTE LOCAL — /, ''),
     descricao: meta('description'),
     robots: meta('robots'),
     h1: document.querySelectorAll('h1').length,
@@ -86,6 +87,15 @@ describe('SEO das páginas públicas', { tags: ['seo', 'site'] }, () => {
     tags: ['jev'],
     ...(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY ? {} : { skip: 'sem TYPESAFE_AI_API_KEY' }),
   }, async ({ app, agent, browser }) => {
+    // No celular a landing é longa e o iframe lazy da prévia do app nunca
+    // carrega: a captura de tela que o Jev usa para conferir espera por ele até
+    // estourar o tempo. Carregar os iframes em toda página aberta destrava a
+    // captura sem mudar o que aparece na janela.
+    await browser.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll<HTMLIFrameElement>('iframe[loading="lazy"]').forEach((frame) => { frame.loading = 'eager'; });
+      });
+    });
     await app.open('/');
     await agent.act('mude o idioma do site para espanhol');
     await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/es/');

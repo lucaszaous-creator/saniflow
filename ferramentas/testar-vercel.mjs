@@ -44,7 +44,8 @@ test('páginas carregam o modo antes dos scripts e referências locais existem',
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const target = match[1].split(/[?#]/)[0];
       if (!target || /^(https?:|data:|mailto:|tel:)/i.test(target)) continue;
-      const asset = resolve(dirname(file), target);
+      // Link de pasta (`es/`, `../`) vale pelo index.html dela, como no servidor.
+      const asset = resolve(dirname(file), /(^|\/|^\.\.?)$/.test(target) ? join(target, 'index.html') : target);
       assert.ok(asset.startsWith(output), `Referência fora do site em ${file}`);
       assert.ok((await stat(asset)).isFile(), `Asset ausente: ${target}`);
     }
@@ -88,13 +89,20 @@ test('deployment explícito contém zero Functions e preserva assets e seguranç
 
 test('FAQ dos dados estruturados repete o texto visível de cada página', async () => {
   const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;');
-  for (const page of ['index.html', 'es/index.html', ...(await readdir(join(root, 'site/guias'))).filter(name => name.endsWith('.html')).map(name => `guias/${name}`)]) {
+  const guides = [];
+  for (const folder of ['guias', 'es/guias']) {
+    const names = (await readdir(join(root, 'site', folder))).filter(name => name.endsWith('.html') && name !== 'index.html');
+    assert.ok(names.length > 0, `${folder}: guias gerados`);
+    guides.push(...names.map(name => `${folder}/${name}`));
+  }
+  for (const page of ['index.html', 'es/index.html', 'guias/index.html', 'es/guias/index.html', ...guides]) {
     const html = await readFile(join(root, 'site', page), 'utf8');
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(blocks.length <= 1, `${page}: um bloco JSON-LD por página`);
     if (!blocks.length) continue;
     const visible = html.replace(blocks[0][0], '');
     const graph = JSON.parse(blocks[0][1])['@graph'] || [];
+    if (guides.includes(page)) assert.ok(graph.some(node => node['@type'] === 'FAQPage'), `${page}: guia sem FAQ estruturado`);
     for (const faq of graph.filter(node => node['@type'] === 'FAQPage')) {
       for (const question of faq.mainEntity) {
         for (const text of [question.name, question.acceptedAnswer.text]) {
@@ -122,4 +130,27 @@ test('versões pt-BR e es se apontam com canonical e hreflang recíprocos', asyn
   const offers = JSON.parse(es.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find(node => node['@type'] === 'SoftwareApplication').offers;
   assert.deepEqual(offers.map(offer => [offer.price, offer.priceCurrency]), [['19.00', 'USD'], ['49.00', 'USD'], ['119.00', 'USD']]);
   assert.doesNotMatch(es, /R\$/, 'página em espanhol sem preços em reais');
+});
+
+test('guias em português e espanhol têm idioma, canonical, robots e hreflang recíprocos', async () => {
+  const base = 'https://bopra.example/';
+  const read = page => readFile(join(root, 'site', page), 'utf8');
+  for (const [folder, lang] of [['guias', 'pt-BR'], ['es/guias', 'es']]) {
+    for (const name of (await readdir(join(root, 'site', folder))).filter(name => name.endsWith('.html'))) {
+      const page = `${folder}/${name}`, html = await read(page);
+      const url = `${base}${folder}/${name === 'index.html' ? '' : name}`;
+      assert.match(html, new RegExp(`<html lang="${lang}">`), `${page}: idioma do documento`);
+      assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${page}: canonical`);
+      assert.match(html, /<meta name="robots" content="noindex,follow">/, `${page}: mesmo robots da landing`);
+      assert.doesNotMatch(html, /revisão técnica por nutricionista|revisión técnica por nutricionista/i, `${page}: autoria sem revisão técnica inexistente`);
+      const alternates = Object.fromEntries([...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map(match => [match[1], match[2]]));
+      if (!Object.keys(alternates).length) continue;
+      assert.deepEqual(Object.keys(alternates).sort(), ['es', 'pt-BR', 'x-default'], `${page}: hreflang`);
+      assert.equal(alternates[lang], url, `${page}: hreflang aponta para a própria página`);
+      assert.equal(alternates['x-default'], alternates['pt-BR'], `${page}: x-default na versão em português`);
+      const other = alternates[lang === 'es' ? 'pt-BR' : 'es'].slice(base.length);
+      const back = await read(other.endsWith('/') ? `${other}index.html` : other);
+      assert.ok(back.includes(`<link rel="alternate" hreflang="${lang}" href="${url}">`), `${page}: par sem retorno em ${other}`);
+    }
+  }
 });

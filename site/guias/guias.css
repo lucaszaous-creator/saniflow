@@ -30,6 +30,8 @@ h1,h2,h3{font-family:var(--display);line-height:1.18;letter-spacing:-.02em;color
 .breadcrumb{font-size:14px;color:var(--muted);margin:28px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 .breadcrumb li+li::before{content:"›";margin-right:6px;color:#9aaba1}
 .breadcrumb a{color:var(--muted)}
+.lang-switch{margin:14px 0 0;font-size:14px;font-weight:600}
+.lang-switch a{color:var(--green)}
 .article-head{padding:18px 0 8px}
 .eyebrow{display:inline-block;color:var(--green);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .article-head h1{font-size:clamp(30px,6vw,44px);margin:10px 0 14px}
