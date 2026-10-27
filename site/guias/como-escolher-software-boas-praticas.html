@@ -18,6 +18,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta property="og:locale:alternate" content="es_LA">
 <meta property="og:site_name" content="Bopra">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="../brand/bopra-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="../site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,20 +37,37 @@
    "dateModified": "2026-10-27",
    "author": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/"
    },
    "publisher": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/",
     "logo": {
      "@type": "ImageObject",
-     "url": "https://bopra.example/brand/bopra-app-icon.png"
+     "url": "https://bopra.example/brand/bopra-mark.png"
     }
    },
    "mainEntityOfPage": "https://bopra.example/guias/como-escolher-software-boas-praticas.html",
-   "image": "https://bopra.example/brand/bopra-app-icon.png"
+   "isPartOf": {
+    "@id": "https://bopra.example/#site"
+   },
+   "image": "https://bopra.example/brand/bopra-app-icon.png",
+   "citation": [
+    {
+     "@type": "CreativeWork",
+     "name": "RDC nº 216/2004 (Anvisa) — Regulamento Técnico de Boas Práticas para Serviços de Alimentação, texto publicado na Biblioteca Virtual em Saúde do Ministério da Saúde",
+     "url": "https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2004/res0216_15_09_2004.html"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Anvisa — Alimentos (gov.br): legislação e orientações vigentes",
+     "url": "https://www.gov.br/anvisa/pt-br/assuntos/alimentos"
+    }
+   ]
   },
   {
    "@type": "FAQPage",
@@ -116,7 +134,7 @@
     {
      "@type": "ListItem",
      "position": 3,
-     "name": "Como escolher um software de boas práticas e segurança alimentar",
+     "name": "Como escolher software de boas práticas",
      "item": "https://bopra.example/guias/como-escolher-software-boas-praticas.html"
     }
    ]
@@ -130,7 +148,7 @@
 <header class="guide-header"><div class="wrap"><a class="brand" href="../" aria-label="Bopra, página inicial"><img src="../brand/bopra-mark.png" alt="" width="32" height="32"><span>bopra<span class="brand-dot">.</span></span></a><nav class="header-links" aria-label="Navegação dos guias"><a href="./">Guias</a><a class="hide-sm" href="../#planos">Planos</a><a class="header-cta" href="../#contato">Solicitar acesso</a></nav></div></header>
 <main id="conteudo">
 <article class="article-wrap">
-<ol class="breadcrumb" aria-label="Você está em"><li><a href="../">Bopra</a></li><li><a href="./">Guias</a></li><li aria-current="page">Escolha de software</li></ol>
+<ol class="breadcrumb" aria-label="Você está em"><li><a href="../">Bopra</a></li><li><a href="./">Guias</a></li><li aria-current="page">Como escolher software de boas práticas</li></ol>
 <p class="lang-switch"><a href="../es/guias/como-elegir-software-inocuidad-alimentaria.html" hreflang="es" lang="es">Leer en español</a></p>
 <header class="article-head">
 <span class="eyebrow">Escolha de software</span>
@@ -142,9 +160,10 @@
 <div class="article-body">
 <section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">Resposta rápida</h2><p>Escolha pelo que o software registra e comprova: dados por unidade e equipamento, trilha de auditoria com autoria e horário, ação corretiva com prazo e verificação da eficácia, uso no celular e sem internet, permissões por perfil, exportação dos dados, preço claro, aderência às normas do seu país e um teste com a rotina real.</p></section>
 <h2>Antes de comparar: defina o que precisa ser registrado</h2>
-<p>Liste as rotinas que a ferramenta precisa cobrir — temperaturas, validades e lotes, visitas técnicas com checklist, não conformidades, documentos e POPs — e quem vai registrar cada uma: a equipe da cozinha no turno, a responsável técnica na visita ou a consultoria que acompanha várias unidades. Um software bom para uma cozinha única pode ser fraco para uma carteira de clientes, e o contrário também vale.</p>
+<p>Liste as rotinas que a ferramenta precisa cobrir (temperaturas, validades e lotes, visitas técnicas com checklist, não conformidades, documentos e POPs) e quem vai registrar cada uma: a equipe da cozinha no turno, a responsável técnica na visita ou a consultoria que acompanha várias unidades. Um software bom para uma cozinha única pode ser fraco para uma carteira de clientes, e o contrário também vale.</p>
 
-<h2>Dez critérios para avaliar</h2>
+<h2>Quais critérios usar para escolher um software de boas práticas?</h2>
+<p>Dez critérios separam uma ferramenta que comprova a rotina de uma que só guarda anotações. Este guia é publicado pelo Bopra, que vende um desses softwares; os critérios valem para qualquer fornecedor, inclusive para o próprio Bopra.</p>
 <h3>1. Registro por unidade e por equipamento</h3>
 <p>Cada leitura de temperatura deve ficar ligada a um equipamento com faixa própria, e cada equipamento a uma unidade. Sem essa estrutura, o histórico vira uma lista solta, difícil de usar na visita ou na fiscalização.</p>
 <h3>2. Trilha de auditoria com autoria e horário</h3>
@@ -160,13 +179,13 @@
 <h3>7. Preço por organização ou por usuário</h3>
 <p>Preço por usuário pode encarecer equipes grandes com turnos; preço por organização costuma ter limites de unidades e membros. Faça a conta com o número real de unidades e pessoas, hoje e daqui a um ano.</p>
 <h3>8. Idioma e normas do país</h3>
-<p>A interface deve estar no idioma da equipe, e os modelos de checklist devem partir da norma aplicável — no Brasil, a RDC 216/2004 e as normas estaduais e municipais. Desconfie de critérios fixos que não podem ser ajustados pela responsável técnica.</p>
+<p>A interface deve estar no idioma da equipe, e os modelos de checklist devem partir da norma aplicável: no Brasil, a RDC 216/2004 e as normas estaduais e municipais (veja o guia de <a href="checklist-boas-praticas-rdc-216-275.html">checklist de boas práticas</a>). Desconfie de critérios fixos que não podem ser ajustados pela responsável técnica.</p>
 <h3>9. Suporte e implantação</h3>
 <p>Pergunte quem ajuda no cadastro inicial de unidades, equipamentos e equipe, por qual canal o suporte responde e em quanto tempo. A implantação costuma ser a fase em que a ferramenta é abandonada.</p>
 <h3>10. Período de teste com a rotina real</h3>
 <p>Teste por tempo suficiente para cobrir ao menos um ciclo de visita e alguns desvios reais. Avalie o uso pela equipe da cozinha, não só pela demonstração do fornecedor.</p>
 
-<h2>Perguntas para fazer ao fornecedor</h2>
+<h2>Que perguntas fazer ao fornecedor?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: perguntas para o fornecedor">
 <table>
 <caption>Checklist de avaliação de software de boas práticas</caption>
@@ -196,7 +215,7 @@
 </ul>
 
 <h2>Onde o Bopra se encaixa</h2>
-<p>O Bopra é uma das opções para quem trabalha com boas práticas no Brasil. Reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
+<p>O Bopra é um software brasileiro de gestão de boas práticas e segurança alimentar para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. É uma das opções para quem trabalha com boas práticas no Brasil e reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
 <p>Os planos são mensais por organização: Essencial R$ 99 (1 unidade, 3 membros ativos), Profissional R$ 249 (5 unidades, 15 membros) e Rede R$ 599 (20 unidades, 50 membros), com 14 dias de avaliação por organização, sem cartão de crédito.</p>
 <div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; os aplicativos Android e iOS, pensados para registrar sem internet, ainda não estão publicados nas lojas. A interface está em português do Brasil.</p></div>
 <p><a href="../portal/index.html">Explore o portal</a> ou <a href="../#planos">conheça os planos</a>.</p>

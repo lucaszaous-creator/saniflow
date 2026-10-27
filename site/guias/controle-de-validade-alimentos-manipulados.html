@@ -18,6 +18,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta property="og:locale:alternate" content="es_LA">
 <meta property="og:site_name" content="Bopra">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="../brand/bopra-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="../site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,20 +37,42 @@
    "dateModified": "2026-10-27",
    "author": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/"
    },
    "publisher": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/",
     "logo": {
      "@type": "ImageObject",
-     "url": "https://bopra.example/brand/bopra-app-icon.png"
+     "url": "https://bopra.example/brand/bopra-mark.png"
     }
    },
    "mainEntityOfPage": "https://bopra.example/guias/controle-de-validade-alimentos-manipulados.html",
-   "image": "https://bopra.example/brand/bopra-app-icon.png"
+   "isPartOf": {
+    "@id": "https://bopra.example/#site"
+   },
+   "image": "https://bopra.example/brand/bopra-app-icon.png",
+   "citation": [
+    {
+     "@type": "CreativeWork",
+     "name": "RDC nº 216/2004 (Anvisa) — Regulamento Técnico de Boas Práticas para Serviços de Alimentação, texto publicado na Biblioteca Virtual em Saúde do Ministério da Saúde",
+     "url": "https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2004/res0216_15_09_2004.html"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Centro de Vigilância Sanitária do Estado de São Paulo — Portaria CVS 5/2013 (Regulamento Técnico de Boas Práticas para estabelecimentos comerciais de alimentos e serviços de alimentação), na seção de legislação do CVS",
+     "url": "https://cvs.saude.sp.gov.br/"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Anvisa — Alimentos (gov.br): legislação e orientações vigentes",
+     "url": "https://www.gov.br/anvisa/pt-br/assuntos/alimentos"
+    }
+   ]
   },
   {
    "@type": "FAQPage",
@@ -116,7 +139,7 @@
     {
      "@type": "ListItem",
      "position": 3,
-     "name": "Como fazer o controle de validade de alimentos manipulados",
+     "name": "Controle de validade de alimentos manipulados",
      "item": "https://bopra.example/guias/controle-de-validade-alimentos-manipulados.html"
     }
    ]
@@ -130,7 +153,7 @@
 <header class="guide-header"><div class="wrap"><a class="brand" href="../" aria-label="Bopra, página inicial"><img src="../brand/bopra-mark.png" alt="" width="32" height="32"><span>bopra<span class="brand-dot">.</span></span></a><nav class="header-links" aria-label="Navegação dos guias"><a href="./">Guias</a><a class="hide-sm" href="../#planos">Planos</a><a class="header-cta" href="../#contato">Solicitar acesso</a></nav></div></header>
 <main id="conteudo">
 <article class="article-wrap">
-<ol class="breadcrumb" aria-label="Você está em"><li><a href="../">Bopra</a></li><li><a href="./">Guias</a></li><li aria-current="page">Validades e lotes</li></ol>
+<ol class="breadcrumb" aria-label="Você está em"><li><a href="../">Bopra</a></li><li><a href="./">Guias</a></li><li aria-current="page">Controle de validade de alimentos manipulados</li></ol>
 <p class="lang-switch"><a href="../es/guias/control-de-vencimientos-alimentos-preparados.html" hreflang="es" lang="es">Leer en español</a></p>
 <header class="article-head">
 <span class="eyebrow">Validades e lotes</span>
@@ -141,25 +164,26 @@
 </header>
 <div class="article-body">
 <section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">Resposta rápida</h2><p>Identifique cada preparação ou ingrediente fracionado com nome, data de preparo e prazo de validade, defina os prazos com base na legislação e em critérios validados pelo responsável técnico, organize o estoque pela regra PVPS e registre o descarte de itens vencidos com motivo e responsável. Revise o controle diariamente.</p></section>
-<h2>O que a norma diz</h2>
+<h2>O que a RDC 216/2004 exige no controle de validade?</h2>
 <p>A <strong>RDC nº 216/2004</strong> da Anvisa estabelece as boas práticas para serviços de alimentação, como restaurantes, cozinhas industriais, cantinas, padarias e serviços de bufê. Sobre validade, dois pontos da norma orientam a rotina:</p>
 <ul>
 <li><strong>Ingredientes não utilizados em sua totalidade</strong> devem ser acondicionados e identificados com, no mínimo, a designação do produto, a data de fracionamento e o prazo de validade após a abertura ou retirada da embalagem original.</li>
 <li><strong>Alimentos preparados</strong> mantidos na área de armazenamento ou aguardando transporte devem estar identificados e protegidos, com, no mínimo, a designação do produto, a data de preparo e o prazo de validade.</li>
 </ul>
-<p>A mesma resolução prevê que o alimento preparado conservado sob refrigeração a 4 °C ou menos tenha prazo máximo de consumo de 5 dias, com redução desse prazo quando a temperatura estiver entre 4 °C e 5 °C. Normas estaduais e municipais — como a Portaria CVS 5/2013, no estado de São Paulo — podem trazer critérios mais detalhados ou restritivos. Nesses casos, prevalece a regra local aplicável e os critérios validados pelo responsável técnico da unidade.</p>
+<p>A mesma resolução prevê que o alimento preparado conservado sob refrigeração a 4 °C ou menos tenha prazo máximo de consumo de 5 dias, com redução desse prazo quando a temperatura estiver entre 4 °C e 5 °C. Normas estaduais e municipais, como a Portaria CVS 5/2013 no estado de São Paulo, podem trazer critérios mais detalhados ou restritivos. Nesses casos, prevalece a regra local aplicável e os critérios validados pelo <a href="glossario-boas-praticas-seguranca-alimentar.html#responsavel-tecnico">responsável técnico</a> da unidade.</p>
 
-<h2>Passo a passo para organizar o controle</h2>
+<h2>Como organizar o controle de validade, passo a passo</h2>
 <ol>
 <li><strong>Mapeie o que precisa de controle:</strong> matérias-primas, ingredientes abertos ou fracionados, pré-preparos e preparações prontas.</li>
 <li><strong>Defina os prazos por tipo de item</strong> e registre-os no Manual de Boas Práticas, respeitando o rótulo do fabricante, a legislação e a validação do responsável técnico.</li>
-<li><strong>Identifique no momento do preparo ou da abertura</strong>, nunca depois. Quem prepara, identifica.</li>
-<li><strong>Armazene pela regra PVPS</strong> (primeiro que vence, primeiro que sai), com os itens de prazo mais curto à frente.</li>
+<li><strong>Identifique no momento do preparo ou da abertura</strong>, nunca depois. Quem prepara, identifica. Os campos mínimos estão no guia de <a href="etiqueta-de-manipulados-anvisa.html">etiqueta de alimentos manipulados</a>.</li>
+<li><strong>Armazene pela regra <a href="glossario-boas-praticas-seguranca-alimentar.html#pvps">PVPS</a></strong> (primeiro que vence, primeiro que sai), com os itens de prazo mais curto à frente.</li>
 <li><strong>Confira diariamente</strong> câmaras, geladeiras e estoque seco, separando o que vence no dia.</li>
-<li><strong>Registre cada descarte</strong> com produto, lote, quantidade, motivo e responsável.</li>
+<li><strong>Registre cada descarte</strong> com produto, <a href="glossario-boas-praticas-seguranca-alimentar.html#lote">lote</a>, quantidade, motivo e responsável.</li>
 <li><strong>Analise as perdas</strong> periodicamente para ajustar compras, produção e porcionamento.</li>
 </ol>
 
+<h2>O que registrar em cada situação?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: o que registrar por situação">
 <table>
 <caption>O que registrar em cada situação</caption>
@@ -174,7 +198,7 @@
 </table>
 </div>
 
-<h2>Erros comuns</h2>
+<h2>Erros comuns no controle de validade</h2>
 <ul>
 <li>Etiquetar no fim do turno, por lembrança, em vez de no momento do preparo.</li>
 <li>Usar a validade do fabricante para um produto que já foi aberto ou fracionado.</li>
@@ -183,8 +207,8 @@
 <li>Confiar na memória da equipe em vez de uma conferência diária com responsável definido.</li>
 </ul>
 
-<h2>Como o Bopra ajuda</h2>
-<p>No módulo de <strong>validades e lotes</strong> do Bopra, a equipe registra produto, lote, data de preparo, validade, forma de conservação e responsável. É possível consultar os lotes por prazo, registrar baixas com motivo e autoria e relacionar a produção às fichas técnicas. Os prazos são definidos pela sua equipe técnica: o Bopra organiza o registro, não substitui o critério do responsável técnico.</p>
+<h2>Como o Bopra ajuda no controle de validade</h2>
+<p>O Bopra é um software brasileiro de gestão de boas práticas e segurança alimentar para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. No módulo de <strong>validades e lotes</strong>, a equipe registra produto, lote, data de preparo, validade, forma de conservação e responsável. É possível consultar os lotes por prazo, registrar baixas com motivo e autoria e relacionar a produção às fichas técnicas. Os prazos são definidos pela sua equipe técnica: o Bopra organiza o registro, não substitui o critério do responsável técnico.</p>
 <p>Nesta fase, o Bopra <strong>não imprime etiquetas</strong>; a identificação física continua sendo feita pelo método que a unidade já usa. <a href="../portal/index.html">Explore o portal</a> ou <a href="../#planos">conheça os planos</a>.</p>
 
 <h2 id="perguntas-frequentes">Perguntas frequentes</h2>

@@ -18,6 +18,7 @@
 <meta property="og:locale" content="es_LA">
 <meta property="og:locale:alternate" content="pt_BR">
 <meta property="og:site_name" content="Bopra">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="../../brand/bopra-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="../../site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,20 +37,47 @@
    "dateModified": "2026-10-27",
    "author": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/"
    },
    "publisher": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/",
     "logo": {
      "@type": "ImageObject",
-     "url": "https://bopra.example/brand/bopra-app-icon.png"
+     "url": "https://bopra.example/brand/bopra-mark.png"
     }
    },
    "mainEntityOfPage": "https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html",
-   "image": "https://bopra.example/brand/bopra-app-icon.png"
+   "isPartOf": {
+    "@id": "https://bopra.example/es/#site"
+   },
+   "image": "https://bopra.example/brand/bopra-app-icon.png",
+   "citation": [
+    {
+     "@type": "CreativeWork",
+     "name": "Codex Alimentarius (FAO/OMS) — CXC 1-1969, Principios generales de higiene de los alimentos (revisado en 2020 y 2022). Buscar «CXC 1-1969» en el sitio oficial del Codex",
+     "url": "https://codex.fao.org/"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "México — NOM-251-SSA1-2009, Prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios (Diario Oficial de la Federación, 01/03/2010)",
+     "url": "https://sidof.segob.gob.mx/notas/5133449"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Colombia — Resolución 2674 de 2013 del Ministerio de Salud y Protección Social (requisitos sanitarios para quienes fabrican, preparan, almacenan y comercializan alimentos)",
+     "url": "https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/DE/DIJ/resolucion-2674-de-2013.pdf"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Argentina — Código Alimentario Argentino, Capítulo II: Condiciones generales de las fábricas y comercios de alimentos (arts. 12 a 154), texto actualizado publicado por ANMAT",
+     "url": "https://www.argentina.gob.ar/sites/default/files/capitulo_ii_establecactualiz_2025-04.pdf"
+    }
+   ]
   },
   {
    "@type": "FAQPage",
@@ -116,7 +144,7 @@
     {
      "@type": "ListItem",
      "position": 3,
-     "name": "Cómo elegir un software de buenas prácticas e inocuidad alimentaria",
+     "name": "Cómo elegir un software de inocuidad alimentaria",
      "item": "https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html"
     }
    ]
@@ -130,7 +158,7 @@
 <header class="guide-header"><div class="wrap"><a class="brand" href="../" aria-label="Bopra en español, página inicial"><img src="../../brand/bopra-mark.png" alt="" width="32" height="32"><span>bopra<span class="brand-dot">.</span></span></a><nav class="header-links" aria-label="Navegación de las guías"><a href="./">Guías</a><a class="header-cta" href="../">Acceso anticipado</a></nav></div></header>
 <main id="conteudo">
 <article class="article-wrap">
-<ol class="breadcrumb" aria-label="Usted está en"><li><a href="../">Bopra</a></li><li><a href="./">Guías</a></li><li aria-current="page">Elección de software</li></ol>
+<ol class="breadcrumb" aria-label="Usted está en"><li><a href="../">Bopra</a></li><li><a href="./">Guías</a></li><li aria-current="page">Cómo elegir un software de inocuidad alimentaria</li></ol>
 <p class="lang-switch"><a href="../../guias/como-escolher-software-boas-praticas.html" hreflang="pt-BR" lang="pt-BR">Ler em português</a></p>
 <header class="article-head">
 <span class="eyebrow">Elección de software</span>
@@ -142,9 +170,10 @@
 <div class="article-body">
 <section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">Respuesta rápida</h2><p>Elija por lo que el software registra y demuestra: datos por local y por equipo, trazabilidad de cada cambio con autor y hora, acciones correctivas con plazo y verificación, uso en el celular y sin conexión, permisos por perfil, exportación de datos, precio claro, idioma y normativa de su país, soporte y una prueba con la rutina real.</p></section>
 <h2>Antes de comparar: defina qué necesita registrar</h2>
-<p>Liste las rutinas que la herramienta debe cubrir — temperaturas, vencimientos y lotes, visitas con checklist, no conformidades, documentos y procedimientos — y quién registra cada una: el equipo de cocina en su turno, el responsable técnico en la visita o la consultoría que atiende varios locales. Un software adecuado para una sola cocina puede quedarse corto para una cartera de clientes, y al revés.</p>
+<p>Liste las rutinas que la herramienta debe cubrir (temperaturas, vencimientos y lotes, visitas con checklist, no conformidades, documentos y procedimientos) y quién registra cada una: el equipo de cocina en su turno, el responsable técnico en la visita o la consultoría que atiende varios locales. Un software adecuado para una sola cocina puede quedarse corto para una cartera de clientes, y al revés.</p>
 
-<h2>Diez criterios para evaluar</h2>
+<h2>¿Qué criterios usar para elegir un software de inocuidad alimentaria?</h2>
+<p>Diez criterios separan una herramienta que demuestra la rutina de una que solo guarda anotaciones. Esta guía la publica Bopra, que vende uno de esos programas; los criterios sirven para cualquier proveedor, incluido Bopra.</p>
 <h3>1. Registro por local y por equipo</h3>
 <p>Cada lectura de temperatura debe quedar vinculada a un equipo con su propio rango, y cada equipo a un local. Sin esa estructura, el historial es una lista suelta, difícil de usar en una visita o una inspección.</p>
 <h3>2. Trazabilidad de cada cambio, con autor y hora</h3>
@@ -160,13 +189,13 @@
 <h3>7. Precio por organización o por usuario</h3>
 <p>El precio por usuario puede encarecer equipos grandes con turnos; el precio por organización suele tener límites de locales y miembros. Haga la cuenta con la cantidad real de locales y personas, hoy y dentro de un año, y confirme la moneda de cobro.</p>
 <h3>8. Idioma y normativa de su país</h3>
-<p>La interfaz debe estar en el idioma del equipo, y los checklists deben partir de la norma aplicable, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino. Desconfíe de criterios fijos que el responsable técnico no puede ajustar.</p>
+<p>La interfaz debe estar en el idioma del equipo, y los checklists deben partir de la norma aplicable, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino (vea la guía de <a href="checklist-bpm-servicios-de-alimentos.html">checklist de BPM</a>). Desconfíe de criterios fijos que el responsable técnico no puede ajustar.</p>
 <h3>9. Soporte e implementación</h3>
 <p>Pregunte quién ayuda a cargar locales, equipos y equipo humano, por qué canal responde el soporte, en qué idioma y en cuánto tiempo. La implementación suele ser la etapa en la que se abandona la herramienta.</p>
 <h3>10. Prueba con la rutina real</h3>
 <p>Pruebe durante el tiempo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales. Evalúe el uso por parte del equipo de cocina, no solo la demostración del proveedor.</p>
 
-<h2>Preguntas para hacerle al proveedor</h2>
+<h2>¿Qué preguntas hacerle al proveedor?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: preguntas para el proveedor">
 <table>
 <caption>Checklist para evaluar un software de buenas prácticas</caption>
@@ -196,8 +225,8 @@
 </ul>
 
 <h2>Dónde encaja Bopra</h2>
-<p>Bopra es una de las opciones disponibles. Nació en Brasil y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
-<p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 local, 3 miembros activos), Profesional US$49 (5 locales, 15 miembros) y Red US$119 (20 locales, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
+<p>Bopra es un software brasileño de gestión de buenas prácticas e inocuidad alimentaria para nutricionistas, responsables técnicos, consultorías y servicios de alimentos. Es una de las opciones disponibles y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
+<p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 unidad, 3 miembros activos), Profesional US$49 (5 unidades, 15 miembros) y Red US$119 (20 unidades, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
 <div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no imprime etiquetas ni genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, todavía no están publicadas en las tiendas.</p></div>
 <p><a href="../">Conozca el acceso anticipado de Bopra en español</a>.</p>
 

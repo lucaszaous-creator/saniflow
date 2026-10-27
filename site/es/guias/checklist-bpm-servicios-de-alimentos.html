@@ -18,6 +18,7 @@
 <meta property="og:locale" content="es_LA">
 <meta property="og:locale:alternate" content="pt_BR">
 <meta property="og:site_name" content="Bopra">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="../../brand/bopra-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="../../site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,20 +37,47 @@
    "dateModified": "2026-10-27",
    "author": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/"
    },
    "publisher": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/",
     "logo": {
      "@type": "ImageObject",
-     "url": "https://bopra.example/brand/bopra-app-icon.png"
+     "url": "https://bopra.example/brand/bopra-mark.png"
     }
    },
    "mainEntityOfPage": "https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html",
-   "image": "https://bopra.example/brand/bopra-app-icon.png"
+   "isPartOf": {
+    "@id": "https://bopra.example/es/#site"
+   },
+   "image": "https://bopra.example/brand/bopra-app-icon.png",
+   "citation": [
+    {
+     "@type": "CreativeWork",
+     "name": "Codex Alimentarius (FAO/OMS) — CXC 1-1969, Principios generales de higiene de los alimentos (revisado en 2020 y 2022). Buscar «CXC 1-1969» en el sitio oficial del Codex",
+     "url": "https://codex.fao.org/"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "México — NOM-251-SSA1-2009, Prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios (Diario Oficial de la Federación, 01/03/2010)",
+     "url": "https://sidof.segob.gob.mx/notas/5133449"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Colombia — Resolución 2674 de 2013 del Ministerio de Salud y Protección Social (requisitos sanitarios para quienes fabrican, preparan, almacenan y comercializan alimentos)",
+     "url": "https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/DE/DIJ/resolucion-2674-de-2013.pdf"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Argentina — Código Alimentario Argentino, Capítulo II: Condiciones generales de las fábricas y comercios de alimentos (arts. 12 a 154), texto actualizado publicado por ANMAT",
+     "url": "https://www.argentina.gob.ar/sites/default/files/capitulo_ii_establecactualiz_2025-04.pdf"
+    }
+   ]
   },
   {
    "@type": "FAQPage",
@@ -116,7 +144,7 @@
     {
      "@type": "ListItem",
      "position": 3,
-     "name": "Checklist de BPM para servicios de alimentos: cómo armarlo y aplicarlo",
+     "name": "Checklist de BPM para servicios de alimentos",
      "item": "https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html"
     }
    ]
@@ -130,7 +158,7 @@
 <header class="guide-header"><div class="wrap"><a class="brand" href="../" aria-label="Bopra en español, página inicial"><img src="../../brand/bopra-mark.png" alt="" width="32" height="32"><span>bopra<span class="brand-dot">.</span></span></a><nav class="header-links" aria-label="Navegación de las guías"><a href="./">Guías</a><a class="header-cta" href="../">Acceso anticipado</a></nav></div></header>
 <main id="conteudo">
 <article class="article-wrap">
-<ol class="breadcrumb" aria-label="Usted está en"><li><a href="../">Bopra</a></li><li><a href="./">Guías</a></li><li aria-current="page">Visitas y checklists</li></ol>
+<ol class="breadcrumb" aria-label="Usted está en"><li><a href="../">Bopra</a></li><li><a href="./">Guías</a></li><li aria-current="page">Checklist de BPM para servicios de alimentos</li></ol>
 <p class="lang-switch"><a href="../../guias/checklist-boas-praticas-rdc-216-275.html" hreflang="pt-BR" lang="pt-BR">Ler em português</a></p>
 <header class="article-head">
 <span class="eyebrow">Visitas y checklists</span>
@@ -141,7 +169,7 @@
 </header>
 <div class="article-body">
 <section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">Respuesta rápida</h2><p>Arme el checklist con la norma sanitaria de su país como base, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino, y use el Codex CXC 1-1969 como guía general. Organícelo por bloques, registre evidencias, asigne a cada no conformidad una acción, un responsable y un plazo, y verifique la eficacia.</p></section>
-<h2>Qué norma usar como base</h2>
+<h2>¿Qué norma usar como base del checklist de BPM?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: norma de referencia por país">
 <table>
 <caption>Norma de referencia de buenas prácticas por país</caption>
@@ -156,10 +184,10 @@
 </div>
 <p>Provincias, estados y municipios suelen tener reglamentos propios. El checklist debe combinar la norma nacional, la local y el manual de buenas prácticas del establecimiento.</p>
 
-<h2>Bloques de un checklist de BPM</h2>
+<h2>¿Qué debe cubrir un checklist de BPM?</h2>
 <ul>
 <li>Instalaciones, equipos y utensilios: estado, materiales y mantenimiento</li>
-<li>Limpieza y desinfección de superficies, equipos y utensilios</li>
+<li>Limpieza y desinfección de superficies, equipos y utensilios (<a href="glosario-inocuidad-alimentaria.html#poes">POES</a> o <a href="glosario-inocuidad-alimentaria.html#plan-de-saneamiento">plan de saneamiento</a>)</li>
 <li>Control integrado de plagas</li>
 <li>Agua potable y manejo de residuos</li>
 <li>Personal: salud, higiene, vestimenta y capacitación</li>
@@ -170,17 +198,17 @@
 <li>Documentación y registros: manual, procedimientos y planillas</li>
 </ul>
 
-<h2>Paso a paso para aplicarlo</h2>
+<h2>Cómo aplicar el checklist, paso a paso</h2>
 <ol>
 <li><strong>Arme el checklist</strong> a partir de la norma de su país y de la reglamentación local, quitando lo que no aplica a su tipo de servicio.</li>
 <li><strong>Defina la respuesta de cada ítem:</strong> cumple, no cumple o no aplica, con espacio para observación y evidencia.</li>
 <li><strong>Aplíquelo en la visita</strong> observando la rutina real, no solo los documentos.</li>
-<li><strong>Abra una no conformidad</strong> por cada desvío, con acción correctiva, responsable y plazo.</li>
-<li><strong>Verifique la eficacia</strong> en la visita siguiente y cierre solo cuando el problema no se repita.</li>
+<li><strong>Abra una <a href="glosario-inocuidad-alimentaria.html#no-conformidad">no conformidad</a></strong> por cada desvío, con <a href="glosario-inocuidad-alimentaria.html#accion-correctiva">acción correctiva</a>, responsable y plazo.</li>
+<li><strong><a href="glosario-inocuidad-alimentaria.html#verificacion">Verifique la eficacia</a></strong> en la visita siguiente y cierre solo cuando el problema no se repita.</li>
 <li><strong>Compare resultados</strong> entre visitas y locales para priorizar capacitación e inversiones.</li>
 </ol>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes al aplicar el checklist</h2>
 <ul>
 <li>Copiar un checklist de industria o de otro país sin adaptarlo al servicio de alimentos.</li>
 <li>Marcar “no cumple” sin describir lo observado.</li>
@@ -189,7 +217,7 @@
 <li>Guardar checklists en papel sin historial comparable entre visitas.</li>
 </ul>
 <h2>Cómo encaja Bopra</h2>
-<p>Bopra nació en Brasil para nutricionistas, consultorías y servicios de alimentación, y está en <strong>acceso anticipado</strong> para Latinoamérica hispanohablante. Hoy la plataforma funciona en portugués; la versión en español está en preparación.</p>
+<p>Bopra es un software brasileño de gestión de buenas prácticas e inocuidad alimentaria para nutricionistas, responsables técnicos, consultorías y servicios de alimentos. Está en <strong>acceso anticipado</strong> para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación.</p>
 <p>En la plataforma, el responsable técnico o la consultoría registra visitas con checklists y vincula cada no conformidad a la visita, con acción correctiva, responsable, plazo y verificación de eficacia. El historial se consulta por local y los resúmenes disponibles se exportan en CSV; Bopra no genera informes en PDF en esta fase. <a href="../">Conozca el acceso anticipado de Bopra en español</a>.</p>
 
 <h2 id="perguntas-frequentes">Preguntas frecuentes</h2>

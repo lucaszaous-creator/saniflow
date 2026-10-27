@@ -18,6 +18,7 @@
 <meta property="og:locale" content="es_LA">
 <meta property="og:locale:alternate" content="pt_BR">
 <meta property="og:site_name" content="Bopra">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="../../brand/bopra-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="../../site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,20 +37,47 @@
    "dateModified": "2026-10-27",
    "author": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/"
    },
    "publisher": {
     "@type": "Organization",
+    "@id": "https://bopra.example/#org",
     "name": "Bopra",
     "url": "https://bopra.example/",
     "logo": {
      "@type": "ImageObject",
-     "url": "https://bopra.example/brand/bopra-app-icon.png"
+     "url": "https://bopra.example/brand/bopra-mark.png"
     }
    },
    "mainEntityOfPage": "https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html",
-   "image": "https://bopra.example/brand/bopra-app-icon.png"
+   "isPartOf": {
+    "@id": "https://bopra.example/es/#site"
+   },
+   "image": "https://bopra.example/brand/bopra-app-icon.png",
+   "citation": [
+    {
+     "@type": "CreativeWork",
+     "name": "Codex Alimentarius (FAO/OMS) — CXC 1-1969, Principios generales de higiene de los alimentos (revisado en 2020 y 2022). Buscar «CXC 1-1969» en el sitio oficial del Codex",
+     "url": "https://codex.fao.org/"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "México — NOM-251-SSA1-2009, Prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios (Diario Oficial de la Federación, 01/03/2010)",
+     "url": "https://sidof.segob.gob.mx/notas/5133449"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Colombia — Resolución 2674 de 2013 del Ministerio de Salud y Protección Social (requisitos sanitarios para quienes fabrican, preparan, almacenan y comercializan alimentos)",
+     "url": "https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/DE/DIJ/resolucion-2674-de-2013.pdf"
+    },
+    {
+     "@type": "CreativeWork",
+     "name": "Argentina — Código Alimentario Argentino, Capítulo II: Condiciones generales de las fábricas y comercios de alimentos (arts. 12 a 154), texto actualizado publicado por ANMAT",
+     "url": "https://www.argentina.gob.ar/sites/default/files/capitulo_ii_establecactualiz_2025-04.pdf"
+    }
+   ]
   },
   {
    "@type": "FAQPage",
@@ -116,7 +144,7 @@
     {
      "@type": "ListItem",
      "position": 3,
-     "name": "Registro de temperatura de refrigeradores y cámaras: cómo hacerlo bien",
+     "name": "Registro de temperatura de refrigeradores y cámaras",
      "item": "https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html"
     }
    ]
@@ -130,7 +158,7 @@
 <header class="guide-header"><div class="wrap"><a class="brand" href="../" aria-label="Bopra en español, página inicial"><img src="../../brand/bopra-mark.png" alt="" width="32" height="32"><span>bopra<span class="brand-dot">.</span></span></a><nav class="header-links" aria-label="Navegación de las guías"><a href="./">Guías</a><a class="header-cta" href="../">Acceso anticipado</a></nav></div></header>
 <main id="conteudo">
 <article class="article-wrap">
-<ol class="breadcrumb" aria-label="Usted está en"><li><a href="../">Bopra</a></li><li><a href="./">Guías</a></li><li aria-current="page">Temperaturas</li></ol>
+<ol class="breadcrumb" aria-label="Usted está en"><li><a href="../">Bopra</a></li><li><a href="./">Guías</a></li><li aria-current="page">Registro de temperatura de refrigeradores y cámaras</li></ol>
 <p class="lang-switch"><a href="../../guias/planilha-temperatura-geladeira-rdc-216.html" hreflang="pt-BR" lang="pt-BR">Ler em português</a></p>
 <header class="article-head">
 <span class="eyebrow">Temperaturas</span>
@@ -141,7 +169,7 @@
 </header>
 <div class="article-body">
 <section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">Respuesta rápida</h2><p>Registre la temperatura de cada equipo en horarios definidos, anotando fecha, hora, valor leído, rango aceptable, responsable y acción tomada ante un desvío. El rango depende del país: en México la NOM-251 fija refrigeración a 7 °C como máximo; en Colombia la Resolución 2674 indica 4 °C ± 2 °C y congelación a −18 °C o menos.</p></section>
-<h2>Qué dice la normativa</h2>
+<h2>¿A qué temperatura debe estar un refrigerador según cada país?</h2>
 <p>El <strong>Codex Alimentarius</strong> (CXC 1-1969) señala el control inadecuado del tiempo y la temperatura como uno de los fallos más comunes. Pide validar los sistemas de control de temperatura, monitorearlos y registrarlos cuando corresponda, y comprobar y calibrar los dispositivos de medición. Los valores numéricos los fija cada país:</p>
 
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: valores de temperatura por país y fuente">
@@ -149,15 +177,16 @@
 <caption>Valores de referencia por país y su fuente</caption>
 <thead><tr><th scope="col">País y norma</th><th scope="col">Refrigeración</th><th scope="col">Congelación</th><th scope="col">Otros puntos</th></tr></thead>
 <tbody>
-<tr><td>México — NOM-251-SSA1-2009</td><td>Equipos a 7 °C como máximo (5.5.2); alimentos que se sirven fríos a 7 °C o menos (7.3.3)</td><td>Temperatura que permita la congelación del producto (5.5.3)</td><td>Equipos con termómetro o dispositivo de registro accesible (5.2.5); calientes a más de 60 °C (7.3.3); recalentar a 74 °C como mínimo (7.3.2)</td></tr>
-<tr><td>Colombia — Resolución 2674 de 2013</td><td>No mayor de 4 °C ± 2 °C (art. 18, requisitos higiénicos de fabricación)</td><td>−18 °C o menos en el almacenamiento (art. 28)</td><td>Control de temperatura y humedad; dispositivos de registro inspeccionados a intervalos regulares y con exactitud comprobada (art. 28); calientes a más de 60 °C (art. 18)</td></tr>
-<tr><td>Argentina — Código Alimentario Argentino, Cap. II</td><td>Equipos de frío que garanticen temperaturas adecuadas a cada tipo de alimento (art. 18)</td><td>Según el tipo de producto</td><td>Los valores varían por categoría de alimento y por jurisdicción; confirme con la autoridad sanitaria local</td></tr>
+<tr><td>México: NOM-251-SSA1-2009</td><td>Equipos a 7 °C como máximo (5.5.2); alimentos que se sirven fríos a 7 °C o menos (7.3.3)</td><td>Temperatura que permita la congelación del producto (5.5.3)</td><td>Equipos con termómetro o dispositivo de registro accesible (5.2.5); calientes a más de 60 °C (7.3.3); recalentar a 74 °C como mínimo (7.3.2)</td></tr>
+<tr><td>Colombia: Resolución 2674 de 2013</td><td>No mayor de 4 °C ± 2 °C (art. 18, requisitos higiénicos de fabricación)</td><td>−18 °C o menos en el almacenamiento (art. 28)</td><td>Control de temperatura y humedad; dispositivos de registro inspeccionados a intervalos regulares y con exactitud comprobada (art. 28); calientes a más de 60 °C (art. 18)</td></tr>
+<tr><td>Argentina: Código Alimentario Argentino, Cap. II</td><td>Equipos de frío que garanticen temperaturas adecuadas a cada tipo de alimento (art. 18)</td><td>Según el tipo de producto</td><td>Los valores varían por categoría de alimento y por jurisdicción; confirme con la autoridad sanitaria local</td></tr>
 </tbody>
 </table>
 </div>
 <div class="callout"><p><strong>Atención:</strong> estos valores se refieren a la norma nacional citada. Normas locales o de producto pueden ser más estrictas. El rango de cada equipo debe quedar escrito y validado por el responsable técnico; consulte siempre el texto oficial vigente.</p></div>
 
-<h2>Campos del registro de temperatura</h2>
+<h2>¿Qué campos debe tener el registro de temperatura?</h2>
+<p>Cada línea registra una lectura: fecha, hora, equipo, valor leído, rango definido para ese equipo, estado (conforme o desvío), acción tomada y nombre de quien midió. Sin el valor numérico y sin la acción, el registro no demuestra control.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: ejemplo de registro de temperatura">
 <table>
 <caption>Ejemplo de llenado (datos ficticios)</caption>
@@ -169,17 +198,17 @@
 </table>
 </div>
 
-<h2>Paso a paso</h2>
+<h2>Cómo registrar la temperatura, paso a paso</h2>
 <ol>
 <li><strong>Liste los equipos</strong> de cada local: refrigeradores, cámaras, congeladores, vitrinas y mesas frías o calientes.</li>
-<li><strong>Defina el rango y la frecuencia</strong> de cada equipo en el manual de buenas prácticas, según la normativa de su país y el criterio del responsable técnico.</li>
+<li><strong>Defina el <a href="glosario-inocuidad-alimentaria.html#rango-de-temperatura">rango</a> y la frecuencia</strong> de cada equipo en el manual de buenas prácticas, según la normativa de su país y el criterio del responsable técnico.</li>
 <li><strong>Use un termómetro verificado</strong> y compare periódicamente el visor del equipo contra él.</li>
 <li><strong>Anote en el momento de la lectura</strong>, con el valor, la hora y el nombre de quien midió.</li>
-<li><strong>Registre la acción</strong> cada vez que la lectura salga del rango y vuelva a medir para confirmar la corrección.</li>
+<li><strong>Registre la <a href="glosario-inocuidad-alimentaria.html#accion-correctiva">acción correctiva</a></strong> cada vez que la lectura salga del rango y vuelva a medir para confirmar la corrección.</li>
 <li><strong>Revise los registros</strong> con regularidad para detectar equipos con desvíos repetidos.</li>
 </ol>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes en el registro de temperatura</h2>
 <ul>
 <li>Completar la planilla de una sola vez al final del día o de la semana.</li>
 <li>Escribir solo “ok” en lugar del valor medido.</li>
@@ -187,8 +216,9 @@
 <li>Confiar solo en el visor del equipo, sin comparar con un termómetro verificado.</li>
 <li>Usar valores de otro país sin confirmar la normativa local.</li>
 </ul>
+<p>Si la duda es el medio de registro, vea la comparación entre <a href="planilla-papel-o-aplicacion-inocuidad.html">planilla, papel y aplicación</a>.</p>
 <h2>Cómo encaja Bopra</h2>
-<p>Bopra nació en Brasil para nutricionistas, consultorías y servicios de alimentación, y está en <strong>acceso anticipado</strong> para Latinoamérica hispanohablante. Hoy la plataforma funciona en portugués; la versión en español está en preparación.</p>
+<p>Bopra es un software brasileño de gestión de buenas prácticas e inocuidad alimentaria para nutricionistas, responsables técnicos, consultorías y servicios de alimentos. Está en <strong>acceso anticipado</strong> para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación.</p>
 <p>En la plataforma, el equipo registra las mediciones por equipo y por local, con fecha, hora y autoría; el responsable técnico consulta el historial y puede tratar un desvío como no conformidad, con acción correctiva, responsable y plazo. Los resúmenes disponibles se exportan en CSV. <a href="../">Conozca el acceso anticipado de Bopra en español</a>.</p>
 
 <h2 id="perguntas-frequentes">Preguntas frecuentes</h2>

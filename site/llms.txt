@@ -12,11 +12,11 @@
 - [Checklist de boas práticas: RDC 216 e RDC 275](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html): diferença entre as normas, adaptação da lista de verificação e acompanhamento de não conformidades.
 - [Glossário de boas práticas e segurança alimentar](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html): definições curtas de Boas Práticas, RT, POP, APPCC, PCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.
 - [Como escolher um software de boas práticas e segurança alimentar](https://bopra.example/guias/como-escolher-software-boas-praticas.html): dez critérios de avaliação, perguntas para o fornecedor, erros comuns e limites atuais do Bopra.
-- [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html): comparação neutra em sete critérios e quando cada meio de registro faz sentido.
+- [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html): comparação em sete critérios e quando cada meio de registro faz sentido.
 
 ## Español (América Latina)
 
-Bopra para América Latina está en acceso anticipado: la plataforma todavía está en portugués y la versión en español está en preparación. Precios de lanzamiento por organización, en dólares: Essencial US$19/mes (1 unidad, 3 miembros activos), Profesional US$49/mes (5 unidades, 15 miembros activos) y Red US$119/mes (20 unidades, 50 miembros activos). Cubre buenas prácticas de manufactura (BPM), HACCP/APPCC según el Codex Alimentarius y la normativa sanitaria de cada país.
+Bopra para América Latina está en acceso anticipado: la plataforma todavía está en portugués y la versión en español está en preparación. Precios de lanzamiento por organización, en dólares: Esencial US$19/mes (1 unidad, 3 miembros activos), Profesional US$49/mes (5 unidades, 15 miembros activos) y Red US$119/mes (20 unidades, 50 miembros activos). Cubre buenas prácticas de manufactura (BPM), HACCP/APPCC según el Codex Alimentarius y la normativa sanitaria de cada país.
 
 - [Bopra en español — inicio, planes y acceso anticipado](https://bopra.example/es/): qué es, para quién, precios en US$ y preguntas frecuentes.
 - [Guías de buenas prácticas en inocuidad alimentaria](https://bopra.example/es/guias/): índice de las guías en español.
@@ -26,7 +26,7 @@ Bopra para América Latina está en acceso anticipado: la plataforma todavía es
 - [Etiqueta de alimentos preparados](https://bopra.example/es/guias/rotulado-alimentos-preparados.html): campos recomendados para el rotulado interno.
 - [Glosario de inocuidad alimentaria y buenas prácticas](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html): definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251, Resolución 2674 y Codex CXC 1-1969.
 - [Cómo elegir un software de buenas prácticas e inocuidad alimentaria](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html): diez criterios, preguntas para el proveedor, errores comunes y estado actual de Bopra en español.
-- [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación neutral en siete criterios y cuándo conviene cada medio de registro.
+- [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación en siete criterios y cuándo conviene cada medio de registro.
 
 ## Limites desta fase
 

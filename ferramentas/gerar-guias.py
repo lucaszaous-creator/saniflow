@@ -23,15 +23,27 @@ AUTOR = {
     'equipe': {'pt': 'Equipe Bopra', 'es': 'Equipo Bopra'},
 }
 
-PUBLISHER = {'@type': 'Organization', 'name': 'Bopra', 'url': BASE,
-             'logo': {'@type': 'ImageObject', 'url': BASE + 'brand/bopra-app-icon.png'}}
+# Mesmo @id da Organization declarada na landing (site/index.html), para que
+# guias e landing descrevam uma entidade só. Sem sameAs: não há perfis oficiais.
+ORG_ID = BASE + '#org'
+PUBLISHER = {'@type': 'Organization', '@id': ORG_ID, 'name': 'Bopra', 'url': BASE,
+             # Mesmo logo da Organization da landing, para o @id não ter dois logos.
+             'logo': {'@type': 'ImageObject', 'url': BASE + 'brand/bopra-mark.png'}}
+# WebSite de cada idioma, também declarado nas landings.
+SITE_ID = {'pt': BASE + '#site', 'es': BASE + 'es/#site'}
+
+# Frase de entidade: a mesma definição do Bopra em todos os guias do idioma,
+# alinhada ao site/llms.txt, para que buscadores e assistentes leiam um só
+# posicionamento.
+BOPRA_PT = ('O Bopra é um software brasileiro de gestão de boas práticas e segurança alimentar '
+            'para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação.')
 
 
 def author_jsonld(lang):
     if AUTOR['nome']:
         return {'@type': 'Person', 'name': AUTOR['nome'], 'jobTitle': AUTOR['papel'][lang],
-                'worksFor': {'@type': 'Organization', 'name': 'Bopra', 'url': BASE}}
-    return {'@type': 'Organization', 'name': 'Bopra', 'url': BASE}
+                'worksFor': {'@id': ORG_ID}}
+    return {'@type': 'Organization', '@id': ORG_ID, 'name': 'Bopra', 'url': BASE}
 
 
 def byline(lang):
@@ -74,25 +86,26 @@ GUIDES.append(dict(
     card='Identificação, prazos, PVPS e registro de descarte de preparações e ingredientes fracionados.',
     answer='Identifique cada preparação ou ingrediente fracionado com nome, data de preparo e prazo de validade, defina os prazos com base na legislação e em critérios validados pelo responsável técnico, organize o estoque pela regra PVPS e registre o descarte de itens vencidos com motivo e responsável. Revise o controle diariamente.',
     body='''
-<h2>O que a norma diz</h2>
+<h2>O que a RDC 216/2004 exige no controle de validade?</h2>
 <p>A <strong>RDC nº 216/2004</strong> da Anvisa estabelece as boas práticas para serviços de alimentação, como restaurantes, cozinhas industriais, cantinas, padarias e serviços de bufê. Sobre validade, dois pontos da norma orientam a rotina:</p>
 <ul>
 <li><strong>Ingredientes não utilizados em sua totalidade</strong> devem ser acondicionados e identificados com, no mínimo, a designação do produto, a data de fracionamento e o prazo de validade após a abertura ou retirada da embalagem original.</li>
 <li><strong>Alimentos preparados</strong> mantidos na área de armazenamento ou aguardando transporte devem estar identificados e protegidos, com, no mínimo, a designação do produto, a data de preparo e o prazo de validade.</li>
 </ul>
-<p>A mesma resolução prevê que o alimento preparado conservado sob refrigeração a 4 °C ou menos tenha prazo máximo de consumo de 5 dias, com redução desse prazo quando a temperatura estiver entre 4 °C e 5 °C. Normas estaduais e municipais — como a Portaria CVS 5/2013, no estado de São Paulo — podem trazer critérios mais detalhados ou restritivos. Nesses casos, prevalece a regra local aplicável e os critérios validados pelo responsável técnico da unidade.</p>
+<p>A mesma resolução prevê que o alimento preparado conservado sob refrigeração a 4 °C ou menos tenha prazo máximo de consumo de 5 dias, com redução desse prazo quando a temperatura estiver entre 4 °C e 5 °C. Normas estaduais e municipais, como a Portaria CVS 5/2013 no estado de São Paulo, podem trazer critérios mais detalhados ou restritivos. Nesses casos, prevalece a regra local aplicável e os critérios validados pelo <a href="glossario-boas-praticas-seguranca-alimentar.html#responsavel-tecnico">responsável técnico</a> da unidade.</p>
 
-<h2>Passo a passo para organizar o controle</h2>
+<h2>Como organizar o controle de validade, passo a passo</h2>
 <ol>
 <li><strong>Mapeie o que precisa de controle:</strong> matérias-primas, ingredientes abertos ou fracionados, pré-preparos e preparações prontas.</li>
 <li><strong>Defina os prazos por tipo de item</strong> e registre-os no Manual de Boas Práticas, respeitando o rótulo do fabricante, a legislação e a validação do responsável técnico.</li>
-<li><strong>Identifique no momento do preparo ou da abertura</strong>, nunca depois. Quem prepara, identifica.</li>
-<li><strong>Armazene pela regra PVPS</strong> (primeiro que vence, primeiro que sai), com os itens de prazo mais curto à frente.</li>
+<li><strong>Identifique no momento do preparo ou da abertura</strong>, nunca depois. Quem prepara, identifica. Os campos mínimos estão no guia de <a href="etiqueta-de-manipulados-anvisa.html">etiqueta de alimentos manipulados</a>.</li>
+<li><strong>Armazene pela regra <a href="glossario-boas-praticas-seguranca-alimentar.html#pvps">PVPS</a></strong> (primeiro que vence, primeiro que sai), com os itens de prazo mais curto à frente.</li>
 <li><strong>Confira diariamente</strong> câmaras, geladeiras e estoque seco, separando o que vence no dia.</li>
-<li><strong>Registre cada descarte</strong> com produto, lote, quantidade, motivo e responsável.</li>
+<li><strong>Registre cada descarte</strong> com produto, <a href="glossario-boas-praticas-seguranca-alimentar.html#lote">lote</a>, quantidade, motivo e responsável.</li>
 <li><strong>Analise as perdas</strong> periodicamente para ajustar compras, produção e porcionamento.</li>
 </ol>
 
+<h2>O que registrar em cada situação?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: o que registrar por situação">
 <table>
 <caption>O que registrar em cada situação</caption>
@@ -107,7 +120,7 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Erros comuns</h2>
+<h2>Erros comuns no controle de validade</h2>
 <ul>
 <li>Etiquetar no fim do turno, por lembrança, em vez de no momento do preparo.</li>
 <li>Usar a validade do fabricante para um produto que já foi aberto ou fracionado.</li>
@@ -116,8 +129,8 @@ GUIDES.append(dict(
 <li>Confiar na memória da equipe em vez de uma conferência diária com responsável definido.</li>
 </ul>
 
-<h2>Como o Bopra ajuda</h2>
-<p>No módulo de <strong>validades e lotes</strong> do Bopra, a equipe registra produto, lote, data de preparo, validade, forma de conservação e responsável. É possível consultar os lotes por prazo, registrar baixas com motivo e autoria e relacionar a produção às fichas técnicas. Os prazos são definidos pela sua equipe técnica: o Bopra organiza o registro, não substitui o critério do responsável técnico.</p>
+<h2>Como o Bopra ajuda no controle de validade</h2>
+<p>[[BOPRA]] No módulo de <strong>validades e lotes</strong>, a equipe registra produto, lote, data de preparo, validade, forma de conservação e responsável. É possível consultar os lotes por prazo, registrar baixas com motivo e autoria e relacionar a produção às fichas técnicas. Os prazos são definidos pela sua equipe técnica: o Bopra organiza o registro, não substitui o critério do responsável técnico.</p>
 <p>Nesta fase, o Bopra <strong>não imprime etiquetas</strong>; a identificação física continua sendo feita pelo método que a unidade já usa. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
@@ -144,9 +157,9 @@ GUIDES.append(dict(
     eyebrow='Temperaturas',
     lede='Campos essenciais, referências da norma e o que fazer quando a leitura sai da faixa definida.',
     card='Campos da planilha, referências de temperatura com fonte, frequência e conduta diante de desvios.',
-    answer='Registre a temperatura de cada equipamento em horários definidos, com data, hora, valor lido, faixa aceitável, responsável e ação tomada quando houver desvio. A RDC 216/2004 exige conservação sob temperatura controlada; os limites numéricos e a frequência devem seguir a legislação local e os critérios validados pelo responsável técnico.',
+    answer='Registre a temperatura de cada equipamento em horários definidos, com data, hora, valor lido, faixa aceitável, responsável e ação tomada no desvio. Para alimento preparado, a RDC 216/2004 indica refrigeração abaixo de 5 °C e congelamento a −18 °C ou menos; a faixa de cada equipamento segue a norma local e o responsável técnico.',
     body='''
-<h2>O que a norma diz</h2>
+<h2>Quais temperaturas a RDC 216/2004 indica para alimentos refrigerados e congelados?</h2>
 <p>A <strong>RDC nº 216/2004</strong> estabelece critérios de tempo e temperatura para a conservação de alimentos preparados em serviços de alimentação e exige que os procedimentos de boas práticas estejam descritos e registrados. A tabela abaixo resume referências citadas na norma federal; elas se referem à temperatura do alimento e orientam a faixa definida para cada equipamento.</p>
 
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: referências de temperatura e fonte">
@@ -164,7 +177,8 @@ GUIDES.append(dict(
 </div>
 <div class="callout"><p><strong>Atenção:</strong> normas estaduais e municipais podem trazer valores diferentes ou mais restritivos. A faixa de cada equipamento deve seguir a regra local aplicável e os critérios validados pelo responsável técnico. Confira sempre o texto oficial vigente.</p></div>
 
-<h2>Campos da planilha de temperatura</h2>
+<h2>Quais campos a planilha de temperatura deve ter?</h2>
+<p>Cada linha registra uma leitura: data, hora, equipamento, valor lido, faixa definida para aquele equipamento, situação (conforme ou desvio), ação tomada e nome de quem mediu. Sem o valor numérico e sem a ação, o registro não demonstra controle.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: exemplo de planilha de temperatura">
 <table>
 <caption>Exemplo de preenchimento (dados fictícios)</caption>
@@ -176,17 +190,17 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Passo a passo</h2>
+<h2>Como registrar a temperatura, passo a passo</h2>
 <ol>
 <li><strong>Liste os equipamentos</strong> de cada unidade: geladeiras, câmaras, freezers, balcões térmicos e pass-through.</li>
 <li><strong>Defina a faixa aceitável e a frequência</strong> de cada equipamento no Manual de Boas Práticas, conforme a legislação local e a validação do responsável técnico.</li>
 <li><strong>Use termômetro calibrado</strong> e confira periodicamente o mostrador do equipamento contra ele.</li>
 <li><strong>Registre no momento da leitura</strong>, com número, hora e nome de quem mediu.</li>
-<li><strong>Registre a ação</strong> sempre que a leitura sair da faixa e faça nova medição para confirmar a correção.</li>
+<li><strong>Registre a <a href="glossario-boas-praticas-seguranca-alimentar.html#acao-corretiva">ação corretiva</a></strong> sempre que a leitura sair da faixa e faça nova medição para confirmar a correção.</li>
 <li><strong>Revise os registros</strong> periodicamente para identificar equipamentos com desvios recorrentes.</li>
 </ol>
 
-<h2>Erros comuns</h2>
+<h2>Erros comuns no registro de temperatura</h2>
 <ul>
 <li>Preencher a planilha de uma vez, no fim do dia ou da semana.</li>
 <li>Escrever apenas “ok” em vez do valor medido.</li>
@@ -194,9 +208,10 @@ GUIDES.append(dict(
 <li>Confiar apenas no mostrador do equipamento, sem conferência com termômetro calibrado.</li>
 <li>Planilhas de papel perdidas, molhadas ou sem identificação da unidade.</li>
 </ul>
+<p>Se a dúvida é o meio de registro, veja a comparação entre <a href="planilha-papel-ou-aplicativo-boas-praticas.html">planilha, papel e aplicativo</a>.</p>
 
-<h2>Como o Bopra ajuda</h2>
-<p>No Bopra, a equipe registra as <strong>medições por equipamento e por unidade</strong>, com data, hora e autoria. O responsável técnico consulta o histórico e acompanha os desvios; quando necessário, um desvio pode ser tratado como não conformidade, com ação corretiva, responsável, prazo e verificação da eficácia. Os resumos disponíveis podem ser exportados em CSV.</p>
+<h2>Como o Bopra ajuda no controle de temperatura</h2>
+<p>[[BOPRA]] No Bopra, a equipe registra as <strong>medições por equipamento e por unidade</strong>, com data, hora e autoria. O responsável técnico consulta o histórico e acompanha os desvios; quando necessário, um desvio pode ser tratado como <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a>, com ação corretiva, responsável, prazo e verificação da eficácia. Os resumos disponíveis podem ser exportados em CSV.</p>
 <p>O portal web está disponível para avaliação; os aplicativos Android e iOS estão em desenvolvimento e ainda não estão publicados nas lojas. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
@@ -225,7 +240,7 @@ GUIDES.append(dict(
     card='Campos mínimos da RDC 216/2004, campos recomendados e diferença entre etiqueta interna e rotulagem.',
     answer='A RDC 216/2004 exige que alimentos preparados e ingredientes fracionados sejam identificados com, no mínimo, designação do produto, data de preparo ou de fracionamento e prazo de validade. Normas locais, como a Portaria CVS 5/2013 em São Paulo, podem pedir mais dados. O meio da etiqueta é livre, desde que legível e confiável.',
     body='''
-<h2>O que a norma diz</h2>
+<h2>O que a RDC 216/2004 exige na etiqueta de manipulados?</h2>
 <p>A <strong>RDC nº 216/2004</strong> não define um modelo de etiqueta, mas determina as informações mínimas de identificação em serviços de alimentação:</p>
 <ul>
 <li><strong>Alimentos preparados</strong> armazenados ou aguardando transporte: designação do produto, data de preparo e prazo de validade.</li>
@@ -234,7 +249,7 @@ GUIDES.append(dict(
 <p>Estados e municípios podem detalhar essas exigências. No estado de São Paulo, por exemplo, a Portaria CVS 5/2013 traz regras próprias para os serviços de alimentação. Verifique a norma aplicável à sua unidade e o que está previsto no Manual de Boas Práticas.</p>
 <div class="callout"><p><strong>Etiqueta interna não é rotulagem.</strong> Este guia trata da identificação de preparações e ingredientes dentro do serviço de alimentação. Alimentos embalados para venda seguem normas próprias de rotulagem da Anvisa, fora do escopo deste conteúdo.</p></div>
 
-<h2>Modelo de campos da etiqueta</h2>
+<h2>Quais campos a etiqueta deve ter?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: campos da etiqueta de manipulados">
 <table>
 <caption>Campos mínimos e recomendados</caption>
@@ -250,16 +265,16 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Passo a passo para padronizar</h2>
+<h2>Como padronizar a etiqueta na cozinha</h2>
 <ol>
 <li><strong>Defina um modelo único</strong> de etiqueta para toda a unidade, com os campos mínimos e os recomendados.</li>
-<li><strong>Documente os prazos</strong> por tipo de preparação e ingrediente aberto no Manual de Boas Práticas.</li>
+<li><strong>Documente os prazos</strong> por tipo de preparação e ingrediente aberto no <a href="glossario-boas-praticas-seguranca-alimentar.html#manual-de-boas-praticas">Manual de Boas Práticas</a>. O guia de <a href="controle-de-validade-alimentos-manipulados.html">controle de validade</a> mostra quem define cada prazo.</li>
 <li><strong>Etiquete no momento</strong> do preparo, do porcionamento ou da abertura da embalagem.</li>
 <li><strong>Use material adequado</strong>, legível e resistente à umidade e ao frio.</li>
 <li><strong>Treine a equipe</strong> e inclua a conferência das etiquetas nas visitas e rotinas diárias.</li>
 </ol>
 
-<h2>Erros comuns</h2>
+<h2>Erros comuns na etiqueta de manipulados</h2>
 <ul>
 <li>Etiqueta sem prazo de validade, apenas com a data de preparo.</li>
 <li>Reaproveitar a etiqueta de um recipiente ao repor o conteúdo com nova produção.</li>
@@ -268,7 +283,8 @@ GUIDES.append(dict(
 <li>Prazos diferentes para a mesma preparação, sem padrão documentado.</li>
 </ul>
 
-<h2>Como o Bopra ajuda</h2>
+<h2>Como o Bopra ajuda na identificação</h2>
+<p>[[BOPRA]]</p>
 <div class="callout callout-warning"><p><strong>O Bopra não imprime etiquetas nesta fase.</strong> A identificação física dos alimentos continua sendo feita pelo método que a unidade já utiliza, como etiquetas manuais ou impressora própria.</p></div>
 <p>O que o Bopra faz é <strong>registrar</strong> cada produção com lote, data de preparo, validade, forma de conservação e responsável, ligada ao produto e à ficha técnica. A equipe consulta os lotes por prazo e registra as baixas com motivo e autoria, criando um histórico que complementa a etiqueta física. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
@@ -298,7 +314,8 @@ GUIDES.append(dict(
     card='Diferença entre as normas, blocos do checklist, classificação da RDC 275 e acompanhamento de não conformidades.',
     answer='Use a RDC 216/2004 como base para serviços de alimentação e adapte a lista de verificação do Anexo II da RDC 275/2002, criada para estabelecimentos produtores e industrializadores. Organize o checklist por blocos, registre evidências, trate cada não conformidade com ação corretiva e prazo e verifique a eficácia na visita seguinte.',
     body='''
-<h2>O que cada norma diz</h2>
+<h2>Qual a diferença entre a RDC 216 e a RDC 275?</h2>
+<p>A RDC 216/2004 vale para serviços de alimentação; a RDC 275/2002 foi feita para estabelecimentos produtores e industrializadores de alimentos e é a que traz a lista de verificação com classificação por percentual de atendimento.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: comparação entre RDC 216 e RDC 275">
 <table>
 <caption>RDC 216/2004 e RDC 275/2002 lado a lado</caption>
@@ -311,7 +328,7 @@ GUIDES.append(dict(
 </div>
 <p>A lista de verificação da RDC 275/2002 é muito usada como base para checklists em serviços de alimentação, mas precisa ser <strong>adaptada</strong>: os requisitos aplicáveis a restaurantes e cozinhas vêm da RDC 216/2004 e das normas estaduais e municipais. Pela RDC 275/2002, o estabelecimento é classificado pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).</p>
 
-<h2>Blocos de um checklist de boas práticas</h2>
+<h2>O que um checklist de boas práticas deve cobrir?</h2>
 <ul>
 <li>Edificação, instalações, equipamentos, móveis e utensílios</li>
 <li>Higienização de instalações, equipamentos e utensílios</li>
@@ -321,21 +338,21 @@ GUIDES.append(dict(
 <li>Matérias-primas, ingredientes e embalagens: recebimento e armazenamento</li>
 <li>Preparação do alimento, armazenamento e transporte do alimento preparado</li>
 <li>Exposição ao consumo</li>
-<li>Documentação e registro: Manual de Boas Práticas e POPs</li>
+<li>Documentação e registro: <a href="glossario-boas-praticas-seguranca-alimentar.html#manual-de-boas-praticas">Manual de Boas Práticas</a> e <a href="glossario-boas-praticas-seguranca-alimentar.html#pop">POPs</a></li>
 <li>Responsabilidade técnica e capacitação</li>
 </ul>
 
-<h2>Passo a passo para aplicar</h2>
+<h2>Como aplicar o checklist, passo a passo</h2>
 <ol>
 <li><strong>Monte o checklist</strong> a partir da RDC 216/2004, das normas locais e, se útil, da lista da RDC 275/2002, removendo itens que não se aplicam.</li>
 <li><strong>Defina a resposta de cada item</strong>: conforme, não conforme ou não se aplica, com campo para observação e evidência.</li>
 <li><strong>Aplique na visita técnica</strong>, observando a rotina real, não apenas os documentos.</li>
-<li><strong>Abra uma não conformidade</strong> para cada desvio, com ação corretiva, responsável e prazo.</li>
-<li><strong>Verifique a eficácia</strong> na visita seguinte e só encerre quando o problema não se repetir.</li>
+<li><strong>Abra uma <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a></strong> para cada desvio, com <a href="glossario-boas-praticas-seguranca-alimentar.html#acao-corretiva">ação corretiva</a>, responsável e prazo.</li>
+<li><strong><a href="glossario-boas-praticas-seguranca-alimentar.html#verificacao-da-eficacia">Verifique a eficácia</a></strong> na visita seguinte e só encerre quando o problema não se repetir.</li>
 <li><strong>Compare os resultados</strong> entre visitas e unidades para priorizar treinamentos e investimentos.</li>
 </ol>
 
-<h2>Erros comuns</h2>
+<h2>Erros comuns ao aplicar o checklist</h2>
 <ul>
 <li>Copiar a lista da RDC 275 sem adaptar ao serviço de alimentação.</li>
 <li>Marcar “não conforme” sem descrever o que foi observado.</li>
@@ -344,8 +361,8 @@ GUIDES.append(dict(
 <li>Guardar checklists em papel sem histórico comparável entre visitas.</li>
 </ul>
 
-<h2>Como o Bopra ajuda</h2>
-<p>No Bopra, o responsável técnico ou a consultoria abre <strong>visitas técnicas com checklists</strong>, registra o que foi observado e vincula cada <strong>não conformidade</strong> à visita, com ação corretiva, responsável, prazo e verificação da eficácia. A agenda organiza as próximas visitas, e a área de documentos reúne POPs e materiais da unidade. O histórico pode ser consultado por unidade e os resumos disponíveis podem ser exportados em CSV.</p>
+<h2>Como o Bopra ajuda nas visitas e checklists</h2>
+<p>[[BOPRA]] No Bopra, o responsável técnico ou a consultoria abre <strong>visitas técnicas com checklists</strong>, registra o que foi observado e vincula cada <strong>não conformidade</strong> à visita, com ação corretiva, responsável, prazo e verificação da eficácia. A agenda organiza as próximas visitas, e a área de documentos reúne POPs e materiais da unidade. O histórico pode ser consultado por unidade e os resumos disponíveis podem ser exportados em CSV.</p>
 <p>Nesta fase, o Bopra <strong>não gera dossiê em PDF</strong>. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
@@ -369,8 +386,12 @@ GUIDES.append(dict(
 # verificado en el texto oficial, el contenido queda genérico a propósito.
 # ---------------------------------------------------------------------------
 
+# Frase de entidade em espanhol: igual em todos os guias do idioma.
+BOPRA_ES = ('Bopra es un software brasileño de gestión de buenas prácticas e inocuidad alimentaria '
+            'para nutricionistas, responsables técnicos, consultorías y servicios de alimentos.')
+
 ES_BOPRA = '''<h2>Cómo encaja Bopra</h2>
-<p>Bopra nació en Brasil para nutricionistas, consultorías y servicios de alimentación, y está en <strong>acceso anticipado</strong> para Latinoamérica hispanohablante. Hoy la plataforma funciona en portugués; la versión en español está en preparación.</p>
+<p>[[BOPRA]] Está en <strong>acceso anticipado</strong> para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación.</p>
 <p>{texto} <a href="../index.html">Conozca el acceso anticipado de Bopra en español</a>.</p>
 '''
 
@@ -385,25 +406,27 @@ GUIDES.append(dict(
     card='Identificación, fecha límite de uso, PEPS y registro de descartes, con referencias de México, Colombia y Argentina.',
     answer='Rotule cada preparación o insumo abierto con nombre, fecha de elaboración o apertura y fecha límite de uso; ordene el almacenamiento por PEPS (primeras entradas, primeras salidas); revise a diario y registre cada descarte con motivo y responsable. Los plazos los define el responsable técnico según la normativa de su país y el proceso.',
     body='''
-<h2>Qué dice la normativa</h2>
+<h2>¿Qué dice la normativa sobre el vencimiento de alimentos preparados?</h2>
 <p>No existe una regla única para toda Latinoamérica. El <strong>Codex Alimentarius</strong> (CXC 1-1969) da la base internacional: pide controlar el tiempo y la temperatura según la vida útil prevista del producto y conservar registros por un período superior a esa vida útil o el que fije la autoridad competente. Cada país la concreta a su manera:</p>
 <ul>
-<li><strong>México — NOM-251-SSA1-2009:</strong> no utilizar materias primas con fecha de caducidad vencida (5.6.2), tenerlas identificadas (5.6.3) y almacenarlas e identificarlas de manera que se pueda aplicar un sistema PEPS (5.6.9). En servicios de alimentos, los sobrantes del día solo pueden reutilizarse una vez, en buen estado y en alimentos que se van a cocinar (7.4.10).</li>
-<li><strong>Colombia — Resolución 2674 de 2013:</strong> en el almacenamiento exige un control de primeras entradas y primeras salidas, identificar claramente los productos y llevar registros de uso, procedencia, calidad y tiempo de vida. Los productos vencidos van a un área exclusiva identificada, con libro de registro de cantidades y destino final (artículo 28).</li>
-<li><strong>Argentina — Código Alimentario Argentino, Capítulo II:</strong> el artículo 139 establece que, en los establecimientos donde se preparan platos de comida, estos no pueden guardarse más de 24 horas una vez hechos, y prohíbe usar las sobras para elaborar nuevos platos.</li>
+<li><strong>México, NOM-251-SSA1-2009:</strong> no utilizar materias primas con fecha de caducidad vencida (5.6.2), tenerlas identificadas (5.6.3) y almacenarlas e identificarlas de manera que se pueda aplicar un sistema PEPS (5.6.9). En servicios de alimentos, los sobrantes del día solo pueden reutilizarse una vez, en buen estado y en alimentos que se van a cocinar (7.4.10).</li>
+<li><strong>Colombia, Resolución 2674 de 2013:</strong> en el almacenamiento exige un control de primeras entradas y primeras salidas, identificar claramente los productos y llevar registros de uso, procedencia, calidad y tiempo de vida. Los productos vencidos van a un área exclusiva identificada, con libro de registro de cantidades y destino final (artículo 28).</li>
+<li><strong>Argentina, Código Alimentario Argentino (Capítulo II):</strong> el artículo 139 establece que, en los establecimientos donde se preparan platos de comida, estos no pueden guardarse más de 24 horas una vez hechos, y prohíbe usar las sobras para elaborar nuevos platos.</li>
 </ul>
 <div class="callout"><p><strong>Importante:</strong> provincias, estados, departamentos y municipios pueden tener reglas propias o más estrictas. Confirme con la autoridad sanitaria local y deje los plazos escritos en su manual de buenas prácticas.</p></div>
 
-<h2>Paso a paso para organizar el control</h2>
+<h2>Cómo organizar el control de vencimientos, paso a paso</h2>
 <ol>
 <li><strong>Mapee lo que necesita control:</strong> materias primas, insumos abiertos o fraccionados, preelaborados y preparaciones listas.</li>
 <li><strong>Defina por escrito la vida útil</strong> de cada tipo de producto, respetando el rótulo del fabricante, la normativa local y el criterio del responsable técnico.</li>
-<li><strong>Rotule en el momento</strong> de elaborar, porcionar o abrir el envase, nunca al final del turno.</li>
-<li><strong>Almacene por PEPS:</strong> lo que vence primero, adelante y a la vista.</li>
+<li><strong>Rotule en el momento</strong> de elaborar, porcionar o abrir el envase, nunca al final del turno. Los datos de la etiqueta están en la guía de <a href="rotulado-alimentos-preparados.html">etiqueta de alimentos preparados</a>.</li>
+<li><strong>Almacene por <a href="glosario-inocuidad-alimentaria.html#peps">PEPS</a>:</strong> lo que vence primero, adelante y a la vista.</li>
 <li><strong>Revise a diario</strong> cámaras, refrigeradores y depósito seco, y separe lo que vence en el día.</li>
-<li><strong>Registre cada descarte</strong> con producto, lote, cantidad, motivo y responsable.</li>
+<li><strong>Registre cada descarte</strong> con producto, <a href="glosario-inocuidad-alimentaria.html#lote">lote</a>, cantidad, motivo y responsable.</li>
 <li><strong>Analice las pérdidas</strong> con regularidad para ajustar compras, producción y porciones.</li>
 </ol>
+
+<h2>¿Qué registrar en cada situación?</h2>
 
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: qué registrar en cada situación">
 <table>
@@ -419,7 +442,7 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes en el control de vencimientos</h2>
 <ul>
 <li>Rotular al final del turno, de memoria, en lugar de hacerlo al elaborar.</li>
 <li>Mantener la fecha del fabricante en un producto que ya fue abierto o fraccionado.</li>
@@ -454,7 +477,7 @@ GUIDES.append(dict(
     card='Campos del registro, valores de referencia por país con su fuente, frecuencia y qué hacer ante un desvío.',
     answer='Registre la temperatura de cada equipo en horarios definidos, anotando fecha, hora, valor leído, rango aceptable, responsable y acción tomada ante un desvío. El rango depende del país: en México la NOM-251 fija refrigeración a 7 °C como máximo; en Colombia la Resolución 2674 indica 4 °C ± 2 °C y congelación a −18 °C o menos.',
     body='''
-<h2>Qué dice la normativa</h2>
+<h2>¿A qué temperatura debe estar un refrigerador según cada país?</h2>
 <p>El <strong>Codex Alimentarius</strong> (CXC 1-1969) señala el control inadecuado del tiempo y la temperatura como uno de los fallos más comunes. Pide validar los sistemas de control de temperatura, monitorearlos y registrarlos cuando corresponda, y comprobar y calibrar los dispositivos de medición. Los valores numéricos los fija cada país:</p>
 
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: valores de temperatura por país y fuente">
@@ -462,15 +485,16 @@ GUIDES.append(dict(
 <caption>Valores de referencia por país y su fuente</caption>
 <thead><tr><th scope="col">País y norma</th><th scope="col">Refrigeración</th><th scope="col">Congelación</th><th scope="col">Otros puntos</th></tr></thead>
 <tbody>
-<tr><td>México — NOM-251-SSA1-2009</td><td>Equipos a 7 °C como máximo (5.5.2); alimentos que se sirven fríos a 7 °C o menos (7.3.3)</td><td>Temperatura que permita la congelación del producto (5.5.3)</td><td>Equipos con termómetro o dispositivo de registro accesible (5.2.5); calientes a más de 60 °C (7.3.3); recalentar a 74 °C como mínimo (7.3.2)</td></tr>
-<tr><td>Colombia — Resolución 2674 de 2013</td><td>No mayor de 4 °C ± 2 °C (art. 18, requisitos higiénicos de fabricación)</td><td>−18 °C o menos en el almacenamiento (art. 28)</td><td>Control de temperatura y humedad; dispositivos de registro inspeccionados a intervalos regulares y con exactitud comprobada (art. 28); calientes a más de 60 °C (art. 18)</td></tr>
-<tr><td>Argentina — Código Alimentario Argentino, Cap. II</td><td>Equipos de frío que garanticen temperaturas adecuadas a cada tipo de alimento (art. 18)</td><td>Según el tipo de producto</td><td>Los valores varían por categoría de alimento y por jurisdicción; confirme con la autoridad sanitaria local</td></tr>
+<tr><td>México: NOM-251-SSA1-2009</td><td>Equipos a 7 °C como máximo (5.5.2); alimentos que se sirven fríos a 7 °C o menos (7.3.3)</td><td>Temperatura que permita la congelación del producto (5.5.3)</td><td>Equipos con termómetro o dispositivo de registro accesible (5.2.5); calientes a más de 60 °C (7.3.3); recalentar a 74 °C como mínimo (7.3.2)</td></tr>
+<tr><td>Colombia: Resolución 2674 de 2013</td><td>No mayor de 4 °C ± 2 °C (art. 18, requisitos higiénicos de fabricación)</td><td>−18 °C o menos en el almacenamiento (art. 28)</td><td>Control de temperatura y humedad; dispositivos de registro inspeccionados a intervalos regulares y con exactitud comprobada (art. 28); calientes a más de 60 °C (art. 18)</td></tr>
+<tr><td>Argentina: Código Alimentario Argentino, Cap. II</td><td>Equipos de frío que garanticen temperaturas adecuadas a cada tipo de alimento (art. 18)</td><td>Según el tipo de producto</td><td>Los valores varían por categoría de alimento y por jurisdicción; confirme con la autoridad sanitaria local</td></tr>
 </tbody>
 </table>
 </div>
 <div class="callout"><p><strong>Atención:</strong> estos valores se refieren a la norma nacional citada. Normas locales o de producto pueden ser más estrictas. El rango de cada equipo debe quedar escrito y validado por el responsable técnico; consulte siempre el texto oficial vigente.</p></div>
 
-<h2>Campos del registro de temperatura</h2>
+<h2>¿Qué campos debe tener el registro de temperatura?</h2>
+<p>Cada línea registra una lectura: fecha, hora, equipo, valor leído, rango definido para ese equipo, estado (conforme o desvío), acción tomada y nombre de quien midió. Sin el valor numérico y sin la acción, el registro no demuestra control.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: ejemplo de registro de temperatura">
 <table>
 <caption>Ejemplo de llenado (datos ficticios)</caption>
@@ -482,17 +506,17 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Paso a paso</h2>
+<h2>Cómo registrar la temperatura, paso a paso</h2>
 <ol>
 <li><strong>Liste los equipos</strong> de cada local: refrigeradores, cámaras, congeladores, vitrinas y mesas frías o calientes.</li>
-<li><strong>Defina el rango y la frecuencia</strong> de cada equipo en el manual de buenas prácticas, según la normativa de su país y el criterio del responsable técnico.</li>
+<li><strong>Defina el <a href="glosario-inocuidad-alimentaria.html#rango-de-temperatura">rango</a> y la frecuencia</strong> de cada equipo en el manual de buenas prácticas, según la normativa de su país y el criterio del responsable técnico.</li>
 <li><strong>Use un termómetro verificado</strong> y compare periódicamente el visor del equipo contra él.</li>
 <li><strong>Anote en el momento de la lectura</strong>, con el valor, la hora y el nombre de quien midió.</li>
-<li><strong>Registre la acción</strong> cada vez que la lectura salga del rango y vuelva a medir para confirmar la corrección.</li>
+<li><strong>Registre la <a href="glosario-inocuidad-alimentaria.html#accion-correctiva">acción correctiva</a></strong> cada vez que la lectura salga del rango y vuelva a medir para confirmar la corrección.</li>
 <li><strong>Revise los registros</strong> con regularidad para detectar equipos con desvíos repetidos.</li>
 </ol>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes en el registro de temperatura</h2>
 <ul>
 <li>Completar la planilla de una sola vez al final del día o de la semana.</li>
 <li>Escribir solo “ok” en lugar del valor medido.</li>
@@ -500,6 +524,7 @@ GUIDES.append(dict(
 <li>Confiar solo en el visor del equipo, sin comparar con un termómetro verificado.</li>
 <li>Usar valores de otro país sin confirmar la normativa local.</li>
 </ul>
+<p>Si la duda es el medio de registro, vea la comparación entre <a href="planilla-papel-o-aplicacion-inocuidad.html">planilla, papel y aplicación</a>.</p>
 ''' + ES_BOPRA.format(texto='En la plataforma, el equipo registra las mediciones por equipo y por local, con fecha, hora y autoría; el responsable técnico consulta el historial y puede tratar un desvío como no conformidad, con acción correctiva, responsable y plazo. Los resúmenes disponibles se exportan en CSV.'),
     faq=[
         ('¿Cuál es la temperatura correcta de un refrigerador en un servicio de alimentos?',
@@ -527,7 +552,7 @@ GUIDES.append(dict(
     card='Norma de base por país, bloques del checklist y seguimiento de no conformidades hasta verificar la eficacia.',
     answer='Arme el checklist con la norma sanitaria de su país como base, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino, y use el Codex CXC 1-1969 como guía general. Organícelo por bloques, registre evidencias, asigne a cada no conformidad una acción, un responsable y un plazo, y verifique la eficacia.',
     body='''
-<h2>Qué norma usar como base</h2>
+<h2>¿Qué norma usar como base del checklist de BPM?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: norma de referencia por país">
 <table>
 <caption>Norma de referencia de buenas prácticas por país</caption>
@@ -542,10 +567,10 @@ GUIDES.append(dict(
 </div>
 <p>Provincias, estados y municipios suelen tener reglamentos propios. El checklist debe combinar la norma nacional, la local y el manual de buenas prácticas del establecimiento.</p>
 
-<h2>Bloques de un checklist de BPM</h2>
+<h2>¿Qué debe cubrir un checklist de BPM?</h2>
 <ul>
 <li>Instalaciones, equipos y utensilios: estado, materiales y mantenimiento</li>
-<li>Limpieza y desinfección de superficies, equipos y utensilios</li>
+<li>Limpieza y desinfección de superficies, equipos y utensilios (<a href="glosario-inocuidad-alimentaria.html#poes">POES</a> o <a href="glosario-inocuidad-alimentaria.html#plan-de-saneamiento">plan de saneamiento</a>)</li>
 <li>Control integrado de plagas</li>
 <li>Agua potable y manejo de residuos</li>
 <li>Personal: salud, higiene, vestimenta y capacitación</li>
@@ -556,17 +581,17 @@ GUIDES.append(dict(
 <li>Documentación y registros: manual, procedimientos y planillas</li>
 </ul>
 
-<h2>Paso a paso para aplicarlo</h2>
+<h2>Cómo aplicar el checklist, paso a paso</h2>
 <ol>
 <li><strong>Arme el checklist</strong> a partir de la norma de su país y de la reglamentación local, quitando lo que no aplica a su tipo de servicio.</li>
 <li><strong>Defina la respuesta de cada ítem:</strong> cumple, no cumple o no aplica, con espacio para observación y evidencia.</li>
 <li><strong>Aplíquelo en la visita</strong> observando la rutina real, no solo los documentos.</li>
-<li><strong>Abra una no conformidad</strong> por cada desvío, con acción correctiva, responsable y plazo.</li>
-<li><strong>Verifique la eficacia</strong> en la visita siguiente y cierre solo cuando el problema no se repita.</li>
+<li><strong>Abra una <a href="glosario-inocuidad-alimentaria.html#no-conformidad">no conformidad</a></strong> por cada desvío, con <a href="glosario-inocuidad-alimentaria.html#accion-correctiva">acción correctiva</a>, responsable y plazo.</li>
+<li><strong><a href="glosario-inocuidad-alimentaria.html#verificacion">Verifique la eficacia</a></strong> en la visita siguiente y cierre solo cuando el problema no se repita.</li>
 <li><strong>Compare resultados</strong> entre visitas y locales para priorizar capacitación e inversiones.</li>
 </ol>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes al aplicar el checklist</h2>
 <ul>
 <li>Copiar un checklist de industria o de otro país sin adaptarlo al servicio de alimentos.</li>
 <li>Marcar “no cumple” sin describir lo observado.</li>
@@ -601,17 +626,17 @@ GUIDES.append(dict(
     card='Datos de la etiqueta interna, diferencia con el rotulado de alimentos envasados y referencias por país.',
     answer='La etiqueta interna de un alimento preparado debe permitir saber qué es, cuándo se elaboró o abrió y hasta cuándo puede usarse; suele incluir también conservación, lote y responsable. Las normas de México, Colombia y Argentina exigen identificar los productos almacenados; los campos exactos dependen de la autoridad local. El rotulado de envasados sigue otras reglas.',
     body='''
-<h2>Qué dice la normativa</h2>
+<h2>¿Qué exige la normativa en la etiqueta de alimentos preparados?</h2>
 <p>Las normas nacionales consultadas exigen <strong>identificar</strong> los productos, pero no definen un modelo único de etiqueta interna para cocinas:</p>
 <ul>
-<li><strong>México — NOM-251-SSA1-2009:</strong> las materias primas deben estar identificadas (5.6.3) y los alimentos deben almacenarse e identificarse de manera que se pueda aplicar un sistema PEPS (5.6.9).</li>
-<li><strong>Colombia — Resolución 2674 de 2013:</strong> en el almacenamiento, los insumos, materias primas y productos terminados deben identificarse claramente, con registros de uso, procedencia, calidad y tiempo de vida (artículo 28).</li>
-<li><strong>Argentina — Código Alimentario Argentino, Capítulo II:</strong> los platos de comida no pueden guardarse más de 24 horas una vez hechos (artículo 139), por lo que la etiqueta debe mostrar con claridad cuándo se elaboraron.</li>
-<li><strong>Internacional — Codex CXC 1-1969:</strong> todo alimento debe llevar o ir acompañado de información suficiente para que quien lo recibe pueda manipularlo, almacenarlo y usarlo de forma inocua.</li>
+<li><strong>México, NOM-251-SSA1-2009:</strong> las materias primas deben estar identificadas (5.6.3) y los alimentos deben almacenarse e identificarse de manera que se pueda aplicar un sistema PEPS (5.6.9).</li>
+<li><strong>Colombia, Resolución 2674 de 2013:</strong> en el almacenamiento, los insumos, materias primas y productos terminados deben identificarse claramente, con registros de uso, procedencia, calidad y tiempo de vida (artículo 28).</li>
+<li><strong>Argentina, Código Alimentario Argentino (Capítulo II):</strong> los platos de comida no pueden guardarse más de 24 horas una vez hechos (artículo 139), por lo que la etiqueta debe mostrar con claridad cuándo se elaboraron.</li>
+<li><strong>Internacional, Codex CXC 1-1969:</strong> todo alimento debe llevar o ir acompañado de información suficiente para que quien lo recibe pueda manipularlo, almacenarlo y usarlo de forma inocua.</li>
 </ul>
 <div class="callout"><p><strong>Etiqueta interna no es rotulado comercial.</strong> Esta guía trata de la identificación de preparaciones e insumos dentro de la cocina. Los alimentos envasados para la venta siguen reglas propias de rotulado: el Capítulo V del Código Alimentario Argentino (Reglamento Técnico Mercosur), la NOM-051-SCFI/SSA1-2010 en México y, en Colombia, la norma de rotulado que cita la Resolución 2674 de 2013. Ese tema queda fuera de esta guía.</p></div>
 
-<h2>Modelo de campos de la etiqueta</h2>
+<h2>¿Qué campos debe tener la etiqueta interna?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: campos de la etiqueta interna">
 <table>
 <caption>Campos recomendados para la etiqueta interna</caption>
@@ -627,16 +652,16 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Paso a paso para estandarizar</h2>
+<h2>Cómo estandarizar la etiqueta en la cocina</h2>
 <ol>
 <li><strong>Defina un modelo único</strong> de etiqueta para todo el local, con los campos elegidos.</li>
-<li><strong>Documente los plazos</strong> por tipo de preparación e insumo abierto en el manual de buenas prácticas.</li>
+<li><strong>Documente los plazos</strong> por tipo de preparación e insumo abierto en el manual de buenas prácticas. La guía de <a href="control-de-vencimientos-alimentos-preparados.html">control de vencimientos</a> muestra quién define cada plazo.</li>
 <li><strong>Rotule en el momento</strong> de elaborar, porcionar o abrir el envase.</li>
 <li><strong>Use material adecuado</strong>, legible y resistente a la humedad y al frío.</li>
 <li><strong>Capacite al equipo</strong> e incluya la revisión de etiquetas en las visitas y rutinas diarias.</li>
 </ol>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes en la etiqueta interna</h2>
 <ul>
 <li>Etiqueta con fecha de elaboración pero sin fecha límite de uso.</li>
 <li>Reutilizar la etiqueta de un recipiente al reponerlo con una nueva producción.</li>
@@ -696,7 +721,7 @@ GUIDES.append(dict(
          'RDC 216/2004, definições (item 2)', None),
         ('pop', 'POP (Procedimento Operacional Padronizado)',
          'Procedimento escrito de forma objetiva, com instruções sequenciais para operações rotineiras e específicas. Em serviços de alimentação, a RDC 216/2004 exige POPs de higienização de instalações, equipamentos e móveis; controle de vetores e pragas; higienização do reservatório; e higiene e saúde dos manipuladores.',
-         'RDC 216/2004, item 4.11.4', None),
+         'RDC 216/2004, item 4.11.4', 'checklist-boas-praticas-rdc-216-275'),
         ('lista-de-verificacao', 'Checklist (lista de verificação)',
          'Lista de itens usada em visitas ou autoinspeções para avaliar se o estabelecimento atende às boas práticas. A lista do Anexo II da RDC 275/2002 classifica pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).',
          'RDC 275/2002, Anexo II', 'checklist-boas-praticas-rdc-216-275'),
@@ -714,10 +739,10 @@ GUIDES.append(dict(
          None, 'checklist-boas-praticas-rdc-216-275'),
         ('acao-corretiva', 'Ação corretiva',
          'Medida tomada quando ocorre um desvio para restabelecer o controle, decidir o destino do produto afetado e evitar que o problema se repita. Difere da correção imediata, que trata só o efeito, como descartar um alimento ou fechar a porta da geladeira.',
-         'Codex Alimentarius CXC 1-1969, definição de medida corretiva', None),
+         'Codex Alimentarius CXC 1-1969, definição de medida corretiva', 'planilha-temperatura-geladeira-rdc-216'),
         ('verificacao-da-eficacia', 'Verificação da eficácia',
          'Confirmação, por observação, medição ou novo registro, de que a ação corretiva eliminou a causa do problema. A não conformidade só deve ser encerrada quando a verificação mostra que o desvio não voltou a ocorrer.',
-         'Conceito de verificação do Codex Alimentarius CXC 1-1969', None),
+         'Conceito de verificação do Codex Alimentarius CXC 1-1969', 'checklist-boas-praticas-rdc-216-275'),
         ('faixa-de-temperatura', 'Faixa de temperatura',
          'Intervalo aceitável definido para cada equipamento ou etapa. A RDC 216/2004 traz referências como alimento preparado refrigerado abaixo de 5 °C, congelado a −18 °C ou menos e conservado a quente acima de 60 °C. Normas locais podem ser mais restritivas.',
          'RDC 216/2004', 'planilha-temperatura-geladeira-rdc-216'),
@@ -726,7 +751,7 @@ GUIDES.append(dict(
          None, 'etiqueta-de-manipulados-anvisa'),
         ('rastreabilidade', 'Rastreabilidade',
          'Capacidade de seguir um alimento pelas etapas de recebimento, preparo, armazenamento e distribuição, sabendo de onde veio cada ingrediente e para onde foi cada lote. Permite localizar e retirar um produto rapidamente quando surge um problema.',
-         None, None),
+         None, 'controle-de-validade-alimentos-manipulados'),
         ('rdc-216-2004', 'RDC 216/2004',
          'Resolução da Anvisa, de 15 de setembro de 2004, que aprova o Regulamento Técnico de Boas Práticas para Serviços de Alimentação, como restaurantes, cozinhas industriais, cantinas, padarias e bufês. Exige Manual de Boas Práticas, POPs e registros mantidos por, no mínimo, 30 dias.',
          'RDC 216/2004, item 4.11', None),
@@ -761,10 +786,10 @@ GUIDES.append(dict(
          'Codex CXC 1-1969, sección 6', 'checklist-bpm-servicios-de-alimentos'),
         ('poes', 'POES',
          'Procedimientos operativos estandarizados de saneamiento: instrucciones escritas que indican qué se limpia y desinfecta, cómo, con qué frecuencia y quién lo hace y lo verifica. El Código Alimentario Argentino exige BPM y POES como prerrequisitos a los elaboradores que implementen HACCP.',
-         'Código Alimentario Argentino, art. 18 bis', None),
+         'Código Alimentario Argentino, art. 18 bis', 'checklist-bpm-servicios-de-alimentos'),
         ('plan-de-saneamiento', 'Plan de saneamiento',
          'Programa escrito que la Resolución 2674 de 2013 exige en Colombia, con procedimientos, cronogramas, registros, listas de chequeo y responsables. Reúne los programas de limpieza y desinfección, residuos sólidos, control de plagas y abastecimiento de agua potable.',
-         'Resolución 2674 de 2013, art. 26', None),
+         'Resolución 2674 de 2013, art. 26', 'checklist-bpm-servicios-de-alimentos'),
         ('haccp', 'HACCP (APPCC)',
          'Análisis de peligros y puntos críticos de control: sistema que identifica, evalúa y controla los peligros significativos para la inocuidad. El Codex lo organiza en siete principios y lo apoya en programas de prerrequisitos, como las buenas prácticas de higiene.',
          'Codex CXC 1-1969, segunda parte', None),
@@ -779,10 +804,10 @@ GUIDES.append(dict(
          None, 'checklist-bpm-servicios-de-alimentos'),
         ('accion-correctiva', 'Acción correctiva',
          'Toda medida que se toma cuando se produce una desviación para restablecer el control, segregar y determinar el destino del producto afectado y prevenir o reducir la recurrencia. El Codex la llama medida correctiva.',
-         'Codex CXC 1-1969, sección 6', None),
+         'Codex CXC 1-1969, sección 6', 'registro-temperatura-refrigeradores-camaras'),
         ('verificacion', 'Verificación',
          'Aplicación de métodos, procedimientos, ensayos y otras evaluaciones, además del monitoreo, para constatar si una medida de control funciona o ha funcionado como se previó. En la rutina, confirma que la acción correctiva resolvió el problema.',
-         'Codex CXC 1-1969, sección 6', None),
+         'Codex CXC 1-1969, sección 6', 'checklist-bpm-servicios-de-alimentos'),
         ('rango-de-temperatura', 'Rango de temperatura',
          'Intervalo aceptable definido para cada equipo o etapa. Lo fija cada país: en México, la NOM-251 pide equipos de refrigeración a 7 °C como máximo; en Colombia, la Resolución 2674 indica 4 °C ± 2 °C y congelación a −18 °C o menos.',
          'NOM-251-SSA1-2009, 5.5.2; Resolución 2674 de 2013, arts. 18 y 28', 'registro-temperatura-refrigeradores-camaras'),
@@ -791,7 +816,7 @@ GUIDES.append(dict(
          None, 'rotulado-alimentos-preparados'),
         ('trazabilidad', 'Trazabilidad',
          'Capacidad de seguir un alimento por las etapas de recepción, elaboración, almacenamiento y distribución, sabiendo de dónde vino cada insumo y adónde fue cada lote. El Codex la vincula con la posibilidad de retirar productos del mercado cuando sea necesario.',
-         'Codex CXC 1-1969, remite a CXG 60-2006', None),
+         'Codex CXC 1-1969, remite a CXG 60-2006', 'control-de-vencimientos-alimentos-preparados'),
         ('nom-251', 'NOM-251-SSA1-2009',
          'Norma Oficial Mexicana sobre prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios, publicada en el Diario Oficial de la Federación el 1 de marzo de 2010. Tiene un capítulo para establecimientos de servicio de alimentos o bebidas.',
          'Diario Oficial de la Federación, 01/03/2010', None),
@@ -822,9 +847,10 @@ GUIDES.append(dict(
     answer='Escolha pelo que o software registra e comprova: dados por unidade e equipamento, trilha de auditoria com autoria e horário, ação corretiva com prazo e verificação da eficácia, uso no celular e sem internet, permissões por perfil, exportação dos dados, preço claro, aderência às normas do seu país e um teste com a rotina real.',
     body='''
 <h2>Antes de comparar: defina o que precisa ser registrado</h2>
-<p>Liste as rotinas que a ferramenta precisa cobrir — temperaturas, validades e lotes, visitas técnicas com checklist, não conformidades, documentos e POPs — e quem vai registrar cada uma: a equipe da cozinha no turno, a responsável técnica na visita ou a consultoria que acompanha várias unidades. Um software bom para uma cozinha única pode ser fraco para uma carteira de clientes, e o contrário também vale.</p>
+<p>Liste as rotinas que a ferramenta precisa cobrir (temperaturas, validades e lotes, visitas técnicas com checklist, não conformidades, documentos e POPs) e quem vai registrar cada uma: a equipe da cozinha no turno, a responsável técnica na visita ou a consultoria que acompanha várias unidades. Um software bom para uma cozinha única pode ser fraco para uma carteira de clientes, e o contrário também vale.</p>
 
-<h2>Dez critérios para avaliar</h2>
+<h2>Quais critérios usar para escolher um software de boas práticas?</h2>
+<p>Dez critérios separam uma ferramenta que comprova a rotina de uma que só guarda anotações. Este guia é publicado pelo Bopra, que vende um desses softwares; os critérios valem para qualquer fornecedor, inclusive para o próprio Bopra.</p>
 <h3>1. Registro por unidade e por equipamento</h3>
 <p>Cada leitura de temperatura deve ficar ligada a um equipamento com faixa própria, e cada equipamento a uma unidade. Sem essa estrutura, o histórico vira uma lista solta, difícil de usar na visita ou na fiscalização.</p>
 <h3>2. Trilha de auditoria com autoria e horário</h3>
@@ -840,13 +866,13 @@ GUIDES.append(dict(
 <h3>7. Preço por organização ou por usuário</h3>
 <p>Preço por usuário pode encarecer equipes grandes com turnos; preço por organização costuma ter limites de unidades e membros. Faça a conta com o número real de unidades e pessoas, hoje e daqui a um ano.</p>
 <h3>8. Idioma e normas do país</h3>
-<p>A interface deve estar no idioma da equipe, e os modelos de checklist devem partir da norma aplicável — no Brasil, a RDC 216/2004 e as normas estaduais e municipais. Desconfie de critérios fixos que não podem ser ajustados pela responsável técnica.</p>
+<p>A interface deve estar no idioma da equipe, e os modelos de checklist devem partir da norma aplicável: no Brasil, a RDC 216/2004 e as normas estaduais e municipais (veja o guia de <a href="checklist-boas-praticas-rdc-216-275.html">checklist de boas práticas</a>). Desconfie de critérios fixos que não podem ser ajustados pela responsável técnica.</p>
 <h3>9. Suporte e implantação</h3>
 <p>Pergunte quem ajuda no cadastro inicial de unidades, equipamentos e equipe, por qual canal o suporte responde e em quanto tempo. A implantação costuma ser a fase em que a ferramenta é abandonada.</p>
 <h3>10. Período de teste com a rotina real</h3>
 <p>Teste por tempo suficiente para cobrir ao menos um ciclo de visita e alguns desvios reais. Avalie o uso pela equipe da cozinha, não só pela demonstração do fornecedor.</p>
 
-<h2>Perguntas para fazer ao fornecedor</h2>
+<h2>Que perguntas fazer ao fornecedor?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: perguntas para o fornecedor">
 <table>
 <caption>Checklist de avaliação de software de boas práticas</caption>
@@ -876,7 +902,7 @@ GUIDES.append(dict(
 </ul>
 
 <h2>Onde o Bopra se encaixa</h2>
-<p>O Bopra é uma das opções para quem trabalha com boas práticas no Brasil. Reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
+<p>[[BOPRA]] É uma das opções para quem trabalha com boas práticas no Brasil e reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
 <p>Os planos são mensais por organização: Essencial R$ 99 (1 unidade, 3 membros ativos), Profissional R$ 249 (5 unidades, 15 membros) e Rede R$ 599 (20 unidades, 50 membros), com 14 dias de avaliação por organização, sem cartão de crédito.</p>
 <div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; os aplicativos Android e iOS, pensados para registrar sem internet, ainda não estão publicados nas lojas. A interface está em português do Brasil.</p></div>
 <p><a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
@@ -908,9 +934,10 @@ GUIDES.append(dict(
     answer='Elija por lo que el software registra y demuestra: datos por local y por equipo, trazabilidad de cada cambio con autor y hora, acciones correctivas con plazo y verificación, uso en el celular y sin conexión, permisos por perfil, exportación de datos, precio claro, idioma y normativa de su país, soporte y una prueba con la rutina real.',
     body='''
 <h2>Antes de comparar: defina qué necesita registrar</h2>
-<p>Liste las rutinas que la herramienta debe cubrir — temperaturas, vencimientos y lotes, visitas con checklist, no conformidades, documentos y procedimientos — y quién registra cada una: el equipo de cocina en su turno, el responsable técnico en la visita o la consultoría que atiende varios locales. Un software adecuado para una sola cocina puede quedarse corto para una cartera de clientes, y al revés.</p>
+<p>Liste las rutinas que la herramienta debe cubrir (temperaturas, vencimientos y lotes, visitas con checklist, no conformidades, documentos y procedimientos) y quién registra cada una: el equipo de cocina en su turno, el responsable técnico en la visita o la consultoría que atiende varios locales. Un software adecuado para una sola cocina puede quedarse corto para una cartera de clientes, y al revés.</p>
 
-<h2>Diez criterios para evaluar</h2>
+<h2>¿Qué criterios usar para elegir un software de inocuidad alimentaria?</h2>
+<p>Diez criterios separan una herramienta que demuestra la rutina de una que solo guarda anotaciones. Esta guía la publica Bopra, que vende uno de esos programas; los criterios sirven para cualquier proveedor, incluido Bopra.</p>
 <h3>1. Registro por local y por equipo</h3>
 <p>Cada lectura de temperatura debe quedar vinculada a un equipo con su propio rango, y cada equipo a un local. Sin esa estructura, el historial es una lista suelta, difícil de usar en una visita o una inspección.</p>
 <h3>2. Trazabilidad de cada cambio, con autor y hora</h3>
@@ -926,13 +953,13 @@ GUIDES.append(dict(
 <h3>7. Precio por organización o por usuario</h3>
 <p>El precio por usuario puede encarecer equipos grandes con turnos; el precio por organización suele tener límites de locales y miembros. Haga la cuenta con la cantidad real de locales y personas, hoy y dentro de un año, y confirme la moneda de cobro.</p>
 <h3>8. Idioma y normativa de su país</h3>
-<p>La interfaz debe estar en el idioma del equipo, y los checklists deben partir de la norma aplicable, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino. Desconfíe de criterios fijos que el responsable técnico no puede ajustar.</p>
+<p>La interfaz debe estar en el idioma del equipo, y los checklists deben partir de la norma aplicable, como la NOM-251 en México, la Resolución 2674 en Colombia o el Código Alimentario Argentino (vea la guía de <a href="checklist-bpm-servicios-de-alimentos.html">checklist de BPM</a>). Desconfíe de criterios fijos que el responsable técnico no puede ajustar.</p>
 <h3>9. Soporte e implementación</h3>
 <p>Pregunte quién ayuda a cargar locales, equipos y equipo humano, por qué canal responde el soporte, en qué idioma y en cuánto tiempo. La implementación suele ser la etapa en la que se abandona la herramienta.</p>
 <h3>10. Prueba con la rutina real</h3>
 <p>Pruebe durante el tiempo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales. Evalúe el uso por parte del equipo de cocina, no solo la demostración del proveedor.</p>
 
-<h2>Preguntas para hacerle al proveedor</h2>
+<h2>¿Qué preguntas hacerle al proveedor?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: preguntas para el proveedor">
 <table>
 <caption>Checklist para evaluar un software de buenas prácticas</caption>
@@ -962,8 +989,8 @@ GUIDES.append(dict(
 </ul>
 
 <h2>Dónde encaja Bopra</h2>
-<p>Bopra es una de las opciones disponibles. Nació en Brasil y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
-<p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 local, 3 miembros activos), Profesional US$49 (5 locales, 15 miembros) y Red US$119 (20 locales, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
+<p>[[BOPRA]] Es una de las opciones disponibles y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
+<p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 unidad, 3 miembros activos), Profesional US$49 (5 unidades, 15 miembros) y Red US$119 (20 unidades, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
 <div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no imprime etiquetas ni genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, todavía no están publicadas en las tiendas.</p></div>
 <p><a href="../index.html">Conozca el acceso anticipado de Bopra en español</a>.</p>
 ''',
@@ -986,17 +1013,18 @@ GUIDES.append(dict(
     slug='planilha-papel-ou-aplicativo-boas-praticas',
     lang='pt', pair='planilla-papel-o-aplicacion-inocuidad', group='decisao',
     title='Planilha, papel ou aplicativo para boas práticas | Bopra',
-    desc='Comparação neutra entre papel, planilha e aplicativo para registros de boas práticas: custo, auditoria, alertas, autoria, perdas e várias unidades.',
+    desc='Papel, planilha ou aplicativo para registros de boas práticas: comparação em custo, auditoria, alertas, autoria, perdas e várias unidades.',
     h1='Planilha, papel ou aplicativo: como registrar boas práticas',
     eyebrow='Comparação',
     lede='Cada meio de registro tem um lugar. Veja o que muda em custo, confiabilidade e esforço da equipe, e quando vale trocar.',
     card='Comparação entre papel, planilha e aplicativo em sete critérios, com os casos em que cada um faz sentido.',
     answer='Papel funciona bem em uma cozinha pequena, com poucos registros e o responsável por perto. A planilha ajuda a organizar e somar dados, mas depende de disciplina para não ser alterada sem rastro. O aplicativo compensa quando há várias unidades, equipes por turno ou necessidade de alertas, autoria e histórico fácil de consultar.',
     body='''
-<h2>O que a norma exige do registro</h2>
+<h2>A RDC 216/2004 aceita registro em papel, planilha ou aplicativo?</h2>
 <p>A <strong>RDC nº 216/2004</strong> exige que os procedimentos de boas práticas estejam descritos e que os registros sejam mantidos por, no mínimo, 30 dias a partir da data de preparação dos alimentos. A norma federal não define o meio: papel, planilha e aplicativo podem atender, desde que o registro seja confiável, identifique quem fez e quando e fique disponível para a equipe e a fiscalização. Normas estaduais e municipais podem trazer exigências próprias.</p>
 
-<h2>Comparação lado a lado</h2>
+<h2>Papel, planilha e aplicativo: qual a diferença?</h2>
+<p>A tabela compara os três meios em sete critérios. Este guia é publicado pelo Bopra, que vende um aplicativo; por isso a comparação também mostra quando papel e planilha bastam.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: papel, planilha e aplicativo comparados">
 <table>
 <caption>Papel, planilha e aplicativo em sete critérios</caption>
@@ -1013,15 +1041,15 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Quando cada opção faz sentido</h2>
+<h2>Quando usar papel, planilha ou aplicativo?</h2>
 <h3>Papel</h3>
 <p>Uma cozinha única e pequena, com poucos equipamentos, equipe estável e o responsável presente com frequência. Funciona bem quando as folhas ficam no local da leitura, são preenchidas no momento e arquivadas por unidade e mês. Não há motivo para trocar um papel que funciona só por trocar.</p>
 <h3>Planilha</h3>
 <p>Quem já registra em papel e quer somar dados, ver tendências ou montar indicadores. Funciona melhor com uma pessoa responsável pelo arquivo, colunas travadas e cópia de segurança. Fica frágil quando várias pessoas editam o mesmo arquivo ou quando os dados vêm de muitas unidades.</p>
 <h3>Aplicativo</h3>
-<p>Várias unidades, equipes por turno, consultorias com carteira de clientes ou necessidade de mostrar autoria e histórico na visita. O ganho aparece quando um desvio vira ação corretiva acompanhada até a verificação, sem depender de alguém ler a folha. Exige escolher bem a ferramenta e investir na implantação.</p>
+<p>Várias unidades, equipes por turno, consultorias com carteira de clientes ou necessidade de mostrar autoria e histórico na visita. O <a href="como-escolher-software-boas-praticas.html">guia de escolha de software</a> lista os critérios para comparar aplicativos. O ganho aparece quando um desvio vira ação corretiva acompanhada até a verificação, sem depender de alguém ler a folha. Exige escolher bem a ferramenta e investir na implantação.</p>
 
-<h2>Antes de trocar de meio</h2>
+<h2>O que fazer antes de trocar de meio?</h2>
 <ol>
 <li><strong>Liste os registros atuais</strong> e o que cada um comprova: temperatura, validade, higienização, recebimento, visitas.</li>
 <li><strong>Mantenha os critérios</strong> do Manual de Boas Práticas; o meio muda, as faixas e os prazos não.</li>
@@ -1030,7 +1058,7 @@ GUIDES.append(dict(
 <li><strong>Atualize o POP ou o manual</strong> para descrever o novo meio de registro.</li>
 </ol>
 
-<h2>Erros comuns</h2>
+<h2>Erros comuns na troca de meio de registro</h2>
 <ul>
 <li>Preencher papel ou planilha de uma vez, no fim do turno.</li>
 <li>Trocar de meio e mudar os critérios ao mesmo tempo, sem validação do responsável técnico.</li>
@@ -1040,7 +1068,7 @@ GUIDES.append(dict(
 </ul>
 
 <h2>Como o Bopra ajuda</h2>
-<p>O Bopra é uma das opções de aplicativo para quem decide sair do papel ou da planilha. Registra temperaturas por equipamento e unidade, validades e lotes, visitas com checklists e não conformidades com ação corretiva e verificação da eficácia, com autoria e horário em cada registro e exportação de resumos em CSV.</p>
+<p>[[BOPRA]] É uma das opções de aplicativo para quem decide sair do papel ou da planilha e registra temperaturas por equipamento e unidade, validades e lotes, visitas com checklists e não conformidades com ação corretiva e verificação da eficácia, com autoria e horário em cada registro e exportação de resumos em CSV.</p>
 <p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; os aplicativos Android e iOS, que registram sem internet, ainda não estão publicados nas lojas. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
@@ -1062,17 +1090,18 @@ GUIDES.append(dict(
     slug='planilla-papel-o-aplicacion-inocuidad',
     lang='es', pair='planilha-papel-ou-aplicativo-boas-praticas', group='decisao',
     title='Planilla, papel o aplicación para inocuidad | Bopra',
-    desc='Comparación neutral entre papel, planilla y aplicación para registros de buenas prácticas: costo, auditoría, alertas, autoría, pérdidas y varios locales.',
+    desc='Papel, planilla o aplicación para registros de buenas prácticas: comparación en costo, auditoría, alertas, autoría, pérdidas y varios locales.',
     h1='Planilla, papel o aplicación: cómo registrar las buenas prácticas',
     eyebrow='Comparación',
     lede='Cada medio de registro tiene su lugar. Vea qué cambia en costo, confiabilidad y esfuerzo del equipo, y cuándo conviene cambiar.',
     card='Comparación entre papel, planilla y aplicación en siete criterios, con los casos en que cada uno tiene sentido.',
     answer='El papel funciona bien en una cocina pequeña, con pocos registros y el responsable cerca. La planilla ayuda a ordenar y sumar datos, pero exige disciplina para que no se modifique sin rastro. La aplicación conviene cuando hay varios locales, equipos por turno o necesidad de alertas, autoría e historial fácil de consultar.',
     body='''
-<h2>Qué pide la normativa del registro</h2>
+<h2>¿La normativa acepta registros en papel, planilla o aplicación?</h2>
 <p>El <strong>Codex Alimentarius</strong> (CXC 1-1969) pide conservar los registros durante un período superior a la vida útil del producto o el que fije la autoridad competente, y reconoce enfoques flexibles para empresas pequeñas al aplicar el HACCP, como registrar solo los resultados del monitoreo cuando hay una desviación, siempre que no se comprometa la inocuidad. Las normas nacionales citadas en estas guías exigen registros, pero no un medio determinado: papel, planilla y aplicación pueden servir si el registro es confiable, identifica quién lo hizo y cuándo y está disponible para la inspección.</p>
 
-<h2>Comparación lado a lado</h2>
+<h2>Papel, planilla y aplicación: ¿cuál es la diferencia?</h2>
+<p>La tabla compara los tres medios en siete criterios. Esta guía la publica Bopra, que vende una aplicación; por eso la comparación también muestra cuándo bastan el papel y la planilla.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: papel, planilla y aplicación comparados">
 <table>
 <caption>Papel, planilla y aplicación en siete criterios</caption>
@@ -1089,15 +1118,15 @@ GUIDES.append(dict(
 </table>
 </div>
 
-<h2>Cuándo tiene sentido cada opción</h2>
+<h2>¿Cuándo usar papel, planilla o aplicación?</h2>
 <h3>Papel</h3>
 <p>Una sola cocina pequeña, con pocos equipos, equipo estable y el responsable presente con frecuencia. Funciona bien cuando las hojas están junto al punto de lectura, se completan en el momento y se archivan por local y por mes. No hay motivo para cambiar un papel que funciona solo por cambiar.</p>
 <h3>Planilla</h3>
 <p>Quien ya registra en papel y quiere sumar datos, ver tendencias o armar indicadores. Funciona mejor con una persona a cargo del archivo, columnas bloqueadas y copia de seguridad. Se vuelve frágil cuando varias personas editan el mismo archivo o cuando los datos llegan de muchos locales.</p>
 <h3>Aplicación</h3>
-<p>Varios locales, equipos por turno, consultorías con cartera de clientes o necesidad de mostrar autoría e historial en la visita. La ventaja aparece cuando un desvío se convierte en una acción correctiva con seguimiento hasta la verificación, sin depender de que alguien lea la hoja. Exige elegir bien la herramienta e invertir en la implementación.</p>
+<p>Varios locales, equipos por turno, consultorías con cartera de clientes o necesidad de mostrar autoría e historial en la visita. La <a href="como-elegir-software-inocuidad-alimentaria.html">guía para elegir software</a> reúne los criterios para comparar aplicaciones. La ventaja aparece cuando un desvío se convierte en una acción correctiva con seguimiento hasta la verificación, sin depender de que alguien lea la hoja. Exige elegir bien la herramienta e invertir en la implementación.</p>
 
-<h2>Antes de cambiar de medio</h2>
+<h2>¿Qué hacer antes de cambiar de medio?</h2>
 <ol>
 <li><strong>Liste los registros actuales</strong> y qué demuestra cada uno: temperatura, vencimiento, limpieza, recepción, visitas.</li>
 <li><strong>Mantenga los criterios</strong> del manual de buenas prácticas: cambia el medio, no los rangos ni los plazos.</li>
@@ -1106,7 +1135,7 @@ GUIDES.append(dict(
 <li><strong>Actualice el procedimiento o el manual</strong> para describir el nuevo medio de registro.</li>
 </ol>
 
-<h2>Errores comunes</h2>
+<h2>Errores comunes al cambiar de medio de registro</h2>
 <ul>
 <li>Completar el papel o la planilla de una sola vez al final del turno.</li>
 <li>Cambiar de medio y de criterios al mismo tiempo, sin validación del responsable técnico.</li>
@@ -1114,7 +1143,7 @@ GUIDES.append(dict(
 <li>Elegir una aplicación y no cargar todos los equipos y locales.</li>
 <li>Descartar el historial en papel apenas termina la migración.</li>
 </ul>
-''' + ES_BOPRA.format(texto='Es una de las opciones de aplicación para quien decide dejar el papel o la planilla: registra temperaturas por equipo y local, vencimientos y lotes, visitas con checklists y no conformidades con acción correctiva, con autor y hora en cada registro y exportación de resúmenes en CSV. El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, aún no están publicadas en las tiendas.'),
+''' + ES_BOPRA.format(texto='Es una de las opciones para quien decide dejar el papel o la planilla: registra temperaturas por equipo y local, vencimientos y lotes, visitas con checklists y no conformidades con acción correctiva, con autor y hora en cada registro y exportación de resúmenes en CSV. El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, aún no están publicadas en las tiendas.'),
     faq=[
         ('¿Se acepta el registro de buenas prácticas en papel?',
          'En general, sí. Las normas citadas en estas guías exigen registros, no un medio determinado. El registro en papel debe ser legible, tener fecha, identificar a quien lo completó y estar disponible para la inspección. Confirme con la autoridad sanitaria de su país o jurisdicción si existe un formato obligatorio.'),
@@ -1212,6 +1241,7 @@ def head(lang, title, desc, og_type, url, alternates):
 <meta property="og:url" content="{url}">
 <meta property="og:locale" content="{t['og_locale']}">
 """ + (f'<meta property="og:locale:alternate" content="{other_locale}">\n' if alternates else '') + f"""<meta property="og:site_name" content="Bopra">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="{t['root']}brand/bopra-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="{t['root']}site.webmanifest">
 {FONTS}
@@ -1314,12 +1344,17 @@ def build_guide(g):
         pair = by_slug(other_lang, g['pair'])
         assert pair.get('pair') == g['slug'], ('par assimétrico', g['slug'])
         alternates = {lang: url, other_lang: page_url(other_lang, pair['slug'])}
+    # Nome curto da página no breadcrumb: o mesmo no HTML e no JSON-LD.
+    crumb = g['title'].removesuffix(' | Bopra')
     published = g.get('published', PUBLISHED if lang == 'pt' and kind == 'guia' and g.get('group', 'pratico') == 'pratico' else DATE)
     graph = [
         {'@type': 'Article', '@id': url + '#artigo', 'headline': g['h1'], 'description': g['desc'],
          'inLanguage': t['html_lang'], 'datePublished': published, 'dateModified': DATE,
          'author': author_jsonld(lang), 'publisher': PUBLISHER,
-         'mainEntityOfPage': url, 'image': BASE + 'brand/bopra-app-icon.png'},
+         'mainEntityOfPage': url, 'isPartOf': {'@id': SITE_ID[lang]},
+         'image': BASE + 'brand/bopra-app-icon.png',
+         # As mesmas fontes oficiais listadas em "Fontes", visíveis na página.
+         'citation': [{'@type': 'CreativeWork', 'name': s, 'url': u} for s, u in g['sources']]},
     ]
     if g['faq']:
         graph.append({'@type': 'FAQPage', '@id': url + '#perguntas', 'inLanguage': t['html_lang'],
@@ -1335,10 +1370,13 @@ def build_guide(g):
     graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Bopra', 'item': t['landing_url']},
         {'@type': 'ListItem', 'position': 2, 'name': t['guides'], 'item': page_url(lang)},
-        {'@type': 'ListItem', 'position': 3, 'name': g['h1'], 'item': url}]})
+        {'@type': 'ListItem', 'position': 3, 'name': crumb, 'item': url}]})
     answer = (f'<section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">{t["answer"]}</h2><p>{e(g["answer"])}</p></section>\n'
               if g.get('answer') else '')
     terms = glossary_html(g, t) if kind == 'glossario' else ''
+    # [[BOPRA]] marca onde entra a frase de entidade do idioma.
+    body = g['body'].strip().replace('[[BOPRA]]', BOPRA_PT if lang == 'pt' else BOPRA_ES)
+    assert '[[' not in body, g['slug']
     faq_block = ''
     if g['faq']:
         faq_html = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>\n' for q, a in g['faq'])
@@ -1350,7 +1388,7 @@ def build_guide(g):
         dates += f'<span>{t["updated"]} <time datetime="{DATE}">{DATE_BR}</time></span>'
     page = head(lang, g['title'], g['desc'], 'article', url, alternates) + jsonld({'@context': 'https://schema.org', '@graph': graph}) + '</head>\n<body>\n' + header(lang) + f"""<main id="conteudo">
 <article class="article-wrap">
-<ol class="breadcrumb" aria-label="{t['crumb_label']}"><li><a href="{t['land']}">Bopra</a></li><li><a href="index.html">{t['guides']}</a></li><li aria-current="page">{e(g['eyebrow'])}</li></ol>
+<ol class="breadcrumb" aria-label="{t['crumb_label']}"><li><a href="{t['land']}">Bopra</a></li><li><a href="index.html">{t['guides']}</a></li><li aria-current="page">{e(crumb)}</li></ol>
 {lang_switch(lang, g['pair']) if alternates else ''}<header class="article-head">
 <span class="eyebrow">{e(g['eyebrow'])}</span>
 <h1>{e(g['h1'])}</h1>
@@ -1359,7 +1397,7 @@ def build_guide(g):
 <p class="disclaimer">{e(t['disclaimer'])}</p>
 </header>
 <div class="article-body">
-{answer}{terms}{g['body'].strip()}
+{answer}{terms}{body}
 
 {faq_block}<h2 id="fontes">{t['sources']}</h2>
 <ul class="sources">
@@ -1389,7 +1427,8 @@ def build_index(lang):
     assert len(ordered) == len(guides), 'guia sem grupo no índice'
     graph = [
         {'@type': 'CollectionPage', '@id': url, 'name': t['idx_h1'], 'description': desc,
-         'inLanguage': t['html_lang'], 'datePublished': PUBLISHED if lang == 'pt' else DATE, 'dateModified': DATE,
+         'inLanguage': t['html_lang'], 'isPartOf': {'@id': SITE_ID[lang]},
+         'datePublished': PUBLISHED if lang == 'pt' else DATE, 'dateModified': DATE,
          'author': author_jsonld(lang), 'publisher': PUBLISHER,
          'mainEntity': {'@type': 'ItemList', 'itemListElement': [
              {'@type': 'ListItem', 'position': i + 1, 'url': page_url(lang, g['slug']), 'name': g['h1']}
