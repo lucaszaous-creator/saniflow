@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bopra · Objetos 3D</title>
+<meta name="description" content="Cena Three.js procedural da proposta Placa: geladeira inox com display, pote com etiqueta de lote, termômetro espeto e o Broto em 3D. Exporta GLB.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Atkinson+Hyperlegible+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --esmalte:#F3F5F1; --branco:#FFFFFF; --tinta:#0F1D17; --tinta-2:#44564C; --linha:#C5D0C9;
+  --verde:#00684A; --verde-fundo:#004A33; --verde-claro:#B9E4CF;
+  --amarelo:#FFC20E; --vermelho:#C4161C; --azul:#00539F;
+  --raio-placa:14px; --ease-saida:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--esmalte);color:var(--tinta);font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
+::selection{background:var(--verde);color:#fff}
+canvas{display:block;width:100%;height:100%;outline:none}
+#palco{position:fixed;inset:0}
+.painel{position:fixed;left:16px;top:16px;width:min(340px,calc(100vw - 32px));background:var(--verde-fundo);color:#fff;border-radius:var(--raio-placa);padding:20px 20px 18px;box-shadow:0 18px 40px -18px rgba(0,40,26,.55)}
+.painel::before{content:"";position:absolute;inset:6px;border:2px solid rgba(255,255,255,.85);border-radius:10px;pointer-events:none}
+.painel h1{font-family:Archivo,sans-serif;font-variation-settings:"wdth" 118;font-weight:800;font-size:26px;line-height:1.02;letter-spacing:-.01em;margin:4px 0 8px;text-wrap:balance}
+.painel p{margin:0 0 14px;font-size:15px;line-height:1.45;color:#D7EDE2}
+.lista{display:grid;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.lista button,.acao{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.08);font:600 15px/1.2 "Atkinson Hyperlegible Next",sans-serif;color:#fff;cursor:pointer;position:relative;z-index:1}
+.lista button[aria-pressed="true"]{background:#fff;color:var(--verde-fundo)}
+.lista button:hover{background:rgba(255,255,255,.16)}
+.lista button[aria-pressed="true"]:hover{background:#fff}
+.lista small{font:600 12px "Atkinson Hyperlegible Mono",monospace;opacity:.8}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acao{justify-content:center;background:var(--amarelo);color:#141414}
+.acao.sec{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);color:#fff}
+.acao:hover{filter:brightness(1.06)}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:3px}
+.rodape{position:fixed;right:16px;bottom:14px;font:500 12px "Atkinson Hyperlegible Mono",monospace;color:var(--tinta-2);text-align:right}
+.status{min-height:20px;margin:10px 0 0;font-size:13px;color:#D7EDE2}
+body.still .painel,body.still .rodape{display:none}
+@media (max-width:600px){.painel{top:auto;bottom:12px;left:12px;width:calc(100vw - 24px);padding:16px}.painel h1{font-size:21px}.painel p{display:none}.lista{grid-template-columns:1fr 1fr}.lista small{display:none}.rodape{display:none}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="palco" aria-label="Cena 3D com objetos da cozinha profissional e o mascote Broto" role="img"></div>
+
+<section class="painel" aria-labelledby="t3d">
+  <h1 id="t3d">Objetos da cozinha, modelados em código</h1>
+  <p>Geometria procedural, sem malhas baixadas. Arraste para girar; escolha um objeto para enquadrar.</p>
+  <ul class="lista" role="list">
+    <li><button type="button" data-alvo="cena" aria-pressed="true">Bancada completa <small>cena</small></button></li>
+    <li><button type="button" data-alvo="geladeira" aria-pressed="false">Geladeira 2 <small>inox · display</small></button></li>
+    <li><button type="button" data-alvo="pote" aria-pressed="false">Pote com etiqueta <small>L-2710-07</small></button></li>
+    <li><button type="button" data-alvo="termometro" aria-pressed="false">Termômetro espeto <small>sonda</small></button></li>
+    <li><button type="button" data-alvo="broto" aria-pressed="false">Broto <small>mascote</small></button></li>
+  </ul>
+  <div class="acoes">
+    <button type="button" class="acao" id="exportar">Exportar GLB</button>
+    <button type="button" class="acao sec" id="desvio" aria-pressed="false">Simular desvio</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</section>
+<p class="rodape">three.js r160 · GLTFExporter · proposta v2 “Placa”</p>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const params = new URLSearchParams(location.search);
+const STILL = params.get('still');               // geladeira | pote | termometro | broto | cena
+if (STILL) document.body.classList.add('still');
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+await Promise.all([
+  document.fonts.load('700 64px "Atkinson Hyperlegible Mono"'),
+  document.fonts.load('600 40px "Atkinson Hyperlegible Mono"'),
+  document.fonts.load('800 60px Archivo'),
+  document.fonts.load('700 40px "Atkinson Hyperlegible Next"'),
+]).catch(()=>{});
+
+/* ---------- tokens (mesmos do tokens.json) ---------- */
+const C = {
+  esmalte:0xF3F5F1, verde:0x00684A, verdeFundo:0x004A33, amarelo:0xFFC20E, vermelho:0xC4161C,
+  tinta:0x0F1D17, broto:0x56BC83, brotoFolha:0x3E9E68, barriga:0xF3EEDB, iris:0x0E4D33,
+};
+
+/* ---------- renderer / cena ---------- */
+const palco = document.getElementById('palco');
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true, alpha:false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+palco.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xE8ECE7);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 0.01, 50);
+camera.position.set(2.6, 1.7, 3.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0.25, 0.9, 0);
+controls.minDistance = 0.25; controls.maxDistance = 9;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+/* luz: fluorescente de teto (chave fria) + preenchimento */
+const hemi = new THREE.HemisphereLight(0xf4fbff, 0xb7c4bc, 0.55); scene.add(hemi);
+const chave = new THREE.DirectionalLight(0xffffff, 2.3);
+chave.position.set(2.5, 4.2, 2.8); chave.castShadow = true;
+chave.shadow.mapSize.set(2048, 2048);
+Object.assign(chave.shadow.camera, { left:-2.2, right:2.2, top:2.6, bottom:-0.6, near:0.5, far:12 });
+chave.shadow.bias = -0.0004; chave.shadow.normalBias = 0.02; chave.shadow.radius = 4;
+scene.add(chave);
+const recorte = new THREE.DirectionalLight(0xdff3ea, 0.7); recorte.position.set(-3, 2, -2); scene.add(recorte);
+
+/* piso que só recebe sombra: o fundo continua esmalte */
+const piso = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity:0.2 }));
+piso.rotation.x = -Math.PI/2; piso.receiveShadow = true; piso.name = 'piso'; scene.add(piso);
+
+/* ---------- texturas procedurais ---------- */
+function texturaEscovada(vertical=false){
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d4d9d6'; g.fillRect(0,0,512,512);
+  for (let i=0;i<2600;i++){
+    const y = Math.random()*512, a = Math.random()*0.06, l = 40+Math.random()*420, x = Math.random()*512;
+    g.strokeStyle = Math.random() > .5 ? `rgba(255,255,255,${a})` : `rgba(40,48,44,${a})`;
+    g.lineWidth = Math.random()*1.4 + .3;
+    g.beginPath();
+    if (vertical){ g.moveTo(y, x); g.lineTo(y, x + l); } else { g.moveTo(x, y); g.lineTo(x + l, y); }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const inox = new THREE.MeshStandardMaterial({ color:0xeef2f0, metalness:0.9, roughness:0.27, map:texturaEscovada(true) });
+const inoxH = new THREE.MeshStandardMaterial({ color:0xeef2f0, metalness:0.9, roughness:0.24, map:texturaEscovada(false) });
+const inoxEscuro = new THREE.MeshStandardMaterial({ color:0x6f7874, metalness:0.85, roughness:0.45 });
+const borracha = new THREE.MeshStandardMaterial({ color:0x1d2320, roughness:0.85 });
+
+function canvasTex(w, h, desenhar){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  desenhar(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+function placaVerde(g, w, h, r){
+  g.fillStyle = '#00684A'; roundRect(g, 0, 0, w, h, r); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = Math.max(4, w*0.012); roundRect(g, w*0.03, w*0.03, w - w*0.06, h - w*0.06, r*0.7); g.stroke();
+}
+function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+
+/* ---------- GELADEIRA (reach-in 1 porta, inox) ---------- */
+function displayTex(valor, desvio){
+  return canvasTex(512, 200, (g, w, h) => {
+    g.fillStyle = '#07100c'; g.fillRect(0,0,w,h);
+    g.fillStyle = desvio ? '#ff3b3b' : '#5dffa8';
+    g.shadowColor = g.fillStyle; g.shadowBlur = 18;
+    g.font = '700 132px "Atkinson Hyperlegible Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
+    g.fillText(valor, w - 120, h/2 + 6);
+    g.shadowBlur = 0; g.font = '600 56px "Atkinson Hyperlegible Mono", monospace'; g.textAlign = 'left';
+    g.fillText('°C', w - 108, h/2 - 16);
+    g.fillStyle = desvio ? '#ff3b3b' : '#2a5a42'; g.font = '600 26px "Atkinson Hyperlegible Mono", monospace';
+    g.fillText(desvio ? 'ALTA' : 'OK', w - 104, h/2 + 44);
+  });
+}
+const geladeira = new THREE.Group(); geladeira.name = 'Geladeira 2';
+{
+  const W = 0.72, H = 1.96, D = 0.74;
+  const corpo = new THREE.Mesh(new RoundedBoxGeometry(W, H - 0.12, D, 4, 0.02), inox);
+  corpo.position.y = 0.12 + (H-0.12)/2; geladeira.add(corpo);
+  // porta (ligeiramente à frente), com friso
+  const porta = new THREE.Mesh(new RoundedBoxGeometry(W - 0.03, H - 0.5, 0.05, 4, 0.016), inox);
+  porta.position.set(0, 0.12 + 0.09 + (H-0.5)/2, D/2 + 0.02); geladeira.add(porta);
+  const junta = new THREE.Mesh(new THREE.BoxGeometry(W - 0.035, H - 0.505, 0.012), borracha);
+  junta.position.set(0, porta.position.y, D/2 - 0.004); geladeira.add(junta);
+  // puxador vertical
+  const pux = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.62, 24), inoxH);
+  pux.position.set(W/2 - 0.08, porta.position.y + 0.08, D/2 + 0.085); geladeira.add(pux);
+  for (const dy of [-0.29, 0.29]){
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.06, 16), inoxH);
+    s.rotation.x = Math.PI/2; s.position.set(pux.position.x, pux.position.y + dy, D/2 + 0.058); geladeira.add(s);
+  }
+  // dobradiças
+  for (const y of [0.35, 1.5]){
+    const d = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.09, 0.05, 2, 0.008), inoxEscuro);
+    d.position.set(-W/2 + 0.01, y, D/2 + 0.02); geladeira.add(d);
+  }
+  // painel superior (controlador) com display
+  const painel = new THREE.Mesh(new RoundedBoxGeometry(W - 0.03, 0.26, 0.06, 4, 0.012), inoxH);
+  painel.position.set(0, H - 0.17, D/2 + 0.02); geladeira.add(painel);
+  const molduraDisp = new THREE.Mesh(new RoundedBoxGeometry(0.27, 0.11, 0.012, 2, 0.006), borracha);
+  molduraDisp.position.set(-0.12, H - 0.17, D/2 + 0.054); geladeira.add(molduraDisp);
+  const dispMat = new THREE.MeshStandardMaterial({ map:displayTex('4,2', false), emissive:0xffffff, emissiveIntensity:0.9, emissiveMap:null, roughness:0.15, metalness:0 });
+  dispMat.emissiveMap = dispMat.map;
+  const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.094), dispMat);
+  disp.position.set(-0.12, H - 0.17, D/2 + 0.0607); disp.name = 'display'; geladeira.add(disp);
+  geladeira.userData.dispMat = dispMat;
+  // botões do controlador
+  for (let i=0;i<3;i++){
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 20), borracha);
+    b.rotation.x = Math.PI/2; b.position.set(0.1 + i*0.05, H - 0.17, D/2 + 0.054); geladeira.add(b);
+  }
+  // placa de identificação Bopra: "GELADEIRA 2 · 0 a 5 °C"
+  const placaTex = canvasTex(600, 300, (g, w, h) => {
+    placaVerde(g, w, h, 36);
+    g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+    g.font = '800 70px Archivo, sans-serif'; g.fillText('GELADEIRA 2', 46, 116);
+    g.font = '700 46px "Atkinson Hyperlegible Next", sans-serif'; g.fillText('Faixa 0 a 5 °C', 46, 184);
+    g.font = '600 32px "Atkinson Hyperlegible Mono", monospace'; g.fillStyle = '#B9E4CF'; g.fillText('leitura por turno', 46, 244);
+    // parafusos
+    for (const [x,y] of [[28,28],[w-28,28],[28,h-28],[w-28,h-28]]){ g.fillStyle='#cfd8d3'; g.beginPath(); g.arc(x,y,9,0,7); g.fill(); g.strokeStyle='#6f7874'; g.lineWidth=3; g.beginPath(); g.moveTo(x-6,y); g.lineTo(x+6,y); g.stroke(); }
+  });
+  const placa = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ map:placaTex, roughness:0.28, metalness:0.05 }));
+  placa.position.set(-0.13, 1.42, D/2 + 0.0462); geladeira.add(placa);
+  // grade de ventilação inferior
+  const rodape = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.13, 0.02), inoxEscuro);
+  rodape.position.set(0, 0.165, D/2 + 0.002); geladeira.add(rodape);
+  for (let i=0;i<14;i++){
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.006), borracha);
+    f.position.set(-W/2 + 0.07 + i*0.043, 0.165, D/2 + 0.014); geladeira.add(f);
+  }
+  // pés reguláveis
+  for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.1, 20), inoxEscuro);
+    p.position.set(x*(W/2-0.07), 0.05, z*(D/2-0.07)); geladeira.add(p);
+  }
+}
+geladeira.position.set(-0.75, 0, -0.1);
+scene.add(geladeira);
+
+/* ---------- BANCADA inox ---------- */
+const bancada = new THREE.Group(); bancada.name = 'Bancada';
+{
+  const tampo = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.04, 0.7, 3, 0.01), inoxH);
+  tampo.position.y = 0.88; bancada.add(tampo);
+  const espelho = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.1, 0.02, 2, 0.006), inoxH);
+  espelho.position.set(0, 0.95, -0.34); bancada.add(espelho);
+  const prateleira = new THREE.Mesh(new RoundedBoxGeometry(1.42, 0.025, 0.62, 2, 0.006), inoxH);
+  prateleira.position.y = 0.2; bancada.add(prateleira);
+  for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.86, 20), inox);
+    p.position.set(x*0.7, 0.43, z*0.31); bancada.add(p);
+  }
+}
+bancada.position.set(0.55, 0, 0);
+scene.add(bancada);
+
+/* ---------- POTE com etiqueta de lote ---------- */
+function etiquetaTex(){
+  return canvasTex(900, 560, (g, w, h) => {
+    g.fillStyle = '#fbfbf8'; g.fillRect(0,0,w,h);
+    g.fillStyle = '#00684A'; g.fillRect(0,0,w,92);
+    g.fillStyle = '#fff'; g.font = '800 54px Archivo, sans-serif'; g.textBaseline='middle'; g.fillText('RESFRIADO 0 a 5 °C', 32, 48);
+    g.fillStyle = '#0F1D17'; g.textBaseline='alphabetic';
+    g.font = '700 74px "Atkinson Hyperlegible Next", sans-serif'; g.fillText('Arroz cozido', 32, 190);
+    g.font = '700 64px "Atkinson Hyperlegible Mono", monospace'; g.fillText('L-2710-07', 32, 272);
+    g.font = '600 36px "Atkinson Hyperlegible Mono", monospace'; g.fillStyle = '#44564C';
+    g.fillText('MANIPULADO  27/10  11:40', 32, 350);
+    g.fillStyle = '#0F1D17'; g.font = '700 40px "Atkinson Hyperlegible Mono", monospace';
+    g.fillText('VALIDADE    30/10  23:59', 32, 408);
+    g.font = '600 28px "Atkinson Hyperlegible Next", sans-serif'; g.fillStyle = '#44564C';
+    g.fillText('Regra: resfriado 3 dias · base manipulação', 32, 470);
+    g.fillText('Resp.: [PLACEHOLDER]', 32, 512);
+    // código bidimensional ilustrativo (padrão, não um QR válido)
+    const s = 13, x0 = w - 32 - s*15, y0 = 130;
+    let seed = 7; const rnd = () => (seed = (seed*9301+49297)%233280)/233280;
+    for (let i=0;i<15;i++) for (let j=0;j<15;j++){
+      const canto = (i<4&&j<4)||(i>10&&j<4)||(i<4&&j>10);
+      if (canto ? ((i%3===0||j%3===0||i===10+1||j===11)&&!(i===1&&j===1)) : rnd()>.52){ g.fillStyle='#0F1D17'; g.fillRect(x0+i*s, y0+j*s, s, s); }
+    }
+  });
+}
+const pote = new THREE.Group(); pote.name = 'Pote L-2710-07';
+{
+  const pp = new THREE.MeshPhysicalMaterial({ color:0xf5f7f4, roughness:0.38, transparent:true, opacity:0.78, clearcoat:0.3, clearcoatRoughness:0.5 });
+  const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.12, 0.2, 4, 0.02), pp);
+  corpo.position.y = 0.06; pote.add(corpo);
+  const arroz = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.09, 0.18, 3, 0.02), new THREE.MeshStandardMaterial({ color:0xf1ead2, roughness:0.95 }));
+  arroz.position.y = 0.052; pote.add(arroz);
+  const tampa = new THREE.Mesh(new RoundedBoxGeometry(0.315, 0.022, 0.215, 4, 0.009), new THREE.MeshStandardMaterial({ color:C.verde, roughness:0.45 }));
+  tampa.position.y = 0.128; pote.add(tampa);
+  const aba = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.012, 0.03, 2, 0.005), new THREE.MeshStandardMaterial({ color:C.verde, roughness:0.45 }));
+  aba.position.set(0.15, 0.125, 0); pote.add(aba);
+  const etiqueta = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.0745), new THREE.MeshStandardMaterial({ map:etiquetaTex(), roughness:0.6 }));
+  etiqueta.position.set(-0.01, 0.062, 0.1012); pote.add(etiqueta);
+  pote.traverse(o => { if (o.isMesh) o.castShadow = true; });
+}
+pote.position.set(0.25, 0.9, 0.08); pote.rotation.y = -0.25;
+scene.add(pote);
+
+/* ---------- TERMÔMETRO espeto ---------- */
+function lcdTex(v){
+  return canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#c9d6c4'; g.fillRect(0,0,w,h);
+    g.fillStyle = '#18221c'; g.font = '700 84px "Atkinson Hyperlegible Mono", monospace'; g.textAlign='right'; g.textBaseline='middle';
+    g.fillText(v, w - 54, h/2 + 6); g.font = '600 30px "Atkinson Hyperlegible Mono", monospace'; g.textAlign='left'; g.fillText('°C', w - 50, h/2 - 18);
+  });
+}
+const termometro = new THREE.Group(); termometro.name = 'Termometro espeto';
+{
+  const corpoMat = new THREE.MeshStandardMaterial({ color:C.amarelo, roughness:0.42 });
+  const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.16, 0.026, 5, 0.012), corpoMat);
+  termometro.add(corpo);
+  const visor = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.022), new THREE.MeshStandardMaterial({ map:lcdTex('4,2'), roughness:0.2 }));
+  visor.position.set(0, 0.035, 0.0142); termometro.add(visor);
+  const moldura = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.027, 0.004, 2, 0.002), borracha);
+  moldura.position.set(0, 0.035, 0.0118); termometro.add(moldura);
+  for (const [x, cor] of [[-0.011, 0x1d2320],[0.011, C.verde]]){
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.005, 20), new THREE.MeshStandardMaterial({ color:cor, roughness:.5 }));
+    b.rotation.x = Math.PI/2; b.position.set(x, -0.012, 0.0135); termometro.add(b);
+  }
+  const colar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.02, 20), borracha);
+  colar.position.y = -0.09; termometro.add(colar);
+  const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.13, 16), inoxH);
+  haste.position.y = -0.165; termometro.add(haste);
+  const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.0022, 0.012, 16), inoxH);
+  ponta.rotation.x = Math.PI; ponta.position.y = -0.236; termometro.add(ponta);
+  termometro.traverse(o => { if (o.isMesh) o.castShadow = true; });
+}
+termometro.rotation.set(-Math.PI/2, 0, -0.9);
+termometro.position.set(0.64, 0.913, 0.18);
+scene.add(termometro);
+
+/* ---------- BROTO (mascote) ---------- */
+const broto = new THREE.Group(); broto.name = 'Broto';
+const brotoPartes = {};
+{
+  const argila = (cor, rough=0.68) => new THREE.MeshPhysicalMaterial({ color:cor, roughness:rough, sheen:0.2, sheenRoughness:0.9, sheenColor:new THREE.Color(0xffffff), envMapIntensity:0.45 });
+  const pele = argila(C.broto);
+  const perfil = [[0,0],[0.07,0.004],[0.112,0.026],[0.132,0.07],[0.134,0.1],[0.124,0.142],[0.104,0.188],[0.088,0.222],[0.072,0.248],[0.046,0.268],[0.016,0.278],[0,0.28]]
+    .map(([r,y]) => new THREE.Vector2(r, y));
+  const suave = new THREE.SplineCurve(perfil).getPoints(80);   // perfil suavizado, sem degraus
+  suave[0].x = 0; suave[suave.length-1].x = 0;
+  const corpo = new THREE.Mesh(new THREE.LatheGeometry(suave, 96), pele);
+  broto.add(corpo);
+  const barriga = new THREE.Mesh(new THREE.SphereGeometry(0.072, 48, 32), argila(C.barriga, 0.75));
+  barriga.scale.set(1, 1.02, 0.38); barriga.position.set(0, 0.082, 0.108); broto.add(barriga);
+  // olhos
+  const olhos = new THREE.Group(); brotoPartes.olhos = olhos;
+  for (const s of [-1, 1]){
+    const o = new THREE.Group();
+    const esclera = new THREE.Mesh(new THREE.SphereGeometry(0.025, 32, 24), new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:0.25, clearcoat:1 }));
+    esclera.scale.set(1, 1.08, 0.55); o.add(esclera);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0175, 32, 24), new THREE.MeshPhysicalMaterial({ color:C.iris, roughness:0.2, clearcoat:1 }));
+    iris.scale.set(1, 1.08, 0.5); iris.position.z = 0.0072; o.add(iris);
+    const pupila = new THREE.Mesh(new THREE.SphereGeometry(0.009, 24, 16), new THREE.MeshStandardMaterial({ color:0x05140d, roughness:0.2 }));
+    pupila.scale.z = 0.5; pupila.position.z = 0.0128; o.add(pupila);
+    const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 16, 12), new THREE.MeshBasicMaterial({ color:0xffffff }));
+    brilho.position.set(0.006*s*-1 + 0.004, 0.007, 0.0168); o.add(brilho);
+    o.position.set(s*0.036, 0.19, 0.084); o.rotation.y = s*0.32;
+    olhos.add(o);
+  }
+  broto.add(olhos);
+  // sorriso
+  const sorriso = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0028, 12, 32, Math.PI*0.78), new THREE.MeshStandardMaterial({ color:0x0E3D28, roughness:.5 }));
+  sorriso.rotation.z = Math.PI + Math.PI*0.11; sorriso.position.set(0, 0.163, 0.1115); sorriso.rotation.x = -0.25; broto.add(sorriso);
+  // bochechas
+  for (const s of [-1,1]){
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.014, 20, 14), new THREE.MeshStandardMaterial({ color:0xF2A99A, roughness:0.9, transparent:true, opacity:0.55 }));
+    b.scale.set(1.3, 0.8, 0.3); b.position.set(s*0.068, 0.168, 0.092); b.rotation.y = s*0.6; broto.add(b);
+  }
+  // braços
+  const bracoE = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.05, 8, 20), pele);
+  bracoE.position.set(-0.128, 0.098, 0.03); bracoE.rotation.z = 0.55; bracoE.rotation.x = -0.25; broto.add(bracoE);
+  const ombro = new THREE.Group(); ombro.position.set(0.112, 0.13, 0.03); broto.add(ombro);
+  const bracoD = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.055, 8, 20), pele);
+  bracoD.position.set(0.0, 0.045, 0); ombro.add(bracoD);
+  ombro.rotation.z = -0.95; brotoPartes.ombro = ombro;
+  // pés
+  for (const s of [-1,1]){
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 16), pele);
+    p.scale.set(1, 0.55, 1.35); p.position.set(s*0.052, 0.012, 0.035); broto.add(p);
+  }
+  // caule + folhas
+  const caule = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.04, 12), argila(C.brotoFolha));
+  caule.position.y = 0.29; broto.add(caule);
+  const forma = new THREE.Shape();
+  forma.moveTo(0, 0); forma.bezierCurveTo(0.03, 0.05, 0.08, 0.045, 0.11, 0.0); forma.bezierCurveTo(0.075, -0.03, 0.03, -0.026, 0, 0);
+  const folhaGeo = new THREE.ExtrudeGeometry(forma, { depth:0.006, bevelEnabled:true, bevelThickness:0.003, bevelSize:0.003, bevelSegments:4, curveSegments:24 });
+  folhaGeo.translate(0, 0, -0.003);
+  folhaGeo.deleteAttribute('normal'); folhaGeo.deleteAttribute('uv');
+  const folhaGeoM = mergeVertices(folhaGeo, 1e-5);
+  // curva a folha (côncava) deslocando z pela distância ao eixo
+  const pos = folhaGeoM.attributes.position;
+  for (let i=0;i<pos.count;i++){ const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, pos.getZ(i) + (x*x)*1.6 - Math.abs(y)*0.25); }
+  folhaGeoM.computeVertexNormals();
+  const folhaMat = argila(0x2F9A5F, 0.55); folhaMat.side = THREE.DoubleSide;
+  const f1 = new THREE.Mesh(folhaGeoM, folhaMat); f1.position.set(0.004, 0.305, 0); f1.rotation.set(0.2, -0.25, 0.55); f1.scale.setScalar(1.25); broto.add(f1);
+  const f2 = new THREE.Mesh(folhaGeoM, folhaMat); f2.position.set(-0.004, 0.305, 0); f2.rotation.set(-0.15, Math.PI + 0.35, 0.4); f2.scale.setScalar(1.0); broto.add(f2);
+  broto.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+}
+broto.position.set(0.98, 0.9, 0.05); broto.rotation.y = 0.4; broto.scale.setScalar(1.45);
+scene.add(broto);
+
+[geladeira, bancada].forEach(g => g.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }));
+
+/* ---------- enquadramentos ---------- */
+const enquadros = {
+  cena:       { alvo:[0.15, 0.92, 0],   cam:[2.4, 1.55, 3.3],  objs:null },
+  geladeira:  { alvo:[-0.75, 0.98, 0.2], cam:[0.85, 1.45, 3.9], objs:[geladeira] },
+  pote:       { alvo:[0.25, 0.96, 0.1], cam:[0.52, 1.14, 0.78], objs:[pote] },
+  termometro: { alvo:[0.6, 0.915, 0.2], cam:[0.74, 1.12, 0.45], objs:[termometro] },
+  broto:      { alvo:[0.98, 1.13, 0.05],cam:[1.42, 1.32, 1.36], objs:[broto] },
+};
+let destino = null;
+function enquadrar(nome, instantaneo=false){
+  const e = enquadros[nome]; if (!e) return;
+  destino = { alvo:new THREE.Vector3(...e.alvo), cam:new THREE.Vector3(...e.cam) };
+  if (instantaneo || reduzir){ controls.target.copy(destino.alvo); camera.position.copy(destino.cam); destino = null; }
+  atual = nome;
+}
+let atual = 'cena';
+
+/* estado de desvio no display */
+let emDesvio = false;
+function aplicarDesvio(v){
+  emDesvio = v;
+  const m = geladeira.userData.dispMat; m.map.dispose();
+  m.map = displayTex(v ? '7,8' : '4,2', v); m.emissiveMap = m.map; m.needsUpdate = true;
+}
+
+/* ---------- modo still (renders) ---------- */
+if (STILL){
+  for (const g of [geladeira, bancada, pote, termometro, broto]) g.visible = true;
+  if (STILL !== 'cena'){
+    const so = enquadros[STILL].objs;
+    for (const g of [geladeira, bancada, pote, termometro, broto]) g.visible = so.includes(g);
+    if (STILL !== 'geladeira'){ // objetos de bancada: mostra apenas o tampo como apoio
+      bancada.visible = true;
+    }
+  }
+  if (params.get('desvio') === '1') aplicarDesvio(true);
+  enquadrar(STILL, true);
+} else {
+  enquadrar('cena', true);
+}
+
+/* ---------- UI ---------- */
+const status = document.getElementById('status');
+document.querySelectorAll('.lista button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.lista button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  enquadrar(b.dataset.alvo);
+}));
+const btnDesvio = document.getElementById('desvio');
+btnDesvio.addEventListener('click', () => {
+  aplicarDesvio(!emDesvio); btnDesvio.setAttribute('aria-pressed', String(emDesvio));
+  btnDesvio.textContent = emDesvio ? 'Voltar à faixa' : 'Simular desvio';
+  status.textContent = emDesvio ? 'Geladeira 2 em 7,8 °C: fora da faixa 0 a 5 °C.' : 'Geladeira 2 em 4,2 °C: dentro da faixa.';
+  if (emDesvio) enquadrar('geladeira');
+});
+document.getElementById('exportar').addEventListener('click', async () => {
+  const alvo = atual === 'cena' ? [geladeira, bancada, pote, termometro, broto] : enquadros[atual].objs;
+  status.textContent = 'Gerando GLB…';
+  try{
+    const exporter = new GLTFExporter();
+    const glb = await exporter.parseAsync(alvo, { binary:true, onlyVisible:true, maxTextureSize:2048 });
+    const url = URL.createObjectURL(new Blob([glb], { type:'model/gltf-binary' }));
+    const a = Object.assign(document.createElement('a'), { href:url, download:`bopra-${atual}.glb` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    status.textContent = `bopra-${atual}.glb pronto (${(glb.byteLength/1024).toFixed(0)} KB).`;
+  }catch(err){ status.textContent = 'Não foi possível exportar: ' + err.message; }
+});
+window.__exportarGLB = async (nome) => {           // usado pela automação de renders
+  const alvo = nome === 'cena' ? [geladeira, bancada, pote, termometro, broto] : enquadros[nome].objs;
+  const glb = await new GLTFExporter().parseAsync(alvo, { binary:true, maxTextureSize:1024 });
+  return glb.byteLength;
+};
+
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* ---------- loop ---------- */
+const relogio = new THREE.Clock();
+let piscar = 2.5;
+function quadro(){
+  const dt = Math.min(relogio.getDelta(), 0.05), t = relogio.elapsedTime;
+  if (destino){
+    const k = 1 - Math.pow(0.0015, dt);              // aproximação exponencial, sem mola
+    controls.target.lerp(destino.alvo, k); camera.position.lerp(destino.cam, k);
+    if (camera.position.distanceTo(destino.cam) < 0.002) destino = null;
+  }
+  if (!reduzir && !STILL){
+    brotoPartes.ombro.rotation.z = -0.95 - Math.max(0, Math.sin(t*2.2))*0.5;   // aceno
+    broto.position.y = 0.9 + Math.abs(Math.sin(t*1.1))*0.004;
+    piscar -= dt; const o = brotoPartes.olhos;
+    if (piscar < 0){ o.scale.y = Math.max(0.1, o.scale.y - dt*18); if (piscar < -0.12){ piscar = 2 + Math.random()*3; } }
+    else o.scale.y = Math.min(1, o.scale.y + dt*14);
+  } else if (STILL === 'broto' || STILL === 'cena'){
+    brotoPartes.ombro.rotation.z = -1.35;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (STILL && ++quadrosStill > 6){ window.__pronto = true; return; }   // render estático: para o loop
+  requestAnimationFrame(quadro);
+}
+let quadrosStill = 0;
+quadro();
+if (!STILL) window.__pronto = true;
+</script>
+</body>
+</html>
