@@ -30,6 +30,32 @@ jobs:
           node-version: '22'
       - run: node --test ferramentas/testar-vercel.mjs
 
+  # Site e portal num navegador de verdade, no desktop e no celular, contra o
+  # servidor local (API real, Auth/banco/cobrança simulados). Sem modelo de IA:
+  # só passos exatos, então nenhuma chave é necessária.
+  e2e:
+    name: Site e portal no navegador (e2e)
+    runs-on: ubuntu-latest
+    env:
+      E2E_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: api
+      - run: npx e2e-web install chromium --with-deps
+      - run: npx e2e run --retries 0
+      - name: Guardar os traços das falhas
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4
+        with:
+          name: e2e-resultados
+          path: .e2e/
+          if-no-files-found: ignore
+
   api:
     name: API (contratos e segurança)
     runs-on: ubuntu-latest

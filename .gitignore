@@ -73,3 +73,6 @@ backups/
 Thumbs.db
 desktop.ini
 __pycache__/
+
+# Saída do e2e (relatórios, traços, cache e logs)
+.e2e/
