@@ -23,6 +23,8 @@ import time
 import uuid
 
 ROOT=Path(__file__).resolve().parents[1]
+SHARED_BUFFERS='256MB'
+LOAD_P95_LIMIT_MS=2000
 
 
 def claimed_actor(user_id,session_id):
@@ -112,10 +114,11 @@ select true;
 """
     seed_started=time.perf_counter()
     if not execute('Carga: 20 tenants, 200 unidades, 100 mil registros e 50 usuários fictícios',sql=sql,expected='t',timeout=180):
-        return {'passou':False,'motivo':'Falha ao criar dataset de carga'}
+        print('Carga SQL: FALHOU\n  condição não atendida: falha ao criar dataset de carga',flush=True)
+        return {'passou':False,'motivo':'Falha ao criar dataset de carga','falhas':['falha ao criar dataset de carga']}
     seed_seconds=round(time.perf_counter()-seed_started,3)
     size_path=workspace/'load-storage.sql'
-    size_path.write_text("select jsonb_build_object('rows',count(*),'heap_bytes',pg_table_size('public.synced_records'),'total_bytes',pg_total_relation_size('public.synced_records'),'mean_body_bytes',round(avg(pg_column_size(body))),'mean_generated_bytes',round(avg(pg_column_size(body_without_costs)))) from public.synced_records;",encoding='utf-8')
+    size_path.write_text("select jsonb_build_object('shared_buffers',current_setting('shared_buffers'),'rows',count(*),'heap_bytes',pg_table_size('public.synced_records'),'total_bytes',pg_total_relation_size('public.synced_records'),'mean_body_bytes',round(avg(pg_column_size(body))),'mean_generated_bytes',round(avg(pg_column_size(body_without_costs)))) from public.synced_records;",encoding='utf-8')
     size_result=run([*psql,'-f',size_path],timeout=40)
     storage=json.loads(size_result.stdout.strip()) if size_result.returncode==0 else {'error':size_result.stderr[:1000]}
     profiles=[]
@@ -290,7 +293,20 @@ select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::t
     for name,repetitions in [('primeira_rodada',1),('dados_aquecidos',3)]:
         print('Carga SQL: '+name+' com 50 sessões concorrentes',flush=True)
         phases.append(phase(name,repetitions,'client_decoded'))
-    return {'passou':all(phase['erros']==0 for phase in legacy_phases) and all(phase['erros']==0 and phase['sql_ms']['p95'] is not None and phase['sql_ms']['p95']<=2000 for phase in phases),
+    failures=[]
+    for item in legacy_phases:
+        if item['erros']:failures.append(f"fase {item['fase']}: {item['erros']} erro(s) funcionais, alvo 0")
+    for item in phases:
+        p95=item['sql_ms']['p95']
+        if item['erros']:failures.append(f"fase {item['fase']}: {item['erros']} erro(s) ou vazamento(s), alvo 0")
+        if p95 is None:failures.append(f"fase {item['fase']}: nenhuma medição de sql_ms")
+        elif p95>LOAD_P95_LIMIT_MS:failures.append(f"fase {item['fase']}: p95 SQL {p95} ms, alvo <= {LOAD_P95_LIMIT_MS} ms")
+    for item in legacy_phases+phases:
+        print(f"  {item['fase']}: {item['leituras']} leituras, {item['erros']} erros, sql p50 {item['sql_ms']['p50']} ms, p95 {item['sql_ms']['p95']} ms"
+            +('' if item['verificacao']!='client_decoded' else f", alvo p95 <= {LOAD_P95_LIMIT_MS} ms"),flush=True)
+    print('Carga SQL (isolamento, zero erros e p95 <= 2 s): '+('FALHOU' if failures else 'PASSOU'),flush=True)
+    for failure in failures:print('  condição não atendida: '+failure,flush=True)
+    return {'passou':not failures,'falhas':failures,'configuracao':f'shared_buffers={SHARED_BUFFERS} (padrão initdb de 128MB é menor que o heap de synced_records da carga); concorrência e SLA inalterados.',
         'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50,
             'perfis':{'nutricionista':17,'cliente':17,'equipeCozinha':16} if mixed else {'nutricionista':50}},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
@@ -361,8 +377,13 @@ def main():
         raise RuntimeError('initdb falhou: '+result.stderr.replace(password,'[REDACTED]'))
     # PGDG on Linux defaults sockets to /var/run/postgresql, which an ordinary
     # runner cannot write. This disposable server uses loopback TCP exclusively.
+    # shared_buffers: o padrão do initdb (128MB) é menor que synced_records da
+    # carga (~205MB de heap desde as colunas *_wire de 20261027000000). Com 50
+    # sessões em 20 tenants cada rajada relia ~35 mil páginas do cache do SO e
+    # o p95 passava a medir troca de buffers, não o snapshot. 256MB comporta o
+    # conjunto de trabalho; o valor fica registrado na evidência (armazenamento).
     with (data/'postgresql.conf').open('a',encoding='utf-8') as config:
-        config.write("\nunix_socket_directories = ''\n")
+        config.write(f"\nunix_socket_directories = ''\nshared_buffers = '{SHARED_BUFFERS}'\n")
     results=[]; started=False; load_result=None
     psql=[executable('psql'),'-X','-w','-h','127.0.0.1','-p',str(port),'-U','saniflow_test','-d','postgres','-v','ON_ERROR_STOP=1','-At']
     def execute(label,sql=None,path=None,expected=None,timeout=40):
@@ -1145,7 +1166,13 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
             safe_output=(hook.stdout+hook.stderr).replace(password,'[REDACTED]')
             results.append({'teste':'Integração HTTP com PostgreSQL local','passou':hook.returncode==0,
                 'exit_code':hook.returncode,'saida':safe_output,'evidencia':str(hook_output.relative_to(ROOT))})
-        return 0 if all(r['passou'] for r in results) else 1
+        failed=[r['teste'] for r in results if not r['passou']]
+        # Nenhuma saída 1 sem nome: lista toda verificação reprovada no fim do log.
+        if failed:
+            print(f'Resultado: {len(failed)} verificação(ões) reprovada(s)',flush=True)
+            for name in failed:print('  reprovado: '+name,flush=True)
+        else:print(f'Resultado: {len(results)} verificações aprovadas',flush=True)
+        return 1 if failed else 0
     finally:
         if started:
             r=control('-m','fast','-w','stop')
