@@ -21,7 +21,7 @@ import { registerMembers } from './member-management.js';
 import { registerOperationalMetrics } from './operational-metrics.js';
 import { subscriptionRpcError } from './subscription-access.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false}={}){
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,globalRateLimitMax=120}={}){
 validateEnvironment(env);
 const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
 const publicKey=env.SUPABASE_PUBLIC_KEY;
@@ -81,7 +81,7 @@ await app.register(cors,{
     return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);
   }
 });
-await app.register(rateLimit,{global:true,max:120,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});
+await app.register(rateLimit,{global:true,max:globalRateLimitMax,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});
 
 const jsonObject={type:'object',additionalProperties:false};
 const validUnitZones=new Set();

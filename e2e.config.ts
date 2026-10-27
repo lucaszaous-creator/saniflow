@@ -1,5 +1,17 @@
 import type { E2EConfig } from 'e2e';
 import { web } from '@e2e-dev/web';
+import { decisionExecutor, decisionFilter } from '@e2e-dev/decision';
+import { createTypeSafeAi } from '@ai-sdk/typesafe-ai';
+
+// Jev, o modelo de decisão da TypeSafe. Com a chave, ele:
+// - executa os passos `agent.act` e `agent.assert` (escolhe operação e
+//   elemento; com `vision`, também julga a captura da tela);
+// - com `--changed-since <ref>`, deixa de fora os testes que a mudança não
+//   pode afetar. Sem a flag (main e local), roda tudo.
+// Sem a chave a configuração carrega igual e os testes exatos rodam; os que
+// pedem o Jev se pulam com o motivo.
+const chaveJev = process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY || '';
+const jev = chaveJev ? createTypeSafeAi({ apiKey: chaveJev }).decisionModel('jev-1.14.0') : undefined;
 
 // O servidor local serve o site, o portal e a API com Auth, banco e cobrança
 // simulados (api/scripts/localhost-server.mjs). Ele usa portas fixas (4173,
@@ -11,7 +23,7 @@ const app = {
   command: {
     executable: 'sh',
     args: ['-c', 'rm -f tmp/localhost/e2e-state.json && exec node api/scripts/localhost-server.mjs'],
-    env: { BOPRA_LOCAL_STATE_PATH: 'e2e-state.json' },
+    env: { BOPRA_LOCAL_STATE_PATH: 'e2e-state.json', BOPRA_LOCAL_RATE_LIMIT: '2000' },
     log: '.e2e/logs/app.log',
     startupTimeout: 60_000,
   },
@@ -25,6 +37,19 @@ export default {
   ],
   // Um servidor só, com estado compartilhado: um teste por vez.
   workers: 1,
+  ...(jev
+    ? {
+        agents: {
+          default: {
+            executor: decisionExecutor({ model: jev, vision: true }),
+            context:
+              'Bopra: portal de boas práticas para cozinhas profissionais. RT é a nutricionista responsável técnica; ' +
+              'pendência é um desvio sem ação registrada; lote tem validade; leitura de temperatura tem faixa por equipamento.',
+          },
+        },
+        filters: [decisionFilter({ model: jev })],
+      }
+    : {}),
   credentials: {
     // Conta fictícia do ambiente local (api/scripts/localhost-app.mjs).
     rt: { username: 'teste@example.invalid', password: process.env.BOPRA_LOCAL_PASSWORD ?? 'LocalTeste123!' },
