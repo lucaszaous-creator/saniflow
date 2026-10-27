@@ -342,7 +342,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
 .laptop .side span{padding:7px 10px;border-radius:8px;color:var(--mute)}
 .laptop .side span.on{background:var(--tint);color:var(--brand);font-weight:600}
 .laptop .main{padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.laptop h4{margin:0;font:700 18px var(--display);letter-spacing:-.02em}
+.laptop h4,.laptop .scr-title{margin:0;font:700 18px var(--display);letter-spacing:-.02em}
+.laptop .scr-title{color:inherit;max-width:none}
 .laptop .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .laptop .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
 .laptop .kpi b{display:block;font:500 24px var(--mono);letter-spacing:-.02em}
