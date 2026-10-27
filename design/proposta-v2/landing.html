@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bopra · Boas práticas sinalizadas</title>
+<meta name="description" content="Bopra organiza temperaturas por turno, lotes e validades, visitas com checklist RDC 216 e não conformidades com ação corretiva. Avaliação de 14 dias sem cartão.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Atkinson+Hyperlegible+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* cor — NBR 7195 / ISO 3864 reinterpretadas como tokens de produto */
+  --esmalte:#F3F5F1; --branco:#FFFFFF; --tinta:#0F1D17; --tinta-2:#44564C; --tinta-3:#5A6B61;
+  --linha:#C5D0C9; --linha-forte:#93A39A;
+  --verde:#00684A; --verde-fundo:#004A33; --verde-claro:#B9E4CF; --verde-nevoa:#D7EDE2;
+  --amarelo:#FFC20E; --sobre-amarelo:#141414; --vermelho:#C4161C; --azul:#00539F; --ambar:#8A5A00;
+  /* forma */
+  --raio-placa:14px; --raio-placa-g:22px; --raio-controle:10px;
+  --filete:2px; --filete-recuo:7px;
+  --sombra-placa:0 1px 1px rgba(0,40,26,.08), 0 16px 32px -20px rgba(0,40,26,.5);
+  /* tipo */
+  --f-display:"Archivo", "Arial Narrow", sans-serif;
+  --f-texto:"Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --f-medida:"Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  /* movimento */
+  --dur-toque:140ms; --dur-estado:240ms; --dur-prisma:520ms;
+  --ease-saida:cubic-bezier(.16,1,.3,1); --ease-mecanica:cubic-bezier(.65,0,.35,1);
+  --gutter:clamp(16px, 4vw, 48px); --max:1320px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scrollbar-color:var(--verde) var(--esmalte)}
+body{margin:0;background:var(--esmalte);color:var(--tinta);font:400 1.0625rem/1.55 var(--f-texto);text-rendering:optimizeLegibility}
+::selection{background:var(--amarelo);color:var(--sobre-amarelo)}
+img{max-width:100%;display:block}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:3px;border-radius:4px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pular{position:absolute;left:12px;top:-60px;background:var(--amarelo);color:var(--sobre-amarelo);padding:12px 16px;border-radius:8px;font-weight:700;z-index:50}
+.pular:focus{top:12px}
+.num{font-family:var(--f-medida);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ic{width:24px;height:24px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.envoltorio{max-width:var(--max);margin-inline:auto;padding-inline:var(--gutter)}
+
+/* ---------- placa (componente-base) ---------- */
+.placa{position:relative;border-radius:var(--raio-placa);box-shadow:var(--sombra-placa)}
+.placa::before{content:"";position:absolute;inset:var(--filete-recuo);border:var(--filete) solid currentColor;border-radius:calc(var(--raio-placa) - 4px);pointer-events:none;opacity:.9}
+.placa--verde{background:var(--verde);color:#fff}
+.placa--fundo{background:var(--verde-fundo);color:#fff}
+.placa--branca{background:var(--branco);color:var(--tinta)}
+.placa--branca::before{border-color:var(--linha)}
+.placa--amarela{background:var(--amarelo);color:var(--sobre-amarelo)}
+.placa--azul{background:var(--azul);color:#fff}
+.placa--vermelha{background:var(--vermelho);color:#fff}
+.parafuso{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f7f5,#aab6af 70%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.parafuso::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:rgba(40,52,46,.6);transform:rotate(var(--g,35deg))}
+
+/* sinal (pictograma em moldura geométrica) */
+.sinal{display:inline-grid;place-items:center;flex:none;width:var(--s,44px);height:var(--s,44px)}
+.sinal svg{width:100%;height:100%}
+
+/* ---------- botões ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border:0;border-radius:var(--raio-controle);font:700 1.0625rem/1 var(--f-texto);cursor:pointer;text-decoration:none;transition:transform var(--dur-toque) var(--ease-saida), background-color var(--dur-estado) var(--ease-saida), box-shadow var(--dur-estado) var(--ease-saida)}
+.btn:active{transform:translateY(1px)}
+.btn--primario{background:var(--verde);color:#fff;box-shadow:inset 0 0 0 4px var(--verde), inset 0 0 0 6px #fff}
+.btn--primario:hover{background:var(--verde-fundo);box-shadow:inset 0 0 0 4px var(--verde-fundo), inset 0 0 0 6px #fff}
+.btn--branco{background:#fff;color:var(--verde-fundo);box-shadow:inset 0 0 0 4px #fff, inset 0 0 0 6px var(--verde)}
+.btn--branco:hover{background:var(--verde-nevoa);box-shadow:inset 0 0 0 4px var(--verde-nevoa), inset 0 0 0 6px var(--verde)}
+.btn--amarelo{background:var(--amarelo);color:var(--sobre-amarelo);box-shadow:inset 0 0 0 4px var(--amarelo), inset 0 0 0 6px var(--sobre-amarelo)}
+.btn--fantasma{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn--fantasma:hover{background:rgba(255,255,255,.1)}
+.btn .ic{width:20px;height:20px}
+
+/* ---------- cabeçalho ---------- */
+.topo{position:sticky;top:0;z-index:20;background:rgba(243,245,241,.94);backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--linha)}
+.topo .envoltorio{display:flex;align-items:center;gap:28px;min-height:68px}
+.marca{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--tinta)}
+.marca svg{width:34px;height:34px}
+.marca b{font:850 1.5rem/1 var(--f-display);font-stretch:112%;letter-spacing:-.02em}
+.nav{display:flex;gap:26px;margin-left:auto}
+.nav a{font-weight:700;text-decoration:none;color:var(--tinta-2);padding:8px 0;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--tinta);border-color:var(--verde)}
+.topo .btn{min-height:44px;padding:0 16px;font-size:1rem}
+.entrar{font-weight:700;text-decoration:none;color:var(--verde)}
+.menu-btn{display:none}
+
+/* ---------- herói: a placa ---------- */
+.heroi{padding:20px var(--gutter) 0;max-width:calc(var(--max) + 2*var(--gutter));margin-inline:auto}
+.heroi .placa{--raio-placa:var(--raio-placa-g);--filete-recuo:12px;--filete:3px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(24px,4vw,64px);padding:clamp(40px,4vw,60px) clamp(28px,5vw,76px) clamp(40px,4.4vw,64px);background-image:linear-gradient(170deg,rgba(255,255,255,.07),rgba(255,255,255,0) 38%);min-height:min(760px,calc(100svh - 96px))}
+.heroi .parafuso:nth-of-type(1){left:20px;top:20px}.heroi .parafuso:nth-of-type(2){right:20px;top:20px;--g:-20deg}
+.heroi .parafuso:nth-of-type(3){left:20px;bottom:20px;--g:80deg}.heroi .parafuso:nth-of-type(4){right:20px;bottom:20px;--g:10deg}
+.legenda{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.heroi h1{font:850 clamp(2.5rem,5.1vw,4.9rem)/.94 var(--f-display);font-stretch:104%;letter-spacing:-.025em;margin:0 0 24px;text-wrap:balance}
+.heroi h1 em{font-style:normal;color:var(--verde-claro)}
+.heroi .sub{font-size:clamp(1.0625rem,1.35vw,1.25rem);line-height:1.5;color:var(--verde-nevoa);max-width:36em;margin:0 0 32px;text-wrap:pretty}
+.inscricao{display:flex;flex-wrap:wrap;gap:10px;max-width:560px}
+.campo-email{flex:1 1 240px;display:flex;flex-direction:column;gap:6px}
+.campo-email label{font-weight:700;font-size:.9375rem}
+.campo-email input{height:56px;border-radius:var(--raio-controle);border:2px solid transparent;background:#fff;padding:0 16px;font:500 1.0625rem var(--f-texto);color:var(--tinta)}
+.campo-email input::placeholder{color:var(--tinta-3)}
+.campo-email input:focus{outline:3px solid var(--amarelo);outline-offset:2px}
+.inscricao .btn{align-self:flex-end;min-height:56px}
+.letras-miudas{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 0;padding:0;list-style:none;font-size:.9375rem;color:var(--verde-nevoa)}
+.letras-miudas li{display:flex;align-items:center;gap:6px}
+.letras-miudas .ic{width:18px;height:18px;color:var(--verde-claro)}
+.retorno{min-height:1.5em;margin:10px 0 0;font-weight:700;color:var(--amarelo)}
+.ver-planos{color:#fff;font-weight:700;margin-top:18px;display:inline-flex;align-items:center;gap:6px;width:max-content}
+
+/* painel de leitura com prisma de trivisão */
+.leitura{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0}
+.leitura-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--verde-nevoa);font-size:.9375rem}
+.leitura-cab strong{color:#fff;font:800 1.0625rem/1.2 var(--f-display);font-stretch:105%;letter-spacing:.01em;text-transform:uppercase}
+.prisma{position:relative;height:var(--alt-prisma,300px);perspective:1400px;display:flex}
+.ripa{position:relative;flex:1;height:100%;transform-style:preserve-3d;transform:rotateX(var(--giro,0deg));transition:transform var(--dur-prisma) var(--ease-mecanica);transition-delay:calc(var(--i) * 34ms)}
+.face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;transform:rotateX(calc(var(--f) * -120deg)) translateZ(var(--apotema,86px))}
+.face-conteudo{position:absolute;top:0;bottom:0;left:calc(var(--i) * -100%);width:calc(var(--n) * 100%)}
+.ripa:first-child .face{border-radius:16px 0 0 16px}.ripa:last-child .face{border-radius:0 16px 16px 0}
+.ripa + .ripa .face{box-shadow:inset 1px 0 0 rgba(0,0,0,.07)}
+.sinalizacao{height:100%;padding:22px 26px;display:grid;grid-template-rows:auto 1fr auto;gap:8px}
+.sinalizacao .linha1{display:flex;justify-content:space-between;align-items:center;gap:12px;font:800 .9375rem/1.2 var(--f-display);font-stretch:100%;letter-spacing:.04em;text-transform:uppercase}
+.sinalizacao .valor{align-self:center;font:700 clamp(4rem,7.2vw,6.3rem)/1 var(--f-medida);letter-spacing:-.04em}
+.sinalizacao .valor small{font-size:.38em;letter-spacing:0;margin-left:.08em;vertical-align:.95em}
+.sinalizacao .rodape{display:flex;justify-content:space-between;align-items:end;gap:12px;font-weight:700}
+.sinalizacao .faixa{font:600 .9375rem var(--f-medida)}
+.estado-ok{background:#fff;color:var(--tinta)} .estado-ok .linha1{color:var(--verde)}
+.estado-desvio{background:var(--amarelo);color:var(--sobre-amarelo)}
+.estado-acao{background:var(--azul);color:#fff}
+.regua{position:relative;height:10px;border-radius:5px;background:currentColor;opacity:.16;margin-top:4px}
+.regua-alvo{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--verde);opacity:1}
+.marcador{position:absolute;top:-6px;width:4px;height:22px;border-radius:2px;background:currentColor}
+.seletor{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,.18);padding:5px;border-radius:12px}
+.seletor button{min-height:48px;border:0;border-radius:8px;background:transparent;color:#fff;font:700 .9375rem/1.15 var(--f-texto);cursor:pointer;padding:6px 8px}
+.seletor button[aria-pressed="true"]{background:#fff;color:var(--verde-fundo)}
+.seletor button:hover:not([aria-pressed="true"]){background:rgba(255,255,255,.12)}
+.nota-demo{font-size:.875rem;color:var(--verde-nevoa);margin:0}
+.broto-heroi{position:absolute;right:clamp(24px,3vw,44px);bottom:0;width:clamp(86px,7.5vw,112px);height:auto;pointer-events:none;transform:translateY(58%);filter:drop-shadow(0 10px 10px rgba(0,40,26,.25))}
+.heroi{position:relative;z-index:1}
+
+/* ---------- seções ---------- */
+section{scroll-margin-top:84px}
+.secao{padding:clamp(88px,10vw,140px) 0 0}
+.secao-cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;margin-bottom:clamp(36px,4vw,56px)}
+.secao h2{font:850 clamp(2.1rem,4.4vw,3.9rem)/.98 var(--f-display);font-stretch:112%;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.secao-cab p{margin:0;color:var(--tinta-2);font-size:1.125rem;max-width:36em;text-wrap:pretty}
+
+/* parede de regras: placas de tamanhos diferentes, como se afixadas na cozinha */
+.parede{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.regra{padding:30px 30px 28px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.regra h3{display:flex;align-items:center;gap:14px;margin:0;font:850 clamp(1.35rem,2vw,1.75rem)/1.05 var(--f-display);font-stretch:108%;letter-spacing:-.01em}
+.regra p{margin:0;max-width:40em;text-wrap:pretty}
+.regra .lei{font:750 .9375rem/1.3 var(--f-display);font-stretch:88%;letter-spacing:.04em;text-transform:uppercase;margin-top:auto}
+.r-temp{grid-column:span 7}.r-val{grid-column:span 5}.r-vis{grid-column:span 5}.r-nc{grid-column:span 7}
+.placa--branca .regra-sub{color:var(--tinta-2)}
+
+/* mini gráfico de turnos */
+.turnos{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;font-size:.9375rem}
+.turnos .rot{font:600 .875rem var(--f-medida);color:var(--tinta-2)}
+.trilha{position:relative;height:30px;border-radius:6px;background:var(--esmalte)}
+.trilha .alvo{position:absolute;top:0;bottom:0;left:var(--a);width:var(--w);background:var(--verde-nevoa);border-left:2px solid var(--verde);border-right:2px solid var(--verde)}
+.trilha .ponto{position:absolute;top:50%;left:var(--x);transform:translate(-50%,-50%);font:700 .8125rem var(--f-medida);padding:3px 7px;border-radius:5px;background:var(--verde);color:#fff;white-space:nowrap}
+.trilha .ponto.fora{background:var(--amarelo);color:var(--sobre-amarelo);box-shadow:0 0 0 2px var(--sobre-amarelo)}
+.trilha .ponto.vazio{background:#fff;color:var(--vermelho);box-shadow:inset 0 0 0 2px var(--vermelho)}
+.escala{display:flex;justify-content:space-between;font:600 .75rem var(--f-medida);color:var(--tinta-3);grid-column:2}
+
+/* semáforo de validade */
+.semaforo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.semaforo li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:9px;background:rgba(0,0,0,.07);font-weight:700}
+.semaforo .num{font-size:.9375rem}
+.semaforo .tag{font:700 .8125rem/1 var(--f-texto);padding:6px 9px;border-radius:6px}
+.tag--vencido{background:var(--vermelho);color:#fff}.tag--48{background:var(--sobre-amarelo);color:var(--amarelo)}.tag--7{background:#fff;color:var(--sobre-amarelo);box-shadow:inset 0 0 0 2px var(--sobre-amarelo)}.tag--ok{background:var(--verde);color:#fff}
+
+/* bloqueios de visita */
+.bloqueios{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bloqueios li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(255,255,255,.28)}
+.bloqueios .ic{color:#fff;margin-top:2px}
+.score{display:flex;align-items:baseline;gap:10px;font:700 .9375rem var(--f-texto)}
+.score .num{font-size:2.6rem;font-weight:700;line-height:1}
+
+/* ciclo de NC */
+.ciclo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;counter-reset:passo}
+.ciclo li{position:relative;padding:14px 12px 0 0;border-top:4px solid rgba(255,255,255,.4);font-weight:700;font-size:.9375rem;line-height:1.3}
+.ciclo li.feito{border-color:#fff}
+.ciclo li.agora{border-color:var(--amarelo)}
+.ciclo li span{display:block;font:600 .8125rem var(--f-medida);opacity:.85;margin-bottom:4px}
+
+/* produto em uso */
+.produto{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.moldura{padding:14px;background:var(--verde-fundo);border-radius:var(--raio-placa-g);box-shadow:var(--sombra-placa)}
+.moldura img{border-radius:12px;width:100%;height:auto}
+.moldura figcaption{color:var(--verde-nevoa);font-size:.9375rem;padding:12px 6px 2px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.moldura figcaption strong{color:#fff}
+.moldura--app{background:var(--tinta)}
+.moldura--app img{object-fit:cover;object-position:left top;aspect-ratio:4/5}
+
+/* cozinha real */
+.cozinha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.cena3d{margin:0;border-radius:var(--raio-placa-g);overflow:hidden;background:#E8ECE7;position:relative;min-height:100%}
+.cena3d img{width:100%;height:100%;object-fit:cover}
+.cena3d figcaption{position:absolute;left:14px;bottom:14px;right:14px;background:rgba(15,29,23,.88);color:#fff;padding:10px 14px;border-radius:10px;font-size:.9375rem}
+.fatos{display:grid;gap:12px;align-content:start}
+.fato{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;padding:22px 24px;border-radius:var(--raio-placa);background:#fff;border:1px solid var(--linha)}
+.fato .sinal{grid-row:span 2;--s:52px}
+.fato h3{margin:0;font:800 1.25rem/1.15 var(--f-display);font-stretch:105%}
+.fato p{margin:0;color:var(--tinta-2)}
+
+/* planos */
+.planos{--filete-recuo:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:0;background:var(--verde-fundo);border-radius:var(--raio-placa-g);color:#fff}
+.planos::before{border-color:rgba(255,255,255,.75);border-radius:16px}
+.plano{padding:36px 34px 34px;display:flex;flex-direction:column;gap:18px;position:relative}
+.plano + .plano{border-left:2px dashed rgba(255,255,255,.35)}
+.plano h3{margin:0;font:850 1.5rem/1 var(--f-display);font-stretch:112%;letter-spacing:.01em;text-transform:uppercase}
+.preco{display:flex;align-items:baseline;gap:6px;margin:0}
+.preco .rs{font:700 1.25rem var(--f-medida)}
+.preco .v{font:700 clamp(3.4rem,5vw,4.6rem)/.9 var(--f-medida);letter-spacing:-.05em}
+.preco .m{color:var(--verde-nevoa);font-weight:700}
+.limites{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:1.0625rem}
+.limites li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.22)}
+.limites .num{font-weight:700;font-size:1.125rem}
+.plano p{margin:0;color:var(--verde-nevoa)}
+.plano .btn{margin-top:auto}
+.plano--destaque{background:var(--verde);border-radius:14px}
+.planos-nota{margin:18px 0 0;color:var(--tinta-2);max-width:62em}
+
+/* dúvidas */
+.duvidas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:48px;align-items:start}
+.duvidas-lista{border-top:2px solid var(--tinta)}
+details{border-bottom:1px solid var(--linha-forte)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 2px;font:800 1.1875rem/1.25 var(--f-display);font-stretch:104%}
+summary::-webkit-details-marker{display:none}
+summary .alternar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--verde);color:#fff;transition:transform var(--dur-estado) var(--ease-saida)}
+details[open] summary .alternar{transform:rotate(45deg);background:var(--verde-fundo)}
+details p{margin:0 0 22px;color:var(--tinta-2);max-width:62ch}
+
+/* fecho */
+.fecho{margin-top:clamp(88px,10vw,140px)}
+.fecho .placa{--raio-placa:var(--raio-placa-g);--filete-recuo:12px;--filete:3px;padding:clamp(40px,6vw,88px) clamp(28px,6vw,88px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center;overflow:hidden}
+.fecho h2{font:850 clamp(2.2rem,4.8vw,4.2rem)/.96 var(--f-display);font-stretch:116%;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+.fecho p{margin:0;color:var(--verde-nevoa);font-size:1.125rem}
+.fecho .inscricao{max-width:none}
+.fecho img{width:min(300px,100%);justify-self:center;margin-bottom:-40%}
+
+.rodape-site{margin-top:0;padding:56px 0 40px;background:var(--tinta);color:#C9D6CF;font-size:.9375rem}
+.rodape-site .envoltorio{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px}
+.rodape-site a{color:#fff}
+.rodape-site p{margin:0 0 6px;max-width:58ch}
+
+@media (max-width:1080px){
+  .heroi .placa{grid-template-columns:1fr;min-height:0}
+  .r-temp,.r-val,.r-vis,.r-nc{grid-column:span 12}
+  .produto,.cozinha,.duvidas,.fecho .placa{grid-template-columns:1fr}
+  .fecho img{margin-bottom:-90px;width:200px}
+  .secao-cab{grid-template-columns:1fr}
+}
+@media (max-width:860px){
+  .nav,.topo .entrar{display:none}
+  .topo .btn{margin-left:auto}
+  .planos{grid-template-columns:1fr}
+  .plano + .plano{border-left:0;border-top:2px dashed rgba(255,255,255,.35)}
+  .ciclo{grid-template-columns:1fr;gap:6px}
+  .ciclo li{border-top:0;border-left:4px solid rgba(255,255,255,.4);padding:4px 0 4px 12px}
+  .ciclo li.feito{border-color:#fff}.ciclo li.agora{border-color:var(--amarelo)}
+}
+@media (max-width:520px){
+  .heroi{padding-top:12px}
+  .heroi .placa{--filete-recuo:8px;padding:40px 22px 34px}
+  .heroi .parafuso{display:none}
+  .topo .btn span.longo{display:none}
+  .marca b{font-size:1.3rem}
+  .regra{padding:26px 22px 24px}
+  .sinalizacao{padding:16px 18px}
+  .seletor button{font-size:.875rem}
+  .broto-heroi{width:84px;right:18px}
+  .plano{padding:30px 24px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .ripa{transition:none}
+  *{transition-duration:0ms!important;animation-duration:0ms!important}
+}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-termo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 17.5V10"/></symbol>
+  <symbol id="i-lote" viewBox="0 0 24 24"><path d="M3 5h18v4H3z"/><path d="M4.5 9v10a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9"/><path d="M9.5 13h5"/></symbol>
+  <symbol id="i-visita" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="m9 11 2 2 4-4"/><path d="M9 17h6"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11.5h-17z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M8 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 7 9.3a4.6 4.6 0 0 0 1 9.2z"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-luva" viewBox="0 0 24 24"><path d="M7 21v-4.5L4.4 12a1.6 1.6 0 0 1 2.7-1.7L9 13V5a1.5 1.5 0 0 1 3 0v6-7.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V16c0 2.8-1.6 5-4.5 5z"/></symbol>
+  <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-lampada" viewBox="0 0 24 24"><path d="M3 4h18"/><path d="M5 4v3h14V4"/><path d="M8 11l-1.5 3M12 11v3.5M16 11l1.5 3"/></symbol>
+  <symbol id="i-assinatura" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M5 16.5 15.5 6l2.5 2.5L7.5 19H5z"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<header class="topo">
+  <div class="envoltorio">
+    <a class="marca" href="#" aria-label="Bopra, página inicial">
+      <svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="26" fill="#00684A"/><rect x="7" y="7" width="114" height="114" rx="20" fill="none" stroke="#fff" stroke-width="5"/><path d="M35 23h17v29c6-8 14-12 25-12 20 0 33 15 33 35s-13 34-33 34c-11 0-19-4-25-12v10H35V23zm17 52c0 11 8 19 19 19s20-8 20-19-9-19-20-19-19 8-19 19z" fill="#fff"/><path d="M68 32c0-16 13-23 29-21-1 16-11 26-29 21z" fill="#B9E4CF"/></svg>
+      <b>bopra</b>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#regras">Como funciona</a>
+      <a href="#produto">Produto</a>
+      <a href="#planos">Planos</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <a class="entrar" href="portal.html">Entrar</a>
+    <a class="btn btn--primario" href="#comecar"><span class="longo">Começar avaliação</span><span class="sr"> de 14 dias</span><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></a>
+  </div>
+</header>
+
+<main id="conteudo">
+  <section class="heroi" aria-labelledby="titulo">
+    <div class="placa placa--verde">
+      <i class="parafuso" aria-hidden="true"></i><i class="parafuso" aria-hidden="true"></i><i class="parafuso" aria-hidden="true"></i><i class="parafuso" aria-hidden="true"></i>
+      <div class="legenda">
+        <h1 id="titulo">Boas práticas que <em>ninguém deixa passar.</em></h1>
+        <p class="sub">Temperatura por turno, lotes e validades, visitas com o roteiro da RDC 216 e não conformidades com ação corretiva. Cada pendência vira um aviso, com quem fez, quando e em qual unidade.</p>
+        <form class="inscricao" id="comecar" novalidate>
+          <div class="campo-email">
+            <label for="email">E-mail profissional</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="voce@suaconsultoria.com.br" required>
+          </div>
+          <button class="btn btn--branco" type="submit">Começar avaliação de 14 dias</button>
+        </form>
+        <p class="retorno" id="retorno" role="status" aria-live="polite"></p>
+        <ul class="letras-miudas">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sem cartão</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Planos a partir de R$ 99/mês</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sem fidelidade</li>
+        </ul>
+        <a class="ver-planos" href="#planos">Ver planos e limites <svg class="ic" aria-hidden="true" style="width:20px;height:20px"><use href="#i-seta"/></svg></a>
+      </div>
+
+      <div class="leitura" aria-labelledby="leitura-titulo">
+        <div class="leitura-cab"><strong id="leitura-titulo">Geladeira 2 · Cozinha central</strong><span>faixa 0 a 5 °C</span></div>
+        <div class="prisma" id="prisma" aria-hidden="true"></div>
+        <p class="sr" id="prisma-texto" aria-live="polite">Geladeira 2: 4,2 °C, dentro da faixa de 0 a 5 °C.</p>
+        <div class="seletor" role="group" aria-label="Simular o que acontece com a leitura">
+          <button type="button" data-face="0" aria-pressed="true">Na faixa</button>
+          <button type="button" data-face="1" aria-pressed="false">Fora da faixa</button>
+          <button type="button" data-face="2" aria-pressed="false">Ação registrada</button>
+        </div>
+        <p class="nota-demo">Demonstração com dados fictícios. A regra é real: desvio sem ação corretiva fica pendente.</p>
+      </div>
+      <img class="broto-heroi" src="renders/broto-3d-transparente.png" alt="">
+    </div>
+  </section>
+
+  <!-- faces do prisma (copiadas para cada ripa pelo script) -->
+  <template id="faces">
+    <div class="sinalizacao estado-ok">
+      <div class="linha1"><span>Dentro da faixa</span><span class="sinal" style="--s:40px"><svg viewBox="0 0 48 48"><rect x="1" y="1" width="46" height="46" rx="8" fill="#00684A"/><path d="m13 25 7 7 15-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="valor num">4,2<small>°C</small></div>
+      <div><div class="regua"><div class="regua-alvo" style="left:12.5%;width:62.5%"></div><div class="marcador" style="left:65%"></div></div>
+      <div class="rodape" style="margin-top:12px"><span>Turno da manhã · 07:12</span><span class="faixa">0 – 5 °C</span></div></div>
+    </div>
+    <div class="sinalizacao estado-desvio">
+      <div class="linha1"><span>Ação corretiva obrigatória</span><span class="sinal" style="--s:44px"><svg viewBox="0 0 48 48"><path d="M24 3 46 44H2z" fill="#FFC20E" stroke="#141414" stroke-width="4" stroke-linejoin="round"/><path d="M24 18v13" stroke="#141414" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="37.5" r="2.6" fill="#141414"/></svg></span></div>
+      <div class="valor num">7,8<small>°C</small></div>
+      <div><div class="regua"><div class="regua-alvo" style="left:12.5%;width:62.5%"></div><div class="marcador" style="left:97%"></div></div>
+      <div class="rodape" style="margin-top:12px"><span>Turno da tarde · 14:10 · fora da faixa</span><span class="faixa">+2,8 °C</span></div></div>
+    </div>
+    <div class="sinalizacao estado-acao">
+      <div class="linha1"><span>Ação registrada</span><span class="sinal" style="--s:42px"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22.5" fill="#00539F" stroke="#fff" stroke-width="3"/><path d="M15 32h18M16.5 28.5 28.5 16.5l3 3-12 12H16.5z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div>
+      <div style="align-self:center"><div style="font:800 clamp(1.5rem,2.4vw,2.1rem)/1.1 var(--f-display);font-stretch:108%">Porta vedada, produto conferido.</div><div style="margin-top:8px;font-weight:500">Nova leitura agendada em 30 min para verificar a eficácia.</div></div>
+      <div class="rodape"><span>Resp.: líder do turno · 14:18</span><span class="faixa">pendência fechada</span></div>
+    </div>
+  </template>
+
+  <section class="secao envoltorio" id="regras" aria-labelledby="regras-t">
+    <div class="secao-cab">
+      <h2 id="regras-t">A regra vira aviso. O aviso vira registro.</h2>
+      <p>O Bopra não é uma planilha com outra cara. Ele conhece as regras de boas práticas e mostra, antes de tudo, o que está pendente.</p>
+    </div>
+    <div class="parede">
+      <article class="placa placa--branca regra r-temp" aria-labelledby="r1">
+        <h3 id="r1"><span class="sinal" style="--s:48px"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="8" fill="#00684A"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 17.5V10"/></g></svg></span>Temperatura é por turno, não por dia</h3>
+        <p class="regra-sub">Cada equipamento tem sua faixa, e um dos limites pode ser aberto: o balcão quente tem mínimo e não tem máximo. Medir o freezer de manhã não dispensa a leitura da tarde.</p>
+        <div class="turnos" role="img" aria-label="Geladeira 2, três turnos: manhã 4,2 °C dentro da faixa, tarde 7,8 °C fora da faixa, noite sem leitura">
+          <span class="rot">manhã</span><div class="trilha"><span class="alvo" style="--a:12.5%;--w:62.5%"></span><span class="ponto" style="--x:65%">4,2</span></div>
+          <span class="rot">tarde</span><div class="trilha"><span class="alvo" style="--a:12.5%;--w:62.5%"></span><span class="ponto fora" style="--x:93%">7,8</span></div>
+          <span class="rot">noite</span><div class="trilha"><span class="alvo" style="--a:12.5%;--w:62.5%"></span><span class="ponto vazio" style="--x:44%">sem leitura</span></div>
+          <div class="escala" aria-hidden="true"><span>−1</span><span>0</span><span>2</span><span>4</span><span>5</span><span>7</span></div>
+        </div>
+        <span class="lei">Desvio sem ação corretiva = pendência</span>
+      </article>
+
+      <article class="placa placa--amarela regra r-val" aria-labelledby="r2">
+        <h3 id="r2"><span class="sinal" style="--s:50px"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 46 44H2z" fill="#FFC20E" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><g transform="translate(15.5 20) scale(.72)" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></svg></span>Validade com a regra guardada</h3>
+        <p>A validade secundária conta da base certa (manipulação, abertura ou fim do descongelamento) e o lote guarda qual regra foi aplicada, para continuar explicável meses depois.</p>
+        <ul class="semaforo" aria-label="Semáforo de validade, quatro faixas">
+          <li><span class="num">L-2510-03</span><span>Feijão cozido</span><span class="tag tag--vencido">Vencido</span></li>
+          <li><span class="num">L-2710-07</span><span>Arroz cozido</span><span class="tag tag--48">Vence em 48 h</span></li>
+          <li><span class="num">L-2610-11</span><span>Molho base</span><span class="tag tag--7">Vence em 7 dias</span></li>
+          <li><span class="num">L-2710-02</span><span>Frango porcionado</span><span class="tag tag--ok">No prazo</span></li>
+        </ul>
+        <span class="lei">Avisos em D-7, D-3, D-1 e D0 · lote vencido cobra a baixa</span>
+      </article>
+
+      <article class="placa placa--azul regra r-vis" aria-labelledby="r3">
+        <h3 id="r3"><span class="sinal" style="--s:50px"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" fill="#00539F" stroke="#fff" stroke-width="3"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 11 2 2 4-4"/><path d="M9 17h6"/></g></svg></span>Visita não encerra com lacuna</h3>
+        <p>Roteiro da RDC 216 com 48 itens em 12 blocos, igual no Android e no iOS. Itens N/A saem do cálculo; cinco itens nunca aceitam N/A.</p>
+        <ul class="bloqueios" aria-label="O encerramento fica bloqueado quando há">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-visita"/></svg>Item sem resposta</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Não conformidade sem foto, quando o item exige evidência</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-luva"/></svg>Apontamento sem responsável</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-assinatura"/></svg>Assinatura não coletada</li>
+        </ul>
+      </article>
+
+      <article class="placa placa--fundo regra r-nc" aria-labelledby="r4">
+        <h3 id="r4"><span class="sinal" style="--s:50px"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="8" fill="#C4161C"/><g transform="translate(12 11)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/></g></svg></span>Não conformidade só fecha com eficácia</h3>
+        <p>O achado nasce na visita, com foto. A ação corretiva tem responsável e prazo, e a pendência só sai do painel depois da verificação de eficácia.</p>
+        <ol class="ciclo" aria-label="Ciclo da não conformidade">
+          <li class="feito"><span>1</span>Achado com foto</li>
+          <li class="feito"><span>2</span>Ação corretiva</li>
+          <li class="feito"><span>3</span>Responsável e prazo</li>
+          <li class="agora"><span>4</span>Verificação de eficácia</li>
+          <li><span>5</span>Encerrada</li>
+        </ol>
+        <div class="score"><span class="num">78%</span><span>conformidade da visita · faixa de atenção (70 a 84)</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="secao envoltorio" id="produto" aria-labelledby="produto-t">
+    <div class="secao-cab">
+      <h2 id="produto-t">O que pede ação aparece primeiro.</h2>
+      <p>No portal, a RT vê todas as unidades: desvios de temperatura, lotes perto do vencimento e o andamento das visitas. No celular, a equipe registra de luva e sem sinal.</p>
+    </div>
+    <div class="produto">
+      <figure class="moldura" style="margin:0">
+        <img src="renders/portal-1440.png" alt="Portal Bopra: painel do dia com desvios de temperatura, lotes a vencer e visitas por unidade" width="1440" height="900" loading="lazy">
+        <figcaption><strong>Portal · painel do dia</strong><span>Dados demonstrativos</span></figcaption>
+      </figure>
+      <figure class="moldura moldura--app" style="margin:0">
+        <img src="renders/app-captura.png" alt="App Bopra: captura de temperatura com teclas grandes para uso de luva" width="430" height="932" loading="lazy">
+        <figcaption><strong>App · leitura com luva</strong><span>Dados demonstrativos</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao envoltorio" id="cozinha" aria-labelledby="cozinha-t">
+    <div class="secao-cab">
+      <h2 id="cozinha-t">Feito para a cozinha, não para a mesa.</h2>
+      <p>O desenho parte do lugar onde o registro acontece: inox, vapor, luz fria e pressa entre um serviço e outro.</p>
+    </div>
+    <div class="cozinha">
+      <figure class="cena3d">
+        <img src="renders/3d-geladeira-desvio.png" alt="Geladeira inox em 3D com display marcando 7,8 °C e placa verde de identificação com a faixa 0 a 5 °C" width="1200" height="1200" loading="lazy">
+        <figcaption>Cada equipamento com nome e faixa, como a placa que já está na porta.</figcaption>
+      </figure>
+      <div class="fatos">
+        <div class="fato"><span class="sinal"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" fill="#00539F"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21v-4.5L4.4 12a1.6 1.6 0 0 1 2.7-1.7L9 13V5a1.5 1.5 0 0 1 3 0v6-7.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V16c0 2.8-1.6 5-4.5 5z"/></g></svg></span><h3>De luva</h3><p>Teclas de 64 pt na captura de temperatura, sem gestos finos e sem teclado do sistema.</p></div>
+        <div class="fato"><span class="sinal"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="8" fill="#00684A"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g></svg></span><h3>A dois metros</h3><p>Estado legível de longe: cor, forma do sinal e palavra dizem a mesma coisa. Nada depende só da cor.</p></div>
+        <div class="fato"><span class="sinal"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 46 44H2z" fill="#FFC20E" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><g transform="translate(14.5 20) scale(.78)" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 7 9.3a4.6 4.6 0 0 0 1 9.2z"/><path d="M3 3l18 18"/></g></svg></span><h3>Sem sinal</h3><p>Os apps registram offline e mostram o estado de cada envio até sincronizar. O portal precisa de conexão.</p></div>
+        <div class="fato"><span class="sinal"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="8" fill="#0F1D17"/><g transform="translate(12 12)" fill="none" stroke="#FFC20E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18"/><path d="M5 4v3h14V4"/><path d="M8 11l-1.5 3M12 11v3.5M16 11l1.5 3"/></g></svg></span><h3>Sob luz fluorescente</h3><p>Contraste AA no mínimo, números em fonte de alta legibilidade e nenhum cinza claro em informação.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao envoltorio" id="planos" aria-labelledby="planos-t">
+    <div class="secao-cab">
+      <h2 id="planos-t">Mesmos módulos. Muda o tamanho da carteira.</h2>
+      <p>Cobrança mensal por organização. Todos incluem visitas e checklists, não conformidades e ações, agenda, lotes e validades, temperaturas, documentos e fichas técnicas.</p>
+    </div>
+    <div class="planos placa">
+      <article class="plano" aria-labelledby="p1">
+        <h3 id="p1">Essencial</h3>
+        <p class="preco"><span class="rs">R$</span><span class="v">99</span><span class="m">/mês</span></p>
+        <ul class="limites"><li>Unidades ativas<span class="num">1</span></li><li>Membros ativos<span class="num">3</span></li></ul>
+        <p>Uma cozinha com equipe pequena.</p>
+        <a class="btn btn--fantasma" href="portal.html?plano=essencial">Avaliar o Essencial</a>
+      </article>
+      <article class="plano plano--destaque" aria-labelledby="p2">
+        <h3 id="p2">Profissional</h3>
+        <p class="preco"><span class="rs">R$</span><span class="v">249</span><span class="m">/mês</span></p>
+        <ul class="limites"><li>Unidades ativas<span class="num">5</span></li><li>Membros ativos<span class="num">15</span></li></ul>
+        <p>Consultoria com cinco cozinhas clientes.</p>
+        <a class="btn btn--branco" href="portal.html?plano=profissional">Avaliar o Profissional</a>
+      </article>
+      <article class="plano" aria-labelledby="p3">
+        <h3 id="p3">Rede</h3>
+        <p class="preco"><span class="rs">R$</span><span class="v">599</span><span class="m">/mês</span></p>
+        <ul class="limites"><li>Unidades ativas<span class="num">20</span></li><li>Membros ativos<span class="num">50</span></li></ul>
+        <p>Operação com várias unidades e equipes.</p>
+        <a class="btn btn--fantasma" href="portal.html?plano=rede">Avaliar o Rede</a>
+      </article>
+    </div>
+    <p class="planos-nota">14 dias de avaliação, uma única vez por organização, sem cartão. O administrador conta como membro ativo. Sem plano anual e sem custo por registro. Valores propostos, em validação.</p>
+  </section>
+
+  <section class="secao envoltorio" id="duvidas" aria-labelledby="duvidas-t">
+    <div class="duvidas">
+      <h2 id="duvidas-t">Dúvidas de quem assina a visita.</h2>
+      <div class="duvidas-lista">
+        <details open><summary>O Bopra atende à RDC 216?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>Ele organiza os registros que a RDC 216/2004 pede no dia a dia: checklists de boas práticas, temperaturas por equipamento, validades e lotes, não conformidades e ações corretivas, com autoria e data. Os critérios de conformidade continuam definidos pela responsável técnica e pela legislação local.</p></details>
+        <details><summary>Substitui a planilha de temperatura?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>Sim. Cada leitura fica registrada por equipamento, com faixa de referência, turno, responsável e horário. Uma leitura fora da faixa vira ação corretiva acompanhada até a verificação de eficácia.</p></details>
+        <details><summary>Os prazos de validade sugeridos valem como parecer?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>Não. As sugestões de implantação são valores de partida. O prazo real depende do produto, do processo e da legislação aplicável, e precisa ser validado pela responsável técnica. Até lá, a tela de lote mostra o aviso de regra não confirmada.</p></details>
+        <details><summary>Funciona sem internet?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>Os aplicativos Android e iOS registram sem conexão e sincronizam quando a internet volta, mostrando o estado de cada envio. O portal web precisa de conexão. Os aplicativos estão em validação e ainda não foram publicados nas lojas.</p></details>
+        <details><summary>Posso imprimir etiquetas?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>A impressão não faz parte desta fase. Você registra produtos e lotes, datas de preparo e validade, conservação e baixas com justificativa.</p></details>
+        <details><summary>O que acontece quando a avaliação termina?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>Sem um plano vigente, novos registros ficam bloqueados, mas o histórico e as pendências continuam disponíveis para consulta. Ao escolher um plano, a operação volta a gravar normalmente.</p></details>
+        <details><summary>Como os dados ficam protegidos?<span class="alternar" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-mais"/></svg></span></summary><p>Cada organização tem os dados isolados das demais, o acesso segue perfil e unidade, e cada alteração guarda autoria e horário. Resumos podem ser exportados em CSV.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="fecho envoltorio" aria-labelledby="fecho-t">
+    <div class="placa placa--verde">
+      <div>
+        <h2 id="fecho-t">Comece pela geladeira que mais preocupa.</h2>
+        <p>Cadastre uma unidade, um equipamento e a primeira leitura. Em 14 dias você sabe se o Bopra serve para a sua rotina.</p>
+        <form class="inscricao" style="margin-top:28px" data-form novalidate>
+          <div class="campo-email"><label for="email2">E-mail profissional</label><input id="email2" type="email" autocomplete="email" placeholder="voce@suaconsultoria.com.br" required></div>
+          <button class="btn btn--branco" type="submit">Começar avaliação</button>
+        </form>
+        <p class="retorno" role="status" aria-live="polite"></p>
+      </div>
+      <img src="renders/broto-3d-transparente.png" alt="Broto, o mascote da Bopra, acenando" loading="lazy">
+    </div>
+  </section>
+</main>
+
+<footer class="rodape-site">
+  <div class="envoltorio">
+    <div>
+      <p><strong style="color:#fff">Bopra</strong> · software brasileiro de boas práticas e segurança alimentar.</p>
+      <p>Proposta visual v2. Telas e números com dados demonstrativos. Endereço bopra.example reservado [PLACEHOLDER].</p>
+    </div>
+    <p><a href="portal.html">Portal</a> · <a href="app.html">App</a> · <a href="directions.html">Direções</a></p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
+  const prisma = document.getElementById('prisma');
+  const faces = document.getElementById('faces').content.children;
+  const textos = [
+    'Geladeira 2: 4,2 °C, dentro da faixa de 0 a 5 °C.',
+    'Geladeira 2: 7,8 °C, fora da faixa. Ação corretiva obrigatória.',
+    'Ação registrada: porta vedada, produto conferido, nova leitura em 30 minutos.'
+  ];
+  let atual = 0, voltas = 0;
+
+  function montar(){
+    const n = innerWidth < 520 ? 4 : 7;
+    prisma.innerHTML = '';
+    prisma.style.setProperty('--n', n);
+    for (let i = 0; i < n; i++){
+      const ripa = document.createElement('div');
+      ripa.className = 'ripa'; ripa.style.setProperty('--i', i);
+      [...faces].forEach((f, k) => {
+        const face = document.createElement('div');
+        face.className = 'face'; face.style.setProperty('--f', k);
+        const c = document.createElement('div'); c.className = 'face-conteudo';
+        c.appendChild(f.cloneNode(true)); face.appendChild(c); ripa.appendChild(face);
+      });
+      prisma.appendChild(ripa);
+    }
+    const h = prisma.getBoundingClientRect().height;
+    prisma.style.setProperty('--apotema', (h / (2 * Math.tan(Math.PI / 3))).toFixed(2) + 'px');
+    girar(atual, true);
+  }
+  function girar(k, semAnim){
+    const passo = ((k - atual) % 3 + 3) % 3;   // sempre gira para a frente, como o prisma real
+    voltas += passo; atual = k;
+    prisma.querySelectorAll('.ripa').forEach(r => {
+      if (semAnim) r.style.transition = 'none';
+      r.style.setProperty('--giro', (voltas * 120) + 'deg');
+      if (semAnim){ r.offsetHeight; r.style.transition = ''; }
+    });
+    document.querySelectorAll('.seletor button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.face === k)));
+    document.getElementById('prisma-texto').textContent = textos[k];
+  }
+  document.querySelectorAll('.seletor button').forEach(b => b.addEventListener('click', () => girar(+b.dataset.face, reduzir.matches)));
+  montar();
+  let largura = innerWidth;
+  addEventListener('resize', () => { if ((innerWidth < 520) !== (largura < 520)) montar(); largura = innerWidth; });
+
+  /* um único momento autoral: o desvio aparece sozinho uma vez, quando o herói está visível */
+  if (!reduzir.matches && !location.search.includes('estatico')){
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting){ setTimeout(() => girar(1), 1400); io.disconnect(); }
+    }, { threshold: .6 });
+    io.observe(prisma);
+  }
+
+  /* formulários: nesta proposta não enviam nada */
+  document.querySelectorAll('form.inscricao').forEach(f => f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const campo = f.querySelector('input'), saida = f.nextElementSibling;
+    if (!campo.value || !campo.checkValidity()){ saida.textContent = 'Digite um e-mail válido, por exemplo nome@empresa.com.br.'; campo.focus(); return; }
+    saida.textContent = 'Proposta visual: no produto, este passo abre o cadastro no portal com o e-mail preenchido.';
+  }));
+})();
+</script>
+</body>
+</html>
