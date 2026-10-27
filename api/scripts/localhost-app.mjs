@@ -37,7 +37,7 @@ const seed=()=>{
     }};
 };
 
-export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
+export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
   if(!['http://localhost:4173','http://127.0.0.1:4173'].includes(webOrigin))throw failure('Origem local inválida.');
   let state=seed();
   if(statePath){
@@ -263,7 +263,7 @@ export async function buildLocalApp({statePath,now=()=>Date.now(),webOrigin='htt
     }
     return json({message:'Operação não implementada no ambiente local simulado'},501);
   };
-  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken},logger:false,fetchImplementation,localMemberRoutes:true});
+  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken},logger:false,fetchImplementation,localMemberRoutes:true,...(globalRateLimitMax?{globalRateLimitMax}:{})});
   app.decorate('localMailRecovery',recovery);
   if(localMailKey)registerLocalMailRoutes(app,{recovery,adminKey:localMailKey});
   else app.addHook('onClose',async()=>recovery.clear());
