@@ -49,6 +49,11 @@
     # Portal, demonstração e prévia embutida do app nunca entram no índice.
     @privada path /portal /portal/* /demo.html /mobile-preview.html
     header @privada X-Robots-Tag "noindex, nofollow"
+    # Versões em Markdown das páginas e llms*.txt, lidas por assistentes de IA.
+    @markdown path *.md
+    header @markdown Content-Type "text/markdown; charset=utf-8"
+    @llms path /llms.txt /llms-full.txt
+    header @llms Content-Type "text/plain; charset=utf-8"
     root * /srv/site
     file_server
 }
