@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bopra · Portal · Painel do dia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Portal (Operate). Mesmo sistema da landing: verde-garrafa como tinta, neutros quentes, hairlines, densidade de ferramenta. */
+:root{
+  --bg:#F4F6F3; --card:#FFFFFF; --fg:#10291F; --mute:#3D5348; --line:#DDE5DF; --line-2:#C9D6CE; --soft:#EAF0EB;
+  --brand:#0B6B4C; --brand-h:#064A34; --brand-tint:#DDF5E8; --dark:#0F2E27; --dark-2:#1B2621;
+  --ok:#0B6B4C; --ok-bg:#DDF5E8; --warn:#8A4105; --warn-bg:#FDF1E3; --crit:#A11F15; --crit-bg:#FDECEA;
+  --font:"Figtree",system-ui,sans-serif; --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --r:14px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13.5px/1.5 var(--font);-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:232px 1fr;min-height:100%}
+::selection{background:var(--brand);color:#fff}
+h1,h2,h3,h4{margin:0;font-family:var(--display);font-weight:700;letter-spacing:-.02em}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line-2);background:#fff;font:500 13px var(--font);color:var(--fg);cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--fg)}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#fff}.btn-p:hover{background:var(--brand-h)}
+.tag{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--font);padding:2px 8px;border-radius:6px;white-space:nowrap}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.t-ok{background:var(--ok-bg);color:var(--ok)}.t-w{background:var(--warn-bg);color:var(--warn)}.t-c{background:var(--crit-bg);color:var(--crit)}.t-n{background:var(--soft);color:var(--mute)}
+
+/* sidebar */
+.side{background:#fff;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;padding:4px 8px 16px}
+.brand img{width:24px;height:24px;border-radius:6px}
+.org{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.org b{display:block;font-weight:500}.org span{color:var(--mute);font-size:12px}
+.side a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);color:var(--mute);text-decoration:none;font-weight:500}
+.side a:hover{background:var(--soft);color:var(--fg)}
+.side a.on{background:var(--brand-tint);color:var(--brand)}
+.side a .n{margin-left:auto;font:500 11px var(--mono);background:var(--crit);color:#fff;padding:1px 6px;border-radius:999px}
+.side .grp{font:500 11px var(--font);color:var(--mute);letter-spacing:.05em;text-transform:uppercase;padding:14px 10px 4px}
+.side .me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.side .me i{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font:500 11px var(--font);font-style:normal}
+.side .me b{display:block;font-weight:500}.side .me span{color:var(--mute);font-size:12px}
+
+/* main */
+main{min-width:0;display:flex;flex-direction:column}
+.top{height:56px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:12px;padding:0 24px;position:sticky;top:0;z-index:2}
+.top h1{font-size:16px}
+.top .date{color:var(--mute);font-family:var(--mono);font-size:12px}
+.top .sp{flex:1}
+.top .search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r);padding:0 10px;height:34px;width:280px;color:var(--mute)}
+.top .search span{font-family:var(--mono);font-size:11px;margin-left:auto;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.body{padding:20px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.col{min-width:0;display:flex;flex-direction:column;gap:20px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.kpi.c{background:var(--crit-bg);border-color:var(--crit-bg)}.kpi.w{background:var(--warn-bg);border-color:var(--warn-bg)}
+.kpi span{color:var(--mute);display:block;font-size:12.5px}
+.kpi b{display:block;font:500 30px/1.1 var(--mono);letter-spacing:-.03em;margin:6px 0 4px}
+.kpi small{color:var(--mute);font-size:12px}
+.kpi.c b{color:var(--crit)}.kpi.w b{color:var(--warn)}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card header h2{font-size:14px}
+.card header .f{margin-left:auto;display:flex;gap:6px}
+.card header .f button{height:28px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:none;font:500 12px var(--font);color:var(--mute);cursor:pointer}
+.card header .f button[aria-pressed="true"]{background:var(--soft);color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--mute);padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12px}
+td{padding:10px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.sel td{background:var(--brand-tint)}
+tbody tr:hover td{background:var(--soft)}
+tr.sel:hover td{background:var(--brand-tint)}
+td .s{font-weight:500;display:block}
+td .sub{color:var(--mute);font-size:12px}
+td.h{font-family:var(--mono);color:var(--mute);width:64px}
+.age{font-family:var(--mono);font-size:12px;color:var(--mute)}
+
+/* grade de turnos */
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));font-size:12.5px}
+.grid>div{padding:9px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;min-width:0}
+.grid .hd{background:var(--bg);color:var(--mute);font-size:12px;font-weight:500}
+.grid .eq b{font-weight:500}.grid .eq span{color:var(--mute);font-size:11.5px;font-family:var(--mono)}
+.v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.v.w{color:var(--warn)}.v.c{color:var(--crit)}
+.v.none{color:var(--mute);font-style:italic;font-family:var(--font)}
+.v .who{color:var(--mute);font-size:11px;margin-left:6px;font-family:var(--font)}
+.grid>div:nth-last-child(-n+4){border-bottom:0}
+
+/* painel lateral */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);position:sticky;top:76px;display:flex;flex-direction:column}
+.panel header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.panel header h2{font-size:15px}
+.panel header .meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:12px}
+.read{display:flex;align-items:baseline;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+.read b{font:500 48px/1 var(--mono);letter-spacing:-.04em;color:var(--crit)}
+.read span{color:var(--mute);font-size:12.5px}
+.read .rng{margin-left:auto;text-align:right;font-size:12px;color:var(--mute)}
+.read .rng b{display:block;font:500 14px var(--mono);color:var(--fg);letter-spacing:0}
+.tl{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:48px 1fr;gap:8px 12px;font-size:12.5px}
+.tl .h{font-family:var(--mono);color:var(--mute)}
+.tl .m b{font-weight:500}.tl .m span{color:var(--mute)}
+.tl .m.sys{color:var(--mute)}
+.form{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.form label{font-size:12.5px;font-weight:500;display:flex;flex-direction:column;gap:5px}
+.form input,.form textarea,.form select{font:13px var(--font);border:1px solid var(--line-2);border-radius:6px;padding:8px 10px;background:#fff;color:var(--fg)}
+.form textarea{min-height:64px;resize:vertical}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.form .hint{font-size:12px;color:var(--mute);margin:0}
+
+@media (max-width:1100px){.body{grid-template-columns:1fr}.panel{position:static}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){body{grid-template-columns:1fr}.side{display:none}.top .search{display:none}.top{padding:0 16px;gap:8px}.top .date{display:none}.body{padding:16px}.card{overflow-x:auto}.card>table,.card>.grid{min-width:620px}.card header{flex-wrap:wrap}.card header .f{margin-left:0}}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand"><img src="img/mark.svg" alt="">Bopra</div>
+  <div class="org"><div><b>Nutri Consultoria</b><span>5 unidades · plano Profissional</span></div><svg class="i" viewBox="0 0 24 24"><path d="M8 10l4 4 4-4"/></svg></div>
+  <a class="on" href="#"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Painel do dia<span class="n">3</span></a>
+  <div class="grp">Registros</div>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg>Temperaturas</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>Lotes e validades</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Visitas</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Não conformidades</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Agenda</a>
+  <div class="grp">Organização</div>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Documentos e fichas</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 6 5"/></svg>Equipe e unidades</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Assinatura e plano</a>
+  <div class="me"><i>AL</i><div><b>Ana Lima</b><span>RT · CRN 00000</span></div></div>
+</aside>
+
+<main>
+  <div class="top"><h1>Painel do dia</h1><span class="date">ter, 27 out 2026 · 14:32</span><span class="sp"></span>
+    <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar lote, equipamento, unidade<span>/</span></div>
+    <a class="btn" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Relatório do mês</a>
+    <a class="btn btn-p" href="#">Nova visita</a>
+  </div>
+
+  <div class="body">
+    <div class="col">
+      <div class="kpis">
+        <div class="kpi c"><span>Desvios sem ação</span><b>2</b><small>Geladeira 2 · Freezer 1</small></div>
+        <div class="kpi w"><span>Lotes vencendo em 48 h</span><b>4</b><small>1 já vencido sem baixa</small></div>
+        <div class="kpi"><span>Leituras do turno</span><b>31<span style="display:inline;font-size:16px;color:var(--mute)">/36</span></b><small>5 faltando · turno da tarde</small></div>
+        <div class="kpi"><span>Visitas em andamento</span><b>1</b><small>Escola 14 · 45 de 48 itens</small></div>
+      </div>
+
+      <section class="card">
+        <header><h2>Pendências</h2><span class="tag t-c">2 críticas</span><span class="tag t-w">4 atenção</span>
+          <div class="f"><button aria-pressed="true">Todas as unidades</button><button aria-pressed="false">Cozinha Central</button><button aria-pressed="false">Padaria Sul</button><button aria-pressed="false">Escola 14</button></div></header>
+        <table>
+          <thead><tr><th>Hora</th><th>Pendência</th><th>Unidade</th><th>Responsável</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr class="sel"><td class="h">14:10</td><td><span class="s">Geladeira 2 · 7,8 °C</span><span class="sub">fora da faixa 0 a 5 °C · leitura de Carlos</span></td><td>Cozinha Central</td><td>Ana Lima</td><td><span class="tag t-c">aguardando ação</span></td></tr>
+            <tr><td class="h">13:52</td><td><span class="s">Freezer 1 · −12 °C</span><span class="sub">acima de −18 °C · leitura de Jorge</span></td><td>Padaria Sul</td><td>Ana Lima</td><td><span class="tag t-c">aguardando ação</span></td></tr>
+            <tr><td class="h">11:30</td><td><span class="s">L-2510-03 · Feijão cozido</span><span class="sub">venceu hoje · base: fim da cocção</span></td><td>Cozinha Central</td><td>Bruna Souza</td><td><span class="tag t-w">baixa pendente</span></td></tr>
+            <tr><td class="h">09:15</td><td><span class="s">Visita · 3 itens sem resposta</span><span class="sub">bloco 7 · manipuladores</span></td><td>Escola 14</td><td>Ana Lima</td><td><span class="tag t-w">em andamento</span></td></tr>
+            <tr><td class="h">08:40</td><td><span class="s">NC-0412 · verificação de eficácia</span><span class="sub">ação de 20/10 · prazo hoje</span></td><td>Hospital Leste</td><td>Marcos Reis</td><td><span class="tag t-w">vence hoje</span></td></tr>
+            <tr><td class="h">—</td><td><span class="s">Turno da noite sem leitura</span><span class="sub">ontem · Balcão quente</span></td><td>Refeitório Norte</td><td>—</td><td><span class="tag t-n">registrar falta</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <header><h2>Leituras por turno · Cozinha Central</h2><span class="age">hoje</span>
+          <div class="f"><button aria-pressed="true">Hoje</button><button aria-pressed="false">Semana</button><button aria-pressed="false">Mês</button></div></header>
+        <div class="grid">
+          <div class="hd">Equipamento · faixa</div><div class="hd">Manhã</div><div class="hd">Tarde</div><div class="hd">Noite</div>
+          <div class="eq"><div><b>Geladeira 1</b><br><span>0 a 5 °C</span></div></div><div class="v">3,1<span class="who">Ana</span></div><div class="v">4,0<span class="who">Carlos</span></div><div class="v none">—</div>
+          <div class="eq"><div><b>Geladeira 2</b><br><span>0 a 5 °C</span></div></div><div class="v">3,8<span class="who">Ana</span></div><div class="v c">7,8<span class="who">Carlos</span></div><div class="v none">—</div>
+          <div class="eq"><div><b>Freezer 1</b><br><span>até −18 °C</span></div></div><div class="v">−19,5<span class="who">Ana</span></div><div class="v">−18,2<span class="who">Carlos</span></div><div class="v none">—</div>
+          <div class="eq"><div><b>Balcão quente</b><br><span>mín. 60 °C · sem máximo</span></div></div><div class="v">64<span class="who">Ana</span></div><div class="v w">58<span class="who">Carlos</span></div><div class="v none">—</div>
+          <div class="eq"><div><b>Câmara fria</b><br><span>0 a 5 °C</span></div></div><div class="v">2,4<span class="who">Ana</span></div><div class="v">2,9<span class="who">Carlos</span></div><div class="v none">—</div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel" aria-label="Detalhe da pendência">
+      <header><span class="tag t-c">aguardando ação corretiva</span><h2>Geladeira 2 · Cozinha Central</h2><div class="meta"><span>Leitura de Carlos</span><span>·</span><span>14:10, turno da tarde</span><span>·</span><span class="mono">há 22 min</span></div></header>
+      <div class="read"><b>7,8</b><span>°C</span><div class="rng">faixa do equipamento<b>0 a 5 °C</b></div></div>
+      <div class="tl">
+        <span class="h">06:02</span><div class="m"><b>3,8 °C</b> <span>· Ana · dentro da faixa</span></div>
+        <span class="h">14:10</span><div class="m"><b>7,8 °C</b> <span>· Carlos · fora da faixa</span></div>
+        <span class="h">14:11</span><div class="m sys">Pendência aberta. RT avisada por push e e-mail.</div>
+      </div>
+      <form class="form" onsubmit="return false">
+        <label>Ação corretiva<textarea placeholder="O que foi feito? Ex.: borracha da porta ajustada, produto remanejado.">Borracha da porta estava solta. Ajustei e remanejei os laticínios para a Geladeira 1.</textarea></label>
+        <div class="two"><label>Nova leitura (°C)<input class="mono" value="4,6"></label><label>Responsável<select><option>Ana Lima (RT)</option><option>Carlos Mota</option></select></label></div>
+        <label>Verificação de eficácia<select><option>Reler em 2 horas</option><option>Reler no próximo turno</option><option>Não se aplica</option></select></label>
+        <p class="hint">A pendência só encerra com ação, nova leitura dentro da faixa e responsável. O registro guarda quem, quando e a regra aplicada.</p>
+        <div class="acts"><button class="btn" type="button">Anexar foto</button><button class="btn btn-p" type="submit">Registrar ação</button></div>
+      </form>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

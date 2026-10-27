@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bopra · Landing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Proposta 2 · Cozinha viva. Clara e amigável: o produto é o herói, mini-interfaces vivas nos cartões, Broto em poses. */
+:root{
+  --bg:#F4F6F3; --card:#FFFFFF; --fg:#0E1A15; --mute:#5A6963; --line:#DCE3DE;
+  --bopra:#0B6B4C; --bopra-dk:#075239; --mint:#DDF5E8; --mint-2:#BFEBD0; --petrol:#0F2E27;
+  --amber:#F2B544; --amber-bg:#FFF4DC; --amber-ink:#7A4D00; --red:#C8321F; --red-bg:#FDEAE7;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1); --r:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+::selection{background:var(--mint-2);color:var(--fg)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.03em;text-wrap:balance;line-height:1.02}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--bopra);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:14px;border:1px solid transparent;font:600 15px var(--body);text-decoration:none;color:var(--fg);cursor:pointer;transition:transform .35s var(--ease),background .25s,box-shadow .25s}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--bopra);color:#fff;box-shadow:0 10px 24px -12px rgba(11,107,76,.7)}
+.btn-p:hover{background:var(--bopra-dk)}
+.btn-s{background:#fff;border-color:var(--line)}
+.btn-s:hover{border-color:var(--fg)}
+.btn-w{background:#fff;color:var(--bopra)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:9;background:rgba(244,246,243,.85);backdrop-filter:blur(10px);border-bottom:1px solid rgba(220,227,222,.6)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px var(--display);text-decoration:none;color:var(--fg)}
+.brand img{width:30px;height:30px;border-radius:8px}
+.nav nav{display:flex;gap:24px;font-size:14px;font-weight:500}
+.nav nav a{text-decoration:none;color:var(--mute)}
+.nav nav a:hover{color:var(--fg)}
+
+/* hero */
+.hero{overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:72px 48px}
+.hero h1{font-size:clamp(40px,5.4vw,66px)}
+.hero h1 em{font-style:normal;color:var(--bopra);position:relative;white-space:nowrap}
+.hero h1 em svg{position:absolute;left:0;right:0;bottom:-.12em;height:.28em;width:100%}
+.hero h1 em path{stroke:var(--amber);stroke-width:7;fill:none;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1s .5s var(--ease) forwards}
+.hero p.lead{font-size:18px;color:var(--mute);max-width:46ch;margin:22px 0 28px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero .note{margin:14px 0 0;font-size:13px;color:var(--mute)}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+.stage{position:relative;min-height:600px;display:flex;justify-content:flex-end;align-items:center;padding-right:48px}
+.stage .halo{position:absolute;inset:8% 4%;border-radius:40px;background:radial-gradient(70% 60% at 50% 40%,#E3F3EA,transparent 70%)}
+.phone{position:relative;width:300px;height:600px;border-radius:44px;background:#0E1A15;padding:12px;box-shadow:0 40px 60px -30px rgba(14,26,21,.45),0 0 0 1px rgba(0,0,0,.2);animation:rise .9s var(--ease) both}
+.phone .scr{background:#F7F9F6;border-radius:34px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:12.5px}
+.phone .top{padding:16px 18px 0;display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--mute)}
+.phone .ttl{padding:14px 18px 6px;font:700 20px/1.05 var(--display);letter-spacing:-.02em}
+.phone .ttl small{display:block;font:500 12px var(--body);color:var(--mute);margin-top:4px}
+.phone .pend{margin:10px 14px 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.phone .pend h4{margin:0;font:600 12px var(--body);color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.d-r{background:var(--red)}.d-a{background:var(--amber)}.d-g{background:var(--bopra)}
+.row b{display:block;font-weight:600}
+.row span{color:var(--mute);font-size:11.5px}
+.row .v{margin-left:auto;font:500 12px var(--mono)}
+.phone .fab{margin:auto 14px 16px;background:var(--bopra);color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:600;font-size:14px}
+.chip{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 18px 30px -18px rgba(14,26,21,.35);font-size:13px;display:flex;gap:10px;align-items:center;animation:gfloat 5.2s ease-in-out infinite alternate,rise .9s var(--ease) both}
+.chip b{font-weight:600}
+.chip .mono{font-size:12px;color:var(--mute)}
+.chip .ok{background:var(--mint);color:var(--bopra-dk);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600}
+.chip .at{background:var(--amber-bg);color:var(--amber-ink);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600}
+.c1{left:0;top:12%;max-width:210px;animation-duration:5.6s,.9s;animation-delay:0s,.2s}
+.c2{left:0;top:42%;max-width:210px;animation-duration:4.8s,.9s;animation-delay:.6s,.35s}
+.c3{left:0;bottom:12%;max-width:210px;animation-duration:6s,.9s;animation-delay:1s,.5s}
+.broto{position:absolute;right:-24px;bottom:-10px;width:150px;height:auto;animation:gfloat 6.4s ease-in-out infinite alternate;filter:drop-shadow(0 20px 20px rgba(14,26,21,.25))}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes gfloat{from{translate:0 0}to{translate:0 -12px}}
+
+/* marquee */
+.marq{border-block:1px solid var(--line);background:#fff;padding-block:20px;overflow:hidden}
+.marq p{margin:0 0 14px;text-align:center;font-size:13px;color:var(--mute)}
+.track{display:flex;gap:14px;width:max-content;animation:marq 40s linear infinite}
+.track span{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;font-weight:500;font-size:14px;white-space:nowrap}
+.track span i{width:8px;height:8px;border-radius:50%;background:var(--mint-2);font-style:normal}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* passos */
+.sec{padding-block:96px}
+.sec h2{font-size:clamp(34px,4.4vw,52px);max-width:22ch}
+.sec .sub{margin:14px 0 0;color:var(--mute);max-width:56ch;font-size:17px}
+.steps{position:relative;margin-top:56px}
+.steps svg.line{position:absolute;left:4%;right:4%;top:-26px;width:92%;height:70px}
+.steps svg.line path{fill:none;stroke:var(--bopra);stroke-width:2.5;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw2 1.6s .3s var(--ease) forwards}
+.steps svg.line circle{fill:var(--bopra)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 22px;display:flex;flex-direction:column;gap:14px}
+.step .vis{height:150px;border-radius:16px;background:var(--mint);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.step h3{font-size:20px}
+.step p{margin:0;color:var(--mute);font-size:14.5px}
+.step .n{position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:#fff;font:600 12px var(--mono);display:grid;place-items:center}
+@keyframes draw2{to{stroke-dashoffset:0}}
+.tiles{display:flex;gap:8px}
+.tiles span{width:48px;height:48px;border-radius:12px;background:#fff;display:grid;place-items:center;font:600 11px var(--mono);color:var(--bopra);box-shadow:0 6px 12px -8px rgba(0,0,0,.3)}
+.vis .ph{width:120px;background:#fff;border-radius:14px;padding:10px;font-size:11px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 20px -12px rgba(0,0,0,.4)}
+.vis .ph b{font:600 18px var(--mono)}
+.vis .ph i{font-style:normal;background:var(--amber-bg);color:var(--amber-ink);border-radius:6px;padding:2px 6px;font-weight:600}
+.vis .sig{width:150px;background:#fff;border-radius:14px;padding:12px;font-size:11px;box-shadow:0 10px 20px -12px rgba(0,0,0,.4)}
+.vis .sig svg{width:100%;height:36px}
+.vis .sig svg path{fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300;animation:draw2 2s 1s var(--ease) forwards}
+
+/* mosaico */
+.mosaic{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:48px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px;grid-column:span 2;min-width:0}
+.tile.w{grid-column:span 4}
+.tile.dark{background:var(--petrol);color:#fff;border-color:var(--petrol)}
+.tile.dark p{color:rgba(255,255,255,.72)}
+.tile h3{font-size:20px}
+.tile p{margin:0;color:var(--mute);font-size:14.5px}
+.tile .ui{margin-top:auto;padding-top:8px}
+.bars{display:grid;grid-template-columns:48px 1fr;gap:8px 10px;font:500 12px var(--mono);align-items:center}
+.bars .b{height:22px;background:var(--mint);border-radius:6px;position:relative}
+.bars .b i{position:absolute;top:0;bottom:0;left:0;background:var(--bopra);border-radius:6px;width:0;animation:fill 1.2s .3s var(--ease) forwards}
+.bars .b em{position:absolute;right:8px;top:3px;font-style:normal;font-size:11px}
+.bars .b.hot i{background:var(--amber)}
+.bars .b.none{background:repeating-linear-gradient(45deg,#fff 0 6px,var(--mint) 6px 12px)}
+.bars .b.none em{color:var(--red)}
+@keyframes fill{to{width:var(--w)}}
+.lotes{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.lotes div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--bg)}
+.lotes b{font-weight:600;flex:1}
+.lotes .pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.p-r{background:var(--red);color:#fff}.p-a{background:var(--amber-bg);color:var(--amber-ink)}.p-g{background:var(--mint);color:var(--bopra-dk)}
+.check{display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.check label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08)}
+.check label i{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:11px;font-style:normal}
+.check label.on i{background:var(--mint-2);border-color:var(--mint-2);color:var(--petrol)}
+.check .sc{margin-top:4px;display:flex;justify-content:space-between;font:500 12px var(--mono);color:rgba(255,255,255,.7)}
+.nc{border-radius:14px;background:var(--red-bg);padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.nc b{color:var(--red)}
+.nc .act{background:#fff;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;gap:10px}
+.nc .act span{color:var(--bopra-dk);font-weight:600}
+.pdf{display:flex;gap:12px;align-items:center;font-size:13px}
+.pdf .pg{width:58px;height:74px;background:#fff;border:1px solid var(--line);border-radius:6px;position:relative;box-shadow:0 8px 14px -10px rgba(0,0,0,.3)}
+.pdf .pg::before,.pdf .pg::after{content:"";position:absolute;left:8px;right:8px;height:3px;background:var(--line);border-radius:2px;top:14px;box-shadow:0 8px 0 var(--line),0 16px 0 var(--line),0 24px 0 var(--line)}
+.pdf .pg::after{top:48px;width:40%;background:var(--bopra);box-shadow:none}
+.units{display:flex;flex-wrap:wrap;gap:6px}
+.units span{padding:6px 10px;border-radius:999px;background:var(--bg);font-size:12.5px;font-weight:500}
+.units span.a{background:var(--amber-bg);color:var(--amber-ink)}
+
+
+/* avisos nos dispositivos: Live Activity (iOS) e Live Update (Android) */
+.alerts{padding-block:96px 0}
+.alerts .wrap>h2{font-size:clamp(34px,4.4vw,52px);max-width:22ch}
+.alerts .wrap>.sub{margin:14px 0 0;color:var(--mute);max-width:58ch;font-size:17px}
+.devs{display:grid;grid-template-columns:minmax(0,1fr) 300px 300px;gap:40px;align-items:center;margin-top:48px}
+.devs ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.devs li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.devs li i{flex:none;width:34px;height:34px;border-radius:10px;background:var(--mint);display:grid;place-items:center}
+.devs li i svg{width:18px;height:18px;stroke:var(--bopra-dk);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.devs li b{display:block}.devs li span{color:var(--mute);font-size:14px}
+.devs .note{margin:18px 0 0;font-size:12.5px;color:var(--mute);max-width:40ch}
+.iph{position:relative;width:300px;height:620px;border-radius:48px;background:#0B0F0D;padding:10px;box-shadow:0 40px 60px -30px rgba(14,26,21,.5),inset 0 0 0 2px #2a312d;animation:gfloat 6s ease-in-out infinite alternate}
+.iph .scr{position:relative;height:100%;border-radius:40px;overflow:hidden;color:#fff;background:radial-gradient(90% 60% at 50% 100%,#6FC795 0%,#1C8562 40%,#0F2E27 100%)}
+.iph .sb{display:flex;justify-content:space-between;padding:16px 26px 0;font:600 12px var(--body)}
+.iph .di{position:absolute;left:50%;top:12px;translate:-50%;height:36px;width:160px;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 6px;font:600 13px var(--mono);box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.iph .di img{width:24px;height:24px;object-fit:contain}
+.iph .di b{color:#FFB38A;font-weight:600}
+.iph .di i{width:8px;height:8px;border-radius:50%;background:#E2593F;margin-right:6px;font-style:normal}
+.iph .clock{margin-top:62px;text-align:center}
+.iph .clock small{display:block;font:500 15px var(--body);opacity:.9}
+.iph .clock b{display:block;font:500 74px/1 var(--display);letter-spacing:-.045em}
+.la{margin:40px 10px 0;background:rgba(16,41,31,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
+.la .h{display:flex;align-items:center;gap:8px;font-weight:600}
+.la .h img{width:26px;height:26px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
+.la .h span{margin-left:auto;font-weight:400;opacity:.7;font-size:11.5px}
+.la .big{font:700 22px/1.1 var(--display);letter-spacing:-.02em}
+.la .big em{font-style:normal;color:#FFB38A}
+.la .st{display:flex;gap:6px;align-items:center;font-size:12px;opacity:.85}
+.la .st i{width:8px;height:8px;border-radius:50%;background:#E2593F;font-style:normal;box-shadow:0 0 0 4px rgba(226,89,63,.25)}
+.la .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:2px}
+.la .steps span{height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
+.la .steps span.on{background:#BFEBD0}.la .steps span.now{background:#FFB38A}
+.la .lbl{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:10.5px;opacity:.75}
+.la .lbl span:nth-child(2){text-align:center}.la .lbl span:last-child{text-align:right}
+.la .btns{display:flex;gap:8px;margin-top:2px}
+.la .btns span{flex:1;text-align:center;padding:9px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:600}
+.la .btns span.p{background:#fff;color:#0F2E27}
+.ntf{margin:10px 10px 0;background:rgba(255,255,255,.9);color:#10291F;border-radius:20px;padding:12px 14px;display:flex;gap:10px;font-size:12.5px}
+.ntf img{width:30px;height:30px;border-radius:8px}
+.ntf b{display:block}.ntf span{color:#3D5348}.ntf .t{margin-left:auto;font-size:11px;color:#3D5348;white-space:nowrap}
+.and{position:relative;width:300px;height:620px;border-radius:32px;background:#15181A;padding:8px;box-shadow:0 40px 60px -30px rgba(14,26,21,.5),inset 0 0 0 2px #2d3235;animation:gfloat 6.6s ease-in-out infinite alternate;animation-delay:.8s}
+.and .scr{height:100%;border-radius:25px;overflow:hidden;background:#0F2E27;color:#fff;display:flex;flex-direction:column;position:relative}
+.and .hole{position:absolute;left:50%;top:12px;translate:-50%;width:12px;height:12px;border-radius:50%;background:#000;box-shadow:0 0 0 2px #1a1f1c}
+.and .sb{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0;font:600 12px var(--body)}
+.and .chip{position:static;animation:none;max-width:none;box-shadow:none;border:0;padding:3px 8px 3px 4px;border-radius:999px;background:#E2593F;color:#fff;font:600 11.5px var(--mono);display:inline-flex;align-items:center;gap:5px}
+.and .chip img{width:16px;height:16px;object-fit:contain;background:#fff;border-radius:50%;padding:1px}
+.and .shade{margin:22px 10px 0;display:flex;flex-direction:column;gap:8px}
+.and .qs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.and .qs span{height:44px;border-radius:22px;background:#BFEBD0;color:#0F2E27;display:flex;align-items:center;padding:0 16px;font:600 12px var(--body)}
+.and .qs span.off{background:rgba(255,255,255,.14);color:#fff}
+.lu{background:#F6F7F2;color:#10291F;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.lu .h{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#3D5348}
+.lu .h img{width:18px;height:18px;border-radius:5px}
+.lu .h span{margin-left:auto}
+.lu .t{font:700 15px/1.2 var(--display);letter-spacing:-.01em}
+.lu .t em{font-style:normal;color:#A11F15}
+.lu p{margin:0;color:#3D5348}
+.lu .pb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.lu .pb span{height:6px;border-radius:3px;background:#DDE5DF}
+.lu .pb span.on{background:#0B6B4C}.lu .pb span.now{background:#E2593F}
+.lu .lbl{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:10.5px;color:#3D5348}
+.lu .lbl span:nth-child(2){text-align:center}.lu .lbl span:last-child{text-align:right}
+.lu .btns{display:flex;gap:14px;font-weight:600;color:#0B6B4C;margin-top:2px}
+.lu.sm{gap:4px}.lu.sm .t{font-size:13px}
+@media (max-width:1100px){.devs{grid-template-columns:1fr 1fr}.devs>div:first-child{grid-column:1/-1}}
+@media (max-width:700px){.devs{grid-template-columns:1fr;justify-items:center}.devs>div:first-child{justify-self:stretch}}
+
+/* faixa escura */
+.band{background:var(--petrol);color:#fff;overflow:hidden}
+.band .wrap{padding-block:96px 0;text-align:center}
+.band h2{font-size:clamp(34px,4.4vw,52px);margin:0 auto}
+.band p{color:rgba(255,255,255,.7);max-width:50ch;margin:14px auto 48px;font-size:17px}
+.devices{position:relative;display:flex;justify-content:flex-start;align-items:flex-end;padding-left:4%}
+.laptop{width:min(820px,78%);background:#1b2a25;border-radius:18px 18px 0 0;padding:12px 12px 0;box-shadow:0 -10px 60px -20px rgba(0,0,0,.6)}
+.laptop .scr{background:#F7F9F6;border-radius:10px 10px 0 0;height:380px;display:grid;grid-template-columns:170px 1fr;overflow:hidden;color:var(--fg);text-align:left;font-size:12px}
+.side{background:#fff;border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:6px}
+.side b{font:700 15px var(--display);margin-bottom:10px}
+.side span{padding:7px 10px;border-radius:8px;color:var(--mute)}
+.side span.on{background:var(--mint);color:var(--bopra-dk);font-weight:600}
+.main{padding:18px;display:flex;flex-direction:column;gap:12px}
+.main h4{margin:0;font:700 18px var(--display);letter-spacing:-.02em}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font:600 22px var(--mono);letter-spacing:-.02em}
+.kpi span{color:var(--mute)}
+.kpi.r b{color:var(--red)}.kpi.a b{color:var(--amber-ink)}
+.tbl{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl div{display:grid;grid-template-columns:70px 1fr 110px 90px;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}
+.tbl div:first-child{border-top:0;color:var(--mute);font-weight:500}
+.tbl .s{font-weight:600}
+.band .phone{position:absolute;right:3%;bottom:-40px;width:170px;height:340px;border-radius:28px;padding:8px;animation:none;display:none}
+.band .phone .scr{border-radius:22px;font-size:9px}
+@media (min-width:960px){.band .phone{display:block}}
+
+/* confiança + final */
+.trust .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.trust ul{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px}
+.trust li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.trust li i{flex:none;width:34px;height:34px;border-radius:10px;background:var(--mint);display:grid;place-items:center}
+.trust li i svg{width:18px;height:18px;stroke:var(--bopra-dk);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trust li b{display:block}
+.trust li span{color:var(--mute);font-size:14px}
+.trust .fig{display:flex;justify-content:center}
+.trust .fig img{width:min(360px,80%);height:auto;animation:gfloat 6s ease-in-out infinite alternate;filter:drop-shadow(0 30px 24px rgba(14,26,21,.22))}
+
+.plans h2{text-align:center}
+.plans .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:14px}
+.plan.rec{border:2px solid var(--bopra);position:relative}
+.plan.rec::before{content:"Mais escolhido";position:absolute;top:-13px;left:20px;background:var(--bopra);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.plan h3{font-size:20px}
+.plan .pr{font:800 38px/1 var(--display);letter-spacing:-.03em}
+.plan .pr small{font:400 14px var(--body);color:var(--mute);margin-left:6px}
+.plan p{margin:0;color:var(--mute);font-size:14px;min-height:3.2em}
+.plan ul{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px}
+.plan li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bopra);margin-right:10px}
+.plan .btn{margin-top:auto;justify-content:center}
+.plans .nota{text-align:center;color:var(--mute);font-size:13px;margin:24px auto 0;max-width:60ch}
+
+.fim{padding-block:0 96px}
+.fim .box{background:var(--bopra);color:#fff;border-radius:28px;padding:56px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center;position:relative;overflow:hidden}
+.fim h2{font-size:clamp(34px,4.4vw,52px)}
+.fim p{color:rgba(255,255,255,.8);margin:12px 0 26px;max-width:40ch}
+.fim .btn-w:hover{background:var(--mint)}
+.fim img{width:min(260px,100%);justify-self:end;filter:drop-shadow(0 24px 20px rgba(0,0,0,.3));animation:gfloat 5.5s ease-in-out infinite alternate}
+footer{padding-block:32px 48px;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;border-top:1px solid var(--line)}
+
+@media (max-width:960px){
+  .nav nav{display:none}
+  .hero .wrap,.trust .wrap,.fim .box{grid-template-columns:1fr}
+  .stage{min-height:620px;justify-content:center;padding-right:0}.chip{display:none}.c2{display:flex;top:auto;bottom:-6px;left:0}
+  .grid3,.plans .cols{grid-template-columns:1fr}
+  .mosaic{grid-template-columns:1fr}
+  .tile,.tile.w{grid-column:auto}
+  .sec{padding-block:72px}
+  .laptop{width:100%}.laptop .scr{grid-template-columns:1fr;height:300px}.side{display:none}
+  .fim .box{padding:32px}.fim img{justify-self:center}
+  .steps svg.line{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.bars .b i{width:var(--w)}.hero h1 em path,.steps path,.vis .sig path{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+
+<header class="nav"><div class="wrap">
+  <a class="brand" href="#"><img src="img/mark.svg" alt="">Bopra</a>
+  <nav><a href="#passos">Como funciona</a><a href="#modulos">Módulos</a><a href="#avisos">Avisos</a><a href="#planos">Planos</a><a href="#">Entrar</a></nav>
+  <a class="btn btn-p" href="#planos">Começar grátis</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>O caderno de boas práticas que se preenche <em>sozinho<svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M4 14 C 60 4, 140 4, 196 12"/></svg></em>.</h1>
+    <p class="lead">Temperatura por turno, lotes com validade, visita com roteiro da RDC 216 e não conformidade com ação corretiva. Tudo com quem fez, quando e em qual cozinha.</p>
+    <div class="cta"><a class="btn btn-p" href="#planos">Começar avaliação de 14 dias</a><a class="btn btn-s" href="#passos">Ver como funciona</a></div>
+    <p class="note">Sem cartão. Sem fidelidade. Funciona sem sinal e sincroniza depois.</p>
+  </div>
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="phone" aria-label="App da Bopra, painel do dia"><div class="scr">
+      <div class="top"><span>09:41</span><span>Cozinha Central</span></div>
+      <div class="ttl">Painel do dia<small>terça, 27 de outubro · turno da manhã</small></div>
+      <div class="pend"><h4>Pendências</h4>
+        <div class="row"><i class="dot d-r"></i><div><b>Geladeira 2 · 7,8 °C</b><span>fora da faixa 0 a 5 °C · há 25 min</span></div><span class="v">agir</span></div>
+        <div class="row"><i class="dot d-a"></i><div><b>L-2510-03 Feijão cozido</b><span>vence amanhã</span></div><span class="v">baixar</span></div>
+        <div class="row"><i class="dot d-a"></i><div><b>Visita · 3 itens sem resposta</b><span>bloco 7 · manipulação</span></div><span class="v">abrir</span></div>
+      </div>
+      <div class="pend"><h4>Feito hoje</h4>
+        <div class="row"><i class="dot d-g"></i><div><b>6 leituras do turno</b><span>Ana · 06:02 a 06:14</span></div><span class="v">ok</span></div>
+        <div class="row"><i class="dot d-g"></i><div><b>2 lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="v">ok</span></div>
+      </div>
+      <div class="fab">Registrar temperatura</div>
+    </div></div>
+    <div class="chip c1"><div><b>Geladeira 2</b><div class="mono">14:10 · 7,8 °C</div></div><span class="at">fora da faixa</span></div>
+    <div class="chip c2"><div><b>Ação corretiva</b><div class="mono">14:25 · Ana</div></div><span class="ok">registrada</span></div>
+    <div class="chip c3"><div><b>Visita RDC 216</b><div class="mono">45 de 48 itens</div></div><span class="ok">94%</span></div>
+    <img class="broto" src="img/broto.png" alt="Broto, mascote da Bopra, acenando">
+  </div>
+</div></section>
+
+<div class="marq"><p>Feita para quem responde pela cozinha diante da vigilância sanitária</p>
+  <div class="track">
+    <span><i></i>Restaurante</span><span><i></i>Padaria</span><span><i></i>Cozinha hospitalar</span><span><i></i>Merenda escolar</span><span><i></i>Cozinha industrial</span><span><i></i>Dark kitchen</span><span><i></i>Consultoria de RT</span><span><i></i>Refeitório de empresa</span><span><i></i>Hotelaria</span>
+    <span><i></i>Restaurante</span><span><i></i>Padaria</span><span><i></i>Cozinha hospitalar</span><span><i></i>Merenda escolar</span><span><i></i>Cozinha industrial</span><span><i></i>Dark kitchen</span><span><i></i>Consultoria de RT</span><span><i></i>Refeitório de empresa</span><span><i></i>Hotelaria</span>
+  </div>
+</div>
+
+<section class="sec" id="passos"><div class="wrap">
+  <h2>Do caderno à prova, em três passos</h2>
+  <p class="sub">Cadastro rápido, registro na cozinha pelo celular e acompanhamento pelo portal. Nada se perde no caminho.</p>
+  <div class="steps">
+    <svg class="line" viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true"><path d="M10 50 C 250 -10, 400 90, 500 40 S 800 -10, 990 50"/><circle cx="10" cy="50" r="5"/><circle cx="500" cy="40" r="5"/><circle cx="990" cy="50" r="5"/></svg>
+    <div class="grid3">
+      <div class="step"><div class="vis"><span class="n">1</span><div class="tiles"><span>GEL 1</span><span>GEL 2</span><span>FRZ</span><span>BM</span></div></div><h3>Cadastre unidades e equipamentos</h3><p>Cada geladeira, freezer e balcão com a sua faixa de temperatura. Um limite pode ficar aberto.</p></div>
+      <div class="step"><div class="vis"><span class="n">2</span><div class="ph"><span>Geladeira 2</span><b>7,8 °C</b><i>fora da faixa</i></div></div><h3>A equipe registra pelo celular</h3><p>Leitura por turno, lote com validade e foto da não conformidade. Com luva, sem sinal, em segundos.</p></div>
+      <div class="step"><div class="vis"><span class="n">3</span><div class="sig"><span>Visita encerrada por</span><svg viewBox="0 0 150 36"><path d="M6 26 C 20 6, 30 30, 44 14 S 70 8, 84 24 S 110 10, 142 22"/></svg><span class="mono">Ana Lima · RT · CRN 00000</span></div></div><h3>A RT acompanha e assina</h3><p>Pendências por unidade no portal, visita com roteiro completo e assinatura no fim.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="modulos" style="padding-top:0"><div class="wrap">
+  <h2>Tudo que o caderno de registros nunca fez por você</h2>
+  <div class="mosaic">
+    <div class="tile w"><h3>Temperatura é por turno, não por dia</h3><p>Medir de manhã não dispensa a leitura da tarde. O que faltou aparece como falta.</p>
+      <div class="ui bars"><span>manhã</span><div class="b"><i style="--w:52%"></i><em>4,2</em></div><span>tarde</span><div class="b hot"><i style="--w:96%"></i><em>7,8</em></div><span>noite</span><div class="b none"><em>sem leitura</em></div></div></div>
+    <div class="tile"><h3>Validade com a regra guardada</h3><p>A base de contagem fica no lote.</p>
+      <div class="ui lotes"><div><b>L-2510-03 Feijão</b><span class="pill p-r">Vencido</span></div><div><b>L-2710-07 Arroz</b><span class="pill p-a">48 h</span></div><div><b>L-2610-11 Molho</b><span class="pill p-g">7 dias</span></div></div></div>
+    <div class="tile dark"><h3>Roteiro RDC 216 inteiro</h3><p>48 itens em 12 blocos. N/A sai do denominador.</p>
+      <div class="ui check"><label class="on"><i>✓</i>Manipuladores com uniforme limpo</label><label class="on"><i>✓</i>Termômetro calibrado</label><label><i></i>Lixeira com tampa e pedal</label><div class="sc"><span>bloco 7 · manipulação</span><span>45/48 · 94%</span></div></div></div>
+    <div class="tile"><h3>Desvio sem ação vira pendência</h3><p>Só fecha com nome e hora.</p>
+      <div class="ui nc"><b>7,8 °C · Geladeira 2</b><span>Carlos · 14:10 · foto anexada</span><div class="act">Borracha ajustada · 4,6 °C<span>Ana · 14:25</span></div></div></div>
+    <div class="tile"><h3>Relatório para a vigilância</h3><p>O mesmo registro, em PDF, por período e unidade.</p>
+      <div class="ui pdf"><div class="pg"></div><div><b>Outubro · Cozinha Central</b><br><span class="mono">186 leituras · 42 lotes · 1 visita</span></div></div></div>
+      </div>
+</div></section>
+
+<section class="alerts" id="avisos"><div class="wrap">
+  <h2>O aviso chega onde a equipe está, com a cara da Bopra</h2>
+  <p class="sub">A pendência vira uma atividade ao vivo no celular: na tela de bloqueio, na Dynamic Island e na barra de status do Android. Some sozinha quando a ação é registrada.</p>
+  <div class="devs">
+    <div>
+      <ul>
+        <li><i><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 5h4"/></svg></i><div><b>Live Activity no iOS</b><span>Leitura fora da faixa aparece na tela de bloqueio e na Dynamic Island, com a etapa da pendência e o botão de registrar a ação.</span></div></li>
+        <li><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15h6M7 11h10"/></svg></i><div><b>Live Update no Android</b><span>Chip na barra de status com o valor e a cor do estado; na aba de notificações, a barra de progresso leitura → pendência → ação.</span></div></li>
+        <li><i><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></i><div><b>Push para o resto</b><span>Lote vencendo, visita com lacuna, turno sem leitura e registros sincronizados, sempre com ícone e voz da Bopra.</span></div></li>
+        <li><i><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></i><div><b>Encerra quando a ação é registrada</b><span>Sem aviso fantasma: quem fechou, a que horas e a nova leitura ficam no registro.</span></div></li>
+      </ul>
+      <p class="note">Mockups com dados de exemplo. iOS via ActivityKit; Android via Live Updates (Android 16) com Notification.ProgressStyle.</p>
+    </div>
+    <div class="iph" aria-label="iPhone com Live Activity da Bopra"><div class="scr">
+      <div class="sb"><span>14:22</span><span>●●● ⌔</span></div>
+      <div class="di"><img src="img/broto.png" alt=""><span><i></i><b>7,8 °C</b></span></div>
+      <div class="clock"><small>terça, 27 de outubro</small><b>14:22</b></div>
+      <div class="la"><div class="h"><img src="img/mark.svg" alt="">Bopra · Cozinha Central<span>agora</span></div>
+        <div class="big">Geladeira 2 · <em>7,8 °C</em></div>
+        <div class="st"><i></i>fora da faixa 0 a 5 °C · aguardando ação há 12 min</div>
+        <div class="steps"><span class="on"></span><span class="now"></span><span></span></div>
+        <div class="lbl"><span>Leitura 14:10</span><span>Pendência</span><span>Ação</span></div>
+        <div class="btns"><span class="p">Registrar ação</span><span>Ver leitura</span></div></div>
+      <div class="ntf"><img src="img/mark.svg" alt=""><div><b>L-2510-03 Feijão cozido vence amanhã</b><span>Bruna etiquetou seg. · base: fim da cocção</span></div><span class="t">11:30</span></div>
+    </div></div>
+    <div class="and" aria-label="Android com Live Update da Bopra"><div class="scr">
+      <div class="hole"></div>
+      <div class="sb"><span>14:22</span><span class="chip"><img src="img/broto.png" alt="">7,8 °C</span></div>
+      <div class="shade">
+        <div class="qs"><span>Wi-Fi · Cozinha</span><span class="off">Modo avião</span></div>
+        <div class="lu"><div class="h"><img src="img/mark.svg" alt="">Bopra · Cozinha Central<span>agora</span></div>
+          <div class="t">Geladeira 2 · <em>7,8 °C</em> fora da faixa</div>
+          <p>Faixa 0 a 5 °C · leitura de Carlos às 14:10 · RT avisada</p>
+          <div class="pb"><span class="on"></span><span class="now"></span><span></span></div>
+          <div class="lbl"><span>Leitura</span><span>Pendência</span><span>Ação</span></div>
+          <div class="btns"><span>Registrar ação</span><span>Silenciar 1 h</span></div></div>
+        <div class="lu sm"><div class="h"><img src="img/mark.svg" alt="">Bopra<span>09:15</span></div><div class="t">Visita na Escola 14 · 3 itens sem resposta</div><p>Bloco 7 · a visita não encerra assim</p></div>
+        <div class="lu sm"><div class="h"><img src="img/mark.svg" alt="">Bopra<span>07:31</span></div><div class="t">2 registros sincronizados</div><p>Enviados quando o sinal voltou</p></div>
+      </div>
+    </div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Registra no celular. Confere na tela grande.</h2>
+  <p>O portal mostra as pendências por unidade, o histórico de cada equipamento e a visita completa para a RT revisar e assinar.</p>
+  <div class="devices">
+    <div class="laptop"><div class="scr">
+      <div class="side"><b>Bopra</b><span class="on">Painel do dia</span><span>Visitas</span><span>Não conformidades</span><span>Temperaturas</span><span>Lotes e validades</span><span>Fichas técnicas</span><span>Equipe e unidades</span></div>
+      <div class="main"><h4>Painel do dia · 5 unidades</h4>
+        <div class="kpis"><div class="kpi r"><b>2</b><span>desvios sem ação</span></div><div class="kpi a"><b>4</b><span>lotes vencendo em 48 h</span></div><div class="kpi"><b>31</b><span>leituras do turno feitas</span></div></div>
+        <div class="tbl"><div><span>Hora</span><span>Pendência</span><span>Unidade</span><span>Estado</span></div><div><span class="mono">14:10</span><span class="s">Geladeira 2 · 7,8 °C</span><span>Cozinha Central</span><span style="color:var(--red)">aguardando</span></div><div><span class="mono">13:52</span><span class="s">Freezer 1 · −12 °C</span><span>Padaria Sul</span><span style="color:var(--red)">aguardando</span></div><div><span class="mono">11:30</span><span class="s">L-2510-03 vence amanhã</span><span>Cozinha Central</span><span style="color:var(--amber-ink)">baixa pendente</span></div></div>
+      </div>
+    </div></div>
+    <div class="phone"><div class="scr"><div class="top"><span>09:41</span></div><div class="ttl" style="font-size:14px">Geladeira 2<small>faixa 0 a 5 °C</small></div><div class="pend"><div class="row"><i class="dot d-r"></i><div><b>7,8 °C</b><span>14:10</span></div></div></div></div></div>
+  </div>
+</div></section>
+
+<section class="sec trust"><div class="wrap">
+  <div>
+    <h2>Feito para a cozinha de verdade</h2>
+    <ul>
+      <li><i><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0v6H4z"/><path d="M9 18v2M15 18v2"/></svg></i><div><b>Alvo de toque de 64 pt na captura</b><span>Dá para registrar de luva, com a mão molhada.</span></div></li>
+      <li><i><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></i><div><b>Sem sinal, continua</b><span>Registra na câmara fria e sincroniza quando voltar. Cada envio mostra o seu estado.</span></div></li>
+      <li><i><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><div><b>Autoria em tudo</b><span>Quem, quando e em qual unidade, em cada registro. Dados tratados conforme a LGPD.</span></div></li>
+      <li><i><svg viewBox="0 0 24 24"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M5 21h14"/></svg></i><div><b>Lê a 2 metros</b><span>Estados nunca só por cor. Texto grande, contraste alto, luz ruim prevista.</span></div></li>
+    </ul>
+  </div>
+  <div class="fig"><img src="img/broto.png" alt="Broto, mascote da Bopra"></div>
+</div></section>
+
+<section class="sec plans" id="planos" style="padding-top:0"><div class="wrap">
+  <h2>Um preço por organização, sempre visível</h2>
+  <div class="cols">
+    <div class="plan"><h3>Essencial</h3><div class="pr">R$ 99<small>/mês</small></div><p>Uma cozinha, equipe pequena.</p><ul><li>1 unidade</li><li>3 membros</li><li>Todos os módulos</li></ul><a class="btn btn-s" href="#">Começar avaliação</a></div>
+    <div class="plan rec"><h3>Profissional</h3><div class="pr">R$ 249<small>/mês</small></div><p>Consultoria com carteira e RTs em campo.</p><ul><li>5 unidades</li><li>15 membros</li><li>Todos os módulos</li></ul><a class="btn btn-p" href="#">Começar avaliação</a></div>
+    <div class="plan"><h3>Rede</h3><div class="pr">R$ 599<small>/mês</small></div><p>Várias cozinhas e equipes por unidade.</p><ul><li>20 unidades</li><li>50 membros</li><li>Todos os módulos</li></ul><a class="btn btn-s" href="#">Começar avaliação</a></div>
+  </div>
+  <p class="nota">14 dias de avaliação uma única vez, sem cartão. Sem fidelidade. Valores propostos para validação.</p>
+</div></section>
+
+<section class="fim"><div class="wrap"><div class="box">
+  <div><h2>Amanhã a vigilância pode chegar. O registro já vai estar pronto.</h2><p>Comece com uma unidade e veja a primeira pendência aparecer no painel hoje.</p><a class="btn btn-w" href="#planos">Começar avaliação de 14 dias</a></div>
+  <img src="img/broto.png" alt="Broto, mascote da Bopra, comemorando">
+</div></div></section>
+
+<footer class="wrap"><span>Bopra · Boas práticas que ninguém deixa passar</span><span>Landing · proposta 2</span></footer>
+</body>
+</html>
