@@ -39,7 +39,7 @@ funciona de ponta a ponta, sem surpresa no primeiro cliente.
   com Guias e Suporte, login sem o aviso "não é ambiente de produção" fora da demonstração.
 - **DX:** README enxuto com "Como rodar" e tabela de pré-requisitos, diário movido para
   `docs/diario-de-verificacao.md`, `CONTRIBUTING.md`, atalhos `npm run dev|test|check:site`,
-  Dependabot, `engines` alinhado em Node 22 e 14 arquivos sem uso removidos de `site/`.
+  `engines` alinhado em Node 22 e 14 arquivos sem uso removidos de `site/`.
 
 ### Para revisar antes do lançamento
 
@@ -121,7 +121,7 @@ No lançamento (com domínio):
 - Remover arquivos sem uso em `site/`: `site-v2.css`, `site-unified.css`,
   `manager-site.css`, `pricing.css`, `comercial-poster.png`, `saniflow-comercial-30s.mp4`
   e as imagens de `screens/` não referenciadas.
-- CI: rodar os e2e Playwright; Dependabot e varredura de segredos; workflow manual de
+- CI: rodar os e2e Playwright; varredura de segredos; workflow manual de
   deploy do staging.
 - Nome legado `saniflow`: não renomear roles nem métricas agora; documentar a decisão.
 
