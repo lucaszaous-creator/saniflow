@@ -28,42 +28,42 @@ struct CoresSaniflow {
 
     static let claras = CoresSaniflow(
         papel: Color(hex: 0xFFFFFF),
-        papel2: Color(hex: 0xF4F7F5),
-        papel3: Color(hex: 0xEAF0EC),
-        tinta: Color(hex: 0x172F25),
-        tinta2: Color(hex: 0x445E51),
-        tinta3: Color(hex: 0x52695D),
-        tinta4: Color(hex: 0x687C71),
-        linha: Color(hex: 0xD5E2D9),
-        linha2: Color(hex: 0xE5EDE7),
-        acento: Color(hex: 0x087F5B),
-        acentoForte: Color(hex: 0x056246),
-        acentoFundo: Color(hex: 0xE7F5ED),
+        papel2: Color(hex: 0xF6F5F0),
+        papel3: Color(hex: 0xEEF0F5),
+        tinta: Color(hex: 0x0B1324),
+        tinta2: Color(hex: 0x2B3550),
+        tinta3: Color(hex: 0x4A5470),
+        tinta4: Color(hex: 0x55607A),
+        linha: Color(hex: 0xE3E4EA),
+        linha2: Color(hex: 0xEEF0F4),
+        acento: Color(hex: 0x1D4ED8),
+        acentoForte: Color(hex: 0x1E3A8A),
+        acentoFundo: Color(hex: 0xE8EEFF),
         ok: Color(hex: 0x0B6B4C),
-        okFundo: Color(hex: 0xEAF3EF),
+        okFundo: Color(hex: 0xE3F3EA),
         atencao: Color(hex: 0x8A5A00),
-        atencaoFundo: Color(hex: 0xFAF3E5),
-        critico: Color(hex: 0xA32017),
-        criticoFundo: Color(hex: 0xFBEEEC),
+        atencaoFundo: Color(hex: 0xFFF4DF),
+        critico: Color(hex: 0xB42318),
+        criticoFundo: Color(hex: 0xFDECEB),
         info: Color(hex: 0x205C82),
         infoFundo: Color(hex: 0xEAF1F8)
     )
 
     static let escuras = CoresSaniflow(
-        papel: Color(hex: 0x0E1211),
-        papel2: Color(hex: 0x161C1A),
-        papel3: Color(hex: 0x1B2220),
-        tinta: Color(hex: 0xE9EEEB),
-        tinta2: Color(hex: 0xA3ADA9),
-        tinta3: Color(hex: 0x7C8683),
-        tinta4: Color(hex: 0x5D6764),
-        linha: Color(hex: 0x262E2B),
-        linha2: Color(hex: 0x1E2523),
-        acento: Color(hex: 0x54C89C),
-        acentoForte: Color(hex: 0x7BD9B4),
-        acentoFundo: Color(hex: 0x14261F),
+        papel: Color(hex: 0x0B0F1A),
+        papel2: Color(hex: 0x121827),
+        papel3: Color(hex: 0x182033),
+        tinta: Color(hex: 0xE8EBF3),
+        tinta2: Color(hex: 0xA3AAC0),
+        tinta3: Color(hex: 0x7C849B),
+        tinta4: Color(hex: 0x5D6680),
+        linha: Color(hex: 0x252D42),
+        linha2: Color(hex: 0x1D2436),
+        acento: Color(hex: 0x7FA2FF),
+        acentoForte: Color(hex: 0xA9C1FF),
+        acentoFundo: Color(hex: 0x131D3D),
         ok: Color(hex: 0x54C89C),
-        okFundo: Color(hex: 0x14261F),
+        okFundo: Color(hex: 0x102A1E),
         atencao: Color(hex: 0xDFAF57),
         atencaoFundo: Color(hex: 0x261F12),
         critico: Color(hex: 0xF2857B),
@@ -135,13 +135,13 @@ enum Tipografia {
 
     /// Nomes internos das famílias, como o sistema os registra.
     private enum Familia {
-        static let displayRegular = "InstrumentSans-Regular"
-        static let displayMedio = "InstrumentSans-Medium"
-        static let displaySemibold = "InstrumentSans-SemiBold"
-        static let corpoRegular = "Inter-Regular"
-        static let corpoMedio = "Inter-Medium"
-        static let monoRegular = "IBMPlexMono-Regular"
-        static let monoMedio = "IBMPlexMono-Medium"
+        static let displayRegular = "BricolageGrotesque-Regular"
+        static let displayMedio = "BricolageGrotesque-Medium"
+        static let displaySemibold = "BricolageGrotesque-SemiBold"
+        static let corpoRegular = "Figtree-Regular"
+        static let corpoMedio = "Figtree-Medium"
+        static let monoRegular = "JetBrainsMono-Regular"
+        static let monoMedio = "JetBrainsMono-Medium"
     }
 
     static let display = Font.custom(Familia.displaySemibold, fixedSize: 34)

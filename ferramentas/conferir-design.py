@@ -49,9 +49,9 @@ RAIOS = {"r1": "raio1", "r2": "raio2", "r3": "raio3"}
 # `--fd`, `--fb`, `--fm` → o prefixo dos arquivos embarcados e o nome
 # PostScript que o iOS usa para pedir a fonte.
 FAMILIAS = {
-    "fd": ("Instrument Sans", "instrument_sans", "InstrumentSans"),
-    "fb": ("Inter", "inter", "Inter"),
-    "fm": ("IBM Plex Mono", "ibm_plex_mono", "IBMPlexMono"),
+    "fd": ("Bricolage Grotesque", "bricolage_grotesque", "BricolageGrotesque"),
+    "fb": ("Figtree", "figtree", "Figtree"),
+    "fm": ("JetBrains Mono", "jetbrains_mono", "JetBrainsMono"),
 }
 
 
@@ -158,7 +158,7 @@ def conferirFonteDireta() -> list[str]:
     que é exatamente o modo de falha que esta ferramenta existe para pegar.
     """
     achados = []
-    # `InstrumentSans-SemiBold` → prefixo `instrument_sans`, variante `semibold`.
+    # `BricolageGrotesque-SemiBold` → prefixo `bricolage_grotesque`, variante `semibold`.
     prefixos = {postscript: prefixo for _, prefixo, postscript in FAMILIAS.values()}
 
     for relativo in ARQUIVOS_COM_FONTE_DIRETA:

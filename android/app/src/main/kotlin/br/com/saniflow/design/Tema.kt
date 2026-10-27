@@ -56,43 +56,43 @@ data class CoresSaniflow(
 
 private val CoresClaras = CoresSaniflow(
     papel = Color(0xFFFFFFFF),
-    papel2 = Color(0xFFF4F7F5),
-    papel3 = Color(0xFFEAF0EC),
-    tinta = Color(0xFF172F25),
-    tinta2 = Color(0xFF445E51),
-    tinta3 = Color(0xFF52695D),
-    tinta4 = Color(0xFF687C71),
-    linha = Color(0xFFD5E2D9),
-    linha2 = Color(0xFFE5EDE7),
-    acento = Color(0xFF087F5B),
-    acentoForte = Color(0xFF056246),
-    acentoFundo = Color(0xFFE7F5ED),
+    papel2 = Color(0xFFF6F5F0),
+    papel3 = Color(0xFFEEF0F5),
+    tinta = Color(0xFF0B1324),
+    tinta2 = Color(0xFF2B3550),
+    tinta3 = Color(0xFF4A5470),
+    tinta4 = Color(0xFF55607A),
+    linha = Color(0xFFE3E4EA),
+    linha2 = Color(0xFFEEF0F4),
+    acento = Color(0xFF1D4ED8),
+    acentoForte = Color(0xFF1E3A8A),
+    acentoFundo = Color(0xFFE8EEFF),
     ok = Color(0xFF0B6B4C),
-    okFundo = Color(0xFFEAF3EF),
+    okFundo = Color(0xFFE3F3EA),
     atencao = Color(0xFF8A5A00),
-    atencaoFundo = Color(0xFFFAF3E5),
-    critico = Color(0xFFA32017),
-    criticoFundo = Color(0xFFFBEEEC),
+    atencaoFundo = Color(0xFFFFF4DF),
+    critico = Color(0xFFB42318),
+    criticoFundo = Color(0xFFFDECEB),
     info = Color(0xFF205C82),
     infoFundo = Color(0xFFEAF1F8),
     escuro = false
 )
 
 private val CoresEscuras = CoresSaniflow(
-    papel = Color(0xFF0E1211),
-    papel2 = Color(0xFF161C1A),
-    papel3 = Color(0xFF1B2220),
-    tinta = Color(0xFFE9EEEB),
-    tinta2 = Color(0xFFA3ADA9),
-    tinta3 = Color(0xFF7C8683),
-    tinta4 = Color(0xFF5D6764),
-    linha = Color(0xFF262E2B),
-    linha2 = Color(0xFF1E2523),
-    acento = Color(0xFF54C89C),
-    acentoForte = Color(0xFF7BD9B4),
-    acentoFundo = Color(0xFF14261F),
+    papel = Color(0xFF0B0F1A),
+    papel2 = Color(0xFF121827),
+    papel3 = Color(0xFF182033),
+    tinta = Color(0xFFE8EBF3),
+    tinta2 = Color(0xFFA3AAC0),
+    tinta3 = Color(0xFF7C849B),
+    tinta4 = Color(0xFF5D6680),
+    linha = Color(0xFF252D42),
+    linha2 = Color(0xFF1D2436),
+    acento = Color(0xFF7FA2FF),
+    acentoForte = Color(0xFFA9C1FF),
+    acentoFundo = Color(0xFF131D3D),
     ok = Color(0xFF54C89C),
-    okFundo = Color(0xFF14261F),
+    okFundo = Color(0xFF102A1E),
     atencao = Color(0xFFDFAF57),
     atencaoFundo = Color(0xFF261F12),
     critico = Color(0xFFF2857B),
@@ -134,28 +134,28 @@ object Medidas {
  * faz a pessoa desconfiar de que não é o mesmo produto.
  *
  * Os arquivos vão junto no APK, reduzidos ao latim e à pontuação que o produto
- * usa: 468 KB para as dez variantes, contra 1,7 MB dos originais. Fonte baixada
+ * usa: as dez variantes somam cerca de 420 KB. Fonte baixada
  * da rede não serve — a cozinha do subsolo não tem sinal, e a tela não pode
  * mudar de cara quando ele volta.
  */
 private val Titulos = FontFamily(
-    Font(R.font.instrument_sans_regular, FontWeight.Normal),
-    Font(R.font.instrument_sans_medium, FontWeight.Medium),
-    Font(R.font.instrument_sans_semibold, FontWeight.SemiBold),
-    Font(R.font.instrument_sans_bold, FontWeight.Bold)
+    Font(R.font.bricolage_grotesque_regular, FontWeight.Normal),
+    Font(R.font.bricolage_grotesque_medium, FontWeight.Medium),
+    Font(R.font.bricolage_grotesque_semibold, FontWeight.SemiBold),
+    Font(R.font.bricolage_grotesque_bold, FontWeight.Bold)
 )
 
 private val Corpo = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold)
+    Font(R.font.figtree_regular, FontWeight.Normal),
+    Font(R.font.figtree_medium, FontWeight.Medium),
+    Font(R.font.figtree_semibold, FontWeight.SemiBold)
 )
 
 /** Mono para código de lote, temperatura e qualquer número que se compara. */
 val Monoespacada = FontFamily(
-    Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
-    Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
-    Font(R.font.ibm_plex_mono_semibold, FontWeight.SemiBold)
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold)
 )
 
 private val recorteDeLinha = LineHeightStyle(
@@ -184,9 +184,9 @@ private val TipografiaSaniflow = Typography(
         fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
-        // Inter, e não Instrument Sans: no site, `.sc-li b` e `.sc-vl b` não
+        // Figtree, e não Bricolage Grotesque: no site, `.sc-li b` e `.sc-vl b` não
         // declaram família e herdam `--fb` do body. O iOS já lia assim; era o
-        // Android que divergia. Instrument Sans fica nos títulos (`headline*`,
+        // Android que divergia. Bricolage Grotesque fica nos títulos (`headline*`,
         // `titleLarge`) e nos números de cartão.
         fontFamily = Corpo, fontWeight = FontWeight.Medium,
         fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.2).sp
