@@ -30,6 +30,41 @@ def claimed_actor(user_id,session_id):
     return f"set role authenticated; set request.jwt.claim.sub='{user_id}'; set request.jwt.claims='{claims}'; "
 
 
+def json_text(value):
+    """Mesmo resultado do operador ->> do PostgreSQL para um valor JSON."""
+    if value is None:return None
+    if value is True:return 'true'
+    if value is False:return 'false'
+    if isinstance(value,(dict,list)):return json.dumps(value,ensure_ascii=False)
+    return str(value)
+
+
+def json_field(value,key):
+    return value.get(key) if isinstance(value,dict) else None
+
+
+def verify_client_snapshot(stdout,role,allowed):
+    """Decodifica o snapshot uma vez e confere todos os registros de insumo."""
+    meta,_,data_text=stdout.lstrip('\n').partition('\n')
+    finished=time.perf_counter()
+    try:
+        value=json.loads(meta);data=json.loads(data_text)
+    except (ValueError,json.JSONDecodeError):
+        return {}
+    records=json_field(json_field(data,'registros'),'insumo')
+    if not isinstance(records,list):records=[]
+    def financial(body):
+        if role=='nutricionista':return json_text(json_field(body,'precoCentavos'))=='4999'
+        return (json_text(json_field(body,'precoCentavos')) is None and json_text(json_field(body,'precoPorQuantidade')) is None
+            and json_text(json_field(body,'precoPorUnidade')) is None and json_text(json_field(body,'custoOculto'))=='true')
+    value.update({'records':len(records),
+        'isolated':all(json_text(json_field(r,'unidadeId')) in allowed for r in records),
+        'data_integrity':all(financial(json_field(r,'corpo')) and json_text(json_field(json_field(json_field(r,'corpo'),'composicaoPor100'),'proteina'))=='10' for r in records),
+        'bytes':len(data_text.rstrip('\n').encode('utf-8')),
+        'validation_ms':round((time.perf_counter()-finished)*1000,3)})
+    return value
+
+
 def run_load(run,psql,workspace,execute,uid,actor,postgres_version,profile=False,mixed=False,compare_validation=False):
     """Mede snapshots SQL reais; não estima throughput de VPS/HTTP/Supabase."""
     role_expression="case (n-1)%3 when 0 then 'nutricionista' when 1 then 'cliente' else 'equipeCozinha' end" if mixed else "'nutricionista'"
@@ -131,7 +166,8 @@ select true;
                 ('corpo_unico_modulo_case_cliente',single_body_inline_source,20002)])
             if 'r.body_without_costs' in json_source:
                 legacy_mask="app_private.without_financial_fields(r.body)||case when r.entity='insumo' then '{\"custoOculto\":true}'::jsonb else '{}'::jsonb end"
-                variants.append(('cliente_mascara_em_leitura_para_comparacao',json_source.replace('r.body_without_costs','('+legacy_mask+')'),20002))
+                masked=json_source.replace('r.body_without_costs_wire','('+legacy_mask+')::json') if 'r.body_without_costs_wire' in json_source else json_source.replace('r.body_without_costs','('+legacy_mask+')')
+                variants.append(('cliente_mascara_em_leitura_para_comparacao',masked,20002))
         for name,query,number in variants:
             path=workspace/('profile-'+name+'.sql')
             # The real function is SECURITY DEFINER: execute its inner statement
@@ -191,6 +227,17 @@ select jsonb_build_object('sql_ms',decoded.sql_ms,'records',verified.records,
   'validation_ms',extract(epoch from(clock_timestamp()-decoded.finished))*1000)
 from decoded,verified;
 """
+            if validation=='client_decoded':
+                # Mesmo relógio do RPC; o banco só devolve o snapshot. A verificação
+                # de todos os 5000 registros (isolamento, máscara financeira e
+                # composição) roda no cliente, como faria a API, sem disputar CPU
+                # do PostgreSQL com as sessões ainda medidas.
+                query=actor(20000+number)+"""
+with beginning as materialized(select clock_timestamp() as started),
+snapshot as materialized(select public.portal_snapshot_json() as data from beginning),
+timed as materialized(select beginning.started,clock_timestamp() as finished,snapshot.data from beginning,snapshot)
+select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::text||chr(10)||data::text from timed;
+"""
             path=workspace/f'load-{name}-{number:02}.sql';path.write_text(query,encoding='utf-8')
             barrier.wait(timeout=30)
             measurements=[]
@@ -199,8 +246,11 @@ from decoded,verified;
                 try:
                     result=run([*psql,'-f',path],timeout=60)
                     elapsed=(time.perf_counter()-started)*1000
-                    lines=[line for line in result.stdout.splitlines() if line.startswith('{')]
-                    value=json.loads(lines[-1]) if lines and result.returncode==0 else {}
+                    if validation=='client_decoded':
+                        value=verify_client_snapshot(result.stdout,role,set(allowed)) if result.returncode==0 else {}
+                    else:
+                        lines=[line for line in result.stdout.splitlines() if line.startswith('{')]
+                        value=json.loads(lines[-1]) if lines and result.returncode==0 else {}
                     measurements.append({'user':number,'tenant':organization,'role':role,'iteration':iteration,
                         'wall_ms':round(elapsed,3),**value,
                         'ok':result.returncode==0 and value.get('isolated') is True and value.get('data_integrity') is True and value.get('records')==5000,
@@ -236,16 +286,16 @@ from decoded,verified;
     phases=[]
     for name,repetitions in [('primeira_rodada',1),('dados_aquecidos',3)]:
         print('Carga SQL: '+name+' com 50 sessões concorrentes',flush=True)
-        phases.append(phase(name,repetitions))
+        phases.append(phase(name,repetitions,'client_decoded'))
     return {'passou':all(phase['erros']==0 for phase in legacy_phases) and all(phase['erros']==0 and phase['sql_ms']['p95'] is not None and phase['sql_ms']['p95']<=2000 for phase in phases),
         'dataset':{'organizacoes':20,'unidades_por_organizacao':10,'registros_por_organizacao':5000,'registros':100000,'usuarios_concorrentes':50,
             'perfis':{'nutricionista':17,'cliente':17,'equipeCozinha':16} if mixed else {'nutricionista':50}},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
         'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
         'preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases,
-        'comparativo_verificacao':{'alteracao':'Harness: JSONB decodificado uma vez após relógio do RPC; count e bool_and verificam todos os registros em uma passagem, nas mesmas 50 sessões. Não altera produto, dados, permissões, concorrência ou SLA.',
+        'comparativo_verificacao':{'alteracao':'Harness: o relógio do RPC continua no banco; o snapshot é decodificado uma vez no cliente, que confere isolamento, máscara financeira e composição de todos os 5000 registros de cada uma das 50 sessões. A verificação deixa de consumir CPU do PostgreSQL enquanto outras sessões ainda são medidas. Não altera dados, permissões, concorrência ou SLA.',
             'ordem':'Legado primeiro, depois novo; ambas rodadas usam a mesma base, processo e hardware. Dataset previamente preparado; primeira rodada não significa cache frio.',
-            'fases_legadas':legacy_phases,'gate':'Somente fases decoded_once; falhas funcionais nas fases legadas também impedem aprovação.'}}
+            'fases_legadas':legacy_phases,'gate':'Somente fases client_decoded; falhas funcionais nas fases legadas também impedem aprovação.'}}
 
 
 
@@ -434,6 +484,11 @@ drop schema module_shadow cascade;
         execute('Projeção calculada é STORED e reproduz a remoção financeira original',sql="""
 select (select attgenerated='s' from pg_attribute where attrelid='public.synced_records'::regclass and attname='body_without_costs')
 and bool_and(body_without_costs=app_private.without_financial_fields(body)||case when entity='insumo' then '{"custoOculto":true}'::jsonb else '{}'::jsonb end)
+from public.synced_records;
+""",expected='t')
+        execute('Corpo serializado do snapshot é STORED e repete o corpo e a projeção',sql="""
+select (select bool_and(attgenerated='s') from pg_attribute where attrelid='public.synced_records'::regclass and attname in('body_wire','body_without_costs_wire'))
+and bool_and(body_wire::jsonb=body and body_without_costs_wire::jsonb=body_without_costs)
 from public.synced_records;
 """,expected='t')
         execute('Projeção preserva null legítimo e remove null financeiro recursivo',sql=f"""

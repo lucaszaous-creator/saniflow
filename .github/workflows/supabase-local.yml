@@ -112,18 +112,30 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Este workflow só roda em PR: sem gravar o cache, toda execução
+          # compilava o Android do zero.
+          cache-read-only: false
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.119.0
       - run: npm ci --ignore-scripts
         working-directory: api
+      # A compilação do teste nativo roda enquanto o Supabase sobe; o teste em
+      # si continua forçado a executar (--rerun) contra o stack real.
+      - name: Compilar o teste Android em segundo plano
+        run: |
+          mkdir -p tmp
+          nohup setsid bash -c 'cd android && ./gradlew compileDebugUnitTestSources --no-daemon > ../tmp/gradle-warm.log 2>&1; echo $? > ../tmp/gradle-warm.exit' > /dev/null 2>&1 < /dev/null &
       - name: Iniciar Supabase somente no localhost do runner
         run: |
           mkdir -p tmp
           umask 077
           # O CLI imprime chaves locais ao iniciar. Elas ficam apenas no arquivo
           # temporário, que não integra os artifacts nem o log público do job.
-          if ! supabase start --workdir infra > tmp/supabase-start.log 2>&1; then
+          # Painel, postgres-meta, imgproxy, edge runtime e pooler não entram nos
+          # testes; sem eles o stack sobe com menos imagens.
+          if ! supabase start --workdir infra -x studio,postgres-meta,imgproxy,edge-runtime,supavisor > tmp/supabase-start.log 2>&1; then
             python3 - <<'PY'
           import re
           from pathlib import Path
@@ -139,6 +151,16 @@ jobs:
           mkdir -p tmp
           umask 077
           supabase status --workdir infra -o json > tmp/supabase-local.json
+      - name: Aguardar a compilação do teste Android
+        run: |
+          for attempt in $(seq 1 600); do
+            [ -f tmp/gradle-warm.exit ] && break
+            sleep 1
+          done
+          if [ "$(cat tmp/gradle-warm.exit 2>/dev/null)" != 0 ]; then
+            tail -60 tmp/gradle-warm.log
+            exit 1
+          fi
       - name: Verificar integração com Auth, REST e Storage reais
         env:
           SANIFLOW_LOCAL_RESULT: tmp/ci-supabase/supabase-local.json
