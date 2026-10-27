@@ -1,0 +1,13 @@
+Directory,Tier,URL,Category,DR,Dofollow,Submission Date,Status,Live URL,Backlink Verified,Positioning Variant Used,Tags Used,Account Email,Notes
+LinkedIn (página da empresa),8,https://www.linkedin.com/company/setup/new/,Perfil,,,,A fazer,,,B2B (pt),,,Base para GEO; publicar 3 posts/semana do fundador
+Crunchbase,8,https://www.crunchbase.com/,Perfil,,,,A fazer,,,B2B (pt/en),,,Alimenta corpora de IA (segundo a skill)
+Wikidata,8,https://www.wikidata.org/,Entidade,,,,Depois do lançamento,,,Neutro,,,Só com fontes independentes; não criar sem referências
+YouTube (demo 60–90 s),8,https://www.youtube.com/,Vídeo,,,,A fazer,,,Demo (pt e es),,,Vídeo exigido pelas listagens de nível 1
+Capterra,2,https://www.capterra.com/vendors/sign-up,Avaliações,,,,Bloqueado: sem domínio e sem termos,,,B2B review,,,Só listar com plano de 10 avaliações em 30 dias
+G2,2,https://sell.g2.com/,Avaliações,,,,Bloqueado: sem domínio e sem termos,,,B2B review,,,Grid exige 10 avaliações
+GetApp,2,https://www.getapp.com/,Avaliações,,,,Bloqueado,,,B2B review,,,Pode sincronizar com o Capterra
+Software Advice,2,https://www.softwareadvice.com/,Avaliações,,,,Bloqueado,,,B2B review,,,Pode sincronizar com o Capterra
+SaaSHub,2,https://www.saashub.com/,SaaS,,,,Bloqueado: sem domínio,,,SaaS (alternativa),,,Pede concorrentes reais para comparar
+AlternativeTo,2,https://alternativeto.net/,SaaS,,,,Bloqueado: sem páginas de alternativa,,,SaaS (alternativa),,,Link nofollow; vale pela descoberta
+SourceForge,2,https://sourceforge.net/software/vendors/new,SaaS,,,,Bloqueado: sem domínio,,,SaaS,,,Listagem simples
+Product Hunt,1,https://www.producthunt.com/posts/new,Lançamento,,,,Adiado,,,Startup (en),,,Público global em inglês; só com versão em inglês e 3 semanas de preparo
