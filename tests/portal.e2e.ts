@@ -27,6 +27,19 @@ describe('portal com conta', { tags: ['portal'], session: 'rt' }, () => {
     }
   });
 
+  // O aviso de conta conectada ficava a 2 px do seletor de unidade, borda com
+  // borda, e os dois pareciam um cartão só.
+  test('o aviso da conta não encosta no seletor de unidade', async ({ app, screen, browser }) => {
+    await app.open('/portal/#temperatures');
+    await expect(screen.getByRole('region', 'Contexto da operação')).toBeVisible();
+    const espaco = await browser.evaluate(() => {
+      const aviso = document.querySelector('.portal-readonly-note')!.getBoundingClientRect();
+      const unidade = document.querySelector('.unit-context')!.getBoundingClientRect();
+      return unidade.top - aviso.bottom;
+    });
+    expect(espaco).toBeGreaterThanOrEqual(8);
+  });
+
   test('os botões do menu não leem os ícones decorativos', async ({ app, screen }) => {
     await app.open('/portal/#dashboard');
     const menu = screen.getByRole('navigation', 'Áreas do painel');
