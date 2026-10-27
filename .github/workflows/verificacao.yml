@@ -153,6 +153,10 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Grava o cache também em PR: sem ele cada execução compilava o
+          # Android do zero (8 a 9 minutos por job).
+          cache-read-only: false
 
       - name: Testar o domínio
         working-directory: core
@@ -178,6 +182,10 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Grava o cache também em PR: sem ele cada execução compilava o
+          # Android do zero (8 a 9 minutos por job).
+          cache-read-only: false
 
       # Testes e APK numa invocação só: a mesma compilação serve aos dois. O
       # lint roda em paralelo no job abaixo.
@@ -217,6 +225,10 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Grava o cache também em PR: sem ele cada execução compilava o
+          # Android do zero (8 a 9 minutos por job).
+          cache-read-only: false
 
       - name: Lint
         working-directory: android

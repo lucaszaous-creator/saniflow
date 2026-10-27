@@ -1131,6 +1131,16 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
             hook=subprocess.run(['node',str(hook_path)],cwd=ROOT,capture_output=True,text=True,
                 encoding='utf-8',errors='replace',env=hook_env,creationflags=flags,timeout=args.api_hook_timeout)
             print('Integração HTTP com PostgreSQL local: '+('PASSOU' if hook.returncode==0 else 'FALHOU'),flush=True)
+            # Só nomes de casos e tempos: o log do CI precisa dizer o que falhou
+            # sem expor o corpo das respostas nem a DSN.
+            try:
+                hook_report=json.loads(hook_output.read_text(encoding='utf-8'))
+                for case in hook_report.get('casos',[]):
+                    if not case.get('passou'):print('  caso HTTP falhou: '+str(case.get('teste'))[:200],flush=True)
+                carga=hook_report.get('carga') or {}
+                if carga:print(f"  carga HTTP: p50 {carga.get('p50_ms')} ms, p95 {carga.get('p95_ms')} ms, alvo {carga.get('alvo_p95_ms')} ms",flush=True)
+            except (OSError,ValueError):
+                print('  relatório do hook HTTP indisponível',flush=True)
             # Never include DSN/password in persisted diagnostic output.
             safe_output=(hook.stdout+hook.stderr).replace(password,'[REDACTED]')
             results.append({'teste':'Integração HTTP com PostgreSQL local','passou':hook.returncode==0,
