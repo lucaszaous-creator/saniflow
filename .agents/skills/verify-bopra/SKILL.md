@@ -17,8 +17,10 @@ The target's `app.command` runs `api/scripts/localhost-server.mjs` with
 first, so every run starts from a fresh account. The server serves the site
 and portal on `http://localhost:4173` (the API only accepts that origin, so
 never switch to `127.0.0.1`), the API on 8080 and the test mailbox on 8291.
-The runner waits for `/portal/` and stops it after the run. Needs Node
-22.22.3 or newer and `api/node_modules` (`npm ci` in `api/`). The ports are
+The runner waits for `/portal/` and stops it after the run. The `e2e` CLI
+needs Node 22.22.3+ or 24.8+; the container default is 22.22.0, so put
+`/opt/nvm/versions/node/v24.22.1/bin` first in `PATH`. It also needs
+`api/node_modules` (`npm ci` in `api/`). The ports are
 fixed: a server you started with `npm run dev` makes the run stop with
 `APP_ALREADY_RUNNING`; stop yours first. `workers: 1` because both targets
 share one server and its state.
@@ -36,6 +38,13 @@ The signed-in doctor is `npx e2e run tests/portal.e2e.ts:<line of the first test
 selecting it runs the `rt` setup in `tests/portal.setup.e2e.ts`, which signs
 in and activates the simulated trial.
 
+With `TYPESAFE_AI_API_KEY` set, `e2e.config.ts` loads Jev (see Drive). The
+Jev doctor is `npx e2e run tests/portal-mapa.e2e.ts:<line of the test>`: Jev
+opens one area through the menu. Without the key, tests tagged `jev`
+(`tests/portal-mapa.e2e.ts`, `tests/visual.e2e.ts`) skip with the reason and
+the exact tests still run. The full run with the key takes about 7 minutes
+and ~60 Jev calls.
+
 ## Drive
 
 Scripted: a test under `tests/`, `screen` with roles and accessible names
@@ -44,13 +53,30 @@ Signed-in tests declare `{ session: 'rt' }`. A fresh account cannot write
 anything until a plan is active (HTTP 402, alert "Sua assinatura precisa
 estar vigente"); the `rt` setup handles it. Live: no `e2e mcp` server is
 registered in this repo yet; add one with `npx e2e init` (topic `mcp`) when
-you need to walk a screen. The model is Jev (TypeSafe decision model,
-`jev-1.14.0`), loaded only when `TYPESAFE_AI_API_KEY` (or `TYPESAFE_API_KEY`)
-is set: it runs `agent.act` and `agent.assert` through `decisionExecutor`
-with `vision: true` and filters tests with `--changed-since`. It has no text
-model, so a goal that needs typing fails; type with `screen` instead and keep
-agent steps to taps, selects and checks. Without the key, `tests/visual.e2e.ts`
-is skipped and exact tests still run.
+you need to walk a screen.
+
+Agent steps run on Jev (TypeSafe decision model, `jev-1.14.0`), loaded only
+when `TYPESAFE_AI_API_KEY` (or `TYPESAFE_API_KEY`) is set. It runs
+`agent.act` and `agent.assert` through `decisionExecutor` with
+`vision: true`, and filters tests with `--changed-since`. Jev is a decision
+model, not a language model: it taps, selects, scrolls and judges the
+screen. There is no text model configured, so it cannot type field values;
+writes in forms stay as exact `screen` steps (`tests/portal-areas.e2e.ts`).
+
+What holds: Jev opened all 12 portal areas through the menu on both targets
+in every run (on `celular` it opens ☰ first by itself). Specific, positive
+questions about what is visible work; false claims were rejected at p≈0.99.
+What does not: generic or negative questions ("nenhum texto cortado", "a
+tela está organizada") flip between runs, even at p=0.85 on clean screens.
+Ask one concrete thing per `agent.assert`, and check the route, heading and
+width exactly with `expect`.
+
+Jev only sees the viewport. Before asking, scroll the element into view and
+hide the floating Broto (`.broto-widget`), which covers content. The landing
+animates without stopping; call `browser.emulateMedia({ reducedMotion:
+'reduce' })` first. Jev did not notice a 2 px gap between two cards, so
+spacing regressions need a measurement (see "o aviso da conta não encosta no
+seletor de unidade" in `tests/portal.e2e.ts`).
 
 ## Evidence
 
@@ -65,8 +91,9 @@ read it to confirm a write reached the server. CI uploads `.e2e/` when the
 
 ## Bug bash
 
-Not proven: the project has no model configured. To run one, add a model
-to `e2e.config.ts` (topic `setup`), then follow topic `bug-bash` with the
+Not possible yet: `e2e explore` and the bug bash need a tool-calling
+language model, and Jev is a decision model. To run one, add such a model to
+`e2e.config.ts` (topic `setup`), then follow topic `bug-bash` with the
 charters in `features/*.md`, output in `.e2e/bugbash/` (already ignored).
 
 ## Cleanup
