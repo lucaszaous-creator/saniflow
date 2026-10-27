@@ -225,9 +225,9 @@ section{scroll-margin-top:84px}
 .duvidas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:48px;align-items:start}
 .duvidas-lista{border-top:2px solid var(--tinta)}
 details{border-bottom:1px solid var(--linha-forte)}
-summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 2px;font:800 1.1875rem/1.25 var(--f-display);font-stretch:104%}
+summary{list-style:none;cursor:pointer;display:flex;overflow-wrap:anywhere;justify-content:space-between;align-items:center;gap:16px;padding:20px 2px;font:800 1.1875rem/1.25 var(--f-display);font-stretch:104%}
 summary::-webkit-details-marker{display:none}
-summary .alternar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--verde);color:#fff;transition:transform var(--dur-estado) var(--ease-saida)}
+summary .alternar{flex:0 0 36px;display:grid;place-items:center;width:36px;height:36px;min-width:36px;border-radius:8px;background:var(--verde);color:#fff;transition:transform var(--dur-estado) var(--ease-saida)}
 details[open] summary .alternar{transform:rotate(45deg);background:var(--verde-fundo)}
 details p{margin:0 0 22px;color:var(--tinta-2);max-width:62ch}
 
@@ -245,18 +245,18 @@ details p{margin:0 0 22px;color:var(--tinta-2);max-width:62ch}
 .rodape-site p{margin:0 0 6px;max-width:58ch}
 
 @media (max-width:1080px){
-  .heroi .placa{grid-template-columns:1fr;min-height:0}
+  .heroi .placa{grid-template-columns:minmax(0,1fr);min-height:0}
   .r-temp,.r-val,.r-vis,.r-nc{grid-column:span 12}
-  .produto,.cozinha,.duvidas,.fecho .placa{grid-template-columns:1fr}
+  .produto,.cozinha,.duvidas,.fecho .placa{grid-template-columns:minmax(0,1fr)}
   .fecho img{margin-bottom:-90px;width:200px}
-  .secao-cab{grid-template-columns:1fr}
+  .secao-cab{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:860px){
   .nav,.topo .entrar{display:none}
   .topo .btn{margin-left:auto}
-  .planos{grid-template-columns:1fr}
+  .planos{grid-template-columns:minmax(0,1fr)}
   .plano + .plano{border-left:0;border-top:2px dashed rgba(255,255,255,.35)}
-  .ciclo{grid-template-columns:1fr;gap:6px}
+  .ciclo{grid-template-columns:minmax(0,1fr);gap:6px}
   .ciclo li{border-top:0;border-left:4px solid rgba(255,255,255,.4);padding:4px 0 4px 12px}
   .ciclo li.feito{border-color:#fff}.ciclo li.agora{border-color:var(--amarelo)}
 }
