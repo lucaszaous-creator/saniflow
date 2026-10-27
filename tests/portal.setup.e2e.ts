@@ -13,7 +13,7 @@ test.setup('entrar com a conta local', { sessions: ['rt'] }, async ({ app, scree
   // Conta nova não grava nada sem assinatura vigente: ativa a avaliação
   // simulada. Os dois alvos dividem o mesmo servidor, então no segundo a
   // avaliação já existe e o botão vira a troca de plano.
-  await app.open('/portal/index.html?plano=essencial#dashboard');
+  await app.open('/portal/index.html?plano=rede#dashboard');
   const assinatura = screen.getByRole('dialog');
   await assinatura.getByRole('checkbox', { name: /ativação é simulada/ }).check();
   await assinatura.getByRole('button', 'Ativar avaliação simulada')
