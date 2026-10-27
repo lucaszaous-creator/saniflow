@@ -7,7 +7,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#0b6b4c",
+  "theme_color": "#1D4ED8",
   "background_color": "#ffffff",
   "icons": [
     { "src": "brand/bopra-app-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },

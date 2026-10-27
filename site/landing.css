@@ -79,7 +79,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
 .halo{position:absolute;inset:6% 2% 10%;border-radius:40px;background:radial-gradient(70% 60% at 55% 40%,var(--tint),transparent 70%)}
 .stage .ios{animation:rise .9s var(--ease) both}
 .float-chip{position:absolute;z-index:3;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 18px 30px -18px rgba(11,19,36,.35);font-size:13px;display:flex;gap:12px;align-items:center;animation:gfloat 5.2s ease-in-out infinite alternate,rise .9s var(--ease) both}
-.float-chip b{display:block;font-weight:600}
+.float-chip b{display:block;font-weight:600;white-space:nowrap}
 .float-chip .mono{font-size:12px;color:var(--mute);white-space:nowrap}
 .c1{left:0;top:12%;animation-duration:5.6s,.9s;animation-delay:0s,.2s}
 .c2{left:4%;top:44%;animation-duration:4.8s,.9s;animation-delay:.6s,.35s}
@@ -372,7 +372,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
 .plan-price{margin:0;font:800 42px/1 var(--display);letter-spacing:-.03em}
 .plan-price span{font-size:20px;font-weight:700;vertical-align:.7em;margin-right:2px}
 .plan-price small{font:400 15px var(--font);color:var(--mute);margin-left:6px;letter-spacing:0}
-.pricing-card>p:not(.plan-price){margin:0;color:var(--mute);font-size:15px;min-height:3em}
+.pricing-card>p:not(.plan-price){margin:0;color:var(--mute);font-size:15px;min-height:3.2em}
 .plan-capacity{display:flex;flex-wrap:wrap;gap:6px}
 .plan-capacity b{font-size:13px;font-weight:600;background:var(--tint);color:var(--brand-h);padding:4px 10px;border-radius:999px}
 .pricing-card ul{list-style:none;margin:0 0 6px;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14.5px}
@@ -479,7 +479,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
   .contact-box{padding:32px;gap:32px}
   .contact-broto{display:none}
   .pricing-card>p:not(.plan-price){min-height:0}
-  .trust .fig{order:-1}.broto-open img{width:200px}
+  .broto-open img{width:200px}
 }
 @media (max-width:700px){
   .container{width:calc(100% - 32px)}
