@@ -1584,8 +1584,8 @@ GUIDES.append(dict(
     sources=[NOM251_DOF, NOM251, SECTUR_H, CODEX],
 ))
 
-FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">'
-CSS_VERSION = '20261027-2'
+FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
+CSS_VERSION = '20261027-4'
 
 # Textos fixos por idioma. `root` é o caminho relativo até site/ e `land`
 # a landing do idioma, ambos a partir da pasta de guias daquele idioma.
@@ -1656,7 +1656,7 @@ def head(lang, title, desc, og_type, url, alternates):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b6b4c">
+<meta name="theme-color" content="#F6F5F0">
 <meta name="robots" content="noindex,follow">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
@@ -1677,12 +1677,12 @@ def head(lang, title, desc, og_type, url, alternates):
 def header(lang):
     t = L[lang]
     return (f'<a class="skip-link" href="#conteudo">{t["skip"]}</a>\n'
-            f'<header class="guide-header"><div class="wrap"><a class="brand" href="{t["land"]}" aria-label="{t["home_label"]}"><img src="{t["root"]}brand/bopra-mark.png" alt="" width="32" height="32"><span>bopra<span class="brand-dot">.</span></span></a><nav class="header-links" aria-label="{t["nav_label"]}">{t["nav"]}</nav></div></header>\n')
+            f'<header class="guide-header"><div class="wrap"><a class="brand" href="{t["land"]}" aria-label="{t["home_label"]}"><img src="{t["root"]}brand/bopra-mark.svg" alt="" width="32" height="32"><span>Bopra</span></a><nav class="header-links" aria-label="{t["nav_label"]}">{t["nav"]}</nav></div></header>\n')
 
 
 def footer(lang):
     t = L[lang]
-    return (f'<footer class="guide-footer"><div class="wrap"><div><a class="brand" href="{t["land"]}"><img src="{t["root"]}brand/bopra-mark.png" alt="" width="28" height="28"><span>bopra<span class="brand-dot">.</span></span></a>{t["foot"]}</div>'
+    return (f'<footer class="guide-footer"><div class="wrap"><div><a class="brand" href="{t["land"]}"><img src="{t["root"]}brand/bopra-mark.svg" alt="" width="28" height="28"><span>Bopra</span></a>{t["foot"]}</div>'
             f'<nav aria-label="{t["foot_nav_label"]}">{t["foot_nav"]}</nav></div></footer>\n')
 
 
