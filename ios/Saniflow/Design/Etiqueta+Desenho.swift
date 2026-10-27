@@ -27,7 +27,7 @@ struct EtiquetaDesenhada: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .lastTextBaseline) {
                 Text(TextosDaEtiqueta.cabecalho)
-                    .font(.custom("InstrumentSans-SemiBold", fixedSize: 13))
+                    .font(.custom("BricolageGrotesque-SemiBold", fixedSize: 13))
                     .tracking(1.56)
                     .foregroundStyle(cores.tinta)
                 Spacer(minLength: 8)
@@ -40,7 +40,7 @@ struct EtiquetaDesenhada: View {
             .overlay(alignment: .bottom) { Rectangle().fill(cores.tinta).frame(height: 2) }
 
             Text(etiqueta.nomeDoProduto.uppercased())
-                .font(.custom("InstrumentSans-SemiBold", fixedSize: 16))
+                .font(.custom("BricolageGrotesque-SemiBold", fixedSize: 16))
                 .tracking(-0.32)
                 .foregroundStyle(faltas.contains("produto") ? cores.critico : cores.tinta)
                 .fixedSize(horizontal: false, vertical: true)
@@ -95,7 +95,7 @@ struct EtiquetaDesenhada: View {
         VStack(spacing: 0) {
             HStack(alignment: .lastTextBaseline, spacing: 13) {
                 Text(rotulo)
-                    .font(.custom("IBMPlexMono-Regular", fixedSize: 10))
+                    .font(.custom("JetBrainsMono-Regular", fixedSize: 10))
                     .tracking(0.6)
                     .foregroundStyle(falta ? cores.critico : cores.tinta3)
                     .lineLimit(1)
@@ -103,7 +103,7 @@ struct EtiquetaDesenhada: View {
                 // Valor vazio vira travessão: espaço em branco na etiqueta
                 // parece falha de impressão, não campo faltando.
                 Text(valor.isEmpty ? TextosDaEtiqueta.valorVazio : valor)
-                    .font(.custom("IBMPlexMono-Medium", fixedSize: 12))
+                    .font(.custom("JetBrainsMono-Medium", fixedSize: 12))
                     .foregroundStyle(falta ? cores.critico : cores.tinta)
                     .lineLimit(1)
                     .multilineTextAlignment(.trailing)

@@ -1,29 +1,29 @@
 /* Gerado por ferramentas/sincronizar-design.py. Edite design-system/tokens.json. */
 :root {
   --sf-papel: #FFFFFF;
-  --sf-papel2: #F4F7F5;
-  --sf-papel3: #EAF0EC;
-  --sf-tinta: #172F25;
-  --sf-tinta2: #445E51;
-  --sf-tinta3: #52695D;
-  --sf-tinta4: #687C71;
-  --sf-linha: #D5E2D9;
-  --sf-linha2: #E5EDE7;
-  --sf-acento: #087F5B;
-  --sf-acentoForte: #056246;
-  --sf-acentoFundo: #E7F5ED;
+  --sf-papel2: #F6F5F0;
+  --sf-papel3: #EEF0F5;
+  --sf-tinta: #0B1324;
+  --sf-tinta2: #2B3550;
+  --sf-tinta3: #4A5470;
+  --sf-tinta4: #55607A;
+  --sf-linha: #E3E4EA;
+  --sf-linha2: #EEF0F4;
+  --sf-acento: #1D4ED8;
+  --sf-acentoForte: #1E3A8A;
+  --sf-acentoFundo: #E8EEFF;
   --sf-ok: #0B6B4C;
-  --sf-okFundo: #EAF3EF;
+  --sf-okFundo: #E3F3EA;
   --sf-atencao: #8A5A00;
-  --sf-atencaoFundo: #FAF3E5;
-  --sf-critico: #A32017;
-  --sf-criticoFundo: #FBEEEC;
+  --sf-atencaoFundo: #FFF4DF;
+  --sf-critico: #B42318;
+  --sf-criticoFundo: #FDECEB;
   --sf-info: #205C82;
   --sf-infoFundo: #EAF1F8;
   --sf-raio1: 10px;
   --sf-raio2: 16px;
   --sf-raio3: 24px;
-  --sf-font-display: 'Instrument Sans';
-  --sf-font-body: 'Inter';
-  --sf-font-mono: 'IBM Plex Mono';
+  --sf-font-display: 'Bricolage Grotesque';
+  --sf-font-body: 'Figtree';
+  --sf-font-mono: 'JetBrains Mono';
 }

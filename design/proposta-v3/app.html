@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bopra · App · iOS e Android</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=Roboto:wght@300;400;500&display=swap">
+<style>
+:root{--bg:#F6F5F0;--fg:#0B1324;--mute:#55607A;--line:#E3E4EA;--brand:#1D4ED8;--display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;--body:"Figtree",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:40px max(20px,env(safe-area-inset-left,0px)) 64px}
+h1{margin:0;font:700 30px/1.1 var(--display);letter-spacing:-.03em}
+h2{margin:56px 0 0;font:700 22px/1.2 var(--display);letter-spacing:-.02em;display:flex;align-items:baseline;gap:12px}
+h2 small{font:400 14px var(--body);color:var(--mute)}
+.wrap>p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:start;justify-items:center;margin-top:28px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:18px}
+figcaption{text-align:center;color:var(--mute);font-size:13.5px;max-width:34ch}
+figcaption b{display:block;color:var(--fg);font-weight:600;font-size:15px;margin-bottom:2px;font-family:var(--display)}
+/* Aparelhos: moldura fina, bezel discreto, tela clara e arejada. iPhone 15 Pro e Pixel 9 em proporção real. */
+.ios,.pixel,.iph,.and{position:relative;flex:none}
+.ios,.iph{width:282px;height:600px;border-radius:47px;padding:2px;background:linear-gradient(165deg,#e3e5ea 0%,#b9bcc6 45%,#dfe1e7 100%);box-shadow:0 36px 70px -34px rgba(11,19,36,.5),0 10px 24px -18px rgba(11,19,36,.35)}
+.ios .scr,.iph .scr{position:relative;height:100%;border:7px solid #0f1013;border-radius:45px;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif;font-size:12.5px;line-height:1.35;letter-spacing:-.005em}
+.ios::before,.ios::after,.iph::before,.iph::after{content:"";position:absolute;width:2px;border-radius:1px;background:#b4b7c0}
+.ios::before,.iph::before{left:-2px;top:104px;height:22px;box-shadow:0 44px 0 0 #b4b7c0,0 96px 0 0 #b4b7c0}
+.ios::after,.iph::after{right:-2px;top:176px;height:74px}
+.ios .di,.iph .di{position:absolute;left:50%;top:9px;translate:-50%;width:96px;height:28px;border-radius:16px;background:#000;z-index:5}
+.ios .di::after{content:"";position:absolute;right:7px;top:50%;translate:0 -50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#262e3a,#07090c 60%);box-shadow:inset 0 0 0 1px #151a21}
+.ios .home,.iph .home{position:absolute;left:50%;bottom:7px;translate:-50%;width:118px;height:4px;border-radius:2px;background:#111;z-index:5;opacity:.9}
+.pixel,.and{width:280px;height:608px;border-radius:38px;padding:2px;background:linear-gradient(165deg,#e3e5ea 0%,#b9bcc6 45%,#dfe1e7 100%);box-shadow:0 36px 70px -34px rgba(11,19,36,.5),0 10px 24px -18px rgba(11,19,36,.35)}
+.pixel .scr,.and .scr{position:relative;height:100%;border:6px solid #0f1013;border-radius:36px;overflow:hidden;background:#fff;color:#1b1b1f;display:flex;flex-direction:column;font-family:Roboto,"Google Sans",system-ui,sans-serif;font-size:12.5px;line-height:1.4}
+.pixel::before,.pixel::after,.and::before,.and::after{content:"";position:absolute;right:-2px;width:2px;border-radius:1px;background:#b4b7c0}
+.pixel::before,.and::before{top:140px;height:34px}.pixel::after,.and::after{top:190px;height:70px}
+.pixel .cam,.and .hole{position:absolute;left:50%;top:11px;translate:-50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#1a2230,#05070a 60%);box-shadow:0 0 0 1.5px #0d0e11;z-index:5}
+.pixel .gest,.and .gest{position:absolute;left:50%;bottom:6px;translate:-50%;width:96px;height:3px;border-radius:2px;background:#1b1b1f;z-index:5;opacity:.85}
+
+/* Telas iOS da Bopra: fundo branco, cartões suaves, texto pequeno, cor só em números e selos, barra de abas flutuante. */
+.ios{--p:#1D4ED8;--pt:#EAF0FF;--g:#8A8F9C;--ln:#EEF0F4;--c:#D93025;--cb:#FDECEB;--w:#B7791F;--wb:#FFF4DF;--o:#1E8E5A;--ob:#E6F6EE}
+.ios .sb{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 8px 24px;font:600 13px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.ios .sb svg{height:10px;width:auto;display:block}
+.ios .sb .r{display:flex;gap:4px;align-items:center}
+.ios .hd{display:flex;align-items:center;gap:10px;padding:10px 18px 4px}
+.ios .hd .av{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#C7D2FE,#1D4ED8);color:#fff;display:grid;place-items:center;font:600 11px -apple-system,Inter,system-ui,sans-serif}
+.ios .hd .t{flex:1;min-width:0}
+.ios .hd .t b{display:block;font-size:14px;font-weight:600}
+.ios .hd .t span{display:block;font-size:11px;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios .hd .ic{position:relative;flex:none;width:30px;height:30px;border-radius:50%;background:#F4F5F8;display:grid;place-items:center;color:#333}
+.ios .hd .ic svg,.ios .nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .hd .ic i{position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--c);border:1.5px solid #fff}
+.ios .nav{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 2px;font-size:14px;color:var(--p)}
+.ios .nav b{color:#111;font-weight:600}
+.ios .lt{padding:6px 18px 2px}
+.ios .lt h2{margin:0;font:700 22px/1.15 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.ios .lt small{display:block;font-size:11.5px;color:var(--g);margin-top:2px}
+.ios .sum{margin:10px 14px 0;background:#F6F7FA;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.ios .sum span{font-size:11px;color:var(--g)}
+.ios .sum b{font:600 30px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ios .sum b small{font-size:13px;color:var(--g);font-weight:500;margin-left:6px;letter-spacing:0}
+.ios .sum .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ios .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.ios .pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.ios .pill.c{background:var(--cb);color:var(--c)}.ios .pill.w{background:var(--wb);color:var(--w)}.ios .pill.o{background:var(--ob);color:var(--o)}.ios .pill.p{background:var(--pt);color:var(--p)}
+.ios .gh{padding:14px 18px 6px;display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600}
+.ios .gh span{font-size:11px;color:var(--p);font-weight:500}
+.ios .grp{margin:0 14px;background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.03)}
+.ios .cell{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px 8px 14px;border-top:1px solid var(--ln)}
+.ios .grp .cell:first-child{border-top:0}
+.ios .cell .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.ios .dot.c{background:var(--c)}.ios .dot.w{background:#F0A020}.ios .dot.o{background:#2BA462}.ios .dot.g{background:#C9CDD6}
+.ios .cell .tx{flex:1;min-width:0}
+.ios .cell .tx b{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios .cell .tx span{display:block;font-size:11px;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios .cell .val{font-size:12px;font-weight:600;white-space:nowrap}
+.ios .cell .val.c{color:var(--c)}.ios .cell .val.w{color:var(--w)}.ios .cell .val.g{color:var(--g);font-weight:500}
+.ios .cell .chev{color:#C9CDD6;font-size:16px;line-height:1;margin-left:-2px}
+.ios .bar{height:5px;border-radius:3px;background:#EEF0F4;overflow:hidden}
+.ios .bar i{display:block;height:100%;border-radius:3px;background:var(--p)}
+.ios .prog{margin:10px 14px 0;background:#F6F7FA;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ios .prog .l{display:flex;justify-content:space-between;font-size:11.5px;color:var(--g)}
+.ios .prog .l b{color:#111;font-weight:600;font-variant-numeric:tabular-nums}
+.ios .btn{margin:12px 14px 0;background:var(--p);color:#fff;border-radius:12px;height:46px;display:grid;place-items:center;font-size:13.5px;font-weight:600}
+.ios .btn.c{background:var(--c)}
+.ios .sync{margin:8px 18px 0;display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--g)}
+.ios .sync i{width:6px;height:6px;border-radius:50%;background:#F0A020}
+.ios .tab{position:absolute;left:14px;right:14px;bottom:18px;height:56px;border-radius:28px;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border:1px solid var(--ln);box-shadow:0 8px 24px -10px rgba(17,24,39,.25);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 6px;z-index:4}
+.ios .tab div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:var(--g);font-weight:500}
+.ios .tab div.on{color:var(--p)}
+.ios .tab div.on i{background:var(--pt)}
+.ios .tab i{width:38px;height:30px;border-radius:15px;display:grid;place-items:center;font-style:normal}
+.ios .tab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ios .scroll{flex:1;min-height:0;overflow:hidden;position:relative;padding-bottom:70px}
+.ios .seg{margin:10px 14px 0;background:#F1F2F6;border-radius:10px;padding:2px;display:grid;grid-template-columns:repeat(3,1fr)}
+.ios .seg span{text-align:center;padding:7px 0;font-size:12px;font-weight:500;border-radius:8px;color:#333}
+.ios .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600}
+.ios .disp{margin:12px 14px 0;padding:6px 4px 0;display:flex;align-items:flex-end;justify-content:space-between}
+.ios .disp b{font:300 56px/1 -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.04em;color:#111;font-variant-numeric:tabular-nums}
+.ios .disp b small{font-size:20px;color:var(--g);margin-left:4px;font-weight:400}
+.ios .disp .pill{margin-bottom:10px}
+.ios .pad{margin:14px 14px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ios .pad div{background:#F6F7FA;border-radius:12px;height:48px;display:grid;place-items:center;font:400 22px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;color:#111}
+.ios .pad div.alt{background:#EEF0F4;font-size:16px;color:#555}
+.ios .q{margin:8px 14px 0;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(17,24,39,.03)}
+.ios .q p{margin:0;font-size:12.5px;font-weight:500;line-height:1.35}
+.ios .q p small{display:block;font-size:10.5px;color:var(--g);font-weight:400;margin-bottom:2px}
+.ios .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ios .opts div{height:38px;border-radius:9px;background:#F6F7FA;display:grid;place-items:center;font-size:11.5px;font-weight:600;color:#555;white-space:nowrap}
+.ios .opts .c.on{background:var(--ob);color:var(--o)}.ios .opts .nc.on{background:var(--cb);color:var(--c)}
+.ios .ph{display:flex;gap:8px;align-items:center;font-size:10.5px;color:var(--g)}
+.ios .ph div{width:40px;height:40px;border-radius:9px;background:#F1F2F6;display:grid;place-items:center;color:var(--g)}
+.ios .ph div.has{background:linear-gradient(135deg,#C7CBD6,#6B7280)}
+.ios .ph svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.ios .warn{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--c);font-weight:500}
+.ios .warn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+.ios .scroll::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:linear-gradient(rgba(255,255,255,0),#fff 60%);pointer-events:none;z-index:3}
+
+/* Telas Android · Material 3 leve. Primário cobalto, superfícies claras, Roboto, texto pequeno. */
+.m3{--p:#1D4ED8;--pc:#DDE6FF;--on-pc:#0A2A7A;--s1:#F5F6FA;--s2:#EDEFF5;--on:#1B1B1F;--onv:#5E6472;--out:#D5D8E0;--err:#C5221F;--errc:#FDE7E6;--okc:#E3F4EA;--on-okc:#0E6B3A;--warnc:#FFF1DB;--on-warnc:#7A4A00}
+.m3 .sb{height:38px;display:flex;align-items:center;justify-content:space-between;padding:4px 20px 0;font:500 12.5px Roboto,system-ui,sans-serif}
+.m3 .sb .r{display:flex;gap:4px;align-items:center}
+.m3 .sb svg{height:11px;width:auto;display:block}
+.m3 .bar{display:flex;align-items:center;gap:8px;padding:6px 6px 0 8px;min-height:48px}
+.m3 .bar .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--on)}
+.m3 .bar .ic svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.m3 .bar h2{margin:0;font:400 18px/1.2 Roboto,system-ui,sans-serif;flex:1}
+.m3 .bar .act{color:var(--p);font:500 12.5px Roboto,system-ui,sans-serif;padding:8px 10px}
+.m3 .hd{display:flex;align-items:center;gap:10px;padding:10px 18px 2px}
+.m3 .hd .av{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#C7D2FE,#1D4ED8);color:#fff;display:grid;place-items:center;font:500 11px Roboto,system-ui,sans-serif}
+.m3 .hd .t{flex:1;min-width:0}.m3 .hd .t b{display:block;font:500 14px Roboto,system-ui,sans-serif}.m3 .hd .t span{display:block;font-size:11px;color:var(--onv);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m3 .hd .ic{flex:none;width:32px;height:32px;border-radius:50%;background:var(--s1);display:grid;place-items:center;color:var(--on)}
+.m3 .hd .ic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+.m3 .hl{padding:6px 18px 2px}
+.m3 .hl h2{margin:0;font:400 24px/1.15 Roboto,system-ui,sans-serif}
+.m3 .hl small{display:block;font-size:11.5px;color:var(--onv);margin-top:2px}
+.m3 .sum{margin:10px 14px 0;background:var(--s1);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.m3 .sum span{font-size:11px;color:var(--onv)}
+.m3 .sum b{font:400 30px/1 Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.m3 .sum b small{font-size:13px;color:var(--onv);margin-left:6px}
+.m3 .sum .chips{display:flex;gap:6px;flex-wrap:wrap}
+.m3 .chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:8px;font:500 10.5px Roboto,system-ui,sans-serif;white-space:nowrap}
+.m3 .chip.c{background:var(--errc);color:var(--err)}.m3 .chip.o{background:var(--okc);color:var(--on-okc)}.m3 .chip.w{background:var(--warnc);color:var(--on-warnc)}.m3 .chip.p{background:var(--pc);color:var(--on-pc)}
+.m3 .lbl{padding:14px 18px 6px;font:500 12.5px Roboto,system-ui,sans-serif;display:flex;justify-content:space-between}
+.m3 .lbl span:last-child{color:var(--p);font-size:11px}
+.m3 .card{margin:0 14px;background:#fff;border:1px solid var(--s2);border-radius:14px;overflow:hidden}
+.m3 .li{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px}
+.m3 .li+.li{border-top:1px solid var(--s2)}
+.m3 .li .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.m3 .dot.c{background:var(--err)}.m3 .dot.w{background:#F0A020}.m3 .dot.o{background:#2BA462}
+.m3 .li .tx{flex:1;min-width:0}
+.m3 .li .tx b{display:block;font:500 12.5px/1.3 Roboto,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m3 .li .tx span{display:block;font-size:11px;color:var(--onv);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m3 .li .tr{font:500 12px Roboto,system-ui,sans-serif;color:var(--p);white-space:nowrap}
+.m3 .li .tr.c{color:var(--err)}.m3 .li .tr.w{color:var(--on-warnc)}
+.m3 .sync{margin:6px 18px 0;display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--onv)}
+.m3 .sync i{width:6px;height:6px;border-radius:50%;background:#B26A00}
+.m3 .fab{position:absolute;right:14px;bottom:82px;height:48px;padding:0 18px 0 14px;border-radius:14px;background:var(--p);color:#fff;display:inline-flex;align-items:center;gap:8px;font:500 12.5px Roboto,system-ui,sans-serif;box-shadow:0 6px 16px -6px rgba(29,78,216,.6);z-index:4}
+.m3 .fab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.m3 .nav{position:absolute;left:0;right:0;bottom:0;height:68px;background:var(--s1);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 4px 8px;z-index:3}
+.m3 .nav div{display:flex;flex-direction:column;align-items:center;gap:3px;font:500 10px Roboto,system-ui,sans-serif;color:var(--onv)}
+.m3 .nav div i{width:52px;height:26px;border-radius:13px;display:grid;place-items:center;font-style:normal}
+.m3 .nav div.on i{background:var(--pc)}.m3 .nav div.on{color:var(--on)}
+.m3 .nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.m3 .scroll{flex:1;min-height:0;overflow:hidden;position:relative;padding-bottom:76px}
+.m3 .segs{margin:10px 14px 0;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--out);border-radius:999px;overflow:hidden}
+.m3 .segs span{text-align:center;padding:8px 0;font:500 12px Roboto,system-ui,sans-serif;border-left:1px solid var(--out)}
+.m3 .segs span:first-child{border-left:0}
+.m3 .segs span.on{background:var(--pc);color:var(--on-pc)}
+.m3 .field{margin:12px 14px 0;border:1px solid var(--out);border-radius:6px;padding:9px 12px;position:relative;display:flex;align-items:center;justify-content:space-between}
+.m3 .field small{position:absolute;left:9px;top:-7px;background:#fff;padding:0 4px;font-size:10.5px;color:var(--p)}
+.m3 .field b{font:400 14px Roboto,system-ui,sans-serif}.m3 .field span{font-size:11px;color:var(--onv);display:block}
+.m3 .disp{margin:12px 14px 0;padding:4px 4px 0;display:flex;align-items:flex-end;justify-content:space-between}
+.m3 .disp b{font:300 56px/1 Roboto,system-ui,sans-serif;color:var(--on);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.m3 .disp b small{font-size:20px;color:var(--onv);margin-left:4px}
+.m3 .disp .chip{margin-bottom:10px}
+.m3 .pad{margin:14px 14px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.m3 .pad div{height:48px;border-radius:12px;background:var(--s1);display:grid;place-items:center;font:400 22px Roboto,system-ui,sans-serif}
+.m3 .pad div.alt{background:var(--s2);font-size:16px;color:var(--onv)}
+.m3 .btnf{margin:12px 14px 0;height:44px;border-radius:999px;background:var(--err);color:#fff;display:grid;place-items:center;font:500 13px Roboto,system-ui,sans-serif}
+.m3 .prog{margin:6px 14px 0;background:var(--s1);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:var(--onv)}
+.m3 .prog .l{display:flex;justify-content:space-between}.m3 .prog .l b{color:var(--on);font-weight:500}
+.m3 .prog .t{height:4px;border-radius:2px;background:var(--pc);overflow:hidden}.m3 .prog .t i{display:block;height:100%;width:94%;background:var(--p)}
+.m3 .q{margin:8px 14px 0;background:#fff;border:1px solid var(--s2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.m3 .q p{margin:0;font:400 12.5px/1.35 Roboto,system-ui,sans-serif}
+.m3 .q p small{display:block;font-size:10.5px;color:var(--onv);margin-bottom:2px}
+.m3 .q .segs{margin:0}.m3 .q .segs span{padding:7px 0;font-size:11.5px}
+.m3 .q .segs span.c.on{background:var(--okc);color:var(--on-okc)}.m3 .q .segs span.nc.on{background:var(--errc);color:var(--err)}
+.m3 .ph{display:flex;gap:8px;align-items:center;font-size:10.5px;color:var(--onv)}
+.m3 .ph div{width:40px;height:40px;border-radius:10px;background:var(--s1);display:grid;place-items:center;color:var(--onv)}
+.m3 .ph div.has{background:linear-gradient(135deg,#C7CBD6,#6B7280)}
+.m3 .ph svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.m3 .warn{display:flex;gap:6px;align-items:center;font:500 11px Roboto,system-ui,sans-serif;color:var(--err)}
+.m3 .warn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+.m3 .scroll::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(rgba(255,255,255,0),#fff 60%);pointer-events:none;z-index:2}
+
+@media (max-width:1100px){.row3{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="wrap">
+  <h1>App · as três telas que decidem o produto</h1>
+  <p>Cada plataforma na própria língua, com a leveza de um app de verdade: tela clara, texto pequeno, cor só em números e selos. Alvos de 48 a 56 pt, estado nunca só por cor, funciona sem sinal. Dados de exemplo.</p>
+  <h2>iOS <small>iPhone 15 Pro · SwiftUI</small></h2>
+  <div class="row3">
+    <figure><div class="ios" aria-label="iOS · Painel do dia"><div class="scr"><div class="di"></div><div class="sb"><span>9:41</span><span class="r"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#111"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#111"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#111"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#111"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#111"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#111"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#111" stroke-opacity=".35"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#111"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#111" fill-opacity=".35"/></svg></span></div>
+  <div class="hd"><div class="av">AL</div><div class="t"><b>Bom dia, Ana</b><span>Cozinha Central · ter, 27 out</span></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><i></i></div></div>
+  <div class="sum"><span>Pendências abertas hoje</span><b>3<small>2 críticas · 1 atenção</small></b><div class="chips"><span class="pill c">Geladeira 2 · 7,8 °C</span><span class="pill w">lote vence amanhã</span></div></div>
+  <div class="sync"><i></i>2 registros aguardando sinal</div>
+  <div class="scroll">
+    <div class="gh">Pendências<span>Ver todas</span></div>
+    <div class="grp">
+      <div class="cell"><i class="dot c"></i><div class="tx"><b>Geladeira 2</b><span>Fora da faixa 0 a 5 °C · 25 min</span></div><span class="val c">7,8 °C</span><span class="chev">›</span></div>
+      <div class="cell"><i class="dot w"></i><div class="tx"><b>Feijão cozido · L-2510-03</b><span>Base: fim da cocção</span></div><span class="val w">amanhã</span><span class="chev">›</span></div>
+      <div class="cell"><i class="dot w"></i><div class="tx"><b>Visita · Escola 14</b><span>Bloco 7 · manipuladores</span></div><span class="val w">3 itens</span><span class="chev">›</span></div>
+    </div>
+    <div class="gh">Turno da manhã<span>6 de 6</span></div>
+    <div class="grp">
+      <div class="cell"><i class="dot o"></i><div class="tx"><b>Leituras do turno</b><span>Ana · 06:02 a 06:14</span></div><span class="val g">feito</span></div>
+      <div class="cell"><i class="dot o"></i><div class="tx"><b>Lotes etiquetados</b><span>Bruna · 07:30</span></div><span class="val g">2</span></div>
+    </div><div class="btn">Registrar temperatura</div></div><div class="tab"><div class="on"><i><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg></i>Painel</div><div><i><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg></i>Temperaturas</div><div><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg></i>Lotes</div><div><i><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Visitas</div></div><div class="home"></div></div></div><figcaption><b>Painel do dia</b>Resumo em um número, pendências logo abaixo e barra de abas flutuante.</figcaption></figure>
+    <figure><div class="ios" aria-label="iOS · Nova leitura"><div class="scr"><div class="di"></div><div class="sb"><span>14:10</span><span class="r"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#111"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#111"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#111"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#111"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#111"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#111"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#111" stroke-opacity=".35"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#111"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#111" fill-opacity=".35"/></svg></span></div>
+  <div class="nav"><span>Cancelar</span><b>Nova leitura</b><span style="opacity:.35">Salvar</span></div>
+  <div class="gh" style="padding-top:10px">Equipamento</div>
+  <div class="grp"><div class="cell"><i class="dot g"></i><div class="tx"><b>Geladeira 2</b><span>Faixa 0 a 5 °C · última 3,8 °C</span></div><span class="chev">›</span></div></div>
+  <div class="seg"><span>Manhã</span><span class="on">Tarde</span><span>Noite</span></div>
+  <div class="disp"><b>7,8<small>°C</small></b><span class="pill c">fora da faixa</span></div>
+  <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div class="alt">−</div><div>0</div><div class="alt">,</div></div>
+  <div class="btn c">Salvar e abrir pendência</div><div class="home"></div></div></div><figcaption><b>Nova leitura</b>Número grande e leve, teclado com toque de 48 pt; fora da faixa, o botão já avisa que abre pendência.</figcaption></figure>
+    <figure><div class="ios" aria-label="iOS · Visita técnica"><div class="scr"><div class="di"></div><div class="sb"><span>9:15</span><span class="r"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".6" fill="#111"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6" fill="#111"/><rect x="10" y="3" width="3" height="9" rx=".6" fill="#111"/><rect x="15" y="0" width="3" height="12" rx=".6" fill="#111"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.2 4.2 7.4a5.4 5.4 0 0 1 7.6 0z" fill="#111"/><path d="M1.6 4.8A9 9 0 0 1 14.4 4.8l-1.3 1.3a7.2 7.2 0 0 0-10.2 0z" fill="#111"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#111" stroke-opacity=".35"/><rect x="2" y="2" width="19" height="8" rx="1.8" fill="#111"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="#111" fill-opacity=".35"/></svg></span></div>
+  <div class="nav"><span>‹ Visitas</span><b>Escola 14</b><span>Encerrar</span></div>
+  <div class="prog"><div class="l"><span>Roteiro RDC 216 · 48 itens</span><b>45 / 48</b></div><div class="bar"><i style="width:94%"></i></div></div>
+  <div class="scroll">
+    <div class="gh">Bloco 7 · Manipuladores<span>3 de 5</span></div>
+    <div class="q"><p><small>7.3</small>Manipuladores usam uniforme limpo, completo e exclusivo da área?</p><div class="opts"><div class="c on">Conforme</div><div class="nc">Não conf.</div><div>N/A</div></div></div>
+    <div class="q"><p><small>7.4</small>Lixeiras com tampa acionada sem contato manual?</p><div class="opts"><div class="c">Conforme</div><div class="nc on">Não conf.</div><div>N/A</div></div><div class="ph"><div class="has"></div><div><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span>1 foto · obrigatória na NC<br>Responsável: a definir</span></div></div>
+    <div class="q"><p><small>7.5</small>Há lavatório exclusivo para as mãos na área de manipulação?</p><div class="opts"><div class="c">Conforme</div><div class="nc">Não conf.</div><div>N/A</div></div><div class="warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>Sem resposta. A visita não encerra assim.</div></div>
+  </div><div class="home"></div></div></div><figcaption><b>Visita RDC 216</b>Três opções suaves por item. A não conformidade exige foto; o encerramento só destrava sem lacuna.</figcaption></figure>
+  </div>
+  <h2>Android <small>Pixel 9 · Jetpack Compose · Material 3</small></h2>
+  <div class="row3">
+    <figure><div class="pixel" aria-label="Android · Painel do dia"><div class="scr m3"><div class="cam"></div><div class="sb"><span>9:41</span><span class="r"><svg viewBox="0 0 16 12"><path d="M8 11.2 1.6 4.8A9 9 0 0 1 14.4 4.8z" fill="#1B1B1F"/></svg><svg viewBox="0 0 14 12"><path d="M0 12 12 0v12z" fill="#1B1B1F"/></svg><svg viewBox="0 0 10 16"><rect x="3" y="0" width="4" height="2" rx=".5" fill="#1B1B1F"/><rect x="0" y="2" width="10" height="14" rx="1.5" fill="#1B1B1F"/></svg></span></div>
+  <div class="hd"><div class="av">AL</div><div class="t"><b>Bom dia, Ana</b><span>Cozinha Central · ter, 27 out</span></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div></div>
+  <div class="sum"><span>Pendências abertas hoje</span><b>3<small>2 críticas · 1 atenção</small></b><div class="chips"><span class="chip c">Geladeira 2 · 7,8 °C</span><span class="chip w">lote vence amanhã</span></div></div>
+  <div class="sync"><i></i>2 registros aguardando sinal</div>
+  <div class="scroll">
+    <div class="lbl"><span>Pendências</span><span>Ver todas</span></div>
+    <div class="card">
+      <div class="li"><i class="dot c"></i><div class="tx"><b>Geladeira 2</b><span>Fora da faixa 0 a 5 °C · 25 min</span></div><span class="tr c">7,8 °C</span></div>
+      <div class="li"><i class="dot w"></i><div class="tx"><b>Feijão cozido · L-2510-03</b><span>Base: fim da cocção</span></div><span class="tr w">amanhã</span></div>
+      <div class="li"><i class="dot w"></i><div class="tx"><b>Visita · Escola 14</b><span>Bloco 7 · manipuladores</span></div><span class="tr w">3 itens</span></div>
+    </div>
+    <div class="lbl"><span>Turno da manhã</span><span>6 de 6</span></div>
+    <div class="card">
+      <div class="li"><i class="dot o"></i><div class="tx"><b>Leituras do turno</b><span>Ana · 06:02 a 06:14</span></div></div>
+      <div class="li"><i class="dot o"></i><div class="tx"><b>Lotes etiquetados</b><span>Bruna · 07:30</span></div></div>
+    </div></div>
+  <div class="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar temperatura</div><div class="nav"><div class="on"><i><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg></i>Painel</div><div><i><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0z"/></svg></i>Temperaturas</div><div><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg></i>Lotes</div><div><i><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Visitas</div></div><div class="gest"></div></div></div><figcaption><b>Painel do dia</b>Mesma hierarquia, com FAB estendido e barra de navegação com indicador.</figcaption></figure>
+    <figure><div class="pixel" aria-label="Android · Nova leitura"><div class="scr m3"><div class="cam"></div><div class="sb"><span>14:10</span><span class="r"><svg viewBox="0 0 16 12"><path d="M8 11.2 1.6 4.8A9 9 0 0 1 14.4 4.8z" fill="#1B1B1F"/></svg><svg viewBox="0 0 14 12"><path d="M0 12 12 0v12z" fill="#1B1B1F"/></svg><svg viewBox="0 0 10 16"><rect x="3" y="0" width="4" height="2" rx=".5" fill="#1B1B1F"/><rect x="0" y="2" width="10" height="14" rx="1.5" fill="#1B1B1F"/></svg></span></div>
+  <div class="bar"><div class="ic"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></div><h2>Nova leitura</h2><span class="act" style="opacity:.4">Salvar</span></div>
+  <div class="field"><small>Equipamento</small><div><b>Geladeira 2</b><span>Faixa 0 a 5 °C · última 3,8 °C às 06:02</span></div><svg width="20" height="20" viewBox="0 0 24 24" style="stroke:#5E6472;fill:none;stroke-width:2"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="segs"><span>Manhã</span><span class="on">Tarde</span><span>Noite</span></div>
+  <div class="disp"><b>7,8<small>°C</small></b><span class="chip c">Fora da faixa</span></div>
+  <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div class="alt">−</div><div>0</div><div class="alt">,</div></div>
+  <div class="btnf">Salvar e abrir pendência</div><div class="gest"></div></div></div><figcaption><b>Nova leitura</b>Campo outlined, botões segmentados de turno e teclado tonal.</figcaption></figure>
+    <figure><div class="pixel" aria-label="Android · Visita técnica"><div class="scr m3"><div class="cam"></div><div class="sb"><span>9:15</span><span class="r"><svg viewBox="0 0 16 12"><path d="M8 11.2 1.6 4.8A9 9 0 0 1 14.4 4.8z" fill="#1B1B1F"/></svg><svg viewBox="0 0 14 12"><path d="M0 12 12 0v12z" fill="#1B1B1F"/></svg><svg viewBox="0 0 10 16"><rect x="3" y="0" width="4" height="2" rx=".5" fill="#1B1B1F"/><rect x="0" y="2" width="10" height="14" rx="1.5" fill="#1B1B1F"/></svg></span></div>
+  <div class="bar"><div class="ic"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></div><h2>Escola 14</h2><span class="act">Encerrar</span></div>
+  <div class="prog"><div class="l"><span>Roteiro RDC 216 · 48 itens</span><b>45 / 48</b></div><div class="t"><i></i></div></div>
+  <div class="scroll">
+    <div class="lbl"><span>Bloco 7 · Manipuladores</span><span>3 de 5</span></div>
+    <div class="q"><p><small>7.3</small>Manipuladores usam uniforme limpo, completo e exclusivo da área?</p><div class="segs"><span class="c on">Conforme</span><span class="nc">Não conf.</span><span>N/A</span></div></div>
+    <div class="q"><p><small>7.4</small>Lixeiras com tampa acionada sem contato manual?</p><div class="segs"><span class="c">Conforme</span><span class="nc on">Não conf.</span><span>N/A</span></div><div class="ph"><div class="has"></div><div><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span>1 foto · obrigatória na NC<br>Responsável: a definir</span></div></div>
+    <div class="q"><p><small>7.5</small>Há lavatório exclusivo para as mãos na área de manipulação?</p><div class="segs"><span class="c">Conforme</span><span class="nc">Não conf.</span><span>N/A</span></div><div class="warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>Sem resposta. A visita não encerra assim.</div></div>
+  </div><div class="gest"></div></div></div><figcaption><b>Visita RDC 216</b>Progresso no topo e segmentados por item.</figcaption></figure>
+  </div>
+</div></body>
+</html>

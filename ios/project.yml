@@ -81,16 +81,16 @@ targets:
         NSLocalNetworkUsageDescription: >-
           Conecta ao servidor Bopra da rede local durante os testes do aplicativo.
         UIAppFonts:
-          - instrument_sans_regular.ttf
-          - instrument_sans_medium.ttf
-          - instrument_sans_semibold.ttf
-          - instrument_sans_bold.ttf
-          - inter_regular.ttf
-          - inter_medium.ttf
-          - inter_semibold.ttf
-          - ibm_plex_mono_regular.ttf
-          - ibm_plex_mono_medium.ttf
-          - ibm_plex_mono_semibold.ttf
+          - bricolage_grotesque_regular.ttf
+          - bricolage_grotesque_medium.ttf
+          - bricolage_grotesque_semibold.ttf
+          - bricolage_grotesque_bold.ttf
+          - figtree_regular.ttf
+          - figtree_medium.ttf
+          - figtree_semibold.ttf
+          - jetbrains_mono_regular.ttf
+          - jetbrains_mono_medium.ttf
+          - jetbrains_mono_semibold.ttf
         UILaunchScreen:
           UIColorName: FundoDeAbertura
           UIImageName: BopraMark
@@ -155,16 +155,16 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UIAppFonts:
-          - instrument_sans_regular.ttf
-          - instrument_sans_medium.ttf
-          - instrument_sans_semibold.ttf
-          - instrument_sans_bold.ttf
-          - inter_regular.ttf
-          - inter_medium.ttf
-          - inter_semibold.ttf
-          - ibm_plex_mono_regular.ttf
-          - ibm_plex_mono_medium.ttf
-          - ibm_plex_mono_semibold.ttf
+          - bricolage_grotesque_regular.ttf
+          - bricolage_grotesque_medium.ttf
+          - bricolage_grotesque_semibold.ttf
+          - bricolage_grotesque_bold.ttf
+          - figtree_regular.ttf
+          - figtree_medium.ttf
+          - figtree_semibold.ttf
+          - jetbrains_mono_regular.ttf
+          - jetbrains_mono_medium.ttf
+          - jetbrains_mono_semibold.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

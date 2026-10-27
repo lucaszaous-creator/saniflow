@@ -1,9 +1,10 @@
 # Proxy do deploy: a imagem oficial do Caddy com o binário recompilado.
 # Motivo: caddy:2.11.7-alpine saiu com Go 1.26.8 e golang.org/x/net v0.59.0,
 # reprovados pelo Trivy (CVE-2026-78667, CVE-2026-78669, CVE-2026-97031), e
+# Go 1.26.9 depois reprovado por CVE-2026-111943 (corrigido em 1.26.10), e
 # com brotli/curl do Alpine já corrigidos no repositório (apk upgrade).
 # Quando a imagem oficial trouxer as correções, volte a usá-la diretamente.
-FROM golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade AS build
+FROM golang:1.26.10-alpine@sha256:a2012b4a1d1f9f7e9f44e0d39b805a901e856b1dd80b4e6ee4338db547050308 AS build
 ENV CGO_ENABLED=0
 WORKDIR /src
 COPY main.go .

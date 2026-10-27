@@ -1,19 +1,19 @@
-body{--sf-acento:#0b6b4c;--sf-acentoForte:#07533b;--sf-acentoFundo:#edf7f1;--sf-info:#24664d;--sf-infoFundo:#edf7f1}
-.sidebar .nav-item{min-height:44px;font-size:12px}.sidebar .nav-item.active{background:#edf7f1;color:#0b6b4c}
+/* As cores vêm de design-tokens.css (proposta v3). */
+.sidebar .nav-item{min-height:44px;font-size:12px}.sidebar .nav-item.active{background:var(--sf-acentoFundo);color:var(--sf-acento)}
 .field-label{font-size:12px}.field-label input,.field-label select,.field-label textarea{font-size:14px;min-height:44px}
 .dialog-hint{font-size:13px!important;line-height:1.7}.dialog-form{gap:16px}.inline-link{font-size:12px;min-height:32px}
 .record-card p,.record-card-foot{font-size:12px}.record-facts span{font-size:11px}.record-card h2{font-size:18px}
 .table-wrap td,.table-wrap th{font-size:12px!important;line-height:1.6}.callout{font-size:12px}.button{font-size:13px}
-.team-summary{display:grid;grid-template-columns:150px 150px 1fr;gap:24px;padding:24px;border:1px solid #dfe9e2;border-radius:16px;background:#f1f8f4;margin-bottom:24px}
-.team-summary>div{display:flex;flex-direction:column;gap:8px}.team-summary span,.member-units>span{font-size:10px;font-weight:700;letter-spacing:.1em;color:#61736a}
-.team-summary strong{font-size:32px;line-height:1}.team-summary small{font-size:16px;font-weight:400;color:#61736a}.team-summary p{font-size:13px;line-height:1.7;margin:0}
-.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.member-card{padding:22px;border:1px solid #dfe9e2;border-radius:16px;background:white;display:flex;flex-direction:column}
-.member-card-head,.member-actions{display:flex;justify-content:space-between;gap:12px;align-items:center}.member-card h2{font-size:18px;margin:18px 0 5px}.member-email{font-size:12px;color:#64766c;overflow-wrap:anywhere;margin-bottom:12px}
-.member-role{font-size:12px;font-weight:600;color:#0b6b4c}.member-units{border-top:1px solid #e6eee8;margin-top:20px;padding-top:16px;flex:1}.member-units p{font-size:13px;line-height:1.6;margin:10px 0}.member-units small{display:block;color:#64766c;font-size:11px;margin-top:4px}
-.member-actions{border-top:1px solid #e6eee8;padding-top:16px;margin-top:16px;flex-wrap:wrap}.member-dialog{width:min(760px,calc(100vw - 24px));max-width:760px}
-.member-dialog .dialog-form{display:grid;gap:18px}.member-unit-fieldset{border:1px solid #dfe9e2;border-radius:12px;padding:18px}.member-unit-fieldset legend{font-weight:600;font-size:15px}.member-unit-fieldset>p{font-size:13px;color:#61736a}
-.member-unit-choice{padding:14px 0;border-top:1px solid #e6eee8}.member-unit-label{font-size:14px;font-weight:600;display:flex;gap:10px;align-items:center}
-.member-unit-choice input[type=checkbox]{width:18px;height:18px;accent-color:#0b6b4c;flex:none}.member-module-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:16px 0 0 28px}.member-module-grid label{display:flex;gap:8px;align-items:center;font-size:12px;min-height:36px}.member-module-grid label:has(input:disabled){opacity:.5}
-.member-role-hint{font-size:12px;line-height:1.6;padding:12px;background:#f1f8f4;border-radius:8px;margin:0}[data-member-error]{padding:12px;background:#fff0f1;color:#9a1726;border-radius:8px;font-size:13px}
+.team-summary{display:grid;grid-template-columns:150px 150px 1fr;gap:24px;padding:24px;border:1px solid var(--sf-linha);border-radius:16px;background:var(--sf-acentoFundo);margin-bottom:24px}
+.team-summary>div{display:flex;flex-direction:column;gap:8px}.team-summary span,.member-units>span{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--sf-tinta4)}
+.team-summary strong{font-size:32px;line-height:1}.team-summary small{font-size:16px;font-weight:400;color:var(--sf-tinta4)}.team-summary p{font-size:13px;line-height:1.7;margin:0}
+.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.member-card{padding:22px;border:1px solid var(--sf-linha);border-radius:16px;background:white;display:flex;flex-direction:column}
+.member-card-head,.member-actions{display:flex;justify-content:space-between;gap:12px;align-items:center}.member-card h2{font-size:18px;margin:18px 0 5px}.member-email{font-size:12px;color:var(--sf-tinta4);overflow-wrap:anywhere;margin-bottom:12px}
+.member-role{font-size:12px;font-weight:600;color:var(--sf-acento)}.member-units{border-top:1px solid var(--sf-linha);margin-top:20px;padding-top:16px;flex:1}.member-units p{font-size:13px;line-height:1.6;margin:10px 0}.member-units small{display:block;color:var(--sf-tinta4);font-size:11px;margin-top:4px}
+.member-actions{border-top:1px solid var(--sf-linha);padding-top:16px;margin-top:16px;flex-wrap:wrap}.member-dialog{width:min(760px,calc(100vw - 24px));max-width:760px}
+.member-dialog .dialog-form{display:grid;gap:18px}.member-unit-fieldset{border:1px solid var(--sf-linha);border-radius:12px;padding:18px}.member-unit-fieldset legend{font-weight:600;font-size:15px}.member-unit-fieldset>p{font-size:13px;color:var(--sf-tinta4)}
+.member-unit-choice{padding:14px 0;border-top:1px solid var(--sf-linha)}.member-unit-label{font-size:14px;font-weight:600;display:flex;gap:10px;align-items:center}
+.member-unit-choice input[type=checkbox]{width:18px;height:18px;accent-color:var(--sf-acento);flex:none}.member-module-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:16px 0 0 28px}.member-module-grid label{display:flex;gap:8px;align-items:center;font-size:12px;min-height:36px}.member-module-grid label:has(input:disabled){opacity:.5}
+.member-role-hint{font-size:12px;line-height:1.6;padding:12px;background:var(--sf-acentoFundo);border-radius:8px;margin:0}[data-member-error]{padding:12px;background:#fff0f1;color:#9a1726;border-radius:8px;font-size:13px}
 @media(max-width:1000px){.member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.team-summary{grid-template-columns:1fr 1fr}.team-summary p{grid-column:1/-1}}
 @media(max-width:640px){.member-grid{grid-template-columns:1fr}.team-summary{padding:18px;gap:16px}.member-module-grid{grid-template-columns:1fr}.member-dialog .grid-two{grid-template-columns:1fr}.page-header-actions{flex-wrap:wrap}.member-dialog .dialog-form{padding:18px}}
