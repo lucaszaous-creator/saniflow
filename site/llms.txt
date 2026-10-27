@@ -13,6 +13,9 @@
 - [Glossário de boas práticas e segurança alimentar](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html): definições curtas de Boas Práticas, RT, POP, APPCC, PCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.
 - [Como escolher um software de boas práticas e segurança alimentar](https://bopra.example/guias/como-escolher-software-boas-praticas.html): dez critérios de avaliação, perguntas para o fornecedor, erros comuns e limites atuais do Bopra.
 - [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html): comparação em sete critérios e quando cada meio de registro faz sentido.
+- [Manual de Boas Práticas: o que é, o que deve conter e como elaborar](https://bopra.example/guias/manual-de-boas-praticas.html): definição e obrigatoriedade pela RDC 216/2004, modelo de seções com o item da norma, passo a passo e revisão.
+- [RDC 216/2004: resumo do que a norma exige](https://bopra.example/guias/rdc-216-resumo.html): âmbito, capítulos 4.1 a 4.12 com o número de cada item, temperaturas e prazos, registros exigidos e a alteração pela RDC 52/2014.
+- [POPs obrigatórios da RDC 216: quais são e como escrever](https://bopra.example/guias/pops-obrigatorios-rdc-216.html): os quatro POPs do item 4.11.4, conteúdo mínimo de cada um, diferença para os oito POPs da RDC 275/2002 e registros.
 
 ## Español (América Latina)
 
@@ -27,6 +30,7 @@ Bopra para América Latina está en acceso anticipado: la plataforma todavía es
 - [Glosario de inocuidad alimentaria y buenas prácticas](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html): definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251, Resolución 2674 y Codex CXC 1-1969.
 - [Cómo elegir un software de buenas prácticas e inocuidad alimentaria](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html): diez criterios, preguntas para el proveedor, errores comunes y estado actual de Bopra en español.
 - [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación en siete criterios y cuándo conviene cada medio de registro.
+- [NOM-251-SSA1-2009: resumen para restaurantes y cocinas](https://bopra.example/es/guias/nom-251-ssa1-2009-resumen.html): alcance, capítulos, temperaturas con su numeral, lista de verificación construida con la norma, registros y qué es el Distintivo H.
 
 ## Limites desta fase
 

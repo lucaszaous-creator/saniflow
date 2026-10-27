@@ -97,7 +97,7 @@ GUIDES.append(dict(
 <h2>Como organizar o controle de validade, passo a passo</h2>
 <ol>
 <li><strong>Mapeie o que precisa de controle:</strong> matérias-primas, ingredientes abertos ou fracionados, pré-preparos e preparações prontas.</li>
-<li><strong>Defina os prazos por tipo de item</strong> e registre-os no Manual de Boas Práticas, respeitando o rótulo do fabricante, a legislação e a validação do responsável técnico.</li>
+<li><strong>Defina os prazos por tipo de item</strong> e registre-os no <a href="manual-de-boas-praticas.html">Manual de Boas Práticas</a>, respeitando o rótulo do fabricante, a legislação e a validação do responsável técnico.</li>
 <li><strong>Identifique no momento do preparo ou da abertura</strong>, nunca depois. Quem prepara, identifica. Os campos mínimos estão no guia de <a href="etiqueta-de-manipulados-anvisa.html">etiqueta de alimentos manipulados</a>.</li>
 <li><strong>Armazene pela regra <a href="glossario-boas-praticas-seguranca-alimentar.html#pvps">PVPS</a></strong> (primeiro que vence, primeiro que sai), com os itens de prazo mais curto à frente.</li>
 <li><strong>Confira diariamente</strong> câmaras, geladeiras e estoque seco, separando o que vence no dia.</li>
@@ -160,7 +160,7 @@ GUIDES.append(dict(
     answer='Registre a temperatura de cada equipamento em horários definidos, com data, hora, valor lido, faixa aceitável, responsável e ação tomada no desvio. Para alimento preparado, a RDC 216/2004 indica refrigeração abaixo de 5 °C e congelamento a −18 °C ou menos; a faixa de cada equipamento segue a norma local e o responsável técnico.',
     body='''
 <h2>Quais temperaturas a RDC 216/2004 indica para alimentos refrigerados e congelados?</h2>
-<p>A <strong>RDC nº 216/2004</strong> estabelece critérios de tempo e temperatura para a conservação de alimentos preparados em serviços de alimentação e exige que os procedimentos de boas práticas estejam descritos e registrados. A tabela abaixo resume referências citadas na norma federal; elas se referem à temperatura do alimento e orientam a faixa definida para cada equipamento.</p>
+<p>A <strong>RDC nº 216/2004</strong> estabelece critérios de tempo e temperatura para a conservação de alimentos preparados em serviços de alimentação e exige que os procedimentos de boas práticas estejam descritos e registrados (veja o <a href="rdc-216-resumo.html">resumo da RDC 216</a>). A tabela abaixo resume referências citadas na norma federal; elas se referem à temperatura do alimento e orientam a faixa definida para cada equipamento.</p>
 
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: referências de temperatura e fonte">
 <table>
@@ -306,8 +306,8 @@ GUIDES.append(dict(
 GUIDES.append(dict(
     slug='checklist-boas-praticas-rdc-216-275',
     lang='pt', pair='checklist-bpm-servicios-de-alimentos',
-    title='Checklist de boas práticas: RDC 216 e RDC 275 | Bopra',
-    desc='Como montar e aplicar um checklist de boas práticas com base na RDC 216/2004 e na lista de verificação da RDC 275/2002, com erros comuns.',
+    title='Check list RDC 216: boas práticas e RDC 275 | Bopra',
+    desc='Check list da RDC 216: como montar e aplicar a lista de verificação de boas práticas da RDC 216/2004, adaptar a da RDC 275/2002 e tratar não conformidades.',
     h1='Checklist de boas práticas: como usar a RDC 216 e a RDC 275',
     eyebrow='Visitas e checklists',
     lede='Para quem cada norma foi feita, como adaptar a lista de verificação e como transformar achados em ações acompanhadas.',
@@ -326,7 +326,7 @@ GUIDES.append(dict(
 </tbody>
 </table>
 </div>
-<p>A lista de verificação da RDC 275/2002 é muito usada como base para checklists em serviços de alimentação, mas precisa ser <strong>adaptada</strong>: os requisitos aplicáveis a restaurantes e cozinhas vêm da RDC 216/2004 e das normas estaduais e municipais. Pela RDC 275/2002, o estabelecimento é classificado pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).</p>
+<p>O <a href="rdc-216-resumo.html">resumo da RDC 216/2004</a> mostra os doze capítulos da norma com o número de cada item, que servem de roteiro para os blocos do checklist. A lista de verificação da RDC 275/2002 é muito usada como base para checklists em serviços de alimentação, mas precisa ser <strong>adaptada</strong>: os requisitos aplicáveis a restaurantes e cozinhas vêm da RDC 216/2004 e das normas estaduais e municipais. Pela RDC 275/2002, o estabelecimento é classificado pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).</p>
 
 <h2>O que um checklist de boas práticas deve cobrir?</h2>
 <ul>
@@ -338,7 +338,7 @@ GUIDES.append(dict(
 <li>Matérias-primas, ingredientes e embalagens: recebimento e armazenamento</li>
 <li>Preparação do alimento, armazenamento e transporte do alimento preparado</li>
 <li>Exposição ao consumo</li>
-<li>Documentação e registro: <a href="glossario-boas-praticas-seguranca-alimentar.html#manual-de-boas-praticas">Manual de Boas Práticas</a> e <a href="glossario-boas-praticas-seguranca-alimentar.html#pop">POPs</a></li>
+<li>Documentação e registro: <a href="manual-de-boas-praticas.html">Manual de Boas Práticas</a> e os <a href="pops-obrigatorios-rdc-216.html">quatro POPs obrigatórios</a></li>
 <li>Responsabilidade técnica e capacitação</li>
 </ul>
 
@@ -485,7 +485,7 @@ GUIDES.append(dict(
 <caption>Valores de referencia por país y su fuente</caption>
 <thead><tr><th scope="col">País y norma</th><th scope="col">Refrigeración</th><th scope="col">Congelación</th><th scope="col">Otros puntos</th></tr></thead>
 <tbody>
-<tr><td>México: NOM-251-SSA1-2009</td><td>Equipos a 7 °C como máximo (5.5.2); alimentos que se sirven fríos a 7 °C o menos (7.3.3)</td><td>Temperatura que permita la congelación del producto (5.5.3)</td><td>Equipos con termómetro o dispositivo de registro accesible (5.2.5); calientes a más de 60 °C (7.3.3); recalentar a 74 °C como mínimo (7.3.2)</td></tr>
+<tr><td>México: <a href="nom-251-ssa1-2009-resumen.html">NOM-251-SSA1-2009</a></td><td>Equipos a 7 °C como máximo (5.5.2); alimentos que se sirven fríos a 7 °C o menos (7.3.3)</td><td>Temperatura que permita la congelación del producto (5.5.3)</td><td>Equipos con termómetro o dispositivo de registro accesible (5.2.5); calientes a más de 60 °C (7.3.3); recalentar a 74 °C como mínimo (7.3.2)</td></tr>
 <tr><td>Colombia: Resolución 2674 de 2013</td><td>No mayor de 4 °C ± 2 °C (art. 18, requisitos higiénicos de fabricación)</td><td>−18 °C o menos en el almacenamiento (art. 28)</td><td>Control de temperatura y humedad; dispositivos de registro inspeccionados a intervalos regulares y con exactitud comprobada (art. 28); calientes a más de 60 °C (art. 18)</td></tr>
 <tr><td>Argentina: Código Alimentario Argentino, Cap. II</td><td>Equipos de frío que garanticen temperaturas adecuadas a cada tipo de alimento (art. 18)</td><td>Según el tipo de producto</td><td>Los valores varían por categoría de alimento y por jurisdicción; confirme con la autoridad sanitaria local</td></tr>
 </tbody>
@@ -559,7 +559,7 @@ GUIDES.append(dict(
 <thead><tr><th scope="col">Ámbito</th><th scope="col">Norma</th><th scope="col">Qué aporta al checklist</th></tr></thead>
 <tbody>
 <tr><td>Internacional</td><td>Codex Alimentarius CXC 1-1969</td><td>Buenas prácticas de higiene (BPH) y, en una segunda parte, el sistema HACCP con sus siete principios</td></tr>
-<tr><td>México</td><td>NOM-251-SSA1-2009</td><td>Requisitos generales (capítulo 5) y un capítulo propio para establecimientos de servicio de alimentos o bebidas (capítulo 7): temperaturas, manipulación, limpieza e higiene del personal</td></tr>
+<tr><td>México</td><td><a href="nom-251-ssa1-2009-resumen.html">NOM-251-SSA1-2009</a></td><td>Requisitos generales (capítulo 5) y un capítulo propio para establecimientos de servicio de alimentos o bebidas (capítulo 7): temperaturas, manipulación, limpieza e higiene del personal</td></tr>
 <tr><td>Colombia</td><td>Resolución 2674 de 2013</td><td>Capítulo VIII para restaurantes y establecimientos gastronómicos (arts. 32 a 36) y plan de saneamiento escrito con procedimientos, cronogramas, registros, listas de chequeo y responsables (art. 26)</td></tr>
 <tr><td>Argentina</td><td>Código Alimentario Argentino, Capítulo II</td><td>Condiciones de locales de expendio (art. 18), de cocinas y comedores (arts. 138 a 143) y, para elaboradores que implementen HACCP, BPM y POES como prerrequisitos (art. 18 bis)</td></tr>
 </tbody>
@@ -718,10 +718,10 @@ GUIDES.append(dict(
          'RDC 216/2004, item 4.12.1', None),
         ('manual-de-boas-praticas', 'Manual de Boas Práticas',
          'Documento que descreve as operações realizadas pelo estabelecimento, incluindo, no mínimo, edificação, higienização de instalações e equipamentos, controle da água, controle de pragas, capacitação, higiene e saúde dos manipuladores, manejo de resíduos e controle de qualidade do alimento preparado.',
-         'RDC 216/2004, definições (item 2)', None),
+         'RDC 216/2004, definições (item 2)', 'manual-de-boas-praticas'),
         ('pop', 'POP (Procedimento Operacional Padronizado)',
          'Procedimento escrito de forma objetiva, com instruções sequenciais para operações rotineiras e específicas. Em serviços de alimentação, a RDC 216/2004 exige POPs de higienização de instalações, equipamentos e móveis; controle de vetores e pragas; higienização do reservatório; e higiene e saúde dos manipuladores.',
-         'RDC 216/2004, item 4.11.4', 'checklist-boas-praticas-rdc-216-275'),
+         'RDC 216/2004, item 4.11.4', 'pops-obrigatorios-rdc-216'),
         ('lista-de-verificacao', 'Checklist (lista de verificação)',
          'Lista de itens usada em visitas ou autoinspeções para avaliar se o estabelecimento atende às boas práticas. A lista do Anexo II da RDC 275/2002 classifica pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).',
          'RDC 275/2002, Anexo II', 'checklist-boas-praticas-rdc-216-275'),
@@ -754,7 +754,7 @@ GUIDES.append(dict(
          None, 'controle-de-validade-alimentos-manipulados'),
         ('rdc-216-2004', 'RDC 216/2004',
          'Resolução da Anvisa, de 15 de setembro de 2004, que aprova o Regulamento Técnico de Boas Práticas para Serviços de Alimentação, como restaurantes, cozinhas industriais, cantinas, padarias e bufês. Exige Manual de Boas Práticas, POPs e registros mantidos por, no mínimo, 30 dias.',
-         'RDC 216/2004, item 4.11', None),
+         'RDC 216/2004, item 4.11', 'rdc-216-resumo'),
         ('rdc-275-2002', 'RDC 275/2002',
          'Resolução da Anvisa, de 21 de outubro de 2002, sobre POPs para estabelecimentos produtores e industrializadores de alimentos, com a Lista de Verificação das Boas Práticas de Fabricação. Prevê oito POPs, entre eles potabilidade da água e programa de recolhimento de alimentos.',
          'RDC 275/2002, Anexos I e II', 'checklist-boas-praticas-rdc-216-275'),
@@ -819,7 +819,7 @@ GUIDES.append(dict(
          'Codex CXC 1-1969, remite a CXG 60-2006', 'control-de-vencimientos-alimentos-preparados'),
         ('nom-251', 'NOM-251-SSA1-2009',
          'Norma Oficial Mexicana sobre prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios, publicada en el Diario Oficial de la Federación el 1 de marzo de 2010. Tiene un capítulo para establecimientos de servicio de alimentos o bebidas.',
-         'Diario Oficial de la Federación, 01/03/2010', None),
+         'Diario Oficial de la Federación, 01/03/2010', 'nom-251-ssa1-2009-resumen'),
         ('resolucion-2674', 'Resolución 2674 de 2013',
          'Norma del Ministerio de Salud y Protección Social de Colombia con los requisitos sanitarios para quienes fabrican, preparan, almacenan y comercializan alimentos. Incluye el plan de saneamiento y un capítulo para restaurantes y establecimientos gastronómicos.',
          'Resolución 2674 de 2013, arts. 26 y 32 a 36', None),
@@ -1159,6 +1159,431 @@ GUIDES.append(dict(
     sources=[CODEX, NOM251, R2674, CAA2],
 ))
 
+# ---------------------------------------------------------------------------
+# Páginas-pilar sobre as normas (grupo 'normas'), criadas a partir da pesquisa
+# de palavras-chave de 27/10/2026 (docs/seo/pesquisa-palavras-chave-2026-10-27.md).
+# Cada número e cada item citado foi conferido no texto oficial em 27/10/2026:
+# RDC 216/2004 e RDC 52/2014 na BVS, RDC 275/2002 na BVS, cartilha da Anvisa
+# no gov.br, NOM-251-SSA1-2009 no DOF e Distintivo H na página da Sectur no
+# gob.mx. Sem par de idioma: não há hreflang nessas páginas.
+# ---------------------------------------------------------------------------
+
+S52 = ('RDC nº 52/2014 (Anvisa) — altera a RDC nº 216/2004: novo item 1.2 (âmbito de aplicação) e inclusão do art. 7º, texto publicado na Biblioteca Virtual em Saúde do Ministério da Saúde',
+       'https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2014/rdc0052_29_09_2014.html')
+SCART = ('Anvisa — Cartilha sobre Boas Práticas para Serviços de Alimentação (Resolução-RDC nº 216/2004), PDF publicado no gov.br',
+         'https://www.gov.br/anvisa/pt-br/centraisdeconteudo/publicacoes/alimentos/manuais-guias-e-orientacoes/cartilha-boas-praticas-para-servicos-de-alimentacao.pdf/@@display-file/file')
+NOM251_DOF = ('México — NOM-251-SSA1-2009, texto completo en el Diario Oficial de la Federación (edición matutina del 01/03/2010)',
+              'https://dof.gob.mx/nota_detalle.php?codigo=5133449&fecha=01/03/2010')
+SECTUR_H = ('Secretaría de Turismo (gob.mx) — Estándar de Manejo Higiénico de los Alimentos, Distintivo H',
+            'https://www.gob.mx/sectur/acciones-y-programas/programa-manejo-higienico-de-los-alimentos-distintivo-h')
+
+BOPRA_DOCS_PT = '''<h2>Como o Bopra ajuda na documentação</h2>
+<p>[[BOPRA]] {texto}</p>
+<p>Nesta fase, o Bopra <strong>não escreve o manual nem os POPs</strong> e não gera documentos em PDF ou Word: o conteúdo continua sendo responsabilidade da unidade e do responsável técnico. Os resumos disponíveis podem ser exportados em CSV. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+'''
+
+GUIDES.append(dict(
+    slug='manual-de-boas-praticas',
+    lang='pt', pair=None, group='normas',
+    title='Manual de Boas Práticas: o que é e como elaborar | Bopra',
+    desc='Manual de Boas Práticas: o que é, quando é obrigatório, o que deve conter segundo a RDC 216/2004, modelo de seções para copiar e como elaborar.',
+    h1='Manual de Boas Práticas: o que é, o que deve conter e como elaborar',
+    eyebrow='Documentação',
+    lede='A definição da RDC 216/2004, um modelo de estrutura seção por seção para copiar e o passo a passo para escrever um manual que descreva a rotina real da unidade.',
+    card='O que é, quando é obrigatório, modelo de seções com o item da RDC 216/2004 e como elaborar e revisar.',
+    answer='O Manual de Boas Práticas é o documento que descreve como o serviço de alimentação executa suas operações: edificação, higienização, água, pragas, manipuladores, resíduos e controle do alimento preparado. A RDC 216/2004 exige que todo serviço de alimentação tenha o manual e os POPs, acessíveis à equipe e disponíveis à vigilância sanitária quando requeridos.',
+    body='''
+<h2>O que é o Manual de Boas Práticas?</h2>
+<p>Pela <strong>RDC nº 216/2004</strong> da Anvisa (item 2.11), o Manual de Boas Práticas é o documento que descreve as operações realizadas pelo estabelecimento, incluindo, no mínimo, os requisitos higiênico-sanitários dos edifícios, a manutenção e higienização das instalações, dos equipamentos e dos utensílios, o controle da água de abastecimento, o controle integrado de vetores e pragas urbanas, a capacitação profissional, o controle da higiene e saúde dos manipuladores, o manejo de resíduos e o controle e garantia de qualidade do alimento preparado.</p>
+<p>A cartilha da Anvisa sobre a RDC 216 resume a ideia: o manual descreve o trabalho executado no estabelecimento e a forma correta de fazê-lo. Os <a href="pops-obrigatorios-rdc-216.html">Procedimentos Operacionais Padronizados (POPs)</a> descrevem, passo a passo, como executar cada tarefa. O manual dá a visão do todo; o POP detalha a operação.</p>
+
+<h2>O Manual de Boas Práticas é obrigatório?</h2>
+<p>Sim, nos serviços de alimentação. O item 4.11.1 da RDC 216/2004 determina que eles devem dispor de Manual de Boas Práticas e de POPs, acessíveis aos funcionários envolvidos e disponíveis à autoridade sanitária quando requerido. Pelo art. 6º da resolução, descumprir o regulamento configura infração sanitária, na forma da Lei nº 6.437/1977. O art. 2º permite que estados, Distrito Federal e municípios complementem a norma, então confira também a regra local.</p>
+<p>A RDC 216/2004 vale para serviços que manipulam, preparam, fracionam, armazenam, distribuem, transportam, expõem à venda ou entregam alimentos preparados ao consumo (item 1.2). Ficam de fora lactários, unidades de Terapia de Nutrição Enteral, bancos de leite humano e indústrias de alimentos, que seguem as boas práticas de fabricação; para elas, a RDC 275/2002 usa o nome Manual de Boas Práticas de Fabricação (Anexo I, item 2.9). O <a href="rdc-216-resumo.html">resumo da RDC 216/2004</a> mostra o restante da norma.</p>
+
+<h2>Manual de boas práticas para restaurante e UAN: o que muda?</h2>
+<p>A estrutura mínima é a mesma. O item 1.2 da RDC 216/2004 cita restaurantes, lanchonetes, padarias, cantinas, bufês, cozinhas industriais e cozinhas institucionais, entre outros. A RDC 52/2014 incluiu nessa lista as unidades de alimentação e nutrição (UAN) dos serviços de saúde e acrescentou o art. 7º: cumprir a RDC 216 não dispensa esses serviços das demais normas aplicáveis. O que muda de uma unidade para outra é o conteúdo, porque o manual descreve a operação real: cardápio, fluxo de preparo, equipamentos, distribuição, transporte e entrega.</p>
+
+<h2>O que o Manual de Boas Práticas deve conter? Modelo para copiar</h2>
+<p>A estrutura abaixo segue a definição do item 2.11 e os capítulos do item 4 da RDC 216/2004. Copie os títulos para o seu editor de texto e descreva, em cada seção, como a sua unidade realmente faz, com frequência e responsável. O número entre parênteses é o item da norma; a seção 1 é uma recomendação de organização, não uma exigência literal.</p>
+<ol class="modelo">
+<li><strong>Identificação do estabelecimento</strong> (recomendado): razão social, endereço, atividades realizadas, horários de funcionamento, número de funcionários, responsável pelas atividades de manipulação (4.12.1) e responsável técnico, quando houver previsão legal.</li>
+<li><strong>Edificação, instalações, equipamentos, móveis e utensílios</strong> (4.1): fluxo de preparo sem cruzamentos (4.1.1); pisos, paredes e teto (4.1.3); portas com fechamento automático e telas milimetradas (4.1.4); lavatórios exclusivos para as mãos (4.1.14); manutenção programada dos equipamentos e calibração dos instrumentos de medição, com registro (4.1.16); limpeza e manutenção da climatização, com registro (4.1.11).</li>
+<li><strong>Higienização de instalações, equipamentos, móveis e utensílios</strong> (4.2): quem higieniza e com que frequência (4.2.1); produtos saneantes regularizados, usados conforme diluição, tempo de contato e modo de uso do fabricante (4.2.5); registro das operações que não são rotineiras (4.2.3). Remeta ao POP de higienização.</li>
+<li><strong>Controle integrado de vetores e pragas urbanas</strong> (4.3): medidas preventivas; controle químico por empresa especializada quando a prevenção não bastar (4.3.2), com procedimentos antes e depois da aplicação (4.3.3). Remeta ao POP de pragas.</li>
+<li><strong>Abastecimento de água</strong> (4.4): uso só de água potável; laudo semestral de potabilidade quando houver solução alternativa de abastecimento (4.4.1); gelo e vapor feitos com água potável (4.4.2 e 4.4.3); higienização do reservatório em intervalo máximo de seis meses, com registro (4.4.4). Remeta ao POP do reservatório.</li>
+<li><strong>Manejo de resíduos</strong> (4.5): recipientes identificados, coletores com tampa acionada sem contato manual, coleta frequente e área de armazenamento fechada e isolada (4.5.1 a 4.5.3).</li>
+<li><strong>Manipuladores</strong> (4.6): controle de saúde registrado (4.6.1); afastamento em caso de lesões ou sintomas (4.6.2); uniformes trocados, no mínimo, diariamente (4.6.3); lavagem das mãos (4.6.4); capacitação periódica comprovada por documentos (4.6.7); regras para visitantes (4.6.8). Remeta ao POP de higiene e saúde dos manipuladores.</li>
+<li><strong>Matérias-primas, ingredientes e embalagens</strong> (4.7): critérios de seleção de fornecedores (4.7.1); inspeção na recepção, com verificação da temperatura dos itens que exigem conservação especial (4.7.3); destino dos lotes reprovados ou vencidos (4.7.4); armazenamento identificado, sobre paletes, estrados ou prateleiras (4.7.5 e 4.7.6).</li>
+<li><strong>Preparação do alimento</strong> (4.8): prevenção da contaminação cruzada (4.8.3); identificação de ingredientes fracionados (4.8.6); tratamento térmico de, no mínimo, 70 °C em todas as partes do alimento (4.8.8); óleo a até 180 °C (4.8.11); descongelamento (4.8.13); conservação a quente, resfriamento e prazo de consumo (4.8.15 a 4.8.17); higienização de alimentos consumidos crus (4.8.19).</li>
+<li><strong>Armazenamento e transporte do alimento preparado</strong> (4.9): identificação com designação, data de preparo e prazo de validade (4.9.1); monitoramento da temperatura (4.9.2); higiene dos veículos (4.9.3).</li>
+<li><strong>Exposição ao consumo</strong> (4.10): equipamentos de exposição com temperatura monitorada (4.10.3); barreiras de proteção (4.10.4); área de pagamento reservada, sem manipulação de alimentos por quem recebe (4.10.7).</li>
+<li><strong>Documentação e registro</strong> (4.11): lista dos POPs, onde ficam e quem os aprova (4.11.2); modelos das planilhas de registro; prazo de guarda dos registros, de no mínimo 30 dias a partir da data de preparação dos alimentos (4.11.3).</li>
+<li><strong>Responsabilidade</strong> (4.12): quem responde pelas atividades de manipulação e o curso de capacitação dessa pessoa, com contaminantes alimentares, doenças transmitidas por alimentos, manipulação higiênica e Boas Práticas (4.12.2).</li>
+<li><strong>Controle e garantia da qualidade do alimento preparado</strong> (2.11 e 4.8.20): como a unidade implementa e documenta esse controle.</li>
+<li><strong>Anexos</strong>: os quatro POPs, as planilhas de registro, os laudos de potabilidade, os comprovantes da empresa de controle de pragas (4.11.6), o certificado de higienização do reservatório quando terceirizada (4.11.7) e os registros de capacitação.</li>
+</ol>
+<div class="callout"><p><strong>Modelo pronto não substitui o manual da unidade.</strong> A norma pede um documento que descreva as operações realizadas pelo estabelecimento. Um texto copiado que não corresponde à rotina não demonstra boas práticas e costuma aparecer na primeira comparação entre o papel e a cozinha.</p></div>
+
+<h2>Como elaborar o Manual de Boas Práticas, passo a passo</h2>
+<ol>
+<li><strong>Faça um diagnóstico</strong> da unidade com um <a href="checklist-boas-praticas-rdc-216-275.html">checklist da RDC 216</a> para ver o que já é cumprido e o que precisa mudar antes de escrever.</li>
+<li><strong>Observe a rotina real</strong> e converse com quem executa cada tarefa: recebimento, armazenamento, preparo, distribuição e higienização.</li>
+<li><strong>Escreva cada seção do modelo</strong> dizendo o que é feito, com que frequência e por quem. Evite frases genéricas que serviriam para qualquer cozinha.</li>
+<li><strong>Escreva os quatro <a href="pops-obrigatorios-rdc-216.html">POPs obrigatórios</a></strong> e anexe-os ao manual.</li>
+<li><strong>Defina as planilhas de registro</strong>, como a <a href="planilha-temperatura-geladeira-rdc-216.html">planilha de temperatura</a> e o <a href="controle-de-validade-alimentos-manipulados.html">controle de validade</a>. Pela RDC 216/2004 (item 2.14), registro é a anotação em planilha ou documento com data e identificação de quem preencheu.</li>
+<li><strong>Aprove e date o documento.</strong> Os POPs devem ser aprovados, datados e assinados pelo responsável do estabelecimento (4.11.2); registrar versão e data também no manual facilita saber qual texto está valendo.</li>
+<li><strong>Treine a equipe e deixe o manual acessível</strong> aos funcionários envolvidos e disponível à vigilância sanitária (4.11.1).</li>
+<li><strong>Revise quando a operação mudar</strong>: novo cardápio, novo equipamento, reforma, troca de fornecedor de água ou de empresa de controle de pragas.</li>
+</ol>
+
+<h2>Qual é a validade do Manual de Boas Práticas?</h2>
+<p>A RDC 216/2004 não fixa prazo de validade nem periodicidade de revisão para o manual. Ela exige que o documento descreva as operações realizadas (item 2.11), por isso o manual perde a validade prática quando a operação muda e o texto não acompanha. Para a indústria, a RDC 275/2002 determina que os POPs sejam revistos em caso de modificação que altere as operações documentadas (Anexo I, item 5.4); adotar o mesmo critério no serviço de alimentação é uma boa prática. Verifique se a norma estadual ou municipal exige revisão periódica.</p>
+
+<h2>Erros comuns no Manual de Boas Práticas</h2>
+<ul>
+<li>Baixar um modelo pronto e trocar só o nome da empresa.</li>
+<li>Descrever equipamentos, fornecedores ou rotinas que a unidade não tem.</li>
+<li>Manual sem os POPs ou POPs sem aprovação, data e assinatura.</li>
+<li>Prometer registros no manual que ninguém preenche na rotina.</li>
+<li>Deixar o manual trancado no escritório, longe de quem executa as tarefas.</li>
+<li>Não revisar depois de reforma, troca de cardápio ou de equipe.</li>
+</ul>
+''' + BOPRA_DOCS_PT.format(texto='Na área de <strong>documentos</strong>, a unidade reúne o Manual de Boas Práticas, os POPs e os materiais de cada cozinha. Os registros do dia a dia que o manual promete (temperaturas por equipamento, validades e lotes, visitas com checklist e não conformidades com ação corretiva) ficam com autoria, data e unidade, o que ajuda a mostrar na visita que o manual é seguido.'),
+    faq=[
+        ('O Manual de Boas Práticas é obrigatório?',
+         'Sim, para serviços de alimentação. O item 4.11.1 da RDC 216/2004 exige que restaurantes, cozinhas, cantinas, padarias e serviços semelhantes disponham de Manual de Boas Práticas e de POPs, acessíveis aos funcionários e disponíveis à autoridade sanitária quando requerido. Estados e municípios podem complementar a exigência com regras próprias.'),
+        ('Qual a diferença entre Manual de Boas Práticas e POP?',
+         'O manual descreve todas as operações do estabelecimento e a forma correta de fazê-las. O POP é um procedimento escrito, com instruções sequenciais para uma operação específica, sua frequência e seus responsáveis. A RDC 216/2004 exige os dois e define quatro POPs obrigatórios para serviços de alimentação, que costumam ser anexados ao manual.'),
+        ('Qual é a validade do Manual de Boas Práticas?',
+         'A RDC 216/2004 não define prazo de validade nem periodicidade de revisão. Como o manual deve descrever as operações realizadas, ele precisa ser revisto sempre que a operação mudar, por exemplo com novo cardápio, equipamento ou reforma. Confirme se a vigilância sanitária do seu estado ou município exige revisão periódica.'),
+        ('Posso usar um manual de boas práticas pronto em Word?',
+         'Um modelo ajuda a organizar as seções, mas não substitui a descrição da sua unidade. A RDC 216/2004 pede um documento que descreva as operações realizadas pelo estabelecimento. Use a estrutura desta página, escreva o que a cozinha realmente faz e mantenha os registros que o manual promete.'),
+        ('O Bopra gera o Manual de Boas Práticas?',
+         'Não. O Bopra não escreve o manual nem gera documentos em PDF ou Word nesta fase. A área de documentos guarda o manual, os POPs e os materiais de cada unidade, e os registros de temperatura, validade, visitas e não conformidades ficam com autoria e data. Os resumos disponíveis podem ser exportados em CSV.'),
+    ],
+    sources=[S216, S52, SCART, S275, SANV],
+))
+
+GUIDES.append(dict(
+    slug='rdc-216-resumo',
+    lang='pt', pair=None, group='normas',
+    title='RDC 216/2004: resumo do que a norma exige | Bopra',
+    desc='Resumo da RDC 216/2004 da Anvisa por tema, com o número de cada item: instalações, higienização, água, manipuladores, preparo, POPs e registros.',
+    h1='RDC 216/2004: resumo do que a norma exige',
+    eyebrow='Legislação',
+    lede='O que a RDC 216 da Anvisa exige dos serviços de alimentação, tema por tema, com o número do item no texto oficial, as temperaturas, os registros e o que mudou desde 2004.',
+    card='A norma por tema com o número de cada item, temperaturas e prazos, registros exigidos e a alteração de 2014.',
+    answer='A RDC 216/2004 da Anvisa é o regulamento técnico federal de boas práticas para serviços de alimentação. Exige instalações adequadas, higienização, controle de pragas, água potável, cuidados com manipuladores, matérias-primas e preparo, controle de tempo e temperatura, Manual de Boas Práticas, quatro POPs e registros guardados por, no mínimo, 30 dias.',
+    body='''
+<h2>O que é a RDC 216/2004 e a quem se aplica?</h2>
+<p>A <strong>Resolução RDC nº 216, de 15 de setembro de 2004</strong>, da Anvisa, aprova o Regulamento Técnico de Boas Práticas para Serviços de Alimentação (art. 1º). O objetivo é estabelecer procedimentos de boas práticas para garantir as condições higiênico-sanitárias do alimento preparado (item 1.1).</p>
+<p>Ela se aplica aos serviços que realizam manipulação, preparação, fracionamento, armazenamento, distribuição, transporte, exposição à venda e entrega de alimentos preparados ao consumo, como cantinas, bufês, comissarias, confeitarias, cozinhas industriais e institucionais, delicatéssens, lanchonetes, padarias, pastelarias, restaurantes e rotisserias (item 1.2). Desde a RDC 52/2014, a lista inclui as unidades de alimentação e nutrição dos serviços de saúde. Ficam excluídos lactários, unidades de Terapia de Nutrição Enteral, bancos de leite humano e indústrias de alimentos.</p>
+<p>A resolução pode ser complementada por estados, Distrito Federal e municípios (art. 2º), e o descumprimento configura infração sanitária, nos termos da Lei nº 6.437/1977 (art. 6º).</p>
+
+<h2>Como a RDC 216 está organizada?</h2>
+<p>O texto tem os artigos da resolução e um anexo com o regulamento técnico, dividido em quatro partes: 1. Alcance (objetivo e âmbito de aplicação); 2. Definições (itens 2.1 a 2.18, como Boas Práticas, Manual de Boas Práticas, registro e POP); 3. Referências; e 4. Boas Práticas para Serviços de Alimentação, com doze capítulos, do 4.1 ao 4.12, resumidos na tabela abaixo.</p>
+
+<h2>Resumo da RDC 216 por tema</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: resumo da RDC 216/2004 por tema">
+<table>
+<caption>O que cada capítulo da RDC 216/2004 exige</caption>
+<thead><tr><th scope="col">Tema</th><th scope="col">Itens</th><th scope="col">Principais exigências</th></tr></thead>
+<tbody>
+<tr><th scope="row">Edificação, instalações, equipamentos, móveis e utensílios</th><td>4.1.1 a 4.1.17</td><td>Fluxo ordenado e sem cruzamentos; revestimentos lisos, impermeáveis e laváveis; portas com fechamento automático e telas milimetradas; lavatórios exclusivos para as mãos na área de manipulação; manutenção programada e calibração dos instrumentos de medição, com registro</td></tr>
+<tr><th scope="row">Higienização de instalações, equipamentos, móveis e utensílios</th><td>4.2.1 a 4.2.7</td><td>Higienização por funcionários capacitados; registro das operações não rotineiras; saneantes regularizados e usados conforme o fabricante; utensílios de limpeza próprios e guardados em local reservado</td></tr>
+<tr><th scope="row">Controle integrado de vetores e pragas urbanas</th><td>4.3.1 a 4.3.3</td><td>Ações contínuas de prevenção; controle químico só por empresa especializada, com procedimentos antes e depois da aplicação</td></tr>
+<tr><th scope="row">Abastecimento de água</th><td>4.4.1 a 4.4.4</td><td>Somente água potável; laudo semestral quando houver solução alternativa; gelo e vapor de água potável; reservatório tampado e higienizado em intervalo máximo de seis meses, com registro</td></tr>
+<tr><th scope="row">Manejo dos resíduos</th><td>4.5.1 a 4.5.3</td><td>Recipientes identificados, coletores com tampa sem contato manual e área de resíduos isolada</td></tr>
+<tr><th scope="row">Manipuladores</th><td>4.6.1 a 4.6.8</td><td>Controle de saúde registrado; afastamento por lesões ou sintomas; uniforme trocado no mínimo diariamente; lavagem das mãos; cabelos protegidos e sem adornos; capacitação periódica comprovada</td></tr>
+<tr><th scope="row">Matérias-primas, ingredientes e embalagens</th><td>4.7.1 a 4.7.6</td><td>Critérios de seleção de fornecedores; inspeção e verificação de temperatura na recepção; separação de itens reprovados ou vencidos; armazenamento identificado sobre paletes, estrados ou prateleiras</td></tr>
+<tr><th scope="row">Preparação do alimento</th><td>4.8.1 a 4.8.20</td><td>Prevenção de contaminação cruzada; identificação de fracionados; tratamento térmico, fritura, descongelamento, conservação a quente, resfriamento e prazo de consumo (ver temperaturas abaixo)</td></tr>
+<tr><th scope="row">Armazenamento e transporte do alimento preparado</th><td>4.9.1 a 4.9.3</td><td>Identificação com designação, data de preparo e prazo de validade; temperatura monitorada; veículos higienizados e cobertos</td></tr>
+<tr><th scope="row">Exposição ao consumo</th><td>4.10.1 a 4.10.7</td><td>Equipamentos de exposição com temperatura monitorada e barreiras de proteção; utensílios higienizados; quem recebe pagamento não manipula alimentos</td></tr>
+<tr><th scope="row">Documentação e registro</th><td>4.11.1 a 4.11.8</td><td>Manual de Boas Práticas e POPs acessíveis; quatro POPs obrigatórios; registros guardados por no mínimo 30 dias</td></tr>
+<tr><th scope="row">Responsabilidade</th><td>4.12.1 e 4.12.2</td><td>Responsável pela manipulação (proprietário ou funcionário designado e capacitado) com curso sobre contaminantes, doenças transmitidas por alimentos, manipulação higiênica e Boas Práticas</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Quais temperaturas e prazos a RDC 216 fixa?</h2>
+<p>A tabela reúne as referências numéricas de tempo e temperatura da RDC 216/2004 e o prazo de higienização do reservatório. As temperaturas se referem ao alimento; a faixa de cada equipamento é definida pela unidade com base nelas e na norma local.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: temperaturas e prazos da RDC 216/2004">
+<table>
+<caption>Temperaturas e prazos da RDC 216/2004</caption>
+<thead><tr><th scope="col">Situação</th><th scope="col">Referência</th><th scope="col">Item</th></tr></thead>
+<tbody>
+<tr><td>Tratamento térmico (cocção)</td><td>No mínimo 70 °C em todas as partes do alimento, ou combinação de tempo e temperatura que garanta a segurança</td><td>4.8.8</td></tr>
+<tr><td>Óleos e gorduras de fritura</td><td>Aquecidos a no máximo 180 °C e trocados quando houver alteração evidente</td><td>4.8.11</td></tr>
+<tr><td>Descongelamento</td><td>Sob refrigeração a menos de 5 °C, ou em micro-ondas quando a cocção for imediata</td><td>4.8.13</td></tr>
+<tr><td>Conservação a quente</td><td>Acima de 60 °C por, no máximo, 6 horas</td><td>4.8.15</td></tr>
+<tr><td>Resfriamento</td><td>De 60 °C a 10 °C em até 2 horas; depois, refrigeração abaixo de 5 °C ou congelamento a −18 °C ou menos</td><td>4.8.16</td></tr>
+<tr><td>Prazo de consumo refrigerado</td><td>Até 5 dias a 4 °C ou menos; prazo menor entre 4 °C e 5 °C</td><td>4.8.17</td></tr>
+<tr><td>Reservatório de água</td><td>Higienização em intervalo máximo de seis meses</td><td>4.4.4</td></tr>
+</tbody>
+</table>
+</div>
+<p>Para o registro dessas leituras, veja a <a href="planilha-temperatura-geladeira-rdc-216.html">planilha de temperatura</a>.</p>
+
+<h2>Quais documentos e registros a RDC 216 exige?</h2>
+<p>A norma exige dois documentos, o <a href="manual-de-boas-praticas.html">Manual de Boas Práticas</a> e os <a href="pops-obrigatorios-rdc-216.html">POPs</a> (4.11.1), e uma série de registros. Registro, para a RDC 216, é a anotação em planilha ou documento com data e identificação do funcionário que preencheu (item 2.14), guardada por no mínimo 30 dias a partir da data de preparação dos alimentos (4.11.3).</p>
+<ul>
+<li>Limpeza, troca de filtros e manutenção da climatização (4.1.11).</li>
+<li>Manutenção programada dos equipamentos e calibração dos instrumentos de medição (4.1.16).</li>
+<li>Limpeza e desinfecção de instalações e equipamentos que não são feitas rotineiramente (4.2.3).</li>
+<li>Higienização do reservatório de água (4.4.4).</li>
+<li>Controle de saúde dos manipuladores (4.6.1) e capacitação comprovada por documentos (4.6.7), com registro da participação nominal (4.11.8).</li>
+<li>Temperatura de armazenamento do alimento preparado refrigerado ou congelado (4.8.18).</li>
+</ul>
+
+<h2>A RDC 216 foi atualizada ou revogada?</h2>
+<p>A alteração que conferimos no texto oficial é a <strong>RDC nº 52, de 29 de setembro de 2014</strong>. Ela deu nova redação ao item 1.2, incluindo as unidades de alimentação e nutrição dos serviços de saúde no âmbito da norma e retirando das exclusões as cozinhas dos estabelecimentos assistenciais de saúde, e incluiu o art. 7º, segundo o qual cumprir a RDC 216 não isenta os serviços de alimentação dos serviços de saúde das demais normas aplicáveis.</p>
+<p>O texto da RDC 216 publicado na Biblioteca Virtual em Saúde mostra a redação original de 2004; a alteração de 2014 está em um texto separado. Não encontramos, nas fontes oficiais consultadas em 27/10/2026, outra alteração ou revogação, mas também não localizamos uma página da Anvisa que confirme a situação atual da norma. Antes de uma inspeção ou de revisar o manual, confira a situação da RDC 216 na página de alimentos da Anvisa e a norma do seu estado ou município.</p>
+<div class="callout"><p><strong>Onde está o texto oficial:</strong> a RDC 216/2004 e a RDC 52/2014 estão publicadas na Biblioteca Virtual em Saúde do Ministério da Saúde, em HTML, com o aviso de que o texto não substitui o publicado no Diário Oficial da União. A Anvisa também publica uma cartilha em PDF sobre a norma. Os links estão em Fontes, no fim da página.</p></div>
+
+<h2>RDC 216 ou RDC 275: qual vale para a minha unidade?</h2>
+<p>A RDC 216/2004 vale para serviços de alimentação. A RDC 275/2002 trata dos POPs e da lista de verificação das boas práticas de fabricação para estabelecimentos produtores e industrializadores de alimentos. A comparação completa está no guia de <a href="checklist-boas-praticas-rdc-216-275.html">check list da RDC 216 e da RDC 275</a>.</p>
+''' + BOPRA_DOCS_PT.format(texto='No Bopra, a responsável técnica ou a consultoria aplica <strong>visitas com o roteiro da RDC 216</strong> e transforma cada item não conforme em não conformidade com ação corretiva, responsável, prazo e verificação da eficácia. Temperaturas por equipamento, validades e lotes ficam registrados com autoria e data, e a área de documentos reúne o manual e os POPs de cada unidade.'),
+    faq=[
+        ('O que é a RDC 216/2004?',
+         'É a resolução da Anvisa, de 15 de setembro de 2004, que aprova o Regulamento Técnico de Boas Práticas para Serviços de Alimentação. Ela vale em todo o país para restaurantes, lanchonetes, padarias, cantinas, bufês, cozinhas industriais e institucionais, e pode ser complementada por normas estaduais e municipais.'),
+        ('A RDC 216 foi revogada ou atualizada?',
+         'A alteração conferida no texto oficial é a RDC 52/2014, que mudou o âmbito de aplicação para incluir as unidades de alimentação e nutrição dos serviços de saúde e acrescentou o art. 7º. Não encontramos outra alteração nas fontes oficiais consultadas, mas confira a situação atual na página de alimentos da Anvisa.'),
+        ('A RDC 216 vale para restaurante e lanchonete?',
+         'Sim. O item 1.2 da RDC 216/2004 cita restaurantes, lanchonetes, padarias, pastelarias, confeitarias, cantinas, bufês, cozinhas industriais e institucionais, entre outros serviços que manipulam, preparam, armazenam, distribuem, transportam ou entregam alimentos preparados. Indústrias de alimentos, lactários e bancos de leite humano ficam fora dessa norma.'),
+        ('Por quanto tempo guardar os registros pela RDC 216?',
+         'O item 4.11.3 da RDC 216/2004 exige que os registros sejam mantidos por, no mínimo, 30 dias contados a partir da data de preparação dos alimentos. Normas estaduais, municipais e contratos podem pedir prazos maiores. Registro é a anotação com data e identificação de quem preencheu.'),
+        ('Onde encontrar o texto oficial da RDC 216?',
+         'O texto da RDC 216/2004 e o da RDC 52/2014, que a alterou, estão publicados na Biblioteca Virtual em Saúde do Ministério da Saúde, com o aviso de que não substituem o Diário Oficial da União. A Anvisa também publica uma cartilha em PDF sobre a norma. Os links estão em Fontes.'),
+    ],
+    sources=[S216, S52, SCART, S275, SANV],
+))
+
+GUIDES.append(dict(
+    slug='pops-obrigatorios-rdc-216',
+    lang='pt', pair=None, group='normas',
+    title='POPs obrigatórios da RDC 216 e como escrever | Bopra',
+    desc='Quais são os quatro POPs obrigatórios da RDC 216/2004, o que cada um deve conter, os oito POPs da RDC 275/2002 para indústrias e os registros.',
+    h1='POPs obrigatórios da RDC 216: quais são e como escrever',
+    eyebrow='POPs',
+    lede='Os quatro Procedimentos Operacionais Padronizados que os serviços de alimentação devem ter, o conteúdo mínimo de cada um, a diferença para os oito POPs da indústria e os registros que comprovam a execução.',
+    card='Os quatro POPs do item 4.11.4, o conteúdo mínimo de cada um, a diferença para a RDC 275 e os registros.',
+    answer='A RDC 216/2004 exige quatro POPs nos serviços de alimentação (item 4.11.4): higienização de instalações, equipamentos e móveis; controle integrado de vetores e pragas urbanas; higienização do reservatório; e higiene e saúde dos manipuladores. Cada POP traz instruções sequenciais, frequência e responsáveis, e é aprovado, datado e assinado pelo responsável do estabelecimento.',
+    body='''
+<h2>O que é um POP?</h2>
+<p>Pela RDC 216/2004 (item 2.18), Procedimento Operacional Padronizado (POP) é o procedimento escrito de forma objetiva que estabelece instruções sequenciais para a realização de operações rotineiras e específicas na manipulação de alimentos. A cartilha da Anvisa compara o POP a uma receita: descreve passo a passo como executar a tarefa, quem a faz, os materiais necessários e a frequência. O <a href="manual-de-boas-praticas.html">Manual de Boas Práticas</a> descreve o conjunto das operações; os POPs detalham as que a norma escolheu padronizar.</p>
+
+<h2>Quais são os POPs obrigatórios da RDC 216?</h2>
+<p>São quatro, listados no item 4.11.4, e cada um tem conteúdo mínimo definido nos itens seguintes:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: POPs obrigatórios da RDC 216/2004">
+<table>
+<caption>Os quatro POPs da RDC 216/2004 e o conteúdo mínimo</caption>
+<thead><tr><th scope="col">POP</th><th scope="col">Item</th><th scope="col">O que deve conter</th></tr></thead>
+<tbody>
+<tr><th scope="row">Higienização de instalações, equipamentos e móveis</th><td>4.11.4 a; 4.11.5</td><td>Natureza da superfície, método de higienização, princípio ativo e concentração, tempo de contato dos agentes químicos ou físicos, temperatura e outras informações necessárias; desmonte dos equipamentos, quando aplicável</td></tr>
+<tr><th scope="row">Controle integrado de vetores e pragas urbanas</th><td>4.11.4 b; 4.11.6</td><td>Medidas preventivas e corretivas contra a atração, o abrigo, o acesso e a proliferação de pragas; com controle químico, comprovante de execução do serviço da empresa especializada</td></tr>
+<tr><th scope="row">Higienização do reservatório</th><td>4.11.4 c; 4.11.7</td><td>As mesmas informações do POP de higienização (item 4.11.5), mesmo quando o serviço é terceirizado; nesse caso, o certificado de execução</td></tr>
+<tr><th scope="row">Higiene e saúde dos manipuladores</th><td>4.11.4 d; 4.11.8</td><td>Etapas, frequência e princípios ativos da lavagem e antissepsia das mãos; conduta diante de lesões nas mãos ou sintomas de doença; exames e sua periodicidade; programa de capacitação com carga horária, conteúdo e frequência, com registro da participação nominal</td></tr>
+</tbody>
+</table>
+</div>
+<p>O reservatório também tem prazo próprio: deve ser higienizado em intervalo máximo de seis meses, com registro da operação (item 4.4.4).</p>
+
+<h2>O que todo POP deve ter?</h2>
+<p>O item 4.11.2 da RDC 216/2004 vale para os quatro POPs: eles devem conter as instruções sequenciais das operações e a frequência de execução, especificar o nome, o cargo ou a função dos responsáveis pelas atividades e ser aprovados, datados e assinados pelo responsável do estabelecimento. Pelo item 4.11.1, devem estar acessíveis aos funcionários envolvidos e disponíveis à autoridade sanitária.</p>
+
+<h2>RDC 216 ou RDC 275: quantos POPs são obrigatórios?</h2>
+<p>Quatro nos serviços de alimentação, pela RDC 216/2004, e oito nos estabelecimentos produtores e industrializadores de alimentos, pela RDC 275/2002 (Anexo I, item 4.1.1). A indústria tem, além dos temas da RDC 216, POPs de potabilidade da água, manejo de resíduos, manutenção preventiva e calibração de equipamentos, seleção de matérias-primas e programa de recolhimento de alimentos.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: POPs da RDC 216 e da RDC 275 comparados">
+<table>
+<caption>POPs na RDC 216/2004 e na RDC 275/2002</caption>
+<thead><tr><th scope="col">Ponto</th><th scope="col">RDC 216/2004 (serviços de alimentação)</th><th scope="col">RDC 275/2002 (indústria)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Quantos POPs</th><td>4 (item 4.11.4)</td><td>8 (Anexo I, item 4.1.1)</td></tr>
+<tr><th scope="row">Quais</th><td>Higienização de instalações, equipamentos e móveis; pragas; reservatório; higiene e saúde dos manipuladores</td><td>Higienização de instalações, equipamentos, móveis e utensílios; potabilidade da água; higiene e saúde dos manipuladores; manejo dos resíduos; manutenção preventiva e calibração; pragas; seleção de matérias-primas, ingredientes e embalagens; recolhimento de alimentos</td></tr>
+<tr><th scope="row">Quem aprova e assina</th><td>Responsável do estabelecimento (4.11.2)</td><td>Responsável técnico, responsável pela operação, responsável legal ou proprietário (4.1.2)</td></tr>
+<tr><th scope="row">Prazo de guarda dos registros</th><td>No mínimo 30 dias a partir da data de preparação (4.11.3)</td><td>Período superior ao tempo de vida de prateleira do produto (5.2)</td></tr>
+<tr><th scope="row">Monitoramento e revisão</th><td>Sem item específico para POPs</td><td>Monitoramento periódico, ações corretivas, avaliação da efetividade e revisão quando as operações mudarem (5.1 a 5.4)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Um serviço de alimentação não precisa dos oito POPs da indústria, mas pode usar a RDC 275/2002 como referência de boa prática, por exemplo para monitorar e revisar os seus quatro POPs.</p>
+
+<h2>Como escrever um POP, passo a passo</h2>
+<p>Esta estrutura cobre o que a RDC 216/2004 exige (marcado com o item) e acrescenta campos recomendados que facilitam o uso na cozinha.</p>
+<ol class="modelo">
+<li><strong>Título e código</strong> (recomendado): por exemplo, "POP 01: Higienização de instalações, equipamentos e móveis".</li>
+<li><strong>Objetivo e onde se aplica</strong> (recomendado): áreas, equipamentos ou pessoas abrangidos.</li>
+<li><strong>Responsáveis</strong> (4.11.2): nome, cargo ou função de quem executa e de quem confere.</li>
+<li><strong>Frequência</strong> (4.11.2): diária, por turno, semanal, semestral, conforme a operação.</li>
+<li><strong>Materiais e produtos</strong> (4.11.5, nos POPs de higienização): princípio ativo e concentração, tempo de contato e temperatura.</li>
+<li><strong>Procedimento</strong> (4.11.2): instruções sequenciais, numeradas, na ordem em que a tarefa é feita, incluindo o desmonte do equipamento quando aplicável.</li>
+<li><strong>Registro</strong> (recomendado): qual planilha comprova a execução, quem preenche e onde fica guardada.</li>
+<li><strong>O que fazer quando algo sai do padrão</strong> (recomendado): a <a href="glossario-boas-praticas-seguranca-alimentar.html#acao-corretiva">ação corretiva</a> e quem decide.</li>
+<li><strong>Aprovação</strong> (4.11.2): data, nome e assinatura do responsável do estabelecimento.</li>
+</ol>
+
+<h2>Quais registros comprovam os POPs?</h2>
+<p>O POP descreve a tarefa; o registro mostra que ela foi feita. Para a RDC 216/2004, registro é a anotação em planilha ou documento com data e identificação de quem preencheu (item 2.14), guardada por no mínimo 30 dias (4.11.3). Ligados aos quatro POPs, a norma pede:</p>
+<ul>
+<li>Registro das operações de limpeza e desinfecção que não são feitas rotineiramente (4.2.3).</li>
+<li>Comprovante de execução do serviço da empresa de controle de pragas, quando há controle químico (4.11.6).</li>
+<li>Registro da higienização do reservatório (4.4.4) e, quando terceirizada, o certificado de execução (4.11.7).</li>
+<li>Registro do controle de saúde dos manipuladores (4.6.1) e da participação nominal nas capacitações (4.11.8).</li>
+</ul>
+
+<h2>Erros comuns nos POPs</h2>
+<ul>
+<li>POP sem frequência ou sem nome, cargo ou função do responsável.</li>
+<li>POP sem data e sem assinatura do responsável do estabelecimento.</li>
+<li>Produto de limpeza citado sem concentração e tempo de contato.</li>
+<li>POP de pragas sem o comprovante da empresa especializada.</li>
+<li>POP escrito e nunca treinado com quem executa a tarefa.</li>
+<li>Copiar os oito POPs da indústria para uma cozinha sem adaptar.</li>
+</ul>
+''' + BOPRA_DOCS_PT.format(texto='A área de <strong>documentos</strong> reúne os POPs e os materiais de cada unidade em um só lugar. Nas visitas técnicas, o checklist ajuda a conferir se a rotina segue o que está escrito, e cada desvio vira <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a> com ação corretiva, responsável, prazo e verificação da eficácia.'),
+    faq=[
+        ('Quantos POPs são obrigatórios pela RDC 216?',
+         'Quatro: higienização de instalações, equipamentos e móveis; controle integrado de vetores e pragas urbanas; higienização do reservatório; e higiene e saúde dos manipuladores, conforme o item 4.11.4 da RDC 216/2004. A RDC 275/2002 exige oito POPs, mas vale para estabelecimentos produtores e industrializadores de alimentos, não para serviços de alimentação.'),
+        ('Quem deve assinar o POP?',
+         'Pela RDC 216/2004 (item 4.11.2), os POPs devem ser aprovados, datados e assinados pelo responsável do estabelecimento. Na indústria, a RDC 275/2002 admite a assinatura do responsável técnico, do responsável pela operação, do responsável legal ou do proprietário. Confira se a norma estadual ou municipal acrescenta alguma exigência.'),
+        ('POP e Manual de Boas Práticas são a mesma coisa?',
+         'Não. O Manual de Boas Práticas descreve todas as operações do estabelecimento. O POP é um procedimento escrito para uma operação específica, com instruções sequenciais, frequência e responsáveis. A RDC 216/2004 exige os dois documentos, acessíveis aos funcionários e disponíveis à autoridade sanitária, e é comum anexar os POPs ao manual.'),
+        ('Com que frequência revisar os POPs?',
+         'A RDC 216/2004 não fixa prazo de revisão. A RDC 275/2002, feita para a indústria, manda rever os POPs quando houver modificação que altere as operações documentadas e avaliar sua efetividade regularmente. Usar esse critério no serviço de alimentação é uma boa prática: revise após mudanças de produto, equipamento, fornecedor ou equipe.'),
+        ('O Bopra escreve os POPs?',
+         'Não. O Bopra não escreve POPs nem gera documentos em PDF ou Word nesta fase. A área de documentos reúne os POPs e os materiais de cada unidade, e as visitas com checklist ajudam a conferir se a rotina segue o que está escrito. O conteúdo dos POPs continua sendo definido pela unidade e pelo responsável técnico.'),
+    ],
+    sources=[S216, S275, SCART, SANV],
+))
+
+GUIDES.append(dict(
+    slug='nom-251-ssa1-2009-resumen',
+    lang='es', pair=None, group='normas',
+    title='NOM-251-SSA1-2009: resumen para restaurantes | Bopra',
+    desc='Resumen de la NOM-251-SSA1-2009: a quién aplica, capítulos, temperaturas, PEPS, lista de verificación por numeral y qué es el Distintivo H.',
+    h1='NOM-251-SSA1-2009: resumen para restaurantes y cocinas',
+    eyebrow='Normativa de México',
+    lede='Qué exige la NOM-251 a los establecimientos de servicio de alimentos o bebidas, con el numeral de cada requisito, las temperaturas, una lista de verificación armada con la norma y su relación con el Distintivo H.',
+    card='Alcance, capítulos, temperaturas, lista de verificación por numeral, registros y Distintivo H.',
+    answer='La NOM-251-SSA1-2009 es la Norma Oficial Mexicana de prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios, obligatoria en todo México. Los restaurantes cumplen el capítulo 5 y el 7: refrigeración a 7 °C como máximo, alimentos calientes a más de 60 °C, recalentado a 74 °C o más, PEPS, limpieza, control de plagas y capacitación anual.',
+    body='''
+<h2>¿Qué es la NOM-251 y a quién aplica?</h2>
+<p>La <strong>NOM-251-SSA1-2009, Prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios</strong>, se publicó en el Diario Oficial de la Federación el 1 de marzo de 2010. Establece los requisitos mínimos de buenas prácticas de higiene para evitar la contaminación a lo largo del proceso (numeral 1.1) y es de observancia obligatoria para las personas físicas o morales que se dedican al proceso de alimentos, bebidas o suplementos alimenticios destinados a los consumidores en territorio nacional (1.2).</p>
+<p>Entró en vigor 270 días después de su publicación y canceló la NOM-120-SSA1-1994 y la NOM-093-SSA1-1994 (capítulo 12). La vigilancia de su cumplimiento corresponde a la Secretaría de Salud y a los gobiernos de las entidades federativas (capítulo 11).</p>
+
+<h2>¿Cómo está organizada la NOM-251?</h2>
+<p>La norma tiene doce capítulos y un apéndice. El capítulo 5 aplica a todos los establecimientos; los capítulos 6, 7 y 8 suman requisitos según la actividad:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: capítulos de la NOM-251">
+<table>
+<caption>Qué capítulos cumple cada tipo de establecimiento</caption>
+<thead><tr><th scope="col">Capítulo</th><th scope="col">Contenido</th><th scope="col">Quién lo cumple</th></tr></thead>
+<tbody>
+<tr><td>1 a 4</td><td>Objetivo y campo de aplicación, referencias, definiciones (como PEPS en 3.46 y registro en 3.42), símbolos</td><td>Todos</td></tr>
+<tr><td>5</td><td>Disposiciones generales: instalaciones, equipo, servicios, almacenamiento, control de operaciones, materias primas, envasado, agua, limpieza, plagas, residuos, personal, transporte y capacitación</td><td>Todos los establecimientos</td></tr>
+<tr><td>6</td><td>Fábricas de alimentos, bebidas o suplementos alimenticios, con documentación y registros (6.6) y retiro de producto (6.7)</td><td>Fábricas</td></tr>
+<tr><td>7</td><td>Establecimientos de servicio de alimentos o bebidas: temperaturas, manipulación, limpieza e higiene del personal</td><td>Restaurantes, cocinas, comedores y barras de buffet</td></tr>
+<tr><td>8</td><td>Expendios: separación de áreas, PEPS en exhibición, información al consumidor</td><td>Expendios</td></tr>
+<tr><td>9 a 12</td><td>Concordancia con el Codex, bibliografía, observancia y vigencia</td><td>—</td></tr>
+<tr><td>Apéndice A</td><td>Sistema HACCP y directrices para su aplicación</td><td>Guía para quien lo implemente (5.5.1)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sobre el <a href="glosario-inocuidad-alimentaria.html#haccp">HACCP</a>, el numeral 5.5.1 dice que los establecimientos pueden implementarlo, con el apéndice A como guía, y que es obligatorio cuando la norma oficial mexicana del producto lo establezca.</p>
+
+<h2>¿Qué temperaturas exige la NOM-251?</h2>
+<p>La NOM-251 fija la refrigeración a 7 °C como máximo, los alimentos calientes a más de 60 °C, los fríos a 7 °C o menos y el recalentado a 74 °C como mínimo. La tabla reúne todos los valores con su numeral:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: temperaturas de la NOM-251">
+<table>
+<caption>Temperaturas de la NOM-251-SSA1-2009</caption>
+<thead><tr><th scope="col">Situación</th><th scope="col">Valor</th><th scope="col">Numeral</th></tr></thead>
+<tbody>
+<tr><td>Equipos de refrigeración</td><td>7 °C como máximo</td><td>5.5.2</td></tr>
+<tr><td>Equipos de congelación</td><td>Temperatura que permita la congelación del producto</td><td>5.5.3</td></tr>
+<tr><td>Termómetro</td><td>Refrigeración y congelación con termómetro o dispositivo de registro accesible</td><td>5.2.5</td></tr>
+<tr><td>Recepción de refrigerados</td><td>4 °C o menos (productos de la pesca vivos, hasta 7 °C)</td><td>5.6.7, tabla 1</td></tr>
+<tr><td>Recepción de productos de la pesca</td><td>Frescos a 4 °C como máximo; congelados a −9 °C como máximo; vivos a 7 °C</td><td>7.4.2</td></tr>
+<tr><td>Cocción, temperatura interna mínima</td><td>63 °C pescado, carne de res en trozo y huevo para consumo inmediato; 68 °C cerdo en trozo, carnes molidas, carnes inyectadas y huevo para buffet; 74 °C embutidos, rellenos y aves</td><td>7.3.1</td></tr>
+<tr><td>Recalentado</td><td>74 °C como mínimo</td><td>7.3.2</td></tr>
+<tr><td>Alimentos que se sirven calientes</td><td>Más de 60 °C</td><td>7.3.3 a</td></tr>
+<tr><td>Alimentos que se sirven fríos</td><td>7 °C o menos</td><td>7.3.3 b</td></tr>
+<tr><td>Desinfección de loza por inmersión</td><td>Agua de 75 a 82 °C durante al menos medio minuto, cuando proceda</td><td>7.5.6 d</td></tr>
+</tbody>
+</table>
+</div>
+<p>Para anotar las lecturas, vea la guía de <a href="registro-temperatura-refrigeradores-camaras.html">registro de temperatura</a>.</p>
+
+<h2>¿Qué exige el capítulo 7 a restaurantes y cocinas?</h2>
+<ul>
+<li><strong>Equipo:</strong> barras de buffet capaces de mantener las temperaturas del 7.3.3 (7.1.1).</li>
+<li><strong>Instalaciones:</strong> estación de lavado y desinfección de manos en el área de elaboración, con jabón, desinfectante, secado y bote de basura (7.2.2).</li>
+<li><strong>Manipulación:</strong> el menor tiempo posible a temperatura ambiente; descongelación en refrigeración, por cocción o en microondas, nunca a temperatura ambiente, y sin volver a congelar (7.4.1); frutas y verduras lavadas y desinfectadas (7.4.1 f); productos rechazados marcados y separados (7.4.3).</li>
+<li><strong>Exhibición y sobrantes:</strong> alimentos preparados cubiertos en exhibición (7.4.8); los sobrantes del día solo se reutilizan una vez, en buen estado y en alimentos que se van a cocinar (7.4.10).</li>
+<li><strong>Limpieza:</strong> equipo y utensilios al final de la jornada o en los cambios de turno, con desinfección de lo que toca alimentos (7.5.1); procedimiento de lavado de loza (7.5.6); trapos y jergas exclusivos por uso (7.5.10).</li>
+<li><strong>Personal:</strong> uniforme limpio, cabello corto o recogido, uñas recortadas sin esmalte, sin joyería y con protección que cubra cabello, barba y bigote (7.6.2); guante o protección si manipula dinero (7.6.3).</li>
+</ul>
+
+<h2>Lista de verificación de la NOM-251 para servicios de alimentos</h2>
+<p>La NOM-251 no incluye un formato oficial de lista de verificación para restaurantes. La tabla siguiente se arma con sus numerales (capítulos 5 y 7): marque cada punto como cumple, no cumple o no aplica y anote la evidencia. Para armar y aplicar el checklist completo, vea la guía de <a href="checklist-bpm-servicios-de-alimentos.html">checklist de BPM</a>.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: lista de verificación de la NOM-251">
+<table>
+<caption>Lista de verificación construida con los numerales de la NOM-251-SSA1-2009</caption>
+<thead><tr><th scope="col">Numeral</th><th scope="col">Punto a verificar</th></tr></thead>
+<tbody>
+<tr><td>5.1.2</td><td>Pisos, paredes y techos del área de elaboración de fácil limpieza, sin grietas ni roturas</td></tr>
+<tr><td>5.1.3</td><td>Puertas y ventanas del área de elaboración con protección contra lluvia, fauna nociva y plagas</td></tr>
+<tr><td>5.2.4 y 5.2.5</td><td>Refrigeradores y congeladores sin acumulación de agua y con termómetro o dispositivo de registro accesible</td></tr>
+<tr><td>5.3.1</td><td>Agua potable disponible, con instalaciones apropiadas de almacenamiento y distribución</td></tr>
+<tr><td>5.3.8</td><td>Baños separados del área de elaboración, con lavabo, jabón, papel, toallas desechables o secador y rótulos sobre lavado de manos</td></tr>
+<tr><td>5.4.2</td><td>Detergentes y sustancias químicas en lugar separado, en recipientes cerrados e identificados</td></tr>
+<tr><td>5.4.3</td><td>Materias primas y alimentos sobre mesas, tarimas o anaqueles limpios</td></tr>
+<tr><td>5.5.2</td><td>Equipos de refrigeración a 7 °C como máximo</td></tr>
+<tr><td>5.5.4</td><td>Sin contaminación cruzada entre materia prima, producto en elaboración y producto terminado</td></tr>
+<tr><td>5.6.2 y 5.6.7</td><td>Sin materias primas caducadas; recepción según la tabla 1 (refrigerados a 4 °C o menos)</td></tr>
+<tr><td>5.6.9</td><td>Almacenamiento identificado que permita aplicar <a href="glosario-inocuidad-alimentaria.html#peps">PEPS</a></td></tr>
+<tr><td>5.8.1</td><td>Agua e hielo potables, con registro diario del cloro residual libre</td></tr>
+<tr><td>5.9.5</td><td>Instalaciones, baños, cisternas, tinacos y mobiliario limpios</td></tr>
+<tr><td>5.10.6 y 5.10.11</td><td>Sin evidencia de plagas; certificado o constancia de la empresa de control de plagas, o registro de autoaplicación, con número de licencia sanitaria</td></tr>
+<tr><td>5.11.2 y 5.11.3</td><td>Residuos retirados del área de operación al menos una vez al día, en recipientes identificados y con tapa</td></tr>
+<tr><td>5.12.1</td><td>Personal con tos frecuente, diarrea, vómito, fiebre o lesiones excluido de operaciones en que pueda contaminar</td></tr>
+<tr><td>5.12.4</td><td>Lavado de manos al iniciar labores, al regresar de cada ausencia y cuando las manos puedan estar contaminadas</td></tr>
+<tr><td>5.14.1</td><td>Capacitación en buenas prácticas de higiene al menos una vez al año</td></tr>
+<tr><td>7.2.2</td><td>Estación de lavado y desinfección de manos en el área de elaboración</td></tr>
+<tr><td>7.3.1 y 7.3.2</td><td>Temperaturas internas de cocción y recalentado a 74 °C como mínimo</td></tr>
+<tr><td>7.3.3</td><td>Calientes a más de 60 °C y fríos a 7 °C o menos en servicio y barras de exhibición</td></tr>
+<tr><td>7.4.1</td><td>Descongelación correcta, sin volver a congelar; frutas y verduras lavadas y desinfectadas</td></tr>
+<tr><td>7.4.8 y 7.4.10</td><td>Alimentos en exhibición cubiertos; sobrantes reutilizados una sola vez y solo para cocinar</td></tr>
+<tr><td>7.5.1 y 7.5.6</td><td>Limpieza y desinfección al final de la jornada o del turno; lavado de loza según el procedimiento</td></tr>
+<tr><td>7.6.2 y 7.6.3</td><td>Personal con protección de cabello, uñas recortadas, sin joyería y con guante si manipula dinero</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>¿Qué registros pide la NOM-251?</h2>
+<p>Para servicios de alimentos, la norma pide de forma expresa el registro diario del cloro residual libre del agua (5.8.1) y, en el control de plagas, el certificado o constancia de la empresa contratada o el registro de la autoaplicación (5.10.11). Los refrigeradores y congeladores deben tener termómetro o dispositivo de registro (5.2.5). La norma define registro como un conjunto de información, electrónica o no (3.42), así que el medio puede ser papel o digital. La tabla de documentos y registros del numeral 6.6 es para fábricas.</p>
+
+<h2>¿Qué es el Distintivo H y qué relación tiene con la NOM-251?</h2>
+<p>Según la Secretaría de Turismo, el <strong>Distintivo H</strong> es un reconocimiento que otorgan SECTUR y la Secretaría de Salud a establecimientos fijos de alimentos y bebidas por cumplir los estándares de higiene de la norma mexicana <strong>NMX-F-605-NORMEX-2018</strong>, y tiene vigencia de un año. La página oficial del programa cita esa NMX y no la NOM-251.</p>
+<p>Son instrumentos distintos: la NOM-251 es de observancia obligatoria para quien procesa alimentos (1.2), y tener el Distintivo H no reemplaza esa obligación. Para requisitos, costos y proceso de verificación, consulte directamente a la Secretaría de Turismo.</p>
+
+<h2>¿Hay una NOM-251 actualizada?</h2>
+<p>Esta guía usa el texto publicado en el Diario Oficial de la Federación el 1 de marzo de 2010, consultado el 27/10/2026. No revisamos proyectos ni modificaciones posteriores, así que antes de una verificación confirme en el DOF o con la autoridad sanitaria si hay cambios vigentes.</p>
+''' + ES_BOPRA.format(texto='En la plataforma, el responsable técnico o la consultoría registra visitas con checklists y convierte cada punto que no cumple en una no conformidad con acción correctiva, responsable, plazo y verificación de eficacia; las temperaturas se registran por equipo y local, con fecha, hora y autoría. Bopra no genera informes en PDF en esta fase; los resúmenes se exportan en CSV.'),
+    faq=[
+        ('¿Qué es la NOM-251-SSA1-2009?',
+         'Es la Norma Oficial Mexicana de prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios, publicada en el Diario Oficial de la Federación el 1 de marzo de 2010. Fija los requisitos mínimos de buenas prácticas de higiene y es de observancia obligatoria para quien procesa alimentos destinados a consumidores en México.'),
+        ('¿A qué temperatura debe estar el refrigerador según la NOM-251?',
+         'El numeral 5.5.2 de la NOM-251-SSA1-2009 fija que los equipos de refrigeración se mantengan a 7 °C como máximo. Los alimentos que se sirven fríos deben estar a 7 °C o menos y los calientes a más de 60 °C (7.3.3), y cualquier recalentado debe alcanzar al menos 74 °C (7.3.2).'),
+        ('¿La NOM-251 aplica a restaurantes?',
+         'Sí. Los establecimientos de servicio de alimentos o bebidas deben cumplir las disposiciones generales del capítulo 5 y además el capítulo 7, que trata de equipo, instalaciones, control de temperatura, manipulación, limpieza e higiene del personal. Las fábricas suman el capítulo 6 y los expendios el capítulo 8.'),
+        ('¿Qué es PEPS en la NOM-251?',
+         'PEPS significa primeras entradas, primeras salidas. La NOM-251 lo define en el numeral 3.46 como la rotación de productos según su fecha de recepción, su vida útil o vida de anaquel, y exige almacenar e identificar materias primas y alimentos de manera que se pueda aplicar ese sistema (5.6.9).'),
+        ('¿El Distintivo H es lo mismo que cumplir la NOM-251?',
+         'No. Según la Secretaría de Turismo, el Distintivo H es un reconocimiento que otorgan SECTUR y la Secretaría de Salud por cumplir los estándares de la NMX-F-605-NORMEX-2018, con vigencia de un año. La NOM-251 es de observancia obligatoria para quien procesa alimentos, y el distintivo no la reemplaza.'),
+    ],
+    sources=[NOM251_DOF, NOM251, SECTUR_H, CODEX],
+))
+
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">'
 CSS_VERSION = '20261027-2'
 
@@ -1179,7 +1604,7 @@ L = {
         answer='Resposta rápida', faq='Perguntas frequentes', sources='Fontes',
         sources_note='Confira sempre o texto oficial vigente e eventuais atualizações das normas citadas.',
         related='Leia também', read='Ler o guia →', term_ref='Referência', terms_label='Termos do glossário',
-        groups=[('pratico', 'Rotinas e registros'), ('decisao', 'Para escolher a ferramenta'), ('referencia', 'Referência')], other_label='Leer en español', other_hreflang='es', other_lang='es',
+        groups=[('normas', 'Normas e documentos obrigatórios'), ('pratico', 'Rotinas e registros'), ('decisao', 'Para escolher a ferramenta'), ('referencia', 'Referência')], other_label='Leer en español', other_hreflang='es', other_lang='es',
         idx_title='Guias de boas práticas em segurança alimentar | Bopra',
         idx_desc='Guias de boas práticas e RDC 216/2004: validade, temperatura, etiquetas, checklist, glossário e como escolher entre papel, planilha e software.',
         idx_eyebrow='Conteúdo técnico', idx_h1='Guias de boas práticas',
@@ -1199,7 +1624,7 @@ L = {
         answer='Respuesta rápida', faq='Preguntas frecuentes', sources='Fuentes',
         sources_note='Consulte siempre el texto oficial vigente y sus actualizaciones, y confirme con la autoridad sanitaria de su país o jurisdicción.',
         related='Lea también', read='Leer la guía →', term_ref='Referencia', terms_label='Términos del glosario',
-        groups=[('pratico', 'Rutinas y registros'), ('decisao', 'Para elegir la herramienta'), ('referencia', 'Referencia')], other_label='Ler em português', other_hreflang='pt-BR', other_lang='pt-BR',
+        groups=[('normas', 'Normativa'), ('pratico', 'Rutinas y registros'), ('decisao', 'Para elegir la herramienta'), ('referencia', 'Referencia')], other_label='Ler em português', other_hreflang='pt-BR', other_lang='pt-BR',
         idx_title='Guías de buenas prácticas en inocuidad alimentaria | Bopra',
         idx_desc='Guías de BPM para servicios de alimentos: vencimientos, temperaturas, etiquetas, checklist, glosario y cómo elegir entre papel, planilla y software.',
         idx_eyebrow='Contenido técnico', idx_h1='Guías de buenas prácticas',
