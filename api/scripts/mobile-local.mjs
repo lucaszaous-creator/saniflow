@@ -10,7 +10,7 @@ export async function runMobileLocal({base,actors,password,documentId}){
   if(process.platform==='win32')throw new Error('O gate móvel integrado usa o runner Linux configurado.');
   const phases=new Set(['login','snapshot','produto','lote','lote_reserva','lote_replay','lote_permissao','lote_criacao','lote_segundo','lote_duplicado','lote_baixa','medicao','visita','jpeg','vinculo','pdf','refresh','logout']);
   let lastPhase=null,tail='',spawnFailed=false,timedOut=false;
-  const child=spawn('bash',['./gradlew','testDebugUnitTest','--tests','br.com.saniflow.MobileSupabaseLocalTest','--rerun-tasks','--no-daemon'],{
+  const child=spawn('bash',['./gradlew','testDebugUnitTest','--tests','br.com.saniflow.MobileSupabaseLocalTest','--rerun','--no-daemon'],{
     cwd:fileURLToPath(root),detached:true,stdio:['ignore','pipe','pipe'],env:{...process.env,
       SANIFLOW_LOCAL_API:base,SANIFLOW_LOCAL_EMAIL_A:actors[0].email,
       SANIFLOW_LOCAL_EMAIL_B:actors[1].email,SANIFLOW_LOCAL_EMAIL_CLIENT:actors[2].email,

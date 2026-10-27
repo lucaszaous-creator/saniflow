@@ -116,8 +116,10 @@
   window.visualViewport?.addEventListener('resize', () => { obstruction(); positionPanel(); }); obstruction(); render();
   try { const saved = JSON.parse(storage.get(preference + ':position')); if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && saved.x >= 0 && saved.x <= 1 && saved.y >= 0 && saved.y <= 1) place(saved.x * innerWidth, saved.y * innerHeight); } catch {}
   window.addEventListener('resize', () => { if (movedPosition && !widget.hidden) place(movedPosition.x * innerWidth, movedPosition.y * innerHeight); positionPanel(); });
-  if (storage.get(preference + ':seen') !== 'true' && storage.get(preference + ':dismissed') !== 'true') {
+  // Abertura automática só no site em tela larga: no celular e no login o painel cobria o conteúdo principal.
+  const roomy = window.matchMedia('(min-width: 720px)').matches;
+  if (surface === 'landing' && roomy && storage.get(preference + ':seen') !== 'true' && storage.get(preference + ':dismissed') !== 'true') {
     storage.set(preference + ':seen', 'true');
-    automaticTimer = setTimeout(() => { if (!widget.hidden) { open(false); automaticTimer = setTimeout(() => dismiss(false), 10000); } }, 1000);
+    automaticTimer = setTimeout(() => { if (!widget.hidden) { open(false); automaticTimer = setTimeout(() => dismiss(false), 10000); } }, 2400);
   }
 })();

@@ -153,6 +153,10 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Grava o cache também em PR: sem ele cada execução compilava o
+          # Android do zero (8 a 9 minutos por job).
+          cache-read-only: false
 
       - name: Testar o domínio
         working-directory: core
@@ -178,12 +182,57 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Grava o cache também em PR: sem ele cada execução compilava o
+          # Android do zero (8 a 9 minutos por job).
+          cache-read-only: false
 
-      # `lint` antes de `assemble` porque erro de recurso e de manifesto aparece
-      # com mensagem legível no lint e como falha de empacotamento no assemble.
-      - name: Lint e testes de unidade
+      # Testes e APK numa invocação só: a mesma compilação serve aos dois. O
+      # lint roda em paralelo no job abaixo.
+      - name: Testes de unidade e aplicativo de depuração
         working-directory: android
-        run: ./gradlew lintDebug lintVitalRelease testDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      # O APK sai separado dos relatórios de propósito: quem vai instalar no
+      # celular para testar não precisa baixar vinte megabytes de relatório de
+      # lint junto. O identificador é `br.com.bopra.debug`, então convive com
+      # uma futura versão de loja no mesmo aparelho.
+      - name: Guardar o aplicativo para instalar
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: bopra-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Guardar os relatórios
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: relatorios-android
+          path: android/app/build/reports
+          if-no-files-found: ignore
+
+  android-lint:
+    name: Android (lint e dependências)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Grava o cache também em PR: sem ele cada execução compilava o
+          # Android do zero (8 a 9 minutos por job).
+          cache-read-only: false
+
+      - name: Lint
+        working-directory: android
+        run: ./gradlew lintDebug lintVitalRelease --no-daemon
 
       - name: Consultar vulnerabilidades conhecidas das dependências do APK
         run: >-
@@ -207,27 +256,11 @@ jobs:
         working-directory: android
         run: find app/build -name 'lint-results-*.txt' -exec grep -B2 -A4 'Error:' {} +
 
-      - name: Montar o aplicativo de depuração
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-
-      # O APK sai separado dos relatórios de propósito: quem vai instalar no
-      # celular para testar não precisa baixar vinte megabytes de relatório de
-      # lint junto. O identificador é `br.com.bopra.debug`, então convive com
-      # uma futura versão de loja no mesmo aparelho.
-      - name: Guardar o aplicativo para instalar
-        if: success()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: bopra-android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
-
-      - name: Guardar os relatórios
+      - name: Guardar os relatórios do lint
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: relatorios-android
+          name: relatorios-android-lint
           path: android/app/build/reports
           if-no-files-found: ignore
 

@@ -35,13 +35,14 @@ jobs:
       - name: Validar Compose e Caddy sem emitir certificados
         run: |
           docker compose --env-file tmp/deploy.env -f infra/deploy/compose.yaml config --quiet
+          docker build -t bopra-proxy-local infra/deploy/caddy
           docker run --rm \
             -e ACME_EMAIL=operacao@example.invalid \
             -e API_DOMAIN=api.bopra.example \
             -e PORTAL_DOMAIN=app.bopra.example \
             -e SITE_DOMAIN=bopra.example \
             -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+            bopra-proxy-local caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Construir e iniciar API com as restrições de produção
         run: |
           docker build -t saniflow-api-local ./api
@@ -66,18 +67,26 @@ jobs:
           exit-code: '1'
           format: json
           output: tmp/trivy-api.json
-      - name: Verificar vulnerabilidades conhecidas do proxy fixado
+      - name: Verificar vulnerabilidades conhecidas do proxy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.74.0
           skip-setup-trivy: 'true'
           scan-type: image
-          image-ref: caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
+          image-ref: bopra-proxy-local
           scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: '1'
           format: json
           output: tmp/trivy-caddy.json
+      - name: Listar vulnerabilidades encontradas
+        if: failure()
+        run: |
+          for report in tmp/trivy-*.json; do
+            [ -f "$report" ] || continue
+            echo "== $report"
+            jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.Severity)\t\(.VulnerabilityID)\t\(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // "sem correção")\t\($t)"' "$report"
+          done
       - name: Guardar resultados do scanner
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -103,18 +112,30 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Este workflow só roda em PR: sem gravar o cache, toda execução
+          # compilava o Android do zero.
+          cache-read-only: false
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.119.0
       - run: npm ci --ignore-scripts
         working-directory: api
+      # A compilação do teste nativo roda enquanto o Supabase sobe; o teste em
+      # si continua forçado a executar (--rerun) contra o stack real.
+      - name: Compilar o teste Android em segundo plano
+        run: |
+          mkdir -p tmp
+          nohup setsid bash -c 'cd android && ./gradlew compileDebugUnitTestSources --no-daemon > ../tmp/gradle-warm.log 2>&1; echo $? > ../tmp/gradle-warm.exit' > /dev/null 2>&1 < /dev/null &
       - name: Iniciar Supabase somente no localhost do runner
         run: |
           mkdir -p tmp
           umask 077
           # O CLI imprime chaves locais ao iniciar. Elas ficam apenas no arquivo
           # temporário, que não integra os artifacts nem o log público do job.
-          if ! supabase start --workdir infra > tmp/supabase-start.log 2>&1; then
+          # Painel, postgres-meta, imgproxy, edge runtime e pooler não entram nos
+          # testes; sem eles o stack sobe com menos imagens.
+          if ! supabase start --workdir infra -x studio,postgres-meta,imgproxy,edge-runtime,supavisor > tmp/supabase-start.log 2>&1; then
             python3 - <<'PY'
           import re
           from pathlib import Path
@@ -130,6 +151,16 @@ jobs:
           mkdir -p tmp
           umask 077
           supabase status --workdir infra -o json > tmp/supabase-local.json
+      - name: Aguardar a compilação do teste Android
+        run: |
+          for attempt in $(seq 1 600); do
+            [ -f tmp/gradle-warm.exit ] && break
+            sleep 1
+          done
+          if [ "$(cat tmp/gradle-warm.exit 2>/dev/null)" != 0 ]; then
+            tail -60 tmp/gradle-warm.log
+            exit 1
+          fi
       - name: Verificar integração com Auth, REST e Storage reais
         env:
           SANIFLOW_LOCAL_RESULT: tmp/ci-supabase/supabase-local.json

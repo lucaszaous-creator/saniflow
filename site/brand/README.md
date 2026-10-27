@@ -8,7 +8,7 @@ Nome aprovado pelo proprietário em 04/10/2026. Verde escuro `#0b6b4c`, folha me
 
 ## Broto
 
-Personagem original da Bopra: broto verde com duas folhas, braços curtos e barriga clara em forma de B. Duas imagens PNG com transparência: `bopra-mascot.png` (saudação) e `bopra-mascot-celebrate.png` (comemoração). Criadas com a ferramenta integrada de geração de imagens e copiadas para este projeto, preservando os arquivos originais. Não há dependência dos arquivos particulares do Codex na execução do site.
+Personagem original da Bopra: broto verde com duas folhas, braços curtos e barriga clara em forma de B. Duas imagens PNG com transparência: `bopra-mascot.png` (saudação) e `bopra-mascot-celebrate.png` (comemoração). Criadas com a ferramenta integrada de geração de imagens e copiadas para este projeto, preservando os arquivos originais. Não há dependência dos arquivos particulares do Codex na execução do site. As cópias do site foram reduzidas para 384×384 px (cerca de 95 KB cada, antes 1254 px e 0,9 MB), o dobro do maior tamanho exibido; a arte original em alta resolução fica fora do site publicado.
 
 O componente `broto.js`/`broto.css` apresenta dicas e atalhos do próprio produto. Não interpreta dados por IA nem presta orientação sanitária. Os eventos do portal refletem ações concluídas, sem simular atividade de outros usuários. O usuário pode fechar as dicas e reduzir movimento nas preferências do sistema.
 

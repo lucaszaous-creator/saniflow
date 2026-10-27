@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="design-tokens.css">
-  <link rel="stylesheet" href="portal.css?v=20261003-1">
+  <link rel="stylesheet" href="portal.css?v=20261026-2">
   <link rel="stylesheet" href="members.css?v=20261003-1">
   <link rel="stylesheet" href="../brand/broto.css?v=20261004-2">
 </head>
@@ -31,7 +31,7 @@
         <div class="login-card">
           <span class="login-card-mark">BOPRA / CLIENTE</span>
           <h2>Acesse sua operação</h2>
-          <p class="login-copy">Entre para consultar a operação da sua organização. A sessão real usa cookie seguro e não grava senha ou token neste navegador.</p>
+          <p class="login-copy">Entre com o e-mail e a senha cadastrados pela sua organização. A sessão é protegida e a senha não fica salva neste navegador.</p>
           <form class="portal-login-form" id="portal-login-form" novalidate>
             <label class="field-label">E-mail
               <input id="login-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="voce@empresa.com.br" required maxlength="254">
@@ -46,11 +46,11 @@
           <div class="login-divider"><span></span>OU EXPERIMENTE<span></span></div>
           <button class="button button-secondary button-full demo-button" type="button" data-action="enter-demo">Explorar espaço demonstrativo</button>
           <div class="demo-credentials"><span class="demo-dot"></span><div><b>Prévia interativa</b><small>Dados fictícios. Sem cadastro ou envio de informações.</small></div></div>
-          <p class="login-locked" id="login-environment">O acesso precisa da API configurada para esta organização. A demonstração utiliza dados fictícios.</p>
+          <p class="login-locked" id="login-environment">Ainda não tem acesso? <a href="../index.html#contato">Solicite uma avaliação de 14 dias</a>, sem cartão.</p>
           <a class="login-back" href="../index.html">← Voltar ao site Bopra</a>
         </div>
       </div>
-      <footer class="login-footer"><span>© 2026 Bopra</span><span>PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO</span></footer>
+      <footer class="login-footer"><span>© 2026 Bopra</span><span id="login-footer-note">ÁREA DO CLIENTE · SESSÃO PROTEGIDA</span></footer>
     </section>
     <noscript><p class="noscript-message">A área do cliente demonstrativa precisa de JavaScript. <a href="../demo.html">Abrir a demonstração comercial</a>.</p></noscript>
 
@@ -90,9 +90,10 @@
           </div>
         </header>
         <div class="demo-ribbon"><span><i></i> ESPAÇO DEMONSTRATIVO</span><p>Dados ilustrativos salvos somente neste navegador; não há conta de cliente ou sincronização com servidor.</p><button type="button" data-action="sign-out">Encerrar prévia</button></div>
+        <div class="plan-banner" id="plan-banner" role="status" hidden></div>
         <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
         <div class="view-root" id="view-root" tabindex="-1"></div>
-        <footer class="portal-footer"><span>Bopra · Prévia interativa</span><span><a href="../index.html">Site institucional</a><i></i><a href="../demo.html">Demonstração comercial</a></span></footer>
+        <footer class="portal-footer"><span>Bopra · Prévia interativa</span><span><a href="../index.html">Site institucional</a><i></i><a href="../guias/index.html">Guias</a><i></i><a href="mailto:contato@bopra.example">Suporte</a></span></footer>
       </div>
       <div class="sidebar-backdrop" id="sidebar-backdrop" data-action="menu" hidden></div>
     </section>
@@ -103,7 +104,7 @@
   <script src="billing.js?v=20261003-1" defer></script>
   <script src="portal-api.js?v=20261003-2" defer></script>
   <script src="members.js?v=20261003-1" defer></script>
-  <script src="../brand/broto.js?v=20261004-2" defer></script>
-  <script src="portal.js?v=20261003-1" defer></script>
+  <script src="../brand/broto.js?v=20261026-1" defer></script>
+  <script src="portal.js?v=20261026-3" defer></script>
 </body>
 </html>

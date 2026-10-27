@@ -1,0 +1,19 @@
+# Bopra
+
+> Bopra é um software brasileiro (SaaS, em português do Brasil) para gestão de boas práticas e segurança alimentar, feito para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. Reúne visitas técnicas com checklists, não conformidades com ação corretiva e verificação da eficácia, registros de temperatura por equipamento, controle de validades e lotes com motivo de descarte, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Funciona no portal web; os aplicativos Android e iOS estão em desenvolvimento. Planos mensais por organização: Essencial R$ 99/mês (1 unidade, 3 membros ativos), Profissional R$ 249/mês (5 unidades, 15 membros ativos) e Rede R$ 599/mês (20 unidades, 50 membros ativos), com 14 dias de avaliação por organização. Produto em desenvolvimento.
+
+## Páginas
+
+- [Bopra — página inicial e planos](https://bopra.example/): visão geral da plataforma, módulos, planos e perguntas frequentes.
+- [Guias de boas práticas](https://bopra.example/guias/): índice dos guias técnicos.
+- [Controle de validade de alimentos manipulados](https://bopra.example/guias/controle-de-validade-alimentos-manipulados.html): identificação, prazos, PVPS e registro de descarte segundo a RDC 216/2004.
+- [Planilha de temperatura da geladeira (RDC 216)](https://bopra.example/guias/planilha-temperatura-geladeira-rdc-216.html): campos da planilha, referências de temperatura com fonte e conduta diante de desvios.
+- [Etiqueta de alimentos manipulados](https://bopra.example/guias/etiqueta-de-manipulados-anvisa.html): campos mínimos exigidos pela RDC 216/2004 e campos recomendados.
+- [Checklist de boas práticas: RDC 216 e RDC 275](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html): diferença entre as normas, adaptação da lista de verificação e acompanhamento de não conformidades.
+
+## Limites desta fase
+
+- O Bopra não imprime etiquetas nesta fase; registra lote, data de preparo, validade, conservação e responsável.
+- Não há geração de dossiê em PDF; estão disponíveis resumos e exportação em CSV.
+- Os aplicativos Android e iOS ainda não estão publicados na App Store nem no Google Play.
+- Os guias são informativos e não substituem a avaliação do responsável técnico nem a legislação vigente.

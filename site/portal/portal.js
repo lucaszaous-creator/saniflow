@@ -17,6 +17,7 @@
     const entry=document.querySelector('[data-action="enter-demo"]');
     entry.textContent='Entrar na demonstração ↗';
     entry.classList.replace('button-secondary','button-primary');
+    document.getElementById('login-footer-note').textContent='PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO';
   }
   if(!demoOnly&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
     const environment=document.getElementById('login-environment');
@@ -180,7 +181,7 @@
   }
   function pill(status) { return `<span class="status-pill ${statusClass(status)}">${escapeHtml(status)}</span>`; }
   function pageHeader(kicker,title,description,actions='') { return `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">${escapeHtml(kicker)}</span><h1 tabindex="-1">${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div><div class="page-header-actions">${actions}</div></header>`; }
-  function button(text,action,secondary=false,extra='') { return `<button class="button ${secondary?'button-secondary':''} button-small" type="button" data-action="${escapeHtml(action)}" ${extra}>${escapeHtml(text)}</button>`; }
+  function button(text,action,secondary=false,extra='') { return `<button class="button ${secondary?'button-secondary':'button-primary'} button-small" type="button" data-action="${escapeHtml(action)}" ${extra}>${escapeHtml(text)}</button>`; }
   function monogram(unit) { const u=data.units.find(item=>item.name===unit); return `<span class="unit-monogram ${u?.status==='Em dia'?'ok':u?.status==='Atenção'?'warm':''}">${escapeHtml(initials(u?.name||unit))}</span>`; }
   function unitCell(unit) { return `<span class="inline-unit">${monogram(unit)}<span><b>${escapeHtml(unit)}</b><small>${escapeHtml(data.units.find(item=>item.name===unit)?.city||'Unidade')}</small></span></span>`; }
   function metric(label,value,foot,symbol,trend='') { return `<article class="card metric-card"><div class="metric-top"><span>${escapeHtml(label)}</span><i class="metric-symbol">${symbol}</i></div><strong class="metric-value">${value}</strong><div class="metric-foot">${trend?`<b class="positive">${escapeHtml(trend)}</b> `:''}${escapeHtml(foot)}</div></article>`; }
@@ -200,14 +201,28 @@
     const next=person.role==='Equipe da cozinha'
       ? inScope(data.temperatures).slice(0,3).map(item=>`<div class="list-row"><i class="list-icon">♨</i><div><b>${escapeHtml(item.equipment)} · ${Number(item.value).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} °C</b><small>${escapeHtml(item.time)} · ${escapeHtml(item.status)}</small></div></div>`).join('')
       : appointments.slice(0,3).map(item=>`<div class="list-row"><i class="list-icon">▦</i><div><b>${escapeHtml(item.title)}</b><small>${formatDate(item.date)} · ${escapeHtml(item.time)} · ${escapeHtml(item.unit)}</small></div></div>`).join('');
-    return `${pageHeader('PANORAMA DA OPERAÇÃO',`Bom dia, ${name}.`,'Prioridades da equipe, situação das unidades e registros recentes.',isAllowed('agenda')?button('Abrir agenda','go:agenda',true):'')}
+    return `${pageHeader('PANORAMA DA OPERAÇÃO',`${greeting()}, ${name}.`,'Prioridades da equipe, situação das unidades e registros recentes.',isAllowed('agenda')?button('Abrir agenda','go:agenda',true):'')}
       <div class="metrics-row">${metric('Conformidade média',average===null?'—':`${average}%`,account?'média das notas de visitas encerradas':'entre as unidades exibidas','↗',account?'':' +5 pts')}${metric('Visitas concluídas',`${completed} / ${routines.length}`,account?'registros sincronizados':'registradas na prévia de hoje','☷')}${metric('Unidades acompanhadas',String(units.length),account?'na sua carteira':'na sua carteira demonstrativa','⌂')}${metric(person.role==='Equipe da cozinha'?'Medições recentes':'NCs em acompanhamento',String(person.role==='Equipe da cozinha'?inScope(data.temperatures).length:attention),person.role==='Equipe da cozinha'?(account?'na unidade atribuída':'da unidade atribuída'):(account?'em aberto':'com próxima ação definida'),person.role==='Equipe da cozinha'?'♨':'◇')}</div>
-      <div class="dashboard-grid"><div class="stack"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'CARTEIRA DA CONTA':'CARTEIRA DEMONSTRATIVA'}</span><h2>Situação por unidade</h2></div>${isAllowed('units')?'<button class="card-link" type="button" data-action="go:units">Ver todas as unidades →</button>':''}</div><div class="table-wrap"><table><thead><tr><th>UNIDADE</th><th>ÚLTIMO REGISTRO</th><th>ROTINAS</th><th>NCs</th><th>SITUAÇÃO</th></tr></thead><tbody>${unitRows}</tbody></table></div></section>
+      ${renderOnboarding()}
+      <div class="dashboard-grid"><div class="stack"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'CARTEIRA DA CONTA':'CARTEIRA DEMONSTRATIVA'}</span><h2>Situação por unidade</h2></div>${isAllowed('units')?'<button class="card-link" type="button" data-action="go:units">Ver todas as unidades →</button>':''}</div><div class="table-wrap"><table><thead><tr><th>UNIDADE</th><th>ÚLTIMO REGISTRO</th><th>ROTINAS</th><th>NCs</th><th>SITUAÇÃO</th></tr></thead><tbody>${unitRows||`<tr><td colspan="5"><div class="empty-state"><b>Nenhuma unidade cadastrada</b>${account?.canManageUnits?'Cadastre a primeira unidade para começar a registrar visitas, temperaturas e lotes.':'Peça ao administrador da organização para liberar uma unidade para o seu acesso.'}</div></td></tr>`}</tbody></table></div></section>
       <section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">EVOLUÇÃO</span><h2>Conclusão das rotinas</h2></div><span class="legend"><i></i> ${account?'Dados sincronizados':'Semanas recentes'}</span></div><div class="trend-chart">${chart}</div></section>
       ${isAllowed('issues')?`<section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">QUALIDADE</span><h2>Ocorrências recentes</h2></div><button class="card-link" type="button" data-action="go:issues">Abrir não conformidades →</button></div><div class="row-list">${issueRows}</div></section>`:''}</div>
       <aside class="stack"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${isAllowed('agenda')?'AGENDA':'REGISTROS'}</span><h2>${isAllowed('agenda')?'Próximos compromissos':'Últimas medições'}</h2></div>${isAllowed('agenda')?'<button class="card-link" type="button" data-action="go:agenda">Ver tudo →</button>':''}</div><div class="row-list">${next||`<p class="empty-state">${account?'Nenhum registro disponível.':'Nenhum registro nesta prévia.'}</p>`}</div></section>
       ${isAllowed('actions')?`<section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">PRÓXIMA AÇÃO</span><h2>O que pede atenção</h2></div></div><div class="row-list">${actions.filter(a=>a.status!=='Concluída').slice(0,3).map(a=>`<div class="list-row"><i class="list-icon warn">!</i><div><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.unit)} · responsável: ${escapeHtml(a.person)}</small></div></div>`).join('')||'<p class="empty-state">Sem ações pendentes.</p>'}</div></section>`:''}
       <div class="callout"><b>${account?'Dados da sua operação.':'Sobre esta prévia.'}</b> ${account?'Unidades, registros e permissões carregados para sua conta.':'Dados e indicadores são ilustrativos; registros criados ficam neste navegador e não sincronizam com unidades ou contas reais.'}</div></aside></div>`;
+  }
+  // Primeiros passos: aparece para a conta conectada até a operação ter o básico.
+  function renderOnboarding(){
+    if(!account)return '';
+    const steps=[
+      ['units','Cadastre a primeira unidade','Endereço, segmento e responsável técnico.',data.units.length>0],
+      ['team','Cadastre a equipe','Cada pessoa com login, perfil e unidades próprios.',data.team.length>1],
+      ['temperatures','Registre a primeira temperatura','Equipamento, leitura e faixa de referência.',inScope(data.temperatures).length>0||inScope(data.lots).length>0],
+      ['routines','Abra a primeira visita','Siga o checklist e registre o que foi observado.',inScope(data.routines).length>0]
+    ].filter(([view])=>isAllowed(view));
+    const done=steps.filter(step=>step[3]).length;
+    if(!steps.length||done===steps.length)return '';
+    return `<section class="card card-pad onboarding-card" aria-labelledby="onboarding-title"><div class="card-heading"><div><span class="card-kicker">PRIMEIROS PASSOS · ${done} DE ${steps.length}</span><h2 id="onboarding-title">Deixe sua operação pronta em poucos minutos</h2></div><div class="onboarding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}" aria-label="Primeiros passos concluídos"><i style="width:${Math.round(done/steps.length*100)}%"></i></div></div><ol class="onboarding-steps">${steps.map(([view,title,hint,ok])=>`<li class="${ok?'is-done':''}"><span aria-hidden="true">${ok?'✓':''}</span><div><b>${escapeHtml(title)}</b><small>${escapeHtml(hint)}</small></div>${ok?'<em>Concluído</em>':`<button class="card-link" type="button" data-action="go:${view}">Começar →</button>`}</li>`).join('')}</ol></section>`;
   }
   function renderRoutines() {
     const visible=inScope(data.routines);const rows=visible.map(item=>`<tr><td>${escapeHtml(item.time)}</td><td><b>${escapeHtml(item.name)}</b><small>${Number.isInteger(item.total)?`${item.done} de ${item.total} itens registrados`:`${item.done||0} respostas registradas`}</small></td><td>${unitCell(item.unit)}</td><td>${escapeHtml(item.person)}</td><td>${pill(item.status)}</td><td>${account&&item._recordId&&item.status!=='Programado'?`<button class="inline-link" type="button" data-action="visit-detail:${escapeHtml(item._recordId)}">${item.done>0?'Ver respostas →':'Abrir visita →'}</button>`:item.status==='Programado'?`<button class="inline-link" type="button" data-action="start-routine:${escapeHtml(item.name)}:${escapeHtml(item.unit)}">Iniciar check-in</button>`:'<span class="muted">—</span>'}</td></tr>`).join('');
@@ -301,7 +316,7 @@
     const losses=disposals.filter(item=>item.isLoss),valued=losses.filter(item=>Number.isFinite(item.cost));
     return `${pageHeader('PRODUÇÃO · CONTROLE DE LOTES','Validades e lotes','Consulte o semáforo, identifique o preparo e registre uma baixa com motivo.',button('Novo lote','new-lot')+button('Registrar perda','new-disposal',true))}
       <div class="metrics-row">${metric('Vencidos',String(lots.filter(l=>l.status==='Vencido').length),'não liberar para uso','!')}${metric('Vencem hoje',String(lots.filter(l=>l.status==='Vence hoje').length),'acompanhar antes do fim do turno','◷')}${metric('Vencem em breve',String(lots.filter(l=>l.status==='Vence em 1 dia').length),account?'lotes sincronizados':'janela de alerta da demonstração','↗')}${metric('No prazo',String(lots.filter(l=>l.status==='No prazo').length),account?'lotes sincronizados':'lotes na prévia','✓')}</div>
-      <div class="callout" style="margin-bottom:13px"><b>Regra de operação:</b> o lote vencido fica bloqueado para novo uso . Consulte o histórico e registre a destinação com justificativa.</div>
+      <div class="callout" style="margin-bottom:13px"><b>Regra de operação:</b> o lote vencido fica bloqueado para novo uso. Consulte o histórico e registre a destinação com justificativa.</div>
       <section class="card"><div class="table-wrap"><table><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.map(lot=>`<tr><td>${escapeHtml(lot.id)}</td><td><b>${escapeHtml(lot.product)}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lot.id)}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></section>
       ${account?`<div class="metrics-row">${metric('Descartes',String(losses.length),'baixas classificadas como perda','↓')}${metric('Outras baixas',String(disposals.length-losses.length),'consumo, transferência ou devolução','↗')}${account.canSeeCosts?metric('Custo registrado',valued.length?formatMoney(valued.reduce((sum,item)=>sum+item.cost,0)):'—',`${losses.length-valued.length} perdas sem custo informado`,'R$'):''}</div>`:''}${disposals.length?`<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">BAIXAS ${account?'SINCRONIZADAS':'DESTA PRÉVIA'}</span><h2>${account?'Histórico de baixas sincronizado':'Motivos registrados neste navegador'}</h2></div>${account?button('Exportar baixas', 'export:disposals',true):''}</div><div class="row-list">${disposals.map(d=>`<div class="list-row"><i class="list-icon warn">!</i><div><b>${escapeHtml(d.product)} · ${escapeHtml(d.lot)}</b><small>${escapeHtml(d.reason)} · ${escapeHtml(d.person)} · ${formatDate(d.date)}</small><small>${d.quantity==null?'Quantidade não informada':escapeHtml(`${d.quantity} ${d.measure||''}`)}${Number.isFinite(d.cost)?` · custo registrado ${formatMoney(d.cost)}`:''}</small>${d.notes?`<p>${escapeHtml(d.notes)}</p>`:''}</div></div>`).join('')}</div></section>`:''}`;
   }
@@ -385,7 +400,8 @@
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
-    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status">Sua conta está conectada. Os formulários habilitados para seu acesso gravam com validação e trilha no servidor. Perfis técnicos e equipe da cozinha com acesso a visitas podem preencher e corrigir respostas em visitas abertas; anexos e encerramento continuam no Android. O cadastro com login próprio aparece em Equipe quando habilitado nesta instalação; convites por e-mail e edição de roteiros aguardam integração.</div>':'')+renderUnitContext()+renderers[currentView]();
+    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status"><b>Conta conectada.</b> Cada registro é gravado com autoria e horário. Anexos e encerramento de visitas são feitos no app Android; convites por e-mail e edição de roteiros ainda não estão disponíveis no portal.</div>':'')+renderUnitContext()+renderers[currentView]();
+    if(animatedView!==currentView){animatedView=currentView;animateView();}
     if(account){
       root.querySelectorAll('[data-action]').forEach(node=>{
         const action=node.dataset.action;
@@ -438,7 +454,29 @@
     if(location.hash!==`#${destination}`)history.replaceState(null,'',`#${destination}`);
     const footer=document.querySelector('.portal-footer>span');footer.textContent='Bopra · Conta conectada';
     render(destination);
+    void refreshPlanBanner();
     if(subscriptionPlan&&account.canManageUnits)void openSubscription();
+  }
+  // Faixa de assinatura: o cliente vê os dias de avaliação e o caminho para o plano
+  // antes de esbarrar no bloqueio de gravação.
+  async function refreshPlanBanner(){
+    const banner=document.getElementById('plan-banner');if(!banner)return;banner.hidden=true;
+    if(!account?.canManageUnits||!api?.loadSubscription)return;
+    try{
+      const subscription=(await api.loadSubscription())?.assinatura||{},status=subscription.status||'none';
+      const raw=status==='trialing'?subscription.trial_end:subscription.current_period_end;
+      const end=typeof raw==='number'?raw*1000:Date.parse(raw||'');
+      const days=Number.isFinite(end)?Math.ceil((end-Date.now())/86400000):null;
+      let text='';
+      if(status==='trialing'&&days!==null&&days>=0)text=days<=1?'Sua avaliação termina hoje. Escolha um plano para continuar registrando sem interrupção.':`Avaliação gratuita: faltam ${days} dias. Escolha um plano quando quiser; o prazo é preservado.`;
+      else if(status==='past_due'||status==='unpaid')text='Há um pagamento pendente. Regularize para manter os novos registros liberados.';
+      else if(status==='none')text='Comece a avaliação gratuita de 14 dias para registrar a operação. Sem cartão e sem cobrança durante o período.';
+      else if(status!=='active'&&status!=='trialing')text='Sua avaliação ou assinatura não está vigente. O histórico continua disponível; novos registros dependem de um plano.';
+      if(!text||!account)return;
+      banner.className=`plan-banner${status==='trialing'&&days>3?'':' is-urgent'}`;
+      banner.innerHTML=`<p>${escapeHtml(text)}</p><button class="button button-primary button-small" type="button" data-action="billing">${status==='none'?'Começar avaliação':'Ver planos'}</button>`;
+      banner.hidden=false;
+    }catch{}
   }
   async function restoreAccount(){
     if(demoOnly)return;
@@ -452,7 +490,24 @@
     if(type!=='error'&&/salv|registrad|criad|atualizad|adicionad|redefinid|desativad|reativad|conclu|resposta/i.test(message)&&!/não |indispon|ainda|nenhum registro/i.test(message))window.dispatchEvent(new CustomEvent('bopra:success',{detail:{message}}));
   }
   function go(view) { if(!labels[view])return;if(!isAllowed(view)){toast(account?'Esta área não está disponível para seu perfil.':'Esta área não está disponível neste perfil demonstrativo.');return;}history.pushState(null,'',`#${view}`);render(view,true);closeMenu(); }
-  function closeMenu(){document.body.classList.remove('menu-open');document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-backdrop').hidden=true;}
+  function closeMenu(){const wasOpen=document.body.classList.contains('menu-open');document.body.classList.remove('menu-open');document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-backdrop').hidden=true;syncSidebar();if(wasOpen&&document.getElementById('sidebar').contains(document.activeElement))document.querySelector('[data-action="menu"]')?.focus();}
+  // Gaveta fechada no celular fica fora da ordem do Tab e do leitor de tela.
+  const compactLayout=window.matchMedia('(max-width:920px)');
+  function syncSidebar(){const sidebar=document.getElementById('sidebar');if(sidebar)sidebar.inert=compactLayout.matches&&!document.body.classList.contains('menu-open');}
+  compactLayout.addEventListener('change',syncSidebar);syncSidebar();
+  // Troca de área: entrada curta da view e contagem dos indicadores numéricos.
+  let animatedView='';
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function animateView(){
+    if(reducedMotion.matches)return;
+    root.classList.remove('view-enter');void root.offsetWidth;root.classList.add('view-enter');
+    root.querySelectorAll('.metric-value').forEach(node=>{
+      const target=node.textContent.trim();if(!/^\d{1,5}$/.test(target)||target==='0')return;
+      const end=Number(target),start=performance.now(),duration=620;
+      const step=now=>{if(!node.isConnected)return;const t=Math.min(1,(now-start)/duration);node.textContent=String(Math.round(end*(1-Math.pow(1-t,3))));if(t<1)requestAnimationFrame(step);};
+      node.textContent='0';requestAnimationFrame(step);
+    });
+  }
   function field(label,name,type='text',placeholder='',required=true,attrs='',value='') { return `<label class="field-label">${escapeHtml(label)}<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" ${required?'required':''} placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" ${attrs}></label>`; }
   function selectField(label,name,options,selected=options[0]){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${options.map(v=>`<option value="${escapeHtml(v)}" ${v===selected?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select></label>`;}
   function selectChoiceField(label,name,choices,selected=choices[0]?.value){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${choices.map(item=>`<option value="${escapeHtml(item.value)}" ${item.value===selected?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></label>`;}
@@ -467,7 +522,8 @@
   }
   function unitRecord(name){const matches=scopedUnits().filter(item=>item.name===name&&item.id);if(matches.length>1)throw new Error('Há unidades com o mesmo nome. Selecione a unidade no contexto do painel antes de cadastrar.');const unit=matches[0];if(!unit)throw new Error('A unidade selecionada não está disponível nesta sessão.');return unit;}
   function personRecord(name){const person=data.team.find(item=>item.name===name&&item.id);if(!person)throw new Error('O responsável selecionado não está disponível nesta sessão.');return person;}
-  function rejectionMessage(reason){return ({BAIXA_INVALIDA:'Confira motivo, quantidade e observação da baixa.',BAIXA_JA_REGISTRADA:'Este lote já recebeu uma baixa. Atualize os dados para consultar o histórico.',DOCUMENTO_INVALIDO:'Confira título, categoria, datas e versão anterior do documento. Alterações de conteúdo exigem nova versão.',COMPROMISSO_INVALIDO:'Confira data, duração e responsável. A pessoa precisa ter acesso à agenda da unidade.',FICHA_INVALIDA:'Revise os dados da ficha: nome, rendimento, porções e ingredientes.',FICHA_REFERENCIA_INVALIDA:'A versão anterior, o produto ou algum insumo não está disponível nesta unidade. Atualize os dados e revise a ficha.',SEM_PERMISSAO:'Seu perfil não tem permissão para gravar este registro.',VERSAO_CONFLITANTE:'Este registro foi atualizado por outra pessoa. Atualize os dados e tente novamente.',VERSAO_BASE_AUSENTE:'A versão atual do registro não está disponível. Atualize os dados e tente novamente.',REGISTRO_JA_EXISTE:'Este registro já existe. Atualize os dados e tente novamente.',UNIDADE_OBRIGATORIA:'Selecione uma unidade válida.',REGISTRO_PAI_NAO_ENCONTRADO:'O registro relacionado não está mais disponível.',CAMPO_TENANT_NAO_PERMITIDO:'O registro contém um campo de organização inválido.',ACAO_CORRETIVA_INVALIDA:'A etapa exige descrição da ação, execução e verificação de eficácia válidas.'})[reason]||'O servidor recusou este registro. Atualize os dados e revise as permissões.';}
+  function greeting(){const hour=new Date().getHours();return hour<5||hour>=18?'Boa noite':hour<12?'Bom dia':'Boa tarde';}
+  function rejectionMessage(reason){return ({BAIXA_INVALIDA:'Confira motivo, quantidade e observação da baixa.',BAIXA_JA_REGISTRADA:'Este lote já recebeu uma baixa. Atualize os dados para consultar o histórico.',DOCUMENTO_INVALIDO:'Confira título, categoria, datas e versão anterior do documento. Alterações de conteúdo exigem nova versão.',COMPROMISSO_INVALIDO:'Confira data, duração e responsável. A pessoa precisa ter acesso à agenda da unidade.',FICHA_INVALIDA:'Revise os dados da ficha: nome, rendimento, porções e ingredientes.',FICHA_REFERENCIA_INVALIDA:'A versão anterior, o produto ou algum insumo não está disponível nesta unidade. Atualize os dados e revise a ficha.',SEM_PERMISSAO:'Seu perfil não tem permissão para gravar este registro.',VERSAO_CONFLITANTE:'Este registro foi atualizado por outra pessoa. Atualize os dados e tente novamente.',VERSAO_BASE_AUSENTE:'A versão atual do registro não está disponível. Atualize os dados e tente novamente.',REGISTRO_JA_EXISTE:'Este registro já existe. Atualize os dados e tente novamente.',UNIDADE_OBRIGATORIA:'Selecione uma unidade válida.',REGISTRO_PAI_NAO_ENCONTRADO:'O registro relacionado não está mais disponível.',CAMPO_TENANT_NAO_PERMITIDO:'O registro contém um campo de organização inválido.',ACAO_CORRETIVA_INVALIDA:'A etapa exige descrição da ação, execução e verificação de eficácia válidas.',ASSINATURA_NECESSARIA:'Sua assinatura precisa estar vigente para salvar novas operações. Seu histórico continua disponível: abra Assinatura no menu para escolher um plano.'})[reason]||'O servidor recusou este registro. Atualize os dados e revise as permissões.';}
   async function saveAccountChange({entity,recordId,type='criacao',body,version=0,success='Registro salvo e registrado na trilha.'}){
     if(!account||!api?.saveChange)throw new Error('A gravação da conta não está disponível nesta sessão.');
     const changeId=randomUuid();
@@ -837,7 +893,7 @@
   let subscriptionPlan=new URLSearchParams(location.search).get('plano');
   async function openSubscription(){
     if(!account?.canManageUnits)return;
-    await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>{memberManager.invalidate();render();}});
+    await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>{memberManager.invalidate();render();void refreshPlanBanner();}});
     subscriptionPlan=null;
   }
   function handleAction(action) {
@@ -866,7 +922,7 @@
     if(action.startsWith('production-sheet:')){openProductionSheet(action.slice('production-sheet:'.length));return;}
     if(action==='enter-demo'){enterDemo();return;}
     if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);publishBrotoContext();}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
-    if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;return;}
+    if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
     if(action==='close-dialog'){dialog.close();return;}
     if(action.startsWith('visit-detail:')){openVisitDetails(action.slice('visit-detail:'.length));return;}
     if(action.startsWith('visit-answer-edit:')){const [,visitId,itemId]=action.split(':');dialog.close();openVisitAnswerEditor(visitId,itemId);return;}

@@ -159,9 +159,18 @@ try{
   const loadMemberships=await pool.query('select user_id,role from public.organization_memberships where user_id between $1 and $2',[uid(20001),uid(20050)]);
   const loadRoles=new Map(loadMemberships.rows.map(row=>[row.user_id,row.role]));
   const start=performance.now();
-  const loads=await Promise.all(Array.from({length:50},async(_,index)=>{
-    const begun=performance.now(),response=await request(20001+index,'/v1/sincronizacao/snapshot');
-    const ms=performance.now()-begun,role=loadRoles.get(uid(20001+index)),org=(index%20)+1;
+  // A latência vai até o corpo HTTP chegar inteiro. Servidor e cliente de teste
+  // dividem o mesmo processo Node: decodificar as 50 respostas dentro da medição
+  // atrasaria o servidor medido. Todas são decodificadas e conferidas depois.
+  const received=await Promise.all(Array.from({length:50},async(_,index)=>{
+    const begun=performance.now();
+    const response=await fetch(base+'/v1/sincronizacao/snapshot',{headers:{authorization:`Bearer ${token(20001+index)}`}});
+    const text=await response.text();
+    return {index,ms:performance.now()-begun,status:response.status,text};
+  }));
+  const loads=received.map(({index,ms,status,text})=>{
+    const response={status,data:JSON.parse(text)};
+    const role=loadRoles.get(uid(20001+index)),org=(index%20)+1;
     const units=new Set(Array.from({length:10},(_,unit)=>uid(30000+org*10+unit+1)));
     const rows=Object.values(response.data.registros||{}).flat();
     const financialIntegrity=rows.every(row=>role==='nutricionista'
@@ -169,7 +178,7 @@ try{
       :row.corpo.precoCentavos==null&&row.corpo.precoPorQuantidade==null&&row.corpo.precoPorUnidade==null&&row.corpo.custoOculto===true);
     const nutritionIntegrity=rows.every(row=>row.corpo.composicaoPor100?.proteina===10);
     return {ms,role,status:response.status,records:rows.length,isolated:rows.length===5000&&rows.every(row=>units.has(row.unidadeId)),financialIntegrity,nutritionIntegrity};
-  }));
+  });
   const sorted=loads.map(item=>item.ms).sort((a,b)=>a-b),pct=q=>Number(sorted[Math.ceil(sorted.length*q)-1].toFixed(2));
   const load={usuarios_simultaneos:50,tenants:20,unidades:200,registros_total:100000,registros_por_tenant:5000,
     p50_ms:pct(.5),p95_ms:pct(.95),max_ms:pct(1),duracao_ms:Number((performance.now()-start).toFixed(2)),

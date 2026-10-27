@@ -5,6 +5,12 @@
   "engines": { "node": "22.x" },
   "scripts": {
     "build": "node ferramentas/build-vercel.mjs",
-    "vercel-build": "node ferramentas/build-vercel.mjs"
+    "vercel-build": "node ferramentas/build-vercel.mjs",
+    "dev": "npm --prefix api run local:simulado",
+    "test": "npm --prefix api test && node --test ferramentas/testar-vercel.mjs",
+    "test:api": "npm --prefix api test",
+    "test:vercel": "node --test ferramentas/testar-vercel.mjs",
+    "check:site": "python3 ferramentas/conferir-design.py && python3 ferramentas/conferir-telas.py && python3 ferramentas/conferir-espelho.py && python3 ferramentas/conferir-etiqueta.py && python3 ferramentas/conferir-kotlin.py && python3 ferramentas/conferir-swift.py && python3 ferramentas/conferir-promessas.py && python3 ferramentas/conferir-layout.py",
+    "design:sync": "python3 ferramentas/sincronizar-design.py"
   }
 }
