@@ -32,6 +32,8 @@
 {$PORTAL_DOMAIN} {
     import static_security
     header Cache-Control no-store
+    # O domínio do portal também serve as páginas do site: fora do índice para não duplicar o site.
+    header X-Robots-Tag "noindex, nofollow"
     handle /v1/* {
         reverse_proxy api:8080
     }
@@ -44,6 +46,9 @@
 
 {$SITE_DOMAIN} {
     import static_security
+    # Portal, demonstração e prévia embutida do app nunca entram no índice.
+    @privada path /portal /portal/* /demo.html /mobile-preview.html
+    header @privada X-Robots-Tag "noindex, nofollow"
     root * /srv/site
     file_server
 }
