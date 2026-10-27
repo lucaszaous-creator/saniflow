@@ -17,7 +17,10 @@
     "test:e2e": "e2e run"
   },
   "devDependencies": {
+    "@ai-sdk/typesafe-ai": "3.0.28",
+    "@e2e-dev/decision": "0.3.0",
     "@e2e-dev/web": "0.15.3",
+    "ai": "7.0.154",
     "e2e": "0.21.3"
   },
   "overrides": {
