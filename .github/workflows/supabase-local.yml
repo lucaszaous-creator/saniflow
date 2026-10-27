@@ -116,7 +116,7 @@ jobs:
           # Este workflow só roda em PR: sem gravar o cache, toda execução
           # compilava o Android do zero.
           cache-read-only: false
-      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v1
         with:
           version: 2.119.0
       - run: npm ci --ignore-scripts
