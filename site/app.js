@@ -50,7 +50,7 @@
   // Revelação ao rolar: só marca os blocos quando há IntersectionObserver e o
   // usuário não pediu menos movimento; sem JS, tudo aparece normalmente.
   if(reducedMotion.matches||!('IntersectionObserver' in window))return;
-  const groups=['.section-heading','.trust-grid>*','.guide-grid>*','.contact-grid>*','.feature-grid>*','.workflow-list>*','.mobile-grid>*','.pricing-grid>*','.faq-list>*','.audience-strip .container>*','.final-cta .container>*'];
+  const groups=['.section-heading','.trust-grid>*','.guide-grid>*','.contact-box>*','.mosaic>*','.workflow-list>*','.mobile-grid>*','.devs>*','.pricing-grid>*','.faq-list>*','.band .devices'];
   const targets=[];
   groups.forEach(selector=>document.querySelectorAll(selector).forEach((node,index)=>{
     if(node.getBoundingClientRect().top<window.innerHeight*.9)return;
@@ -61,7 +61,7 @@
 
   // Luz que acompanha o ponteiro nos cartões de recurso e de plano.
   if(window.matchMedia('(hover: hover)').matches){
-    document.querySelectorAll('.feature-card,.pricing-card').forEach(card=>card.addEventListener('pointermove',event=>{
+    document.querySelectorAll('.pricing-card').forEach(card=>card.addEventListener('pointermove',event=>{
       const box=card.getBoundingClientRect();card.style.setProperty('--mx',`${event.clientX-box.left}px`);card.style.setProperty('--my',`${event.clientY-box.top}px`);
     }));
   }
