@@ -384,7 +384,7 @@ const brotoPartes = {};
   const ombro = new THREE.Group(); ombro.position.set(0.112, 0.13, 0.03); broto.add(ombro);
   const bracoD = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.055, 8, 20), pele);
   bracoD.position.set(0.0, 0.045, 0); ombro.add(bracoD);
-  ombro.rotation.z = -1.9; brotoPartes.ombro = ombro;
+  ombro.rotation.z = -0.6; brotoPartes.ombro = ombro;
   // pés
   for (const s of [-1,1]){
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 16), pele);
@@ -499,13 +499,13 @@ function quadro(){
     if (camera.position.distanceTo(destino.cam) < 0.002) destino = null;
   }
   if (!reduzir && !STILL){
-    brotoPartes.ombro.rotation.z = -1.9 - Math.sin(t*4.4)*0.3;   // aceno
+    brotoPartes.ombro.rotation.z = -0.6 - Math.sin(t*4.4)*0.28;   // aceno
     broto.position.y = 0.9 + Math.abs(Math.sin(t*1.1))*0.004;
     piscar -= dt; const o = brotoPartes.olhos;
     if (piscar < 0){ o.scale.y = Math.max(0.1, o.scale.y - dt*18); if (piscar < -0.12){ piscar = 2 + Math.random()*3; } }
     else o.scale.y = Math.min(1, o.scale.y + dt*14);
   } else if (STILL === 'broto' || STILL === 'cena'){
-    brotoPartes.ombro.rotation.z = -2.05;
+    brotoPartes.ombro.rotation.z = -0.5;
   }
   controls.update();
   renderer.render(scene, camera);
