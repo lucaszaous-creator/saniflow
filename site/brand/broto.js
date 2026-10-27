@@ -130,7 +130,8 @@
     const range = document.createRange();
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === Node.ELEMENT_NODE) return true;
-      if (getComputedStyle(node.parentElement).visibility === 'hidden') continue;
+      // Texto não renderizado (resposta de <details> fechado, visibility:hidden) não conta.
+      if (node.parentElement.checkVisibility ? !node.parentElement.checkVisibility({ visibilityProperty: true }) : getComputedStyle(node.parentElement).visibility === 'hidden') continue;
       range.selectNodeContents(node);
       if ([...range.getClientRects()].some(box => meets(box, area))) return true;
     }

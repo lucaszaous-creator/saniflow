@@ -19,7 +19,8 @@ const textoSobOBroto = () => {
   for (let no = percurso.nextNode(); no; no = percurso.nextNode()) {
     const texto = no.textContent?.trim();
     const pai = no.parentElement;
-    if (!texto || !pai || widget.contains(no) || getComputedStyle(pai).visibility === 'hidden') continue;
+    // Só texto renderizado: a resposta de um <details> fechado ainda devolve posição em alguns Chromium.
+    if (!texto || !pai || widget.contains(no) || !pai.checkVisibility({ visibilityProperty: true })) continue;
     const faixa = document.createRange();
     faixa.selectNodeContents(no);
     for (const r of faixa.getClientRects()) {
