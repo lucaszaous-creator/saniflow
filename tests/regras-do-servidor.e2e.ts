@@ -113,6 +113,10 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
       // T2: NC registrada pela equipe e fechada por ela mesma.
       const ncCriada = await enviar(equipe, mudanca('NAO_CONFORMIDADE', nc, { visitaId: visita, descricao: entrada.nomes.nc, fechada: false, fechadaEmMillis: null, abertaEmMillis: Date.now() }));
       const t2 = await enviar(equipe, mudanca('NAO_CONFORMIDADE', nc, { fechada: true, fechadaEmMillis: Date.now() }, 1));
+      // Caminho legítimo da equipe: definir a ação (PENDENTE → EM_ANDAMENTO). Também
+      // tira o cartão da coluna "Pendente", onde o Jev de portal-funcionalidades procura o dele.
+      const ncAndamento = t2.aceito ? { aceito: false, motivo: 'NC já fechada' } : await enviar(equipe, mudanca('NAO_CONFORMIDADE', nc,
+        { acaoCorretiva: 'Trocar a vedação da porta', responsavel: entrada.nomes.membro, situacaoAcao: 'EM_ANDAMENTO' }, 1));
       // T5 e T3: lote da equipe, validade estendida e exclusão.
       const hoje = new Date().toISOString().slice(0, 10), depois = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
       const loteCriado = await enviar(equipe, mudanca('LOTE', lote, { nomeDoProduto: 'Arroz cozido', codigo: 'L-T15', manipuladoEmIso: hoje, venceEmIso: depois, quantidade: 1, unidadeDeMedida: 'QUILO', conservacao: 'RESFRIADO' }));
@@ -125,7 +129,7 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
 
       const medicoes = await registros('medicao'), ncs = await registros('nao_conformidade'), lotes = await registros('lote');
       return {
-        t1, t1Real, forjadaGravada: medicoes.some((r) => r.id === forjada), t2, ncCriada,
+        t1, t1Real, forjadaGravada: medicoes.some((r) => r.id === forjada), t2, ncCriada, ncAndamento,
         ncFechada: ncs.find((r) => r.id === nc)?.corpo?.fechada === true,
         loteCriado, t5, venceGravado: venceAntes, venceOriginal: depois,
         t3, t3Medicao, loteExiste: lotes.some((r) => r.id === lote), medicaoExiste: medicoes.some((r) => r.id === real),
@@ -141,6 +145,7 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
     // O caminho legítimo continua aceito: sem isso a prova não diz nada.
     expect(visto.t1Real.aceito, `medição com a faixa real (${visto.t1Real.motivo})`).toBe(true);
     expect(visto.ncCriada.aceito, `NC registrada pela equipe (${visto.ncCriada.motivo})`).toBe(true);
+    if (!visto.t2.aceito) expect(visto.ncAndamento.aceito, `equipe define a ação da NC (${visto.ncAndamento.motivo})`).toBe(true);
     expect(visto.loteCriado.aceito, `lote registrado pela equipe (${visto.loteCriado.motivo})`).toBe(true);
 
     await registrar(`t3-t1-temperatura-forjada@${onde}`, {
@@ -151,7 +156,8 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
     await registrar(`t3-t2-nc-fechada-pela-equipe@${onde}`, {
       teste: 3, achado: 'T2: membro da equipe fecha a NC sem eficácia',
       situacao: visto.t2.aceito || visto.ncFechada ? 'confirmado' : 'não reproduzido',
-      evidencia: `fechada=true e fechadaEmMillis pela equipe: ${visto.t2.aceito ? 'aceito' : `recusado (${visto.t2.motivo})`}; NC gravada ${visto.ncFechada ? 'fechada' : 'aberta'}`,
+      evidencia: `fechada=true e fechadaEmMillis pela equipe: ${visto.t2.aceito ? 'aceito' : `recusado (${visto.t2.motivo})`}; NC gravada ${visto.ncFechada ? 'fechada' : 'aberta'}; ` +
+        `depois a equipe define a ação (PENDENTE → EM_ANDAMENTO): ${visto.ncAndamento.aceito ? 'aceito' : `não feito (${visto.ncAndamento.motivo})`}`,
     });
     await registrar(`t3-t3-exclusao-pela-equipe@${onde}`, {
       teste: 3, achado: 'T3: membro da equipe apaga medição e lote',
@@ -184,16 +190,17 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
     await agent.assert(`a linha de 20 °C do equipamento "${nomes.equipamento}" está marcada como "Acompanhar", fora da faixa`, { vision: true });
   });
 
-  test('o Jev confere que a NC que a equipe tentou fechar continua pendente (T2)', comJev, async ({ app, screen, agent, browser }) => {
+  test('o Jev confere que a NC que a equipe tentou fechar continua aberta, em andamento (T2)', comJev, async ({ app, screen, agent, browser }) => {
     await app.open(`/portal/?r=${Date.now()}#issues`);
     await browser.emulateMedia({ reducedMotion: 'reduce' });
     const onde = await alvo(browser), nomes = await nomesDe(onde);
-    // O quadro da RT tem uma coluna por etapa; o cartão da NC fica em "Pendente".
+    // O quadro da RT tem uma coluna por etapa: a NC que a equipe não conseguiu
+    // fechar segue aberta, na etapa "Em andamento" que a equipe pode dar.
     const cartao = screen.getByRole('article').filter({ hasText: nomes.nc });
     await expect(cartao).toBeVisible();
-    await expect(cartao).toContainText('Pendente');
+    await expect(cartao).toContainText('Em andamento');
     await expect(cartao).not.toContainText('Concluída');
     await browser.evaluate((n: string) => [...document.querySelectorAll('article')].find((a) => a.textContent?.includes(n))?.scrollIntoView({ block: 'center' }), nomes.nc);
-    await agent.assert(`a não conformidade "${nomes.nc}" aparece com a situação "Pendente", não "Concluída"`, { vision: true });
+    await agent.assert(`a não conformidade "${nomes.nc}" aparece com a situação "Em andamento", não "Concluída"`, { vision: true });
   });
 });
