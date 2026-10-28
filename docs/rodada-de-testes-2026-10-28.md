@@ -8,7 +8,7 @@ a conclusão geral responde à pergunta final.
 | # | Teste | Situação |
 |---|---|---|
 | 1 | Testes de integração dos fluxos críticos (estilo request spec) | Passos 1 e 2 feitos; testes (passos 4 a 8) pendentes |
-| 2 | _aguardando o pedido_ | — |
+| 2 | Refatoração segura do `site/portal/portal.js` em camadas | Mapa e plano prontos, aguardando o OK do proprietário |
 | 3 | _aguardando o pedido_ | — |
 | 4 | _aguardando o pedido_ | — |
 | 5 | _aguardando o pedido_ | — |
@@ -195,9 +195,146 @@ Perguntas abertas para a confirmação:
 Pendente: passo 3 (confirmação) e passos 4 a 8 (ambiente, testes nas rotas,
 E2E opcional, rodada com lista de bugs, comando único).
 
-## Teste 2
+## Teste 2 — refatoração segura em camadas
 
-_Aguardando o pedido._
+### Pedido
+
+Dividir um arquivo grande em camadas (UI, regra de negócio, acesso a dados)
+sem mudar comportamento: mapear, apontar dependências cruzadas, duplicação e
+estado global, propor a estrutura no padrão do projeto (sem framework novo),
+planejar passos pequenos que mantêm nomes públicos, garantir testes de
+caracterização antes do passo 1 e executar um passo por vez rodando os testes.
+Regras: não corrigir bugs nem mudar regra (anotar numa lista), não renomear
+rotas, props públicas ou colunas, e mostrar o plano esperando o OK.
+
+O pedido veio com `[CAMINHO DO ARQUIVO]` sem preencher. Foi escolhido
+`site/portal/portal.js`: o maior arquivo do projeto (198 KB, 1.233 linhas
+longas, uma IIFE só) e o mais alterado no mês. Se o proprietário quiser outro
+arquivo, o plano é refeito para ele.
+
+### Mapa (passo 1)
+
+Camadas: (a) UI, (b) regra de negócio, (c) dados e serviços externos.
+
+| Trecho | Linhas | Camada |
+|---|---|---|
+| Boot da tela de entrada, token de recuperação, botão local | 2–34 | a (+c) |
+| Datas e formatos (`today`, `plusDays`, `formatDate`, `formatMoney`…) | 35–48 | b |
+| `escapeHtml` | 41 | a |
+| `defaultData` (demo) e `loadData` | 49–125 | c |
+| Rótulos, refs de DOM, `memberManager` | 128–136 | a/c |
+| Perfis, escopo, filtros (`accessByRole`, `scopeKey`) | 137–150 | b |
+| `persist`, `getSession`/`setSession`/`removeSession` | 152–155 | c |
+| `currentPerson`, `isAllowed`, `scopedUnits`, `inScope` | 156–162 | b |
+| Seletor de unidade, `updateIdentity` | 163–176 | a (+c) |
+| `statusClass` (severidade por regex) | 177–183 | b |
+| Pedaços de HTML (`pill`, `pageHeader`, `button`…) | 184–190 | a |
+| Telas: painel, rotinas, NCs, plano de ação, agenda | 192–277 | a (+b no painel e na agenda) |
+| `accountReportData`, `REPORT_DOCS`, `reportDocument` | 278–341 | b |
+| Telas: relatórios, unidades, lotes, temperaturas, documentos, produtos, equipe | 342–441 | a (+b em relatórios, lotes, temperaturas, documentos) |
+| `canWriteAccountAction` (permissão por ação) | 442–460 | b |
+| `render` (monta a tela e esconde botões por permissão) | 461–485 | a (+b) |
+| `enterDemo`, `enterAccount`, `restoreAccount`, `refreshPlanBanner` | 486–546 | c (+a, +b) |
+| `toast`, navegação, menu, animação, campos de formulário | 547–577 | a |
+| `unitRecord`, `personRecord`, `greeting`, `rejectionMessage`, `unitNames` | 583–612 | b |
+| `saveAccountChange` (grava, recarrega o snapshot, re-renderiza) | 587–597 | c (+a) |
+| `openForm` (diálogo genérico) | 598–606 | a |
+| Formulários `open*` (NC, acesso, temperatura, equipamento, unidade, visita, ficha, documento, compromisso, senha) | 613–952 | a+b+c misturados |
+| Assinatura (`SaniflowBilling.open`) | 953–958 | c |
+| `handleAction`: despachante com cerca de 70 ramos `if(action...)`, vários com formulário inline (ficha técnica com 60 linhas, insumo, lote) | 959–1168 | a+b+c |
+| `downloadCsv`, `applyFilters`, busca global | 1169–1192 | a+b |
+| Ouvintes de eventos, envio do login, inicialização | 1193–1232 | a/c |
+
+### Dependências cruzadas, estado global e duplicação (passo 2)
+
+**Estado global mutável:** `data` e `account` (reatribuídos em `enterDemo` e
+`enterAccount`, lidos por quase tudo), `currentView`, `activeUnitId` (também
+salvo na sessão), `activeModelTab`, `recoveryToken`, `subscriptionPlan`, e os
+objetos `temperatureFilters`, `reportFilters` e `fallbackSession`. Como `data` e
+`account` são reatribuídos, outro arquivo não pode só importar o valor: precisa
+de getters ou de um objeto de estado único (o `members.js` já usa getters).
+
+**Dependências que travam a separação:**
+- `render` é chamado de uns 25 lugares, inclusive de `enterAccount`, que é chamado por `saveAccountChange`, `openMemberAccess`, `openAccountUnit` e `memberManager.refreshSnapshot`: um ciclo dados → tela.
+- `toast` é usado em todas as camadas; `inScope`, `scopedUnits` e `currentPerson` dependem do estado.
+- Ordem implícita: `memberManager` usa funções declaradas depois (hoisting), `unitNames` é const (TDZ), a inicialização precisa ser a última.
+- Globais de `window`: `BopraDeployment`, `SaniflowPortalApi`, `SaniflowMembers`, `SaniflowBilling`, `BopraRelatorios`, `SaniflowPlans`.
+- O despachante depende da ordem dos ramos (o caso com conta antes do caso demo) e de `slice(N)` com tamanho fixo do prefixo da ação.
+- Um único `<dialog>` é compartilhado pelo portal, `members.js` e `billing.js`.
+
+**Duplicação:** formatação em °C (3 lugares), média de notas (3),
+nome da organização (5), checagem `writeUnitsByModule?.X?.includes(unitId)`
+(8 lugares, além de `canWriteAccountAction`), "em aberto" (`status!=='Concluída'`,
+6), "fora da faixa" com duas regras diferentes (regex em 198 e `==='Acompanhar'`
+em 4 lugares), recarregar snapshot + `enterAccount` + toast (4), idempotência
+por `operationId` (2), opções de unidade nos filtros (4), cabeçalho de diálogo (7),
+lista de medidas (2) e tipos de compromisso (2).
+
+### Estrutura proposta (passo 3)
+
+No padrão que o portal já usa: arquivos JS clássicos com `defer`, cada um
+expondo um objeto em `window` (como `portal-api.js`, `members.js`,
+`billing.js`, `relatorios-pdf.js`). Sem bundler, sem framework, sem biblioteca.
+
+| Arquivo novo | Camada | Conteúdo |
+|---|---|---|
+| `site/portal/portal-formatos.js` | utilitário | datas, formatos, `escapeHtml`, remoção de acentos |
+| `site/portal/portal-estado.js` | estado | `data`, `account`, `currentView`, `activeUnitId`, filtros e sessão, com getters e setters |
+| `site/portal/portal-regras.js` | b | perfis e permissões (`canWriteAccountAction`, `isAllowed`, escopo), `statusClass`, "em aberto", "fora da faixa", pendências do painel, `accountReportData`, `reportDocument`, linhas do CSV, `rejectionMessage` |
+| `site/portal/portal-dados.js` | c | sessão e localStorage, `persist`, `enterDemo`/`enterAccount`/`restoreAccount`, `saveAccountChange`, assinatura |
+| `site/portal/portal-telas.js` | a | pedaços de HTML e os renderizadores das 12 áreas |
+| `site/portal/portal-formularios.js` | a (+ chamadas às regras e aos dados) | `openForm` e os formulários `open*`, incluindo os que hoje estão inline no despachante |
+| `site/portal/portal.js` (mesmo nome) | a | despachante de ações, ouvintes de eventos, envio do login e inicialização |
+
+A ordem dos `<script defer>` em `index.html` segue a dependência: formatos →
+estado → regras → dados → telas → formulários → portal. Nenhuma rota, string de
+ação (`data-action`), id, classe CSS ou chave de armazenamento muda.
+
+### Plano em passos pequenos (passo 4)
+
+Cada passo move um pedaço só, mantém os nomes, troca o `?v=` dos scripts e
+termina com `npx e2e run` (suíte completa, desktop e celular) e a conferência
+`ferramentas/testar-vercel.mjs`. Se um passo quebrar, ele é desfeito antes do
+próximo.
+
+0. **Testes de caracterização** (antes de mover qualquer coisa) para o que os
+   e2e de hoje não cobrem: recuperação e redefinição de senha, sair da conta,
+   troca de perfil na demo, seletor de unidade, busca global, folha de produção,
+   revisão de ficha técnica, formulários da demo e o conteúdo exato dos CSVs
+   (inclusive como sai hoje uma temperatura negativa).
+1. Mover datas, formatos e `escapeHtml` para `portal-formatos.js`.
+2. Criar `portal-estado.js` com getters e setters e trocar os acessos diretos a `data`, `account` e demais variáveis.
+3. Mover permissões e escopo (`accessByRole`, `isAllowed`, `inScope`, `canWriteAccountAction`, `unitNames`) para `portal-regras.js`.
+4. Mover `statusClass`, "em aberto", "fora da faixa" e `rejectionMessage` para `portal-regras.js`, sem unificar as duas regras de "fora da faixa" (isso mudaria comportamento; vai para a lista).
+5. Mover `accountReportData`, `REPORT_DOCS` e `reportDocument` para `portal-regras.js`.
+6. Mover sessão, `persist`, `defaultData` e `loadData` para `portal-dados.js`.
+7. Mover `enterDemo`, `enterAccount`, `restoreAccount`, `refreshPlanBanner` e `saveAccountChange` para `portal-dados.js`, com `render` e `toast` passados por injeção (quebra o ciclo dados → tela).
+8. Mover os pedaços de HTML e as telas, uma área por vez (12 subpassos), para `portal-telas.js`.
+9. Mover `openForm` e os `open*` para `portal-formularios.js`, um formulário por vez.
+10. Tirar os formulários inline do despachante (ficha técnica, insumo, lote, demo) para `portal-formularios.js`, um por vez, deixando no despachante só a chamada.
+
+### Bugs encontrados na leitura (não corrigidos, por regra da refatoração)
+
+Lidos no código, ainda não reproduzidos no navegador. Pela regra do
+`CLAUDE.md`, cada um precisa ser confirmado com e2e + Jev antes de virar
+correção, fora desta refatoração.
+
+1. Código morto: ramos `account?` que nunca rodam (1004–1005, 993, 1149, 1204).
+2. CSV de temperaturas: o escape contra fórmula transforma `-18.5` em `'-18.5` (1169, 968), justamente nos congeladores.
+3. Baixa de lote pode cair no lote errado quando o código não está no escopo (1040, 458), e o código do lote pode não ser único.
+4. "Revisões próximas" de documentos é sempre 0 com conta: o servidor nunca manda o status `Renovar…` (417).
+5. Primeiros passos: "Registre a primeira temperatura" fica concluído se houver lotes (238).
+6. Duas regras diferentes para mostrar "Novo check-in" (247 e 456).
+7. Na demo, ids de ação e de NC podem colidir (`A-046`) (616, 1052).
+8. `today` fixado no carregamento: aba aberta depois da meia-noite mostra datas de ontem (35–38).
+9. Status de lote da demo nunca gera "Vence em 1 dia" (1037).
+10. Sair da conta não limpa os dados da organização da memória (984).
+11. Filtros rodam duas vezes (eventos `input` e `change`), com dois `render` no relatório (1199, 1203).
+12. Folha de produção quebra se a ficha não tiver etapas ou utensílios (803–812).
+
+### Situação
+
+Plano pronto. Aguardando o OK do proprietário antes do passo 0.
 
 ## Teste 3
 
