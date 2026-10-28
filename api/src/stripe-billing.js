@@ -1,3 +1,4 @@
+import { databaseConfiguration } from './postgres/database.js';
 import Stripe from 'stripe';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
@@ -60,7 +61,7 @@ export function stripeConfiguration(env){
 export function postgresBillingStore(config,env){
   const pool=new pg.Pool({connectionString:config.databaseUrl,max:5,connectionTimeoutMillis:5000,
     idleTimeoutMillis:10000,query_timeout:10000,statement_timeout:8000,
-    ssl:config.production?{rejectUnauthorized:true,...(env.STRIPE_DATABASE_CA_PEM?{ca:env.STRIPE_DATABASE_CA_PEM}:{})}:false});
+    ssl:databaseConfiguration(config.databaseUrl,{...env,DATABASE_TLS:env.DATABASE_TLS??(config.production?'true':'false'),DATABASE_CA_PEM:env.STRIPE_DATABASE_CA_PEM||env.DATABASE_CA_PEM},{role:'saniflow_billing_worker'}).ssl});
   // Idle client errors must not terminate the process or leak the DSN.
   pool.on('error',()=>{});
   return {async call(action,data){
@@ -98,6 +99,8 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
       }
     };
     let state=await billingCall('reserve',{organization,plan});
+    const nativeTrial=state.status==='trialing'&&!state.subscription_id?Number(state.period_end):null;
+    if(nativeTrial>Date.now()/1000&&nativeTrial<Date.now()/1000+49*3600)throw fail(409,'Sua avaliação continua ativa. A contratação estará disponível ao fim desse período; nenhuma cobrança foi antecipada.');
     if(!state.customer_id){
       const customer=await stripe.customers.create({metadata:{saniflowOrganization:organization}},{idempotencyKey:`saniflow-customer-${organization}`});
       state=await store.call('customer',{organization,customer:customer.id});
@@ -180,7 +183,7 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
       session=await stripe.checkout.sessions.create({mode:'subscription',customer:state.customer_id,
         line_items:[{price:price.id,quantity:1}],client_reference_id:organization,
         metadata:{saniflowCheckoutIntent:state.checkout_intent},
-        subscription_data:{metadata:{saniflowOrganization:organization}},
+        subscription_data:{metadata:{saniflowOrganization:organization},...(nativeTrial>Date.now()/1000?{trial_end:nativeTrial}:{})},
         automatic_tax:{enabled:config.tax},customer_update:{address:'auto'},
         expires_at:state.checkout_expires_at,integration_identifier:checkoutIdentifier(state.checkout_intent),
         success_url:config.returnUrl,cancel_url:config.returnUrl},

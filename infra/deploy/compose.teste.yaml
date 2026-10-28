@@ -1,0 +1,22 @@
+# Somente para o teste local da instalação (`instalar.sh --teste-local`).
+# Acrescenta um servidor SMTP de teste com STARTTLS (Mailpit), para a API
+# enviar e-mails pelo mesmo caminho de produção (TLS obrigatório e
+# certificado verificado), e confia na CA de teste gerada pelo instalador.
+services:
+  api:
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/bopra-teste/ca.pem
+    volumes:
+      - ${BOPRA_TESTE_TLS_DIR:?Informe o diretório da CA de teste}/ca.pem:/run/bopra-teste/ca.pem:ro
+  mailpit:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_SMTP_TLS_CERT: /certs/mailpit.pem
+      MP_SMTP_TLS_KEY: /certs/mailpit-key.pem
+      MP_SMTP_REQUIRE_STARTTLS: 'true'
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_MAX_MESSAGES: '500'
+    volumes:
+      - ${BOPRA_TESTE_TLS_DIR}:/certs:ro
+    ports: ['127.0.0.1:8025:8025']
+    networks: [front]

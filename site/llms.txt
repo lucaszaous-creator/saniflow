@@ -32,6 +32,13 @@ Bopra para América Latina está en acceso anticipado: la plataforma todavía es
 - [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación en siete criterios y cuándo conviene cada medio de registro.
 - [NOM-251-SSA1-2009: resumen para restaurantes y cocinas](https://bopra.example/es/guias/nom-251-ssa1-2009-resumen.html): alcance, capítulos, temperaturas con su numeral, lista de verificación construida con la norma, registros y qué es el Distintivo H.
 
+## Documentos legais
+
+- [Política de Privacidade](https://bopra.example/privacidade.html): dados tratados, papéis de controlador e operador, bases legais da LGPD, compartilhamento (Stripe, e-mail transacional, hospedagem), retenção, cookies essenciais do portal, segurança e direitos do titular.
+- [Termos de Uso](https://bopra.example/termos.html): contas e perfis, avaliação de 14 dias sem cartão, planos mensais sem fidelidade, cancelamento ao fim do período, limites por plano, responsabilidade técnica da RT, dados e exportação, foro no Brasil.
+- [Política de Privacidad](https://bopra.example/es/privacidad.html): versión en español para América Latina; el servicio se presta desde Brasil.
+- [Términos de Uso](https://bopra.example/es/terminos.html): versión en español, con precios en US$ del acceso anticipado.
+
 ## Limites desta fase
 
 - O Bopra não imprime etiquetas nesta fase; registra lote, data de preparo, validade, conservação e responsável.

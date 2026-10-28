@@ -1,13 +1,64 @@
-name: Supabase localhost
+name: PostgreSQL próprio
 on:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: supabase-local-${{ github.ref }}
+  group: postgres-native-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  native:
+    name: PostgreSQL próprio (auth, RLS e recuperação)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: bopra_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bopra_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MIGRATION_DATABASE_URL: postgresql://postgres:disposable-ci-only@127.0.0.1:5432/bopra_test
+      DATABASE_TLS: 'false'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: api
+      - run: npm run test:native
+        working-directory: api
+      - name: Restaurar backup completo do esquema atual
+        run: node --test test/backup-native.integration.mjs
+        working-directory: api
+      - name: Validar template PostgreSQL
+        run: |
+          mkdir -p tmp
+          touch tmp/api.env tmp/postgres.env tmp/operations.env
+          SANIFLOW_API_ENV_FILE="$PWD/tmp/api.env" BOPRA_POSTGRES_ENV_FILE="$PWD/tmp/postgres.env" BOPRA_OPERATIONS_ENV_FILE="$PWD/tmp/operations.env" ACME_EMAIL=ci@example.invalid docker compose -f infra/deploy/compose.yaml config --quiet
+          docker build -f infra/postgres/Dockerfile -t bopra-operations .
+      - name: Construir imagem sem Supabase em produção
+        run: docker build -t bopra-api ./api
+
+      - name: Garantir ausência do SDK legado na imagem
+        run: docker run --rm --entrypoint node bopra-api -e "if(require('fs').existsSync('/app/node_modules/@supabase/supabase-js'))process.exit(1)"
+      - name: Auditar imagem da API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.74.0
+          scan-type: image
+          image-ref: bopra-api
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
   deployment-template:
     name: Template VPS (Compose, Caddy e imagem da API)
     runs-on: ubuntu-24.04
@@ -19,11 +70,18 @@ jobs:
           mkdir -p tmp
           cat > tmp/api-deploy.env <<'EOF'
           NODE_ENV=production
-          SUPABASE_URL=https://supabase.example.invalid
-          SUPABASE_PUBLIC_KEY=sb_publishable_local_fixture
-          WEB_ORIGINS=https://app.bopra.example
-          PASSWORD_RECOVERY_URL=https://app.bopra.example/portal/
+          WEB_ORIGINS=https://app.bopra-ci.com
+          API_PUBLIC_URL=https://api.bopra-ci.com
+          PASSWORD_RECOVERY_URL=https://app.bopra-ci.com/portal/
           COOKIE_SECURE=true
+          DATABASE_URL=postgresql://bopra_api:ci-only-password@postgres:5432/bopra
+          AUTH_DATABASE_URL=postgresql://bopra_auth:ci-only-password@postgres:5432/bopra
+          DOCUMENT_DATABASE_URL=postgresql://saniflow_document_validator:ci-only-password@postgres:5432/bopra
+          EVIDENCE_DATABASE_URL=postgresql://saniflow_evidence_validator:ci-only-password@postgres:5432/bopra
+          DATABASE_TLS=false
+          SMTP_HOST=smtp.bopra-ci.com
+          SMTP_FROM=Bopra <ci@bopra-ci.com>
+          MAIL_ENCRYPTION_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           EOF
           cat > tmp/deploy.env <<EOF
           ACME_EMAIL=operacao@example.invalid
@@ -31,6 +89,8 @@ jobs:
           PORTAL_DOMAIN=app.bopra.example
           SITE_DOMAIN=bopra.example
           SANIFLOW_API_ENV_FILE=$PWD/tmp/api-deploy.env
+          BOPRA_POSTGRES_ENV_FILE=$PWD/tmp/api-deploy.env
+          BOPRA_OPERATIONS_ENV_FILE=$PWD/tmp/api-deploy.env
           EOF
       - name: Validar Compose e Caddy sem emitir certificados
         run: |
@@ -97,85 +157,52 @@ jobs:
       - name: Encerrar somente o container de teste
         if: always()
         run: docker rm -f saniflow-api-local || true
+  # Instalação completa em Docker (HTTPS, e-mail, pagamento, backup) e e2e + Jev.
+  # O id `integration` mantém o nome da verificação exigida antes do merge.
   integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: api/package-lock.json
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-        with:
-          # Este workflow só roda em PR: sem gravar o cache, toda execução
-          # compilava o Android do zero.
-          cache-read-only: false
-      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
-        with:
-          version: 2.119.0
-      - run: npm ci --ignore-scripts
-        working-directory: api
-      # A compilação do teste nativo roda enquanto o Supabase sobe; o teste em
-      # si continua forçado a executar (--rerun) contra o stack real.
-      - name: Compilar o teste Android em segundo plano
+      - name: Instalar como numa VPS (modo teste local)
+        run: infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"
+      - name: Pagamentos contra o simulador da Stripe
         run: |
-          mkdir -p tmp
-          nohup setsid bash -c 'cd android && ./gradlew compileDebugUnitTestSources --no-daemon > ../tmp/gradle-warm.log 2>&1; echo $? > ../tmp/gradle-warm.exit' > /dev/null 2>&1 < /dev/null &
-      - name: Iniciar Supabase somente no localhost do runner
+          docker network create bopra-stripe-teste
+          docker run -d --name stripemock --network bopra-stripe-teste stripe/stripe-mock:latest
+          sleep 3
+          echo sk_test_ci123 | BOPRA_ETC="$PWD/tmp/teste-local/etc" STRIPE_API_BASE=http://stripemock:12111 \
+            STRIPE_TESTE_REDE=bopra-stripe-teste STRIPE_WEBHOOK_SECRET_TESTE=whsec_ci123 infra/deploy/configurar-pagamento.sh
+      - name: Backup e restauração
         run: |
-          mkdir -p tmp
-          umask 077
-          # O CLI imprime chaves locais ao iniciar. Elas ficam apenas no arquivo
-          # temporário, que não integra os artifacts nem o log público do job.
-          # Painel, postgres-meta, imgproxy, edge runtime e pooler não entram nos
-          # testes; sem eles o stack sobe com menos imagens.
-          if ! supabase start --workdir infra -x studio,postgres-meta,imgproxy,edge-runtime,supavisor > tmp/supabase-start.log 2>&1; then
-            python3 - <<'PY'
-          import re
-          from pathlib import Path
-          print('O stack Supabase local não iniciou.')
-          for line in Path('tmp/supabase-start.log').read_text(errors='replace').splitlines():
-              if re.search(r'error|failed|invalid|unhealthy|exited',line,re.I) and not re.search(r'key|token|secret|password|credential|postgres(?:ql)?://',line,re.I):
-                  print(line[:500])
-          PY
-            exit 1
-          fi
-      - name: Preparar configuração de testes sem imprimir credenciais
+          export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_BACKUP_DIR="$PWD/tmp/teste-local/backups"
+          infra/deploy/backup.sh
+          BOPRA_RESTAURAR_SEM_PERGUNTA=1 infra/deploy/restaurar.sh "$(ls -t tmp/teste-local/backups/*.dump | head -1)"
+      - name: Navegador confiando na CA local do Caddy
         run: |
-          mkdir -p tmp
-          umask 077
-          supabase status --workdir infra -o json > tmp/supabase-local.json
-      - name: Aguardar a compilação do teste Android
+          npm ci --ignore-scripts
+          npx e2e-web install chromium --with-deps
+          sudo apt-get install -y -qq libnss3-tools
+          docker cp saniflow-proxy-1:/data/caddy/pki/authorities/local/root.crt tmp/caddy-root.crt
+          mkdir -p "$HOME/.pki/nssdb"
+          certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
+          certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n "Bopra teste local" -i tmp/caddy-root.crt
+      - name: e2e + Jev contra a instalação
+        run: npx e2e run --config e2e.infra.config.ts
+      - name: Registros da instalação em caso de falha
+        if: failure()
         run: |
-          for attempt in $(seq 1 600); do
-            [ -f tmp/gradle-warm.exit ] && break
-            sleep 1
-          done
-          if [ "$(cat tmp/gradle-warm.exit 2>/dev/null)" != 0 ]; then
-            tail -60 tmp/gradle-warm.log
-            exit 1
-          fi
-      - name: Verificar integração com Auth, REST e Storage reais
-        env:
-          SANIFLOW_LOCAL_RESULT: tmp/ci-supabase/supabase-local.json
-          SANIFLOW_LOCAL_MOBILE: 'true'
-        run: node api/scripts/supabase-local.mjs
-      - name: Guardar somente resultados sem tokens
-        if: always()
+          C="docker compose --env-file tmp/teste-local/etc/deploy.env -f infra/deploy/compose.yaml -f infra/deploy/compose.teste.yaml"
+          $C ps; $C logs --tail 80 api proxy
+      - name: Guardar os traços das falhas
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: supabase-local-resultados
-          path: |
-            tmp/ci-supabase/supabase-local.json
-            tmp/ci-supabase/portal-lot-manual.snapshot.json
-            tmp/ci-supabase/lot-minimal.snapshot.json
+          name: e2e-instalacao
+          path: .e2e/
           if-no-files-found: ignore
-      - name: Encerrar somente stack local
-        if: always()
-        run: supabase stop --workdir infra --no-backup

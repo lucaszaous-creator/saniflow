@@ -1,38 +1,18 @@
-import { createClient } from '@supabase/supabase-js';
 import { subscriptionRpcError, requireSubscriptionWrite } from './subscription-access.js';
 import { scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
-import { scopedFetch } from './network.js';
 import { createMemberSchema,editMemberSchema } from './member-contracts.js';
-
 const derive=promisify(scrypt);
 const fail=(statusCode,message)=>Object.assign(new Error(message),{statusCode});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function authAdminConfiguration(env){
-  const key=env.SUPABASE_AUTH_ADMIN_KEY;
-  if(!key)return null;
-  let legacy;try{legacy=JSON.parse(Buffer.from(key.split('.')[1]||'','base64url'));}catch{}
-  if(!/^sb_secret_[A-Za-z0-9_-]+$/.test(key)&&!(key.split('.').length===3&&['service_role','supabase_admin'].includes(legacy?.role)))throw new Error('SUPABASE_AUTH_ADMIN_KEY deve ser uma chave administrativa Auth dedicada.');
-  return {url:env.SUPABASE_URL,key};
-}
-export function isolatedAuthAdmin(config,fetchImplementation,signal){
-  const fetch=scopedFetch(config.url,fetchImplementation,{signal});
-  // Even accidental SDK calls cannot send this key to PostgREST or Storage.
-  const authFetch=async(input,options)=>{
-    const url=new URL(input instanceof Request?input.url:input);
-    if(!/^\/auth\/v1\/admin\/users(?:\/[0-9a-f-]{36})?$/.test(url.pathname))throw fail(503,'Operação administrativa fora do escopo Auth.');
-    return fetch(input,options);
-  };
-  return createClient(config.url,config.key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},global:{fetch:authFetch}}).auth.admin;
-}
 const statusFor=code=>code==='42501'?403:['40001','23505','54000','22023'].includes(code)?409:503;
 const publicError=code=>code==='54000'?'Limite do plano atingido. Desative um membro ou altere o plano.':code==='22023'?'Mantenha um administrador ativo e revise os dados.':code==='23505'?'E-mail ou operação já cadastrados.':code==='40001'?'Os dados mudaram ou a operação foi reutilizada. Atualize a equipe.':code==='42501'?'Seu perfil não pode administrar este membro.':'O cadastro está indisponível. Tente novamente com a mesma operação.';
 const provisionMatches=(user,reservation,email)=>user?.id===reservation.usuarioId&&user.email?.toLowerCase()===email&&
   user.app_metadata?.saniflowProvision?.organizationId===reservation.organizacaoId&&
   user.app_metadata?.saniflowProvision?.operationId===reservation.operacaoId&&user.app_metadata?.saniflowProvision?.nonce===reservation.nonce;
 
-export async function registerMembers(app,{env,fetchImplementation,requireWebOrigin,requireCsrf,requireWebSession}){
-  const config=authAdminConfiguration(env);
+export async function registerMembers(app,{env,authAdmin,requireWebOrigin,requireCsrf,requireWebSession,notify}){
+  const config=Boolean(authAdmin);
   async function contextFor(request,reply,mutation=false){
     requireWebOrigin(request);if(mutation)requireCsrf(request);
     const context=await requireWebSession(request,reply);
@@ -47,7 +27,7 @@ export async function registerMembers(app,{env,fetchImplementation,requireWebOri
   };
   app.get('/v1/portal/membros',async(request,reply)=>{
     const context=await contextFor(request,reply),data=await rpc(context,'organization_members_context');
-    return {...data,modo:'supabase',cadastroDisponivel:Boolean(config),redefinicaoAdminDisponivel:false};
+    return {...data,modo:'postgres',cadastroDisponivel:Boolean(config),redefinicaoAdminDisponivel:false};
   });
   app.post('/v1/portal/membros',{schema:createMemberSchema,config:{rateLimit:{max:30,timeWindow:'15 minutes'}}},async(request,reply)=>{
     const context=await contextFor(request,reply,true);
@@ -61,7 +41,7 @@ export async function registerMembers(app,{env,fetchImplementation,requireWebOri
     await requireSubscriptionWrite(context.supabase,context.account.organizacao.id);
     if(!uuid.test(reservation.usuarioId)||!uuid.test(reservation.nonce)||reservation.organizacaoId!==context.account.organizacao.id)throw fail(503,'Reserva administrativa inválida.');
     reservation.operacaoId=body.operacaoId;
-    const admin=isolatedAuthAdmin(config,fetchImplementation,request.serviceSignal);
+    const admin=authAdmin(request.serviceSignal);
     let result=await admin.getUserById(reservation.usuarioId);
     if(result.error&&result.error.status!==404)throw fail(503,'Não foi possível confirmar o provisionamento Auth.');
     if(!result.data?.user){
@@ -74,7 +54,12 @@ export async function registerMembers(app,{env,fetchImplementation,requireWebOri
     // Never delete across the Auth/SQL boundary: another retry may already
     // have finalized this account. The reservation retains its UUID/capacity
     // until reconciled, including a lost successful SQL acknowledgement.
-    return rpc(context,'finalize_member_creation',{p_operation_id:body.operacaoId,p_user_id:reservation.usuarioId});
+    const created=await rpc(context,'finalize_member_creation',{p_operation_id:body.operacaoId,p_user_id:reservation.usuarioId});
+    // Boas-vindas por e-mail: falha no envio não desfaz o cadastro (a fila reenvia).
+    if(notify)await notify({tipo:'boas_vindas',email,nome:body.nome.trim(),organizacao:context.account.organizacao.nome||'sua organização',
+      perfil:{responsavelTecnica:'Responsável técnica',nutricionista:'Nutricionista',equipeCozinha:'Equipe da cozinha',cliente:'Cliente'}[body.perfil]||body.perfil,
+      url:String(env.PASSWORD_RECOVERY_URL||'').replace(/#.*$/,'')}).catch(error=>request.log.warn({err:{message:error.message}},'boas-vindas não enfileirada'));
+    return created;
   });
   app.patch('/v1/portal/membros/:id',{schema:editMemberSchema,config:{rateLimit:{max:30,timeWindow:'15 minutes'}}},async(request,reply)=>{
     const context=await contextFor(request,reply,true),body=request.body;

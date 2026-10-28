@@ -1,3 +1,4 @@
+import { databaseConfiguration } from './postgres/database.js';
 import pg from 'pg';
 
 export function evidenceStoreConfiguration(env){
@@ -14,7 +15,7 @@ export function postgresEvidenceStore(env,{Pool=pg.Pool}={}){
   const config=evidenceStoreConfiguration(env);
   if(!config)return null;
   const pool=new Pool({connectionString:config.connectionString,max:3,connectionTimeoutMillis:5000,idleTimeoutMillis:10000,query_timeout:10000,statement_timeout:8000,
-    ssl:config.production?{rejectUnauthorized:true,...(env.EVIDENCE_DATABASE_CA_PEM?{ca:env.EVIDENCE_DATABASE_CA_PEM}:{})}:false});
+    ssl:databaseConfiguration(config.connectionString,{...env,DATABASE_TLS:env.DATABASE_TLS??(config.production?'true':'false'),DATABASE_CA_PEM:env.EVIDENCE_DATABASE_CA_PEM||env.DATABASE_CA_PEM},{role:'saniflow_evidence_validator'}).ssl});
   pool.on('error',()=>{});
   return {
     async reserve({actorId,sessionId,unitId,visitId,id,sha256,size,capturedMillis}){

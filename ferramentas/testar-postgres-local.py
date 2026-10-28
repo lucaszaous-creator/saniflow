@@ -110,6 +110,7 @@ insert into public.synced_records(organization_id,unit_id,entity,record_id,versi
 select organization_id,unit_id,'insumo',record_id,1,body,change_id,actor_id from load_seed;
 drop table load_seed;
 analyze public.synced_records; analyze public.units; analyze public.organization_memberships;
+analyze public.record_versions;
 select true;
 """
     seed_started=time.perf_counter()
@@ -128,6 +129,13 @@ select true;
         source_result=run([*psql,'-f',source_path],timeout=40)
         source=source_result.stdout.strip().rstrip(';')
         implementation_source=source
+        # Diagnostics use the previous wire shape as a stable baseline. The
+        # actual function remains measured as agregacao_json_wire and by both
+        # unchanged 50-session latency gates below.
+        if 'r.wire_' in source or 'app_private.snapshot_payloads' in source:
+            baseline=(Path(__file__).resolve().parents[1]/'infra/supabase/migrations/20261003020000_lot_registration_metadata.sql').read_text(encoding='utf-8')
+            baseline=baseline[baseline.index('create or replace function app_private.portal_snapshot_json_inner'):]
+            source=baseline.split('as $$',1)[1].split('$$;',1)[0].strip().rstrip(';')
         # Diagnostic aggregation variants omit the lot-only outer metadata;
         # full wire compatibility is verified separately by functional cases.
         source=re.sub(r"case when r\.entity='lote' then json_build_object\(.*?else (json_build_object\('id',r\.record_id,.*?'atualizadoEm',r\.updated_at\)) end",r"\1",source,flags=re.S)
@@ -323,7 +331,7 @@ select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::t
             'perfis':{'nutricionista':17,'cliente':17,'equipeCozinha':16} if mixed else {'nutricionista':50}},
         'criterio':'Zero erros e vazamentos de tenant; p95 SQL de snapshot completo <=2000ms em ambas rodadas.',
         'limites':f'SQL localhost {postgres_version}, fixtures fictícias. Primeira rodada não equivale a cache frio de disco: a criação das fixtures aquece blocos. Tempo SQL inclui construir snapshot; tempo psql inclui conexão/processo. Não testa HTTP, celulares, Supabase completo nem capacidade de VPS.',
-        'preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases,
+        'configuracao':f'shared_buffers={SHARED_BUFFERS}, igual ao template Compose; ANALYZE após carga em massa; concorrência e SLA inalterados.','preparacao_dataset_segundos':seed_seconds,'armazenamento':storage,'perfil':profiles,'fases':phases,
         'comparativo_verificacao':{'alteracao':'Harness: o relógio do RPC continua no banco; o snapshot é decodificado uma vez no cliente, que confere isolamento, máscara financeira e composição de todos os 5000 registros de cada uma das 50 sessões. A verificação deixa de consumir CPU do PostgreSQL enquanto outras sessões ainda são medidas. Não altera dados, permissões, concorrência ou SLA.',
             'ordem':'Legado primeiro, depois novo; ambas rodadas usam a mesma base, processo e hardware. Dataset previamente preparado; primeira rodada não significa cache frio.',
             'fases_legadas':legacy_phases,'gate':'Somente fases client_decoded; falhas funcionais nas fases legadas também impedem aprovação.'}}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildApp } from '../src/server.js';
+import { buildApp } from './support/legacy-server.js';
 
 const id=number=>`00000000-0000-0000-0000-${String(number).padStart(12,'0')}`;
 const user={id:id(1),email:'fixture@example.invalid'};

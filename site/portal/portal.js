@@ -4,6 +4,8 @@
   let recoveryToken=recoveryParameters.get('recovery_token')||'';
   const hasRecoveryLink=recoveryParameters.has('recovery_token');
   if(hasRecoveryLink)history.replaceState(null,'',location.pathname+location.search);
+  // Link de recuperação colado na aba do portal já aberta: só o # muda; recarrega para abrir "Definir nova senha".
+  window.addEventListener('hashchange',()=>{if(/(^|[#&])recovery_token=/.test(location.hash))location.reload();});
   const STORAGE_KEY = 'saniflow-portal-preview-v1';
   const SESSION_KEY = 'saniflow-demo-access';
   const api = window.SaniflowPortalApi;
@@ -296,6 +298,50 @@
     });
     return {from,to,range:rangeFilter,unit:unitFilter,model:modelFilter,visits,issues,units};
   }
+  // Documentos dos relatórios (PDF e impressão): o mesmo recorte que a tela mostra.
+  const REPORT_DOCS=[
+    ['resumo','Relatório da unidade','Indicadores, situação por unidade, não conformidades em aberto e temperaturas fora da faixa.'],
+    ['temperaturas','Registro de temperaturas','Planilha por equipamento e turno, com leitura, faixa, responsável e horário.'],
+    ['acoes','Plano de ação e não conformidades','Cada ocorrência com responsável, prazo, situação e verificação da eficácia.'],
+    ['lotes','Validades e lotes','Lotes com preparo, validade, responsável e situação; baixas registradas.']
+  ];
+  function reportDocument(type){
+    const now=new Date(),person=currentPerson();
+    const unitLabel=activeUnitId==='all'?'Todas as unidades autorizadas':(data.units.find(unit=>unit.id===activeUnitId)?.name||'Unidade');
+    const report=account?accountReportData():null;
+    const period=account?`${report.range} (${formatDate(report.from)} a ${formatDate(report.to)})`:'Dados fictícios da prévia';
+    const base={organizacao:account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)',
+      emitidoEm:now.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),emitidoPor:person?.name||'',
+      cabecalho:[['Organização',account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)'],['Unidade',unitLabel],['Período',period]]};
+    const degrees=value=>Number.isFinite(value)?`${value.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} °C`:'—';
+    const temperatures=account?filteredTemperatures():inScope(data.temperatures);
+    const tempRow=t=>({celulas:[t.date?formatDate(t.date):'',t.time||'',t.equipment||'',t.unit||'',degrees(t.value),t.person||'',t.status||'',t.correction?'Ação registrada':(t.status==='Acompanhar'?'Sem ação':'—')],destaque:t.status==='Acompanhar'});
+    const tempCols=[{titulo:'Data',largura:1.1},{titulo:'Hora',largura:.7},{titulo:'Equipamento',largura:1.8},{titulo:'Unidade',largura:1.6},{titulo:'Leitura',largura:.9},{titulo:'Responsável',largura:1.5},{titulo:'Resultado',largura:1.2},{titulo:'Ação corretiva',largura:1.1}];
+    const issues=inScope(data.issues),actions=inScope(data.actions),lots=inScope(data.lots),disposals=inScope(data.disposals||[]);
+    if(type==='temperaturas')return {...base,tipo:'temperaturas',titulo:'Registro de temperaturas',subtitulo:'Leituras por equipamento e turno',secoes:[{titulo:`Leituras (${temperatures.length})`,nota:'Leituras fora da faixa cadastrada aparecem destacadas; a ação corretiva é registrada no aplicativo ou no portal.',colunas:tempCols,linhas:temperatures.map(tempRow),colunaDestaque:4,vazio:'Nenhuma medição no recorte.'}]};
+    if(type==='acoes')return {...base,tipo:'plano-de-acao',titulo:'Plano de ação e não conformidades',subtitulo:'Ocorrências e ações corretivas',secoes:[
+      {titulo:`Não conformidades (${issues.length})`,colunas:[{titulo:'NC',largura:.6},{titulo:'Descrição',largura:3},{titulo:'Unidade',largura:1.5},{titulo:'Seção',largura:1.2},{titulo:'Gravidade',largura:.9},{titulo:'Data',largura:1},{titulo:'Situação',largura:1.2}],
+        linhas:issues.map(i=>({celulas:[`#${i.id}`,i.title,i.unit,i.section,i.severity,i.date?formatDate(i.date):'',i.status],destaque:i.severity==='Alta'&&i.status!=='Concluída'})),colunaDestaque:4,vazio:'Nenhuma ocorrência registrada.'},
+      {titulo:`Ações corretivas (${actions.length})`,colunas:[{titulo:'Ação',largura:3},{titulo:'Unidade',largura:1.5},{titulo:'Responsável',largura:1.5},{titulo:'Prazo',largura:1},{titulo:'Situação',largura:1.2},{titulo:'Origem',largura:1}],
+        linhas:actions.map(a=>({celulas:[a.title,a.unit,a.person,a.due?formatDate(a.due):'',a.status,a.source||''],destaque:a.status!=='Concluída'&&a.due&&a.due<toLocalIso(today)})),colunaDestaque:3,vazio:'Nenhuma ação registrada.'}]};
+    if(type==='lotes')return {...base,tipo:'validades',titulo:'Validades e lotes',subtitulo:'Lotes e baixas',secoes:[
+      {titulo:`Lotes (${lots.length})`,colunas:[{titulo:'Lote',largura:1},{titulo:'Produto',largura:2},{titulo:'Unidade',largura:1.5},{titulo:'Preparo',largura:1},{titulo:'Validade',largura:1},{titulo:'Responsável',largura:1.4},{titulo:'Situação',largura:1.2}],
+        linhas:lots.map(l=>({celulas:[l.id,l.product,l.unit,l.prepared?formatDate(l.prepared):'',l.expires?formatDate(l.expires):'',l.owner,l.status],destaque:l.status==='Vencido'})),colunaDestaque:6,vazio:'Nenhum lote no recorte.'},
+      {titulo:`Baixas (${disposals.length})`,colunas:[{titulo:'Produto',largura:2},{titulo:'Lote',largura:1},{titulo:'Motivo',largura:1.6},{titulo:'Responsável',largura:1.4},{titulo:'Data',largura:1}],
+        linhas:disposals.map(d=>[d.product,d.lot,d.reason,d.person,d.date?formatDate(d.date):'']),vazio:'Nenhuma baixa registrada.'}]};
+    const units=account?report.units.map(u=>[u.name,`${u.visits} (${u.completed} concluídas)`,Number.isFinite(u.score)?`${u.score}%`:'—',String(u.recurring),String(u.openIssues),u.status]):scopedUnits().map(u=>[u.name,'—',Number.isFinite(u.score)?`${u.score}%`:'—','—',String(u.issues??'—'),u.status]);
+    const out=temperatures.filter(t=>t.status==='Acompanhar');
+    return {...base,tipo:'resumo',titulo:'Relatório da unidade',subtitulo:'Resumo de boas práticas',secoes:[
+      {titulo:'Indicadores',colunas:[{titulo:'Indicador',largura:3},{titulo:'Valor',largura:1}],linhas:[
+        ['Unidades no recorte',String(units.length)],['Não conformidades em aberto',String(issues.filter(i=>i.status!=='Concluída').length)],['Ações corretivas pendentes',String(actions.filter(a=>a.status!=='Concluída').length)],
+        ['Temperaturas fora da faixa',String(out.length)],['Lotes vencidos',String(lots.filter(l=>l.status==='Vencido').length)]]},
+      {titulo:'Situação por unidade',colunas:[{titulo:'Unidade',largura:2},{titulo:'Visitas',largura:1.3},{titulo:'Conformidade',largura:1},{titulo:'Itens recorrentes',largura:1},{titulo:'NCs abertas',largura:.9},{titulo:'Situação',largura:1.1}],linhas:units,vazio:'Sem unidades no recorte.'},
+      {titulo:'Não conformidades em aberto',colunas:[{titulo:'NC',largura:.6},{titulo:'Descrição',largura:3},{titulo:'Unidade',largura:1.5},{titulo:'Gravidade',largura:.9},{titulo:'Situação',largura:1.2}],linhas:issues.filter(i=>i.status!=='Concluída').map(i=>[`#${i.id}`,i.title,i.unit,i.severity,i.status]),vazio:'Nenhuma não conformidade em aberto.'},
+      {titulo:'Temperaturas fora da faixa',colunas:tempCols,linhas:out.map(tempRow),colunaDestaque:4,vazio:'Nenhuma leitura fora da faixa no recorte.'}]};
+  }
+  function reportDocsCard(){
+    return `<section class="card card-pad report-docs" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">PDF E IMPRESSÃO</span><h2>Documentos para a fiscalização</h2></div></div><div class="row-list">${REPORT_DOCS.map(([id,title,text])=>`<div class="list-row report-doc" data-report-doc="${id}"><i class="list-icon">▤</i><div><b>${escapeHtml(title)}</b><small>${escapeHtml(text)}</small></div><div class="report-doc-actions">${button('Baixar PDF',`report-pdf:${id}`)}${button('Imprimir',`report-print:${id}`,true)}</div></div>`).join('')}</div><p class="dialog-hint" style="margin-top:10px">O documento usa a unidade e o período selecionados nesta conta e é gerado no seu navegador.</p></section>`;
+  }
   function renderReports() {
     const units=scopedUnits();
     if(account){
@@ -310,7 +356,7 @@
       return `${pageHeader('ANÁLISE · DADOS PARA DECISÃO','Relatórios','Compare visitas, conformidade e não conformidades com o escopo autorizado da conta.',button('Exportar resumo CSV','export:report',true))}
         <div class="toolbar"><label class="field-label">Unidade<select data-filter="report-unit"><option value="all" ${report.unit==='all'?'selected':''}>Todas as unidades</option>${units.map(unit=>`<option value="${escapeHtml(unit.name)}" ${report.unit===unit.name?'selected':''}>${escapeHtml(unit.name)}</option>`).join('')}</select></label><label class="field-label">Período<select data-filter="report-range">${['Últimos 30 dias','Últimos 7 dias','Este mês'].map(range=>`<option ${report.range===range?'selected':''}>${range}</option>`).join('')}</select></label><label class="field-label">Modelo<select data-filter="report-model"><option value="all" ${report.model==='all'?'selected':''}>Todos os modelos</option>${models.map(model=>`<option value="${escapeHtml(model)}" ${report.model===model?'selected':''}>${escapeHtml(model)}</option>`).join('')}</select></label><span class="toolbar-note">${formatDate(report.from)} a ${formatDate(report.to)} · dados sincronizados</span></div>
         <div class="grid-two"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">CONFORMIDADE</span><h2>Evolução das visitas</h2></div><span class="status-pill status-info">${report.visits.length} no recorte</span></div><div class="trend-chart">${chart}</div><div class="legend"><i></i> Média das notas em visitas concluídas</div></section><div class="stack">${metric('Visitas no período',String(report.visits.length),`${report.visits.filter(item=>item.status==='Concluído').length} concluídas`,'☷')}${metric('Conformidade média',average===null?'—':`${average}%`,scores.length?'visitas concluídas com nota':'sem nota no recorte','✓')}${metric('NCs em aberto',String(openIssues),'dentro dos filtros de unidade e período','◇')}${metric('Itens recorrentes',String(report.units.reduce((sum,unit)=>sum+unit.recurring,0)),'mesmo item apontado mais de uma vez','↻')}</div></div>
-        <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">POR UNIDADE</span><h2>Acompanhamento e reincidências</h2></div></div><div class="table-wrap"><table data-table="reports"><thead><tr><th>UNIDADE</th><th>CONFORMIDADE</th><th>ITENS RECORRENTES</th><th>NCs ABERTAS</th><th>SITUAÇÃO</th></tr></thead><tbody>${rows}</tbody></table></div><p class="dialog-hint" style="margin-top:10px">Contagem de itens do checklist marcados como “Não conforme” em mais de uma visita da janela selecionada.</p></section>`;
+        <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">POR UNIDADE</span><h2>Acompanhamento e reincidências</h2></div></div><div class="table-wrap"><table data-table="reports"><thead><tr><th>UNIDADE</th><th>CONFORMIDADE</th><th>ITENS RECORRENTES</th><th>NCs ABERTAS</th><th>SITUAÇÃO</th></tr></thead><tbody>${rows}</tbody></table></div><p class="dialog-hint" style="margin-top:10px">Contagem de itens do checklist marcados como “Não conforme” em mais de uma visita da janela selecionada.</p></section>${reportDocsCard()}`;
     }
     const rows=units.map(unit=>`<tr data-report-unit="${escapeHtml(unit.name)}"><td>${unitCell(unit.name)}</td><td>${Number.isFinite(unit.score)?`${unit.score}%`:'—'}</td><td>—</td><td>${unit.issues}</td><td>${pill(unit.status)}</td></tr>`).join('');
     const bars=[69,74,72,78,79,82].map((value,index)=>`<div class="chart-column ${index===5?'active':''}"><div class="bar-track"><i style="height:${value}%"></i></div><small>S${index+1}</small></div>`).join('');
@@ -318,6 +364,7 @@
       <div class="toolbar"><label class="field-label">Unidade<select data-filter="report-unit"><option value="all">Todas as unidades</option>${units.map(u=>`<option>${escapeHtml(u.name)}</option>`).join('')}</select></label><label class="field-label">Período<select data-filter="report-range"><option>Últimos 30 dias</option><option>Últimos 7 dias</option><option>Este mês</option></select></label><label class="field-label">Modelo<select data-filter="report-model"><option value="all">Todos os modelos</option>${data.models.filter(m=>m.type==='Checklist').map(m=>`<option>${escapeHtml(m.name)}</option>`).join('')}</select></label><span class="toolbar-note">Indicadores desta tela são dados ilustrativos</span></div>
       <div class="grid-two"><section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">CONFORMIDADE</span><h2>Evolução da carteira</h2></div><span class="status-pill status-info">${new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span></div><div class="trend-chart">${bars}</div><div class="legend"><i></i> Índice demonstrativo de conclusão</div></section><div class="stack">${metric('Conclusão das rotinas','82%','no período selecionado','✓','+5 pts')}${metric('Visitas registradas','47','em todas as unidades','☷')}${metric('Ações com desfecho','8','no período demonstrativo','◎')}</div></div>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">POR UNIDADE</span><h2>Acompanhamento demonstrativo</h2></div></div><div class="table-wrap"><table data-table="reports"><thead><tr><th>UNIDADE</th><th>CONFORMIDADE</th><th>REINCIDÊNCIAS</th><th>NCs ABERTAS</th><th>SITUAÇÃO</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+      ${reportDocsCard()}
       <p class="muted" style="font-size:8px;margin:10px 2px">A prévia não lê dados de clientes nem gera um dossiê oficial de conformidade.</p>`;
   }
   function renderUnits() {
@@ -413,6 +460,7 @@
   }
   const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam};
   function render(view=currentView, moveFocus=false) {
+    window.BopraRelatorios?.limparImpressao();
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
@@ -1105,6 +1153,16 @@
     if(action.startsWith('document-detail:')){toast(account?'A listagem está sincronizada; o acesso a anexos ainda não está conectado.':`Acervo ilustrativo: ${action.slice(16)}. Arquivos de cliente não estão disponíveis nesta prévia.`);return;}
     if(action.startsWith('product-detail:')){const id=action.slice(15),ficha=data.fichas?.find(item=>item.id===id);if(account&&ficha){document.getElementById(`ficha-${ficha.id}`)?.scrollIntoView({behavior:'smooth',block:'center'});return;}toast(account?'Nenhuma ficha técnica está vinculada a este produto.':`Ficha demonstrativa · ${id}.`);return;}
     if(action.startsWith('team-detail:')){toast(`Permissões de referência para ${action.slice(12)}. Nenhum convite ou dado pessoal foi enviado.`);return;}
+    if(action.startsWith('report-pdf:')||action.startsWith('report-print:')){
+      const [kind,type]=action.split(':'),meta=REPORT_DOCS.find(item=>item[0]===type);
+      if(!meta||!window.BopraRelatorios){toast('Gerador de relatórios indisponível. Recarregue a página.');return;}
+      const doc=reportDocument(type);
+      if(kind==='report-print'){window.BopraRelatorios.imprimir(doc);return;}
+      const name=`bopra-${type}-${toLocalIso(today)}.pdf`;
+      toast('Gerando o PDF…');
+      window.BopraRelatorios.baixarPdf(doc,name).then(()=>toast(`PDF pronto: ${name}`)).catch(error=>toast(error.message||'Não foi possível gerar o PDF.'));
+      return;
+    }
     if(action==='export:report'){
       if(account){const report=accountReportData();downloadCsv('bopra-relatorio-filtrado.csv',[[`Período: ${report.range}`],[`De: ${report.from}`],[`Até: ${report.to}`],[`Unidade: ${report.unit==='all'?'Todas':report.unit}`],[`Modelo: ${report.model==='all'?'Todos':report.model}`],[],['Unidade','Visitas','Concluídas','Conformidade média','Itens recorrentes','NCs abertas','Situação'],...report.units.map(unit=>[unit.name,unit.visits,unit.completed,Number.isFinite(unit.score)?`${unit.score}%`:'Sem nota',unit.recurring,unit.openIssues,unit.status])]);}
       else downloadCsv('bopra-resumo-demonstrativo.csv',[['Unidade','Conformidade','NCs abertas','Situação'],...scopedUnits().map(u=>[u.name,Number.isFinite(u.score)?`${u.score}%`:'Sem nota',u.issues,u.status])]);

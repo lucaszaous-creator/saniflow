@@ -3,9 +3,9 @@
 O FAQ visível e o JSON-LD saem da mesma lista, por isso edite o conteúdo aqui
 e rode `python3 ferramentas/gerar-guias.py`.
 
-Autoria: defina BOPRA_AUTOR (nome real de quem assina os guias) no ambiente
-ao gerar. Sem a variável, os guias saem assinados pela "Equipe Bopra"
-(Organization). Nunca invente nome, credencial ou registro profissional."""
+Autoria: os guias são sempre assinados pela "Equipe Bopra" (Organization).
+O site não publica nome nem dados pessoais do dono do produto; nunca invente
+nome, credencial ou registro profissional."""
 import html, json, os, re
 from pathlib import Path
 
@@ -16,12 +16,8 @@ DATE = '2026-10-27'        # última revisão do conteúdo (dateModified)
 DATE_BR = '27/10/2026'
 e = html.escape
 
-# Autor único dos guias. O nome vem do ambiente; o papel é curto e verdadeiro.
-AUTOR = {
-    'nome': os.environ.get('BOPRA_AUTOR', '').strip(),
-    'papel': {'pt': 'fundador do Bopra', 'es': 'fundador de Bopra'},
-    'equipe': {'pt': 'Equipe Bopra', 'es': 'Equipo Bopra'},
-}
+# Autoria institucional: sem nome nem dados pessoais do dono do produto.
+AUTOR = {'equipe': {'pt': 'Equipe Bopra', 'es': 'Equipo Bopra'}}
 
 # Mesmo @id da Organization declarada na landing (site/index.html), para que
 # guias e landing descrevam uma entidade só. Sem sameAs: não há perfis oficiais.
@@ -40,15 +36,10 @@ BOPRA_PT = ('O Bopra é um software brasileiro de gestão de boas práticas e se
 
 
 def author_jsonld(lang):
-    if AUTOR['nome']:
-        return {'@type': 'Person', 'name': AUTOR['nome'], 'jobTitle': AUTOR['papel'][lang],
-                'worksFor': {'@id': ORG_ID}}
     return {'@type': 'Organization', '@id': ORG_ID, 'name': 'Bopra', 'url': BASE}
 
 
 def byline(lang):
-    if AUTOR['nome']:
-        return 'Por ' + AUTOR['nome'] + ', ' + AUTOR['papel'][lang]
     return AUTOR['equipe'][lang]
 
 
@@ -1598,7 +1589,7 @@ L = {
         nav='<a href="index.html">Guias</a><a class="hide-sm" href="../index.html#planos">Planos</a><a class="header-cta" href="../index.html#contato">Solicitar acesso</a>',
         foot='<p>Segurança alimentar, com contexto.<br>© 2026 Bopra. Produto em desenvolvimento.</p>',
         foot_nav_label='Navegação do rodapé',
-        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html">Área do cliente</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
+        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html">Área do cliente</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
         cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Organize esses registros no Bopra</h2><p>Visitas, não conformidades, temperaturas, validades e lotes no mesmo contexto, por unidade. 14 dias de avaliação por organização.</p><div class="cta-actions"><a class="cta-primary" href="../index.html#planos">Conhecer os planos</a><a class="cta-secondary" href="../index.html#contato">Falar com a equipe</a></div></aside>\n',
         crumb_label='Você está em', guides='Guias', published='Publicado em', updated='Atualizado em',
         answer='Resposta rápida', faq='Perguntas frequentes', sources='Fontes',
@@ -1618,7 +1609,7 @@ L = {
         nav='<a href="index.html">Guías</a><a class="header-cta" href="../index.html">Acceso anticipado</a>',
         foot='<p>Seguridad alimentaria, con contexto.<br>© 2026 Bopra. Producto en desarrollo; en español, en acceso anticipado.</p>',
         foot_nav_label='Navegación del pie de página',
-        foot_nav='<a href="index.html">Guías</a><a href="../index.html">Bopra en español</a><a href="../../guias/index.html" hreflang="pt-BR" lang="pt-BR">Guias em português</a>',
+        foot_nav='<a href="index.html">Guías</a><a href="../index.html">Bopra en español</a><a href="../privacidad.html">Privacidad</a><a href="../terminos.html">Términos de uso</a><a href="../../guias/index.html" hreflang="pt-BR" lang="pt-BR">Guias em português</a>',
         cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Bopra en español: acceso anticipado</h2><p>Visitas, no conformidades, temperaturas, vencimientos y lotes en un mismo lugar, por local. Hoy la plataforma está en portugués; la versión en español está en preparación.</p><div class="cta-actions"><a class="cta-primary" href="../index.html">Conocer Bopra en español</a></div></aside>\n',
         crumb_label='Usted está en', guides='Guías', published='Publicado el', updated='Actualizado el',
         answer='Respuesta rápida', faq='Preguntas frecuentes', sources='Fuentes',

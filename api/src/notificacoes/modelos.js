@@ -1,0 +1,71 @@
+// Modelos dos e-mails do Bopra: assunto, texto puro e HTML com o visual da
+// marca (cores do design system, sem imagens remotas, que os clientes de
+// e-mail bloqueiam). Cada mensagem da fila tem `tipo`; sem tipo é a
+// recuperação de senha, o formato anterior da fila.
+const COR = { tinta: '#0B1324', cobalto: '#1D4ED8', papel: '#F6F5F0', linha: '#E3E4EA', alerta: '#B42318', ok: '#0B6B4C' };
+
+const escapar = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const graus = (valor) => (valor === null || valor === undefined || valor === '' ? '—' : `${Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} °C`);
+const dataHora = (iso, fuso = 'America/Sao_Paulo') => {
+  const data = new Date(iso);
+  return Number.isNaN(data.getTime()) ? '' : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: fuso }).format(data);
+};
+const dataCurta = (iso) => { const [a, m, d] = String(iso || '').slice(0, 10).split('-'); return a && m && d ? `${d}/${m}/${a}` : String(iso || ''); };
+
+function moldura({ titulo, corpoHtml, botao, rodape }) {
+  const acao = botao ? `<p style="margin:28px 0 8px"><a href="${escapar(botao.url)}" style="display:inline-block;background:${COR.cobalto};color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">${escapar(botao.texto)}</a></p>` : '';
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapar(titulo)}</title></head>
+<body style="margin:0;background:${COR.papel};font-family:Arial,Helvetica,sans-serif;color:${COR.tinta}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.papel};padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid ${COR.linha};border-radius:14px">
+<tr><td style="padding:22px 28px;border-bottom:1px solid ${COR.linha}"><span style="font-size:24px;font-weight:800;letter-spacing:-1px;color:${COR.tinta}">bopra</span></td></tr>
+<tr><td style="padding:24px 28px 28px;font-size:15px;line-height:1.55">
+<h1 style="margin:0 0 14px;font-size:21px;line-height:1.3;color:${COR.tinta}">${escapar(titulo)}</h1>
+${corpoHtml}${acao}
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid ${COR.linha};font-size:12px;color:#55607A">${rodape || 'Você recebe este e-mail porque tem acesso a uma organização no Bopra.'}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+const tabela = (linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px">${linhas.map(([rotulo, valor, destaque]) => `<tr><td style="padding:7px 0;border-bottom:1px solid ${COR.linha};color:#55607A;width:42%">${escapar(rotulo)}</td><td style="padding:7px 0;border-bottom:1px solid ${COR.linha};font-weight:700;${destaque ? `color:${COR.alerta}` : ''}">${escapar(valor)}</td></tr>`).join('')}</table>`;
+
+export function renderizar(mensagem) {
+  const tipo = mensagem.tipo || 'recuperacao';
+  if (tipo === 'recuperacao') {
+    const titulo = 'Redefina sua senha';
+    return {
+      assunto: 'Redefina sua senha Bopra',
+      texto: `Para redefinir sua senha, abra ${mensagem.url} . O link expira em 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore este e-mail: sua senha continua a mesma.`,
+      html: moldura({ titulo, corpoHtml: '<p>Recebemos um pedido para redefinir a senha da sua conta. O link vale por 30 minutos e só pode ser usado uma vez.</p><p>Se você não pediu, ignore este e-mail: sua senha continua a mesma.</p>', botao: { texto: 'Definir nova senha', url: mensagem.url } }),
+    };
+  }
+  if (tipo === 'boas_vindas') {
+    const titulo = `Você entrou na equipe de ${mensagem.organizacao}`;
+    return {
+      assunto: `Seu acesso ao Bopra (${mensagem.organizacao})`,
+      texto: `Olá, ${mensagem.nome}. ${mensagem.organizacao} criou seu acesso ao Bopra com o e-mail ${mensagem.email}. Entre em ${mensagem.url} com a senha que recebeu de quem fez seu cadastro. Se não recebeu a senha, use "Esqueci minha senha" na tela de entrada.`,
+      html: moldura({ titulo, corpoHtml: `<p>Olá, ${escapar(mensagem.nome)}. ${escapar(mensagem.organizacao)} criou seu acesso ao Bopra, onde a equipe registra temperaturas, validades, visitas e ações corretivas.</p>${tabela([['E-mail de acesso', mensagem.email], ['Perfil', mensagem.perfil || '—']])}<p>Entre com a senha que recebeu de quem fez seu cadastro. Se não recebeu, use <b>Esqueci minha senha</b> na tela de entrada.</p>`, botao: { texto: 'Entrar no Bopra', url: mensagem.url } }),
+    };
+  }
+  if (tipo === 'alerta_temperatura') {
+    const faixa = `${graus(mensagem.minimo)} a ${graus(mensagem.maximo)}`;
+    const titulo = `Temperatura fora da faixa: ${mensagem.equipamento}`;
+    return {
+      assunto: `Alerta: ${mensagem.equipamento} a ${graus(mensagem.leitura)} (${mensagem.unidade})`,
+      texto: `${mensagem.unidade}: ${mensagem.equipamento} marcou ${graus(mensagem.leitura)} em ${dataHora(mensagem.em)}, fora da faixa ${faixa}. Registrado por ${mensagem.autor || 'equipe'}. Registre a ação corretiva no Bopra: ${mensagem.url}`,
+      html: moldura({ titulo, corpoHtml: `<p>Uma leitura saiu da faixa cadastrada para o equipamento. Confira o equipamento e registre a ação corretiva.</p>${tabela([['Unidade', mensagem.unidade], ['Equipamento', mensagem.equipamento], ['Leitura', graus(mensagem.leitura), true], ['Faixa', faixa], ['Quando', dataHora(mensagem.em)], ['Registrado por', mensagem.autor || 'equipe']])}`, botao: { texto: 'Abrir temperaturas', url: mensagem.url }, rodape: 'Você recebe alertas porque é responsável técnica ou nutricionista desta organização no Bopra.' }),
+    };
+  }
+  if (tipo === 'resumo_validades') {
+    const lotes = Array.isArray(mensagem.lotes) ? mensagem.lotes : [];
+    const vencidos = lotes.filter((l) => l.vence < mensagem.dia).length;
+    const titulo = `Validades do dia ${dataCurta(mensagem.dia)}`;
+    const linhas = lotes.map((l) => `<tr><td style="padding:7px 6px 7px 0;border-bottom:1px solid ${COR.linha}">${escapar(l.produto)}<br><span style="font-size:12px;color:#55607A">${escapar(l.codigo)} · ${escapar(l.unidade)}</span></td><td style="padding:7px 0;border-bottom:1px solid ${COR.linha};font-weight:700;white-space:nowrap;${l.vence < mensagem.dia ? `color:${COR.alerta}` : ''}">${l.vence < mensagem.dia ? 'Vencido em ' : 'Vence '}${escapar(dataCurta(l.vence))}</td></tr>`).join('');
+    return {
+      assunto: `Validades: ${lotes.length} ${lotes.length === 1 ? 'lote pede' : 'lotes pedem'} atenção hoje`,
+      texto: `${lotes.length} lote(s) vencendo até amanhã ou já vencidos (${vencidos} vencido(s)):\n${lotes.map((l) => `- ${l.produto} (${l.codigo}, ${l.unidade}): ${l.vence < mensagem.dia ? 'vencido em' : 'vence'} ${dataCurta(l.vence)}`).join('\n')}\nDê baixa ou confira no Bopra: ${mensagem.url}`,
+      html: moldura({ titulo, corpoHtml: `<p>${lotes.length} ${lotes.length === 1 ? 'lote vence' : 'lotes vencem'} até amanhã ou já ${lotes.length === 1 ? 'venceu' : 'venceram'}. Confira, dê baixa com o motivo ou ajuste a etiqueta.</p><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px">${linhas}</table>`, botao: { texto: 'Abrir validades e lotes', url: mensagem.url }, rodape: 'Resumo diário enviado às responsáveis técnicas e nutricionistas da organização.' }),
+    };
+  }
+  throw new Error('Tipo de e-mail desconhecido: ' + tipo);
+}

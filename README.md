@@ -1,3 +1,5 @@
+> Backend atual: PostgreSQL próprio. Instalação e operação em [api/README.md](api/README.md) e [infra/deploy/README.md](infra/deploy/README.md). Referências antigas a Supabase em evidências são históricas.
+
 # Bopra
 
 Nome público atualizado em 2026-10-04. [Marca e compatibilidade](docs/marca-bopra.md)

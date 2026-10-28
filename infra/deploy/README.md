@@ -1,17 +1,35 @@
-# Pacote de implantação
+# Implantação
 
-Preparação para uma única API atrás do Caddy com TLS, portal e site estáticos.
-No checkpoint `8d39d8a`, o CI aprovou Compose, Caddy, build e scanners
-API/Caddy (0 HIGH/CRITICAL; outras severidades não medidas). Supabase localhost
-passou em 70 cenários. A homologação na VPS e os critérios operacionais abaixo
-continuam pendentes. Não houve publicação.
+**Para colocar no ar, siga [docs/lancamento-na-vps.md](../../docs/lancamento-na-vps.md).**
+Os scripts desta pasta fazem tudo na VPS:
 
-1. Concluir os critérios do relatório em `docs/auditoria-producao-2026-10-03/relatorio.html`.
-2. Configurar DNS dos três domínios, regras de entrada 80/443 e a rede privada.
-3. Guardar configuração em `/etc/bopra/api.env` fora do checkout, com leitura restrita. A API usa JWT do usuário; workers de cobrança/documentos usam roles dedicadas.
-4. Configurar o compose com um arquivo externo baseado em `.env.example`.
-5. Validar `docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml config --quiet` e `docker compose ... build`. Nunca publicar a saída de `config`, que pode incluir segredos.
-6. Somente após aprovação do gate, iniciar com `docker compose ... up -d`. Verificar TLS, `/health`, `/ready`, cookies, origem/CSRF, dois tenants e webhooks do sandbox.
+| Script | O que faz |
+| --- | --- |
+| `instalar.sh` | Instala ou atualiza: segredos, site com domínio, PostgreSQL, migrações, API, Caddy com HTTPS, conferência e primeira conta. `--teste-local` roda o mesmo caminho nesta máquina, com `*.bopra.localhost`, certificados internos e SMTP de teste (Mailpit). |
+| `configurar-pagamento.sh` | Liga a Stripe a partir da chave secreta: planos, webhook e portal do cliente. |
+| `backup.sh` / `restaurar.sh` | Backup diário do banco, com retenção, e restauração. |
+| `compose.yaml` | Serviços de produção. `compose.teste.yaml` acrescenta o SMTP de teste. |
+
+Teste local completo, como no CI (job `integration` do workflow "PostgreSQL próprio"):
+
+```bash
+infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"
+# o navegador precisa confiar na CA local do Caddy:
+docker cp saniflow-proxy-1:/data/caddy/pki/authorities/local/root.crt tmp/caddy-root.crt
+certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n "Bopra teste local" -i tmp/caddy-root.crt
+npx e2e run --config e2e.infra.config.ts
+```
+
+As seções abaixo detalham a configuração que os scripts escrevem.
+
+# Instalação preparada para PostgreSQL próprio
+
+Este pacote prepara uma API, PostgreSQL 16 privado e Caddy. Não compra VPS/domínio
+nem executa implantação. A imagem da API não contém o SDK Supabase.
+
+## Arquivos externos
+
+Guardar com permissão restrita, fora do checkout:
 
 ## Site público, domínio e buscadores
 
@@ -50,28 +68,85 @@ O proxy é construído por `caddy/Dockerfile`: a imagem oficial `caddy:2.11.7-al
 Se a rede conflitar com a VPS, alterar a subnet e o IP em ambos os serviços.
 Não confiar em toda a rede privada. Réplicas adicionais exigem limite compartilhado.
 
-Os domínios precisam coincidir com `WEB_ORIGINS`, `PASSWORD_RECOVERY_URL`,
-`STRIPE_PORTAL_RETURN_URL`, a configuração Auth e `site/portal/portal-api.js`.
-Os defaults `api.bopra.example`, `app.bopra.example` e `bopra.example` são exemplos
-reservados. Substitua por domínios contratados e comprovados antes de implantar;
-nenhum domínio ou DNS foi adquirido/configurado nesta etapa.
-A configuração do portal usa a própria origem: o host de `PORTAL_DOMAIN` encaminha
-`/v1/*` para a API, preservando o Host e os headers da requisição. Os demais caminhos
-servem o site. O nome Compose `saniflow` e `SANIFLOW_API_ENV_FILE` permanecem para
-preservar a identidade dos volumes/configurações anteriores.
-A política CSP permite estilos locais e fontes do Google; scripts são locais.
 
-## Operação exigida
+- `/etc/bopra/deploy.env`: baseado em `.env.example`, somente caminhos/domínios.
+- `/etc/bopra/postgres.env`: baseado em `../postgres/postgres.env.example`.
+- `/etc/bopra/operations.env`: manutenção e senhas individuais, baseado no exemplo.
+- `/etc/bopra/api.env`: baseado em `../../api/.env.example`, somente roles da API.
 
-- Provar restauração do banco, Storage e segredos em ambiente isolado; definir RPO/RTO.
-- Monitorar disponibilidade, erros, latência, filas de sync, falhas de webhook e cota de arquivos; alertas com responsável.
-- Configurar SMTP real e comprovar recuperação/convite com tokens de uso único.
-- Manter imagem anterior para rollback da API. Migrations exigem compatibilidade e plano específico de reversão, sem apagar dados.
-- Definir retenção de documentos/auditoria, termos, privacidade e procedimento de suporte/incidentes.
-- Node e Caddy estão fixados por digest. Conferir o scanner do SHA a implantar;
-  atualizar os digests por revisão quando houver correções. A imagem da API
-  remove npm/yarn/corepack após instalar as dependências, pois não os utiliza em execução.
-- Validar backups dos volumes Caddy e do acervo; dados Storage não estão nos volumes deste compose.
+Em Compose, substituir o host das conexões por `postgres` e usar
+`DATABASE_TLS=false` exclusivamente nessa rede interna sem porta publicada.
+O template reserva 256 MB para shared_buffers; o snapshot limita work_mem a
+8 MB por operação. Dimensionar a memória total do banco conforme conexões e
+volume na instalação. O benchmark usa o mesmo cache, 50 sessões e os mesmos
+alvos de latência. Após importação em massa ou restore, executar ANALYZE,
+incluindo app_private.snapshot_payloads; acompanhar as estatísticas do pai
+particionado durante a operação.
 
-Limites de memória/CPU são uma configuração inicial do template. O teste localhost
-nunca substitui a medição nessa configuração e nessa VPS.
+Banco externo exige TLS/CA verificados. A API nunca recebe POSTGRES_PASSWORD
+nem MIGRATION_DATABASE_URL. Gerar senhas e MAIL_ENCRYPTION_KEY aleatórios; não
+usar valores de exemplo. Produção exige origens HTTPS reais e cookies seguros.
+
+## Ordem de instalação futura
+
+Na raiz do checkout, o prefixo dos comandos é:
+`docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml`.
+
+1. `config --quiet` (não publicar saída completa, que contém configuração).
+2. `build api operations`.
+3. `up -d postgres`.
+4. `run --rm operations scripts/migrate-postgres.mjs`.
+5. `run --rm operations scripts/configure-database-roles.mjs`.
+6. Provisionar primeira conta via stdin:
+   `run --rm -T operations scripts/provision-postgres.mjs`.
+7. Após domínio/SMTP/cobrança configurados, `up -d api proxy`.
+8. Conferir `/ready`, login, recuperação real, dois tenants, PDF/foto e
+   webhook Stripe. Validar memória/disco/latência na VPS escolhida.
+
+A porta PostgreSQL não é publicada. Caddy é o único acesso à API, que confia
+somente no IP 172.31.50.10. Manter uma instância da API. Portal usa mesma origem
+para /v1; atualizar endpoints dos aplicativos antes dos builds assinados.
+
+## Backup e restauração
+
+Os bytes privados agora estão no banco: um pg_dump inclui dados, contas,
+políticas, auditoria e arquivos no mesmo snapshot. A ferramenta existente
+`ferramentas/backup-local.py` cifra o arquivo completo com AES-GCM e verifica
+manifesto/hashes antes de criar o destino.
+
+- Usar ferramentas da mesma versão principal do PostgreSQL.
+- Credenciais por PGHOST/PGPORT/PGUSER e PGPASSFILE com permissão 0600.
+- Chave de backup: arquivo externo com exatamente 32 bytes aleatórios.
+- Usar uma pasta de blobs **vazia** para o backend nativo; o acervo está no dump.
+- A ferramenta ainda exige `--writes-paused`: pausar a API durante esse
+  procedimento conservador e retomá-la depois.
+- Criar: `python3 ferramentas/backup-local.py create --bin /usr/lib/postgresql/16/bin --database bopra --blobs /srv/bopra-backups/empty --archive /srv/bopra-backups/arquivo.enc --workspace /srv/bopra-backups --key-file /etc/bopra/backup.key --writes-paused`.
+- Restaurar: mesmo comando com `restore`, nome de banco novo e diretório de
+  blobs ainda inexistente. Nunca restaura por cima do banco atual.
+- Em outro cluster, preparar antes as mesmas roles PostgreSQL, sem privilégios
+  universais, e depois configurar senhas novas. pg_dump não inclui roles globais.
+- Conferir contagens, hash chain, arquivos e duas contas antes de promover.
+  Após restauração, revogar sessões recuperadas e links de recuperação antigos.
+
+Guardar uma cópia cifrada fora da VPS e a chave separadamente. Agendamento,
+retenção, destino externo e responsáveis devem ser definidos na instalação.
+RPO/RTO só podem ser confirmados por restauração cronometrada do volume real.
+Guardar também segredos externos e configuração/certificados Caddy.
+
+## Operação
+
+Métricas privadas existentes em /internal são bloqueadas pelo proxy público.
+Configurar monitor para /ready e alertas existentes de erros/latência; falhas
+repetidas da fila de recuperação tornam readiness indisponível. Designar um
+responsável e testar a entrega de alertas.
+
+A API remove sessões, links e tickets vencidos em lotes de até 1.000 a cada cinco
+minutos; mensagens antigas saem após um dia. Sessões ativas e a trilha de
+auditoria são preservadas.
+
+Usar rollback da imagem da API mantendo o schema compatível. Não reverter
+migrações apagando tabelas. Preservar backup antes de cada atualização.
+
+As provas de CI não substituem SMTP real, Stripe live, restore na infraestrutura
+escolhida, assinatura das lojas e testes físicos de Android/iOS. Não há
+publicação, contratação ou promessa de que esses itens externos foram concluídos.
