@@ -7,7 +7,7 @@ a conclusão geral responde à pergunta final.
 
 | # | Teste | Situação |
 |---|---|---|
-| 1 | Testes de integração dos fluxos críticos (estilo request spec) | Frases escritas, aguardando confirmação do proprietário |
+| 1 | Testes de integração dos fluxos críticos (estilo request spec) | Passos 1 e 2 feitos; testes (passos 4 a 8) pendentes |
 | 2 | _aguardando o pedido_ | — |
 | 3 | _aguardando o pedido_ | — |
 | 4 | _aguardando o pedido_ | — |
@@ -177,9 +177,23 @@ segue "quando ..., então ...". Letras: (a) caminho feliz, (b) erro esperado,
 - (d) quando o ticket de download é usado depois de vencer, ou pela segunda vez, então é recusado.
 - (e) quando uma pessoa de outra empresa pede o arquivo, o ticket ou a evidência, então recebe 404 e nenhum byte.
 
-### Próximo passo
+### Situação
 
-Esperando o proprietário confirmar ou corrigir as frases. Depois: passos 4 a 8.
+O proprietário recebeu as frases e pediu para registrar e seguir para o
+próximo teste da rodada, sem confirmar nem corrigir. Por isso os testes ainda
+não foram escritos: pelo passo 3, as frases precisam da confirmação dele antes.
+
+Perguntas abertas para a confirmação:
+
+1. **Inadimplência (F6):** quando a fatura falha, a regra atual libera a
+   leitura e bloqueia a gravação. Confirmar.
+2. **Avaliação (F5):** o checkout fica bloqueado enquanto faltam mais de 49
+   horas de avaliação. Confirmar.
+3. **E2E de fumaça (passo 6):** fazer ou não o teste da entrada no portal até
+   o checkout (não há cadastro público).
+
+Pendente: passo 3 (confirmação) e passos 4 a 8 (ambiente, testes nas rotas,
+E2E opcional, rodada com lista de bugs, comando único).
 
 ## Teste 2
 
