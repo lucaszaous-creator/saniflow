@@ -303,7 +303,11 @@ fun NavegacaoSaniflow(
                 composable(Rotas.ESCOLHA_DE_UNIDADE) {
                     TelaEscolhaDeUnidade(
                         aoEscolher = { controlador.popBackStack() },
-                        aoVoltar = { controlador.popBackStack() }
+                        aoVoltar = { controlador.popBackStack() },
+                        aoContinuarVisita = { visita ->
+                            controlador.popBackStack()
+                            controlador.navigate(Rotas.checklist(visita)) { launchSingleTop = true }
+                        }
                     )
                 }
 

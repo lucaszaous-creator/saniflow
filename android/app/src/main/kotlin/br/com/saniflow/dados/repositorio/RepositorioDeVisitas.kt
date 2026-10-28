@@ -132,6 +132,21 @@ class RepositorioDeVisitas(
     fun emAndamento(): Flow<List<Visita>> =
         visitaDao.emAndamento().map { linhas -> linhas.map { it.paraDominio() } }
 
+    /**
+     * Visitas que esta pessoa pode continuar, por unidade, com o quanto do roteiro
+     * já foi respondido. Alimenta o "Continuar visita" da escolha de unidade.
+     */
+    fun emCursoPorUnidade(profissionalId: Id): Flow<Map<Id, br.com.saniflow.core.cadastro.VisitaEmCurso>> =
+        emAndamento().map { visitas ->
+            visitas.filter { it.podeEditar(profissionalId) }
+                .distinctBy { it.unidadeId }
+                .associate { visita ->
+                    val itens = roteiro(visita.roteiroId)?.itens.orEmpty().map { it.id.valor }.toSet()
+                    val respondidos = visitaDao.respostasAgora(visita.id.valor).count { it.itemId in itens }
+                    visita.unidadeId to br.com.saniflow.core.cadastro.VisitaEmCurso(visita.id, respondidos, itens.size)
+                }
+        }
+
     fun daUnidade(unidadeId: Id): Flow<List<Visita>> =
         visitaDao.daUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
 
