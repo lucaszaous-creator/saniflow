@@ -350,6 +350,8 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
       });
     }
     if(url.pathname==='/rest/v1/rpc/account_context')return json(account);
+    if(url.pathname==='/rest/v1/rpc/account_context_roteiros')return json({...account,roteiros:(state.roteiros||[]).filter(row=>row.organizationId===orgId&&!row.deleted)
+      .map(row=>({id:row.id,versao:row.versao,atualizadoEm:row.atualizadoEm,corpo:row.corpo}))});
     if(url.pathname==='/rest/v1/rpc/subscription_access'){
       if(body.p_organization_id!==orgId)return json({code:'42501'},400);
       return json(subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}));

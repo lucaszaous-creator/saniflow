@@ -143,14 +143,22 @@ function profileRegistration(profile){return profile?.registro_profissional||pro
 function orgIdFor(membership){return membership?.organizacao_id||membership?.organization_id||membership?.org_id||null;}
 function orgNameFor(organization){return String(organization?.nome||organization?.name||organization?.legal_name||'Bopra');}
 
-async function accountFor(supabase,user){
-  // Uma consulta determina perfil e tenant no mesmo snapshot do banco.
-  const {data,error}=await supabase.rpc('account_context');
+async function accountFor(supabase,user,{comRoteiros=false}={}){
+  // Uma consulta determina perfil e tenant no mesmo snapshot do banco. O
+  // snapshot do aplicativo pede os modelos de visita na mesma ida ao banco;
+  // banco ainda sem a RPC combinada cai na consulta de sempre.
+  let {data,error}=await supabase.rpc(comRoteiros?'account_context_roteiros':'account_context');
+  if(comRoteiros&&error&&['PGRST202','42883'].includes(error.code)){
+    comRoteiros=false;
+    ({data,error}=await supabase.rpc('account_context'));
+  }
   if(error)throw Object.assign(new Error(error.code==='28000'?'Sessão inválida ou expirada.':'Não foi possível carregar o perfil autenticado.'),{statusCode:error.code==='28000'?401:503});
   const account=Array.isArray(data)?data[0]:data;
   if(!account||account.id!==user.id||!account.organizacao?.id||!['responsavelTecnica','nutricionista','equipeCozinha','cliente'].includes(account.perfil))throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
-  return {id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
+  const conta={id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
     registroProfissional:account.registroProfissional??null,organizacao:account.organizacao};
+  if(comRoteiros&&Array.isArray(account.roteiros))Object.defineProperty(conta,'roteiros',{value:account.roteiros,enumerable:false});
+  return conta;
 }
 
 async function requireBearer(request){
@@ -248,10 +256,13 @@ function portalStatus(value){
 // do snapshot: {id, versao (versão do registro no servidor), atualizadoEm, corpo}.
 // O corpo segue docs/contrato-modelos-de-visita.md; o do sistema sai de roteiros.js.
 const SYSTEM_MODEL_UPDATED_AT='2026-10-30T00:00:00.000Z';
-async function visitTemplatesFor(supabase,organizationId,log){
-  const {data,error}=await supabase.rpc('visit_templates_json',{p_organization_id:organizationId});
-  if(error){log?.error({code:error.code},'Falha ao carregar os modelos de visita');throw Object.assign(new Error('Os modelos de visita não estão disponíveis.'),{statusCode:503});}
-  const rows=Array.isArray(data)?data:[];
+async function visitTemplatesFor(supabase,organizationId,log,carregados){
+  let rows=carregados;
+  if(!Array.isArray(rows)){
+    const {data,error}=await supabase.rpc('visit_templates_json',{p_organization_id:organizationId});
+    if(error){log?.error({code:error.code},'Falha ao carregar os modelos de visita');throw Object.assign(new Error('Os modelos de visita não estão disponíveis.'),{statusCode:503});}
+    rows=Array.isArray(data)?data:[];
+  }
   return [{id:ROTEIRO_RDC216_ID,versao:1,atualizadoEm:SYSTEM_MODEL_UPDATED_AT,corpo:roteiroDoSistema()},
     ...rows.filter(row=>row&&typeof row.id==='string'&&row.corpo&&typeof row.corpo==='object')
       .map(row=>({id:row.id,versao:Number(row.versao)||1,atualizadoEm:row.atualizadoEm||null,corpo:{...row.corpo,id:row.id}}))];
@@ -551,7 +562,7 @@ app.post('/v1/sincronizacao/trilha',async(request,reply)=>{
 // synced_records. Todas as consultas usam o JWT do profissional e respeitam RLS.
 app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);
-  const account=await accountFor(supabase,user);
+  const account=await accountFor(supabase,user,{comRoteiros:true});
   const organizationId=account.organizacao?.id;
   if(!organizationId)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
 
@@ -564,7 +575,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
     .select('id,name,segment,cnpj,municipality,state_code,local_responsible,time_zone,active')
     .eq('organization_id',organizationId).eq('active',true).order('name');
   if(!manager){
-    if(!assignedIds.length)return reply.send({geradoEm:new Date().toISOString(),unidades:[],roteiros:await visitTemplatesFor(supabase,organizationId,request.log),profissionais:[{
+    if(!assignedIds.length)return reply.send({geradoEm:new Date().toISOString(),unidades:[],roteiros:await visitTemplatesFor(supabase,organizationId,request.log,account.roteiros),profissionais:[{
       id:account.id,nome:account.nome,email:account.email,perfil:account.perfil,
       registroProfissional:account.registroProfissional,unidades:[],modulos:[]
     }],registros:{}});
@@ -574,7 +585,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   const [{data:units,error:unitsError},{data:snapshotData,error:snapshotError},roteiros]=await Promise.all([
     unitQuery,
     supabase.rpc('portal_snapshot_json'),
-    visitTemplatesFor(supabase,organizationId,request.log)
+    visitTemplatesFor(supabase,organizationId,request.log,account.roteiros)
   ]);
   if(unitsError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   if(snapshotError){request.log.error({code:snapshotError.code},'Falha ao carregar snapshot móvel');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
