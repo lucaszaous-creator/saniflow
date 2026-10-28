@@ -90,12 +90,11 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     if (cheia) {
       // Um membro de teste ainda ativo: o cartão tem o nome, a situação "Ativo" e o botão de desativar.
       const antigo = await browser.evaluate(() => {
-        for (const titulo of document.querySelectorAll('main h2, main h3')) {
-          const nome = titulo.textContent?.trim() ?? '';
-          const cartao = titulo.parentElement;
-          if (!/^Equipe [A-Z0-9]{4}$/.test(nome) || !cartao || !/\bAtivo\b/.test(cartao.textContent ?? '')) continue;
+        for (const cartao of document.querySelectorAll('article')) {
+          const nome = cartao.querySelector('h1, h2, h3, h4, h5, h6')?.textContent?.trim() ?? '';
+          const situacao = [...cartao.querySelectorAll('*')].some((n) => n.children.length === 0 && n.textContent?.trim() === 'Ativo');
           const botao = [...cartao.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Desativar acesso');
-          if (botao) { botao.click(); return nome; }
+          if (/^Equipe [A-Z0-9]{4}$/.test(nome) && situacao && botao) { botao.click(); return nome; }
         }
         return '';
       });
