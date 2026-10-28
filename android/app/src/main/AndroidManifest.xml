@@ -57,6 +57,17 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="app.bopra.example" android:pathPrefix="/l/" />
             </intent-filter>
+
+            <!--
+                Link de recuperação de senha pedido pelo app: abre a tela de nova
+                senha. Sem o app, a mesma URL repassa ao portal no navegador.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.bopra.example" android:path="/redefinir-senha/" />
+            </intent-filter>
         </activity>
 
         <!--

@@ -36,7 +36,9 @@ export function createLocalMailRecovery({ findUser, isActive, createSession, com
           const raw = randomBytes(32).toString('base64url'), key = digest(raw), expiresAt = now() + lifetimeMs;
           for (const [old, item] of tokens) if (item.userId === user.id) tokens.delete(old);
           tokens.set(key, { userId: user.id, expiresAt });
-          messages.unshift({ id: randomUUID(), recipient: user.email, createdAt: now(), expiresAt, digest: key, link: `${portal.href}#recovery_token=${raw}` });
+          // Como o Supabase, respeita o redirect_to da API quando ele fica no portal.
+          const requested = url.searchParams.get('redirect_to'), target = requested && URL.canParse(requested) && new URL(requested).origin === portal.origin ? new URL(requested) : portal;
+          messages.unshift({ id: randomUUID(), recipient: user.email, createdAt: now(), expiresAt, digest: key, link: `${target.origin}${target.pathname}#recovery_token=${raw}` });
           while (messages.length > maxMessages) { const old = messages.pop(); tokens.delete(old.digest); }
         }
         return response({});

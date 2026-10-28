@@ -37,6 +37,9 @@ const SESSION_MAX_AGE=60*60*24*30;
 const recoveryUrl=new URL(env.PASSWORD_RECOVERY_URL||'https://app.bopra.example/');
 if(!webOrigins.has(recoveryUrl.origin)||recoveryUrl.hash||recoveryUrl.search||recoveryUrl.username||recoveryUrl.password||
    (env.NODE_ENV==='production'&&recoveryUrl.protocol!=='https:'))throw new Error('PASSWORD_RECOVERY_URL precisa ser uma URL do portal autorizada, sem parâmetros.');
+// Pedidos feitos pelo app levam o link para /redefinir-senha/: no celular com o
+// Bopra instalado, o App Link abre o app; fora dele, a página repassa ao portal.
+const appRecoveryUrl=new URL('/redefinir-senha/',recoveryUrl.origin);
 
 if(!secureCookies&&env.NODE_ENV==='production')throw new Error('COOKIE_SECURE precisa ser true em produção.');
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('API_PORT inválida.');
@@ -652,23 +655,24 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   });
 });
 
-app.post('/v1/web/acesso/recuperar',{
+// Recuperação compartilhada entre portal e app. As rotas web exigem a origem do
+// portal; as do app seguem /v1/acesso/entrar, sem cookies e sem origem.
+const recoveryRequestOptions={
   schema:{body:{...jsonObject,required:['email'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'}}}},
   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}
-},async(request,reply)=>{
-  requireWebOrigin(request);
-  const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
-  if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
-  return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
-});
-
-app.post('/v1/web/acesso/redefinir',{
+};
+const recoveryResetOptions={
   schema:{body:{...jsonObject,required:['tokenHash','senha'],properties:{
     tokenHash:{type:'string',minLength:20,maxLength:512,pattern:'^[A-Za-z0-9_-]+$'},
     senha:{type:'string',minLength:12,maxLength:128,pattern:'^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$'}
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
-},async(request,reply)=>{
-  requireWebOrigin(request);
+};
+async function requestRecovery(request,reply,redirectTo){
+  const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo});
+  if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
+  return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
+}
+async function resetPassword(request,reply,{web}){
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.verifyOtp({token_hash:request.body.tokenHash,type:'recovery'});
   if(error||!data?.session)return reply.code(400).send({erro:'Este link expirou ou já foi utilizado. Solicite uma nova recuperação.'});
@@ -677,11 +681,25 @@ app.post('/v1/web/acesso/redefinir',{
     const {error:updateError}=await supabase.auth.updateUser({password:request.body.senha});
     if(updateError)return reply.code(400).send({erro:'Não foi possível definir esta senha. Solicite outro link e escolha uma senha diferente, seguindo as regras da organização.'});
     passwordChanged=true;
-    clearAuthCookies(reply);
+    if(web)clearAuthCookies(reply);
     return reply.send({mensagem:'Senha redefinida. Entre novamente com sua nova senha.'});
   }finally{
     await supabase.auth.signOut({scope:passwordChanged?'global':'local'}).catch(()=>{});
   }
+}
+
+app.post('/v1/web/acesso/recuperar',recoveryRequestOptions,async(request,reply)=>{
+  requireWebOrigin(request);
+  return requestRecovery(request,reply,recoveryUrl.href);
+});
+
+app.post('/v1/acesso/recuperar',recoveryRequestOptions,(request,reply)=>requestRecovery(request,reply,appRecoveryUrl.href));
+
+app.post('/v1/acesso/redefinir',recoveryResetOptions,(request,reply)=>resetPassword(request,reply,{web:false}));
+
+app.post('/v1/web/acesso/redefinir',recoveryResetOptions,async(request,reply)=>{
+  requireWebOrigin(request);
+  return resetPassword(request,reply,{web:true});
 });
 
 app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{

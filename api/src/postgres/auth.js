@@ -89,7 +89,7 @@ export function authService(pool,{sendRecovery,origin}={}){
         await pool.query(scope==='global'?'delete from auth.sessions where user_id=$1':'delete from auth.sessions where id=$1',
           [scope==='global'?user.id:user.session_id]);currentToken=null;return {};
       }),
-      resetPasswordForEmail:email=>result(async()=>{
+      resetPasswordForEmail:(email,{redirectTo}={})=>result(async()=>{
         if(!sendRecovery)throw Object.assign(new Error('E-mail não configurado'),{statusCode:503});
         const secret=token();
         const user=await transaction(pool,async c=>{
@@ -99,7 +99,9 @@ export function authService(pool,{sendRecovery,origin}={}){
             on conflict(user_id) do update set token_hash=excluded.token_hash,expires_at=excluded.expires_at`,[row.id,digest(secret)]);
           return row;
         });
-        if(user)await sendRecovery({email:user.email,url:origin+'#recovery_token='+secret});
+        // O app pede o link em /redefinir-senha/; só vale um destino do mesmo portal.
+        const destino=origin&&redirectTo&&URL.canParse(redirectTo)&&new URL(redirectTo).origin===new URL(origin).origin?redirectTo:origin;
+        if(user)await sendRecovery({email:user.email,url:destino+'#recovery_token='+secret});
         return {};
       }),
       verifyOtp:({token_hash,type})=>result(async()=>{

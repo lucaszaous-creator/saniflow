@@ -2,6 +2,7 @@ package br.com.saniflow.dados.rede
 
 import br.com.saniflow.core.acesso.Credencial
 import br.com.saniflow.core.acesso.ErroDeEntrada
+import br.com.saniflow.core.acesso.ErroDeRecuperacao
 import br.com.saniflow.core.acesso.PedidoDeEntrada
 import br.com.saniflow.core.sync.AlteracaoPendente
 import br.com.saniflow.dados.local.EventoDeTrilhaEntidade
@@ -250,6 +251,49 @@ class ApiSaniflow(
             error("O servidor respondeu ${resposta.status.value}")
         }
     }
+
+    /**
+     * Pede o link de recuperação. A resposta é a mesma com ou sem conta para o
+     * e-mail; o link chega em `/redefinir-senha/`, que o App Link abre aqui.
+     */
+    suspend fun pedirRecuperacao(email: String): Result<Unit> = runCatching {
+        val resposta = cliente.post("$base/v1/acesso/recuperar") {
+            setBody(PedidoDeRecuperacaoJson(email = email.trim().lowercase()))
+        }
+        when (resposta.status) {
+            HttpStatusCode.Accepted -> Unit
+            HttpStatusCode.TooManyRequests -> throw FalhaDeRecuperacao(ErroDeRecuperacao.MUITAS_TENTATIVAS)
+            else -> throw FalhaDeRecuperacao(ErroDeRecuperacao.SERVIDOR_INDISPONIVEL)
+        }
+    }
+
+    /** Troca a senha com o token do link. Todas as sessões da conta caem no servidor. */
+    suspend fun redefinirSenha(token: String, senha: String): Result<Unit> = runCatching {
+        val resposta = cliente.post("$base/v1/acesso/redefinir") {
+            setBody(PedidoDeRedefinicaoJson(tokenHash = token, senha = senha))
+        }
+        when (resposta.status) {
+            HttpStatusCode.OK -> Unit
+            HttpStatusCode.BadRequest -> throw FalhaDeRecuperacao(
+                // 400 por senha recusada só acontece depois de o link ser consumido.
+                if (resposta.body<RespostaDeErroJson>().erro.startsWith("Este link"))
+                    ErroDeRecuperacao.LINK_EXPIRADO else ErroDeRecuperacao.SENHA_RECUSADA
+            )
+            HttpStatusCode.TooManyRequests -> throw FalhaDeRecuperacao(ErroDeRecuperacao.MUITAS_TENTATIVAS)
+            else -> throw FalhaDeRecuperacao(ErroDeRecuperacao.SERVIDOR_INDISPONIVEL)
+        }
+    }
+
+    @Serializable
+    data class PedidoDeRecuperacaoJson(val email: String)
+
+    @Serializable
+    data class PedidoDeRedefinicaoJson(val tokenHash: String, val senha: String)
+
+    @Serializable
+    data class RespostaDeErroJson(val erro: String = "")
+
+    class FalhaDeRecuperacao(val motivo: ErroDeRecuperacao) : Exception(motivo.mensagem)
 
     /** O que a entrada devolve: credencial para o cofre e perfil para a sessão. */
     data class Entrada(

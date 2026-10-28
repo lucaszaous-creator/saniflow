@@ -2,6 +2,8 @@ package br.com.saniflow.dados.repositorio
 
 import br.com.saniflow.core.acesso.Credencial
 import br.com.saniflow.core.acesso.ErroDeEntrada
+import br.com.saniflow.core.acesso.ErroDeRecuperacao
+import br.com.saniflow.core.acesso.ValidacaoDeRecuperacao
 import br.com.saniflow.core.acesso.PedidoDeEntrada
 import br.com.saniflow.core.acesso.ValidacaoDeEntrada
 import br.com.saniflow.core.modelo.Id
@@ -156,6 +158,34 @@ class RepositorioDeAcesso(
         withTimeoutOrNull(2_500) { cofre.ler()?.let { api.sair(it) } }
         cofre.limpar()
         sessao.sair()
+    }
+
+    /** Pede o link de recuperação. Lista vazia é "pedido aceito", com ou sem conta. */
+    suspend fun pedirRecuperacao(email: String): List<ErroDeRecuperacao> {
+        ValidacaoDeRecuperacao.validarEmail(email).takeIf { it.isNotEmpty() }?.let { return it }
+        return api.pedirRecuperacao(email).fold({ emptyList() }, { listOf(motivoDaRecuperacao(it)) })
+    }
+
+    /**
+     * Cria a nova senha com o token do link.
+     *
+     * O servidor encerra todas as sessões da conta; se este aparelho estava
+     * conectado, a sessão local sai junto em vez de falhar na próxima sincronização.
+     */
+    suspend fun redefinirSenha(token: String, senha: String, confirmacao: String): List<ErroDeRecuperacao> {
+        ValidacaoDeRecuperacao.validarNovaSenha(senha, confirmacao).takeIf { it.isNotEmpty() }?.let { return it }
+        api.redefinirSenha(token, senha).onFailure { return listOf(motivoDaRecuperacao(it)) }
+        if (cofre.ler() != null) {
+            cofre.limpar()
+            sessao.sair()
+        }
+        return emptyList()
+    }
+
+    private fun motivoDaRecuperacao(falha: Throwable): ErroDeRecuperacao = when (falha) {
+        is ApiSaniflow.FalhaDeRecuperacao -> falha.motivo
+        is IOException -> ErroDeRecuperacao.SEM_REDE
+        else -> ErroDeRecuperacao.SERVIDOR_INDISPONIVEL
     }
 
     fun credencial(): Credencial? = cofre.ler()
