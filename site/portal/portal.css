@@ -332,3 +332,5 @@ tbody tr:hover{background:var(--sf-papel3)}
   .print-foot{margin-top:16pt;color:#55607A;font-size:8pt}
   @page{size:A4;margin:14mm 12mm}
 }
+/* Aceite dos termos sob o botão de entrar: texto curto, sem empurrar o cartão. */
+.login-terms{margin:10px 0 0;color:var(--sf-tinta3);font-size:12px;line-height:1.6;text-align:center}.login-terms a{color:var(--sf-acento);font-weight:600;text-decoration:underline;text-underline-offset:3px}
