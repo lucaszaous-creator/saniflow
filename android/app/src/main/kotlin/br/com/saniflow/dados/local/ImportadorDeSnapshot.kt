@@ -86,6 +86,7 @@ object ImportadorDeSnapshot {
             cadastro.limparCompromissosDoSnapshot()
             cadastro.limparInsumosDoSnapshot()
             cadastro.limparFichasConfirmadas()
+            cadastro.limparRoteirosConfirmados()
             lotes.limparLotesConfirmados()
             lotes.limparMovimentosConfirmados()
             temperaturas.limparMedicoesConfirmadas()
@@ -122,8 +123,24 @@ object ImportadorDeSnapshot {
                 )
             })
 
-            val roteiroPadrao = RoteiroRdc216.roteiro().paraEntidade(agora)
-            cadastro.salvarRoteiros(listOf(roteiroPadrao))
+            // Modelos valem para a organização inteira e chegam fora de `registros`.
+            // Servidor antigo não manda a chave; aí a RDC 216 do núcleo continua valendo.
+            snapshot.roteiros.orEmpty().forEach { modelo ->
+                if (temPendente(pendentes, "roteiro", modelo.id, modelo.corpo)) return@forEach
+                val entidade = runCatching { roteiroDoSnapshot(modelo, agora) }.getOrNull()
+                if (entidade == null) {
+                    // Um modelo quebrado não pode travar a carteira inteira: fica de
+                    // fora da lista de escolha e aparece na contagem de inválidos.
+                    invalidos++
+                    return@forEach
+                }
+                cadastro.salvarRoteiros(listOf(entidade))
+                banco.sincronizacaoDao().salvarVersao(VersaoDeRegistroEntidade("ROTEIRO", modelo.id, modelo.versao))
+                importados++
+            }
+            if (cadastro.roteiro(RoteiroRdc216.ID) == null) {
+                cadastro.salvarRoteiros(listOf(RoteiroRdc216.roteiro().paraEntidade(agora)))
+            }
 
             snapshot.registros.forEach { (tipo, registros) ->
                 registros.forEach recordLoop@ { registro ->
@@ -184,6 +201,13 @@ object ImportadorDeSnapshot {
             cadastro.atualizarVinculosDasFichas()
         }
         return Resultado(importados, invalidos)
+    }
+
+    /** Converte o modelo do snapshot, conferindo itens, faixas e opções antes de gravar. */
+    internal fun roteiroDoSnapshot(modelo: ApiSaniflow.RoteiroDoSnapshot, padrao: Instant): RoteiroEntidade {
+        val roteiro = RoteiroJson.deCorpo(modelo.id, modelo.corpo)
+        require(roteiro.id.valor == modelo.id) { "Modelo com id divergente do registro." }
+        return roteiro.paraEntidade(instante(modelo.atualizadoEm, padrao), pendente = false, versaoNoServidor = modelo.versao)
     }
 
     private fun temPendente(
@@ -365,8 +389,8 @@ object ImportadorDeSnapshot {
     ) = VisitaEntidade(
         id = row.id, unidadeId = row.unidadeId,
         nomeDaUnidade = unidades[row.unidadeId]?.nome ?: "Unidade",
-        roteiroId = texto(row.corpo, "roteiroId") ?: RoteiroRdc216.roteiro().id.valor,
-        nomeDoRoteiro = texto(row.corpo, "nomeDoRoteiro") ?: RoteiroRdc216.roteiro().nome,
+        roteiroId = texto(row.corpo, "roteiroId") ?: RoteiroRdc216.ID,
+        nomeDoRoteiro = texto(row.corpo, "nomeDoRoteiro") ?: RoteiroRdc216.NOME,
         donoId = texto(row.corpo, "donoId") ?: "sem-atribuicao",
         iniciadaEm = instante(row.corpo, "iniciadaEmMillis", em),
         encerradaEm = instanteOpcional(row.corpo, "encerradaEmMillis"),
@@ -375,7 +399,11 @@ object ImportadorDeSnapshot {
         assinaturaNome = texto(row.corpo, "assinaturaNome"),
         assinaturaCargo = texto(row.corpo, "assinaturaCargo"),
         assinaturaEm = instanteOpcional(row.corpo, "assinaturaEmMillis"),
-        pendente = false
+        pendente = false,
+        roteiroVersao = inteiro(row.corpo, "roteiroVersao") ?: 1,
+        itensExtrasJson = (row.corpo["itensExtras"] as? JsonArray)
+            ?.let { extras -> RoteiroJson.itensParaTexto(extras.map { RoteiroJson.itemDeJson(it.jsonObject) }) }
+            ?: "[]"
     )
 
     private fun resposta(row: ApiSaniflow.RegistroDoSnapshot, em: Instant): RespostaEntidade {
@@ -385,7 +413,8 @@ object ImportadorDeSnapshot {
             itemId = texto(body, "itemId") ?: error("itemId ausente"),
             resposta = enumSeguro(texto(body, "resposta") ?: error("resposta ausente")),
             comentario = texto(body, "comentario"), anexos = lista(body, "anexos"),
-            respondidoEm = instante(body, "respondidoEmMillis", em), pendente = false
+            respondidoEm = instante(body, "respondidoEmMillis", em), pendente = false,
+            valor = texto(body, "valor")
         )
     }
 
@@ -448,7 +477,8 @@ object ImportadorDeSnapshot {
             utensilios = lista(body, "utensilios"), substituiVersao = texto(body, "substituiVersao"),
             atualizadaEm = em, pendente = false,
             produtoId = texto(body, "produtoId"),
-            versaoNoServidor = row.versao
+            versaoNoServidor = row.versao,
+            arquivado = booleano(body, "arquivado") ?: false
         )
     }
 
@@ -501,7 +531,8 @@ object ImportadorDeSnapshot {
             transgenico = booleano(body, "transgenico") ?: false,
             atualizadoEm = em,
             pendente = false,
-            versaoNoServidor = row.versao
+            versaoNoServidor = row.versao,
+            arquivado = booleano(body, "arquivado") ?: false
         )
     }
 

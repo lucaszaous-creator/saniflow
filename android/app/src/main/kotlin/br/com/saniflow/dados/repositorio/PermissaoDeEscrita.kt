@@ -55,6 +55,17 @@ class PermissaoDeEscrita(private val sessao: Sessao, private val banco: () -> br
         }
     }
 
+    /** Gestão: só RT e nutricionista excluem lançamentos e gerenciam cadastros técnicos. */
+    suspend fun permiteGestao(): Boolean {
+        val estado = sessao.estado.first()
+        return estado.autenticado && estado.perfil in setOf(Perfil.RESPONSAVEL_TECNICA, Perfil.NUTRICIONISTA)
+    }
+
+    suspend fun exigirPerfilDeGestao() {
+        exigir()
+        if (!permiteGestao()) throw SecurityException("Somente a responsável técnica ou nutricionista pode fazer esta alteração.")
+    }
+
     suspend fun exigirPerfilTecnico() {
         exigir()
         if (sessao.estado.first().perfil !in setOf(Perfil.RESPONSAVEL_TECNICA, Perfil.NUTRICIONISTA)) {

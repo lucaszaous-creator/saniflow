@@ -88,6 +88,27 @@ interface CadastroDao {
     @Query("SELECT * FROM roteiro WHERE id = :id")
     suspend fun roteiro(id: String): RoteiroEntidade?
 
+    @Query("SELECT * FROM roteiro ORDER BY nome")
+    suspend fun roteirosAgora(): List<RoteiroEntidade>
+
+    @Query("DELETE FROM roteiro WHERE pendente = 0 AND NOT EXISTS (SELECT 1 FROM alteracao_pendente a WHERE a.entidade = 'ROTEIRO' AND a.registroId = roteiro.id)")
+    suspend fun limparRoteirosConfirmados()
+
+    @Query("SELECT * FROM equipamento WHERE unidadeId = :unidadeId ORDER BY ativo DESC, nome")
+    fun todosEquipamentosDaUnidade(unidadeId: String): Flow<List<EquipamentoEntidade>>
+
+    @Query("SELECT * FROM equipamento WHERE id = :id")
+    suspend fun equipamento(id: String): EquipamentoEntidade?
+
+    @Query("DELETE FROM compromisso WHERE id = :id")
+    suspend fun apagarCompromisso(id: String)
+
+    @Query("UPDATE insumo SET arquivado = :arquivado, pendente = 1, atualizadoEm = :em WHERE id = :id")
+    suspend fun arquivarInsumo(id: String, arquivado: Boolean, em: Instant)
+
+    @Query("UPDATE ficha_tecnica SET arquivado = :arquivado, pendente = 1 WHERE id = :id")
+    suspend fun arquivarFicha(id: String, arquivado: Boolean)
+
     @Query("SELECT * FROM documento WHERE unidadeId = :unidadeId ORDER BY venceEm IS NULL, venceEm")
     fun documentosDaUnidade(unidadeId: String): Flow<List<DocumentoEntidade>>
 
@@ -120,6 +141,9 @@ interface CadastroDao {
 
     @Query("SELECT * FROM insumo WHERE unidadeId = :unidadeId")
     fun insumosDaUnidade(unidadeId: String): Flow<List<InsumoEntidade>>
+
+    @Query("SELECT * FROM insumo WHERE unidadeId = :unidadeId AND arquivado = 0")
+    fun insumosAtivosDaUnidade(unidadeId: String): Flow<List<InsumoEntidade>>
 
     @Query("SELECT * FROM insumo WHERE unidadeId = :unidadeId")
     suspend fun insumosAgora(unidadeId: String): List<InsumoEntidade>
@@ -196,6 +220,13 @@ interface LoteDao {
     @Query("SELECT codigo FROM lote WHERE unidadeId = :unidadeId AND manipuladoEm BETWEEN :de AND :ate")
     suspend fun codigosDoDia(unidadeId: String, de: LocalDateTime, ate: LocalDateTime): List<String>
 
+    /** Exclusão local de lançamento errado; a fila leva a exclusão lógica ao servidor. */
+    @Query("DELETE FROM lote WHERE id = :id")
+    suspend fun apagar(id: String)
+
+    @Query("DELETE FROM movimento_de_lote WHERE loteId = :loteId")
+    suspend fun apagarMovimentos(loteId: String)
+
     @Query("UPDATE lote SET alertasEnviados = :degraus WHERE id = :id")
     suspend fun marcarAlertas(id: String, degraus: List<String>)
 
@@ -233,6 +264,9 @@ interface TemperaturaDao {
     suspend fun medicaoAgora(id: String): MedicaoEntidade?
 
     @Upsert suspend fun salvar(medicao: MedicaoEntidade)
+
+    @Query("DELETE FROM medicao WHERE id = :id")
+    suspend fun apagarMedicao(id: String)
     @Upsert suspend fun salvarTodas(medicoes: List<MedicaoEntidade>)
 
     @Query("SELECT * FROM medicao WHERE unidadeId = :unidadeId AND em BETWEEN :de AND :ate ORDER BY em DESC")
@@ -361,6 +395,9 @@ interface VisitaDao {
 
     @Query("SELECT * FROM nao_conformidade WHERE id = :id")
     suspend fun naoConformidade(id: String): NaoConformidadeEntidade?
+
+    @Query("DELETE FROM nao_conformidade WHERE id = :id")
+    suspend fun apagarNaoConformidade(id: String)
 
     @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId AND fechadaEm IS NULL")
     suspend fun abertasAgora(unidadeId: String): List<NaoConformidadeEntidade>

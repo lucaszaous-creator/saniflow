@@ -75,6 +75,13 @@ class TrabalhoDeSincronizacao(
             pendentes = dao.pendentes().map { it.paraDominio() }.filter { it.autoria.profissionalId.valor == credencial.profissionalId }
         }
         val anexosEnviados = arquivos.enviar(pendentes)
+        // PDF de documento cadastrado no aparelho: sobe quando o servidor já
+        // conhece o documento, e o vínculo entra na fila para a próxima rodada.
+        val pdfsEnviados = br.com.saniflow.dados.repositorio.EnviadorDeDocumentos(
+            banco, api, credencial, aplicacao.pastaDeDocumentosPendentes(credencial.profissionalId)
+        ).enviar(pendentes)
+        if (!pdfsEnviados) aplicacao.sessao.registrarFalhaDeSincronizacao(credencial.profissionalId,
+            "Há PDFs de documentos aguardando envio. O cadastro continua no aparelho.")
         val semReserva = br.com.saniflow.dados.repositorio.bloqueiosDeLotesSemReserva(pendentes)
         if (semReserva.isNotEmpty()) {
             dao.registrarFalha(semReserva.toList(), Instant.now(), br.com.saniflow.dados.repositorio.MOTIVO_LOTE_SEM_RESERVA)

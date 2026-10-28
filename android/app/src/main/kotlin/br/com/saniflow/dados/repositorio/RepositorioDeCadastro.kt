@@ -13,6 +13,10 @@ import br.com.saniflow.core.checklist.ScoreDeConformidade
 import br.com.saniflow.core.checklist.Comparativo
 import br.com.saniflow.core.checklist.ComparativoDeVisitas
 import br.com.saniflow.core.checklist.PontoDeConformidade
+import br.com.saniflow.core.checklist.ModelosDeVisita
+import br.com.saniflow.core.checklist.RespostaTipada
+import br.com.saniflow.dados.local.itensExtras
+import kotlinx.serialization.json.jsonObject
 import br.com.saniflow.core.documento.DocumentoNaLista
 import br.com.saniflow.core.documento.PastaDaUnidade
 import br.com.saniflow.core.documento.SituacaoDoDocumento
@@ -109,7 +113,7 @@ class RepositorioDeCadastro(
     fun documentos(unidadeId: Id): Flow<List<Documento>> =
         cadastroDao.documentosDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
 
-    fun roteiros() = cadastroDao.roteiros().map { linhas -> linhas.map { it.paraDominio() } }
+    fun roteiros() = cadastroDao.roteiros().map { linhas -> linhas.mapNotNull { it.paraDominio() } }
 
     // ── Agenda ────────────────────────────────────────────────────────────
 
@@ -153,6 +157,75 @@ class RepositorioDeCadastro(
 
     fun insumos(unidadeId: Id): Flow<List<Insumo>> =
         cadastroDao.insumosDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    /** Para as listas de escolha: arquivado não entra em ficha nova. */
+    fun insumosAtivos(unidadeId: Id): Flow<List<Insumo>> =
+        cadastroDao.insumosAtivosDaUnidade(unidadeId.valor).map { linhas -> linhas.map { it.paraDominio() } }
+
+    fun insumosArquivados(unidadeId: Id): Flow<Set<Id>> =
+        cadastroDao.insumosDaUnidade(unidadeId.valor).map { linhas -> linhas.filter { it.arquivado }.map { Id(it.id) }.toSet() }
+
+    fun fichasArquivadas(unidadeId: Id): Flow<Set<Id>> =
+        cadastroDao.fichasDaUnidade(unidadeId.valor).map { linhas -> linhas.filter { it.arquivado }.map { Id(it.id) }.toSet() }
+
+    /**
+     * Arquiva ou desarquiva um insumo.
+     *
+     * O corpo vai inteiro, com `arquivado`, como pede o contrato: arquivar não
+     * apaga o insumo das fichas que já o usam, só tira das listas de escolha.
+     */
+    suspend fun arquivarInsumo(id: Id, arquivado: Boolean, autoria: Autoria, perfil: Perfil): ResultadoDoInsumo {
+        if (!permissaoDeEscrita.permiteCadastroTecnico() || !perfil.veCusto) return ResultadoDoInsumo.SemPermissao
+        return banco.withTransaction {
+            val linha = cadastroDao.insumo(id.valor)
+                ?: return@withTransaction ResultadoDoInsumo.Invalido(listOf("Este insumo não está mais disponível nesta unidade."))
+            if (linha.arquivado == arquivado) return@withTransaction ResultadoDoInsumo.Salvo(linha.paraDominio())
+            val insumo = linha.paraDominio()
+            cadastroDao.arquivarInsumo(id.valor, arquivado, autoria.em)
+            val corpo = Json.encodeToJsonElement(InsumoParaEnvio.serializer(), InsumoParaEnvio.de(insumo, Id(linha.unidadeId))).jsonObject
+            auditoria.registrar(
+                entidade = Entidade.INSUMO,
+                registroId = id,
+                tipo = TipoDeAlteracao.ATUALIZACAO,
+                acao = AcaoDeTrilha.ALTERACAO,
+                descricao = if (arquivado) "Insumo arquivado: ${insumo.nome}" else "Insumo desarquivado: ${insumo.nome}",
+                corpo = kotlinx.serialization.json.JsonObject(corpo + ("arquivado" to kotlinx.serialization.json.JsonPrimitive(arquivado))).toString(),
+                autoria = autoria,
+                unidadeId = Id(linha.unidadeId),
+                valorAnterior = (!arquivado).toString(),
+                valorNovo = arquivado.toString(),
+                versaoBase = linha.versaoNoServidor
+            )
+            ResultadoDoInsumo.Salvo(insumo)
+        }
+    }
+
+    /** Arquiva ou desarquiva uma versão de ficha. A ficha continua legível no histórico. */
+    suspend fun arquivarFicha(id: Id, arquivado: Boolean, autoria: Autoria, perfil: Perfil): ResultadoDaFicha {
+        if (!permissaoDeEscrita.permiteCadastroTecnico() || !perfil.veCusto) return ResultadoDaFicha.SemPermissao
+        return banco.withTransaction {
+            val linha = cadastroDao.fichaAgora(id.valor)
+                ?: return@withTransaction ResultadoDaFicha.Invalida(listOf("Esta ficha não está mais disponível nesta unidade."))
+            val ficha = linha.paraDominio()
+            if (linha.arquivado == arquivado) return@withTransaction ResultadoDaFicha.Salva(ficha)
+            cadastroDao.arquivarFicha(id.valor, arquivado)
+            val corpo = Json.encodeToJsonElement(FichaParaEnvio.serializer(), FichaParaEnvio.de(ficha)).jsonObject
+            auditoria.registrar(
+                entidade = Entidade.FICHA_TECNICA,
+                registroId = id,
+                tipo = TipoDeAlteracao.ATUALIZACAO,
+                acao = AcaoDeTrilha.ALTERACAO,
+                descricao = if (arquivado) "Ficha técnica arquivada: ${ficha.nome}" else "Ficha técnica desarquivada: ${ficha.nome}",
+                corpo = kotlinx.serialization.json.JsonObject(corpo + ("arquivado" to kotlinx.serialization.json.JsonPrimitive(arquivado))).toString(),
+                autoria = autoria,
+                unidadeId = Id(linha.unidadeId),
+                valorAnterior = (!arquivado).toString(),
+                valorNovo = arquivado.toString(),
+                versaoBase = linha.versaoNoServidor
+            )
+            ResultadoDaFicha.Salva(ficha)
+        }
+    }
 
     /**
      * Ficha com custo e composição já resolvidos.
@@ -340,10 +413,11 @@ class RepositorioDeCadastro(
                 if (roteiro == null) {
                     detalhes += "Roteiro não disponível no cadastro local; respostas armazenadas: ${mapaRespostas.size}."
                 } else {
-                    roteiro.itens.sortedBy { it.ordem }.forEach { item ->
+                    (roteiro.itens.sortedBy { it.ordem } + visita.itensExtras().sortedBy { it.ordem }).forEach { item ->
                         val resposta = mapaRespostas[item.id.valor]
                         val valor = resposta?.resposta?.let { bruto ->
-                            runCatching { RespostaDeItem.valueOf(bruto).rotulo }.getOrDefault(bruto)
+                            runCatching { RespostaDeItem.valueOf(bruto).rotulo }.getOrDefault(bruto) +
+                                RespostaTipada.rotuloDoValor(item, resposta?.valor)?.let { " ($it)" }.orEmpty()
                         } ?: "Sem resposta registrada"
                         detalhes += "${item.titulo} · ${item.texto}: $valor${resposta?.comentario?.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()}"
                     }
@@ -519,9 +593,15 @@ class RepositorioDeCadastro(
      * comparativo vazio, que a tela teria de tratar como se fosse resultado.
      */
     suspend fun comparativoDaUnidade(unidadeId: Id): ComparativoDeVisitas? {
-        val encerradas = visitaDao.encerradasAgora(unidadeId.valor, limite = 2)
+        val encerradas = visitaDao.encerradasAgora(unidadeId.valor, limite = LIMITE_DA_LINHAGEM)
         val ultima = encerradas.firstOrNull() ?: return null
         val roteiro = cadastroDao.roteiro(ultima.roteiroId)?.paraDominio() ?: return null
+        // A visita anterior é a da mesma linhagem do modelo: comparar a RDC 216
+        // com um roteiro de abertura de cozinha daria variação que não existiu.
+        val todos = cadastroDao.roteirosAgora().mapNotNull { it.paraDominio() }
+        val raiz = ModelosDeVisita.raiz(roteiro.id, todos)
+        val anterior = encerradas.drop(1).firstOrNull { ModelosDeVisita.raiz(Id(it.roteiroId), todos) == raiz }
+        val roteiroAnterior = anterior?.let { linha -> todos.firstOrNull { it.id.valor == linha.roteiroId } }
 
         suspend fun completa(entidade: br.com.saniflow.dados.local.VisitaEntidade) =
             entidade.paraDominio(
@@ -530,7 +610,8 @@ class RepositorioDeCadastro(
             )
 
         return Comparativo.entre(
-            anterior = encerradas.getOrNull(1)?.let { completa(it) },
+            anterior = roteiroAnterior?.let { anterior?.let { completa(it) } },
+            roteiroAnterior = roteiroAnterior,
             atual = completa(ultima),
             roteiro = roteiro,
             fuso = fuso
@@ -545,18 +626,25 @@ class RepositorioDeCadastro(
      * número grande da tela nunca discordam.
      */
     suspend fun serieDeConformidade(unidadeId: Id): List<PontoDeConformidade> {
-        val encerradas = visitaDao.encerradasAgora(unidadeId.valor, limite = Comparativo.PONTOS_NO_GRAFICO)
+        val encerradas = visitaDao.encerradasAgora(unidadeId.valor, limite = LIMITE_DA_LINHAGEM)
         if (encerradas.isEmpty()) return emptyList()
-        val roteiro = cadastroDao.roteiro(encerradas.first().roteiroId)?.paraDominio() ?: return emptyList()
+        // Cada visita é pontuada pelo modelo que usou, e só entra a linhagem da
+        // visita mais recente: notas de modelos diferentes não formam série.
+        val todos = cadastroDao.roteirosAgora().mapNotNull { it.paraDominio() }
+        val porId = todos.associateBy { it.id }
+        val raiz = ModelosDeVisita.raiz(Id(encerradas.first().roteiroId), todos)
+        val daLinhagem = encerradas
+            .filter { ModelosDeVisita.raiz(Id(it.roteiroId), todos) == raiz }
+            .take(Comparativo.PONTOS_NO_GRAFICO)
 
         return Comparativo.serie(
-            visitas = encerradas.map { entidade ->
+            visitas = daLinhagem.map { entidade ->
                 entidade.paraDominio(
                     respostas = visitaDao.respostasAgora(entidade.id)
                         .associate { Id(it.itemId) to it.paraDominio() }
                 )
             },
-            roteiro = roteiro,
+            roteiroDe = { visita -> porId[visita.roteiroId] },
             fuso = fuso
         )
     }
@@ -656,7 +744,7 @@ class RepositorioDeCadastro(
                 em = em,
                 pendente = true,
                 versaoNoServidor = anterior?.versaoNoServidor
-            ))
+            ).copy(arquivado = anterior?.arquivado ?: false))
         )
 
         val corpo = Json.encodeToString(InsumoParaEnvio.de(insumo, rascunho.unidadeId))
@@ -791,7 +879,7 @@ class RepositorioDeCadastro(
     )
 
     @Serializable
-    private data class InsumoParaEnvio(
+    internal data class InsumoParaEnvio(
         val id: String,
         val unidadeId: String,
         val nome: String,
@@ -826,10 +914,10 @@ class RepositorioDeCadastro(
     }
 
     @Serializable
-    private data class RendimentoParaEnvio(val valor: Double, val unidade: String)
+    internal data class RendimentoParaEnvio(val valor: Double, val unidade: String)
 
     @Serializable
-    private data class FichaParaEnvio(
+    internal data class FichaParaEnvio(
         val id: String,
         val unidadeId: String,
         val nome: String,
@@ -879,6 +967,8 @@ class RepositorioDeCadastro(
     }
 
     private companion object {
+        /** Quantas visitas encerradas se olham para achar a mesma linhagem. */
+        const val LIMITE_DA_LINHAGEM = 60
         val DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
         val DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.forLanguageTag("pt-BR"))
         val DATA_HORA_LOCAL = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.forLanguageTag("pt-BR"))

@@ -47,7 +47,7 @@ import java.util.concurrent.ConcurrentHashMap
         EventoDeTrilhaEntidade::class,
         FaixaDeSequencialEntidade::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -62,6 +62,28 @@ abstract class BancoLocal : RoomDatabase() {
     abstract fun sincronizacaoDao(): SincronizacaoDao
 
     companion object {
+        /**
+         * Modelos de visita versionados, itens tipados e arquivamento.
+         *
+         * Roteiro antigo vira publicado: estava em uso. A RDC 216 é marcada como
+         * do sistema para nunca ser oferecida à edição.
+         */
+        val MIGRACAO_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE roteiro ADD COLUMN situacao TEXT NOT NULL DEFAULT 'publicado'")
+                db.execSQL("ALTER TABLE roteiro ADD COLUMN substituiVersao TEXT")
+                db.execSQL("ALTER TABLE roteiro ADD COLUMN origemId TEXT")
+                db.execSQL("ALTER TABLE roteiro ADD COLUMN doSistema INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE roteiro ADD COLUMN pendente INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE roteiro ADD COLUMN versaoNoServidor INTEGER")
+                db.execSQL("UPDATE roteiro SET doSistema = 1 WHERE id = 'roteiro-rdc216'")
+                db.execSQL("ALTER TABLE visita ADD COLUMN roteiroVersao INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE visita ADD COLUMN itensExtrasJson TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE resposta_de_visita ADD COLUMN valor TEXT")
+                db.execSQL("ALTER TABLE insumo ADD COLUMN arquivado INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE ficha_tecnica ADD COLUMN arquivado INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         val MIGRACAO_13_14 = object : Migration(13, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE unidade ADD COLUMN timeZone TEXT NOT NULL DEFAULT 'America/Sao_Paulo'")
@@ -179,7 +201,7 @@ abstract class BancoLocal : RoomDatabase() {
 
         private fun construir(contexto: Context, nome: String): BancoLocal =
             Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14, MIGRACAO_14_15)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes
