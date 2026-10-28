@@ -1,3 +1,27 @@
+# Implantação
+
+**Para colocar no ar, siga [docs/lancamento-na-vps.md](../../docs/lancamento-na-vps.md).**
+Os scripts desta pasta fazem tudo na VPS:
+
+| Script | O que faz |
+| --- | --- |
+| `instalar.sh` | Instala ou atualiza: segredos, site com domínio, PostgreSQL, migrações, API, Caddy com HTTPS, conferência e primeira conta. `--teste-local` roda o mesmo caminho nesta máquina, com `*.bopra.localhost`, certificados internos e SMTP de teste (Mailpit). |
+| `configurar-pagamento.sh` | Liga a Stripe a partir da chave secreta: planos, webhook e portal do cliente. |
+| `backup.sh` / `restaurar.sh` | Backup diário do banco, com retenção, e restauração. |
+| `compose.yaml` | Serviços de produção. `compose.teste.yaml` acrescenta o SMTP de teste. |
+
+Teste local completo, como no CI (job `integration` do workflow "PostgreSQL próprio"):
+
+```bash
+infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"
+# o navegador precisa confiar na CA local do Caddy:
+docker cp saniflow-proxy-1:/data/caddy/pki/authorities/local/root.crt tmp/caddy-root.crt
+certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n "Bopra teste local" -i tmp/caddy-root.crt
+npx e2e run --config e2e.infra.config.ts
+```
+
+As seções abaixo detalham a configuração que os scripts escrevem.
+
 # Instalação preparada para PostgreSQL próprio
 
 Este pacote prepara uma API, PostgreSQL 16 privado e Caddy. Não compra VPS/domínio
