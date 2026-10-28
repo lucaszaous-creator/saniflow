@@ -1,0 +1,32 @@
+import { describe, test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import { readFile } from 'node:fs/promises';
+
+// Roteiro da visita na instalação real (PostgreSQL próprio): duas visitas
+// seguidas respondem o mesmo item. O banco identifica a resposta por visita e
+// item, então a segunda não pode colidir com a primeira.
+const CONTA = process.env.BOPRA_CONTA_TESTE || 'tmp/teste-local/etc/conta-teste.json';
+
+describe('roteiro da visita (instalação real)', { tags: ['infra'] }, () => {
+  test('o mesmo item é respondido em duas visitas seguidas', async ({ app, screen }) => {
+    const conta = JSON.parse(await readFile(CONTA, 'utf8')) as { email: string; senha: string };
+    await app.open('/portal/');
+    await screen.getByRole('textbox', 'E-mail').fill(conta.email);
+    await screen.getByRole('textbox', 'Senha').fill(conta.senha);
+    await screen.getByRole('button', 'Entrar na minha conta').tap();
+    await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeVisible();
+    for (const rodada of [1, 2]) {
+      await app.open(`/portal/?r=${Date.now()}#routines`);
+      await screen.getByRole('button', 'Novo check-in').tap();
+      await screen.getByRole('dialog', 'Registrar início de check-in').getByRole('button', 'Iniciar check-in').tap();
+      const linha = screen.getByRole('row').filter({ hasText: '0 respostas registradas' }).first();
+      await linha.getByRole('button', 'Abrir visita →').tap();
+      await screen.getByRole('button', 'Preencher ou corrigir item').tap();
+      const item = screen.getByRole('dialog', 'Responder item do checklist');
+      await item.getByRole('combobox', 'Item do roteiro').selectOption({ index: 0 });
+      await item.getByRole('combobox', 'Resultado').selectOption('Conforme');
+      await item.getByRole('button', 'Salvar resposta').tap();
+      await expect(item, `visita ${rodada}`).toBeHidden();
+    }
+  });
+});
