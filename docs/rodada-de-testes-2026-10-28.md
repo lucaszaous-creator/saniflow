@@ -7,11 +7,51 @@ a conclusão geral responde à pergunta final.
 
 | # | Teste | Situação |
 |---|---|---|
-| 1 | Testes de integração dos fluxos críticos (estilo request spec) | Passos 1 e 2 feitos; testes (passos 4 a 8) pendentes |
-| 2 | Refatoração segura do `site/portal/portal.js` em camadas | Passos 1 a 4 feitos (mapa e plano); execução pendente |
-| 3 | Auditoria de segurança (regras no front, segredos, RLS e policies) | Relatório completo (2 altos, 3 médios); correções esperam OK, uma por vez |
-| 4 | Idempotência de webhooks e pagamentos | Mapa e plano feitos; espera OK antes de alterar código |
-| 5 | Condições de corrida (ler, decidir, gravar) | Lista e plano feitos; 2 corridas reais e 2 menores; espera OK e revisão das migrations |
+| 1 | Testes de integração dos fluxos críticos (estilo request spec) | Frases escritas; matriz feita: 25 de 79 frases cobertas, 48 parciais, 6 sem teste. Falta: confirmar as frases e escrever os testes (passos 4 a 8) |
+| 2 | Refatoração segura do `site/portal/portal.js` em camadas | Mapa e plano feitos; 9 dos 12 bugs confirmados com e2e e Jev. Falta: OK para começar o passo 0 |
+| 3 | Auditoria de segurança (regras no front, segredos, RLS e policies) | Relatório validado: T1 a T5 confirmados na instalação real; S1 a S4 sem exploração hoje; nada a rotacionar. Falta: OK para cada correção |
+| 4 | Idempotência de webhooks e pagamentos | Plano feito; webhook já idempotente (suíte); falta `Idempotency-Key` (confirmado). Falta: OK no plano |
+| 5 | Condições de corrida (ler, decidir, gravar) | C1 e C2 confirmados, C3 confirmado pela suíte, C4 não reproduzido. Falta: OK no plano e revisão das migrations |
+| — | Validação com e2e e Jev dos 5 testes | Feita: 29 achados, 21 confirmados, 3 com a proteção funcionando, 5 não reproduzidos. O procedimento se repete com os comandos da seção própria |
+
+## Onde estamos
+
+Nada do código foi alterado nesta rodada: só testes de validação, scripts de
+validação e este documento. Todas as correções esperam o OK do proprietário,
+uma por vez, e cada migration é mostrada antes de rodar.
+
+**Decisões que dependem do proprietário:**
+
+1. **F5, 49 h (Teste 1):** o código recusa o checkout quando faltam *menos* de
+   49 h de avaliação e deixa assinar com mais de 49 h, com a cobrança no fim
+   da avaliação. A frase do Teste 1 dizia o contrário. Qual é o comportamento
+   desejado?
+2. **Frases do Teste 1:** confirmar as frases (F1 a F10) para escrever os
+   testes; a matriz mostra onde já há teste.
+3. **E2E de fumaça até o checkout real (Teste 1):** fazer ou não.
+4. **Plano do Teste 2:** OK para o passo 0 (testes de caracterização) e a
+   refatoração.
+5. **Correções do Teste 3, 4 e 5:** OK em cada uma, nesta ordem sugerida.
+
+**Fila de correções, por risco e já com prova:**
+
+| Ordem | Correção | Risco | Prova que vai virar "não reproduzido" |
+|---|---|---|---|
+| 1 | T1: o servidor recalcula a avaliação da temperatura (mantendo a leitura offline válida) | alto | `t3-t1-temperatura-forjada` |
+| 2 | T2: fechar NC só gestor, com ordem de estados | alto | `t3-t2-nc-fechada-pela-equipe` |
+| 3 | C1: ID do registro gerado ao abrir o formulário + repetição idêntica vira "já aplicado" | médio | `t5-c1-resposta-perdida`, `t5-c1-servidor-repeticao` |
+| 4 | T3: exclusão só para gestor | médio | `t3-t3-exclusao-pela-equipe` |
+| 5 | T4: autoria sempre preenchida pelo servidor | médio | `t3-t4-autoria-forjada` |
+| 6 | T5: validade do lote imutável depois de criada | médio | `t3-t5-validade-estendida` |
+| 7 | Bug 3 do Teste 2: baixa no lote certo (código igual em unidades diferentes) | médio | `t2-b3-baixa-lote-errado` |
+| 8 | C2: boas-vindas sem duplicar (`dedupe_key` na fila de e-mail) | baixo | `t5-c2-boas-vindas-duplicada` |
+| 9 | Teste 4: `Idempotency-Key` no checkout e no portal de cobrança; webhook simultâneo responde 409 | baixo | `t4-idempotency-key` |
+| 10 | Demais bugs confirmados do Teste 2 (2, 4, 5, 6, 7, 8, 9, 10) | baixo | casos `t2-b*` |
+| 11 | S3 e S4: FORCE RLS e RLS nas tabelas internas (migration só de policies) | baixo | `ferramentas/validar-banco-s1-s4.sql` |
+
+**Evidências guardadas:** `tests/validacao-rodada.e2e.ts`,
+`tests-infra/validacao-rodada.e2e.ts`, `ferramentas/validar-webhook-infra.mjs`
+e `ferramentas/validar-banco-s1-s4.sql`; os relatórios saem em `.e2e/`.
 
 ## Teste 1 — testes de integração dos fluxos críticos
 
