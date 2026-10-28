@@ -357,6 +357,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
 
 /* Confiança */
 .trust-grid-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:56px;align-items:center}
+.trust .trust-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
 .trust h2{margin-bottom:32px}
 
 /* Planos */
@@ -459,6 +460,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
   .desktop-nav,.login-link{display:none}
   .menu-toggle{display:block}
   .hero-grid,.trust-grid-wrap,.contact-box,.faq-grid{grid-template-columns:1fr}
+  .trust .trust-grid{grid-template-columns:1fr;gap:16px}
   .hero-grid{padding-top:44px}
   .stage{min-height:660px;justify-content:center;padding-right:0}
   .float-chip{display:none}

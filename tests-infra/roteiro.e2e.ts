@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 // Roteiro da visita na instalação real (PostgreSQL próprio): duas visitas
 // seguidas respondem o mesmo item. O banco identifica a resposta por visita e
-// item, então a segunda não pode colidir com a primeira.
+// item, então a segunda não pode colidir com a primeira. A rodada de
+// tests-infra faz 4 logins, abaixo do limite de 5 a cada 15 minutos por IP.
 const CONTA = process.env.BOPRA_CONTA_TESTE || 'tmp/teste-local/etc/conta-teste.json';
 
 describe('roteiro da visita (instalação real)', { tags: ['infra'] }, () => {

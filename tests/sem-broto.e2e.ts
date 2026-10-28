@@ -44,13 +44,19 @@ describe('sem o Broto', { tags: ['site', 'portal', 'marca'] }, () => {
     });
     expect(medida.filhos).toBe(1);
     expect(medida.lista / medida.grade).toBeGreaterThan(0.9);
+    // No desktop os quatro motivos ficam em duas colunas; no celular, em uma.
+    const topos = await browser.evaluate(() => [...document.querySelectorAll('.trust-grid > li')].map((li) => Math.round(li.getBoundingClientRect().top)));
+    const largo = (await browser.evaluate(() => innerWidth)) > 900;
+    expect(topos).toHaveLength(4);
+    if (largo) expect(topos[0]).toBe(topos[1]);
+    else expect(topos[1]).toBeGreaterThan(topos[0]);
   });
 
   test('o Jev vê as seções que tinham o mascote', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, agent, browser }) => {
     await browser.emulateMedia({ reducedMotion: 'reduce' });
     await app.open('/');
     await browser.evaluate(() => document.querySelector('.trust')?.scrollIntoView({ block: 'center' }));
-    await agent.assert('a seção "Feito para a cozinha de verdade" mostra a lista de motivos para confiar, sem espaço vazio ao lado', { vision: 'only' });
+    await agent.assert('a seção "Feito para a cozinha de verdade" mostra quatro motivos com ícone: Alvos de toque para luva, Funciona no campo, Trilha de auditoria e dados isolados e Sem fidelidade', { vision: 'only' });
     await browser.evaluate(() => document.querySelector('#contato')?.scrollIntoView({ block: 'start' }));
     await agent.assert('a seção de contato mostra o texto de convite e o formulário de pedido de acesso', { vision: 'only' });
   });

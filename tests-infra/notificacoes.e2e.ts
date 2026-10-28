@@ -88,11 +88,19 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     // uma rodada anterior deste teste antes de cadastrar o novo.
     const cheia = await browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? ''));
     if (cheia) {
-      const antigo = await browser.evaluate(() => [...document.querySelectorAll('main h2, main h3, main b, main strong')].map((n) => n.textContent?.trim() ?? '').find((t) => /^Equipe [A-Z0-9]{4}$/.test(t)) ?? '');
-      expect(antigo, 'membro de teste antigo para desativar').not.toBe('');
-      const mostrar = screen.getByRole('button', 'Mostrar membros');
-      if (await mostrar.isVisible()) await mostrar.tap();
-      await screen.getByRole('main').getByRole('article').filter({ hasText: antigo }).first().getByRole('button', 'Desativar acesso').tap();
+      // Um membro de teste ainda ativo: o cartão tem o nome, a situação "Ativo" e o botão de desativar.
+      const antigo = await browser.evaluate(() => {
+        for (const titulo of document.querySelectorAll('main h2, main h3')) {
+          const nome = titulo.textContent?.trim() ?? '';
+          const cartao = titulo.parentElement;
+          if (!/^Equipe [A-Z0-9]{4}$/.test(nome) || !cartao || !/\bAtivo\b/.test(cartao.textContent ?? '')) continue;
+          const botao = [...cartao.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Desativar acesso');
+          if (botao) { botao.click(); return nome; }
+        }
+        return '';
+      });
+      expect(antigo, 'membro de teste ativo para desativar').not.toBe('');
+      await expect(screen.getByRole('dialog', 'Desativar acesso')).toContainText(antigo);
       await screen.getByRole('dialog', 'Desativar acesso').getByRole('button', 'Confirmar desativação').tap();
       await expect.poll(() => browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? '')), { timeout: 15_000 }).toBe(false);
     }
