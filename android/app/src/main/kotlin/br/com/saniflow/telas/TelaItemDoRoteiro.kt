@@ -1,6 +1,8 @@
 package br.com.saniflow.telas
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -15,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -34,27 +38,38 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.checklist.RespostaTipada
+import br.com.saniflow.core.modelo.Anexo
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.ItemDeRoteiro
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.RespostaDeVisita
+import br.com.saniflow.core.modelo.TipoDeItem
+import br.com.saniflow.dados.local.itensExtras
 import br.com.saniflow.dados.local.paraDominio
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
+import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
@@ -65,13 +80,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
+import java.time.Instant
 
 /**
- * Item do roteiro — conforme, não conforme ou N/A, com evidência anexa.
+ * Item do roteiro — respondido conforme o tipo, com evidência anexa.
  *
- * Os três botões ocupam a largura inteira e têm altura de alvo grande. Esta é a
- * tela em que a pessoa está de luva, no meio do salão, e um toque errado aqui
- * distorce o score da unidade.
+ * Os botões ocupam a largura inteira e têm altura de alvo grande. Esta é a tela
+ * em que a pessoa está de luva, no meio do salão, e um toque errado aqui
+ * distorce o score da unidade. Número, opção e texto passam pela mesma regra do
+ * servidor ([RespostaTipada]) antes de gravar.
  */
 class ModeloDeItem(
     private val aplicacao: SaniflowApp,
@@ -90,6 +108,8 @@ class ModeloDeItem(
         val proximoItem: Id? = null,
         val somenteLeitura: Boolean = false,
         val comentario: String = "",
+        /** O que está no campo de número ou de texto, antes de gravar. */
+        val valor: String = "",
         val salvando: Boolean = false,
         val erro: String? = null,
         val saida: Saida? = null
@@ -108,39 +128,39 @@ class ModeloDeItem(
 
     private suspend fun carregar() {
         val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor) ?: return
+        // A visita guarda a versão exata do modelo: o item é lido dela, nunca da versão atual.
         val roteiro = aplicacao.repositorioDeVisitas.roteiro(Id(cabecalho.roteiroId)) ?: return
-        val item = roteiro.itens.firstOrNull { it.id == itemId } ?: return
-        val doBloco = roteiro.itensDoBloco(item.bloco)
+        val extras = cabecalho.itensExtras().sortedBy { it.ordem }
+        val ordenados = roteiro.itens.sortedBy { it.ordem } + extras
+        val item = ordenados.firstOrNull { it.id == itemId } ?: return
+        val doBloco = if (item in extras) extras else roteiro.itensDoBloco(item.bloco)
         val posicao = doBloco.indexOfFirst { it.id == itemId }
 
         val respostas = aplicacao.banco.visitaDao().respostasAgora(visitaId.valor)
         val minha = respostas.firstOrNull { it.itemId == itemId.valor }
 
         val sessao = aplicacao.estadoDaSessao()
-        val ordenados = roteiro.itens.sortedBy { it.ordem }
         val indiceGeral = ordenados.indexOfFirst { it.id == itemId }
 
         val anexos = minha?.anexos.orEmpty().map { id ->
             checkNotNull(aplicacao.banco.anexoDao().buscarUm(id)) { "Uma evidência deste item está indisponível. Sincronize e tente novamente." }.paraDominio()
         }
+        val resposta = minha?.let { it.paraDominio(anexos) }
         interno.value = interno.value.copy(
             item = item,
-            resposta = minha?.let {
-                RespostaDeVisita(
-                    itemId = Id(it.itemId),
-                    resposta = RespostaDeItem.valueOf(it.resposta),
-                    comentario = it.comentario,
-                    respondidoEm = it.respondidoEm,
-                    anexos = anexos
-                )
-            },
+            resposta = resposta,
             posicao = posicao + 1,
             totalDoBloco = doBloco.size,
             bloco = item.bloco,
             proximoItem = ordenados.getOrNull(indiceGeral + 1)?.id,
             somenteLeitura = sessao.profissionalId != Id(cabecalho.donoId) ||
                 cabecalho.encerradaEm != null,
-            comentario = minha?.comentario.orEmpty()
+            comentario = minha?.comentario.orEmpty(),
+            valor = when (item.tipo) {
+                TipoDeItem.NUMERO -> resposta?.valor?.replace('.', ',').orEmpty()
+                TipoDeItem.TEXTO -> resposta?.valor.orEmpty()
+                else -> ""
+            }
         )
     }
 
@@ -149,27 +169,89 @@ class ModeloDeItem(
             interno.value = interno.value.copy(comentario = texto, erro = null)
     }
 
+    fun digitar(texto: String) {
+        if (!interno.value.salvando && !interno.value.somenteLeitura)
+            interno.value = interno.value.copy(valor = texto, erro = null)
+    }
+
     fun consumirSaida() { interno.value = interno.value.copy(saida = null) }
 
     fun sair(destino: Saida) {
         val atual = interno.value
         if (atual.salvando) return
         val resposta = atual.resposta
-        if (atual.somenteLeitura || atual.comentario.takeIf(String::isNotBlank) == resposta?.comentario) {
+        val item = atual.item
+        // Número ou texto digitado e ainda não gravado: grava antes de sair, como a observação.
+        val valorPendente = item != null && (item.tipo == TipoDeItem.NUMERO || item.tipo == TipoDeItem.TEXTO) &&
+            atual.valor.isNotBlank() &&
+            (RespostaTipada.classificar(item, atual.valor) as? RespostaTipada.Resultado.Valida)?.valor != resposta?.valor
+        if (!atual.somenteLeitura && valorPendente) {
+            confirmarValor(destino)
+        } else if (atual.somenteLeitura || atual.comentario.takeIf(String::isNotBlank) == resposta?.comentario) {
             interno.value = atual.copy(saida = destino)
         } else if (resposta != null) {
-            responder(resposta.resposta, destino)
+            gravar(resposta.resposta, resposta.valor, resposta.anexos, destino)
         } else {
-            interno.value = atual.copy(erro = "Selecione uma resposta para salvar esta observação antes de sair.")
+            interno.value = atual.copy(erro = "Responda o item para salvar esta observação antes de sair.")
         }
     }
 
+    /** Conforme, não conforme ou N/A, sem valor: itens de conformidade e o N/A de qualquer tipo. */
     fun responder(resposta: RespostaDeItem, destino: Saida? = null) {
+        val atual = interno.value
+        gravar(resposta, null, atual.resposta?.anexos.orEmpty(), destino)
+    }
+
+    /** Sim/não e opção: o toque já é o valor. */
+    fun escolher(valor: String, destino: Saida? = null) {
+        val item = interno.value.item ?: return
+        when (val resultado = RespostaTipada.classificar(item, valor)) {
+            is RespostaTipada.Resultado.Valida ->
+                gravar(resultado.resposta, resultado.valor, interno.value.resposta?.anexos.orEmpty(), destino)
+            is RespostaTipada.Resultado.Invalida -> interno.value = interno.value.copy(erro = resultado.mensagem)
+        }
+    }
+
+    /** Número e texto: grava o que está no campo. */
+    fun confirmarValor(destino: Saida? = null) = escolher(interno.value.valor, destino)
+
+    /** Foto do item de foto obrigatória: carimba e grava como registrado. */
+    fun anexarFoto(arquivo: File) {
+        val atual = interno.value
+        if (atual.salvando || atual.somenteLeitura || atual.item == null) return
+        interno.value = atual.copy(salvando = true, erro = null)
+        viewModelScope.launch {
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                val onde = aplicacao.captura.coordenadaAtual()
+                val resultado = aplicacao.captura.carimbar(arquivo, Instant.now(), onde, sessao.nomeDaUnidadeAtual)
+                interno.value = interno.value.copy(salvando = false)
+                val registrada = interno.value.resposta
+                val anexos = registrada?.anexos.orEmpty() + resultado.anexo
+                val item = interno.value.item ?: return@launch
+                if (item.tipo == TipoDeItem.FOTO) {
+                    gravar(RespostaDeItem.REGISTRADO, null, anexos, null)
+                } else if (registrada != null) {
+                    gravar(registrada.resposta, registrada.valor, anexos, null)
+                }
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                interno.value = interno.value.copy(salvando = false, erro = erro.message ?: "Não foi possível preparar a foto. Tente novamente.")
+            }
+        }
+    }
+
+    fun arquivoDeCaptura(): File = aplicacao.captura.arquivoTemporario()
+
+    private fun gravar(resposta: RespostaDeItem, valor: String?, anexos: List<Anexo>, destino: Saida?) {
         val atual = interno.value
         if (atual.salvando || atual.somenteLeitura || atual.item == null) return
         val comentario = atual.comentario.takeIf(String::isNotBlank)
         val registrada = atual.resposta
-        if (registrada != null && registrada.resposta == resposta && registrada.comentario == comentario) {
+        if (registrada != null && registrada.resposta == resposta && registrada.valor == valor &&
+            registrada.comentario == comentario && registrada.anexos.map { it.id } == anexos.map { it.id }
+        ) {
             interno.value = atual.copy(saida = destino)
             return
         }
@@ -185,8 +267,9 @@ class ModeloDeItem(
                     itemId = itemId,
                     resposta = resposta,
                     comentario = comentario,
-                    anexos = atual.resposta?.anexos.orEmpty(),
-                    autoria = sessao.autoria()
+                    anexos = anexos,
+                    autoria = sessao.autoria(onde = anexos.lastOrNull()?.onde),
+                    valor = valor
                 )
                 carregar()
                 interno.value = interno.value.copy(saida = destino)
@@ -212,6 +295,21 @@ fun TelaItemDoRoteiro(
     val modelo: ModeloDeItem = lembrarModelo { ModeloDeItem(it, visitaId, itemId) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val cores = LocalCores.current
+    val contexto = LocalContext.current
+
+    var caminhoPendente by rememberSaveable(visitaId.valor, itemId.valor) { mutableStateOf<String?>(null) }
+    val capturar = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { deuCerto ->
+        val arquivo = caminhoPendente?.let(::File)
+        if (deuCerto && arquivo != null) modelo.anexarFoto(arquivo)
+        caminhoPendente = null
+    }
+    val pedirCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedida ->
+        if (concedida) {
+            val arquivo = modelo.arquivoDeCaptura()
+            caminhoPendente = arquivo.absolutePath
+            capturar.launch(FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo))
+        }
+    }
 
     BackHandler { modelo.sair(ModeloDeItem.Saida.VOLTAR) }
     LaunchedEffect(estado.saida) {
@@ -224,7 +322,7 @@ fun TelaItemDoRoteiro(
         }
     }
 
-    MolduraDoFormulario(larguraMaxima = 720.dp) { amplo ->
+    MolduraDoFormulario(larguraMaxima = 720.dp) { _ ->
         CabecalhoDeTela(
             titulo = estado.bloco.ifBlank { "Item do roteiro" },
             subtitulo = "Item ${estado.posicao} de ${estado.totalDoBloco}",
@@ -237,6 +335,7 @@ fun TelaItemDoRoteiro(
                             RespostaDeItem.CONFORME -> TomDeSelo.OK
                             RespostaDeItem.NAO_CONFORME -> TomDeSelo.CRITICO
                             RespostaDeItem.NAO_SE_APLICA -> TomDeSelo.NEUTRO
+                            RespostaDeItem.REGISTRADO -> TomDeSelo.INFO
                         }
                     )
                 }
@@ -244,6 +343,8 @@ fun TelaItemDoRoteiro(
         )
 
         val item = estado.item ?: return@MolduraDoFormulario
+        val habilitado = !estado.somenteLeitura && !estado.salvando
+        val resposta = estado.resposta?.resposta
 
         Column(
             Modifier
@@ -265,6 +366,10 @@ fun TelaItemDoRoteiro(
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 }
+                if (item.tipo.informativo) {
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    Text("Registro informativo: fica no relatório, fora da nota.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                }
             }
             Regua(forte = true)
 
@@ -275,38 +380,76 @@ fun TelaItemDoRoteiro(
                     .padding(Medidas.margem),
                 verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
             ) {
-                BotaoDeResposta(
-                    texto = "Conforme",
-                    icone = Icons.Outlined.CheckCircleOutline,
-                    escolhido = estado.resposta?.resposta == RespostaDeItem.CONFORME,
-                    cor = cores.ok,
-                    fundo = cores.okFundo,
-                    modifier = Modifier.fillMaxWidth(),
-                    habilitado = !estado.somenteLeitura && !estado.salvando
-                ) { modelo.responder(RespostaDeItem.CONFORME) }
+                when (item.tipo) {
+                    TipoDeItem.CONFORMIDADE -> {
+                        BotaoDeResposta("Conforme", Icons.Outlined.CheckCircleOutline, resposta == RespostaDeItem.CONFORME,
+                            cores.ok, cores.okFundo, Modifier.fillMaxWidth(), habilitado) { modelo.responder(RespostaDeItem.CONFORME) }
+                        BotaoDeResposta("Não conforme", Icons.Outlined.ErrorOutline, resposta == RespostaDeItem.NAO_CONFORME,
+                            cores.critico, cores.criticoFundo, Modifier.fillMaxWidth(), habilitado) {
+                            modelo.responder(RespostaDeItem.NAO_CONFORME, ModeloDeItem.Saida.APONTAMENTO)
+                        }
+                    }
+                    TipoDeItem.SIM_NAO -> listOf(RespostaTipada.SIM to "Sim", RespostaTipada.NAO to "Não").forEach { (valor, rotulo) ->
+                        val naoConforme = (valor == RespostaTipada.SIM) == item.naoConformeQuandoSim
+                        BotaoDeResposta(rotulo, if (naoConforme) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircleOutline,
+                            estado.resposta?.valor == valor,
+                            if (naoConforme) cores.critico else cores.ok, if (naoConforme) cores.criticoFundo else cores.okFundo,
+                            Modifier.fillMaxWidth(), habilitado) { modelo.escolher(valor) }
+                    }
+                    TipoDeItem.MULTIPLA_ESCOLHA -> item.opcoes.forEach { opcao ->
+                        BotaoDeResposta(opcao.rotulo, Icons.Outlined.RadioButtonUnchecked, estado.resposta?.valor == opcao.rotulo,
+                            if (opcao.conforme) cores.ok else cores.critico, if (opcao.conforme) cores.okFundo else cores.criticoFundo,
+                            Modifier.fillMaxWidth(), habilitado) { modelo.escolher(opcao.rotulo) }
+                    }
+                    TipoDeItem.NUMERO -> {
+                        CampoDeFormulario(
+                            rotulo = "Valor medido${item.faixa?.unidade?.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()}",
+                            valor = estado.valor,
+                            aoMudar = modelo::digitar,
+                            dica = "4,5",
+                            apoio = item.faixa?.rotulo()?.takeIf(String::isNotEmpty)?.let { "Faixa aceita: $it" },
+                            teclado = KeyboardType.Decimal,
+                            habilitado = habilitado,
+                            aoConcluir = { modelo.confirmarValor() }
+                        )
+                        // A leitura aparece antes de gravar: quem mede sabe na hora se precisa agir.
+                        if (estado.valor.isNotBlank()) {
+                            when (val previa = RespostaTipada.classificar(item, estado.valor)) {
+                                is RespostaTipada.Resultado.Valida -> AvisoDeFormulario(
+                                    if (previa.resposta == RespostaDeItem.CONFORME) "Dentro da faixa: conforme."
+                                    else "Fora da faixa: não conforme.",
+                                    erro = previa.resposta == RespostaDeItem.NAO_CONFORME
+                                )
+                                is RespostaTipada.Resultado.Invalida -> AvisoDeFormulario(previa.mensagem)
+                            }
+                        }
+                        BotaoPrimario("Registrar medição", habilitado = habilitado && estado.valor.isNotBlank()) { modelo.confirmarValor() }
+                    }
+                    TipoDeItem.TEXTO -> {
+                        CampoDeFormulario(rotulo = "Registro", valor = estado.valor, aoMudar = modelo::digitar,
+                            dica = "O que foi observado", habilitado = habilitado, linhas = 4)
+                        BotaoPrimario("Registrar", habilitado = habilitado && estado.valor.isNotBlank()) { modelo.confirmarValor() }
+                    }
+                    TipoDeItem.FOTO -> Unit
+                }
 
-                BotaoDeResposta(
-                    texto = "Não conforme",
-                    icone = Icons.Outlined.ErrorOutline,
-                    escolhido = estado.resposta?.resposta == RespostaDeItem.NAO_CONFORME,
-                    cor = cores.critico,
-                    fundo = cores.criticoFundo,
-                    modifier = Modifier.fillMaxWidth(),
-                    habilitado = !estado.somenteLeitura && !estado.salvando
-                ) {
-                    modelo.responder(RespostaDeItem.NAO_CONFORME, ModeloDeItem.Saida.APONTAMENTO)
+                // Foto: obrigatória no item de foto, evidência opcional nos demais tipos já respondidos.
+                if (item.tipo == TipoDeItem.FOTO || (resposta != null && resposta != RespostaDeItem.NAO_SE_APLICA && item.tipo != TipoDeItem.CONFORMIDADE)) {
+                    val fotos = estado.resposta?.anexos.orEmpty().size
+                    BotaoDeResposta(
+                        texto = if (fotos == 0) "Tirar foto" else "Tirar outra foto · $fotos registrada(s)",
+                        icone = Icons.Outlined.PhotoCamera,
+                        escolhido = fotos > 0,
+                        cor = cores.acento,
+                        fundo = cores.acentoFundo,
+                        modifier = Modifier.fillMaxWidth(),
+                        habilitado = habilitado
+                    ) { pedirCamera.launch(android.Manifest.permission.CAMERA) }
                 }
 
                 if (item.permiteNaoSeAplica) {
-                    BotaoDeResposta(
-                        texto = "Não se aplica",
-                        icone = Icons.Outlined.RemoveCircleOutline,
-                        escolhido = estado.resposta?.resposta == RespostaDeItem.NAO_SE_APLICA,
-                        cor = cores.tinta3,
-                        fundo = cores.papel3,
-                        modifier = Modifier.fillMaxWidth(),
-                        habilitado = !estado.somenteLeitura && !estado.salvando
-                    ) { modelo.responder(RespostaDeItem.NAO_SE_APLICA) }
+                    BotaoDeResposta("Não se aplica", Icons.Outlined.RemoveCircleOutline, resposta == RespostaDeItem.NAO_SE_APLICA,
+                        cores.tinta3, cores.papel3, Modifier.fillMaxWidth(), habilitado) { modelo.responder(RespostaDeItem.NAO_SE_APLICA) }
                 }
             }
 
@@ -329,12 +472,10 @@ fun TelaItemDoRoteiro(
                     valor = estado.comentario,
                     aoMudar = modelo::comentar,
                     dica = "Observação sobre o item, opcional",
-                    habilitado = !estado.somenteLeitura && !estado.salvando,
+                    habilitado = habilitado,
                     linhas = 4
                 )
-                if (estado.resposta?.resposta == RespostaDeItem.NAO_CONFORME &&
-                    item.exigeFotoQuandoNaoConforme
-                ) {
+                if (resposta == RespostaDeItem.NAO_CONFORME && item.exigeFotoQuandoNaoConforme) {
                     Spacer(Modifier.height(Medidas.espaco))
                     Box(
                         Modifier
@@ -350,6 +491,10 @@ fun TelaItemDoRoteiro(
                         )
                     }
                 }
+                if (item.tipo == TipoDeItem.FOTO && estado.resposta?.anexos.isNullOrEmpty()) {
+                    Spacer(Modifier.height(Medidas.espaco))
+                    Text("Este item só conta como feito com pelo menos uma foto.", style = MaterialTheme.typography.bodySmall, color = cores.atencao)
+                }
             }
 
             Column(
@@ -358,10 +503,10 @@ fun TelaItemDoRoteiro(
             ) {
                 estado.erro?.let { AvisoDeFormulario(it) }
                 if (estado.salvando) Text("Salvando resposta…", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                if (estado.resposta?.resposta == RespostaDeItem.NAO_CONFORME) {
+                if (resposta == RespostaDeItem.NAO_CONFORME) {
                     BotaoSecundario("Abrir apontamento com foto", habilitado = !estado.salvando) { modelo.sair(ModeloDeItem.Saida.APONTAMENTO) }
                 }
-                estado.proximoItem?.let { proximo ->
+                estado.proximoItem?.let {
                     BotaoPrimario("Próximo item", habilitado = !estado.salvando, emAndamento = estado.salvando) { modelo.sair(ModeloDeItem.Saida.PROXIMO) }
                 }
             }

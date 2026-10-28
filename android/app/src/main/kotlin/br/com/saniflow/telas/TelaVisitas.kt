@@ -36,6 +36,11 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.core.modelo.Roteiro
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.LocalCores
@@ -104,23 +109,48 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
     private val falha = MutableStateFlow<String?>(null)
     val erro: StateFlow<String?> = falha.asStateFlow()
 
-    fun abrirNovaVisita() {
+    /** Modelos publicados e não substituídos: os únicos que abrem visita. */
+    val vigentes: StateFlow<List<Roteiro>> = aplicacao.repositorioDeModelos.vigentes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val escolha = MutableStateFlow(false)
+    val escolhendoModelo: StateFlow<Boolean> = escolha.asStateFlow()
+
+    /**
+     * Começa a visita. Com um modelo só, ele já é usado; com mais de um, a tela
+     * pergunta qual. A RDC 216 do núcleo cobre o aparelho que ainda não
+     * recebeu nenhum modelo.
+     */
+    fun iniciar() {
         if (abrindo.value || abertura.value != null) return
+        val opcoes = vigentes.value
+        when {
+            opcoes.size > 1 -> escolha.value = true
+            else -> abrirNovaVisita(opcoes.singleOrNull() ?: RoteiroRdc216.roteiro())
+        }
+    }
+
+    fun cancelarEscolha() { escolha.value = false }
+
+    fun abrirNovaVisita(modelo: Roteiro) {
+        if (abrindo.value || abertura.value != null) return
+        escolha.value = false
         abrindo.value = true
         falha.value = null
         viewModelScope.launch {
             try {
             val sessao = aplicacao.estadoDaSessao()
             val unidade = sessao.unidadeAtual ?: return@launch
-            val roteiro = aplicacao.repositorioDeVisitas.roteiro(RoteiroRdc216.roteiro().id)
-                ?: RoteiroRdc216.roteiro()
+            // A visita guarda o id da versão exata: nota e relatório não mudam
+            // quando o modelo ganha versão nova depois.
+            val roteiro = aplicacao.repositorioDeVisitas.roteiro(modelo.id) ?: modelo
 
             val visita = aplicacao.repositorioDeVisitas.abrir(
                 unidadeId = unidade,
                 nomeDaUnidade = sessao.nomeDaUnidadeAtual,
                 roteiro = roteiro,
                 autoria = sessao.autoria(),
-                scoreAnterior = aplicacao.repositorioDeVisitas.scoreDaUltimaVisita(unidade)
+                scoreAnterior = aplicacao.repositorioDeVisitas.scoreDaUltimaVisita(unidade, roteiro)
             )
             abertura.value = visita.id
                     } catch (cancelado: kotlinx.coroutines.CancellationException) {
@@ -137,8 +167,13 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
+fun TelaVisitas(aoAbrirVisita: (Id) -> Unit, aoGerenciarModelos: () -> Unit = {}) {
     val modelo: ModeloDeVisitas = lembrarModelo { ModeloDeVisitas(it) }
+    val vigentes by modelo.vigentes.collectAsStateWithLifecycle()
+    val escolhendo by modelo.escolhendoModelo.collectAsStateWithLifecycle()
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as SaniflowApp
+    val sessao by app.sessao.estado.collectAsStateWithLifecycle(initialValue = null)
+    val gerencia = sessao?.perfil?.veCusto == true
     val visitas by modelo.visitas.collectAsStateWithLifecycle()
     val aberta by modelo.visitaAberta.collectAsStateWithLifecycle()
     val comparativo by modelo.comparativo.collectAsStateWithLifecycle()
@@ -174,8 +209,12 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
             item {
                 IndicadoresDaArea(listOf(emAndamento.toString() to "Em andamento", (visitas.size - emAndamento).toString() to "Encerradas"))
                 Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    BotaoPrimario("Iniciar visita técnica", habilitado = !criando, emAndamento = criando) { modelo.abrirNovaVisita() }
+                    BotaoPrimario("Iniciar visita técnica", habilitado = !criando, emAndamento = criando) { modelo.iniciar() }
                     erro?.let { AvisoDeFormulario(it, modifier = Modifier.padding(top = 8.dp)) }
+                    if (gerencia) {
+                        Spacer(Modifier.height(8.dp))
+                        BotaoSecundario("Modelos de visita", aoTocar = aoGerenciarModelos)
+                    }
                 }
             }
 
@@ -198,7 +237,7 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
                     val quando = visita.iniciadaEm.atZone(ZoneId.systemDefault()).toLocalDate()
                     CartaoDeRegistro(
                         icone = IconeDaArea.VISITA,
-                        titulo = visita.nomeDoRoteiro,
+                        titulo = if (visita.roteiroVersao > 1) "${visita.nomeDoRoteiro} · v${visita.roteiroVersao}" else visita.nomeDoRoteiro,
                         detalhe = "%02d/%02d/%04d · %d itens respondidos".format(
                             quando.dayOfMonth, quando.monthValue, quando.year, visita.respostas.size
                         ),
@@ -222,6 +261,44 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit) {
             }
         }
     }
+
+    if (escolhendo) {
+        EscolhaDeModelo(vigentes, aoEscolher = { modelo.abrirNovaVisita(it) }, aoCancelar = { modelo.cancelarEscolha() })
+    }
+}
+
+/** Escolha do modelo ao iniciar a visita. Só aparece quando há mais de um vigente. */
+@Composable
+private fun EscolhaDeModelo(modelos: List<Roteiro>, aoEscolher: (Roteiro) -> Unit, aoCancelar: () -> Unit) {
+    val cores = LocalCores.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = aoCancelar,
+        title = { Text("Qual modelo usar?") },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(modelos, key = { it.id.valor }) { roteiro ->
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2)
+                            .clickable { aoEscolher(roteiro) }
+                            .semantics { contentDescription = "Iniciar com ${roteiro.nome}" }
+                            .padding(14.dp)
+                    ) {
+                        Text(roteiro.nome, style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                        Text(
+                            listOfNotNull(
+                                "versão ${roteiro.versao}",
+                                "${roteiro.itens.size} itens",
+                                "do sistema".takeIf { roteiro.doSistema }
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = cores.tinta3
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton(onClick = aoCancelar) { Text("Cancelar") } }
+    )
 }
 
 /**
