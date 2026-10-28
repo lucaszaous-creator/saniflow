@@ -68,7 +68,9 @@ public enum RespostaTipada {
         if numero.truncatingRemainder(dividingBy: 1) == 0, abs(numero) < 1e15 {
             return String(Int64(numero))
         }
-        return String(numero)
+        // `String(0.00001)` sai como `1e-05`; o servidor só aceita dígitos e ponto.
+        let curto = String(numero)
+        return Decimal(string: curto, locale: Locale(identifier: "en_US_POSIX"))?.description ?? curto
     }
 
     /// Valor gravado para leitura em tela e no PDF: `4,5 °C`, `Sim`.
