@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
-      - run: node --test ferramentas/testar-vercel.mjs
+      - run: node --test ferramentas/testar-vercel.mjs ferramentas/testar-publicacao.mjs
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
   # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo

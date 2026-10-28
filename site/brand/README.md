@@ -4,7 +4,23 @@ Nome aprovado pelo proprietário em 04/10/2026. Verde escuro `#0b6b4c`, folha me
 
 ## Marca
 
-`bopra-mark.svg` é o original vetorial: um b minúsculo com uma folha. `bopra-mark.png` é sua exportação 512 × 512. `bopra-app-icon.png` é a exportação opaca 1024 × 1024 para iOS. As exportações foram renderizadas diretamente do SVG com Sharp; não são imagens geradas por IA.
+Aprovada pelo proprietário em 27/10/2026, na direção "broto no b": o logotipo
+`bopra` em minúsculas, com os contornos da Bricolage Grotesque 800 desenhados em
+vetor, e uma folha nascendo da haste do "b". O símbolo é o próprio "b" com a folha.
+
+- `bopra-logotipo.svg`: logotipo em tinta `#0B1324` com a folha em verde `#0B6B4C`,
+  para fundos claros (cabeçalhos do site, dos guias e do portal).
+- `bopra-logotipo-branco.svg`: logotipo branco com a folha em `#E8EEFF`, para fundos
+  escuros e cobalto (menu da demonstração, adesivos).
+- `bopra-mark.svg`: o símbolo em caixa (fundo tinta, cantos arredondados), para
+  favicon e ícones; `bopra-mark.png` (512) e `bopra-app-icon.png` (1024, opaco) são
+  as exportações, usadas também no manifesto e no iOS.
+- `bopra-simbolo.svg`: o símbolo solto, sem caixa, para o ícone adaptativo do
+  Android e a tela de entrada do iOS.
+
+As exportações são renderizadas dos SVGs pelo Chromium (Playwright); a fonte de
+verdade é o vetor. O processo e o painel do setor estão em
+`docs/marca/briefing-identidade.md`.
 
 ## Broto
 

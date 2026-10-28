@@ -42,7 +42,9 @@ services:
     ports: ['80:80', '443:443', '443:443/udp']
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ../../site:/srv/site:ro
+      # O site publicado sai de `node ferramentas/publicar-site.mjs` (domínio real,
+      # sitemap e indexação); sem ele, serve site/ com o domínio provisório e noindex.
+      - ${BOPRA_SITE_DIR:-../../site}:/srv/site:ro
       - caddy_data:/data
       - caddy_config:/config
     restart: unless-stopped

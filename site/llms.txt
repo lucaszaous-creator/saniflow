@@ -1,6 +1,6 @@
 # Bopra
 
-> Bopra é um software brasileiro (SaaS, em português do Brasil) para gestão de boas práticas e segurança alimentar, feito para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. Reúne visitas técnicas com checklists, não conformidades com ação corretiva e verificação da eficácia, registros de temperatura por equipamento, controle de validades e lotes com motivo de descarte, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Funciona no portal web; os aplicativos Android e iOS estão em desenvolvimento. Planos mensais por organização: Essencial R$ 99/mês (1 unidade, 3 membros ativos), Profissional R$ 249/mês (5 unidades, 15 membros ativos) e Rede R$ 599/mês (20 unidades, 50 membros ativos), com 14 dias de avaliação por organização. Produto em desenvolvimento.
+> Bopra é um software brasileiro (SaaS; plataforma em português do Brasil, versão em espanhol para a América Latina em preparação) para gestão de boas práticas e segurança alimentar, feito para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. Reúne visitas técnicas com checklists, não conformidades com ação corretiva e verificação da eficácia, registros de temperatura por equipamento, controle de validades e lotes com motivo de descarte, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Funciona no portal web; os aplicativos Android e iOS estão em desenvolvimento. Planos mensais por organização: Essencial R$ 99/mês (1 unidade, 3 membros ativos), Profissional R$ 249/mês (5 unidades, 15 membros ativos) e Rede R$ 599/mês (20 unidades, 50 membros ativos), com 14 dias de avaliação por organização. Produto em desenvolvimento.
 
 ## Páginas
 
@@ -10,10 +10,32 @@
 - [Planilha de temperatura da geladeira (RDC 216)](https://bopra.example/guias/planilha-temperatura-geladeira-rdc-216.html): campos da planilha, referências de temperatura com fonte e conduta diante de desvios.
 - [Etiqueta de alimentos manipulados](https://bopra.example/guias/etiqueta-de-manipulados-anvisa.html): campos mínimos exigidos pela RDC 216/2004 e campos recomendados.
 - [Checklist de boas práticas: RDC 216 e RDC 275](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html): diferença entre as normas, adaptação da lista de verificação e acompanhamento de não conformidades.
+- [Glossário de boas práticas e segurança alimentar](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html): definições curtas de Boas Práticas, RT, POP, APPCC, PCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.
+- [Como escolher um software de boas práticas e segurança alimentar](https://bopra.example/guias/como-escolher-software-boas-praticas.html): dez critérios de avaliação, perguntas para o fornecedor, erros comuns e limites atuais do Bopra.
+- [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html): comparação em sete critérios e quando cada meio de registro faz sentido.
+- [Manual de Boas Práticas: o que é, o que deve conter e como elaborar](https://bopra.example/guias/manual-de-boas-praticas.html): definição e obrigatoriedade pela RDC 216/2004, modelo de seções com o item da norma, passo a passo e revisão.
+- [RDC 216/2004: resumo do que a norma exige](https://bopra.example/guias/rdc-216-resumo.html): âmbito, capítulos 4.1 a 4.12 com o número de cada item, temperaturas e prazos, registros exigidos e a alteração pela RDC 52/2014.
+- [POPs obrigatórios da RDC 216: quais são e como escrever](https://bopra.example/guias/pops-obrigatorios-rdc-216.html): os quatro POPs do item 4.11.4, conteúdo mínimo de cada um, diferença para os oito POPs da RDC 275/2002 e registros.
+
+## Español (América Latina)
+
+Bopra para América Latina está en acceso anticipado: la plataforma todavía está en portugués y la versión en español está en preparación. Precios de lanzamiento por organización, en dólares: Esencial US$19/mes (1 unidad, 3 miembros activos), Profesional US$49/mes (5 unidades, 15 miembros activos) y Red US$119/mes (20 unidades, 50 miembros activos). Cubre buenas prácticas de manufactura (BPM), HACCP/APPCC según el Codex Alimentarius y la normativa sanitaria de cada país.
+
+- [Bopra en español — inicio, planes y acceso anticipado](https://bopra.example/es/): qué es, para quién, precios en US$ y preguntas frecuentes.
+- [Guías de buenas prácticas en inocuidad alimentaria](https://bopra.example/es/guias/): índice de las guías en español.
+- [Control de vencimientos de alimentos preparados](https://bopra.example/es/guias/control-de-vencimientos-alimentos-preparados.html): rotulado, plazos, PEPS y registro de descarte (México, Colombia, Argentina, Codex).
+- [Registro de temperatura de refrigeradores y cámaras](https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html): qué registrar, referencias por país con fuente y qué hacer ante un desvío.
+- [Checklist de BPM para servicios de alimentos](https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html): estructura de la lista de verificación y seguimiento de no conformidades.
+- [Etiqueta de alimentos preparados](https://bopra.example/es/guias/rotulado-alimentos-preparados.html): campos recomendados para el rotulado interno.
+- [Glosario de inocuidad alimentaria y buenas prácticas](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html): definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251, Resolución 2674 y Codex CXC 1-1969.
+- [Cómo elegir un software de buenas prácticas e inocuidad alimentaria](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html): diez criterios, preguntas para el proveedor, errores comunes y estado actual de Bopra en español.
+- [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación en siete criterios y cuándo conviene cada medio de registro.
+- [NOM-251-SSA1-2009: resumen para restaurantes y cocinas](https://bopra.example/es/guias/nom-251-ssa1-2009-resumen.html): alcance, capítulos, temperaturas con su numeral, lista de verificación construida con la norma, registros y qué es el Distintivo H.
 
 ## Limites desta fase
 
 - O Bopra não imprime etiquetas nesta fase; registra lote, data de preparo, validade, conservação e responsável.
 - Não há geração de dossiê em PDF; estão disponíveis resumos e exportação em CSV.
 - Os aplicativos Android e iOS ainda não estão publicados na App Store nem no Google Play.
+- A plataforma ainda não tem interface em espanhol; a versão para a América Latina está em acesso antecipado.
 - Os guias são informativos e não substituem a avaliação do responsável técnico nem a legislação vigente.

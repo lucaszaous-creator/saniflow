@@ -107,10 +107,12 @@ Fazer já (sem domínio):
 - Imagem `screens/android-home.png` (1284×2778) com `srcset`/WebP.
 
 No lançamento (com domínio):
-- Remover `noindex` de `site/index.html:3`, o `X-Robots-Tag` global de `vercel.json`
-  (manter só em portal e prévias) e o `Disallow: /` gerado por
-  `ferramentas/build-vercel.mjs` — os dois juntos.
-- Canônica, `og:url`, `sitemap.xml`, Search Console e Bing Webmaster.
+- `node ferramentas/publicar-site.mjs --dominio https://SEU-DOMINIO --contato contato@SEU-DOMINIO --indexar`
+  e `BOPRA_SITE_DIR=../../dist/site` no deploy (ver `infra/deploy/README.md`). O script troca
+  o domínio provisório, libera a indexação das páginas públicas, gera `sitemap.xml` com
+  `hreflang` e `robots.txt`, e recusa publicar com sobras do domínio provisório.
+- A demonstração na Vercel continua com `noindex` e `Disallow: /` de propósito.
+- Search Console e Bing Webmaster com o `sitemap.xml`.
 
 ## 4. Infra e DX
 

@@ -47,6 +47,12 @@ and ~60 Jev calls.
 
 ## Drive
 
+Mapping is a run, not a read: to find where something appears or how it behaves
+in the site or the portal, write a test that opens the pages and records what it
+finds (see `tests/marca.e2e.ts`, which writes `.e2e/inventario-marca.json`), with
+Jev confirming the screen. `grep` is for what the browser never renders (Android,
+iOS, manifests, scripts).
+
 Scripted: a test under `tests/`, `screen` with roles and accessible names
 (the landing and portal controls all have them; see the feature map).
 Signed-in tests declare `{ session: 'rt' }`. A fresh account cannot write
@@ -80,7 +86,11 @@ spacing regressions need a measurement (see "o aviso da conta não encosta no
 seletor de unidade" in `tests/portal.e2e.ts`). The same goes for the Broto:
 `tests/broto.e2e.ts` measures, screen by screen, that no visible text crosses
 it (it tucks into an edge tab or steps away over text), because Jev could not
-reliably tell a whole Broto from a tucked one.
+reliably tell a whole Broto from a tucked one. The logo is the same case: Jev left
+"the logo at the top left is whole and legible" undecided (p 0.46 to 0.73), even
+with the page zoomed 4x and a sharp capture. `tests/marca.e2e.ts` checks the logo
+with exact locators instead (loaded, alt text, height, aspect ratio, position),
+and that check found a squashed logo the eye had missed.
 
 ## Evidence
 

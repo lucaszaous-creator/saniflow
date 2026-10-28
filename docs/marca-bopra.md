@@ -49,7 +49,7 @@ descreve esses matchers; nenhuma injeção indiscriminada de Origin foi adiciona
 
 ## Imagens, vídeo e histórico
 
-As fontes públicas usam o novo logo em `site/brand/bopra-mark.png` e
+As fontes públicas usam o símbolo em `site/brand/bopra-mark.png` (marca "broto no b", aprovada em 27/10/2026; ver `site/brand/README.md`) e
 `commercial/public/bopra-mark.png`. A composição Remotion se chama `BopraComercial`
 e mostra lotes no lugar de impressão. A trilha interna `trilha-saniflow.wav`
 continua sendo a existente. O rebranding da fonte não exporta um vídeo novo.

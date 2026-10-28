@@ -13,6 +13,37 @@ continuam pendentes. Não houve publicação.
 5. Validar `docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml config --quiet` e `docker compose ... build`. Nunca publicar a saída de `config`, que pode incluir segredos.
 6. Somente após aprovação do gate, iniciar com `docker compose ... up -d`. Verificar TLS, `/health`, `/ready`, cookies, origem/CSRF, dois tenants e webhooks do sandbox.
 
+## Site público, domínio e buscadores
+
+O código-fonte do site usa o domínio provisório `https://bopra.example/` e
+`noindex` em todas as páginas. No lançamento, gere o site publicado com o domínio
+real e aponte o proxy para ele:
+
+```bash
+node ferramentas/publicar-site.mjs --dominio https://SEU-DOMINIO --contato contato@SEU-DOMINIO --indexar --indexnow-chave SUA-CHAVE
+# no arquivo de deploy: BOPRA_SITE_DIR=../../dist/site
+# depois que o site estiver no ar:
+node ferramentas/avisar-buscadores.mjs --chave SUA-CHAVE
+```
+
+`SUA-CHAVE` é qualquer sequência de 8 a 128 letras, números ou hífens (por exemplo,
+`openssl rand -hex 16`); guarde-a e use a mesma em todas as publicações.
+
+O script troca o domínio e o e-mail provisórios, libera a indexação das páginas
+públicas (o portal, `demo.html` e `mobile-preview.html` continuam fora), gera
+`sitemap.xml` com as versões em português e espanhol ligadas por `hreflang` e
+`robots.txt` com o endereço do sitemap e um bloco por robô de busca e de IA (GPTBot,
+OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended
+e outros), sempre com o portal fechado. Cada página pública ganha uma versão em
+Markdown (`pagina.html.md`, anunciada no `<head>`) e o `llms-full.txt` junta todo o
+conteúdo, para assistentes de IA lerem sem o layout. O `avisar-buscadores.mjs` envia o
+sitemap ao IndexNow (Bing e parceiros; o ChatGPT e o Copilot buscam pelo índice do
+Bing). O `publicar-site.mjs` recusa publicar se sobrar endereço provisório, se uma
+página pública ficar fora do `llms.txt`, se uma página pública não tiver canônica ou
+se uma versão de idioma não apontar de volta. O Caddy manda `X-Robots-Tag: noindex` no domínio do portal inteiro e
+nos caminhos privados do site. Depois do primeiro deploy, cadastre o domínio no
+Google Search Console e no Bing Webmaster Tools e envie o `sitemap.xml`.
+
 O proxy é construído por `caddy/Dockerfile`: a imagem oficial `caddy:2.11.7-alpine` (fixada por digest) com `apk upgrade` e o binário do Caddy 2.11.7 recompilado com Go 1.26.9 e `golang.org/x/net` 0.60.0, porque a imagem oficial saiu com versões reprovadas pelo Trivy. `docker compose ... build` monta API e proxy. Quando a imagem oficial trouxer as correções, volte a usá-la diretamente no compose.
 
 `172.31.50.10` é o único proxy confiável da API; a porta 8080 não está publicada.

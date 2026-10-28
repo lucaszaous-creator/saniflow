@@ -253,7 +253,10 @@ select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::t
                     result=run([*psql,'-f',path],timeout=60)
                     elapsed=(time.perf_counter()-started)*1000
                     if validation=='client_decoded':
-                        value=verify_client_snapshot(result.stdout,role,set(allowed)) if result.returncode==0 else {}
+                        # A conferência dos 5000 registros fica para depois da fase:
+                        # feita aqui, ela disputa CPU com as sessões que ainda estão
+                        # sendo medidas (num runner de 2 núcleos o p95 dobrava).
+                        value={'_pendente':(result.stdout,role,tuple(allowed))} if result.returncode==0 else {}
                     else:
                         lines=[line for line in result.stdout.splitlines() if line.startswith('{')]
                         value=json.loads(lines[-1]) if lines and result.returncode==0 else {}
@@ -268,6 +271,15 @@ select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::t
         with ThreadPoolExecutor(max_workers=50) as pool:
             measurements=[value for group in pool.map(worker,range(1,51)) for value in group]
         duration=time.perf_counter()-started
+        # Todas as sessões já foram medidas: agora a conferência roda sem afetar o relógio.
+        for item in measurements:
+            pendente=item.pop('_pendente',None)
+            if pendente is None:continue
+            stdout,role,allowed=pendente
+            value=verify_client_snapshot(stdout,role,set(allowed))
+            item.update(value)
+            # Só há conferência pendente quando o psql saiu com 0.
+            item['ok']=value.get('isolated') is True and value.get('data_integrity') is True and value.get('records')==5000
         def percentile(values,p):
             ordered=sorted(values)
             return round(ordered[max(0,math.ceil(len(ordered)*p)-1)],3) if ordered else None
