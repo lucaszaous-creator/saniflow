@@ -11,7 +11,7 @@ const provisionMatches=(user,reservation,email)=>user?.id===reservation.usuarioI
   user.app_metadata?.saniflowProvision?.organizationId===reservation.organizacaoId&&
   user.app_metadata?.saniflowProvision?.operationId===reservation.operacaoId&&user.app_metadata?.saniflowProvision?.nonce===reservation.nonce;
 
-export async function registerMembers(app,{env,authAdmin,requireWebOrigin,requireCsrf,requireWebSession}){
+export async function registerMembers(app,{env,authAdmin,requireWebOrigin,requireCsrf,requireWebSession,notify}){
   const config=Boolean(authAdmin);
   async function contextFor(request,reply,mutation=false){
     requireWebOrigin(request);if(mutation)requireCsrf(request);
@@ -54,7 +54,12 @@ export async function registerMembers(app,{env,authAdmin,requireWebOrigin,requir
     // Never delete across the Auth/SQL boundary: another retry may already
     // have finalized this account. The reservation retains its UUID/capacity
     // until reconciled, including a lost successful SQL acknowledgement.
-    return rpc(context,'finalize_member_creation',{p_operation_id:body.operacaoId,p_user_id:reservation.usuarioId});
+    const created=await rpc(context,'finalize_member_creation',{p_operation_id:body.operacaoId,p_user_id:reservation.usuarioId});
+    // Boas-vindas por e-mail: falha no envio não desfaz o cadastro (a fila reenvia).
+    if(notify)await notify({tipo:'boas_vindas',email,nome:body.nome.trim(),organizacao:context.account.organizacao.nome||'sua organização',
+      perfil:{responsavelTecnica:'Responsável técnica',nutricionista:'Nutricionista',equipeCozinha:'Equipe da cozinha',cliente:'Cliente'}[body.perfil]||body.perfil,
+      url:String(env.PASSWORD_RECOVERY_URL||'').replace(/#.*$/,'')}).catch(error=>request.log.warn({err:{message:error.message}},'boas-vindas não enfileirada'));
+    return created;
   });
   app.patch('/v1/portal/membros/:id',{schema:editMemberSchema,config:{rateLimit:{max:30,timeWindow:'15 minutes'}}},async(request,reply)=>{
     const context=await contextFor(request,reply,true),body=request.body;

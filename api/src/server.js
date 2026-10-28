@@ -562,7 +562,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
 });
 
 await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
-if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf});
+if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf,notify:backend.notify||null});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);

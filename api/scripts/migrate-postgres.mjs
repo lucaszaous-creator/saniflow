@@ -13,7 +13,9 @@ export async function migrate(connectionString){
     await c.query('revoke all on schema deployment from public');
     await c.query('create table if not exists deployment.migrations(name text primary key,sha256 text not null,applied_at timestamptz not null default now())');
     const historical=(await readdir(new URL('infra/supabase/migrations/',root))).filter(p=>p.endsWith('.sql')).sort();
-    const paths=['infra/postgres/bootstrap.sql',...historical.map(p=>'infra/supabase/migrations/'+p),'infra/postgres/platform.sql'];
+    // Migrações novas do PostgreSQL próprio vêm depois da plataforma (auth, fila de e-mail).
+    const native=(await readdir(new URL('infra/postgres/migrations/',root)).catch(()=>[])).filter(p=>p.endsWith('.sql')).sort();
+    const paths=['infra/postgres/bootstrap.sql',...historical.map(p=>'infra/supabase/migrations/'+p),'infra/postgres/platform.sql',...native.map(p=>'infra/postgres/migrations/'+p)];
     for(const name of paths){
       const source=await readFile(new URL(name,root),'utf8'),hash=createHash('sha256').update(source).digest('hex');
       const previous=await c.query('select sha256 from deployment.migrations where name=$1',[name]);

@@ -139,6 +139,8 @@ SMTP_FROM=$SMTP_REMETENTE
 MAIL_ENCRYPTION_KEY=$MAIL_ENCRYPTION_KEY
 METRICS_TOKEN=$METRICS_TOKEN
 EOF
+# No teste local os alertas rodam a cada 5 s (em produção, a cada minuto).
+[ "$TESTE_LOCAL" = 1 ] && echo "NOTIFICACOES_INTERVALO_MS=5000" >> "$ETC/api.env"
 cat "$PAGAMENTO" >> "$ETC/api.env"
 
 SITE_DIR="$RAIZ/dist/site"

@@ -3,6 +3,7 @@ import { databasePool,transaction,result } from './database.js';
 import { authService } from './auth.js';
 import { token,digest } from './passwords.js';
 import { createMailer } from './mail.js';
+import { iniciarAlertas } from '../notificacoes/alertas.js';
 const rpcTypes={
  account_context:{},portal_snapshot_json:{},api_readiness_v2:{},
  apply_sync_batch:{p_changes:'jsonb'},append_audit_events:{p_events:'jsonb'},
@@ -30,6 +31,9 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
  const authPool=databasePool(env.AUTH_DATABASE_URL,env,{role:'bopra_auth',max:8});
  const mailer=sendRecovery?null:await createMailer(env,authPool,{transport:mailTransport});
  const auth=authService(authPool,{sendRecovery:sendRecovery||mailer?.enqueue,origin:env.PASSWORD_RECOVERY_URL});
+ // Alertas de temperatura e resumo de validades por e-mail (desligáveis com NOTIFICACOES=false).
+ const alertas=env.NOTIFICACOES==='false'?null:iniciarAlertas({pool:authPool,mailer,portalUrl:env.PASSWORD_RECOVERY_URL,
+   intervaloMs:Number(env.NOTIFICACOES_INTERVALO_MS)||60000});
  async function asActor(claims,action){
    return transaction(pool,async c=>{
      await c.query(claims?'set local role authenticated':'set local role anon');
@@ -110,6 +114,9 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
    if(!closed&&!maintenance)maintenance=pruneExpiredAuth(authPool).catch(()=>{}).finally(()=>{maintenance=null;});
  },300000);maintenanceTimer.unref();
  return {createClient,authAdmin:auth.admin,downloadTicket,
+   // E-mails avulsos (boas-vindas de membro); null quando o SMTP não está configurado.
+   notify:mailer?message=>mailer.enqueue(message):null,
+   alertas,
    ready:async()=>{
      const [r,apiRole,authRole,queue,projection]=await Promise.all([
        createClient().rpc('api_readiness_v2'),
@@ -120,6 +127,6 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
      ]);
      return !r.error&&r.data===true&&apiRole.rows[0]?.safe===true&&authRole.rows[0]?.safe===true&&queue.rows[0]?.ready===true&&projection.rows[0]?.ready===true;
    },
-   close:async()=>{if(closed)return;closed=true;clearInterval(maintenanceTimer);await maintenance;await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
+   close:async()=>{if(closed)return;closed=true;clearInterval(maintenanceTimer);await maintenance;await alertas?.parar();await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
  };
 }

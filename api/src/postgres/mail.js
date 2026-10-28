@@ -1,5 +1,6 @@
 import { createCipheriv,createDecipheriv,randomBytes } from 'node:crypto';
 import { transaction } from './database.js';
+import { renderizar } from '../notificacoes/modelos.js';
 export async function createMailer(env,pool,{transport}={}){
   if(!env.SMTP_HOST&&!transport)return null;
   const key=Buffer.from(env.MAIL_ENCRYPTION_KEY||'','base64');
@@ -27,19 +28,23 @@ export async function createMailer(env,pool,{transport}={}){
   async function drain(){
     if(stopped||running)return;
     running=transaction(pool,async c=>{
-      const r=await c.query(`select id,payload from auth.mail_outbox where delivered_at is null and attempts<8
-        and next_attempt<=now() and created_at>now()-interval '30 minutes'
-        order by created_at for update skip locked limit 1`);
-      if(!r.rowCount)return;
-      const row=r.rows[0];
-      try{
-        const message=open(row.payload);
-        await transport.sendMail({from:env.SMTP_FROM,to:message.email,subject:'Redefina sua senha Bopra',
-          text:'Para redefinir sua senha, abra '+message.url+' . O link expira em 30 minutos e só pode ser usado uma vez.',
-          disableFileAccess:true,disableUrlAccess:true});
-        await c.query('update auth.mail_outbox set delivered_at=now(),payload=$2 where id=$1',[row.id,'']);
-      }catch{
-        await c.query("update auth.mail_outbox set attempts=attempts+1,next_attempt=now()+interval '2 minutes' where id=$1",[row.id]);
+      const r=await c.query(`select id,payload,created_at from auth.mail_outbox where delivered_at is null and attempts<8
+        and next_attempt<=now() and created_at>now()-interval '6 hours'
+        order by created_at for update skip locked limit 10`);
+      for(const row of r.rows){
+        try{
+          const message=open(row.payload);
+          // A recuperação vale 30 minutos: depois disso não adianta enviar.
+          if(!message.tipo&&Date.now()-new Date(row.created_at).getTime()>30*60*1000){
+            await c.query('update auth.mail_outbox set delivered_at=now(),payload=$2 where id=$1',[row.id,'']);continue;
+          }
+          const email=renderizar(message);
+          await transport.sendMail({from:env.SMTP_FROM,to:message.email,subject:email.assunto,
+            text:email.texto,html:email.html,disableFileAccess:true,disableUrlAccess:true});
+          await c.query('update auth.mail_outbox set delivered_at=now(),payload=$2 where id=$1',[row.id,'']);
+        }catch{
+          await c.query("update auth.mail_outbox set attempts=attempts+1,next_attempt=now()+interval '2 minutes' where id=$1",[row.id]);
+        }
       }
       await c.query("delete from auth.mail_outbox where created_at<now()-interval '1 day'");
     }).catch(()=>{}).finally(()=>{running=null;});
@@ -48,6 +53,8 @@ export async function createMailer(env,pool,{transport}={}){
   const timer=setInterval(drain,5000);timer.unref();
   return {
     enqueue:async message=>{await pool.query('insert into auth.mail_outbox(payload)values($1)',[seal(message)]);},
+    // Enfileira dentro de uma transação já aberta (alertas marcados no mesmo commit).
+    enqueueWith:async(client,message)=>{await client.query('insert into auth.mail_outbox(payload)values($1)',[seal(message)]);},
     drain,
     close:async()=>{stopped=true;clearInterval(timer);await running;transport.close?.();}
   };
