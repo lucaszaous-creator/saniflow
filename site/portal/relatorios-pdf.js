@@ -93,9 +93,9 @@
     cabecalho();
     for (const l of quebrar(negrito, limpar(negrito, doc.titulo), 18, largura)) { pagina.drawText(l, { x: M.esq, y, size: 18, font: negrito, color: rgb(PDFLib, COR.tinta) }); y -= 22; }
     for (const [rotulo, valor] of doc.cabecalho || []) {
-      const r = limpar(negrito, rotulo + ': '); const v = limpar(normal, valor);
+      const r = limpar(negrito, rotulo + ':'); const v = limpar(normal, valor);
       pagina.drawText(r, { x: M.esq, y, size: 9.5, font: negrito, color: rgb(PDFLib, COR.cinza) });
-      pagina.drawText(v, { x: M.esq + negrito.widthOfTextAtSize(r, 9.5), y, size: 9.5, font: normal, color: rgb(PDFLib, COR.tinta) });
+      pagina.drawText(v, { x: M.esq + negrito.widthOfTextAtSize(r, 9.5) + 5, y, size: 9.5, font: normal, color: rgb(PDFLib, COR.tinta) });
       y -= 14;
     }
     y -= 8;
