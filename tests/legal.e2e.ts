@@ -102,6 +102,6 @@ describe('páginas legais', { tags: ['site', 'legal'] }, () => {
     await app.open('/privacidade.html');
     await browser.evaluate(() => window.scrollTo(0, 0));
     await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Política de Privacidade');
-    await agent.assert('o topo da página mostra o logotipo do Bopra e, abaixo dele, o título "Política de Privacidade"', { vision: 'only' });
+    await agent.assert('o cabeçalho da página mostra o logotipo do Bopra, e mais abaixo aparece o título grande "Política de Privacidade"', { vision: 'only' });
   });
 });
