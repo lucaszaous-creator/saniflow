@@ -38,6 +38,7 @@ services:
     image: bopra-proxy:2.11.7
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?Informe email operacional para certificados}
+      CADDY_GLOBAL_EXTRA: ${CADDY_GLOBAL_EXTRA:-}
       API_DOMAIN: ${API_DOMAIN:-api.bopra.example}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:-app.bopra.example}
       SITE_DOMAIN: ${SITE_DOMAIN:-bopra.example}
