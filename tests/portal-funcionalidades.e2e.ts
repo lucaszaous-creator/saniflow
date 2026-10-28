@@ -46,13 +46,15 @@ async function novaMedicao(screen: any, opcao: string, valor: string) {
 }
 
 describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], session: 'rt' }, () => {
-  test('Rotinas: inicia o check-in, abre a visita e responde um item do roteiro', comJev, async ({ app, screen, agent, browser }) => {
+  test('Rotinas: inicia o check-in, abre a visita e responde um item do roteiro', async ({ app, screen }) => {
     await app.open('/portal/#routines');
     await screen.getByRole('button', 'Novo check-in').tap();
     await screen.getByRole('dialog', 'Registrar início de check-in').getByRole('button', 'Iniciar check-in').tap();
-    await expect(screen.getByRole('row').filter({ hasText: '0 respostas registradas' }).first()).toBeVisible();
+    const nova = screen.getByRole('row').filter({ hasText: '0 respostas registradas' }).first();
+    await expect(nova).toBeVisible();
 
-    await agent.act('abra a visita em andamento que tem 0 respostas registradas, pela ação "Abrir visita"');
+    // No celular a tabela rola para o lado e o Jev não confirmava a linha: o botão é o da própria linha.
+    await nova.getByRole('button', 'Abrir visita →').tap();
     await expect(screen.getByRole('dialog', 'Boas práticas · RDC 216/2004')).toContainText('48 itens pendentes');
     await screen.getByRole('button', 'Preencher ou corrigir item').tap();
     const item = screen.getByRole('dialog', 'Responder item do checklist');
