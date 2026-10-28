@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
@@ -85,6 +86,10 @@ class CarteiraAposFalhaTest {
                 assertTrue(app.banco.cadastroDao().unidadesAgora().isEmpty())
                 assertTrue(app.sessao.estado.first().falhaDeSincronizacao != null)
             }
+            // Este teste confere a navegação, não a apresentação do primeiro Início: sem
+            // isto, o diálogo de boas-vindas abre por cima e o resultado vira corrida.
+            app.getSharedPreferences("apresentacao", android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean("vista-$usuario", true).commit()
             tela.activity.runOnUiThread {
                 tela.activity.setContent {
                     TemaSaniflow {
@@ -99,6 +104,9 @@ class CarteiraAposFalhaTest {
             tela.waitUntil(10_000) { tela.onAllNodesWithText("Unidade recuperada").fetchSemanticsNodes().isNotEmpty() }
             tela.onNodeWithText("Unidade recuperada").performClick()
             // O Início de qualquer perfil abre com o avatar que leva à conta.
+            // A escolha grava a unidade e o Início lê o painel do Room: os dois são
+            // assíncronos, então espera o avatar em vez de conferir no mesmo quadro.
+            tela.waitUntil(10_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }
             tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
             assertEquals(1, logins.get())
             assertEquals(2, leituras.get())
