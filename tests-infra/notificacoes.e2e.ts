@@ -23,7 +23,7 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
   test('medição fora da faixa gera alerta por e-mail; membro novo recebe boas-vindas', async ({ app, screen, agent, browser }) => {
     const conta = JSON.parse(await readFile(CONTA, 'utf8')) as { email: string; senha: string; empresa: string };
     const sufixo = Date.now().toString(36).slice(-4).toUpperCase();
-    const unidade = `Unidade Centro ${sufixo}`;
+    const unidadeNova = `Unidade Centro ${sufixo}`;
     const equipamento = `Câmara ${sufixo}`;
     await fetch(`${MAILPIT}/messages`, { method: 'DELETE' });
 
@@ -35,14 +35,25 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     await browser.evaluate(esconderBroto);
 
     // O Jev navega pelo menu e abre os formulários; os campos são preenchidos pelo nome exato.
-    await agent.act('abra a área Unidades pelo menu lateral e abra o formulário para adicionar uma nova unidade');
-    let dialogo = screen.getByRole('dialog');
-    await dialogo.getByRole('textbox', 'Nome da unidade').fill(unidade);
-    await dialogo.getByRole('textbox', 'Município').fill('São Paulo');
-    await dialogo.getByRole('combobox', 'UF').selectOption('SP');
-    await dialogo.getByRole('button', 'Salvar unidade').tap();
-    await expect(dialogo).toBeHidden();
+    // A avaliação permite 1 unidade: numa conta que já tem a sua, ela é reaproveitada.
+    const existente = await browser.evaluate(async () => {
+      const r = await fetch('/v1/portal/snapshot', { credentials: 'include' });
+      return r.ok ? ((await r.json()).dados?.units?.[0]?.name as string | undefined) ?? '' : '';
+    });
+    let unidade = existente || unidadeNova;
+    if (!existente) {
+      await agent.act('abra a área Unidades pelo menu lateral e abra o formulário para adicionar uma nova unidade');
+      const novaUnidade = screen.getByRole('dialog');
+      await novaUnidade.getByRole('textbox', 'Nome da unidade').fill(unidade);
+      await novaUnidade.getByRole('textbox', 'Município').fill('São Paulo');
+      await novaUnidade.getByRole('combobox', 'UF').selectOption('SP');
+      await novaUnidade.getByRole('button', 'Salvar unidade').tap();
+      await expect(novaUnidade).toBeHidden();
+    } else {
+      await agent.act('abra a área Unidades pelo menu lateral');
+    }
     await expect(screen.getByRole('main').getByText(unidade).first()).toBeVisible();
+    let dialogo;
 
     await agent.act('abra a área Temperaturas pelo menu lateral e abra o formulário para cadastrar um equipamento');
     dialogo = screen.getByRole('dialog', 'Cadastrar equipamento');

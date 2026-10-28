@@ -4,6 +4,8 @@
   let recoveryToken=recoveryParameters.get('recovery_token')||'';
   const hasRecoveryLink=recoveryParameters.has('recovery_token');
   if(hasRecoveryLink)history.replaceState(null,'',location.pathname+location.search);
+  // Link de recuperação colado na aba do portal já aberta: só o # muda; recarrega para abrir "Definir nova senha".
+  window.addEventListener('hashchange',()=>{if(/(^|[#&])recovery_token=/.test(location.hash))location.reload();});
   const STORAGE_KEY = 'saniflow-portal-preview-v1';
   const SESSION_KEY = 'saniflow-demo-access';
   const api = window.SaniflowPortalApi;

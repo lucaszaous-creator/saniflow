@@ -71,8 +71,8 @@ describe('instalação de produção (Docker local)', { tags: ['infra'] }, () =>
     }, { timeout: 60_000, message: 'e-mail de recuperação no SMTP' }).toMatch(/senha/i);
 
     const nova = `Nova-${Date.now().toString(36)}-Bp7!`;
-    // Como quem clica no e-mail: página nova, não só troca do # na aba aberta.
-    await app.open('about:blank');
+    // O link abre direto na aba do portal já aberta (só o # muda): o portal
+    // precisa reconhecer o token mesmo assim.
     await app.open(link);
     const redefinir = screen.getByRole('dialog');
     await expect(redefinir).toContainText('Definir nova senha');
