@@ -13,6 +13,17 @@
     try {const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&['invoice.stripe.com','pay.stripe.com','files.stripe.com'].includes(url.hostname) ? url.href : '';}
     catch {return '';}
   };
+  // Idempotency-Key: um UUID v4 por pedido de assinatura ou de portal de
+  // cobrança. Nasce no clique e é reaproveitado nas novas tentativas desse
+  // mesmo pedido (resposta perdida, erro de rede); só um pedido concluído ou
+  // outro pedido (outro plano) recebe chave nova.
+  const newKey = () => {
+    if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();
+    const bytes=globalThis.crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
+    return [...bytes].map((byte,index)=>`${[4,6,8,10].includes(index)?'-':''}${byte.toString(16).padStart(2,'0')}`).join('');
+  };
+  const pendingKeys=new Map();
+  const keyFor = request => {if(!pendingKeys.has(request))pendingKeys.set(request,newKey());return pendingKeys.get(request);};
   async function open({api,dialog,onUpdated,selectedPlan}) {
     if(dialog.open)dialog.close();
     dialog.classList.add('billing-dialog');
@@ -31,12 +42,14 @@
       const node=content.querySelector('[data-billing-error]');
       if(node){node.textContent=reason?.message||'Não foi possível concluir. Tente novamente.';node.hidden=false;node.focus();}
     }
-    async function operate(button,operation,{host,simulation=false}={}) {
+    async function operate(button,operation,{host,simulation=false,request=''}={}) {
       if(button.disabled)return;
       button.disabled=true;
       content.querySelector('[data-billing-error]').hidden=true;
       try {
-        const result=await operation();
+        const idempotencyKey=request?keyFor(request):undefined;
+        const result=await operation(idempotencyKey);
+        if(request)pendingKeys.delete(request);
         if(simulation) {
           if(result.simulado!==true)throw new Error('A API não confirmou a operação simulada. Atualize a assinatura.');
           selectedPlan=null;
@@ -60,7 +73,7 @@
       review.innerHTML=`<h3>Revise ${escape(plan.nome)}</h3><p>${escape(planPrice(plan))} · ${escape(planLimits(plan))}.</p><p>${local ? current ? 'A troca preserva o fim do período de avaliação existente. Não reinicia os 14 dias e depende do uso atual da organização.' : 'Avaliação local de até 14 dias, sem cartão. Se esta organização já utilizou a avaliação, ela não será repetida.' : 'O valor final, os impostos e as condições serão exibidos no checkout seguro da Stripe. A assinatura será confirmada pelo servidor após o pagamento.'}</p>${exceeds?'<p role="alert">O uso atual ultrapassa este plano. Reduza unidades ou membros antes de trocar.</p>':''}<label class="billing-confirm"><input type="checkbox" data-billing-consent ${exceeds?'disabled':''}> ${local ? 'Entendo que esta ativação é simulada, não gera pagamento e vale somente neste ambiente de testes.' : 'Revisei o plano e desejo continuar ao checkout seguro.'}</label><div class="billing-actions"><button type="button" class="button button-primary" data-billing-confirm disabled>${local ? current ? 'Confirmar troca simulada' : 'Ativar avaliação simulada' : 'Continuar ao checkout'}</button><button type="button" class="button button-secondary" data-billing-back>Voltar aos planos</button></div>`;
       review.hidden=false;
       review.querySelector('[data-billing-consent]').addEventListener('change',event=>review.querySelector('[data-billing-confirm]').disabled=!event.target.checked||exceeds);
-      review.querySelector('[data-billing-confirm]').addEventListener('click',event=>operate(event.currentTarget,()=>api.startCheckout(plan.id),{simulation:local,host:'checkout.stripe.com'}));
+      review.querySelector('[data-billing-confirm]').addEventListener('click',event=>operate(event.currentTarget,key=>api.startCheckout(plan.id,{idempotencyKey:key}),{simulation:local,host:'checkout.stripe.com',request:`checkout:${plan.id}`}));
       review.querySelector('[data-billing-back]').addEventListener('click',()=>{review.hidden=true;selectedPlan=null;});
       review.scrollIntoView({block:'nearest'});
     }
@@ -78,7 +91,7 @@
       const usage=state.uso||{};
       content.innerHTML=`<div class="billing-environment ${local?'billing-local':''}" role="status">${local ? 'SIMULAÇÃO LOCAL · Nenhum cartão, pagamento ou serviço comercial será ativado. Login e alterações ficam no servidor localhost.' : state.modo==='test' ? 'STRIPE SANDBOX · Checkout de teste; use somente dados de teste.' : 'A assinatura e os pagamentos são gerenciados pela Stripe.'}</div><div class="billing-summary"><div><span>SITUAÇÃO</span><strong>${escape(states[status]||status)}${subscription.cancel_at_period_end?' · cancelamento agendado':''}</strong></div><div><span>PLANO ATUAL</span><strong>${escape(current?.nome||subscription.plano||'Nenhum')}</strong></div><div><span>${status==='trialing'?'AVALIAÇÃO ATÉ':'PERÍODO ATÉ'}</span><strong>${date(status==='trialing'?subscription.trial_end:subscription.current_period_end)}</strong></div></div>${local?`<p data-billing-usage>Uso atual: <b>${escape(usage.unidades||0)} unidades</b> e <b>${escape(usage.membros||0)} membros</b>${current?` · limite ${current.unidades} / ${current.membros}`:''}.</p>`:''}<p role="status" data-billing-notice></p><p role="alert" tabindex="-1" data-billing-error hidden></p>${canSubscribe?`<h3>${current?'Trocar de plano':'Escolha seu plano'}</h3><div class="billing-plans">${catalog.map(plan=>`<article class="billing-plan ${plan.id===subscription.plano?'billing-current':''}"><span>${escape(plan.nome)}</span><strong>${escape(planPrice(plan))}</strong><p>${escape(planLimits(plan))}</p>${local?`<p>${plan.diasTeste||14} dias de avaliação por organização</p>`:''}<button type="button" class="button button-secondary" data-billing-select="${escape(plan.id)}" ${plan.id===subscription.plano&&['active','trialing'].includes(status)?'disabled':''}>${plan.id===subscription.plano&&['active','trialing'].includes(status)?'Plano atual':'Revisar plano'}</button></article>`).join('')}</div>${catalog.length?'':'<p>Nenhum plano disponível. Confira a configuração de preços da API.</p>'}<section class="billing-review" data-billing-review hidden></section>`:''}<div class="billing-actions">${local ? ['trialing','active'].includes(status) ? subscription.cancel_at_period_end ? '<button type="button" class="button button-secondary" data-billing-resume>Desfazer cancelamento</button>' : '<button type="button" class="button button-secondary" data-billing-cancel>Cancelar ao fim do período</button>' : '' : '<button type="button" class="button button-secondary" data-billing-portal>Gerenciar assinatura, troca e pagamentos</button>'}</div>${subscription.cancel_at_period_end?`<p>Seu acesso continua até ${date(subscription.current_period_end||subscription.trial_end)}. O cancelamento pode ser desfeito antes do encerramento.</p>`:''}<h3>Faturas recentes</h3>${(invoices.faturas||[]).map(invoice=>{const href=safeInvoice(invoice.url);return `<p>${escape(money(Number(invoice.total)||0))} · ${escape(invoice.status||'Pendente')}${href?` · <a href="${escape(href)}" target="_blank" rel="noopener noreferrer">Abrir fatura</a>`:''}</p>`;}).join('')||`<p>${local?'A simulação não gera faturas ou cobranças.':'Nenhuma fatura disponível.'}</p>`}`;
       content.querySelectorAll('[data-billing-select]').forEach(button=>button.addEventListener('click',()=>{const plan=catalog.find(item=>item.id===button.dataset.billingSelect);if(plan){selectedPlan=plan.id;review(plan);}}));
-      content.querySelector('[data-billing-portal]')?.addEventListener('click',event=>operate(event.currentTarget,()=>api.openBillingPortal(),{host:'billing.stripe.com'}));
+      content.querySelector('[data-billing-portal]')?.addEventListener('click',event=>operate(event.currentTarget,key=>api.openBillingPortal({idempotencyKey:key}),{host:'billing.stripe.com',request:'portal'}));
       content.querySelector('[data-billing-cancel]')?.addEventListener('click',()=>{
         const review=content.querySelector('[data-billing-review]');
         review.hidden=false;

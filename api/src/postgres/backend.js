@@ -115,7 +115,7 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
  },300000);maintenanceTimer.unref();
  return {createClient,authAdmin:auth.admin,downloadTicket,
    // E-mails avulsos (boas-vindas de membro); null quando o SMTP não está configurado.
-   notify:mailer?message=>mailer.enqueue(message):null,
+   notify:mailer?(message,options)=>mailer.enqueue(message,options):null,
    alertas,
    ready:async()=>{
      const [r,apiRole,authRole,queue,projection]=await Promise.all([
