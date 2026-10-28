@@ -136,6 +136,8 @@ jobs:
           image-ref: bopra-proxy-local
           scanners: vuln
           severity: HIGH,CRITICAL
+          # Exceções com motivo e validade: infra/deploy/caddy/trivyignore.
+          trivyignores: infra/deploy/caddy/trivyignore
           exit-code: '1'
           format: json
           output: tmp/trivy-caddy.json
