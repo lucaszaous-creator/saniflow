@@ -17,7 +17,6 @@ async function caixa(): Promise<Mensagem[]> {
 async function textoDe(id: string): Promise<{ Text: string; HTML: string }> {
   return (await fetch(`${MAILPIT}/message/${id}`)).json() as Promise<{ Text: string; HTML: string }>;
 }
-const esconderBroto = () => document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
 
 describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev opera o portal' } : {}) }, () => {
   test('medição fora da faixa gera alerta por e-mail; membro novo recebe boas-vindas', async ({ app, screen, agent, browser }) => {
@@ -32,7 +31,6 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     await screen.getByRole('textbox', 'Senha').fill(conta.senha);
     await screen.getByRole('button', 'Entrar na minha conta').tap();
     await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeVisible();
-    await browser.evaluate(esconderBroto);
 
     // O Jev navega pelo menu e abre os formulários; os campos são preenchidos pelo nome exato.
     // A avaliação permite 1 unidade: numa conta que já tem a sua, ela é reaproveitada.
@@ -70,7 +68,6 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     await dialogo.getByRole('spinbutton', 'Temperatura (°C)').fill('9.5');
     await dialogo.getByRole('button', 'Salvar medição').tap();
     await expect(dialogo).toBeHidden();
-    await browser.evaluate(esconderBroto);
     await agent.assert(`a área de temperaturas mostra uma leitura de 9,5 °C do equipamento "${equipamento}"`, { vision: true });
 
     // O alerta sai em segundos: o banco marca a medição, a API põe na fila e o SMTP entrega.
@@ -91,9 +88,19 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     // uma rodada anterior deste teste antes de cadastrar o novo.
     const cheia = await browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? ''));
     if (cheia) {
-      const antigo = await browser.evaluate(() => [...document.querySelectorAll('main h2, main h3, main b, main strong')].map((n) => n.textContent?.trim() ?? '').find((t) => /^Equipe [A-Z0-9]{4}$/.test(t)) ?? '');
-      expect(antigo, 'membro de teste antigo para desativar').not.toBe('');
-      await agent.act(`desative o acesso do membro "${antigo}" e confirme a desativação`);
+      // Um membro de teste ainda ativo: o cartão tem o nome, a situação "Ativo" e o botão de desativar.
+      const antigo = await browser.evaluate(() => {
+        for (const cartao of document.querySelectorAll('article')) {
+          const nome = cartao.querySelector('h1, h2, h3, h4, h5, h6')?.textContent?.trim() ?? '';
+          const situacao = [...cartao.querySelectorAll('*')].some((n) => n.children.length === 0 && n.textContent?.trim() === 'Ativo');
+          const botao = [...cartao.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Desativar acesso');
+          if (/^Equipe [A-Z0-9]{4}$/.test(nome) && situacao && botao) { botao.click(); return nome; }
+        }
+        return '';
+      });
+      expect(antigo, 'membro de teste ativo para desativar').not.toBe('');
+      await expect(screen.getByRole('dialog', 'Desativar acesso')).toContainText(antigo);
+      await screen.getByRole('dialog', 'Desativar acesso').getByRole('button', 'Confirmar desativação').tap();
       await expect.poll(() => browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? '')), { timeout: 15_000 }).toBe(false);
     }
     await agent.act('abra o formulário para cadastrar um membro');

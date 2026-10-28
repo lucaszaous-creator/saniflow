@@ -9,6 +9,8 @@ import { dirname } from 'node:path';
 import { hashPassword,checkPassword,isManager,localModules,createMemberSchema,editMemberSchema } from './local-members.mjs';
 import { createLocalMailRecovery, registerLocalMailRoutes } from './local-mail-recovery.mjs';
 
+const responseRecordId=(visitId,itemId)=>{const h=createHash('sha256').update(`resposta:${visitId}:${itemId}`).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
+
 export const localCredentials=Object.freeze({email:'teste@example.invalid',senha:'LocalTeste123!'});
 export const localIds=Object.freeze({user:'00000000-0000-0000-0000-000000000001',organization:'00000000-0000-0000-0000-000000000010',unit:'00000000-0000-0000-0000-000000000011'});
 export const localPlans=Object.freeze([
@@ -132,7 +134,11 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     if(existingOperation)return existingOperation.input===JSON.stringify(change)?existingOperation.result:reject('OPERACAO_REUTILIZADA');
     let body;try{body=JSON.parse(change.corpo);}catch{return reject('CORPO_INVALIDO');}
     if(!entities.has(entity)||!body||typeof body!=='object'||Array.isArray(body))return reject('CORPO_INVALIDO');
-    const rows=state.records[entity]||[],previous=rows.find(row=>row.id===change.registroId);
+    // Como no banco (app_private.response_record_id): a resposta é identificada
+    // pela visita e pelo item, não pelo id que o cliente envia; o mesmo item
+    // respondido em outra visita é outro registro.
+    const recordId=entity==='resposta_de_visita'&&body.visitaId&&body.itemId?responseRecordId(body.visitaId,body.itemId):change.registroId;
+    const rows=state.records[entity]||[],previous=rows.find(row=>row.id===recordId);
     const linked=entity==='movimento_de_lote'
       ?state.records.lote?.find(row=>row.id===body.loteId)
       :['resposta_de_visita','nao_conformidade'].includes(entity)?state.records.visita?.find(row=>row.id===body.visitaId):null;
@@ -150,9 +156,9 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     const merged={...previous?.corpo,...body,unidadeId:unitId};
     if(Object.hasOwn(merged,'autorId'))merged.autorId=actor;
     if(Object.hasOwn(merged,'autorNome'))merged.autorNome=userFor(actor).display_name;
-    const row={id:change.registroId,unidadeId:unitId,versao:base+1,atualizadoEm:new Date(now()).toISOString(),registradoEmMillis:now(),corpo:merged};
+    const row={id:recordId,unidadeId:unitId,versao:base+1,atualizadoEm:new Date(now()).toISOString(),registradoEmMillis:now(),corpo:merged};
     if(entity==='lote')row.timeZone=state.units.find(unit=>unit.id===unitId).time_zone;
-    state.records[entity]=[...rows.filter(item=>item.id!==change.registroId),...(change.tipo.toLowerCase()==='exclusao'?[]:[row])];
+    state.records[entity]=[...rows.filter(item=>item.id!==recordId),...(change.tipo.toLowerCase()==='exclusao'?[]:[row])];
     const result={aceitos:[change.id],recusados:[]};
     state.operations[operationKey]={input:JSON.stringify(change),result};return result;
   }

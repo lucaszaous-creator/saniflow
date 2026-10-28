@@ -77,16 +77,11 @@ tela está organizada") flip between runs, even at p=0.85 on clean screens.
 Ask one concrete thing per `agent.assert`, and check the route, heading and
 width exactly with `expect`.
 
-Jev only sees the viewport. Before asking, scroll the element into view and
-hide the floating Broto (`.broto-widget` with `hidden`), so the capture shows
-only the page. The landing
+Jev only sees the viewport. Before asking, scroll the element into view. The landing
 animates without stopping; call `browser.emulateMedia({ reducedMotion:
 'reduce' })` first. Jev did not notice a 2 px gap between two cards, so
 spacing regressions need a measurement (see "o aviso da conta não encosta no
-seletor de unidade" in `tests/portal.e2e.ts`). The same goes for the Broto:
-`tests/broto.e2e.ts` measures, screen by screen, that no visible text crosses
-it (it tucks into an edge tab or steps away over text), because Jev could not
-reliably tell a whole Broto from a tucked one. The logo is the same case: Jev left
+seletor de unidade" in `tests/portal.e2e.ts`). The logo is the same case: Jev left
 "the logo at the top left is whole and legible" undecided (p 0.46 to 0.73), even
 with the page zoomed 4x and a sharp capture. `tests/marca.e2e.ts` checks the logo
 with exact locators instead (loaded, alt text, height, aspect ratio, position),

@@ -1,0 +1,9 @@
+# Exceções do scanner (Trivy) só para a imagem do proxy. Cada linha vence
+# sozinha na data de exp:, e o CI volta a reprovar se a falha continuar.
+#
+# CVE-2026-116587 (go-jose): o v4 já está corrigido no Dockerfile (v4.1.6).
+# O v3 (v3.0.5, a última versão) não tem correção publicada; entra pelo módulo
+# de certificados internos do Caddy (caddypki -> smallstep/certificates ->
+# go.step.sm/crypto), e nenhuma versão desses pacotes troca o v3 pelo v4.
+# Exceção aceita pelo proprietário em 28/10/2026, por 30 dias.
+CVE-2026-116587 exp:2026-11-27

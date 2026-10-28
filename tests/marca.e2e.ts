@@ -16,7 +16,7 @@ const usosDaMarca = () => {
   };
   document.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
     const src = img.getAttribute('src') ?? '';
-    if (/bopra-mark|bopra-logotipo|bopra-simbolo|bopra-app-icon|mascot/i.test(src)) usos.push({ tipo: 'img', src, alt: img.alt, natural: img.naturalHeight ? +(img.naturalWidth / img.naturalHeight).toFixed(2) : 0, ...onde(img) });
+    if (/bopra-mark|bopra-logotipo|bopra-simbolo|bopra-app-icon/i.test(src)) usos.push({ tipo: 'img', src, alt: img.alt, natural: img.naturalHeight ? +(img.naturalWidth / img.naturalHeight).toFixed(2) : 0, ...onde(img) });
   });
   document.querySelectorAll<HTMLElement>('.brand, [class*="brand"]').forEach((el) => {
     usos.push({ tipo: 'marca', classe: el.className, texto: el.textContent?.trim().slice(0, 40) ?? '', ...onde(el) });
@@ -27,7 +27,7 @@ const usosDaMarca = () => {
     m.forEach((logo) => usos.push({ tipo: 'json-ld logo', valor: logo.slice(0, 120), regiao: 'head', x: 0, y: 0, w: 0, h: 0 }));
   });
   const css = [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules].map((r) => r.cssText); } catch { return []; } })
-    .filter((t) => /bopra-mark|bopra-app-icon|mascot/.test(t)).map((t) => t.slice(0, 160));
+    .filter((t) => /bopra-mark|bopra-app-icon/.test(t)).map((t) => t.slice(0, 160));
   css.forEach((regra) => usos.push({ tipo: 'css', valor: regra, regiao: 'css', x: 0, y: 0, w: 0, h: 0 }));
   return { titulo: document.title, usos };
 };
@@ -55,7 +55,7 @@ describe('inventário da marca', { tags: ['marca', 'mapa'] }, () => {
     const esmagadas = Object.entries(inventario).flatMap(([pagina, p]) =>
       (p as { usos: Uso[] }).usos
         
-        .filter((u) => u.tipo === 'img' && !/mascot/.test(u.src ?? '') && u.w > 0 && u.h > 0 && u.natural && Math.abs(u.w / u.h - u.natural) > 0.1)
+        .filter((u) => u.tipo === 'img' && u.w > 0 && u.h > 0 && u.natural && Math.abs(u.w / u.h - u.natural) > 0.1)
         .map((u) => `${pagina} ${u.src} ${u.w}x${u.h} (arquivo ${u.natural})`),
     );
     expect(esmagadas, 'marca esmagada').toEqual([]);
@@ -66,7 +66,6 @@ describe('inventário da marca', { tags: ['marca', 'mapa'] }, () => {
   // no topo é conferida com localizador exato; a captura fica como prova.
   test('a marca aparece inteira no topo da landing e do menu do portal', { session: 'rt' }, async ({ app, browser }) => {
     const topo = (seletor: string) => {
-      document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
       const botao = document.querySelector<HTMLElement>('.menu-button');
       if (seletor.includes('portal') && botao?.checkVisibility()) botao.click();
       const img = document.querySelector<HTMLImageElement>(seletor);

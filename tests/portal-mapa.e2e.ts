@@ -24,13 +24,6 @@ const AREAS: Array<[rota: string, menu: string, titulo: string | RegExp]> = [
   ['dashboard', 'Visão geral', /^Bo[ma] (dia|tarde|noite)/],
 ];
 
-// O Broto flutua fixo no canto e cobre o que passa por baixo; escondido, a
-// captura mostra só a área.
-const esconderBroto = () => {
-  const broto = document.querySelector<HTMLElement>('.broto-widget');
-  if (broto) broto.hidden = true;
-};
-
 describe('mapa do portal', { tags: ['jev', 'visual', 'portal', 'mapa'], session: 'rt', ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, () => {
   for (const [rota, menu, titulo] of AREAS) {
     test(`${menu}: o Jev chega pelo menu e a área abre inteira`, async ({ app, screen, agent, browser }) => {
@@ -43,7 +36,6 @@ describe('mapa do portal', { tags: ['jev', 'visual', 'portal', 'mapa'], session:
       const sobra = await browser.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(sobra, `${menu} rola para o lado`).toBeLessThanOrEqual(0);
 
-      await browser.evaluate(esconderBroto);
       await browser.evaluate(() => document.querySelector('.page-header')?.scrollIntoView({ block: 'start' }));
       await agent.assert('o título da área aparece inteiro e legível, com a descrição logo abaixo', { vision: 'only' });
     });

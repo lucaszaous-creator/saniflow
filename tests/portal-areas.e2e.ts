@@ -14,6 +14,14 @@ const alvo = async (browser: { evaluate<T>(fn: () => T): Promise<T> }) =>
 const hoje = new Date().toISOString().slice(0, 10);
 const daqui = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
 
+// Com várias unidades na mesma rodada, o equipamento vai para a unidade de
+// teste, escolhida pelo nome (o rótulo traz também a cidade).
+async function escolherUnidadeDeTeste(browser: any, dialogo: any) {
+  const rotulo = await browser.evaluate(() => [...document.querySelectorAll('dialog[open] select[name="unit"] option')]
+    .map((o) => o.textContent?.trim() ?? '').find((t) => t.startsWith('Cozinha local de teste')) ?? '');
+  if (rotulo) await dialogo.getByRole('combobox', 'Unidade').selectOption(rotulo);
+}
+
 describe('portal por dentro', { tags: ['portal', 'areas'], session: 'rt' }, () => {
   test('Rotinas: inicia um check-in', async ({ app, screen }) => {
     await app.open('/portal/#routines');
@@ -46,6 +54,7 @@ describe('portal por dentro', { tags: ['portal', 'areas'], session: 'rt' }, () =
     const nome = `Geladeira de laticínios ${await alvo(browser)}`;
     await screen.getByRole('button', 'Cadastrar equipamento').tap();
     const equipamento = screen.getByRole('dialog', 'Cadastrar equipamento');
+    await escolherUnidadeDeTeste(browser, equipamento);
     await equipamento.getByRole('textbox', 'Nome').fill(nome);
     await equipamento.getByRole('spinbutton', 'Mínimo (°C)').fill('0');
     await equipamento.getByRole('spinbutton', 'Máximo (°C)').fill('5');

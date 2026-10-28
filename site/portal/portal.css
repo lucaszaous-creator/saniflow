@@ -105,7 +105,7 @@
 [data-billing-error] {padding:12px;color:#9a1726;background:#fff0f1;border-radius:10px}
 [data-billing-notice]:empty {display:none}
 @media(max-width:680px){.billing-plans,.billing-summary{grid-template-columns:1fr}.billing-dialog .dialog-form{padding:18px}.billing-actions .button{width:100%}}
-/* Acabamento: foco visível com contraste 3:1, respiro para o Broto e movimento curto. */
+/* Acabamento: foco visível com contraste 3:1, respiro no rodapé e movimento curto. */
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--sf-acento);outline-offset:3px}
 .global-search input:focus-visible{outline:0}.global-search:focus-within{box-shadow:0 0 0 2px var(--sf-acento)}
 .button-primary{box-shadow:0 1px 2px rgba(8,60,40,.18)}.button-primary:active,.button-secondary:active{transform:translateY(1px)}

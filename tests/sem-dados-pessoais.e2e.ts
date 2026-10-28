@@ -56,7 +56,6 @@ describe('sem dados pessoais do dono no site', { tags: ['conteudo'] }, () => {
   test('o Jev vê a assinatura institucional no guia', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, agent, browser }) => {
     await app.open('/guias/manual-de-boas-praticas.html');
     await browser.evaluate(() => {
-      document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
       const assinatura = [...document.querySelectorAll<HTMLElement>('body *')].find((el) => el.children.length === 0 && /Equipe Bopra/.test(el.textContent ?? ''));
       assinatura?.scrollIntoView({ block: 'center' });
     });

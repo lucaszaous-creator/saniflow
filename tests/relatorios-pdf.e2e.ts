@@ -51,7 +51,6 @@ const simularImpressao = (ligar: boolean) => {
   document.head.append(estilo);
 };
 
-const esconderBroto = () => document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
 
 describe('relatórios em PDF e impressão', { tags: ['relatorios', 'pdf'] }, () => {
   test('cada relatório baixa um PDF com título, cabeçalho, tabelas e paginação', { session: 'rt' }, async ({ app, screen, browser }) => {
@@ -95,7 +94,6 @@ describe('relatórios em PDF e impressão', { tags: ['relatorios', 'pdf'] }, () 
 
   test('o Jev vê os botões de PDF e a página de impressão', { session: 'rt', tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#reports');
-    await browser.evaluate(esconderBroto);
     await browser.evaluate(() => document.querySelector('.report-docs')?.scrollIntoView({ block: 'center' }));
     await agent.assert('a tela mostra a lista "Documentos para a fiscalização" com botões "Baixar PDF" e "Imprimir" em cada documento', { vision: 'only' });
     await screen.getByRole('button', 'Imprimir').nth(0).tap();

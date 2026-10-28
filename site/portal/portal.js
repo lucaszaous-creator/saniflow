@@ -482,10 +482,7 @@
       if(item.classList.contains('nav-item')) active?item.setAttribute('aria-current','page'):item.removeAttribute('aria-current');
     });
     if(moveFocus){const h=root.querySelector('h1');if(h){h.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'smooth'});}}
-    publishBrotoContext();
   }
-  function publishBrotoContext(){window.dispatchEvent(new CustomEvent('bopra:context',{detail:{surface:'portal',route:portal.hidden?'login':currentView,active:!portal.hidden,availableRoutes:portal.hidden?[]:Object.keys(labels).filter(isAllowed)}}));}
-  window.addEventListener('bopra:navigate',event=>{const route=event.detail?.route;if(route==='demo'&&portal.hidden){enterDemo();return;}if(route==='recovery'&&portal.hidden){openPasswordRecovery();return;}if(!portal.hidden&&typeof route==='string')go(route);});
   function enterDemo(view=location.hash.slice(1)) {
     account=null;data=loadData();
     setSession(SESSION_KEY,'preview');
@@ -499,7 +496,6 @@
     removeSession(PERSON_KEY);
     portal.hidden=true;login.hidden=false;document.body.classList.remove('menu-open');
     history.replaceState(null,'',location.pathname);
-    publishBrotoContext();
   }
   function enterAccount(user,snapshot,view=location.hash.slice(1)){
     const source=snapshot?.dados??snapshot?.data??snapshot?.snapshot??snapshot;
@@ -985,7 +981,7 @@
     if(action==='recover-password'){openPasswordRecovery();return;}
     if(action.startsWith('production-sheet:')){openProductionSheet(action.slice('production-sheet:'.length));return;}
     if(action==='enter-demo'){enterDemo();return;}
-    if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);publishBrotoContext();}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
+    if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
     if(action==='close-dialog'){dialog.close();return;}
     if(action.startsWith('visit-detail:')){openVisitDetails(action.slice('visit-detail:'.length));return;}
@@ -1229,7 +1225,6 @@
       form.elements.senha.value='';error.textContent=failure.message||'Não foi possível entrar. Tente novamente.';error.hidden=false;
     }finally{submit.disabled=false;submit.innerHTML='Entrar na minha conta <span aria-hidden="true">↗</span>';}
   });
-  publishBrotoContext();
   if(demoOnly){if(getSession(SESSION_KEY)==='preview')enterDemo();}
   else if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
   else if(location.hash==='#recuperar'){history.replaceState(null,'',location.pathname+location.search);login.hidden=false;portal.hidden=true;openPasswordRecovery();}
