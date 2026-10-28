@@ -32,10 +32,11 @@
     });
     environment.after(credentials);
   }
-  const today = new Date();
+  // `today` e `isoToday` acompanham o relógio: refreshToday() os atualiza a cada tela e ação, e na virada do dia.
+  let today = new Date();
   const toLocalIso = value => `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
   const plusDays = (value, days) => { const result=new Date(value);result.setDate(result.getDate()+days);return toLocalIso(result); };
-  const isoToday = toLocalIso(today);
+  let isoToday = toLocalIso(today);
   const brDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' });
   const fullDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -148,7 +149,14 @@
     'Equipe da cozinha':['dashboard','routines','lots','temperatures'],
     'Cliente':['dashboard','routines','issues','reports','lots','temperatures','documents','units','products']
   };
-  document.getElementById('today-date').textContent = fullDate.format(today).toLocaleUpperCase('pt-BR');
+  function refreshToday(){today=new Date();isoToday=toLocalIso(today);document.getElementById('today-date').textContent=fullDate.format(today).toLocaleUpperCase('pt-BR');}
+  refreshToday();
+  // Aba aberta de um dia para o outro: na virada, a tela aberta passa para o dia novo sem recarregar.
+  function followDayChange(){if(toLocalIso(new Date())===isoToday)return;refreshToday();if(!portal.hidden&&!dialog.open)render();}
+  setInterval(followDayChange,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)followDayChange();});
+  // Rótulos da organização no topo, como vêm no HTML: voltam a eles ao sair da conta.
+  const signedOutLabels=[...document.querySelectorAll('.workspace-picker b,.breadcrumb>span')].map(node=>[node,node.textContent]);
   function persist() { if(account){toast('Este registro não foi salvo. A edição web será habilitada após concluir a sincronização da conta.','error');return false;}try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data));return true; } catch { toast('O navegador não conseguiu salvar estes dados demonstrativos.','error');return false; } }
   function getSession(key){try{return window.sessionStorage.getItem(key);}catch{return fallbackSession.get(key)||null;}}
   function setSession(key,value){fallbackSession.set(key,value);try{window.sessionStorage.setItem(key,value);}catch{}}
@@ -202,7 +210,7 @@
     const tone=status=>statusClass(status)==='status-danger'?0:statusClass(status)==='status-warn'?1:2;
     const pending=[
       ...deviations.map(item=>({kind:'Temperatura',title:`${item.equipment} · ${celsius(item.value)}`,sub:`${item.time||''} · leitura de ${item.person||'responsável não informado'}`,unit:item.unit,person:item.person,status:item.status,value:celsius(item.value),action:account&&item._recordId&&account.writeUnitsByModule?.temperaturas?.includes(item._unitId)?['Registrar ação',`temperature-action:${item._recordId}`]:['Abrir temperaturas','go:temperatures']})),
-      ...lotsDue.map(lot=>({kind:'Lote',title:`${lot.product} · ${lot.id}`,sub:`validade ${formatDate(lot.expires)}${lot.owner?` · ${lot.owner}`:''}`,unit:lot.unit,person:lot.owner,status:lot.status,action:lot.status==='Vencido'?['Dar baixa',`dispose-lot:${lot.id}`]:['Abrir validades','go:lots']})),
+      ...lotsDue.map(lot=>({kind:'Lote',title:`${lot.product} · ${lot.id}`,sub:`validade ${formatDate(lot.expires)}${lot.owner?` · ${lot.owner}`:''}`,unit:lot.unit,person:lot.owner,status:lot.status,action:lot.status==='Vencido'?['Dar baixa',`dispose-lot:${lotKey(lot)}`]:['Abrir validades','go:lots']})),
       ...openActions.map(item=>({kind:'Ação corretiva',title:item.title,sub:`${item.source||'Plano de ação'} · prazo ${formatDate(item.due)}`,unit:item.unit,person:item.person,status:item.status,action:account?(item._recordId?['Atualizar ação',`action-transition:${item._recordId}`]:['Abrir plano de ação','go:actions']):['Registrar ação',`verify-action:${item.id}`]}))
     ].sort((a,b)=>tone(a.status)-tone(b.status));
     const critical=pending.filter(item=>tone(item.status)===0).length,attention=pending.filter(item=>tone(item.status)===1).length;
@@ -235,7 +243,7 @@
     const steps=[
       ['units','Cadastre a primeira unidade','Endereço, segmento e responsável técnico.',data.units.length>0],
       ['team','Cadastre a equipe','Cada pessoa com login, perfil e unidades próprios.',data.team.length>1],
-      ['temperatures','Registre a primeira temperatura','Equipamento, leitura e faixa de referência.',inScope(data.temperatures).length>0||inScope(data.lots).length>0],
+      ['temperatures','Registre a primeira temperatura','Equipamento, leitura e faixa de referência.',inScope(data.temperatures).length>0],
       ['routines','Abra a primeira visita','Siga o checklist e registre o que foi observado.',inScope(data.routines).length>0]
     ].filter(([view])=>isAllowed(view));
     const done=steps.filter(step=>step[3]).length;
@@ -244,8 +252,7 @@
   }
   function renderRoutines() {
     const visible=inScope(data.routines);const rows=visible.map(item=>`<tr><td>${escapeHtml(item.time)}</td><td><b>${escapeHtml(item.name)}</b><small>${Number.isInteger(item.total)?`${item.done} de ${item.total} itens registrados`:`${item.done||0} respostas registradas`}</small></td><td>${unitCell(item.unit)}</td><td>${escapeHtml(item.person)}</td><td>${pill(item.status)}</td><td>${account&&item._recordId&&item.status!=='Programado'?`<button class="inline-link" type="button" data-action="visit-detail:${escapeHtml(item._recordId)}">${item.done>0?'Ver respostas →':'Abrir visita →'}</button>`:item.status==='Programado'?`<button class="inline-link" type="button" data-action="start-routine:${escapeHtml(item.name)}:${escapeHtml(item.unit)}">Iniciar check-in</button>`:'<span class="muted">—</span>'}</td></tr>`).join('');
-    const canCreateCheckin=!account||account.canWriteVisits===true;
-    return `${pageHeader('EXECUÇÃO · REGISTROS DE CAMPO','Rotinas e check-ins','Acompanhe a execução, a unidade e a pessoa responsável.',canCreateCheckin?button('Novo check-in','new-checkin'):'')}
+    return `${pageHeader('EXECUÇÃO · REGISTROS DE CAMPO','Rotinas e check-ins','Acompanhe a execução, a unidade e a pessoa responsável.',canCreateCheckin()?button('Novo check-in','new-checkin'):'')}
       <div class="metrics-row">${metric('Programados hoje',String(visible.filter(i=>i.status==='Programado').length),account?'compromissos sincronizados':'na carteira demonstrativa','☷')}${metric('Concluídos',`${visible.filter(i=>i.status==='Concluído').length}`,account?'visitas encerradas':'registros desta prévia','✓')}${metric('Em andamento',`${visible.filter(i=>i.status==='Em andamento').length}`,'check-ins com respostas iniciadas','◷')}${metric(account?'Respostas':'Com evidência',account?String(visible.reduce((total,item)=>total+(item.done||0),0)):'3',account?'registradas em visitas':'foto ou comentário no exemplo','▧')}</div>
       <section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'REGISTROS SINCRONIZADOS':'HOJE · '+fullDate.format(today).toLocaleUpperCase('pt-BR')}</span><h2>Rotinas da carteira</h2></div><span class="muted" style="font-size:9px">${account?'Dados recebidos do aplicativo':'Registros demonstrativos'}</span></div><div class="toolbar"><label class="field-label">Unidade<select data-filter="routine-unit"><option value="all">Todas as unidades</option>${scopedUnits().map(u=>`<option>${escapeHtml(u.name)}</option>`).join('')}</select></label><label class="field-label">Situação<select data-filter="routine-status"><option value="all">Todas</option><option>Programado</option><option>Em andamento</option><option>Concluído</option></select></label><span class="toolbar-note">${account?'Visitas sincronizadas do aplicativo':'48 itens no roteiro de boas práticas'}</span></div><div class="table-wrap"><table data-table="routines"><thead><tr><th>HORÁRIO</th><th>ROTINA</th><th>UNIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6">Nenhum check-in registrado ainda.</td></tr>'}</tbody></table></div></section>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">${account?'CONSULTA DO CHECKLIST':'SEQUÊNCIA DE EVIDÊNCIA'}</span><h2>${account?'Respostas sincronizadas':'Do item avaliado ao relatório de visita'}</h2></div></div><div class="grid-three">${(account?[['01','Respostas','Cada item respondido mostra resultado, seção e observação.'],['02','Evidências','O portal informa quantos arquivos acompanham a resposta.'],['03','Arquivos','A consulta e o download dos anexos ainda são feitos no aplicativo.']]:[['01','Checklist','Resposta por item e seção'],['02','Apontamento','Foto, comentário ou temperatura'],['03','Encerramento','Resumo, comparação e assinatura']]).map(([n,t,d])=>`<div class="record-card"><div class="record-card-head"><span class="card-kicker">${account?'VISITA':'ETAPA '+n}</span>${account?'':`<span class="status-pill status-info">Fluxo previsto</span>`}</div><h2>${t}</h2><p>${d}${account?'':' · O aplicativo Android mantém o registro local quando está sem conexão.'}</p></div>`).join('')}</div></section>`;
@@ -373,6 +380,8 @@
       <div class="toolbar"><label class="field-label">Buscar unidade<input type="search" data-filter="unit-search" placeholder="Nome ou município"></label><label class="field-label">Situação<select data-filter="unit-status"><option value="all">Todas</option>${['Em dia','Atenção','Em revisão','Sem classificação'].map(v=>`<option>${v}</option>`).join('')}</select></label><span class="toolbar-note">${units.length} ${account?'unidades disponíveis para sua conta':'unidades nesta prévia'}</span></div>
       <div class="record-grid">${units.map(unit=>`<article class="record-card" data-unit-card="${escapeHtml(`${unit.name} ${unit.city}`)}" data-status="${escapeHtml(unit.status)}"><div class="record-card-head"><span class="unit-monogram ${unit.status==='Em dia'?'ok':unit.status==='Atenção'?'warm':''}">${escapeHtml(initials(unit.name))}</span>${pill(unit.status)}</div><h2>${escapeHtml(unit.name)}</h2><p>${escapeHtml(unit.city)}</p><div class="record-facts"><span>Conformidade<b>${Number.isFinite(unit.score)?`${unit.score}%`:'—'}</b></span><span>Rotinas<b>${escapeHtml(unit.routines)}</b></span><span>NCs abertas<b>${unit.issues}</b></span></div><div class="record-card-foot"><span>Último registro: ${escapeHtml(unit.last)}</span>${account?.canManageUnits?`<button class="inline-link" type="button" data-action="edit-unit:${escapeHtml(unit.id)}">Editar cadastro</button>`:''}<button class="inline-link" type="button" data-action="${account?`open-unit:${escapeHtml(unit.id)}`:'go:routines'}">Abrir unidade →</button></div></article>`).join('')}</div><p class="empty-state" id="unit-empty" hidden><b>Nenhuma unidade encontrada</b>Ajuste a busca ou o filtro de situação.</p>`;
   }
+  // O código do lote pode repetir entre unidades; o id do registro, não. A prévia só tem o código.
+  function lotKey(lot){return lot._recordId||lot.id;}
   function validityOriginText(origin){return ({ORIGEM_INDISPONIVEL:'Data informada · origem da regra indisponível',REGRA_REGISTRADA:'Regra registrada no lote',REGRA_SUGERIDA:'Sugestão registrada · revisar com responsável'})[origin]||'Origem da regra indisponível';}
   function renderLots() {
     const lots=inScope(data.lots),disposals=inScope(data.disposals);
@@ -380,7 +389,7 @@
     return `${pageHeader('PRODUÇÃO · CONTROLE DE LOTES','Validades e lotes','Consulte o semáforo, identifique o preparo e registre uma baixa com motivo.',button('Novo lote','new-lot')+button('Registrar perda','new-disposal',true))}
       <div class="metrics-row">${metric('Vencidos',String(lots.filter(l=>l.status==='Vencido').length),'não liberar para uso','!')}${metric('Vencem hoje',String(lots.filter(l=>l.status==='Vence hoje').length),'acompanhar antes do fim do turno','◷')}${metric('Vencem em breve',String(lots.filter(l=>l.status==='Vence em 1 dia').length),account?'lotes sincronizados':'janela de alerta da demonstração','↗')}${metric('No prazo',String(lots.filter(l=>l.status==='No prazo').length),account?'lotes sincronizados':'lotes na prévia','✓')}</div>
       <div class="callout" style="margin-bottom:13px"><b>Regra de operação:</b> o lote vencido fica bloqueado para novo uso. Consulte o histórico e registre a destinação com justificativa.</div>
-      <section class="card"><div class="table-wrap"><table><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.map(lot=>`<tr><td>${escapeHtml(lot.id)}</td><td><b>${escapeHtml(lot.product)}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lot.id)}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></section>
+      <section class="card"><div class="table-wrap"><table><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.map(lot=>`<tr><td>${escapeHtml(lot.id)}</td><td><b>${escapeHtml(lot.product)}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></section>
       ${account?`<div class="metrics-row">${metric('Descartes',String(losses.length),'baixas classificadas como perda','↓')}${metric('Outras baixas',String(disposals.length-losses.length),'consumo, transferência ou devolução','↗')}${account.canSeeCosts?metric('Custo registrado',valued.length?formatMoney(valued.reduce((sum,item)=>sum+item.cost,0)):'—',`${losses.length-valued.length} perdas sem custo informado`,'R$'):''}</div>`:''}${disposals.length?`<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">BAIXAS ${account?'SINCRONIZADAS':'DESTA PRÉVIA'}</span><h2>${account?'Histórico de baixas sincronizado':'Motivos registrados neste navegador'}</h2></div>${account?button('Exportar baixas', 'export:disposals',true):''}</div><div class="row-list">${disposals.map(d=>`<div class="list-row"><i class="list-icon warn">!</i><div><b>${escapeHtml(d.product)} · ${escapeHtml(d.lot)}</b><small>${escapeHtml(d.reason)} · ${escapeHtml(d.person)} · ${formatDate(d.date)}</small><small>${d.quantity==null?'Quantidade não informada':escapeHtml(`${d.quantity} ${d.measure||''}`)}${Number.isFinite(d.cost)?` · custo registrado ${formatMoney(d.cost)}`:''}</small>${d.notes?`<p>${escapeHtml(d.notes)}</p>`:''}</div></div>`).join('')}</div></section>`:''}`;
   }
   function filteredTemperatures(){
@@ -439,6 +448,8 @@
       <div class="record-grid">${data.team.map(person=>`<article class="record-card"><div class="record-card-head"><span class="avatar">${escapeHtml(person.initials)}</span>${pill(person.role==='Responsável técnica'?'Acesso integral demonstrativo':'Unidade atribuída')}</div><h2>${escapeHtml(person.name)}</h2><p>${escapeHtml(person.role)}</p><div class="record-facts"><span>Acesso<b>${escapeHtml(person.access)}</b></span><span>Escopo<b>${escapeHtml(person.unit)}</b></span></div><div class="record-card-foot"><span>Permissões de referência</span><button class="inline-link" type="button" data-action="team-detail:${escapeHtml(person.name)}">Ver perfil →</button></div></article>`).join('')}</div>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">PERFIS DO PRODUTO</span><h2>Acesso por função e unidade</h2></div></div><div class="table-wrap"><table><thead><tr><th>PERFIL</th><th>MÓDULOS</th><th>UNIDADES</th><th>DADOS RESTRITOS</th></tr></thead><tbody>${permissionRows.map(row=>`<tr>${row.map((v,i)=>`<td>${i===0?`<b>${v}</b>`:escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="callout" style="margin-top:13px">Permissões exibidas são referências de produto. Este protótipo não autentica pessoas nem protege dados por organização; as regras reais dependem da autorização no servidor.</div></section>`;
   }
+  // "Novo check-in" tem uma regra só: na conta, quem pode gravar visitas; na prévia, sempre.
+  function canCreateCheckin(){return !account||account.canWriteVisits===true;}
   function canWriteAccountAction(action){
     const canWrite=module=>account?.writeModules?.[module]===true;
     if(action.startsWith('action-transition:'))return canWrite('visitas');
@@ -453,14 +464,15 @@
     if(action==='new-insumo')return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id);
     if(action==='new-ficha'||action.startsWith('revise-ficha:'))return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id)&&data.insumos.some(item=>item._recordId&&item._unitId);
     if(action==='new-issue')return canWrite('visitas')&&data.routines.some(item=>item._recordId&&item._unitId);
-    if(action==='new-checkin')return account.canManageUnits===true&&canWrite('visitas')&&data.units.some(item=>item.id)&&data.team.some(item=>item.id===account.id);
+    if(action==='new-checkin')return canCreateCheckin();
     if(action==='new-disposal')return canWrite('validades')&&data.lots.some(item=>item.status!=='Baixado'&&item._recordId);
-    if(action.startsWith('dispose-lot:')){const lot=data.lots.find(item=>item.id===action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
+    if(action.startsWith('dispose-lot:')){const lot=data.lots.find(item=>lotKey(item)===action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
     return false;
   }
   const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam};
   function render(view=currentView, moveFocus=false) {
     window.BopraRelatorios?.limparImpressao();
+    refreshToday();
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
@@ -496,6 +508,19 @@
     removeSession(PERSON_KEY);
     portal.hidden=true;login.hidden=false;document.body.classList.remove('menu-open');
     history.replaceState(null,'',location.pathname);
+  }
+  // Sair da conta: nada da organização fica na memória nem no HTML escondido do portal.
+  function clearAccount(){
+    account=null;data=loadData();activeUnitId='all';
+    Object.assign(temperatureFilters,{equipment:'all',from:'',to:'',status:'all'});
+    Object.assign(reportFilters,{unit:'all',range:'Últimos 30 dias',model:'all'});
+    memberManager.invalidate();
+    if(dialog.open)dialog.close();
+    dialog.replaceChildren();root.replaceChildren();document.getElementById('toast-region').replaceChildren();
+    const results=document.getElementById('search-results');results.hidden=true;results.replaceChildren();document.getElementById('global-search').value='';
+    const banner=document.getElementById('plan-banner');if(banner){banner.hidden=true;banner.replaceChildren();}
+    for(const [node,text] of signedOutLabels)node.textContent=text;
+    updateIdentity();closeMenu();
   }
   function enterAccount(user,snapshot,view=location.hash.slice(1)){
     const source=snapshot?.dados??snapshot?.data??snapshot?.snapshot??snapshot;
@@ -561,11 +586,12 @@
   function animateView(){
     if(reducedMotion.matches)return;
     root.classList.remove('view-enter');void root.offsetWidth;root.classList.add('view-enter');
+    // A contagem é só desenho (data-count, mostrado pelo CSS): o texto do indicador fica sempre com o valor real.
     root.querySelectorAll('.metric-value').forEach(node=>{
       const target=node.textContent.trim();if(!/^\d{1,5}$/.test(target)||target==='0')return;
       const end=Number(target),start=performance.now(),duration=620;
-      const step=now=>{if(!node.isConnected)return;const t=Math.min(1,(now-start)/duration);node.textContent=String(Math.round(end*(1-Math.pow(1-t,3))));if(t<1)requestAnimationFrame(step);};
-      node.textContent='0';requestAnimationFrame(step);
+      const step=now=>{if(!node.isConnected)return;const t=Math.min(1,(now-start)/duration);if(t<1){node.dataset.count=String(Math.round(end*(1-Math.pow(1-t,3))));requestAnimationFrame(step);}else delete node.dataset.count;};
+      node.dataset.count='0';requestAnimationFrame(step);
     });
   }
   function field(label,name,type='text',placeholder='',required=true,attrs='',value='') { return `<label class="field-label">${escapeHtml(label)}<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" ${required?'required':''} placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" ${attrs}></label>`; }
@@ -610,10 +636,12 @@
     const allowed=new Set(account.writeUnitsByModule?.[module]||[]);
     return units.filter(unit=>allowed.has(unit.id)).map(unit=>unit.name);
   };
+  // Ação avulsa da prévia: id fora da série numérica A-<NC>, que é a das ações nascidas de ocorrências.
+  function newActionId(){let id;do id=`A-${uuid().slice(3)}`;while(data.actions.some(item=>item.id===id));return id;}
   function openActionForm(values={}) {
     openForm({title:values.title?'Atualizar ação':'Criar ação corretiva',kicker:values.id||'PLANO DE AÇÃO',submit:values.title?'Registrar verificação':'Criar ação',fields:`${field('O que precisa ser feito','title','text','Descrição objetiva',true,'',values.title||'')}<div class="grid-two">${selectField('Unidade','unit',unitNames(),values.unit||unitNames()[0])}${selectField('Responsável','person',scopedPeople().map(p=>p.name),values.person||currentPerson().name)}</div><div class="grid-two">${field('Prazo','due','date',isoToday,true,'',values.due||isoToday)}${selectField('Etapa','status',['Pendente','Em andamento','Em verificação','Concluída'],values.status||'Pendente')}</div>${field('Referência da ocorrência','source','text','NC #042',false,'',values.source||'')}<label class="field-label">Registro da verificação<textarea name="notes" placeholder="O que foi verificado e qual foi o resultado?"></textarea></label>`,hint:'Neste protótipo, a alteração fica salva apenas no navegador e não gera uma trilha auditável.',onSubmit:async f=>{
       const title=f.get('title').trim();if(title.length<4)throw new Error('Descreva a ação com ao menos 4 caracteres.');
-      const rec={id:values.id||`A-${String(data.actions.length+42).padStart(3,'0')}`,title,unit:f.get('unit'),person:f.get('person'),due:f.get('due'),status:f.get('status'),source:f.get('source')||'Ação avulsa'};
+      const rec={id:values.id||newActionId(),title,unit:f.get('unit'),person:f.get('person'),due:f.get('due'),status:f.get('status'),source:f.get('source')||'Ação avulsa'};
       if(values.id)data.actions=data.actions.map(i=>i.id===values.id?rec:i);else data.actions.unshift(rec);
       if(values.source?.startsWith('NC #')){const issueId=values.source.slice(4);data.issues=data.issues.map(i=>i.id===issueId?{...i,status:rec.status}:i);}
       persist();render();toast(values.id?'Etapa atualizada nesta prévia.':'Ação criada nesta prévia.');
@@ -957,6 +985,7 @@
     subscriptionPlan=null;
   }
   function handleAction(action) {
+    refreshToday();
     if(memberManager.handle(action))return;
     if(action==='billing'){void openSubscription();return;}
     if(action==='temperature-clear'){Object.assign(temperatureFilters,{equipment:'all',from:'',to:'',status:'all'});render('temperatures');return;}
@@ -981,7 +1010,7 @@
     if(action==='recover-password'){openPasswordRecovery();return;}
     if(action.startsWith('production-sheet:')){openProductionSheet(action.slice('production-sheet:'.length));return;}
     if(action==='enter-demo'){enterDemo();return;}
-    if(action==='sign-out'){if(account){api.signOut().then(()=>{account=null;portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
+    if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
     if(action==='close-dialog'){dialog.close();return;}
     if(action.startsWith('visit-detail:')){openVisitDetails(action.slice('visit-detail:'.length));return;}
@@ -1034,10 +1063,10 @@
         const expiry=new Date(`${preparedDefault}T12:00:00.000Z`);expiry.setUTCDate(expiry.getUTCDate()+3);expiryDefault=expiry.toISOString().slice(0,10);
       }
       const demoFields=`${selectField('Unidade','unit',unitNames('fichas'))}${selectField('Responsável','person',scopedPeople().map(person=>person.name))}`;
-      openForm({title:'Registrar lote de produção',kicker:'LOTES E VALIDADES',submit:account?'Salvar lote':'Salvar e atualizar prévia',fields:`${productField}${account?accountFields+measureField:demoFields}<div class="grid-two">${field('Data de preparo','prepared','date',preparedDefault,true,'',preparedDefault)}${field('Validade','expires','date',expiryDefault,true,'',expiryDefault)}</div>`,hint:account?'Datas informadas manualmente; a origem da regra de validade fica indisponível neste registro. Confira as datas e o processo com o responsável antes de salvar.':'Confirme as regras de validade antes de usar no processo. O código é ilustrativo nesta prévia.',onSubmit:async f=>{const prepared=f.get('prepared'),expires=f.get('expires');if(expires<prepared)throw new Error('A validade não pode ser anterior à data de preparo.');if(account){const product=accountProducts.find(item=>item._recordId===f.get('product'));if(!product)throw new Error('Selecione um produto sincronizado.');const id=randomUuid(),unit=scopedUnits().find(item=>item.id===product._unitId);if(!unit)throw new Error('A unidade do produto não está disponível nesta sessão.');const quantity=Number(f.get('quantity'));if(!Number.isFinite(quantity)||quantity<=0)throw new Error('Informe uma quantidade positiva para o lote.');const reserved=await api.allocateLotCode({accountId:account.id,unidadeId:unit.id,data:prepared}),code=reserved.codigo;await saveAccountChange({entity:'lote',recordId:id,body:{id,unidadeId:unit.id,produtoId:product._recordId,nomeDoProduto:product.name,codigo:code,reservaId:reserved.reservaId,manipuladoEmIso:prepared,venceEmIso:expires,conservacao:f.get('conservacao'),regra:{},regraSugerida:false,quantidade:quantity,unidadeDeMedida:({'un.':'UNIDADE','porções':'UNIDADE','g':'GRAMA','kg':'QUILO','ml':'MILILITRO','L':'LITRO'})[f.get('measure')],autorId:account.id,autorNome:account.name,criadoEmMillis:Date.now(),etiquetasImpressas:0},success:'Lote salvo e vinculado à unidade. Confira as regras de validade da operação.'});return;}const item={id:`L-${prepared.slice(8,10)}${prepared.slice(5,7)}-${String(data.lots.length+2).padStart(2,'0')}`,product:f.get('product'),unit:f.get('unit'),prepared,expires,person:f.get('person')};data.lots.unshift({id:item.id,product:item.product,unit:item.unit,prepared,expires,owner:item.person,status:expires<isoToday?'Vencido':expires===isoToday?'Vence hoje':'No prazo'});persist();render();toast('Lote registrado nesta prévia.');}});return;
+      openForm({title:'Registrar lote de produção',kicker:'LOTES E VALIDADES',submit:account?'Salvar lote':'Salvar e atualizar prévia',fields:`${productField}${account?accountFields+measureField:demoFields}<div class="grid-two">${field('Data de preparo','prepared','date',preparedDefault,true,'',preparedDefault)}${field('Validade','expires','date',expiryDefault,true,'',expiryDefault)}</div>`,hint:account?'Datas informadas manualmente; a origem da regra de validade fica indisponível neste registro. Confira as datas e o processo com o responsável antes de salvar.':'Confirme as regras de validade antes de usar no processo. O código é ilustrativo nesta prévia.',onSubmit:async f=>{const prepared=f.get('prepared'),expires=f.get('expires');if(expires<prepared)throw new Error('A validade não pode ser anterior à data de preparo.');if(account){const product=accountProducts.find(item=>item._recordId===f.get('product'));if(!product)throw new Error('Selecione um produto sincronizado.');const id=randomUuid(),unit=scopedUnits().find(item=>item.id===product._unitId);if(!unit)throw new Error('A unidade do produto não está disponível nesta sessão.');const quantity=Number(f.get('quantity'));if(!Number.isFinite(quantity)||quantity<=0)throw new Error('Informe uma quantidade positiva para o lote.');const reserved=await api.allocateLotCode({accountId:account.id,unidadeId:unit.id,data:prepared}),code=reserved.codigo;await saveAccountChange({entity:'lote',recordId:id,body:{id,unidadeId:unit.id,produtoId:product._recordId,nomeDoProduto:product.name,codigo:code,reservaId:reserved.reservaId,manipuladoEmIso:prepared,venceEmIso:expires,conservacao:f.get('conservacao'),regra:{},regraSugerida:false,quantidade:quantity,unidadeDeMedida:({'un.':'UNIDADE','porções':'UNIDADE','g':'GRAMA','kg':'QUILO','ml':'MILILITRO','L':'LITRO'})[f.get('measure')],autorId:account.id,autorNome:account.name,criadoEmMillis:Date.now(),etiquetasImpressas:0},success:'Lote salvo e vinculado à unidade. Confira as regras de validade da operação.'});return;}const item={id:`L-${prepared.slice(8,10)}${prepared.slice(5,7)}-${String(data.lots.length+2).padStart(2,'0')}`,product:f.get('product'),unit:f.get('unit'),prepared,expires,person:f.get('person')};data.lots.unshift({id:item.id,product:item.product,unit:item.unit,prepared,expires,owner:item.person,status:expires<isoToday?'Vencido':expires===isoToday?'Vence hoje':expires===plusDays(today,1)?'Vence em 1 dia':'No prazo'});persist();render();toast('Lote registrado nesta prévia.');}});return;
     }
     if(action==='new-disposal'||action.startsWith('dispose-lot:')){
-      const lotId=action.startsWith('dispose-lot:')?action.slice(12):'';const lot=inScope(data.lots).find(l=>l.id===lotId)||inScope(data.lots).find(l=>l.status==='Vencido')||inScope(data.lots).find(l=>l.status!=='Baixado');
+      const lotId=action.startsWith('dispose-lot:')?action.slice(12):'';const lot=inScope(data.lots).find(l=>lotKey(l)===lotId)||inScope(data.lots).find(l=>l.status==='Vencido')||inScope(data.lots).find(l=>l.status!=='Baixado');
       if(!lot){toast('Nenhum lote ativo disponível para baixa.');return;}
       const accountReasons=[{value:'DESCARTE_VENCIMENTO',label:'Descarte por vencimento'},{value:'DESCARTE_AVARIA',label:'Descarte preventivo ou avaria'},{value:'DESCARTE_TEMPERATURA',label:'Descarte por desvio de temperatura'},{value:'DEVOLUCAO',label:'Devolução ao fornecedor'},{value:'CONSUMO',label:'Consumo'},{value:'TRANSFERENCIA',label:'Transferência para outra unidade'}];
       openForm({title:'Registrar baixa de lote',kicker:`LOTE ${lot.id}`,submit:'Registrar motivo',fields:`<div class="callout"><b>${escapeHtml(lot.product)}</b> · ${escapeHtml(lot.unit)} · validade ${formatDate(lot.expires)}</div>${account?selectChoiceField('Motivo','reason',accountReasons):selectField('Motivo','reason',['Validade vencida','Descarte preventivo','Contaminação ou dano','Outro motivo'])}<label class="field-label">Observação<textarea name="notes" placeholder="Registre o destino e o que foi observado." required></textarea></label>${account?'':selectField('Responsável','person',scopedPeople().map(person=>person.name))}`,hint:'A baixa encerra este lote. Confira o produto e o motivo antes de registrar.',onSubmit:async f=>{if(account){const id=lot._recordId;if(!id||!lot._unitId)throw new Error('O lote não tem os identificadores necessários para registrar a baixa.');await saveAccountChange({entity:'lote',recordId:id,type:'atualizacao',version:lot._version,body:{unidadeId:lot._unitId,baixaMotivo:f.get('reason'),baixaQuantidade:Number(lot._quantidade)||1,baixaObservacao:f.get('notes').trim(),baixaEmMillis:Date.now(),autorId:account.id,autorNome:account.name},success:'Baixa salva no lote e registrada na trilha.'});return;}const item={lot:lot.id,product:lot.product,unit:lot.unit,reason:f.get('reason'),notes:f.get('notes').trim(),person:f.get('person'),date:isoToday};data.disposals.unshift(item);data.lots=data.lots.map(l=>l.id===lot.id?{...l,status:'Baixado'}:l);persist();render();toast('Baixa registrada nesta prévia.');}});return;
@@ -1166,7 +1195,8 @@
     }
     if(action==='export:dossier'){downloadCsv(account?'bopra-resumo-operacional.csv':'bopra-dossie-demonstrativo.csv',[['Seção',account?'Registros disponíveis':'Registros de exemplo'],['Visitas',inScope(data.routines).length],['Ocorrências',inScope(data.issues).length],['Ações',inScope(data.actions).length],['Documentos',inScope(data.documents).length]]);toast(account?'Resumo preparado no navegador.':'Resumo demonstrativo preparado localmente.');return;}
   }
-  function downloadCsv(filename,rows){const csv=rows.map(row=>row.map(cell=>{let value=String(cell??'');if(/^[\s]*[=+@-]/.test(value))value=`'${value}`;return `"${value.replace(/"/g,'""')}"`;}).join(';')).join('\r\n');const blob=new Blob([`\uFEFF${csv}`],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
+  // Proteção contra fórmula no CSV: só para texto. Número (como a leitura -18.5 de um congelador) sai como está.
+  function downloadCsv(filename,rows){const csv=rows.map(row=>row.map(cell=>{let value=String(cell??'');const numeric=(typeof cell==='number'&&Number.isFinite(cell))||/^-?\d+(?:[.,]\d+)?$/.test(value);if(!numeric&&/^[\s]*[=+@-]/.test(value))value=`'${value}`;return `"${value.replace(/"/g,'""')}"`;}).join(';')).join('\r\n');const blob=new Blob([`\uFEFF${csv}`],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
   function applyFilters() {
     const get=name=>document.querySelector(`[data-filter="${name}"]`)?.value||'all';
     if(currentView==='reports'&&account){reportFilters.unit=get('report-unit');reportFilters.range=get('report-range');reportFilters.model=get('report-model');render('reports');return;}
