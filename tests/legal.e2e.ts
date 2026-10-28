@@ -75,12 +75,12 @@ describe('páginas legais', { tags: ['site', 'legal'] }, () => {
     const rodape = () => [...document.querySelectorAll<HTMLAnchorElement>('footer a[href]')].map((a) => ({ texto: a.textContent?.trim() ?? '', caminho: new URL(a.href).pathname }));
     await app.open('/');
     const pt = await browser.evaluate(rodape);
-    expect(pt).toContainEqual({ texto: 'Privacidade', caminho: '/privacidade.html' });
-    expect(pt).toContainEqual({ texto: 'Termos de uso', caminho: '/termos.html' });
+    expect(pt.map((l) => `${l.texto} → ${l.caminho}`)).toContain('Privacidade → /privacidade.html');
+    expect(pt.map((l) => `${l.texto} → ${l.caminho}`)).toContain('Termos de uso → /termos.html');
     await app.open('/es/');
     const es = await browser.evaluate(rodape);
-    expect(es).toContainEqual({ texto: 'Privacidad', caminho: '/es/privacidad.html' });
-    expect(es).toContainEqual({ texto: 'Términos de uso', caminho: '/es/terminos.html' });
+    expect(es.map((l) => `${l.texto} → ${l.caminho}`)).toContain('Privacidad → /es/privacidad.html');
+    expect(es.map((l) => `${l.texto} → ${l.caminho}`)).toContain('Términos de uso → /es/terminos.html');
     // Os links respondem: a página existe no servidor.
     for (const caminho of ['/privacidade.html', '/termos.html', '/es/privacidad.html', '/es/terminos.html']) {
       expect(await browser.evaluate(async (url) => (await fetch(url)).status, caminho), caminho).toBe(200);
@@ -89,7 +89,7 @@ describe('páginas legais', { tags: ['site', 'legal'] }, () => {
 
   test('a entrada do portal avisa dos termos e da privacidade', async ({ app, screen }) => {
     await app.open('/portal/');
-    const aviso = screen.getByText('Ao entrar, você concorda com os');
+    const aviso = screen.getByText(/Ao entrar, você concorda com os/);
     await expect(aviso).toBeVisible();
     await expect(screen.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '../termos.html');
     await expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '../privacidade.html');
