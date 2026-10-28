@@ -22,7 +22,7 @@ ROTAS_IOS = RAIZ / "ios/Saniflow/Telas/TelaRaiz.swift"
 # Tela publicada → screenshot, código Android, código iOS, componentes por plataforma.
 # A composição nativa pode evoluir sem exigir o mesmo helper nos dois sistemas.
 TELAS = {
-    "home": ("android-home.png", "TelaInicio.kt", "TelaInicio.swift",
+    "home": (None, "TelaInicio.kt", "TelaInicio.swift",
              {"Android": ("InicioCompacto", "InicioAmplo", "ResumoDaUnidade"),
               "iOS": ("FaixaDeContadores",)}),
     "visits": (None, "TelaVisitas.kt", "TelaVisitas.swift",
@@ -84,13 +84,20 @@ def main() -> int:
     if len(ios_frames) != 1 or not all(word in ios_frames[0].get('title', '').lower()
                                      for word in ('prévia', 'ios', 'bopra', 'fictícios')):
         erros.append('visits: o site precisa incorporar uma prévia iOS real por iframe com título acessível')
+    # O início Android é a prévia HTML (a captura nativa antiga ficou de fora do
+    # design system e precisaria de emulador para ser refeita).
+    android_frames = [attrs for tag, attrs in elementos if tag == 'iframe'
+                      and previa_url(attrs.get('src'), 'android', 'home')]
+    if len(android_frames) != 1 or not all(word in android_frames[0].get('title', '').lower()
+                                         for word in ('prévia', 'android', 'bopra', 'fictícios')):
+        erros.append('home: o site precisa incorporar a prévia Android do início por iframe com título acessível')
     if not any(tag == 'a' and previa_url(attrs.get('href'), 'android', 'checklist')
                for tag, attrs in elementos):
         erros.append('checklist: link navegável da prévia Android ausente no site')
     if ('Bopra' not in html_previa or 'ilustrativas' not in html_previa
             or 'não são gravadas' not in html_previa or 'fictícios' not in site):
         erros.append('as prévias precisam informar Bopra, dados fictícios/ilustrativos e ausência de gravação')
-    if any(tag == 'img' and attrs.get('src') in ('screens/ios-visits.png', 'screens/android-checklist.png')
+    if any(tag == 'img' and attrs.get('src') in ('screens/ios-visits.png', 'screens/android-checklist.png', 'screens/android-home.png')
            for tag, attrs in elementos):
         erros.append('capturas anteriores de iOS/checklist devem ficar no histórico, fora da apresentação atual')
 
@@ -121,7 +128,7 @@ def main() -> int:
         for erro in erros:
             print(f"✗ {erro}")
         return 1
-    print("✓ Captura Android, prévia iOS incorporada e quatro fluxos HTML navegáveis ligados às telas nativas.")
+    print("✓ Prévias Android e iOS incorporadas e quatro fluxos HTML navegáveis ligados às telas nativas.")
     return 0
 
 
