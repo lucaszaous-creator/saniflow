@@ -53,7 +53,7 @@ if [ "$TESTE_LOCAL" = 1 ]; then
   DOMINIO="bopra.localhost"
   EMAIL_OPERACAO="${EMAIL_OPERACAO:-operacao@bopra.localhost}"
   ETC="${BOPRA_ETC:-$RAIZ/tmp/teste-local/etc}"
-  SMTP_HOST="mailpit"; SMTP_USUARIO="teste"; SMTP_SENHA="teste-local"
+  SMTP_HOST="mailpit"; SMTP_PORTA="1025"; SMTP_USUARIO="teste"; SMTP_SENHA="teste-local"
   SMTP_REMETENTE="Bopra <nao-responda@bopra.localhost>"
 else
   ETC="${BOPRA_ETC:-/etc/bopra}"
