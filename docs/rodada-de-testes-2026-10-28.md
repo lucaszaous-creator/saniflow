@@ -934,7 +934,7 @@ dependem de tabelas criadas em `platform.sql`, que o runner aplica depois de
   278 verificações aprovadas (eram 262).
 - Instalação real em Docker, com as migrations aplicadas pelo deploy:
   `tests-infra/validacao-rodada.e2e.ts` passou, 8 casos "não reproduzido".
-- e2e completo local com o Jev: <!-- e2e-final -->
+- e2e completo local com o Jev: 38 arquivos, 201 passaram e 1 pulado (o mesmo pulado de antes).
 
 ### Fica para depois (sem correção nesta rodada)
 
