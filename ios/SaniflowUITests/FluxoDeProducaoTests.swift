@@ -30,19 +30,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         // O iOS oferece guardar a senha ao remover os campos da entrada.
         // É uma folha remota de Passwords que bloqueia a lista de unidades.
         // Não desativamos AutoFill no aplicativo para contornar o teste.
-        let salvarSenha = app.sheets.matching(
-            NSPredicate(format: "label IN %@", ["Save Password?", "Salvar senha?", "Salvar Senha?"])
-        ).firstMatch
-        if salvarSenha.waitForExistence(timeout: 5) {
-            let agoraNao = salvarSenha.buttons.matching(
-                NSPredicate(format: "label IN %@", ["Not Now", "Agora não", "Agora Não"])
-            ).firstMatch
-            guard agoraNao.waitForExistence(timeout: 5), agoraNao.isHittable else {
-                registrarDiagnostico(em: app, etapa: "salvar-senha")
-                XCTFail("O diálogo de salvar senha deve permitir seguir com Not Now.")
-                throw FalhaDoFluxo.elementoIndisponivel
-            }
-            agoraNao.tap()
+        if salvarSenha(em: app).waitForExistence(timeout: 5) {
+            try dispensarSalvarSenha(em: app)
         }
         try escolherUnidade("00000000-0000-0000-0000-000000000011", em: app)
         let producao = app.tabBars.buttons["Produção"]
@@ -138,15 +127,40 @@ final class FluxoDeProducaoTests: XCTestCase {
         }
         // A troca do banco e da tela após login é assíncrona. Existir na
         // hierarquia não garante que a nova lista já possa receber o toque.
-        let pronto = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hittable == true"), object: unidade
-        )
-        guard XCTWaiter.wait(for: [pronto], timeout: 10) == .completed else {
+        // Num runner lento a folha de salvar senha pode surgir depois da
+        // espera inicial e cobrir a lista: ela é dispensada quando aparecer.
+        let limite = Date().addingTimeInterval(20)
+        while !unidade.isHittable && Date() < limite {
+            if salvarSenha(em: app).exists {
+                try dispensarSalvarSenha(em: app)
+            } else {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            }
+        }
+        guard unidade.isHittable else {
             registrarDiagnostico(em: app, etapa: "unidade-sem-toque")
             XCTFail("A unidade está presente, mas não aceita toque após a entrada.")
             throw FalhaDoFluxo.elementoIndisponivel
         }
         unidade.tap()
+    }
+
+    private func salvarSenha(em app: XCUIApplication) -> XCUIElement {
+        app.sheets.matching(
+            NSPredicate(format: "label IN %@", ["Save Password?", "Salvar senha?", "Salvar Senha?"])
+        ).firstMatch
+    }
+
+    private func dispensarSalvarSenha(em app: XCUIApplication) throws {
+        let agoraNao = salvarSenha(em: app).buttons.matching(
+            NSPredicate(format: "label IN %@", ["Not Now", "Agora não", "Agora Não"])
+        ).firstMatch
+        guard agoraNao.waitForExistence(timeout: 5), agoraNao.isHittable else {
+            registrarDiagnostico(em: app, etapa: "salvar-senha")
+            XCTFail("O diálogo de salvar senha deve permitir seguir com Not Now.")
+            throw FalhaDoFluxo.elementoIndisponivel
+        }
+        agoraNao.tap()
     }
 
     private func revelar(_ elemento: XCUIElement, em app: XCUIApplication) {
