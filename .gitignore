@@ -76,3 +76,6 @@ __pycache__/
 
 # Saída do e2e (relatórios, traços, cache e logs)
 .e2e/
+
+# Worktrees dos agentes auxiliares
+.claude/worktrees/
