@@ -21,6 +21,7 @@ import { registerMembers } from './member-management.js';
 import { registerOperationalMetrics } from './operational-metrics.js';
 import { subscriptionRpcError } from './subscription-access.js';
 import { cnpjValido } from './cnpj.js';
+import { ROTEIRO_RDC216_ID,roteiroDoSistema,findItem,vigentes } from './roteiros.js';
 
 export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120}={}){
 environmentValidator(env);
@@ -142,14 +143,22 @@ function profileRegistration(profile){return profile?.registro_profissional||pro
 function orgIdFor(membership){return membership?.organizacao_id||membership?.organization_id||membership?.org_id||null;}
 function orgNameFor(organization){return String(organization?.nome||organization?.name||organization?.legal_name||'Bopra');}
 
-async function accountFor(supabase,user){
-  // Uma consulta determina perfil e tenant no mesmo snapshot do banco.
-  const {data,error}=await supabase.rpc('account_context');
+async function accountFor(supabase,user,{comRoteiros=false}={}){
+  // Uma consulta determina perfil e tenant no mesmo snapshot do banco. O
+  // snapshot do aplicativo pede os modelos de visita na mesma ida ao banco;
+  // banco ainda sem a RPC combinada cai na consulta de sempre.
+  let {data,error}=await supabase.rpc(comRoteiros?'account_context_roteiros':'account_context');
+  if(comRoteiros&&error&&['PGRST202','42883'].includes(error.code)){
+    comRoteiros=false;
+    ({data,error}=await supabase.rpc('account_context'));
+  }
   if(error)throw Object.assign(new Error(error.code==='28000'?'Sessão inválida ou expirada.':'Não foi possível carregar o perfil autenticado.'),{statusCode:error.code==='28000'?401:503});
   const account=Array.isArray(data)?data[0]:data;
   if(!account||account.id!==user.id||!account.organizacao?.id||!['responsavelTecnica','nutricionista','equipeCozinha','cliente'].includes(account.perfil))throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
-  return {id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
+  const conta={id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
     registroProfissional:account.registroProfissional??null,organizacao:account.organizacao};
+  if(comRoteiros&&Array.isArray(account.roteiros))Object.defineProperty(conta,'roteiros',{value:account.roteiros,enumerable:false});
+  return conta;
 }
 
 async function requireBearer(request){
@@ -243,71 +252,23 @@ function portalStatus(value){
   return value||'Sem informação';
 }
 
-const RDC216_ITEMS=[
-  ["Edificação e instalações","Piso, parede e teto","Piso, parede e teto estão íntegros, laváveis, sem infiltração, bolor, descascamento ou trinca."],
-  ["Edificação e instalações","Iluminação e luminárias","A iluminação é adequada à atividade e as luminárias sobre a área de manipulação são protegidas contra explosão e queda acidental."],
-  ["Edificação e instalações","Ventilação e fluxo de ar","A ventilação garante conforto térmico e o fluxo de ar não incide diretamente sobre o alimento. Equipamentos de climatização recebem manutenção com registro."],
-  ["Edificação e instalações","Lavatório exclusivo para mãos","Existe lavatório exclusivo para higiene das mãos na área de manipulação, em posição estratégica, com sabonete líquido, antisséptico, papel-toalha não reciclado e lixeira sem contato manual."],
-  ["Higienização","Frequência e procedimento de higienização","As instalações, os equipamentos, os móveis e os utensílios são higienizados na frequência definida no POP, e o procedimento está descrito e disponível."],
-  ["Higienização","Produtos saneantes regularizados","Os produtos saneantes são regularizados pelo Ministério da Saúde, estão identificados e guardados fora da área de manipulação."],
-  ["Higienização","Higienização de hortifrúti","A higienização de frutas, legumes e verduras segue procedimento com produto e tempo de contato definidos, com registro do preparo da solução."],
-  ["Higienização","Bancadas e superfícies de contato","Bancadas, tábuas e superfícies em contato direto com o alimento estão íntegras, sem ranhura profunda, e são higienizadas entre preparações."],
-  ["Controle de pragas","Ausência de vetores e pragas","Não há vestígio de praga ou vetor na área de manipulação, no estoque ou na área de resíduos."],
-  ["Controle de pragas","Barreiras físicas","Portas, janelas e aberturas contam com barreira contra a entrada de vetores: telas milimetradas removíveis e portas com fechamento automático."],
-  ["Controle de pragas","Laudo de controle integrado","O controle químico, quando aplicado, foi executado por empresa especializada e o comprovante está disponível e dentro da validade."],
-  ["Controle de pragas","Armazenamento de produtos de controle","Produtos de controle de pragas são armazenados fora da área de alimento, identificados e sob controle."],
-  ["Abastecimento de água","Potabilidade da água","Deve ser utilizada somente água potável na manipulação de alimentos. Quando houver solução alternativa de abastecimento, a potabilidade deve ser atestada semestralmente por laudo laboratorial."],
-  ["Abastecimento de água","Limpeza do reservatório","O reservatório de água está íntegro, tampado e com registro de higienização em intervalo não superior a seis meses."],
-  ["Abastecimento de água","Gelo e vapor","O gelo e o vapor em contato com o alimento ou com superfície de contato são produzidos a partir de água potável e mantidos protegidos."],
-  ["Abastecimento de água","Encanamento e refluxo","A rede hidráulica não apresenta vazamento e não há risco de refluxo de esgoto para a área de manipulação."],
-  ["Resíduos","Coletores na área de manipulação","Os coletores de resíduos são identificados, íntegros, de fácil higienização e dotados de tampa com acionamento não manual."],
-  ["Resíduos","Retirada da área","Os resíduos são retirados da área de manipulação com a frequência necessária e não retornam a ela."],
-  ["Resíduos","Área externa de resíduos","A área de armazenamento externo de resíduos é isolada da área de manipulação e mantida higienizada."],
-  ["Resíduos","Óleo saturado","O descarte de óleo saturado segue procedimento definido, com comprovante de destinação."],
-  ["Manipuladores","Uniforme e conservação","Os manipuladores usam uniforme compatível, limpo, trocado diariamente e de uso exclusivo na área de manipulação."],
-  ["Manipuladores","Higiene pessoal","Unhas curtas e sem esmalte, cabelo protegido, ausência de adornos, barba feita ou protegida."],
-  ["Manipuladores","Higienização das mãos","A higienização das mãos ocorre na entrada, a cada troca de atividade e após qualquer contaminação. O cartaz de procedimento está afixado no lavatório."],
-  ["Manipuladores","Capacitação e afastamento","Há registro de capacitação periódica em higiene e doenças transmitidas por alimento, e manipulador com lesão ou sintoma é afastado da manipulação."],
-  ["Matérias-primas e embalagens","Recebimento e inspeção","As matérias-primas são inspecionadas no recebimento quanto a integridade, rotulagem, temperatura e prazo, com registro."],
-  ["Matérias-primas e embalagens","Rotulagem do fornecedor","Os produtos recebidos têm rótulo íntegro, com identificação do fabricante e registro no órgão competente quando exigido."],
-  ["Matérias-primas e embalagens","Embalagens","As embalagens são próprias para o contato com alimento, estão íntegras e são armazenadas protegidas."],
-  ["Matérias-primas e embalagens","Descarte no recebimento","Matéria-prima reprovada no recebimento é identificada e devolvida ou descartada, sem entrar no estoque."],
-  ["Preparação do alimento","Temperatura de cocção","A cocção atinge, no centro geométrico, temperatura e tempo suficientes para a segurança do alimento, com registro da aferição."],
-  ["Preparação do alimento","Resfriamento pós-cocção","O alimento preparado que não é consumido de imediato é resfriado dentro do tempo e da temperatura definidos no manual, com registro da curva."],
-  ["Preparação do alimento","Descongelamento","O descongelamento é conduzido sob refrigeração ou em forno de micro-ondas, nunca em temperatura ambiente, e o produto descongelado não é recongelado."],
-  ["Preparação do alimento","Contaminação cruzada","O fluxo de produção evita cruzamento entre cru e pronto, e utensílios e superfícies são distintos ou higienizados entre etapas."],
-  ["Armazenamento e transporte","Identificação do manipulado","Todo alimento preparado e conservado está identificado com designação, data de manipulação, prazo de validade e responsável."],
-  ["Armazenamento e transporte","Temperatura de conservação","As câmaras, os freezers e as geladeiras operam dentro da faixa definida, com registro de medição na frequência do POP."],
-  ["Armazenamento e transporte","Organização do estoque","O estoque respeita a ordem de saída por validade, com produtos afastados do piso e da parede e sem contato com material de limpeza."],
-  ["Armazenamento e transporte","Transporte do preparado","O transporte do alimento preparado mantém a temperatura e a proteção, com veículo e caixa higienizados e identificados."],
-  ["Exposição ao consumo","Temperatura no balcão","O alimento exposto ao consumo mantém a temperatura definida durante todo o período de exposição, com medição registrada."],
-  ["Exposição ao consumo","Proteção do balcão","O balcão de distribuição tem barreira de proteção que impede a contaminação pelo consumidor."],
-  ["Exposição ao consumo","Utensílios de servir","Os utensílios de servir são trocados na frequência definida e mantidos protegidos entre os usos."],
-  ["Exposição ao consumo","Sobra e reaproveitamento","A sobra limpa e a sobra suja são tratadas conforme o manual, e não há reaproveitamento de alimento exposto ao consumo."],
-  ["Documentação e registro","Manual de boas práticas","O manual de boas práticas está disponível, atualizado e acessível aos funcionários."],
-  ["Documentação e registro","POP obrigatórios","Os procedimentos operacionais padronizados exigidos estão redigidos, aprovados, datados e acessíveis."],
-  ["Documentação e registro","Registros preenchidos","Os registros previstos nos POP estão preenchidos, assinados e arquivados pelo período definido."],
-  ["Documentação e registro","Amostra de referência","A amostra de referência das preparações é coletada, identificada e mantida pelo período definido no manual."],
-  ["Responsabilidade técnica","Responsável identificado","Há responsável pelas atividades de manipulação identificado e presente ou formalmente designado."],
-  ["Responsabilidade técnica","Comprovação de capacitação do responsável","O responsável comprova capacitação em boas práticas e nos POP adotados pelo estabelecimento."],
-  ["Responsabilidade técnica","Plano de ação da visita anterior","As não conformidades da visita anterior foram tratadas dentro do prazo, com evidência anexada."],
-  ["Responsabilidade técnica","Alvará e licenças","O alvará sanitário e as licenças exigidas estão vigentes e disponíveis para apresentação."]
-];
-const rdc216ItemUuid=order=>{
-  const bytes=createHash('md5').update(`br.com.saniflow:roteiro-rdc216:item:${order}`).digest();
-  bytes[6]=(bytes[6]&0x0f)|0x30;bytes[8]=(bytes[8]&0x3f)|0x80;
-  const value=bytes.toString('hex');
-  return `${value.slice(0,8)}-${value.slice(8,12)}-${value.slice(12,16)}-${value.slice(16,20)}-${value.slice(20)}`;
-};
-const rdc216ItemById=new Map();
-RDC216_ITEMS.forEach(([section,title,criterion],index)=>{
-  const order=index+1,meta={section,title,criterion};
-  rdc216ItemById.set(rdc216ItemUuid(order),meta);
-  rdc216ItemById.set(`rdc216-${String(order).padStart(2,'0')}`,meta);
-});
-const rdc216ChecklistItems=RDC216_ITEMS.map(([section,title,criterion],index)=>({id:`rdc216-${String(index+1).padStart(2,'0')}`,section,title,criterion,order:index+1}));
+// Modelos de visita da organização mais o modelo do sistema (RDC 216), no formato
+// do snapshot: {id, versao (versão do registro no servidor), atualizadoEm, corpo}.
+// O corpo segue docs/contrato-modelos-de-visita.md; o do sistema sai de roteiros.js.
+const SYSTEM_MODEL_UPDATED_AT='2026-10-30T00:00:00.000Z';
+async function visitTemplatesFor(supabase,organizationId,log,carregados){
+  let rows=carregados;
+  if(!Array.isArray(rows)){
+    const {data,error}=await supabase.rpc('visit_templates_json',{p_organization_id:organizationId});
+    if(error){log?.error({code:error.code},'Falha ao carregar os modelos de visita');throw Object.assign(new Error('Os modelos de visita não estão disponíveis.'),{statusCode:503});}
+    rows=Array.isArray(data)?data:[];
+  }
+  return [{id:ROTEIRO_RDC216_ID,versao:1,atualizadoEm:SYSTEM_MODEL_UPDATED_AT,corpo:roteiroDoSistema()},
+    ...rows.filter(row=>row&&typeof row.id==='string'&&row.corpo&&typeof row.corpo==='object')
+      .map(row=>({id:row.id,versao:Number(row.versao)||1,atualizadoEm:row.atualizadoEm||null,corpo:{...row.corpo,id:row.id}}))];
+}
 
-async function projectPortalData(supabase,account,snapshot){
+async function projectPortalData(supabase,account,snapshot,templates=[]){
   const organizationId=account.organizacao?.id;
   if(!organizationId)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
   const manager=['responsavelTecnica','nutricionista'].includes(account.perfil);
@@ -356,19 +317,26 @@ async function projectPortalData(supabase,account,snapshot){
   const answers=portalRecords(snapshot,'resposta_de_visita');
   const visitsById=new Map(visits.map(row=>[row.id,row]));
   const answersByVisit=new Map();
+  // Título e bloco vêm do modelo da própria visita (e dos itens extras dela),
+  // não de uma lista fixa: cada versão de modelo tem id próprio.
+  const templatesById=new Map(templates.map(template=>[template.id,template.corpo]));
+  const visitItem=(visit,itemId)=>findItem(visit?.body?.itensExtras,itemId)||findItem(templatesById.get(String(visit?.body?.roteiroId||''))?.itens,itemId);
   for(const row of answers){
     const visitId=String(row.body?.visitaId||'');
     const visit=visitsById.get(visitId);
     if(!visit||!unitsById.has(visit.unitId)||row.unitId!==visit.unitId)continue;
     const itemId=String(row.body?.itemId||'');
-    const item=rdc216ItemById.get(itemId);
-    const response=({CONFORME:'Conforme',NAO_CONFORME:'Não conforme',NAO_SE_APLICA:'Não se aplica'})[String(row.body?.resposta||'').toUpperCase()]||'Sem resposta';
+    const item=visitItem(visit,itemId);
+    const code=String(row.body?.resposta||'').toUpperCase();
+    const response=({CONFORME:'Conforme',NAO_CONFORME:'Não conforme',NAO_SE_APLICA:'Não se aplica',REGISTRADO:'Registrado'})[code]||'Sem resposta';
     const attachments=Array.isArray(row.body?.anexos)?row.body.anexos:[];
-    const answer={itemId,itemTitle:item?.title||itemId||'Item sem identificação',section:item?.section||'Item do roteiro',response,comment:typeof row.body?.comentario==='string'?row.body.comentario:'',attachmentCount:attachments.length,respondedAt:Number.isFinite(Number(row.body?.respondidoEmMillis))?Number(row.body.respondidoEmMillis):null,_version:row.version};
+    const answer={itemId,itemTitle:item?.titulo||itemId||'Item sem identificação',section:item?.bloco||'Item do roteiro',itemType:item?.tipo||'conformidade',
+      extra:Boolean(findItem(visit.body?.itensExtras,itemId)),order:Number(item?.ordem)||null,response,responseCode:code||null,
+      value:typeof row.body?.valor==='string'?row.body.valor:null,comment:typeof row.body?.comentario==='string'?row.body.comentario:'',attachmentCount:attachments.length,respondedAt:Number.isFinite(Number(row.body?.respondidoEmMillis))?Number(row.body.respondidoEmMillis):null,_version:row.version};
     if(!answersByVisit.has(visitId))answersByVisit.set(visitId,[]);
     answersByVisit.get(visitId).push(answer);
   }
-  for(const items of answersByVisit.values())items.sort((a,b)=>String(a.itemId).localeCompare(String(b.itemId),'pt-BR',{numeric:true}));
+  for(const items of answersByVisit.values())items.sort((a,b)=>Number(a.extra)-Number(b.extra)||(a.order??Infinity)-(b.order??Infinity)||String(a.itemId).localeCompare(String(b.itemId),'pt-BR',{numeric:true}));
   const issues=portalRecords(snapshot,'nao_conformidade').filter(row=>unitsById.has(row.unitId));
   const lots=portalRecords(snapshot,'lote').filter(row=>unitsById.has(row.unitId));
   const equipmentRows=portalRecords(snapshot,'equipamento').filter(row=>unitsById.has(row.unitId)).map(row=>({
@@ -386,7 +354,9 @@ async function projectPortalData(supabase,account,snapshot){
     const location=[unit.municipality,unit.state_code].filter(Boolean).join(' · ')||'Localização não informada';
     return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unitTimeZone(unit),_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length};
   });
-  const routineRows=visits.map(row=>({time:localTime(row.body.iniciadaEmMillis),name:row.body.nomeDoRoteiro||`Visita · ${(row.body.roteiroId||'').slice(0,8)}`,unit:unitName(row.unitId),person:personName(row.body.donoId),done:answersByVisit.get(row.id)?.length||0,total:null,score:row.body.score==null?null:Number(row.body.score),status:portalStatus(row.body.situacao),answers:answersByVisit.get(row.id)||[],_canEditResponses:canWriteVisitsInUnit(row.unitId),_date:localDate(row.body.iniciadaEmMillis),_unitId:row.unitId,_recordId:row.id,_version:row.version,_roteiroId:row.body.roteiroId||''}));
+  const routineRows=visits.map(row=>({time:localTime(row.body.iniciadaEmMillis),name:row.body.nomeDoRoteiro||templatesById.get(String(row.body.roteiroId||''))?.nome||`Visita · ${(row.body.roteiroId||'').slice(0,8)}`,unit:unitName(row.unitId),person:personName(row.body.donoId),done:answersByVisit.get(row.id)?.length||0,total:null,score:row.body.score==null?null:Number(row.body.score),status:portalStatus(row.body.situacao),answers:answersByVisit.get(row.id)||[],_canEditResponses:canWriteVisitsInUnit(row.unitId),_date:localDate(row.body.iniciadaEmMillis),_unitId:row.unitId,_recordId:row.id,_version:row.version,_roteiroId:row.body.roteiroId||'',
+    _roteiroVersao:Number.isInteger(row.body.roteiroVersao)?row.body.roteiroVersao:(templatesById.get(String(row.body.roteiroId||''))?.versao??null),
+    _itensExtras:Array.isArray(row.body.itensExtras)?row.body.itensExtras:[],_dono:row.body.donoId===account.id,_closed:Boolean(row.body.encerradaEmMillis)}));
   const issueRows=issues.map(row=>{
     const closed=['true',true].includes(row.body.fechada)||Boolean(row.body.fechadaEmMillis);
     const actionStatus=String(row.body.situacaoAcao||'').toUpperCase();
@@ -431,7 +401,7 @@ async function projectPortalData(supabase,account,snapshot){
     purchaseQuantity:Number(row.body.precoPorQuantidade)||null,purchaseUnit:row.body.precoPorUnidade||'',
     density:Number(row.body.densidade)||1,allergens:Array.isArray(row.body.alergenicos)?row.body.alergenicos:[],
     mayContain:Array.isArray(row.body.podeConter)?row.body.podeConter:[],source:row.body.origemDaComposicao||'ESTIMADA',
-    reference:row.body.referenciaDaComposicao||'',transgenic:row.body.transgenico===true,composition:row.body.composicaoPor100||{},
+    reference:row.body.referenciaDaComposicao||'',transgenic:row.body.transgenico===true,composition:row.body.composicaoPor100||{},archived:row.body.arquivado===true,
     _unitId:row.unitId,_recordId:row.id,_version:row.version
   }));
   const insumosById=new Map(insumoRows.map(row=>[row.id,row]));
@@ -475,7 +445,7 @@ async function projectPortalData(supabase,account,snapshot){
         utensils:Array.isArray(ficha.body.utensilios)?ficha.body.utensilios:[]},
       recipeStatus:complete?'Completa':'Revisar insumos',_unitId:ficha.unitId,_recordId:ficha.id,_version:ficha.version,_produtoId:ficha.body.produtoId||''};
   };
-  const fichas=recipeRows.map(row=>({...summarizeRecipe(row),recipeVersion:Number(row.body.versao)||1,
+  const fichas=recipeRows.map(row=>({...summarizeRecipe(row),recipeVersion:Number(row.body.versao)||1,archived:row.body.arquivado===true,replaces:row.body.substituiVersao||null,
     recipe:canSeeCosts?Object.fromEntries(['nome','tipo','versao','produtoId','porcoes','rendimento','rendimentoValor','rendimentoUnidade',
       'tempoDePreparoEmMinutos','conservacao','validadeEmDias','ingredientes','modoDePreparo','utensilios'].map(key=>[key,row.body[key]])):null}));
   const fichasById=new Map(fichas.map(ficha=>[ficha.id,ficha]));
@@ -500,8 +470,11 @@ async function projectPortalData(supabase,account,snapshot){
     const manager=['responsavelTecnica','nutricionista'].includes(member.role);
     return {editableAccess:!manager&&['responsavelTecnica','nutricionista'].includes(account.perfil),grants:['responsavelTecnica','nutricionista'].includes(account.perfil)?(unitAccess||[]).filter(grant=>grant.user_id===member.user_id&&unitsById.has(grant.unit_id)).map(grant=>({unitId:grant.unit_id,modules:grant.modules,active:grant.active,version:grant.version})):[],unitIds:manager?[...unitsById.keys()]:grants.filter(grant=>unitsById.has(grant.unit_id)).map(grant=>grant.unit_id),agendaUnitIds:manager?[...unitsById.keys()]:grants.filter(grant=>(grant.modules||[]).includes('agenda')).map(grant=>grant.unit_id),id:member.user_id,initials:personName(member.user_id).split(/\s+/).map(part=>part[0]||'').join('').slice(0,2).toUpperCase(),name:personName(member.user_id),role:roleLabel(member.role),access:manager?'Acesso de gestão':grants.flatMap(grant=>grant.modules||[]).join(', ')||'Acesso da organização',unit:manager?'Todas as unidades':grants.map(grant=>unitName(grant.unit_id)).join(', ')||'Unidade atribuída'};
   });
-  const models=[{id:'roteiro-rdc216',_recordId:'roteiro-rdc216',name:'Boas práticas · RDC 216/2004',type:'Checklist',items:rdc216ChecklistItems,version:'v. 1',status:'Publicado',ref:'48 itens · RDC 216/2004'}];
-  return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,models,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null};
+  // Modelos de visita no formato do contrato, com a vigência calculada aqui
+  // (publicado e não substituído por outra versão publicada).
+  const currentTemplates=vigentes(templates.map(template=>template.corpo));
+  const roteiros=templates.map(template=>({...template,vigente:currentTemplates.has(template.id)}));
+  return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,roteiros,canManageTemplates:manager,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null};
 }
 
 if(backend.downloadTicket)app.get('/v1/files/ticket/:token',async(request,reply)=>{
@@ -589,7 +562,7 @@ app.post('/v1/sincronizacao/trilha',async(request,reply)=>{
 // synced_records. Todas as consultas usam o JWT do profissional e respeitam RLS.
 app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);
-  const account=await accountFor(supabase,user);
+  const account=await accountFor(supabase,user,{comRoteiros:true});
   const organizationId=account.organizacao?.id;
   if(!organizationId)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
 
@@ -602,16 +575,17 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
     .select('id,name,segment,cnpj,municipality,state_code,local_responsible,time_zone,active')
     .eq('organization_id',organizationId).eq('active',true).order('name');
   if(!manager){
-    if(!assignedIds.length)return reply.send({geradoEm:new Date().toISOString(),unidades:[],profissionais:[{
+    if(!assignedIds.length)return reply.send({geradoEm:new Date().toISOString(),unidades:[],roteiros:await visitTemplatesFor(supabase,organizationId,request.log,account.roteiros),profissionais:[{
       id:account.id,nome:account.nome,email:account.email,perfil:account.perfil,
       registroProfissional:account.registroProfissional,unidades:[],modulos:[]
     }],registros:{}});
     unitQuery=unitQuery.in('id',assignedIds);
   }
 
-  const [{data:units,error:unitsError},{data:snapshotData,error:snapshotError}]=await Promise.all([
+  const [{data:units,error:unitsError},{data:snapshotData,error:snapshotError},roteiros]=await Promise.all([
     unitQuery,
-    supabase.rpc('portal_snapshot_json')
+    supabase.rpc('portal_snapshot_json'),
+    visitTemplatesFor(supabase,organizationId,request.log,account.roteiros)
   ]);
   if(unitsError)throw new Error('Não foi possível carregar as unidades autorizadas.');
   if(snapshotError){request.log.error({code:snapshotError.code},'Falha ao carregar snapshot móvel');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
@@ -661,6 +635,8 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
       municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible,timeZone:unitTimeZone(unit)
     })),
     profissionais:professionals,
+    // Modelos de visita (fora de `registros`, que é por unidade): sempre com a RDC 216.
+    roteiros,
     // portal_snapshot_json respeita o escopo, mas uma conta pode participar de mais de
     // uma organização. Esta resposta escolhe a mesma primeira organização de
     // accountFor e precisa manter unidades, equipe e registros nesse escopo.
@@ -748,7 +724,8 @@ app.get('/v1/portal/snapshot',async(request,reply)=>{
   if(error){request.log.error({code:error.code},'Falha ao carregar o snapshot do portal');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
   const snapshot=Array.isArray(data)?data[0]:data;
   if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});
-  const dados=await projectPortalData(context.supabase,context.account,snapshot);
+  const templates=await visitTemplatesFor(context.supabase,context.account.organizacao.id,request.log);
+  const dados=await projectPortalData(context.supabase,context.account,snapshot,templates);
   return reply.send({usuario:context.account,organizacao:context.account.organizacao,dados});
 });
 
@@ -842,8 +819,10 @@ app.post('/v1/portal/alteracao',{
   const result=Array.isArray(data)?data[0]:data;
   const response={aceitos:result?.aceitos||[],recusados:result?.recusados||[]};
   const reasonSet=new Set(response.recusados.map(item=>item?.motivo));
+  // ROTEIRO_INVALIDO, ROTEIRO_PUBLICADO_IMUTAVEL, ROTEIRO_VERSAO_INVALIDA e
+  // RESPOSTA_INCOERENTE são contrato quebrado: 422, como as demais recusas.
   const status=reasonSet.has('VERSAO_CONFLITANTE')||reasonSet.has('VERSAO_BASE_AUSENTE')
-    ?409:reasonSet.has('SEM_PERMISSAO')?403:reasonSet.has('ASSINATURA_NECESSARIA')?402:response.recusados.length?422:200;
+    ?409:reasonSet.has('SEM_PERMISSAO')||reasonSet.has('PERFIL_SEM_PERMISSAO')?403:reasonSet.has('ASSINATURA_NECESSARIA')?402:response.recusados.length?422:200;
   return reply.code(status).send(response);
 });
 
@@ -874,10 +853,30 @@ app.post('/v1/portal/documentos/:id/arquivo',{
   }}}
 },async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
-  const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);
-  if(!documentStore)return reply.code(503).send({erro:'O envio de documentos está indisponível. Tente novamente em alguns minutos.'});
+  const context=await requireWebSession(request,reply);
   let sessionId=context.sessionId||context.session?.session_id;
   try{sessionId ||=JSON.parse(Buffer.from(context.session.access_token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
+  return storeDocumentPdf(context,sessionId,request,reply);
+});
+// O app envia o PDF do documento pela mesma validação e aprovação do portal,
+// com o token do profissional (contrato: documento criado no app). Foto vira
+// PDF de uma página no próprio app; o servidor guarda só PDF.
+app.post('/v1/documentos/:id/arquivo',{
+  bodyLimit:15*1024*1024,config:{rateLimit:{max:8,timeWindow:'15 minutes'}},
+  schema:{params:documentParams,body:{...jsonObject,required:['conteudo','nome'],properties:{
+    conteudo:{type:'string',minLength:8,maxLength:13981016,pattern:'^[A-Za-z0-9+/]+={0,2}$'},
+    nome:{type:'string',minLength:1,maxLength:160}
+  }}}
+},async(request,reply)=>{
+  const context=await requireBearer(request);
+  context.account=await accountFor(context.supabase,context.user);
+  let sessionId=context.sessionId;
+  try{sessionId ||=JSON.parse(Buffer.from(context.token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
+  return storeDocumentPdf(context,sessionId,request,reply);
+});
+async function storeDocumentPdf(context,sessionId,request,reply){
+  const document=await documentFor(context,request.params.id);
+  if(!documentStore)return reply.code(503).send({erro:'O envio de documentos está indisponível. Tente novamente em alguns minutos.'});
   if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   const content=await validatedPdf(request.body.conteudo,request.body.nome);
   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString('hex')}.pdf`;
@@ -886,7 +885,7 @@ app.post('/v1/portal/documentos/:id/arquivo',{
   await documentStore.approve({actorId:context.user.id,organizationId:document.organization_id,unitId:document.unit_id,
     recordId:document.record_id,path,sessionId,sha256:createHash('sha256').update(content).digest('hex')});
   return reply.code(201).send({caminho:path,nome:request.body.nome.replace(/[\x00-\x1f\x7f/\\]/g,'_')});
-});
+}
 app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,body:jsonObject}},async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);

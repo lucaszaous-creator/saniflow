@@ -63,6 +63,7 @@ import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -139,6 +140,30 @@ class ModeloDeRastreio(
         return br.com.saniflow.core.ficha.CustoDoLote.estimar(ficha, lote.quantidade, lote.unidadeDeMedida)
     }
 
+    /** Excluir lote lançado errado: só gestor, com confirmação, e vira exclusão lógica no servidor. */
+    val podeExcluir: StateFlow<Boolean> = aplicacao.sessao.estado
+        .map { it.autenticado && it.perfil in setOf(br.com.saniflow.core.modelo.Perfil.RESPONSAVEL_TECNICA, br.com.saniflow.core.modelo.Perfil.NUTRICIONISTA) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun excluir(aoExcluir: () -> Unit) {
+        if (gravandoBaixa.value) return
+        gravandoBaixa.value = true
+        viewModelScope.launch {
+            falha.value = null
+            try {
+                aplicacao.repositorioDeGestao.excluirLote(loteId, aplicacao.estadoDaSessao().autoria())
+                br.com.saniflow.sync.TrabalhoDeSincronizacao.agora(aplicacao)
+                aoExcluir()
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (erro: Exception) {
+                falha.value = erro.message ?: "Não foi possível excluir o lote."
+            } finally {
+                gravandoBaixa.value = false
+            }
+        }
+    }
+
     suspend fun etiqueta(): EtiquetaDeManipulado? {
         val atual = lote.value ?: return null
         val sessao = aplicacao.estadoDaSessao()
@@ -163,6 +188,16 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
     var escolhendoMotivo by remember { mutableStateOf(false) }
     var motivoSelecionado by remember(loteId) { mutableStateOf<MotivoDeBaixa?>(null) }
     var observacao by remember(loteId) { mutableStateOf("") }
+    val podeExcluir by modelo.podeExcluir.collectAsStateWithLifecycle()
+    var confirmandoExclusao by remember(loteId) { mutableStateOf(false) }
+    if (confirmandoExclusao) {
+        ConfirmacaoDeExclusao(
+            titulo = "Excluir lote?",
+            texto = "Use só para lote lançado por engano. Para perda ou consumo, registre a baixa: ela entra no relatório de perdas.",
+            aoConfirmar = { confirmandoExclusao = false; modelo.excluir(aoVoltar) },
+            aoCancelar = { confirmandoExclusao = false }
+        )
+    }
     LaunchedEffect(lote?.ativo) {
         if (lote?.ativo == false) { motivoSelecionado = null; escolhendoMotivo = false }
     }
@@ -325,6 +360,11 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = cores.tinta3
                         )
+                    }
+                    if (podeExcluir) {
+                        TextButton(enabled = !salvandoBaixa, onClick = { confirmandoExclusao = true }) {
+                            Text("Excluir lote lançado por engano", color = cores.critico)
+                        }
                     }
                     BotaoSecundario("Voltar", aoTocar = aoVoltar)
                 }

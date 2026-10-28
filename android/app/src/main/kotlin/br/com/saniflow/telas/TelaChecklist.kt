@@ -31,6 +31,18 @@ import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.AvisoDeFormulario
+import br.com.saniflow.design.CampoDeFormulario
+import br.com.saniflow.design.SeletorDeOpcoes
+import br.com.saniflow.core.checklist.RespostaTipada
+import br.com.saniflow.core.modelo.Gravidade
+import br.com.saniflow.core.modelo.RespostaDeVisita
+import br.com.saniflow.core.modelo.TipoDeItem
+import br.com.saniflow.core.relatorio.BLOCO_DE_EXTRAS
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.setValue
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.LinhaDeLista
 import br.com.saniflow.design.LocalCores
@@ -82,6 +94,33 @@ class ModeloDeChecklist(
      * poucas vezes por visita. Exigir que a pessoa entre no item para dizer que
      * está tudo certo dobraria o tempo da visita sem acrescentar informação.
      */
+    private val falhaDoExtra = MutableStateFlow<String?>(null)
+    val erroDoExtra: StateFlow<String?> = falhaDoExtra.asStateFlow()
+    private val gravandoExtra = MutableStateFlow(false)
+    val salvandoExtra: StateFlow<Boolean> = gravandoExtra.asStateFlow()
+
+    /** Item fora do roteiro: entra no relatório, pode virar apontamento, não muda a nota. */
+    fun adicionarItemExtra(titulo: String, texto: String, tipo: TipoDeItem, gravidade: Gravidade, exigeFoto: Boolean, aoConcluir: () -> Unit) {
+        if (gravandoExtra.value) return
+        gravandoExtra.value = true
+        falhaDoExtra.value = null
+        viewModelScope.launch {
+            try {
+                val sessao = aplicacao.estadoDaSessao()
+                aplicacao.repositorioDeVisitas.adicionarItemExtra(visitaId, titulo, texto, tipo, gravidade, exigeFoto, sessao.autoria())
+                aoConcluir()
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                falhaDoExtra.value = erro.message ?: "Não foi possível acrescentar o item. Tente novamente."
+            } finally {
+                gravandoExtra.value = false
+            }
+        }
+    }
+
+    fun limparErroDoExtra() { falhaDoExtra.value = null }
+
     fun responderRapido(item: ItemDeRoteiro, resposta: RespostaDeItem) {
         viewModelScope.launch {
             val atual = visita.value ?: return@launch
@@ -112,6 +151,11 @@ fun TelaChecklist(
     val visita by modelo.visita.collectAsStateWithLifecycle()
     val roteiro by modelo.roteiro.collectAsStateWithLifecycle()
     val score by modelo.score.collectAsStateWithLifecycle()
+    val erroDoExtra by modelo.erroDoExtra.collectAsStateWithLifecycle()
+    val salvandoExtra by modelo.salvandoExtra.collectAsStateWithLifecycle()
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as SaniflowApp
+    val sessao by app.sessao.estado.collectAsStateWithLifecycle(initialValue = null)
+    var criandoExtra by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val cores = LocalCores.current
 
     MolduraDoFormulario(larguraMaxima = 900.dp) { amplo ->
@@ -127,6 +171,10 @@ fun TelaChecklist(
         val roteiroAtual = roteiro ?: return@MolduraDoFormulario
         val visitaAtual = visita ?: return@MolduraDoFormulario
         val scoreAtual = score
+        val extras = visitaAtual.itensExtras.sortedBy { it.ordem }
+        val extrasSemResposta = extras.count { visitaAtual.respostas[it.id] == null }
+        val podeEditar = sessao?.profissionalId?.let(visitaAtual::podeEditar) == true
+        val completo = scoreAtual?.completo == true && extrasSemResposta == 0
         val progresso by animateFloatAsState(
             targetValue = (scoreAtual?.respondidos ?: 0).toFloat() / roteiroAtual.itens.size.coerceAtLeast(1),
             label = "itens respondidos"
@@ -140,7 +188,10 @@ fun TelaChecklist(
                     // subtítulo: quem preenche o roteiro atende três unidades no
                     // mesmo dia, e responder pela unidade errada é retrabalho que
                     // só aparece na revisão.
-                    Text(roteiroAtual.nome, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                    Text(
+                        if (visitaAtual.roteiroVersao > 1) "${roteiroAtual.nome} · versão ${visitaAtual.roteiroVersao}" else roteiroAtual.nome,
+                        style = MaterialTheme.typography.titleMedium, color = cores.tinta
+                    )
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(
                         "${scoreAtual?.respondidos ?: 0} de ${roteiroAtual.itens.size} itens respondidos",
@@ -175,39 +226,29 @@ fun TelaChecklist(
                 }
 
                 items(roteiroAtual.itensDoBloco(bloco), key = { it.id.valor }) { item ->
-                    val resposta = visitaAtual.respostas[item.id]?.resposta
-                    Column {
-                    LinhaDeLista(
-                        titulo = item.titulo,
-                        detalhe = item.normaReferencia,
-                        marcador = when (resposta) {
-                            RespostaDeItem.CONFORME -> cores.ok
-                            RespostaDeItem.NAO_CONFORME -> cores.critico
-                            RespostaDeItem.NAO_SE_APLICA -> cores.tinta4
-                            null -> cores.linha
-                        },
-                        selo = {
-                            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                                Selo(
-                                    texto = when (resposta) {
-                                        RespostaDeItem.CONFORME -> "Conforme"
-                                        RespostaDeItem.NAO_CONFORME -> "Não conforme"
-                                        RespostaDeItem.NAO_SE_APLICA -> "Não se aplica"
-                                        null -> "Avaliar"
-                                    },
-                                    tom = when (resposta) {
-                                        RespostaDeItem.CONFORME -> TomDeSelo.OK
-                                        RespostaDeItem.NAO_CONFORME -> TomDeSelo.CRITICO
-                                        RespostaDeItem.NAO_SE_APLICA -> TomDeSelo.NEUTRO
-                                        null -> TomDeSelo.INFO
-                                    }
-                                )
-                            }
-                        },
-                        aoTocar = { aoAbrirItem(item.id) }
-                    )
-                    Regua()
+                    LinhaDoChecklist(item, visitaAtual.respostas[item.id]) { aoAbrirItem(item.id) }
+                }
+            }
+
+            // Itens extras: seção própria, fora da nota, como no relatório.
+            if (extras.isNotEmpty() || podeEditar) {
+                item(key = "bloco-extras", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.fillMaxWidth().padding(Medidas.margem, Medidas.espaco)) {
+                        Row {
+                            Text(BLOCO_DE_EXTRAS, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                            if (extras.isNotEmpty()) Text("${extras.size - extrasSemResposta}/${extras.size}",
+                                style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
+                        }
+                        Text("Problemas fora do roteiro. Entram no relatório e podem gerar apontamento, mas não mudam a nota.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                        if (podeEditar) {
+                            Spacer(Modifier.height(Medidas.espacoCurto))
+                            BotaoSecundario("Adicionar item extra") { modelo.limparErroDoExtra(); criandoExtra = true }
+                        }
                     }
+                }
+                items(extras, key = { "extra-${it.id.valor}" }) { item ->
+                    LinhaDoChecklist(item, visitaAtual.respostas[item.id]) { aoAbrirItem(item.id) }
                 }
             }
 
@@ -217,13 +258,13 @@ fun TelaChecklist(
                 Column(Modifier.padding(horizontal = Medidas.margem)) {
                     BotaoPrimario(
                         texto = if (visitaAtual.encerradaEm != null) "Abrir relatório" else "Encerrar visita",
-                        habilitado = visitaAtual.encerradaEm != null || scoreAtual?.completo == true,
+                        habilitado = visitaAtual.encerradaEm != null || completo,
                         aoTocar = aoEncerrar
                     )
-                    if (scoreAtual?.completo != true) {
+                    if (!completo) {
                         Spacer(Modifier.height(Medidas.espacoCurto))
                         Text(
-                            "Faltam ${scoreAtual?.naoRespondidos ?: 0} itens. " +
+                            "Faltam ${(scoreAtual?.naoRespondidos ?: 0) + extrasSemResposta} itens. " +
                                 "O relatório só é gerado com o roteiro completo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = cores.tinta3
@@ -235,4 +276,105 @@ fun TelaChecklist(
             }
         }
     }
+
+    if (criandoExtra) {
+        DialogoDeItemExtra(
+            salvando = salvandoExtra,
+            erro = erroDoExtra,
+            aoSalvar = { titulo, texto, tipo, gravidade, foto ->
+                modelo.adicionarItemExtra(titulo, texto, tipo, gravidade, foto) { criandoExtra = false }
+            },
+            aoCancelar = { criandoExtra = false }
+        )
+    }
+}
+
+/** Linha do item: o selo mostra a resposta e, nos itens tipados, o valor dado. */
+@Composable
+private fun LinhaDoChecklist(item: ItemDeRoteiro, resposta: RespostaDeVisita?, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    val tipo = resposta?.resposta
+    Column {
+        LinhaDeLista(
+            titulo = item.titulo,
+            detalhe = listOfNotNull(
+                RespostaTipada.rotuloDoValor(item, resposta?.valor)?.take(60),
+                item.faixa?.rotulo()?.takeIf { it.isNotEmpty() && resposta == null }?.let { "faixa $it" },
+                item.normaReferencia.takeIf { resposta?.valor == null }
+            ).joinToString(" · ").ifBlank { null },
+            marcador = when (tipo) {
+                RespostaDeItem.CONFORME -> cores.ok
+                RespostaDeItem.NAO_CONFORME -> cores.critico
+                RespostaDeItem.NAO_SE_APLICA -> cores.tinta4
+                RespostaDeItem.REGISTRADO -> cores.info
+                null -> cores.linha
+            },
+            selo = {
+                Selo(
+                    texto = when (tipo) {
+                        RespostaDeItem.CONFORME -> "Conforme"
+                        RespostaDeItem.NAO_CONFORME -> "Não conforme"
+                        RespostaDeItem.NAO_SE_APLICA -> "Não se aplica"
+                        RespostaDeItem.REGISTRADO -> "Registrado"
+                        null -> if (item.tipo == TipoDeItem.CONFORMIDADE) "Avaliar" else "Responder"
+                    },
+                    tom = when (tipo) {
+                        RespostaDeItem.CONFORME -> TomDeSelo.OK
+                        RespostaDeItem.NAO_CONFORME -> TomDeSelo.CRITICO
+                        RespostaDeItem.NAO_SE_APLICA -> TomDeSelo.NEUTRO
+                        RespostaDeItem.REGISTRADO -> TomDeSelo.INFO
+                        null -> TomDeSelo.INFO
+                    }
+                )
+            },
+            aoTocar = aoTocar
+        )
+        Regua()
+    }
+}
+
+/** Item extra: título, o que foi visto e se é conformidade ou só registro. */
+@Composable
+private fun DialogoDeItemExtra(
+    salvando: Boolean,
+    erro: String?,
+    aoSalvar: (String, String, TipoDeItem, Gravidade, Boolean) -> Unit,
+    aoCancelar: () -> Unit
+) {
+    var titulo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var texto by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var conformidade by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var gravidade by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(Gravidade.MEDIA) }
+    var foto by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    val cores = LocalCores.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!salvando) aoCancelar() },
+        title = { Text("Item extra") },
+        text = {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+            ) {
+                CampoDeFormulario(rotulo = "Título", valor = titulo, aoMudar = { titulo = it }, dica = "Ralo sem tampa na copa")
+                CampoDeFormulario(rotulo = "O que foi visto", valor = texto, aoMudar = { texto = it },
+                    dica = "Opcional", linhas = 3)
+                Text("Tipo", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                SeletorDeOpcoes(opcoes = listOf(true, false), escolhida = conformidade,
+                    rotulo = { if (it) "Conforme / não conforme" else "Texto" }, aoEscolher = { conformidade = it })
+                if (conformidade) {
+                    Text("Gravidade do apontamento", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    SeletorDeOpcoes(opcoes = Gravidade.entries, escolhida = gravidade, rotulo = { it.rotulo }, aoEscolher = { gravidade = it })
+                    LinhaDeChave("Exige foto quando não conforme", foto) { foto = it }
+                }
+                erro?.let { AvisoDeFormulario(it) }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { aoSalvar(titulo, texto, if (conformidade) TipoDeItem.CONFORMIDADE else TipoDeItem.TEXTO, gravidade, foto) },
+                enabled = !salvando && titulo.isNotBlank()
+            ) { Text(if (salvando) "Salvando…" else "Acrescentar") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = aoCancelar, enabled = !salvando) { Text("Cancelar") } }
+    )
 }

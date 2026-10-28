@@ -127,6 +127,8 @@ class MobileSupabaseLocalTest {
             enviar(evento(Entidade.VISITA, visita, buildJsonObject {
                 put("id", visita); put("unidadeId", unit); put("roteiroId", "roteiro-rdc216"); put("donoId", autor.profissionalId.valor)
                 put("iniciadaEmMillis", inicio.toEpochMilli()); put("situacao", "EM_ANDAMENTO")
+                // Corpo atual da visita: versão do modelo usada e lista de itens extras.
+                put("nomeDoRoteiro", "Boas práticas · RDC 216/2004"); put("roteiroVersao", 1); put("itensExtras", buildJsonArray {})
             }.toString()))
             // JPEG RGB 8×8 gerado pelo mesmo jpeg-js usado na validação local da API.
             val bytes = Base64.getDecoder().decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AOSoA//Z")
@@ -138,7 +140,7 @@ class MobileSupabaseLocalTest {
             etapa("vinculo")
             enviar(evento(Entidade.RESPOSTA_DE_VISITA, "rdc216-01", buildJsonObject {
                 put("unidadeId", unit); put("visitaId", visita); put("itemId", "rdc216-01"); put("resposta", "CONFORME")
-                put("comentario", "JPEG aprovado"); put("anexos", buildJsonArray { add(foto) }); put("respondidoEmMillis", Instant.now().toEpochMilli())
+                put("comentario", "JPEG aprovado"); put("valor", kotlinx.serialization.json.JsonNull); put("anexos", buildJsonArray { add(foto) }); put("respondidoEmMillis", Instant.now().toEpochMilli())
             }.toString()))
             assertArrayEquals(bytes, api.baixarFoto(foto, aprovado.sha256, cliente.credencial))
             val snapshot = api.baixarSnapshot(a.credencial).getOrThrow()

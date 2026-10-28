@@ -135,12 +135,23 @@ class ApiSaniflow(
         val registradoEmMillis: Long? = null
     )
 
+    /** Modelo de visita: vale para a organização inteira, por isso fica fora de `registros`. */
+    @Serializable
+    data class RoteiroDoSnapshot(
+        val id: String,
+        val versao: Long,
+        val atualizadoEm: String,
+        val corpo: JsonObject
+    )
+
     @Serializable
     data class RespostaDeSnapshot(
         val geradoEm: String,
         val unidades: List<UnidadeDoSnapshot> = emptyList(),
         val profissionais: List<ProfissionalDoSnapshot> = emptyList(),
-        val registros: Map<String, List<RegistroDoSnapshot>> = emptyMap()
+        val registros: Map<String, List<RegistroDoSnapshot>> = emptyMap(),
+        /** Ausente em servidor antigo: aí a RDC 216 do núcleo continua valendo. */
+        val roteiros: List<RoteiroDoSnapshot>? = null
     )
 
     internal val cliente = HttpClient(OkHttp) {

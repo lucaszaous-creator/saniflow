@@ -84,6 +84,11 @@ async function adapter(input,options={}){
       const body=JSON.parse(options.body);
       return json(await asActor(claims.sub,async client=>(await client.query('select public.apply_portal_change($1::jsonb) as value',[JSON.stringify(body.p_change)])).rows[0].value));
     }
+    if(path==='/rest/v1/rpc/account_context_roteiros')return json(await asActor(claims.sub,async client=>(await client.query('select public.account_context_roteiros() as value')).rows[0].value));
+    if(path==='/rest/v1/rpc/visit_templates_json'){
+      const body=JSON.parse(options.body);
+      return json(await asActor(claims.sub,async client=>(await client.query('select public.visit_templates_json($1::uuid) as value',[body.p_organization_id])).rows[0].value));
+    }
     if(path==='/rest/v1/rpc/apply_sync_batch'){
       const body=JSON.parse(options.body);
       return json(await asActor(claims.sub,async client=>(await client.query('select public.apply_sync_batch($1::jsonb) as value',[JSON.stringify(body.p_changes)])).rows[0].value));

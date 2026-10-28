@@ -68,6 +68,7 @@ import br.com.saniflow.design.TomDeSelo
 import br.com.saniflow.sync.TrabalhoDeSincronizacao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import br.com.saniflow.design.BotaoSecundario
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
@@ -86,6 +87,9 @@ fun TelaInsumos(
     val insumos by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.insumos(it) } ?: flowOf(emptyList())
     }.collectAsState(initial = emptyList())
+    val arquivados by remember(unidade) {
+        unidade?.let { app.repositorioDeCadastro.insumosArquivados(it) } ?: flowOf(emptySet())
+    }.collectAsState(initial = emptySet())
 
     var busca by remember(unidade) { mutableStateOf("") }
     val visiveis = insumos.filter { it.nome.contains(busca, ignoreCase = true) }
@@ -123,7 +127,7 @@ fun TelaInsumos(
                     detalhe = insumo.preco.rotulo(),
                     icone = IconeDaArea.INSUMO,
                     selo = {
-                        Selo(
+                        if (insumo.id in arquivados) Selo("Arquivado", TomDeSelo.NEUTRO) else Selo(
                             texto = if (insumo.alergenicos.isEmpty() && insumo.podeConter.isEmpty()) "Sem alertas" else "Alergênicos",
                             tom = if (insumo.alergenicos.isEmpty() && insumo.podeConter.isEmpty()) TomDeSelo.NEUTRO else TomDeSelo.ATENCAO
                         )
@@ -155,6 +159,9 @@ fun TelaInsumo(
     var mostrandoAlergenicos by remember(insumoId) { mutableStateOf(false) }
     var salvando by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
+    val arquivados by remember(sessao?.unidadeAtual) {
+        sessao?.unidadeAtual?.let { app.repositorioDeCadastro.insumosArquivados(it) } ?: flowOf(emptySet())
+    }.collectAsState(initial = emptySet())
 
     LaunchedEffect(insumoId, sessao?.unidadeAtual) {
         val unidade = sessao?.unidadeAtual ?: return@LaunchedEffect
@@ -347,6 +354,33 @@ fun TelaInsumo(
             item { Spacer(Modifier.height(Medidas.espacoCurto)) }
         }
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
+            if (insumoId != null) {
+                // Arquivar tira o insumo das fichas novas; as fichas que já o usam continuam legíveis.
+                val arquivado = insumoId in arquivados
+                BotaoSecundario(if (arquivado) "Desarquivar insumo" else "Arquivar insumo", habilitado = !salvando) {
+                    val estado = sessao ?: return@BotaoSecundario
+                    salvando = true
+                    escopo.launch {
+                        try {
+                            when (val resultado = app.repositorioDeCadastro.arquivarInsumo(insumoId, !arquivado, estado.autoria(), estado.perfil)) {
+                                is RepositorioDeCadastro.ResultadoDoInsumo.Salvo -> {
+                                    TrabalhoDeSincronizacao.agora(contexto)
+                                    mensagem = if (arquivado) "Insumo desarquivado." else "Insumo arquivado. Ele não aparece mais na escolha de ingredientes."
+                                }
+                                RepositorioDeCadastro.ResultadoDoInsumo.SemPermissao -> mensagem = "Seu perfil não pode alterar insumos."
+                                is RepositorioDeCadastro.ResultadoDoInsumo.Invalido -> mensagem = resultado.mensagens.joinToString(" ")
+                            }
+                        } catch (cancelamento: CancellationException) {
+                            throw cancelamento
+                        } catch (_: Exception) {
+                            mensagem = "Não foi possível arquivar o insumo. Tente novamente."
+                        } finally {
+                            salvando = false
+                        }
+                    }
+                }
+                Spacer(Modifier.height(Medidas.espacoCurto))
+            }
             BotaoPrimario("Salvar insumo", habilitado = !salvando, emAndamento = salvando) {
                 val validacao = ValidacaoDeInsumo.validar(atual)
                 if (validacao.isNotEmpty()) {

@@ -181,10 +181,21 @@ public enum Comparativo {
         roteiro: Roteiro,
         limite: Int = pontosNoGrafico
     ) -> [PontoDeConformidade] {
+        serie(visitas, roteiroDe: { _ in roteiro }, limite: limite)
+    }
+
+    /// Série com o modelo de cada visita. Quem chama filtra a mesma linhagem
+    /// (`ModelosDeVisita.raiz`); visita sem modelo disponível fica fora.
+    public static func serie(
+        _ visitas: [Visita],
+        roteiroDe: (Visita) -> Roteiro?,
+        limite: Int = pontosNoGrafico
+    ) -> [PontoDeConformidade] {
         let encerradas = visitas
             .filter { $0.encerradaEm != nil }
             .sorted { ($0.encerradaEm ?? Date.distantPast) < ($1.encerradaEm ?? Date.distantPast) }
-        return encerradas.suffix(limite).map { ponto($0, roteiro: roteiro) }
+            .compactMap { visita in roteiroDe(visita).map { (visita, $0) } }
+        return encerradas.suffix(limite).map { ponto($0.0, roteiro: $0.1) }
     }
 
     public static func ponto(_ visita: Visita, roteiro: Roteiro) -> PontoDeConformidade {
@@ -207,9 +218,23 @@ public enum Comparativo {
         atual: Visita,
         roteiro: Roteiro
     ) -> ComparativoDeVisitas {
-        let antes = anterior.map { naoConformes($0, roteiro) } ?? []
+        entre(anterior: anterior, roteiroAnterior: roteiro, atual: atual, roteiro: roteiro)
+    }
+
+    /// Compara visitas feitas com versões diferentes do mesmo modelo. Só itens
+    /// com o mesmo id nas duas versões viram reincidência ou resolução.
+    public static func entre(
+        anterior: Visita?,
+        roteiroAnterior: Roteiro?,
+        atual: Visita,
+        roteiro: Roteiro
+    ) -> ComparativoDeVisitas {
+        let base = roteiroAnterior ?? roteiro
+        let emComum = Set(base.itens.map(\.id)).intersection(roteiro.itens.map(\.id))
+        let antes = anterior.map { naoConformes($0, base).intersection(emComum) } ?? []
         let agora = naoConformes(atual, roteiro)
-        let porId = Dictionary(uniqueKeysWithValues: roteiro.itens.map { ($0.id, $0) })
+        var porId = Dictionary(base.itens.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for item in roteiro.itens { porId[item.id] = item }
 
         func descrever(_ ids: Set<Id>) -> [Reincidencia] {
             ids
@@ -219,17 +244,17 @@ public enum Comparativo {
         }
 
         return ComparativoDeVisitas(
-            anterior: anterior.map { ponto($0, roteiro: roteiro) },
+            anterior: anterior.map { ponto($0, roteiro: base) },
             atual: ponto(atual, roteiro: roteiro),
             blocos: roteiro.blocos.map { bloco in
                 BlocoComparado(
                     bloco: bloco,
-                    antes: anterior.map { percentualDoBloco($0, roteiro, bloco) },
+                    antes: base.blocos.contains(bloco) ? anterior.map { percentualDoBloco($0, base, bloco) } : nil,
                     agora: percentualDoBloco(atual, roteiro, bloco)
                 )
             },
             reincidentes: descrever(antes.intersection(agora)),
-            resolvidos: descrever(antes.subtracting(agora)),
+            resolvidos: descrever(antes.subtracting(agora).intersection(emComum)),
             novos: descrever(agora.subtracting(antes))
         )
     }

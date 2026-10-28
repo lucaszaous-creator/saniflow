@@ -10,21 +10,24 @@ public struct ScoreDeConformidade: Hashable, Sendable {
     public let naoConformes: Int
     public let naoSeAplica: Int
     public let naoRespondidos: Int
+    /// Itens informativos respondidos (texto, foto): feitos, mas fora da nota.
+    public let registrados: Int
 
-    public init(conformes: Int, naoConformes: Int, naoSeAplica: Int, naoRespondidos: Int) {
+    public init(conformes: Int, naoConformes: Int, naoSeAplica: Int, naoRespondidos: Int, registrados: Int = 0) {
         self.conformes = conformes
         self.naoConformes = naoConformes
         self.naoSeAplica = naoSeAplica
         self.naoRespondidos = naoRespondidos
+        self.registrados = registrados
     }
 
     /// Itens que entram na conta.
     public var avaliados: Int { conformes + naoConformes }
 
-    public var total: Int { conformes + naoConformes + naoSeAplica + naoRespondidos }
+    public var total: Int { conformes + naoConformes + naoSeAplica + naoRespondidos + registrados }
 
     /// Itens já respondidos, de qualquer forma — o `34 de 48` da tela de checklist.
-    public var respondidos: Int { conformes + naoConformes + naoSeAplica }
+    public var respondidos: Int { conformes + naoConformes + naoSeAplica + registrados }
 
     public var completo: Bool { naoRespondidos == 0 }
 
@@ -41,18 +44,19 @@ public struct ScoreDeConformidade: Hashable, Sendable {
     }
 
     public static func de(respostas: [RespostaDeItem?]) -> ScoreDeConformidade {
-        var conformes = 0, naoConformes = 0, naoSeAplica = 0, naoRespondidos = 0
+        var conformes = 0, naoConformes = 0, naoSeAplica = 0, naoRespondidos = 0, registrados = 0
         for resposta in respostas {
             switch resposta {
             case .conforme: conformes += 1
             case .naoConforme: naoConformes += 1
             case .naoSeAplica: naoSeAplica += 1
+            case .registrado: registrados += 1
             case nil: naoRespondidos += 1
             }
         }
         return ScoreDeConformidade(
             conformes: conformes, naoConformes: naoConformes,
-            naoSeAplica: naoSeAplica, naoRespondidos: naoRespondidos
+            naoSeAplica: naoSeAplica, naoRespondidos: naoRespondidos, registrados: registrados
         )
     }
 
@@ -105,15 +109,21 @@ public enum EncerramentoDaVisita {
 
     public static func pendencias(visita: Visita, roteiro: Roteiro) -> [Pendencia] {
         var pendencias: [Pendencia] = []
+        let itens = roteiro.itens + visita.itensExtras
 
-        for item in roteiro.itens where visita.respostas[item.id] == nil {
+        for item in itens where visita.respostas[item.id] == nil {
             pendencias.append(
                 Pendencia(itemId: item.id, descricao: "Item sem resposta: \(item.texto.prefix(60))")
             )
         }
 
-        for item in roteiro.itens {
+        for item in itens {
             guard let resposta = visita.respostas[item.id] else { continue }
+            if item.tipo == .foto, resposta.resposta == .registrado, resposta.anexos.isEmpty {
+                pendencias.append(
+                    Pendencia(itemId: item.id, descricao: "Item de foto sem foto: \(item.texto.prefix(60))")
+                )
+            }
             if resposta.resposta == .naoConforme,
                item.exigeFotoQuandoNaoConforme,
                resposta.anexos.isEmpty {

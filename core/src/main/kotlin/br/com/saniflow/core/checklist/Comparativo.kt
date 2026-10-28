@@ -134,11 +134,24 @@ object Comparativo {
         roteiro: Roteiro,
         fuso: ZoneId = ZoneId.systemDefault(),
         limite: Int = PONTOS_NO_GRAFICO
+    ): List<PontoDeConformidade> = serie(visitas, { roteiro }, fuso, limite)
+
+    /**
+     * Série com o modelo de cada visita. Quem chama filtra as visitas da mesma
+     * linhagem ([ModelosDeVisita.raiz]); visita cujo modelo não está disponível
+     * fica fora, em vez de ganhar nota calculada sobre outro modelo.
+     */
+    fun serie(
+        visitas: List<Visita>,
+        roteiroDe: (Visita) -> Roteiro?,
+        fuso: ZoneId = ZoneId.systemDefault(),
+        limite: Int = PONTOS_NO_GRAFICO
     ): List<PontoDeConformidade> = visitas
         .filter { it.encerradaEm != null }
         .sortedBy { it.encerradaEm }
+        .mapNotNull { visita -> roteiroDe(visita)?.let { visita to it } }
         .takeLast(limite)
-        .map { ponto(it, roteiro, fuso) }
+        .map { (visita, roteiro) -> ponto(visita, roteiro, fuso) }
 
     fun ponto(visita: Visita, roteiro: Roteiro, fuso: ZoneId = ZoneId.systemDefault()): PontoDeConformidade =
         PontoDeConformidade(
@@ -161,10 +174,27 @@ object Comparativo {
         atual: Visita,
         roteiro: Roteiro,
         fuso: ZoneId = ZoneId.systemDefault()
+    ): ComparativoDeVisitas = entre(anterior, roteiro, atual, roteiro, fuso)
+
+    /**
+     * Compara visitas feitas com versões diferentes do mesmo modelo.
+     *
+     * Item que mantém o id entre as versões é comparado; item que só existe numa
+     * delas não vira reincidência nem resolução. Bloco que não existia antes
+     * aparece sem valor anterior, como na primeira visita.
+     */
+    fun entre(
+        anterior: Visita?,
+        roteiroAnterior: Roteiro?,
+        atual: Visita,
+        roteiro: Roteiro,
+        fuso: ZoneId = ZoneId.systemDefault()
     ): ComparativoDeVisitas {
-        val naoConformesAntes = anterior?.let { naoConformes(it, roteiro) } ?: emptySet()
+        val base = roteiroAnterior ?: roteiro
+        val idsEmComum = base.itens.map { it.id }.toSet() intersect roteiro.itens.map { it.id }.toSet()
+        val naoConformesAntes = anterior?.let { naoConformes(it, base) intersect idsEmComum } ?: emptySet()
         val naoConformesAgora = naoConformes(atual, roteiro)
-        val porId = roteiro.itens.associateBy { it.id }
+        val porId = base.itens.associateBy { it.id } + roteiro.itens.associateBy { it.id }
 
         fun descrever(ids: Set<Id>): List<Reincidencia> = ids
             .mapNotNull { porId[it] }
@@ -172,17 +202,17 @@ object Comparativo {
             .map { Reincidencia(it.id, it.bloco, it.titulo) }
 
         return ComparativoDeVisitas(
-            anterior = anterior?.let { ponto(it, roteiro, fuso) },
+            anterior = anterior?.let { ponto(it, base, fuso) },
             atual = ponto(atual, roteiro, fuso),
             blocos = roteiro.blocos.map { bloco ->
                 BlocoComparado(
                     bloco = bloco,
-                    antes = anterior?.let { percentualDoBloco(it, roteiro, bloco) },
+                    antes = anterior?.takeIf { bloco in base.blocos }?.let { percentualDoBloco(it, base, bloco) },
                     agora = percentualDoBloco(atual, roteiro, bloco)
                 )
             },
             reincidentes = descrever(naoConformesAntes intersect naoConformesAgora),
-            resolvidos = descrever(naoConformesAntes - naoConformesAgora),
+            resolvidos = descrever((naoConformesAntes - naoConformesAgora) intersect idsEmComum),
             novos = descrever(naoConformesAgora - naoConformesAntes)
         )
     }

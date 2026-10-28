@@ -100,6 +100,7 @@
       {name:'Recebimento de alimentos',items:16,ref:'Temperatura · integridade',status:'Em revisão',type:'Checklist'},
       {name:'Higienização de superfícies',items:8,ref:'Próxima revisão em 01 out',status:'Versão 02',type:'POP'}
     ],
+    roteiros: [],
     products: [
       {name:'Purê de batata rústico',category:'Acompanhamento',yield:'40 porções',cost:49.52,portion:1.24,price:4.13},
       {name:'Molho de tomate',category:'Preparação base',yield:'22 porções',cost:36.30,portion:1.65,price:5.50},
@@ -420,11 +421,12 @@
       <div class="callout" style="margin-top:13px"><b>${account?'Escopo atual:' :'Limite da prévia:'}</b> ${account?'São exibidos os registros sincronizados; alertas de sensores contínuos ainda não integram esta conta.':'alertas e ações não substituem faixa definida para o alimento ou equipamento. Sensores contínuos e integrações de hardware não estão habilitados.'}</div>`;
   }
   function renderDocuments() {
-    const all=[...inScope(data.documents).map(d=>({...d,kind:d.kind==='POP'?'POP':d.kind})),...data.models.map(m=>({name:m.name,kind:m.type==='POP'?'POP':'Checklist',unit:'Todas as unidades',version:m.version||m.status,validity:m.status,review:'',reference:m.ref}))];
+    const all=[...inScope(data.documents).map(d=>({...d,kind:d.kind==='POP'?'POP':d.kind})),...(account?visitTemplates().map(t=>({name:t.corpo.nome,kind:'Checklist',unit:'Todas as unidades',version:`v. ${t.corpo.versao||1}`,validity:templateStatus(t),review:'',reference:`${(t.corpo.itens||[]).length} itens`,_template:t.id})):data.models.map(m=>({name:m.name,kind:m.type==='POP'?'POP':'Checklist',unit:'Todas as unidades',version:m.version||m.status,validity:m.status,review:'',reference:m.ref})))];
+    const templatesView=Boolean(account)&&activeModelTab==='checklist';
     const filtered=activeModelTab==='all'?all:all.filter(item=>activeModelTab==='document'?item.kind!=='Checklist':item.kind==='Checklist');
     return `${pageHeader('PADRÕES · ACERVO E VALIDADE','Documentos e POPs','Mantenha procedimentos, referências e checklists visíveis por unidade.',`${account?button('Cadastrar documento','new-document'):''}<button class="button button-secondary button-small" type="button" data-action="documents-tab:all">Todos</button><button class="button button-secondary button-small" type="button" data-action="documents-tab:document">Documentos e POPs</button><button class="button button-primary button-small" type="button" data-action="documents-tab:checklist">Checklists</button>`)}
       <div class="metrics-row">${metric('Itens no acervo',String(all.length),account?'registros sincronizados':'modelos e documentos de exemplo','▧')}${metric('Em vigor',String(all.filter(x=>/vigente|publicado/i.test(x.validity)).length),account?'conforme o status sincronizado':'segundo a prévia','✓')}${metric('Revisões próximas',String(inScope(data.documents).filter(d=>d.validity.startsWith('Renovar')).length),account?'documentos com renovação indicada':'revisar calendário e responsável','◷')}${account?metric('PDFs vinculados',String(inScope(data.documents).filter(item=>item.hasFile).length),'download autorizado por documento','§'):metric('Referências','RDC 216','modelo informativo de boas práticas','§')}</div>
-      <div class="record-grid">${filtered.map(item=>`<article class="record-card"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(item.kind)}</span>${pill(item.validity)}</div><h2>${escapeHtml(item.name)}</h2><p>${escapeHtml(item.unit)} · ${escapeHtml(item.version)}</p><div class="record-facts"><span>Identificação<b>${escapeHtml(item.version)}</b></span><span>${item.reference?'Referência':'Vencimento'}<b>${item.reference?escapeHtml(item.reference):formatDate(item.review)}</b></span></div><div class="record-card-foot"><span>${account?'Documento sincronizado':'Acervo demonstrativo'}</span><button class="inline-link" type="button" data-action="document-detail:${escapeHtml(item._recordId||item.name)}">Detalhes →</button></div></article>`).join('')}</div>
+      ${templatesView?renderVisitTemplates():''}<div class="record-grid" ${templatesView?'hidden':''}>${filtered.map(item=>`<article class="record-card"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(item.kind)}</span>${pill(item.validity)}</div><h2>${escapeHtml(item.name)}</h2><p>${escapeHtml(item.unit)} · ${escapeHtml(item.version)}</p><div class="record-facts"><span>Identificação<b>${escapeHtml(item.version)}</b></span><span>${item.reference?'Referência':'Vencimento'}<b>${item.reference?escapeHtml(item.reference):formatDate(item.review)}</b></span></div><div class="record-card-foot"><span>${item._template?'Modelo de visita':account?'Documento sincronizado':'Acervo demonstrativo'}</span><button class="inline-link" type="button" data-action="${item._template?`template-detail:${escapeHtml(item._template)}`:`document-detail:${escapeHtml(item._recordId||item.name)}`}">Detalhes →</button></div></article>`).join('')}</div>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">DOSSIÊ DA UNIDADE</span><h2>Pacote de consulta por período</h2></div>${button(account?'Preparar resumo':'Preparar resumo local','export:dossier',true)}</div><div class="callout">${account?'<b>Escopo da consulta:</b> a exportação prepara um resumo dos registros disponíveis neste portal; anexos e dossiê oficial de conformidade ainda não estão conectados.':'<b>Prévia ilustrativa:</b> relatório navegável com visitas, checklists, ações e documentos. A exportação não é um dossiê oficial, não inclui anexos reais e não envia dados.'}</div></section>`;
   }
   function renderProducts() {
@@ -432,12 +434,13 @@
     const fichas=inScope(data.fichas||[]);
     const nutritionLabels={kcal:'Energia kcal',carboidratos:'Carboidratos g',acucaresTotais:'Açúcares totais g',acucaresAdicionados:'Açúcares adicionados g',proteinas:'Proteínas g',gordurasTotais:'Gorduras totais g',gordurasSaturadas:'Gorduras saturadas g',gordurasTrans:'Gorduras trans g',fibra:'Fibras g',sodio:'Sódio mg'};
     const nutritionDetails=item=>Object.keys(item.composition||{}).length?`<details class="nutrition-details"><summary>Composição por 100</summary><small>${Object.entries(nutritionLabels).map(([key,label])=>`${label}: ${Number(item.composition[key]||0).toLocaleString('pt-BR')}`).map(escapeHtml).join(' · ')}</small></details>`:'';
-    const inventory=insumos.map(item=>`<tr><td><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.source||'Origem não informada')}${item.reference?` · ${escapeHtml(item.reference)}`:''}</small>${nutritionDetails(item)}</td><td>${unitCell(item.unit)}</td><td>${item.cost===null||item.cost===undefined?'Restrito':formatMoney(item.cost)}${item.purchaseQuantity?` / ${escapeHtml(`${item.purchaseQuantity} ${String(item.purchaseUnit||'').toLowerCase()}`)}`:''}</td><td>${escapeHtml([...(item.allergens||[]).map(value=>`Contém ${value}`),...(item.mayContain||[]).map(value=>`Pode conter ${value}`)].join(' · ')||'Sem alergênicos declarados')}</td><td>${item.transgenic?'Sim':'Não'}</td></tr>`).join('');
+    const canArchive=Boolean(account?.canManageUnits&&account.writeModules?.fichas);
+    const inventory=insumos.map(item=>`<tr><td><b>${escapeHtml(item.name)}</b>${item.archived?pill('Arquivado'):''}${canArchive&&item._recordId?button(item.archived?'Reativar':'Arquivar',`archive-insumo:${item._recordId}`,true,`aria-label="${item.archived?'Reativar':'Arquivar'} insumo ${escapeHtml(item.name)}"`):''}<small>${escapeHtml(item.source||'Origem não informada')}${item.reference?` · ${escapeHtml(item.reference)}`:''}</small>${nutritionDetails(item)}</td><td>${unitCell(item.unit)}</td><td>${item.cost===null||item.cost===undefined?'Restrito':formatMoney(item.cost)}${item.purchaseQuantity?` / ${escapeHtml(`${item.purchaseQuantity} ${String(item.purchaseUnit||'').toLowerCase()}`)}`:''}</td><td>${escapeHtml([...(item.allergens||[]).map(value=>`Contém ${value}`),...(item.mayContain||[]).map(value=>`Pode conter ${value}`)].join(' · ')||'Sem alergênicos declarados')}</td><td>${item.transgenic?'Sim':'Não'}</td></tr>`).join('');
     return `${pageHeader('PRODUÇÃO · FICHAS TÉCNICAS','Produtos e fichas técnicas','Consulte fichas, custos calculados por ingrediente e o cadastro de insumos por unidade.',`${button('Novo produto','new-product')}${button('Nova ficha','new-ficha',true)}${button('Cadastrar insumo','new-insumo',true)}`)}
       ${account?'':'<div class="callout" style="margin-bottom:14px">Os valores de referência do purê correspondem à prévia do projeto: custo total '+formatMoney(49.52)+', custo por porção '+formatMoney(1.24)+' e preço sugerido '+formatMoney(4.13)+'.</div>'}
       <div class="record-grid">${inScope(data.products).map(p=>`<article class="record-card"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(p.category)}</span><span class="card-kicker">${escapeHtml(p.yield||'')}</span></div><h2>${escapeHtml(p.name)}</h2><p>${account?escapeHtml(p.recipeStatus||'Produto sincronizado; ficha técnica ainda não vinculada.'):'Ingredientes, rendimento e informação nutricional de referência.'}</p>${Number.isFinite(p.cost)?`<div class="recipe-price"><span>Custo total<b>${formatMoney(p.cost)}</b></span><span>Porção<b>${formatMoney(p.portion)}</b></span><span>Preço sugerido<b>${formatMoney(p.price)}</b></span></div>`:''}${Array.isArray(p.ingredients)&&p.ingredients.length?`<details class="recipe-details"><summary>Ver ${p.ingredients.length} ingredientes</summary><ul>${p.ingredients.map(item=>`<li>${escapeHtml(item.name)} · ${escapeHtml(String(item.quantity))} ${escapeHtml(item.measure)}${item.resolved?'':' · insumo ausente'}</li>`).join('')}</ul></details>`:''}<div class="record-card-foot"><span>Uso em fichas técnicas</span><button class="inline-link" type="button" data-action="product-detail:${escapeHtml(p._fichaId||p.name)}">Abrir ficha →</button></div></article>`).join('')}</div>
       ${data.products.length?'':'<p class="empty-state"><b>Nenhum produto cadastrado</b>Produtos e fichas sincronizados aparecerão aqui.</p>'}
-      <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">RECEITAS E PREPARAÇÕES</span><h2>Fichas técnicas</h2></div><span class="status-pill status-info">${fichas.length} ${fichas.length===1?'ficha':'fichas'}</span></div><div class="record-grid">${fichas.map(ficha=>`<article class="record-card" id="ficha-${escapeHtml(ficha.id)}"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(ficha.category||'Preparação')}</span><span class="card-kicker">${escapeHtml(ficha.recipeStatus||'')}</span></div><h2>${escapeHtml(ficha.name)}</h2><p>Versão ${escapeHtml(String(ficha.recipeVersion||1))}</p><p>${escapeHtml(ficha.unit)} · ${escapeHtml(String(ficha.portionCount||'—'))} porções · rendimento ${escapeHtml(ficha.yield||'—')}</p>${Number.isFinite(ficha.cost)?`<div class="recipe-price"><span>Custo total<b>${formatMoney(ficha.cost)}</b></span><span>Porção<b>${formatMoney(ficha.portion)}</b></span><span>Preço sugerido<b>${formatMoney(ficha.price)}</b></span></div>`:''}<details class="recipe-details"><summary>Ver ${ficha.ingredients.length} ingredientes</summary><ul>${ficha.ingredients.map(item=>`<li>${escapeHtml(item.name)} · ${escapeHtml(String(item.quantity))} ${escapeHtml(item.measure)}${item.resolved?'':' · insumo ausente'}</li>`).join('')}</ul></details>${ficha.production?button('Folha de produção',`production-sheet:${ficha.id}`,true):''}${account&&canWriteAccountAction(`revise-ficha:${ficha.id}`)?button('Criar nova versão',`revise-ficha:${ficha.id}`,true):''}</article>`).join('')}</div>${fichas.length?'':'<p class="empty-state"><b>Nenhuma ficha técnica sincronizada</b>Crie uma ficha para disponibilizar ingredientes, rendimento e custo calculado no portal e no Android.</p>'}</section>
+      <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">RECEITAS E PREPARAÇÕES</span><h2>Fichas técnicas</h2></div><span class="status-pill status-info">${fichas.length} ${fichas.length===1?'ficha':'fichas'}</span></div><div class="record-grid">${fichas.map(ficha=>`<article class="record-card" id="ficha-${escapeHtml(ficha.id)}"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(ficha.category||'Preparação')}</span><span class="card-kicker">${escapeHtml(ficha.recipeStatus||'')}</span></div><h2>${escapeHtml(ficha.name)}</h2><p>Versão ${escapeHtml(String(ficha.recipeVersion||1))}${ficha.archived?' · arquivada':''}</p><p>${escapeHtml(ficha.unit)} · ${escapeHtml(String(ficha.portionCount||'—'))} porções · rendimento ${escapeHtml(ficha.yield||'—')}</p>${Number.isFinite(ficha.cost)?`<div class="recipe-price"><span>Custo total<b>${formatMoney(ficha.cost)}</b></span><span>Porção<b>${formatMoney(ficha.portion)}</b></span><span>Preço sugerido<b>${formatMoney(ficha.price)}</b></span></div>`:''}<details class="recipe-details"><summary>Ver ${ficha.ingredients.length} ingredientes</summary><ul>${ficha.ingredients.map(item=>`<li>${escapeHtml(item.name)} · ${escapeHtml(String(item.quantity))} ${escapeHtml(item.measure)}${item.resolved?'':' · insumo ausente'}</li>`).join('')}</ul></details>${ficha.production?button('Folha de produção',`production-sheet:${ficha.id}`,true):''}${account&&!ficha.archived&&canWriteAccountAction(`revise-ficha:${ficha.id}`)?button('Criar nova versão',`revise-ficha:${ficha.id}`,true):''}${canArchive&&ficha._recordId?button(ficha.archived?'Reativar ficha':'Arquivar ficha',`archive-ficha:${ficha._recordId}`,true):''}</article>`).join('')}</div>${fichas.length?'':'<p class="empty-state"><b>Nenhuma ficha técnica sincronizada</b>Crie uma ficha para disponibilizar ingredientes, rendimento e custo calculado no portal e no Android.</p>'}</section>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">ALMOXARIFADO · INSUMOS</span><h2>Compras, composição e alergênicos</h2></div><span class="status-pill status-info">${insumos.length} ${insumos.length===1?'insumo':'insumos'}</span></div><div class="table-wrap"><table><thead><tr><th>INSUMO / ORIGEM</th><th>UNIDADE</th><th>PREÇO DE COMPRA</th><th>ALERGÊNICOS</th><th>TRANSGÊNICO</th></tr></thead><tbody>${inventory}</tbody></table></div>${insumos.length?'':'<p class="empty-state"><b>Nenhum insumo sincronizado</b>Cadastre os ingredientes e seus valores nutricionais para completar as fichas técnicas.</p>'}</section>
       ${account?'':'<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">ROTULAGEM NUTRICIONAL</span><h2>Declaração e apresentação</h2></div><span class="status-pill status-warn">Validar regra aplicável</span></div><p class="muted" style="font-size:9px;line-height:1.7;margin:0">O domínio do produto prevê tabela nutricional vertical e horizontal e declaração frontal conforme os parâmetros implementados. A validação das normas por profissional habilitado é uma etapa necessária antes do uso comercial.</p></section>'}`;
   }
@@ -476,7 +479,7 @@
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
     currentView=labels[view]&&isAllowed(view)?view:'dashboard';
-    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status"><b>Conta conectada.</b> Cada registro é gravado com autoria e horário. Anexos e encerramento de visitas são feitos no app Android; convites por e-mail e edição de roteiros ainda não estão disponíveis no portal.</div>':'')+renderUnitContext()+renderers[currentView]();
+    root.innerHTML=(account?'<div class="callout portal-readonly-note" role="status"><b>Conta conectada.</b> Cada registro é gravado com autoria e horário. Anexos e encerramento de visitas são feitos no app Android; convites por e-mail ainda não estão disponíveis no portal.</div>':'')+renderUnitContext()+renderers[currentView]();
     if(animatedView!==currentView){animatedView=currentView;animateView();}
     if(account){
       root.querySelectorAll('[data-action]').forEach(node=>{
@@ -525,7 +528,7 @@
   function enterAccount(user,snapshot,view=location.hash.slice(1)){
     const source=snapshot?.dados??snapshot?.data??snapshot?.snapshot??snapshot;
     if(!source||typeof source!=='object')throw new Error('A API não devolveu os dados da operação.');
-    account={...user,canManageUnits:source.canManageUnits===true,canSeeCosts:source.canSeeCosts===true,organization:snapshot.organizacao??snapshot.organization??user.organization,canWriteVisits:source.canWriteVisits===true,writeModules:source.writeModules&&typeof source.writeModules==='object'?source.writeModules:{},writeUnitsByModule:source.writeUnitsByModule&&typeof source.writeUnitsByModule==='object'?source.writeUnitsByModule:{}};
+    account={...user,canManageUnits:source.canManageUnits===true,canManageTemplates:source.canManageTemplates===true,canSeeCosts:source.canSeeCosts===true,organization:snapshot.organizacao??snapshot.organization??user.organization,canWriteVisits:source.canWriteVisits===true,writeModules:source.writeModules&&typeof source.writeModules==='object'?source.writeModules:{},writeUnitsByModule:source.writeUnitsByModule&&typeof source.writeUnitsByModule==='object'?source.writeUnitsByModule:{}};
     reportFilters.unit='all';reportFilters.range='Últimos 30 dias';reportFilters.model='all';
     data=Object.fromEntries(Object.keys(defaultData).map(key=>[key,Array.isArray(source[key])?source[key]:[]]));
     if(temperatureFilters.equipment!=='all'&&!data.equipment.some(item=>item.id===temperatureFilters.equipment)&&!data.temperatures.some(item=>item._equipmentId===temperatureFilters.equipment))temperatureFilters.equipment='all';
@@ -618,7 +621,7 @@
   function unitRecord(name){const matches=scopedUnits().filter(item=>item.name===name&&item.id);if(matches.length>1)throw new Error('Há unidades com o mesmo nome. Selecione a unidade no contexto do painel antes de cadastrar.');const unit=matches[0];if(!unit)throw new Error('A unidade selecionada não está disponível nesta sessão.');return unit;}
   function personRecord(name){const person=data.team.find(item=>item.name===name&&item.id);if(!person)throw new Error('O responsável selecionado não está disponível nesta sessão.');return person;}
   function greeting(){const hour=new Date().getHours();return hour<5||hour>=18?'Boa noite':hour<12?'Bom dia':'Boa tarde';}
-  function rejectionMessage(reason){return ({BAIXA_INVALIDA:'Confira motivo, quantidade e observação da baixa.',BAIXA_JA_REGISTRADA:'Este lote já recebeu uma baixa. Atualize os dados para consultar o histórico.',DOCUMENTO_INVALIDO:'Confira título, categoria, datas e versão anterior do documento. Alterações de conteúdo exigem nova versão.',COMPROMISSO_INVALIDO:'Confira data, duração e responsável. A pessoa precisa ter acesso à agenda da unidade.',FICHA_INVALIDA:'Revise os dados da ficha: nome, rendimento, porções e ingredientes.',FICHA_REFERENCIA_INVALIDA:'A versão anterior, o produto ou algum insumo não está disponível nesta unidade. Atualize os dados e revise a ficha.',SEM_PERMISSAO:'Seu perfil não tem permissão para gravar este registro.',VERSAO_CONFLITANTE:'Este registro foi atualizado por outra pessoa. Atualize os dados e tente novamente.',VERSAO_BASE_AUSENTE:'A versão atual do registro não está disponível. Atualize os dados e tente novamente.',REGISTRO_JA_EXISTE:'Este registro já existe. Atualize os dados e tente novamente.',UNIDADE_OBRIGATORIA:'Selecione uma unidade válida.',REGISTRO_PAI_NAO_ENCONTRADO:'O registro relacionado não está mais disponível.',CAMPO_TENANT_NAO_PERMITIDO:'O registro contém um campo de organização inválido.',ACAO_CORRETIVA_INVALIDA:'A etapa exige descrição da ação, execução e verificação de eficácia válidas.',ASSINATURA_NECESSARIA:'Sua assinatura precisa estar vigente para salvar novas operações. Seu histórico continua disponível: abra Assinatura no menu para escolher um plano.'})[reason]||'O servidor recusou este registro. Atualize os dados e revise as permissões.';}
+  function rejectionMessage(reason){return ({BAIXA_INVALIDA:'Confira motivo, quantidade e observação da baixa.',BAIXA_JA_REGISTRADA:'Este lote já recebeu uma baixa. Atualize os dados para consultar o histórico.',DOCUMENTO_INVALIDO:'Confira título, categoria, datas e versão anterior do documento. Alterações de conteúdo exigem nova versão.',COMPROMISSO_INVALIDO:'Confira data, duração e responsável. A pessoa precisa ter acesso à agenda da unidade.',FICHA_INVALIDA:'Revise os dados da ficha: nome, rendimento, porções e ingredientes.',FICHA_REFERENCIA_INVALIDA:'A versão anterior, o produto ou algum insumo não está disponível nesta unidade. Atualize os dados e revise a ficha.',SEM_PERMISSAO:'Seu perfil não tem permissão para gravar este registro.',VERSAO_CONFLITANTE:'Este registro foi atualizado por outra pessoa. Atualize os dados e tente novamente.',VERSAO_BASE_AUSENTE:'A versão atual do registro não está disponível. Atualize os dados e tente novamente.',REGISTRO_JA_EXISTE:'Este registro já existe. Atualize os dados e tente novamente.',UNIDADE_OBRIGATORIA:'Selecione uma unidade válida.',REGISTRO_PAI_NAO_ENCONTRADO:'O registro relacionado não está mais disponível.',CAMPO_TENANT_NAO_PERMITIDO:'O registro contém um campo de organização inválido.',ACAO_CORRETIVA_INVALIDA:'A etapa exige descrição da ação, execução e verificação de eficácia válidas.',ROTEIRO_INVALIDO:'Revise o modelo: nome de 3 a 160 caracteres, pelo menos um item e campos de cada tipo completos.',ROTEIRO_PUBLICADO_IMUTAVEL:'Modelo publicado não muda: crie uma nova versão. O modelo do sistema é somente leitura.',ROTEIRO_VERSAO_INVALIDA:'A versão anterior deste modelo não confere. Atualize a página e crie a nova versão a partir da vigente.',RESPOSTA_INCOERENTE:'O resultado não confere com o valor informado para este item. Revise a resposta.',PERFIL_SEM_PERMISSAO:'Só a responsável técnica ou a nutricionista criam e alteram modelos de visita.',VISITA_INVALIDA:'Confira os dados da visita e dos itens extras.',INSUMO_INVALIDO:'Revise os dados do insumo.',ASSINATURA_NECESSARIA:'Sua assinatura precisa estar vigente para salvar novas operações. Seu histórico continua disponível: abra Assinatura no menu para escolher um plano.'})[reason]||'O servidor recusou este registro. Atualize os dados e revise as permissões.';}
   async function saveAccountChange({entity,recordId,type='criacao',body,version=0,success='Registro salvo e registrado na trilha.'}){
     if(!account||!api?.saveChange)throw new Error('A gravação da conta não está disponível nesta sessão.');
     const changeId=randomUuid();
@@ -778,55 +781,51 @@
     const visit=data.routines.find(item=>item._recordId===recordId);
     if(!account||!visit)return;
     const answers=Array.isArray(visit.answers)?visit.answers:[];
-    const model=data.models.find(item=>item._recordId===visit._roteiroId||item.id===visit._roteiroId);
-    const checklistItems=Array.isArray(model?.items)?model.items:[];
+    const checklistItems=visitChecklistItems(visit);
     const answeredIds=new Set(answers.map(item=>item.itemId));
     const pendingCount=checklistItems.filter(item=>!answeredIds.has(item.id)).length;
     const groups=new Map();
-    for(const answer of answers){const section=answer.section||'Itens do roteiro';if(!groups.has(section))groups.set(section,[]);groups.get(section).push(answer);}
+    for(const answer of answers){const section=answer.extra?'Itens extras':answer.section||'Itens do roteiro';if(!groups.has(section))groups.set(section,[]);groups.get(section).push(answer);}
     const content=[...groups].map(([section,items])=>`<section class="visit-answer-section"><h3>${escapeHtml(section)}</h3>${items.map(answer=>{
       const respondedAt=Number(answer.respondedAt);
       const answeredAt=Number.isFinite(respondedAt)&&respondedAt?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(respondedAt)):'';
       const attachmentCount=Math.max(0,Number(answer.attachmentCount)||0);
       const attachmentText=attachmentCount?`${attachmentCount} arquivo${attachmentCount===1?'':'s'} anexado${attachmentCount===1?'':'s'} · abra o app para consultar.`:'Sem anexos.';
       const editButton=visit.status==='Em andamento'&&canEditVisitAnswers(visit)?`<button class="inline-link" type="button" data-action="visit-answer-edit:${escapeHtml(visit._recordId)}:${escapeHtml(answer.itemId)}">Editar resposta</button>`:'';
-      return `<article class="visit-answer"><div class="visit-answer-top"><div><b>${escapeHtml(answer.itemTitle||answer.itemId||'Item do roteiro')}</b>${answer.itemTitle&&answer.itemId?`<small>${escapeHtml(answer.itemId)}</small>`:''}</div><div class="visit-answer-actions">${pill(answer.response||'Sem resposta')}${editButton}</div></div>${answer.comment?`<p>${escapeHtml(answer.comment)}</p>`:'<p class="visit-answer-empty">Sem observação registrada.</p>'}<div class="visit-answer-meta"><span>${escapeHtml(attachmentText)}</span>${answeredAt?`<time>${escapeHtml(answeredAt)}</time>`:''}</div></article>`;
+      return `<article class="visit-answer"><div class="visit-answer-top"><div><b>${escapeHtml(answer.itemTitle||answer.itemId||'Item do roteiro')}</b>${answer.itemTitle&&answer.itemId?`<small>${escapeHtml(answer.itemId)}</small>`:''}</div><div class="visit-answer-actions">${pill(answer.response||'Sem resposta')}${editButton}</div></div>${answer.value?`<p><b>${escapeHtml(answer.itemType==='numero'?'Valor medido':answer.itemType==='multipla_escolha'?'Opção':answer.itemType==='sim_nao'?'Resposta':'Registro')}:</b> ${escapeHtml(answer.itemType==='numero'?String(answer.value).replace('.',','):answer.itemType==='sim_nao'?({sim:'Sim',nao:'Não'})[answer.value]||answer.value:answer.value)}</p>`:''}${answer.comment?`<p>${escapeHtml(answer.comment)}</p>`:'<p class="visit-answer-empty">Sem observação registrada.</p>'}<div class="visit-answer-meta"><span>${escapeHtml(attachmentText)}</span>${answeredAt?`<time>${escapeHtml(answeredAt)}</time>`:''}</div></article>`;
     }).join('')}</section>`).join('');
-    const fillButton=visit.status==='Em andamento'&&checklistItems.length&&canEditVisitAnswers(visit)?`<button class="button button-primary button-small" type="button" data-action="visit-answer-new:${escapeHtml(visit._recordId)}">Preencher ou corrigir item</button>`:'';
+    const fillButton=visit.status==='Em andamento'&&checklistItems.length&&canEditVisitAnswers(visit)?`<button class="button button-primary button-small" type="button" data-action="visit-answer-new:${escapeHtml(visit._recordId)}">Preencher ou corrigir item</button>${visit._dono?`<button class="button button-secondary button-small" type="button" data-action="visit-extra-new:${escapeHtml(visit._recordId)}">Acrescentar item extra</button>`:''}`:'';
     const emptyMessage=checklistItems.length?'Nenhuma resposta sincronizada. Use “Preencher ou corrigir item” para registrar o primeiro resultado.':'Esta visita ainda não tem respostas sincronizadas. O roteiro desta unidade continua disponível no aplicativo Android.';
-    dialog.innerHTML=`<div class="dialog-head"><div><span>${escapeHtml(visit.unit)} · ${escapeHtml(formatDate(visit._date))} ${escapeHtml(visit.time||'')}</span><h2 id="dialog-title">${escapeHtml(visit.name)}</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div><div class="dialog-form visit-detail-body"><div class="visit-detail-summary"><span>${pill(visit.status)}</span><span>${answers.length} ${answers.length===1?'resposta registrada':'respostas registradas'}</span>${checklistItems.length?`<span>${pendingCount} ${pendingCount===1?'item pendente':'itens pendentes'}</span>`:''}<span>Responsável: ${escapeHtml(visit.person||'—')}</span></div>${fillButton?`<div class="visit-detail-actions">${fillButton}<small>Não conformidades precisam de foto; anexe a evidência no Android antes de encerrar a visita.</small></div>`:''}${content||`<p class="empty-state">${escapeHtml(emptyMessage)}</p>`}<p class="dialog-hint">A consulta e o envio de anexos permanecem disponíveis no aplicativo Android.</p><div class="dialog-actions"><button class="button button-secondary button-small" type="button" data-action="close-dialog">Fechar</button></div></div>`;
+    dialog.innerHTML=`<div class="dialog-head"><div><span>${escapeHtml(visit.unit)} · ${escapeHtml(formatDate(visit._date))} ${escapeHtml(visit.time||'')}</span><h2 id="dialog-title">${escapeHtml(visit.name)}</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div><div class="dialog-form visit-detail-body"><div class="visit-detail-summary"><span>${pill(visit.status)}</span><span>${answers.length} ${answers.length===1?'resposta registrada':'respostas registradas'}</span>${checklistItems.length?`<span>${pendingCount} ${pendingCount===1?'item pendente':'itens pendentes'}</span>`:''}<span>Responsável: ${escapeHtml(visit.person||'—')}</span>${visit._roteiroVersao?`<span>Modelo versão ${escapeHtml(String(visit._roteiroVersao))}</span>`:''}</div>${fillButton?`<div class="visit-detail-actions">${fillButton}<small>Não conformidades precisam de foto; anexe a evidência no Android antes de encerrar a visita.</small></div>`:''}${content||`<p class="empty-state">${escapeHtml(emptyMessage)}</p>`}<p class="dialog-hint">A consulta e o envio de anexos permanecem disponíveis no aplicativo Android.</p><div class="dialog-actions"><button class="button button-secondary button-small" type="button" data-action="close-dialog">Fechar</button></div></div>`;
     dialog.showModal();
   }
   function canEditVisitAnswers(visit){return Boolean(account&&visit?._canEditResponses===true);}
   function openVisitAnswerEditor(visitId,itemId=''){
     const visit=data.routines.find(item=>item._recordId===visitId);
     if(!visit||visit.status!=='Em andamento'||!canEditVisitAnswers(visit))return;
-    const model=data.models.find(item=>item._recordId===visit._roteiroId||item.id===visit._roteiroId);
-    let items=Array.isArray(model?.items)?model.items:[];
+    let items=visitChecklistItems(visit);
     const answers=Array.isArray(visit.answers)?visit.answers:[];
     const answerById=new Map(answers.map(answer=>[answer.itemId,answer]));
     if(itemId){
       const existing=answerById.get(itemId);
       if(existing){
         const catalogItem=items.find(item=>item.id===itemId);
-        items=[catalogItem||{id:existing.itemId,section:existing.section,title:existing.itemTitle,criterion:''}];
+        items=[catalogItem||{id:existing.itemId,section:existing.section,title:existing.itemTitle,criterion:'',order:existing.order||0,type:existing.itemType||'conformidade',faixa:null,opcoes:[],naoConformeQuando:'nao',permiteNaoSeAplica:true,extra:Boolean(existing.extra)}];
       }
     }
     if(!items.length){toast('O roteiro sincronizado não está disponível para preenchimento no portal.','error');return;}
     const selectedId=itemId||items.find(item=>!answerById.has(item.id))?.id||items[0].id;
-    const initialAnswer=answerById.get(selectedId);
-    const responseValues={'Conforme':'CONFORME','Não conforme':'NAO_CONFORME','Não se aplica':'NAO_SE_APLICA'};
-    const choices=[{value:'',label:'Selecione o resultado'},{value:'CONFORME',label:'Conforme'},{value:'NAO_CONFORME',label:'Não conforme'},{value:'NAO_SE_APLICA',label:'Não se aplica'}];
-    const itemOptions=items.map(item=>{const answer=answerById.get(item.id),state=answer?` · ${answer.response}`:' · Pendente';return `<option value="${escapeHtml(item.id)}" ${item.id===selectedId?'selected':''}>${String(item.order).padStart(2,'0')} · ${escapeHtml(item.title)}${escapeHtml(state)}</option>`;}).join('');
-    const prompt=item=>`<div class="visit-checklist-prompt"><span>${escapeHtml(item.section||'Checklist')}</span><b>${escapeHtml(item.title||'Item do roteiro')}</b>${item.criterion?`<p>${escapeHtml(item.criterion)}</p>`:''}</div>`;
-    const fields=`<label class="field-label">Item do roteiro<select name="itemId" data-visit-item required>${itemOptions}</select></label><div data-visit-prompt>${prompt(items.find(item=>item.id===selectedId)||items[0])}</div>${selectChoiceField('Resultado','response',choices,responseValues[initialAnswer?.response]||'')}<label class="field-label">Observação<textarea name="comment" maxlength="2000" placeholder="Contexto, medida adotada ou detalhe verificado">${escapeHtml(initialAnswer?.comment||'')}</textarea></label>`;
+    const initialAnswer=answerById.get(selectedId),initialItem=items.find(item=>item.id===selectedId)||items[0];
+    const itemOptions=items.map(item=>{const answer=answerById.get(item.id),state=answer?` · ${answer.response}`:' · Pendente';return `<option value="${escapeHtml(item.id)}" ${item.id===selectedId?'selected':''}>${item.extra?'Extra ':''}${String(item.order).padStart(2,'0')} · ${escapeHtml(item.title)}${escapeHtml(state)}</option>`;}).join('');
+    const prompt=item=>`<div class="visit-checklist-prompt"><span>${escapeHtml(item.extra?'Item extra desta visita':item.section||'Checklist')}</span><b>${escapeHtml(item.title||'Item do roteiro')}</b>${item.criterion?`<p>${escapeHtml(item.criterion)}</p>`:''}</div>`;
+    const fields=`<label class="field-label">Item do roteiro<select name="itemId" data-visit-item required>${itemOptions}</select></label><div data-visit-prompt>${prompt(initialItem)}</div><div data-visit-response style="display:grid;gap:12px">${answerControls(initialItem,initialAnswer)}</div><label class="field-label">Observação<textarea name="comment" maxlength="2000" placeholder="Contexto, medida adotada ou detalhe verificado">${escapeHtml(initialAnswer?.comment||'')}</textarea></label>`;
     openForm({title:initialAnswer?'Editar resposta do checklist':'Responder item do checklist',kicker:`${visit.unit} · ${visit.name}`,submit:'Salvar resposta',fields,hint:'O resultado é salvo online com versão e trilha de auditoria. Anexos e encerramento da visita continuam no aplicativo Android.',onSubmit:async form=>{
       const selectedItemId=String(form.get('itemId')||''),selectedItem=items.find(item=>item.id===selectedItemId),existing=answerById.get(selectedItemId);
-      const response=String(form.get('response')||''),comment=String(form.get('comment')||'').trim();
+      const comment=String(form.get('comment')||'').trim();
       if(!selectedItem)throw new Error('Selecione um item do roteiro.');
-      if(!choices.some(choice=>choice.value&&choice.value===response))throw new Error('Selecione um resultado válido para o item.');
+      const {resposta,valor}=answerFromForm(selectedItem,form,existing);
       if(comment.length>2000)throw new Error('A observação aceita até 2.000 caracteres.');
-      const body={visitaId:visitId,itemId:selectedItemId,resposta:response,comentario:comment,respondidoEmMillis:Date.now()};
+      const body={visitaId:visitId,itemId:selectedItemId,resposta,valor,comentario:comment,respondidoEmMillis:Date.now()};
       if(!existing)body.anexos=[];
       await saveAccountChange({entity:'resposta_de_visita',recordId:selectedItemId,type:'atualizacao',version:existing?existing._version:0,body,success:existing?'Resposta corrigida e registrada na trilha de auditoria.':'Resposta salva e registrada na trilha de auditoria.'});
     }});
@@ -835,10 +834,205 @@
       const selectedItem=items.find(item=>item.id===selector.value),existing=answerById.get(selector.value);
       if(!selectedItem)return;
       dialog.querySelector('[data-visit-prompt]').innerHTML=prompt(selectedItem);
-      form.elements.response.value=responseValues[existing?.response]||'';
+      dialog.querySelector('[data-visit-response]').innerHTML=answerControls(selectedItem,existing);
       form.elements.comment.value=existing?.comment||'';
       dialog.querySelector('#dialog-title').textContent=existing?'Editar resposta do checklist':'Responder item do checklist';
     });
+  }
+  // Modelos de visita (docs/contrato-modelos-de-visita.md). O snapshot traz
+  // data.roteiros = [{id, versao (versão do registro), atualizadoEm, corpo, vigente}];
+  // o modelo do sistema (RDC 216) vem sempre, somente leitura.
+  const TEMPLATE_STATUS={rascunho:'Rascunho',publicado:'Publicado',arquivado:'Arquivado'};
+  const TEMPLATE_TYPES=[{value:'conformidade',label:'Conforme / não conforme'},{value:'sim_nao',label:'Sim / não'},{value:'numero',label:'Número com faixa'},{value:'texto',label:'Texto'},{value:'multipla_escolha',label:'Múltipla escolha'},{value:'foto',label:'Foto obrigatória'}];
+  const TEMPLATE_SEGMENTS=[{value:'',label:'Todos os segmentos'},{value:'COZINHA_INDUSTRIAL',label:'Cozinha industrial'},{value:'RESTAURANTE',label:'Restaurante'},{value:'ALIMENTACAO_ESCOLAR',label:'Alimentação escolar'},{value:'HOSPITAL',label:'Hospital'},{value:'PADARIA',label:'Padaria'},{value:'HOTELARIA',label:'Hotelaria'},{value:'REDE',label:'Rede ou franquia'},{value:'CATERING',label:'Catering'}];
+  function visitTemplates(){return (data.roteiros||[]).filter(item=>item&&item.corpo&&typeof item.id==='string');}
+  function templateById(id){return visitTemplates().find(item=>item.id===id)||null;}
+  function canManageTemplates(){return Boolean(account?.canManageTemplates);}
+  function templateStatus(template){return template.vigente?'Publicado · vigente':TEMPLATE_STATUS[template.corpo.situacao]||'Sem situação';}
+  function renderVisitTemplates(){
+    const templates=visitTemplates(),manage=canManageTemplates();
+    const order={publicado:0,rascunho:1,arquivado:2};
+    const sorted=[...templates].sort((a,b)=>Number(b.corpo.doSistema===true)-Number(a.corpo.doSistema===true)||(order[a.corpo.situacao]??3)-(order[b.corpo.situacao]??3)||String(a.corpo.nome).localeCompare(String(b.corpo.nome),'pt-BR')||(b.corpo.versao||1)-(a.corpo.versao||1));
+    const cards=sorted.map(template=>{
+      const body=template.corpo,system=body.doSistema===true,items=Array.isArray(body.itens)?body.itens:[],blocks=new Set(items.map(item=>item.bloco)).size;
+      const actions=[button('Ver itens',`template-detail:${template.id}`,true)];
+      if(manage){
+        if(!system&&body.situacao==='rascunho')actions.push(button('Editar rascunho',`template-edit:${template.id}`,true),button('Publicar',`template-publish:${template.id}`,true),button('Excluir rascunho',`template-delete:${template.id}`,true));
+        if(!system&&template.vigente)actions.push(button('Nova versão',`template-version:${template.id}`,true));
+        if(!system&&body.situacao==='publicado')actions.push(button('Arquivar',`template-archive:${template.id}`,true));
+        if(!system&&body.situacao==='arquivado')actions.push(button('Desarquivar',`template-unarchive:${template.id}`,true));
+        actions.push(button('Duplicar',`template-duplicate:${template.id}`,true));
+      }
+      return `<article class="record-card" data-template="${escapeHtml(template.id)}"><div class="record-card-head"><span class="status-pill status-info">${system?'Modelo do sistema':'Modelo da organização'}</span>${pill(templateStatus(template))}</div><h2>${escapeHtml(body.nome||'Modelo de visita')}</h2><p>Versão ${escapeHtml(String(body.versao||1))} · ${items.length} ${items.length===1?'item':'itens'} em ${blocks} ${blocks===1?'bloco':'blocos'}</p><div class="record-card-foot" style="flex-wrap:wrap;justify-content:flex-start">${actions.join('')}</div></article>`;
+    }).join('');
+    return `<section class="card card-pad" style="margin-bottom:14px"><div class="card-heading"><div><span class="card-kicker">CHECKLISTS · ROTEIROS DE VISITA</span><h2>Modelos de visita</h2></div>${manage?button('Novo modelo','template-new'):''}</div><p class="muted" style="margin:0 0 12px;font-size:12.5px">Só modelos publicados e vigentes aparecem ao iniciar uma visita. Publicado não muda: para alterar, crie uma nova versão. Visitas antigas continuam ligadas à versão usada.</p><div class="record-grid">${cards||'<p class="empty-state">Nenhum modelo disponível.</p>'}</div></section>`;
+  }
+  function openTemplateDetail(id){
+    const template=templateById(id);if(!template)return;
+    const body=template.corpo,items=[...(body.itens||[])].sort((a,b)=>a.ordem-b.ordem),types=Object.fromEntries(TEMPLATE_TYPES.map(item=>[item.value,item.label]));
+    const groups=new Map();for(const item of items){if(!groups.has(item.bloco))groups.set(item.bloco,[]);groups.get(item.bloco).push(item);}
+    const content=[...groups].map(([block,list])=>`<section class="visit-answer-section"><h3>${escapeHtml(block)}</h3>${list.map(item=>`<article class="visit-answer"><div class="visit-answer-top"><div><b>${String(item.ordem).padStart(2,'0')} · ${escapeHtml(item.titulo)}</b><small>${escapeHtml(types[item.tipo||'conformidade']||'Conforme / não conforme')}${item.tipo==='numero'&&item.faixa?` · ${item.faixa.minimo??'—'} a ${item.faixa.maximo??'—'} ${escapeHtml(item.faixa.unidade||'')}`:''}${item.normaReferencia?` · ${escapeHtml(item.normaReferencia)}`:''}</small></div>${pill(({ALTA:'Gravidade alta',MEDIA:'Gravidade média',BAIXA:'Gravidade baixa'})[item.gravidadePadrao]||'Gravidade média')}</div><p>${escapeHtml(item.texto)}</p></article>`).join('')}</section>`).join('');
+    dialog.innerHTML=`<div class="dialog-head"><div><span>${escapeHtml(templateStatus(template))} · versão ${escapeHtml(String(body.versao||1))}</span><h2 id="dialog-title">${escapeHtml(body.nome)}</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div><div class="dialog-form visit-detail-body">${content}<div class="dialog-actions"><button class="button button-secondary button-small" type="button" data-action="close-dialog">Fechar</button></div></div>`;
+    dialog.showModal();
+  }
+  // Uma linha do editor por item. Os campos do tipo ficam ocultos quando não se
+  // aplicam e só são lidos para o tipo escolhido.
+  function templateItemRow(index,item={},blocks=[]){
+    const tipo=item.tipo||'conformidade',opcoes=Array.isArray(item.opcoes)?item.opcoes:[];
+    const typeChoices=TEMPLATE_TYPES.map(choice=>`<option value="${choice.value}" ${choice.value===tipo?'selected':''}>${escapeHtml(choice.label)}</option>`).join('');
+    const severity=['MEDIA','ALTA','BAIXA'].map(value=>`<option value="${value}" ${value===(item.gravidadePadrao||'MEDIA')?'selected':''}>${({ALTA:'Alta',MEDIA:'Média',BAIXA:'Baixa'})[value]}</option>`).join('');
+    return `<fieldset class="recipe-editor-row" data-template-row="${index}" data-item-id="${escapeHtml(item.id||randomUuid())}" style="margin:0"><legend class="card-kicker" data-template-legend>Item ${index+1}</legend>
+      <div class="grid-two"><label class="field-label">Bloco<input name="block${index}" list="template-blocks" maxlength="120" value="${escapeHtml(item.bloco||'')}" placeholder="Ex.: Armazenamento"></label><label class="field-label">Título<input name="title${index}" maxlength="160" value="${escapeHtml(item.titulo||'')}" placeholder="Ex.: Temperatura da câmara"></label></div>
+      <label class="field-label">Texto do item<textarea name="text${index}" maxlength="2000" placeholder="O que deve ser verificado">${escapeHtml(item.texto||'')}</textarea></label>
+      <div class="grid-two"><label class="field-label">Tipo de resposta<select name="type${index}" data-template-type>${typeChoices}</select></label><label class="field-label">Gravidade padrão<select name="severity${index}">${severity}</select></label></div>
+      <div class="grid-three" data-type-fields="numero" ${tipo==='numero'?'':'hidden'}><label class="field-label">Mínimo<input name="min${index}" inputmode="decimal" value="${escapeHtml(item.faixa?.minimo??'')}"></label><label class="field-label">Máximo<input name="max${index}" inputmode="decimal" value="${escapeHtml(item.faixa?.maximo??'')}"></label><label class="field-label">Unidade de medida<input name="measure${index}" maxlength="20" value="${escapeHtml(item.faixa?.unidade||'')}" placeholder="°C"></label></div>
+      <div class="grid-two" data-type-fields="multipla_escolha" ${tipo==='multipla_escolha'?'':'hidden'}><label class="field-label">Opções conformes (uma por linha)<textarea name="okOptions${index}">${escapeHtml(opcoes.filter(option=>option.conforme).map(option=>option.rotulo).join('\n'))}</textarea></label><label class="field-label">Opções não conformes (uma por linha)<textarea name="badOptions${index}">${escapeHtml(opcoes.filter(option=>!option.conforme).map(option=>option.rotulo).join('\n'))}</textarea></label></div>
+      <div data-type-fields="sim_nao" ${tipo==='sim_nao'?'':'hidden'}><label class="field-label">Não conforme quando a resposta for<select name="whenBad${index}"><option value="nao" ${item.naoConformeQuando==='sim'?'':'selected'}>Não</option><option value="sim" ${item.naoConformeQuando==='sim'?'selected':''}>Sim</option></select></label></div>
+      <label class="field-label">Norma de referência<input name="norm${index}" maxlength="200" value="${escapeHtml(item.normaReferencia||'')}" placeholder="Opcional"></label>
+      <div class="grid-two"><label class="field-label" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="photo${index}" style="min-width:0;height:auto" ${item.exigeFotoQuandoNaoConforme===false?'':'checked'}>Foto obrigatória quando não conforme</label><label class="field-label" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="na${index}" style="min-width:0;height:auto" ${item.permiteNaoSeAplica===false?'':'checked'}>Permite “não se aplica”</label></div>
+      <div class="dialog-actions" style="justify-content:flex-start"><button class="button button-secondary button-small" type="button" data-template-move="up" aria-label="Subir item ${index+1}">↑ Subir</button><button class="button button-secondary button-small" type="button" data-template-move="down" aria-label="Descer item ${index+1}">↓ Descer</button><button class="button button-secondary button-small" type="button" data-template-remove aria-label="Remover item ${index+1}">Remover</button></div></fieldset>`;
+  }
+  function readTemplateItems(form){
+    const rows=[...form.querySelectorAll('[data-template-row]')],items=[],decimal=value=>{const text=String(value||'').trim().replace(',','.');if(!text)return null;if(!/^-?[0-9]+(\.[0-9]+)?$/.test(text))throw new Error('Use números como 4 ou 4,5 na faixa.');return Number(text);};
+    if(!rows.length)throw new Error('Inclua pelo menos um item no modelo.');
+    if(rows.length>300)throw new Error('Um modelo aceita até 300 itens.');
+    const titlesByBlock=new Map();
+    rows.forEach((row,position)=>{
+      const index=row.dataset.templateRow,get=name=>String(form.elements[`${name}${index}`]?.value??'').trim(),label=`Item ${position+1}`;
+      const bloco=get('block'),titulo=get('title'),texto=get('text'),tipo=get('type')||'conformidade';
+      if(!bloco||!titulo||!texto)throw new Error(`${label}: preencha bloco, título e texto.`);
+      const key=`${bloco.toLowerCase()}|${titulo.toLowerCase()}`;if(titlesByBlock.has(key))throw new Error(`${label}: já existe um item com este título no bloco ${bloco}.`);titlesByBlock.set(key,true);
+      const item={id:row.dataset.itemId,ordem:position+1,bloco,titulo,texto,tipo,exigeFotoQuandoNaoConforme:form.elements[`photo${index}`].checked,gravidadePadrao:get('severity')||'MEDIA',normaReferencia:get('norm')||null,permiteNaoSeAplica:form.elements[`na${index}`].checked};
+      if(tipo==='numero'){
+        const minimo=decimal(get('min')),maximo=decimal(get('max'));
+        if(minimo===null&&maximo===null)throw new Error(`${label}: informe o mínimo, o máximo ou os dois.`);
+        if(minimo!==null&&maximo!==null&&minimo>maximo)throw new Error(`${label}: o mínimo não pode passar do máximo.`);
+        item.faixa={minimo,maximo,unidade:get('measure')||null};
+      }
+      if(tipo==='multipla_escolha'){
+        const lines=name=>get(name).split('\n').map(value=>value.trim()).filter(Boolean);
+        item.opcoes=[...lines('okOptions').map(rotulo=>({rotulo,conforme:true})),...lines('badOptions').map(rotulo=>({rotulo,conforme:false}))];
+        if(item.opcoes.length<2||item.opcoes.length>20)throw new Error(`${label}: a múltipla escolha precisa de 2 a 20 opções.`);
+        if(new Set(item.opcoes.map(option=>option.rotulo)).size!==item.opcoes.length)throw new Error(`${label}: as opções não podem se repetir.`);
+        if(item.opcoes.some(option=>option.rotulo.length>120))throw new Error(`${label}: cada opção aceita até 120 caracteres.`);
+      }
+      if(tipo==='sim_nao')item.naoConformeQuando=get('whenBad')==='sim'?'sim':'nao';
+      items.push(item);
+    });
+    return items;
+  }
+  // mode: novo, duplicar (ids novos, versão 1, origemId), editar (rascunho) ou versao (versão + 1, mesmos ids).
+  function openTemplateEditor(mode,sourceId=''){
+    if(!canManageTemplates()){toast('Seu perfil não pode editar modelos de visita.');return;}
+    const source=sourceId?templateById(sourceId):null;
+    if(sourceId&&!source){toast('Este modelo não está mais disponível. Atualize a página.');return;}
+    const base=source?.corpo||{};
+    const items=(mode==='novo'?[{}]:[...(base.itens||[])].sort((a,b)=>a.ordem-b.ordem).map(item=>mode==='duplicar'?{...item,id:randomUuid()}:item));
+    const blocks=[...new Set(visitTemplates().flatMap(template=>(template.corpo.itens||[]).map(item=>item.bloco)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    const titles={novo:'Novo modelo de visita',duplicar:'Duplicar modelo de visita',editar:'Editar rascunho do modelo',versao:'Nova versão do modelo'};
+    const name=mode==='duplicar'?`Cópia de ${base.nome||'modelo'}`.slice(0,160):base.nome||'';
+    const draft=creationDraft(),recordId=mode==='editar'?source.id:draft.id;
+    let counter=items.length;
+    const fields=`${field('Nome do modelo','name','text','Ex.: Câmaras frias e recebimento',true,'minlength="3" maxlength="160"',name)}<div class="grid-two">${selectChoiceField('Segmento','segment',TEMPLATE_SEGMENTS,base.segmento||'').replace(' required>','>')}${selectChoiceField('Ao salvar','situation',[{value:'rascunho',label:'Guardar como rascunho'},{value:'publicado',label:'Publicar agora'}],'rascunho')}</div>${mode==='versao'?`<div class="callout">Versão ${escapeHtml(String((base.versao||1)+1))} substitui a versão ${escapeHtml(String(base.versao||1))}. Itens que não mudarem mantêm o mesmo id e continuam comparáveis entre visitas.</div>`:''}<datalist id="template-blocks">${blocks.map(block=>`<option value="${escapeHtml(block)}"></option>`).join('')}</datalist><div class="recipe-editor" data-template-items>${items.map((item,index)=>templateItemRow(index,item,blocks)).join('')}</div><button class="button button-secondary button-small" type="button" data-template-add>Adicionar item</button>`;
+    openForm({title:titles[mode],kicker:'CHECKLISTS · MODELOS DE VISITA',submit:'Salvar modelo',fields,hint:'Publicado não muda: depois de publicar, alterações viram uma nova versão. Somente modelos publicados aparecem ao iniciar uma visita.',onSubmit:async form=>{
+      const nome=String(form.get('name')||'').trim();if(nome.length<3||nome.length>160)throw new Error('O nome precisa ter entre 3 e 160 caracteres.');
+      const itens=readTemplateItems(dialog.querySelector('#record-form'));
+      const segmento=String(form.get('segment')||'')||null,situacao=form.get('situation')==='publicado'?'publicado':'rascunho';
+      if(mode==='editar'){await saveAccountChange({entity:'roteiro',recordId,type:'atualizacao',version:source.versao,body:{nome,segmento,situacao,itens},success:situacao==='publicado'?'Modelo publicado.':'Rascunho do modelo salvo.'});return;}
+      const body={id:recordId,nome,segmento,versao:mode==='versao'?(base.versao||1)+1:1,substituiVersao:mode==='versao'?source.id:null,
+        origemId:mode==='duplicar'?source.id:mode==='versao'?(base.origemId??null):null,situacao,doSistema:false,itens};
+      await saveAccountChange({entity:'roteiro',recordId,body,success:situacao==='publicado'?'Modelo publicado e disponível no check-in.':'Modelo salvo como rascunho.'});
+    }});
+    const form=dialog.querySelector('#record-form'),list=form.querySelector('[data-template-items]');
+    const renumber=()=>list.querySelectorAll('[data-template-row]').forEach((row,position)=>{row.querySelector('[data-template-legend]').textContent=`Item ${position+1}`;});
+    form.querySelector('[data-template-add]').addEventListener('click',()=>{
+      const last=list.querySelector('[data-template-row]:last-of-type'),block=last?String(form.elements[`block${last.dataset.templateRow}`]?.value||''):'';
+      list.insertAdjacentHTML('beforeend',templateItemRow(counter,{bloco:block},blocks));counter++;renumber();
+      list.lastElementChild.querySelector('input[name^="title"]')?.focus();
+    });
+    list.addEventListener('change',event=>{
+      if(!event.target.matches('[data-template-type]'))return;
+      const row=event.target.closest('[data-template-row]');
+      row.querySelectorAll('[data-type-fields]').forEach(node=>{node.hidden=node.dataset.typeFields!==event.target.value;});
+    });
+    list.addEventListener('click',event=>{
+      const row=event.target.closest('[data-template-row]');if(!row)return;
+      if(event.target.matches('[data-template-remove]')){if(list.querySelectorAll('[data-template-row]').length===1){toast('O modelo precisa de pelo menos um item.');return;}row.remove();renumber();return;}
+      const move=event.target.dataset.templateMove;
+      if(move==='up'&&row.previousElementSibling)row.parentNode.insertBefore(row,row.previousElementSibling);
+      if(move==='down'&&row.nextElementSibling)row.parentNode.insertBefore(row.nextElementSibling,row);
+      if(move){renumber();event.target.focus();}
+    });
+  }
+  async function changeTemplateStatus(id,situacao){
+    const template=templateById(id);
+    if(!template||template.corpo.doSistema||!canManageTemplates()){toast('Este modelo não pode ser alterado.');return;}
+    const messages={publicado:template.corpo.situacao==='arquivado'?'Modelo desarquivado e disponível de novo.':'Modelo publicado e disponível no check-in.',arquivado:'Modelo arquivado. Visitas antigas continuam legíveis.'};
+    try{await saveAccountChange({entity:'roteiro',recordId:id,type:'atualizacao',version:template.versao,body:{situacao},success:messages[situacao]});}
+    catch(error){toast(error.message||'O servidor recusou a alteração do modelo.','error');}
+  }
+  async function deleteTemplateDraft(id){
+    const template=templateById(id);
+    if(!template||template.corpo.situacao!=='rascunho'||!canManageTemplates()){toast('Só rascunhos podem ser excluídos.');return;}
+    if(!window.confirm(`Excluir o rascunho “${template.corpo.nome}”? Esta ação não pode ser desfeita.`))return;
+    try{await saveAccountChange({entity:'roteiro',recordId:id,type:'exclusao',version:template.versao,body:{},success:'Rascunho excluído.'});}
+    catch(error){toast(error.message||'O servidor recusou a exclusão.','error');}
+  }
+  // Itens da visita no formato do editor de respostas: os do modelo da visita, na
+  // ordem do modelo, seguidos dos itens extras daquela visita.
+  function visitChecklistItems(visit){
+    const template=templateById(visit?._roteiroId);
+    const toItem=(item,extra)=>({id:item.id,section:item.bloco,title:item.titulo,criterion:item.texto,order:Number(item.ordem)||0,type:item.tipo||'conformidade',faixa:item.faixa||null,opcoes:Array.isArray(item.opcoes)?item.opcoes:[],naoConformeQuando:item.naoConformeQuando||'nao',permiteNaoSeAplica:item.permiteNaoSeAplica!==false,extra});
+    const items=[...(template?.corpo.itens||[])].sort((a,b)=>a.ordem-b.ordem).map(item=>toItem(item,false));
+    const extras=(Array.isArray(visit?._itensExtras)?visit._itensExtras:[]).slice().sort((a,b)=>a.ordem-b.ordem).map(item=>toItem(item,true));
+    return [...items,...extras];
+  }
+  function openExtraItemForm(visitId){
+    const visit=data.routines.find(item=>item._recordId===visitId);
+    if(!visit||visit.status!=='Em andamento'||!visit._dono||!canEditVisitAnswers(visit)){toast('Só quem abriu a visita acrescenta itens extras enquanto ela está aberta.');return;}
+    const current=Array.isArray(visit._itensExtras)?visit._itensExtras:[],draft=creationDraft();
+    openForm({title:'Acrescentar item extra',kicker:`${visit.unit} · ${visit.name}`,submit:'Acrescentar item',fields:`${field('Título','title','text','Ex.: Ralo entupido',true,'maxlength="160"')}<label class="field-label">Descrição<textarea name="text" maxlength="2000" required placeholder="O que foi observado fora do roteiro"></textarea></label>${selectChoiceField('Tipo de resposta','type',[{value:'conformidade',label:'Conforme / não conforme'},{value:'texto',label:'Texto'}])}`,hint:'O item extra fica só nesta visita e no relatório. Ele não entra na nota.',onSubmit:async form=>{
+      const titulo=String(form.get('title')||'').trim(),texto=String(form.get('text')||'').trim();
+      if(!titulo||!texto)throw new Error('Preencha título e descrição.');
+      const item={id:draft.id,ordem:current.length+1,bloco:'Itens extras',titulo,texto,tipo:form.get('type')==='texto'?'texto':'conformidade',exigeFotoQuandoNaoConforme:false,gravidadePadrao:'MEDIA',normaReferencia:null,permiteNaoSeAplica:true};
+      await saveAccountChange({entity:'visita',recordId:visitId,type:'atualizacao',version:visit._version,body:{unidadeId:visit._unitId,itensExtras:[...current,item]},success:'Item extra acrescentado à visita.'});
+    }});
+  }
+  // Campos de resposta pelo tipo do item, e a resposta que o servidor espera para
+  // cada valor (mesma tabela do contrato; o servidor confere de novo).
+  function answerControls(item,answer){
+    const na=item.permiteNaoSeAplica,naChecked=answer?.responseCode==='NAO_SE_APLICA'||answer?.response==='Não se aplica';
+    const naBox=na&&item.type!=='conformidade'?`<label class="field-label" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="notApplicable" style="min-width:0;height:auto" ${naChecked?'checked':''}>Não se aplica</label>`:'';
+    const value=answer?.value??'';
+    if(item.type==='conformidade'){
+      const choices=[{value:'',label:'Selecione o resultado'},{value:'CONFORME',label:'Conforme'},{value:'NAO_CONFORME',label:'Não conforme'},...(na?[{value:'NAO_SE_APLICA',label:'Não se aplica'}]:[])];
+      return selectChoiceField('Resultado','response',choices,answer?.responseCode||({'Conforme':'CONFORME','Não conforme':'NAO_CONFORME','Não se aplica':'NAO_SE_APLICA'})[answer?.response]||'');
+    }
+    // O "não se aplica" dispensa a escolha: estes campos não são obrigatórios no navegador.
+    if(item.type==='sim_nao')return `${selectChoiceField('Resposta','value',[{value:'',label:'Selecione a resposta'},{value:'sim',label:'Sim'},{value:'nao',label:'Não'}],value).replace(' required>','>')}${naBox}`;
+    if(item.type==='numero'){const unit=item.faixa?.unidade||'';const range=`Faixa conforme: ${item.faixa?.minimo??'sem mínimo'} a ${item.faixa?.maximo??'sem máximo'} ${unit}`.trim();return `${field(`Valor medido${unit?` (${unit})`:''}`,'value','text','Ex.: 4,5',false,'inputmode="decimal" maxlength="64"',String(value).replace('.',','))}<p class="dialog-hint" style="margin:0">${escapeHtml(range)}</p>${naBox}`;}
+    if(item.type==='multipla_escolha')return `${selectChoiceField('Opção','value',[{value:'',label:'Selecione a opção'},...item.opcoes.map(option=>({value:option.rotulo,label:`${option.rotulo}${option.conforme?'':' · não conforme'}`}))],value).replace(' required>','>')}${naBox}`;
+    if(item.type==='texto')return `<label class="field-label">Registro<textarea name="value" maxlength="2000" placeholder="O que foi verificado">${escapeHtml(value)}</textarea></label>${naBox}`;
+    return `<div class="callout">A foto deste item é anexada pelo aplicativo. No portal, registre só a observação${na?' ou marque “não se aplica”':''}.</div>${naBox}`;
+  }
+  function answerFromForm(item,form,answer){
+    if(form.get('notApplicable')==='on'){if(!item.permiteNaoSeAplica)throw new Error('Este item não aceita “não se aplica”.');return {resposta:'NAO_SE_APLICA',valor:null};}
+    const value=String(form.get('value')??'').trim();
+    switch(item.type){
+      case 'conformidade':{const response=String(form.get('response')||'');if(!['CONFORME','NAO_CONFORME',...(item.permiteNaoSeAplica?['NAO_SE_APLICA']:[])].includes(response))throw new Error('Selecione um resultado válido para o item.');return {resposta:response,valor:null};}
+      case 'sim_nao':if(!['sim','nao'].includes(value))throw new Error('Responda sim ou não.');return {resposta:value===item.naoConformeQuando?'NAO_CONFORME':'CONFORME',valor:value};
+      case 'numero':{const text=value.replace(',','.');if(!/^-?[0-9]+(\.[0-9]+)?$/.test(text))throw new Error('Informe o valor medido, como 4 ou 4,5.');const number=Number(text),{minimo=null,maximo=null}=item.faixa||{};return {resposta:(minimo===null||number>=minimo)&&(maximo===null||number<=maximo)?'CONFORME':'NAO_CONFORME',valor:text};}
+      case 'multipla_escolha':{const option=item.opcoes.find(entry=>entry.rotulo===value);if(!option)throw new Error('Selecione uma das opções.');return {resposta:option.conforme?'CONFORME':'NAO_CONFORME',valor:option.rotulo};}
+      case 'texto':if(!value)throw new Error('Escreva o registro do item.');if(value.length>2000)throw new Error('O registro aceita até 2.000 caracteres.');return {resposta:'REGISTRADO',valor:value};
+      default:if(!answer?.attachmentCount)throw new Error('Este item exige foto: anexe pelo aplicativo ou marque “não se aplica”.');return {resposta:'REGISTRADO',valor:null};
+    }
+  }
+  async function archiveCatalogRecord(entity,recordId){
+    const list=entity==='insumo'?data.insumos:data.fichas,record=(list||[]).find(item=>(item._recordId||item.id)===recordId);
+    if(!record||!account?.canManageUnits){toast('Este registro não pode ser arquivado nesta sessão.');return;}
+    const archived=!record.archived,label=entity==='insumo'?'Insumo':'Ficha técnica';
+    try{await saveAccountChange({entity,recordId,type:'atualizacao',version:record._version,body:{unidadeId:record._unitId,arquivado:archived},success:archived?`${label} arquivado. Ele some das listas de escolha e continua legível onde já foi usado.`:`${label} reativado.`});}
+    catch(error){toast(error.message||'O servidor recusou o arquivamento.','error');}
   }
   function productionSheet(ficha, portions) {
     const production=ficha.production,ratio=portions/ficha.portionCount;
@@ -1023,6 +1217,18 @@
     if(action.startsWith('revise-document:')){dialog.close();openDocumentEditor(action.slice('revise-document:'.length));return;}
     if(action==='recover-password'){openPasswordRecovery();return;}
     if(action.startsWith('production-sheet:')){openProductionSheet(action.slice('production-sheet:'.length));return;}
+    if(action==='template-new'){openTemplateEditor('novo');return;}
+    if(action.startsWith('template-detail:')){openTemplateDetail(action.slice('template-detail:'.length));return;}
+    if(action.startsWith('template-edit:')){openTemplateEditor('editar',action.slice('template-edit:'.length));return;}
+    if(action.startsWith('template-duplicate:')){openTemplateEditor('duplicar',action.slice('template-duplicate:'.length));return;}
+    if(action.startsWith('template-version:')){openTemplateEditor('versao',action.slice('template-version:'.length));return;}
+    if(action.startsWith('template-publish:')){void changeTemplateStatus(action.slice('template-publish:'.length),'publicado');return;}
+    if(action.startsWith('template-unarchive:')){void changeTemplateStatus(action.slice('template-unarchive:'.length),'publicado');return;}
+    if(action.startsWith('template-archive:')){void changeTemplateStatus(action.slice('template-archive:'.length),'arquivado');return;}
+    if(action.startsWith('template-delete:')){void deleteTemplateDraft(action.slice('template-delete:'.length));return;}
+    if(action.startsWith('visit-extra-new:')){dialog.close();openExtraItemForm(action.slice('visit-extra-new:'.length));return;}
+    if(action.startsWith('archive-insumo:')){void archiveCatalogRecord('insumo',action.slice('archive-insumo:'.length));return;}
+    if(action.startsWith('archive-ficha:')){void archiveCatalogRecord('ficha_tecnica',action.slice('archive-ficha:'.length));return;}
     if(action==='enter-demo'){enterDemo();return;}
     if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
@@ -1086,8 +1292,11 @@
       openForm({title:'Registrar baixa de lote',kicker:`LOTE ${lot.id}`,submit:'Registrar motivo',fields:`<div class="callout"><b>${escapeHtml(lot.product)}</b> · ${escapeHtml(lot.unit)} · validade ${formatDate(lot.expires)}</div>${account?selectChoiceField('Motivo','reason',accountReasons):selectField('Motivo','reason',['Validade vencida','Descarte preventivo','Contaminação ou dano','Outro motivo'])}<label class="field-label">Observação<textarea name="notes" placeholder="Registre o destino e o que foi observado." required></textarea></label>${account?'':selectField('Responsável','person',scopedPeople().map(person=>person.name))}`,hint:'A baixa encerra este lote. Confira o produto e o motivo antes de registrar.',onSubmit:async f=>{if(account){const id=lot._recordId;if(!id||!lot._unitId)throw new Error('O lote não tem os identificadores necessários para registrar a baixa.');await saveAccountChange({entity:'lote',recordId:id,type:'atualizacao',version:lot._version,body:{unidadeId:lot._unitId,baixaMotivo:f.get('reason'),baixaQuantidade:Number(lot._quantidade)||1,baixaObservacao:f.get('notes').trim(),baixaEmMillis:Date.now(),autorId:account.id,autorNome:account.name},success:'Baixa salva no lote e registrada na trilha.'});return;}const item={lot:lot.id,product:lot.product,unit:lot.unit,reason:f.get('reason'),notes:f.get('notes').trim(),person:f.get('person'),date:isoToday};data.disposals.unshift(item);data.lots=data.lots.map(l=>l.id===lot.id?{...l,status:'Baixado'}:l);persist();render();toast('Baixa registrada nesta prévia.');}});return;
     }
     if(action==='new-checkin'){
-      const accountRoutine='Boas práticas · RDC 216/2004';
-      const draft=creationDraft();openForm({title:'Registrar início de check-in',kicker:'ROTINAS E VISITAS',submit:'Iniciar check-in',fields:`${selectField('Rotina','routine',account?[accountRoutine]:['Checklist de abertura','Recebimento de alimentos','Boas práticas de manipulação'])}${selectField('Unidade','unit',unitNames('visitas'))}${account?'':`${selectField('Responsável','person',scopedPeople().map(p=>p.name))}${field('Horário','time','time','09:00')}`}`,hint:account?'O check-in abre uma visita e permite preencher o roteiro no portal ou no Android. Evidências e encerramento seguem no Android.':'Na versão Android, os registros de campo ficam disponíveis sem conexão.',onSubmit:async f=>{if(account){const unit=unitRecord(f.get('unit')),id=draft.id,em=draft.now();await saveAccountChange({entity:'visita',recordId:id,body:{id,unidadeId:unit.id,roteiroId:'roteiro-rdc216',nomeDoRoteiro:accountRoutine,donoId:account.id,iniciadaEmMillis:em,encerradaEmMillis:null,situacao:'EM_ANDAMENTO',score:null},success:'Check-in aberto. Você já pode preencher as respostas no portal ou no Android.'});return;}data.routines.unshift({time:f.get('time'),name:f.get('routine'),unit:f.get('unit'),person:f.get('person'),done:0,total:f.get('routine').includes('Boas práticas')?48:6,status:'Em andamento'});persist();render();toast('Check-in iniciado nesta prévia.');}});return;
+      // Só modelos vigentes (publicados e não substituídos); o do sistema vem primeiro.
+      const vigentes=account?visitTemplates().filter(item=>item.vigente):[];
+      if(account&&!vigentes.length){toast('Nenhum modelo de visita publicado. Publique um modelo em Documentos › Checklists.');return;}
+      const templateChoices=vigentes.map(item=>({value:item.id,label:`${item.corpo.nome} · v. ${item.corpo.versao||1}`}));
+      const draft=creationDraft();openForm({title:'Registrar início de check-in',kicker:'ROTINAS E VISITAS',submit:'Iniciar check-in',fields:`${account?selectChoiceField('Modelo de visita','routine',templateChoices,templateChoices[0].value):selectField('Rotina','routine',['Checklist de abertura','Recebimento de alimentos','Boas práticas de manipulação'])}${selectField('Unidade','unit',unitNames('visitas'))}${account?'':`${selectField('Responsável','person',scopedPeople().map(p=>p.name))}${field('Horário','time','time','09:00')}`}`,hint:account?'O check-in abre uma visita e permite preencher o roteiro no portal ou no Android. Evidências e encerramento seguem no Android.':'Na versão Android, os registros de campo ficam disponíveis sem conexão.',onSubmit:async f=>{if(account){const unit=unitRecord(f.get('unit')),id=draft.id,em=draft.now(),template=vigentes.find(item=>item.id===f.get('routine'));if(!template)throw new Error('Escolha um modelo de visita publicado.');await saveAccountChange({entity:'visita',recordId:id,body:{id,unidadeId:unit.id,roteiroId:template.id,roteiroVersao:template.corpo.versao||1,nomeDoRoteiro:template.corpo.nome,donoId:account.id,iniciadaEmMillis:em,encerradaEmMillis:null,situacao:'EM_ANDAMENTO',score:null},success:'Check-in aberto. Você já pode preencher as respostas no portal ou no Android.'});return;}data.routines.unshift({time:f.get('time'),name:f.get('routine'),unit:f.get('unit'),person:f.get('person'),done:0,total:f.get('routine').includes('Boas práticas')?48:6,status:'Em andamento'});persist();render();toast('Check-in iniciado nesta prévia.');}});return;
     }
     if(action==='new-issue'){
       const visitOptions=inScope(data.routines).filter(item=>item._recordId&&item._unitId);
@@ -1105,7 +1314,7 @@
       const measureChoices=[{value:'GRAMA',label:'Grama (g)'},{value:'QUILO',label:'Quilo (kg)'},{value:'MILILITRO',label:'Mililitro (ml)'},{value:'LITRO',label:'Litro (L)'},{value:'UNIDADE',label:'Unidade'}];
       const storageChoices=[{value:'RESFRIADO',label:'Resfriado'},{value:'CONGELADO',label:'Congelado'},{value:'AMBIENTE',label:'Temperatura ambiente'},{value:'DESCONGELAMENTO',label:'Descongelamento'}];
       const initialUnit=source?.unit||unitNames('fichas')[0];
-      const optionsForUnit=unit=>inScope(data.insumos).filter(item=>item.unit===unit).map(item=>{const id=item._recordId||item.id||item.name;return `<option value="${escapeHtml(id)}">${escapeHtml(item.name)} · ${escapeHtml(String(item.purchaseUnit||''))}</option>`;}).join('');
+      const optionsForUnit=unit=>inScope(data.insumos).filter(item=>item.unit===unit&&!item.archived).map(item=>{const id=item._recordId||item.id||item.name;return `<option value="${escapeHtml(id)}">${escapeHtml(item.name)} · ${escapeHtml(String(item.purchaseUnit||''))}</option>`;}).join('');
       const rowMarkup=(index,unit)=>`<div class="recipe-editor-row" data-recipe-row="${index}"><label class="field-label"><span>Insumo</span><select name="recipeInsumo${index}" ${index===0?'required':''}><option value="">Selecione o insumo</option>${optionsForUnit(unit)}</select></label><div class="grid-two">${field('Quantidade bruta',`recipeQuantity${index}`,'number','Ex.: 500',index===0,'min="0.000001" step="any"')}${selectChoiceField('Unidade',`recipeMeasure${index}`,measureChoices)}</div><div class="grid-two">${field('Fator de correção',`recipeFactor${index}`,'number','1',index===0,'min="1" step="any"','1')}${field('Observação',`recipeNote${index}`,'text','Opcional',false)}</div><button type="button" class="inline-link recipe-remove" data-remove-recipe="${index}">Remover ingrediente</button></div>`;
       const productOptions=unit=>inScope(data.products).filter(item=>item.unit===unit&&item._recordId).map(item=>`<option value="${escapeHtml(item._recordId)}">${escapeHtml(item.name)}</option>`).join('');
       const fields=`${field('Nome da ficha','name','text','Ex.: Sopa de legumes') }<div class="grid-two">${selectField('Unidade','unit',unitNames('fichas'))}${field('Tipo de preparação','category','text','Ex.: Acompanhamento',false)}</div><label class="field-label"><span>Produto relacionado (opcional)</span><select name="product"><option value="">Sem produto vinculado</option>${productOptions(initialUnit)}</select></label><div class="grid-two">${field('Número de porções','portions','number','1',true,'min="1" step="1"','1')}${field('Rendimento final','yield','number','1000',true,'min="0.000001" step="any"')}</div><div class="grid-two">${selectChoiceField('Unidade do rendimento','yieldUnit',measureChoices)}${field('Tempo de preparo (min)','prepMinutes','number','Opcional',false,'min="0" step="1"')}</div><div class="grid-two">${selectChoiceField('Conservação','storage',storageChoices)}${field('Validade após preparo (dias)','shelfDays','number','Opcional',false,'min="1" step="1"')}</div><label class="field-label"><span>Modo de preparo · um passo por linha; use [CRÍTICO] nos pontos críticos</span><textarea name="instructions" placeholder="1. Higienize os ingredientes&#10;2. Cozinhe até atingir o ponto"></textarea></label><label class="field-label"><span>Utensílios · separados por vírgula</span><textarea name="utensils"></textarea></label><div class="recipe-editor" data-recipe-rows>${rowMarkup(0,initialUnit)}</div><button class="button button-secondary button-small" type="button" data-add-recipe>Adicionar ingrediente</button>`;

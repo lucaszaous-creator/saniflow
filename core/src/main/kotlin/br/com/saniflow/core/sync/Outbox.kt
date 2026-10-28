@@ -26,6 +26,7 @@ enum class Entidade(val ordemDeEnvio: Int) {
     LOCAL(1),
     INSUMO(1),
     FICHA_TECNICA(1),
+    ROTEIRO(1),
     LOTE(2),
     MOVIMENTO_DE_LOTE(3),
     MEDICAO(2),
@@ -166,7 +167,8 @@ object FilaDeSaida {
     fun colapsarCadastros(pendentes: List<AlteracaoPendente>): List<AlteracaoPendente> {
         val colapsaveis = setOf(
             Entidade.UNIDADE, Entidade.PROFISSIONAL, Entidade.PRODUTO,
-            Entidade.EQUIPAMENTO, Entidade.LOCAL, Entidade.INSUMO, Entidade.FICHA_TECNICA
+            Entidade.EQUIPAMENTO, Entidade.LOCAL, Entidade.INSUMO, Entidade.FICHA_TECNICA,
+            Entidade.ROTEIRO
         )
         val ultimaPorRegistro = LinkedHashMap<Pair<Entidade, Id>, AlteracaoPendente>()
         val resultado = mutableListOf<AlteracaoPendente>()

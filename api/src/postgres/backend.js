@@ -7,7 +7,7 @@ import { iniciarAlertas } from '../notificacoes/alertas.js';
 const rpcTypes={
  account_context:{},portal_snapshot_json:{},api_readiness_v2:{},
  apply_sync_batch:{p_changes:'jsonb'},append_audit_events:{p_events:'jsonb'},
- apply_portal_change:{p_change:'jsonb'},
+ apply_portal_change:{p_change:'jsonb'},visit_templates_json:{p_organization_id:'uuid'},account_context_roteiros:{},
  reserve_lot_range:{p_unit_id:'uuid',p_device_id:'uuid',p_date:'date',p_request_id:'uuid'},
  subscription_access:{p_organization_id:'uuid'},billing_status:{p_organization_id:'uuid'},
  evidence_metadata:{p_id:'uuid'},organization_members_context:{},

@@ -8,6 +8,7 @@ import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { hashPassword,checkPassword,isManager,localModules,createMemberSchema,editMemberSchema } from './local-members.mjs';
 import { createLocalMailRecovery, registerLocalMailRoutes } from './local-mail-recovery.mjs';
+import { ROTEIRO_RDC216_ID,roteiroDoSistema,roteiroContractError,roteiroChangeError,itensExtrasValidos,respostaError,findItem } from '../src/roteiros.js';
 
 const responseRecordId=(visitId,itemId)=>{const h=createHash('sha256').update(`resposta:${visitId}:${itemId}`).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
 
@@ -141,7 +142,31 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
   // lote imutável. Devolve o motivo da recusa ou null.
   const closedIssue=body=>[true,'true'].includes(body?.fechada)||(body?.fechadaEmMillis!==undefined&&body?.fechadaEmMillis!==null);
   const issueTransitions=new Set(['PENDENTE>EM_ANDAMENTO','EM_ANDAMENTO>EM_VERIFICACAO','EM_VERIFICACAO>CONCLUIDA','EM_VERIFICACAO>EM_ANDAMENTO']);
-  function serverRuleError(entity,type,merged,previous,manager){
+  // Modelos de visita, como no banco (migration 20261030000000): itens extras e
+  // versão do modelo na visita, coerência da resposta pelo tipo do item e
+  // `arquivado` booleano em insumo e ficha.
+  const systemItems=roteiroDoSistema().itens;
+  function visitItem(visit,itemId){
+    if(!visit)return null;
+    const extra=findItem(visit.corpo.itensExtras,itemId);if(extra)return extra;
+    if(visit.corpo.roteiroId===ROTEIRO_RDC216_ID)return findItem(systemItems,itemId)?{tipo:'conformidade'}:null;
+    const template=(state.roteiros||[]).find(row=>row.id===String(visit.corpo.roteiroId).toLowerCase()&&row.organizationId===state.units.find(unit=>unit.id===visit.unidadeId)?.organization_id);
+    return findItem(template?.corpo.itens,itemId);
+  }
+  function templateRuleError(entity,merged,previous,actor){
+    if(['insumo','ficha_tecnica'].includes(entity)&&Object.hasOwn(merged,'arquivado')&&typeof merged.arquivado!=='boolean')return entity==='insumo'?'INSUMO_INVALIDO':'FICHA_INVALIDA';
+    if(entity==='visita'){
+      if((merged.roteiroVersao!=null&&!(Number.isInteger(merged.roteiroVersao)&&merged.roteiroVersao>=1))||!itensExtrasValidos(merged.itensExtras))return 'VISITA_INVALIDA';
+      if(previous&&JSON.stringify(previous.corpo.itensExtras??null)!==JSON.stringify(merged.itensExtras??null)&&merged.donoId!==actor)return 'SEM_PERMISSAO';
+    }
+    if(entity==='resposta_de_visita'){
+      const visit=(state.records.visita||[]).find(row=>row.id===merged.visitaId);
+      return respostaError(visitItem(visit,merged.itemId),merged);
+    }
+    return null;
+  }
+  function serverRuleError(entity,type,merged,previous,manager,actor){
+    if(type!=='exclusao'){const templateError=templateRuleError(entity,merged,previous,actor);if(templateError)return templateError;}
     if(type==='exclusao')return previous&&['medicao','lote','nao_conformidade','compromisso'].includes(entity)&&!manager?'SEM_PERMISSAO':null;
     if(entity==='medicao'&&!previous){
       const equipment=(state.records.equipamento||[]).find(row=>row.id===merged.equipamentoId&&row.unidadeId===merged.unidadeId);
@@ -180,6 +205,38 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
       Object.assign(result,{acaoAutorId:actor,acaoAutorNome:name,acaoAutorRegistro:registration});
     return result;
   }
+  // Modelo de visita: da organização, sem unidade; só RT e nutricionista gravam.
+  function roteiroResult(change,body,actor,reject,operationKey){
+    if(change.registroId===ROTEIRO_RDC216_ID)return reject('ROTEIRO_PUBLICADO_IMUTAVEL');
+    if(!uuid.test(change.registroId))return reject('DADOS_INVALIDOS');
+    const member=membershipFor(actor),orgId=member?.organization_id;
+    if(!isManager(member?.role))return reject('PERFIL_SEM_PERMISSAO');
+    if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)return reject(SUBSCRIPTION_REQUIRED);
+    const {unidadeId,unitId,...corpo}=body;
+    state.roteiros??=[];
+    const id=change.registroId.toLowerCase(),type=String(change.tipo).toLowerCase(),base=change.versaoBase??null;
+    const previous=state.roteiros.find(row=>row.organizationId===orgId&&row.id===id);
+    const done=()=>{const result={aceitos:[change.id],recusados:[]};state.operations[operationKey]={input:JSON.stringify(change),result};return result;};
+    let merged;
+    if(type==='criacao'){
+      if(previous)return !previous.deleted&&previous.criacao===JSON.stringify(canonicalJson(corpo))?done():reject('REGISTRO_JA_EXISTE');
+      if(base!==null&&base!==0)return reject('VERSAO_BASE_INVALIDA');
+      merged=corpo;
+    }else if(['atualizacao','exclusao'].includes(type)){
+      if(!previous)return reject('REGISTRO_NAO_ENCONTRADO');
+      if(previous.deleted)return reject('REGISTRO_EXCLUIDO');
+      if(base===null)return reject('VERSAO_BASE_AUSENTE');
+      if(base!==previous.versao)return reject('VERSAO_CONFLITANTE');
+      merged=type==='atualizacao'?{...previous.corpo,...corpo}:previous.corpo;
+    }else return reject('DADOS_INVALIDOS');
+    const error=(type==='exclusao'?null:roteiroContractError(merged,id))||roteiroChangeError({type,previous:previous?.corpo??null,merged,
+      findById:other=>state.roteiros.find(row=>row.organizationId===orgId&&!row.deleted&&row.id===String(other).toLowerCase())?.corpo||null});
+    if(error)return reject(error);
+    const row={organizationId:orgId,id,versao:(previous?.versao||0)+1,atualizadoEm:new Date(now()).toISOString(),corpo:{...merged,id},
+      deleted:type==='exclusao',criacao:previous?.criacao??JSON.stringify(canonicalJson(corpo))};
+    state.roteiros=[...state.roteiros.filter(item=>item!==previous),row];
+    return done();
+  }
   function changeResult(change,actor,{portal=false}={}){
     const entity=change.entidade.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
     const reject=motivo=>({aceitos:[],recusados:[{id:change.id,motivo}]});
@@ -187,6 +244,7 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     const existingOperation=state.operations[operationKey];
     if(existingOperation)return existingOperation.input===JSON.stringify(change)?existingOperation.result:reject('OPERACAO_REUTILIZADA');
     let body;try{body=JSON.parse(change.corpo);}catch{return reject('CORPO_INVALIDO');}
+    if(entity==='roteiro'&&body&&typeof body==='object'&&!Array.isArray(body))return roteiroResult(change,body,actor,reject,operationKey);
     if(!entities.has(entity)||!body||typeof body!=='object'||Array.isArray(body))return reject('CORPO_INVALIDO');
     // Como no banco (app_private.response_record_id): a resposta é identificada
     // pela visita e pelo item, não pelo id que o cliente envia; o mesmo item
@@ -231,7 +289,7 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     }
     body=serverAuthorship(entity,body,previous,actor);
     const merged={...previous?.corpo,...body,unidadeId:unitId};
-    const ruleError=serverRuleError(entity,type,merged,previous,isManager(membershipFor(actor).role));
+    const ruleError=serverRuleError(entity,type,merged,previous,isManager(membershipFor(actor).role),actor);
     if(ruleError)return reject(ruleError);
     if(entity==='equipamento'&&previous){
       state.history||={};
@@ -292,6 +350,8 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
       });
     }
     if(url.pathname==='/rest/v1/rpc/account_context')return json(account);
+    if(url.pathname==='/rest/v1/rpc/account_context_roteiros')return json({...account,roteiros:(state.roteiros||[]).filter(row=>row.organizationId===orgId&&!row.deleted)
+      .map(row=>({id:row.id,versao:row.versao,atualizadoEm:row.atualizadoEm,corpo:row.corpo}))});
     if(url.pathname==='/rest/v1/rpc/subscription_access'){
       if(body.p_organization_id!==orgId)return json({code:'42501'},400);
       return json(subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}));
@@ -304,6 +364,11 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     if(url.pathname==='/rest/v1/organizations')return json(matching(state.organizations.filter(org=>org.id===orgId).map(org=>({id:org.id,name:org.name}))));
     if(url.pathname==='/rest/v1/unit_memberships')return json(matching(state.grants.filter(grant=>grant.organization_id===orgId&&(isManager(member.role)||grant.user_id===actor||permitted(actor,grant.unit_id)))));
     if(url.pathname==='/rest/v1/units')return json(matching(state.units.filter(unit=>permitted(actor,unit.id))));
+    if(url.pathname==='/rest/v1/rpc/visit_templates_json'){
+      if(body.p_organization_id!==orgId)return json({code:'42501'},400);
+      return json((state.roteiros||[]).filter(row=>row.organizationId===orgId&&!row.deleted)
+        .map(row=>({id:row.id,versao:row.versao,atualizadoEm:row.atualizadoEm,corpo:row.corpo})));
+    }
     if(url.pathname==='/rest/v1/rpc/portal_snapshot_json')return json({geradoEm:new Date(now()).toISOString(),registros:recordSnapshot()});
     if(['/rest/v1/rpc/apply_portal_change','/rest/v1/rpc/apply_sync_batch'].includes(url.pathname)){
       const portal=url.pathname==='/rest/v1/rpc/apply_portal_change';

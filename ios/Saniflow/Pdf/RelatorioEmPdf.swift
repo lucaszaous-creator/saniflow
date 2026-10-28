@@ -150,6 +150,7 @@ enum RelatorioEmPdf {
                     case .conforme: "C"
                     case .naoConforme: "NC"
                     case .naoSeAplica: "N/A"
+                    case .registrado: "REG"
                     case nil: "—"
                     }
                     let cor = switch item.resposta {
@@ -160,6 +161,13 @@ enum RelatorioEmPdf {
 
                     escrever(marca, em: CGPoint(x: margem, y: y), fonte: miudo, cor: cor)
                     escrever(item.titulo, em: CGPoint(x: margem + 26, y: y), fonte: corpo, cor: tinta2)
+
+                    if let valor = item.valor {
+                        y += 10
+                        quebrarSePreciso(12)
+                        let medido = item.faixa.map { "\(valor) · aceito: \($0)" } ?? valor
+                        escrever(medido, em: CGPoint(x: margem + 26, y: y), fonte: miudo, cor: tinta3)
+                    }
 
                     if let comentario = item.comentario {
                         y += 10

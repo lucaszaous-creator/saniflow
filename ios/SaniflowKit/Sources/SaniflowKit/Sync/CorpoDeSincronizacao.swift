@@ -69,6 +69,7 @@ public enum CorpoDeSincronizacao {
             }
             // Respostas e NC são eventos próprios, com versões e ids próprios.
             b.removeValue(forKey: "respostas"); b.removeValue(forKey: "naoConformidades")
+            if let extras = b["itensExtras"] as? [[String: Any]] { b["itensExtras"] = extras.map(itemDoContrato) }
         case .respostaDeVisita:
             mover("respondidoEm", "respondidoEmMillis")
         case .naoConformidade:
@@ -92,6 +93,20 @@ public enum CorpoDeSincronizacao {
         if let anexos = b["anexos"] as? [[String: Any]] { b["anexos"] = anexos.compactMap { $0["id"] as? String } }
         let dados = try JSONSerialization.data(withJSONObject: b, options: [.sortedKeys])
         return String(decoding: dados, as: UTF8.self)
+    }
+
+    /// Item de roteiro no formato do contrato: tipo em minúsculas (`sim_nao`),
+    /// gravidade como enum da API e a polaridade do sim/não como `naoConformeQuando`.
+    static func itemDoContrato(_ item: [String: Any]) -> [String: Any] {
+        var i = item
+        if let tipo = i["tipo"] as? String { i["tipo"] = tipo.lowercased() }
+        if let gravidade = i["gravidadePadrao"] as? String { i["gravidadePadrao"] = enumApi(gravidade) }
+        if let sim = i.removeValue(forKey: "naoConformeQuandoSim") as? Bool {
+            if (i["tipo"] as? String) == TipoDeItem.simNao.rawValue { i["naoConformeQuando"] = sim ? "sim" : "nao" }
+        }
+        if i["faixa"] is NSNull { i.removeValue(forKey: "faixa") }
+        if (i["opcoes"] as? [Any])?.isEmpty == true { i.removeValue(forKey: "opcoes") }
+        return i
     }
 
     private static func normalizar(_ valor: Any, chave: String = "") -> Any {

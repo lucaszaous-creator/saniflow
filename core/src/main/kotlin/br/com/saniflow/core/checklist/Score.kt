@@ -4,6 +4,7 @@ import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.Roteiro
+import br.com.saniflow.core.modelo.TipoDeItem
 import br.com.saniflow.core.modelo.Visita
 
 /**
@@ -17,15 +18,17 @@ data class ScoreDeConformidade(
     val conformes: Int,
     val naoConformes: Int,
     val naoSeAplica: Int,
-    val naoRespondidos: Int
+    val naoRespondidos: Int,
+    /** Itens informativos respondidos (texto, foto): feitos, mas fora da nota. */
+    val registrados: Int = 0
 ) {
     /** Itens que entram na conta. */
     val avaliados: Int get() = conformes + naoConformes
 
-    val total: Int get() = conformes + naoConformes + naoSeAplica + naoRespondidos
+    val total: Int get() = conformes + naoConformes + naoSeAplica + naoRespondidos + registrados
 
     /** Itens já respondidos, de qualquer forma — o `34 de 48` da tela de checklist. */
-    val respondidos: Int get() = conformes + naoConformes + naoSeAplica
+    val respondidos: Int get() = conformes + naoConformes + naoSeAplica + registrados
 
     val completo: Boolean get() = naoRespondidos == 0
 
@@ -39,34 +42,23 @@ data class ScoreDeConformidade(
     fun variacaoContra(scoreAnterior: Int?): Int? = scoreAnterior?.let { percentual - it }
 
     companion object {
-        fun de(visita: Visita, roteiro: Roteiro): ScoreDeConformidade {
-            var conformes = 0
-            var naoConformes = 0
-            var naoSeAplica = 0
-            var naoRespondidos = 0
-            for (item in roteiro.itens) {
-                when (visita.respostas[item.id]?.resposta) {
-                    RespostaDeItem.CONFORME -> conformes++
-                    RespostaDeItem.NAO_CONFORME -> naoConformes++
-                    RespostaDeItem.NAO_SE_APLICA -> naoSeAplica++
-                    null -> naoRespondidos++
-                }
-            }
-            return ScoreDeConformidade(conformes, naoConformes, naoSeAplica, naoRespondidos)
-        }
+        fun de(visita: Visita, roteiro: Roteiro): ScoreDeConformidade =
+            de(roteiro.itens.map { visita.respostas[it.id]?.resposta })
 
         fun de(respostas: Collection<RespostaDeItem?>): ScoreDeConformidade {
             var conformes = 0
             var naoConformes = 0
             var naoSeAplica = 0
             var naoRespondidos = 0
+            var registrados = 0
             for (r in respostas) when (r) {
                 RespostaDeItem.CONFORME -> conformes++
                 RespostaDeItem.NAO_CONFORME -> naoConformes++
                 RespostaDeItem.NAO_SE_APLICA -> naoSeAplica++
+                RespostaDeItem.REGISTRADO -> registrados++
                 null -> naoRespondidos++
             }
-            return ScoreDeConformidade(conformes, naoConformes, naoSeAplica, naoRespondidos)
+            return ScoreDeConformidade(conformes, naoConformes, naoSeAplica, naoRespondidos, registrados)
         }
     }
 }
@@ -101,18 +93,25 @@ object EncerramentoDaVisita {
 
     fun pendenciasPara(visita: Visita, roteiro: Roteiro): List<Pendencia> {
         val pendencias = mutableListOf<Pendencia>()
+        val itens = roteiro.itens + visita.itensExtras
 
-        roteiro.itens
+        itens
             .filter { visita.respostas[it.id] == null }
             .forEach { pendencias += Pendencia(it.id, "Item sem resposta: ${it.texto.take(60)}") }
 
-        roteiro.itens.forEach { item ->
+        itens.forEach { item ->
             val resposta = visita.respostas[item.id] ?: return@forEach
             if (resposta.resposta == RespostaDeItem.NAO_CONFORME &&
                 item.exigeFotoQuandoNaoConforme &&
                 resposta.anexos.isEmpty()
             ) {
                 pendencias += Pendencia(item.id, "Não conformidade sem foto: ${item.texto.take(60)}")
+            }
+            if (item.tipo == TipoDeItem.FOTO &&
+                resposta.resposta == RespostaDeItem.REGISTRADO &&
+                resposta.anexos.isEmpty()
+            ) {
+                pendencias += Pendencia(item.id, "Item de foto sem foto: ${item.texto.take(60)}")
             }
         }
 

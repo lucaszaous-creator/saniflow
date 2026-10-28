@@ -106,13 +106,8 @@ class ModeloDeApontamento(
 
     init {
         viewModelScope.launch {
-            val cabecalho = aplicacao.banco.visitaDao().buscar(visitaId.valor)
-            val item = itemId?.let { id ->
-                cabecalho?.let {
-                    aplicacao.repositorioDeVisitas.roteiro(Id(it.roteiroId))
-                        ?.itens?.firstOrNull { linha -> linha.id == id }
-                }
-            }
+            // Item do modelo ou item extra da própria visita.
+            val item = itemId?.let { id -> aplicacao.repositorioDeVisitas.itemDaVisita(visitaId, id) }
             if (item != null) {
                 interno.value = interno.value.copy(
                     descricao = item.titulo,

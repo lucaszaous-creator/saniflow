@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -117,6 +118,28 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val turno: Turno get() = Turno.de(LocalDateTime.now().hour)
+
+    /** Excluir medição lançada errada é só para gestores, como no servidor. */
+    val podeExcluir: StateFlow<Boolean> = aplicacao.sessao.estado
+        .map { it.autenticado && it.perfil in setOf(br.com.saniflow.core.modelo.Perfil.RESPONSAVEL_TECNICA, br.com.saniflow.core.modelo.Perfil.NUTRICIONISTA) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun excluirMedicao(medicaoId: Id) {
+        if (medicaoId in acoesEmGravacao.value) return
+        acoesEmGravacao.value += medicaoId
+        viewModelScope.launch {
+            try {
+                aplicacao.repositorioDeGestao.excluirMedicao(medicaoId, aplicacao.estadoDaSessao().autoria())
+                br.com.saniflow.sync.TrabalhoDeSincronizacao.agora(aplicacao)
+            } catch (cancelado: CancellationException) {
+                throw cancelado
+            } catch (erro: Exception) {
+                falhasDeAcao.value += medicaoId to (erro.message ?: "Não foi possível excluir a medição.")
+            } finally {
+                acoesEmGravacao.value -= medicaoId
+            }
+        }
+    }
 
     fun registrar(equipamentoId: Id, leitura: Double, aoSalvar: () -> Unit = {}) {
         if (!gravando.add(equipamentoId)) return
@@ -211,8 +234,18 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
+fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos: () -> Unit = {}) {
     val modelo: ModeloDeTemperaturas = lembrarModelo { ModeloDeTemperaturas(it) }
+    val podeExcluir by modelo.podeExcluir.collectAsStateWithLifecycle()
+    var excluindo by remember { mutableStateOf<Id?>(null) }
+    excluindo?.let { medicaoId ->
+        ConfirmacaoDeExclusao(
+            titulo = "Excluir medição?",
+            texto = "Use para leitura lançada por engano. A medição sai da lista e a exclusão fica registrada na trilha.",
+            aoConfirmar = { excluindo = null; modelo.excluirMedicao(medicaoId) },
+            aoCancelar = { excluindo = null }
+        )
+    }
     val linhas by modelo.linhas.collectAsStateWithLifecycle()
     val erro by modelo.erro.collectAsStateWithLifecycle()
     val salvandoMedicoes by modelo.salvandoMedicoes.collectAsStateWithLifecycle()
@@ -412,6 +445,13 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                                 habilitado = linha.equipamento.id !in salvandoMedicoes
                             )
                             errosDeMedicao[linha.equipamento.id]?.let { AvisoDeFormulario(it) }
+                            val ultima = linha.ultimaLeitura
+                            if (podeExcluir && ultima != null) {
+                                TextButton(onClick = { excluindo = ultima.id }, enabled = ultima.id !in salvandoAcoes) {
+                                    Text("Excluir a última leitura (${formatarTemperatura(ultima.leitura)})", color = cores.critico)
+                                }
+                                errosDeAcao[ultima.id]?.let { AvisoDeFormulario(it) }
+                            }
                             Spacer(Modifier.height(Medidas.espacoCurto))
                             BotaoPrimario(
                                 texto = "Registrar medição",
@@ -489,6 +529,7 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit) {
                         validandoInicio = false
                         mostrandoInicio = true
                     }
+                    BotaoSecundario("Equipamentos", aoTocar = aoGerenciarEquipamentos)
                     Text(
                         "O cronômetro continua contando com a tela apagada e aparece na notificação.",
                         style = MaterialTheme.typography.bodySmall,

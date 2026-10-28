@@ -221,8 +221,16 @@ data class RoteiroEntidade(
     val nome: String,
     val segmento: String?,
     val versao: Int,
+    /** Itens no formato do contrato (`tipo`, `faixa`, `opcoes`), o mesmo do envio. */
     val itensJson: String,
-    val atualizadoEm: Instant
+    val atualizadoEm: Instant,
+    /** Código do contrato: `rascunho`, `publicado` ou `arquivado`. */
+    @ColumnInfo(defaultValue = "'publicado'") val situacao: String = "publicado",
+    val substituiVersao: String? = null,
+    val origemId: String? = null,
+    @ColumnInfo(defaultValue = "0") val doSistema: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val pendente: Boolean = false,
+    val versaoNoServidor: Long? = null
 )
 
 @Entity(
@@ -245,7 +253,11 @@ data class VisitaEntidade(
     val assinaturaCargo: String? = null,
     val assinaturaArquivo: String? = null,
     val assinaturaEm: Instant? = null,
-    val pendente: Boolean = true
+    val pendente: Boolean = true,
+    /** Versão do modelo usada, só para exibição: o id já aponta a versão exata. */
+    @ColumnInfo(defaultValue = "1") val roteiroVersao: Int = 1,
+    /** Itens extras da visita, no mesmo formato JSON dos itens de modelo. */
+    @ColumnInfo(defaultValue = "'[]'") val itensExtrasJson: String = "[]"
 )
 
 @Entity(
@@ -260,7 +272,9 @@ data class RespostaEntidade(
     val comentario: String?,
     val anexos: List<String>,
     val respondidoEm: Instant,
-    val pendente: Boolean = true
+    val pendente: Boolean = true,
+    /** Valor bruto de item tipado: `sim`, `4.5`, a opção marcada, o texto. */
+    val valor: String? = null
 )
 
 @Entity(
@@ -364,7 +378,9 @@ data class InsumoEntidade(
     val transgenico: Boolean,
     val atualizadoEm: Instant,
     val pendente: Boolean = false,
-    val versaoNoServidor: Long? = null
+    val versaoNoServidor: Long? = null,
+    /** Arquivado some das listas de escolha, mas continua legível onde foi usado. */
+    @ColumnInfo(defaultValue = "0") val arquivado: Boolean = false
 )
 
 @Entity(
@@ -390,7 +406,8 @@ data class FichaEntidade(
     val atualizadaEm: Instant,
     val pendente: Boolean = false,
     val produtoId: String? = null,
-    val versaoNoServidor: Long? = null
+    val versaoNoServidor: Long? = null,
+    @ColumnInfo(defaultValue = "0") val arquivado: Boolean = false
 )
 
 @Entity(tableName = "impressora")

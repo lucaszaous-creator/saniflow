@@ -292,11 +292,15 @@ public enum RoteiroRdc216 {
 
     public static func roteiro(segmento: Segmento? = nil) -> Roteiro {
         Roteiro(
-            id: Id("roteiro-rdc216"),
+            id: Id(id),
             nome: nome,
             segmento: segmento,
             versao: 1,
-            itens: itens
+            itens: itens,
+            situacao: .publicado,
+            doSistema: true
         )
     }
+
+    public static let id = "roteiro-rdc216"
 }

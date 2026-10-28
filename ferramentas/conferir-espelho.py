@@ -34,6 +34,12 @@ PARES = [
     ("Textos da etiqueta",
      "core/src/main/kotlin/br/com/saniflow/core/etiqueta/TextosDaEtiqueta.kt",
      "ios/SaniflowKit/Sources/SaniflowKit/Etiqueta/TextosDaEtiqueta.swift"),
+    ("Modelo de visita",
+     "core/src/main/kotlin/br/com/saniflow/core/cadastro/RascunhoDeRoteiro.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Cadastro/RascunhoDeRoteiro.swift"),
+    ("Resposta tipada",
+     "core/src/main/kotlin/br/com/saniflow/core/checklist/RespostaTipada.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Checklist/RespostaTipada.swift"),
 ]
 
 # Frase voltada à pessoa: começa com maiúscula e termina em pontuação de frase.

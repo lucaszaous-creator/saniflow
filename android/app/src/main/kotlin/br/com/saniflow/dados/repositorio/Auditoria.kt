@@ -43,7 +43,7 @@ class Auditoria(
         val chave = ChaveDeVersao.registro(entidade.name, registroId.valor, corpo)
         val anteriores = dao.pendentes().filter { it.entidade == entidade.name &&
             ChaveDeVersao.registro(it.entidade, it.registroId, it.corpo) == chave }.sortedBy { it.criadaEm }
-        val cadastro = entidade in setOf(Entidade.UNIDADE, Entidade.PROFISSIONAL, Entidade.PRODUTO, Entidade.EQUIPAMENTO, Entidade.LOCAL, Entidade.INSUMO, Entidade.FICHA_TECNICA)
+        val cadastro = entidade in setOf(Entidade.UNIDADE, Entidade.PROFISSIONAL, Entidade.PRODUTO, Entidade.EQUIPAMENTO, Entidade.LOCAL, Entidade.INSUMO, Entidade.FICHA_TECNICA, Entidade.ROTEIRO)
         val base = PlanejamentoDeVersao.proxima(tipo.name, cadastro, versaoBase ?: dao.versaoConfirmada(entidade.name, chave),
             anteriores.map { PlanejamentoDeVersao.Predecessora(it.tipo, it.versaoBase) })
         dao.enfileirar(

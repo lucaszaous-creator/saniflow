@@ -55,6 +55,7 @@ import br.com.saniflow.core.modelo.Produto
 import br.com.saniflow.core.validade.UnidadeDePrazo
 import br.com.saniflow.dados.repositorio.RepositorioDeCadastro
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.SecaoDeFormulario
 import br.com.saniflow.design.SeletorDeOpcoes
@@ -289,6 +290,35 @@ fun TelaProduto(
         }
 
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(Medidas.margem)) {
+            if (atual.edicao) {
+                // Arquivar é o `ativo: false` do contrato: o produto sai da produção,
+                // e os lotes já etiquetados continuam rastreáveis.
+                BotaoSecundario("Arquivar produto", habilitado = !salvando) {
+                    val estado = sessao ?: return@BotaoSecundario
+                    salvando = true
+                    recusado = null
+                    escopo.launch {
+                        try {
+                            when (val resultado = app.repositorioDeCadastro.salvarProduto(atual.copy(ativo = false), estado.autoria(), estado.perfil)) {
+                                is RepositorioDeCadastro.ResultadoDoProduto.Salvo -> {
+                                    android.widget.Toast.makeText(contexto, "Produto arquivado", android.widget.Toast.LENGTH_SHORT).show()
+                                    aoSalvar()
+                                }
+                                is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao -> recusado = "Seu perfil não altera cadastro."
+                                is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
+                                    recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
+                            }
+                        } catch (cancelamento: CancellationException) {
+                            throw cancelamento
+                        } catch (_: Exception) {
+                            recusado = "Não foi possível arquivar o produto. Tente novamente."
+                        } finally {
+                            salvando = false
+                        }
+                    }
+                }
+                Spacer(Modifier.height(Medidas.espacoCurto))
+            }
             BotaoPrimario(
                 texto = "Salvar produto",
                 habilitado = !salvando,

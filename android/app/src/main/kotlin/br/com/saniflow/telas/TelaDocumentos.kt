@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -184,7 +186,10 @@ class ModeloDeDocumentos(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaDocumentos(aoVoltar: () -> Unit) {
+fun TelaDocumentos(aoVoltar: () -> Unit, aoNovoDocumento: () -> Unit = {}) {
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as br.com.saniflow.SaniflowApp
+    val sessaoAtual by app.sessao.estado.collectAsState(initial = null)
+    val podeCadastrar = sessaoAtual?.let { it.autenticado && !it.perfil.somenteLeitura } == true
     val modelo: ModeloDeDocumentos = lembrarModelo { ModeloDeDocumentos(it) }
     val documentos by modelo.documentos.collectAsStateWithLifecycle()
     val estado by modelo.estado.collectAsStateWithLifecycle()
@@ -275,6 +280,11 @@ fun TelaDocumentos(aoVoltar: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 IndicadoresDaArea(listOf(documentos.size.toString() to "Arquivos", pendentes.toString() to "A renovar"))
+                if (podeCadastrar) {
+                    androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                        br.com.saniflow.design.BotaoSecundario("Cadastrar documento", aoTocar = aoNovoDocumento)
+                    }
+                }
                 ChipsDaArea(listOf("Todos", "A renovar", "Vencidos"), filtro, { it }, { filtro = it })
             }
             if (baixandoDocumento) item { SecaoDaArea("Preparando PDF…", detalhe = "O arquivo ficará disponível offline após baixar.") }

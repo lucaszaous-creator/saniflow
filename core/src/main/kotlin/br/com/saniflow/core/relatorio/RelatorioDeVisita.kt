@@ -1,9 +1,11 @@
 package br.com.saniflow.core.relatorio
 
+import br.com.saniflow.core.checklist.RespostaTipada
 import br.com.saniflow.core.checklist.ScoreDeConformidade
 import br.com.saniflow.core.modelo.Assinatura
 import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.ItemDeRoteiro
 import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.Roteiro
@@ -55,24 +57,33 @@ data class RelatorioDeVisita(
             profissional: String,
             registroProfissional: String?
         ): RelatorioDeVisita {
+            fun linha(item: ItemDeRoteiro): LinhaDoRelatorio {
+                val resposta = visita.respostas[item.id]
+                return LinhaDoRelatorio(
+                    titulo = item.titulo,
+                    texto = item.texto,
+                    resposta = resposta?.resposta,
+                    comentario = resposta?.comentario,
+                    anexos = resposta?.anexos?.size ?: 0,
+                    normaReferencia = item.normaReferencia,
+                    valor = RespostaTipada.rotuloDoValor(item, resposta?.valor),
+                    faixa = item.faixa?.rotulo()?.takeIf { it.isNotEmpty() }
+                )
+            }
+
             val blocos = roteiro.blocos.map { nome ->
-                val itens = roteiro.itensDoBloco(nome).map { item ->
-                    val resposta = visita.respostas[item.id]
-                    LinhaDoRelatorio(
-                        titulo = item.titulo,
-                        texto = item.texto,
-                        resposta = resposta?.resposta,
-                        comentario = resposta?.comentario,
-                        anexos = resposta?.anexos?.size ?: 0,
-                        normaReferencia = item.normaReferencia
-                    )
-                }
+                val itens = roteiro.itensDoBloco(nome).map(::linha)
                 BlocoDoRelatorio(
                     nome = nome,
                     itens = itens,
                     score = ScoreDeConformidade.de(itens.map { it.resposta })
                 )
             }
+            // Itens extras fecham o relatório num bloco próprio, fora da nota geral.
+            val extras = visita.itensExtras.sortedBy { it.ordem }.map(::linha)
+                .takeIf { it.isNotEmpty() }
+                ?.let { listOf(BlocoDoRelatorio(BLOCO_DE_EXTRAS, it, ScoreDeConformidade.de(it.map { l -> l.resposta }), extra = true)) }
+                .orEmpty()
 
             return RelatorioDeVisita(
                 visitaId = visita.id,
@@ -83,7 +94,7 @@ data class RelatorioDeVisita(
                 registroProfissional = registroProfissional,
                 score = ScoreDeConformidade.de(visita, roteiro),
                 scoreAnterior = visita.scoreAnterior,
-                blocos = blocos,
+                blocos = blocos + extras,
                 naoConformidades = visita.naoConformidades,
                 assinatura = visita.assinatura
             )
@@ -94,8 +105,12 @@ data class RelatorioDeVisita(
 data class BlocoDoRelatorio(
     val nome: String,
     val itens: List<LinhaDoRelatorio>,
-    val score: ScoreDeConformidade
+    val score: ScoreDeConformidade,
+    /** Bloco de itens extras: mostra o percentual dele, mas não conta na nota. */
+    val extra: Boolean = false
 )
+
+const val BLOCO_DE_EXTRAS = "Itens extras"
 
 data class LinhaDoRelatorio(
     val titulo: String,
@@ -103,7 +118,11 @@ data class LinhaDoRelatorio(
     val resposta: RespostaDeItem?,
     val comentario: String?,
     val anexos: Int,
-    val normaReferencia: String?
+    val normaReferencia: String?,
+    /** Valor de item tipado, pronto para ler: `4,5 °C`, `Sim`. */
+    val valor: String? = null,
+    /** Faixa aceita em item numérico: `até 5 °C`. */
+    val faixa: String? = null
 )
 
 /**

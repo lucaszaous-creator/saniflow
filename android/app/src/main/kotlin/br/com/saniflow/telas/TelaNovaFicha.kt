@@ -175,7 +175,7 @@ fun TelaNovaFicha(
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val unidade = sessao?.unidadeAtual
     val insumos by remember(unidade) {
-        unidade?.let { app.repositorioDeCadastro.insumos(it) } ?: flowOf(emptyList())
+        unidade?.let { app.repositorioDeCadastro.insumosAtivos(it) } ?: flowOf(emptyList())
     }.collectAsState(initial = emptyList())
     val produtos by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.produtos(it) } ?: flowOf(emptyList())

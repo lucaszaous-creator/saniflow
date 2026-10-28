@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,13 @@ class ModeloDeFichas(aplicacao: SaniflowApp) : ViewModel() {
                 ?: flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val arquivadas: StateFlow<Set<Id>> = aplicacao.sessao.estado
+        .flatMapLatest { sessao ->
+            sessao.unidadeAtual?.let { aplicacao.repositorioDeCadastro.fichasArquivadas(it) } ?: flowOf(emptySet())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 }
 
 @Composable
@@ -87,6 +95,7 @@ fun TelaFichas(
 ) {
     val modelo: ModeloDeFichas = lembrarModelo { ModeloDeFichas(it) }
     val fichas by modelo.fichas.collectAsStateWithLifecycle()
+    val arquivadas by modelo.arquivadas.collectAsStateWithLifecycle()
     val app = LocalContext.current.applicationContext as SaniflowApp
     val sessao by app.sessao.estado.collectAsStateWithLifecycle(initialValue = null)
     val podeGerenciarInsumos = sessao?.perfil?.veCusto == true
@@ -125,6 +134,7 @@ fun TelaFichas(
                         titulo = ficha.nome,
                         icone = IconeDaArea.FICHA,
                         detalhe = "${ficha.porcoes} porções · ${ficha.rendimento.formatada()} · v${ficha.versao}",
+                        selo = if (ficha.id in arquivadas) ({ Selo("Arquivada", TomDeSelo.NEUTRO) }) else null,
                         aoTocar = { aoAbrirFicha(ficha.id) }
                     )
                     Regua()
@@ -183,6 +193,13 @@ fun TelaFichaTecnica(
     val mostraCusto by modelo.mostraCusto.collectAsStateWithLifecycle()
     val carregando by modelo.carregando.collectAsStateWithLifecycle()
     val cores = LocalCores.current
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as SaniflowApp
+    val escopoDoArquivo = androidx.compose.runtime.rememberCoroutineScope()
+    val arquivadas by androidx.compose.runtime.remember(calculada?.ficha?.unidadeId) {
+        calculada?.ficha?.unidadeId?.let { app.repositorioDeCadastro.fichasArquivadas(it) } ?: flowOf(emptySet())
+    }.collectAsStateWithLifecycle(initialValue = emptySet())
+    var avisoDoArquivo by remember { mutableStateOf<String?>(null) }
+    var arquivando by remember { mutableStateOf(false) }
 
     val ficha = calculada
     if (ficha == null) {
@@ -423,6 +440,32 @@ fun TelaFichaTecnica(
                 item {
                     Column(Modifier.padding(horizontal = Medidas.margem)) {
                         BotaoPrimario("Criar nova versão", aoTocar = aoCriarNovaVersao)
+                        Spacer(Modifier.height(Medidas.espacoCurto))
+                        // Arquivar tira a ficha das listas de escolha; o histórico e os lotes já etiquetados ficam.
+                        val arquivada = fichaId in arquivadas
+                        BotaoSecundario(if (arquivada) "Desarquivar ficha" else "Arquivar ficha", habilitado = !arquivando) {
+                            arquivando = true
+                            escopoDoArquivo.launch {
+                                try {
+                                    val sessao = app.estadoDaSessao()
+                                    avisoDoArquivo = when (val resultado = app.repositorioDeCadastro.arquivarFicha(fichaId, !arquivada, sessao.autoria(), sessao.perfil)) {
+                                        is br.com.saniflow.dados.repositorio.RepositorioDeCadastro.ResultadoDaFicha.Salva -> {
+                                            br.com.saniflow.sync.TrabalhoDeSincronizacao.agora(app)
+                                            if (arquivada) "Ficha desarquivada." else "Ficha arquivada."
+                                        }
+                                        br.com.saniflow.dados.repositorio.RepositorioDeCadastro.ResultadoDaFicha.SemPermissao -> "Seu perfil não pode alterar fichas técnicas."
+                                        is br.com.saniflow.dados.repositorio.RepositorioDeCadastro.ResultadoDaFicha.Invalida -> resultado.mensagens.joinToString(" ")
+                                    }
+                                } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                                    throw cancelado
+                                } catch (falha: Exception) {
+                                    avisoDoArquivo = falha.message ?: "Não foi possível arquivar a ficha."
+                                } finally {
+                                    arquivando = false
+                                }
+                            }
+                        }
+                        avisoDoArquivo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
                     }
                     Spacer(Modifier.height(Medidas.espacoLongo))
                 }

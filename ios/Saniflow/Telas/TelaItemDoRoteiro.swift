@@ -23,6 +23,9 @@ struct TelaItemDoRoteiro: View {
     @State private var totalDoBloco = 0
     @State private var somenteLeitura = false
     @State private var abrindoApontamento = false
+    /// Valor digitado em item numérico ou de texto, antes de gravar.
+    @State private var valorDigitado = ""
+    @State private var erroDoValor: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,14 +54,8 @@ struct TelaItemDoRoteiro: View {
 
                         Regua(forte: true)
 
-                        HStack(spacing: Medidas.espacoCurto) {
-                            botao("Conforme", "✓", .conforme, cores.ok, cores.okFundo)
-                            botao("Não conf.", "✕", .naoConforme, cores.critico, cores.criticoFundo)
-                            if item.permiteNaoSeAplica {
-                                botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
-                            }
-                        }
-                        .padding(Medidas.margem)
+                        respostaDoTipo(item)
+                            .padding(Medidas.margem)
 
                         if !item.permiteNaoSeAplica {
                             Text("Este item não aceita N/A: a exigência se aplica a qualquer serviço de alimentação.")
@@ -142,11 +139,119 @@ struct TelaItemDoRoteiro: View {
         .disabled(somenteLeitura)
     }
 
+    /// Cada tipo de item tem o seu jeito de responder, mas todos terminam na
+    /// mesma resposta, classificada pelo domínio (`RespostaTipada`).
+    @ViewBuilder
+    private func respostaDoTipo(_ item: ItemDeRoteiro) -> some View {
+        switch item.tipo {
+        case .conformidade:
+            HStack(spacing: Medidas.espacoCurto) {
+                botao("Conforme", "✓", .conforme, cores.ok, cores.okFundo)
+                botao("Não conf.", "✕", .naoConforme, cores.critico, cores.criticoFundo)
+                if item.permiteNaoSeAplica {
+                    botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                }
+            }
+
+        case .simNao:
+            HStack(spacing: Medidas.espacoCurto) {
+                botaoDeValor("Sim", RespostaTipada.sim, item)
+                botaoDeValor("Não", RespostaTipada.nao, item)
+                if item.permiteNaoSeAplica {
+                    botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                }
+            }
+
+        case .multiplaEscolha:
+            VStack(spacing: Medidas.espacoCurto) {
+                ForEach(item.opcoes, id: \.rotulo) { opcao in
+                    botaoDeValor(opcao.rotulo, opcao.rotulo, item)
+                }
+                if item.permiteNaoSeAplica {
+                    botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                }
+            }
+
+        case .numero, .texto:
+            VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                if let faixa = item.faixa?.rotulo(), !faixa.isEmpty {
+                    RotuloMono("Aceito: \(faixa)")
+                }
+                CampoDeTextoSimples(
+                    valor: $valorDigitado,
+                    dica: item.tipo == .numero ? "Valor medido, como 4,5" : "Registro do item",
+                    linhas: item.tipo == .texto ? 4 : 1,
+                    numerico: item.tipo == .numero
+                )
+                .disabled(somenteLeitura)
+                if let erroDoValor {
+                    Text(erroDoValor).font(Tipografia.miudo).foregroundStyle(cores.critico)
+                }
+                if let resposta, resposta.resposta != .naoSeAplica {
+                    Text(resposta.resposta == .naoConforme ? "Fora da faixa: não conforme." : resposta.resposta.rotulo)
+                        .font(Tipografia.miudo)
+                        .foregroundStyle(resposta.resposta == .naoConforme ? cores.critico : cores.tinta3)
+                }
+                HStack(spacing: Medidas.espacoCurto) {
+                    BotaoSecundario(texto: "Registrar", habilitado: !somenteLeitura) {
+                        registrarValor(item, valorDigitado)
+                    }
+                    if item.permiteNaoSeAplica {
+                        botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                    }
+                }
+            }
+
+        case .foto:
+            VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                Text("Este item pede uma foto como registro. A visita não encerra sem ela.")
+                    .font(Tipografia.miudo)
+                    .foregroundStyle(cores.tinta3)
+                BotaoSecundario(texto: "Registrar com foto", habilitado: !somenteLeitura) {
+                    registrarValor(item, nil)
+                    abrindoApontamento = true
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func botaoDeValor(_ texto: String, _ valor: String, _ item: ItemDeRoteiro) -> some View {
+        let escolhido = resposta?.valor == valor
+        let cor = escolhido && resposta?.resposta == .naoConforme ? cores.critico : cores.ok
+        let fundo = escolhido && resposta?.resposta == .naoConforme ? cores.criticoFundo : cores.okFundo
+
+        Button { registrarValor(item, valor) } label: {
+            Text(texto)
+                .font(Tipografia.botao)
+                .foregroundStyle(escolhido ? cor : cores.tinta2)
+                .frame(maxWidth: .infinity)
+                .frame(height: Medidas.alvoDeToque)
+                .background(escolhido ? fundo : cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio2))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Medidas.raio2)
+                        .stroke(escolhido ? cor : cores.linha, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(somenteLeitura)
+    }
+
+    private func registrarValor(_ item: ItemDeRoteiro, _ bruto: String?) {
+        switch RespostaTipada.classificar(item, bruto) {
+        case let .invalida(mensagem):
+            erroDoValor = mensagem
+        case let .valida(classificada, valor):
+            erroDoValor = nil
+            responder(classificada, valor: valor)
+        }
+    }
+
     private func tom(de resposta: RespostaDeItem) -> TomDeSelo {
         switch resposta {
         case .conforme: .ok
         case .naoConforme: .critico
-        case .naoSeAplica: .neutro
+        case .naoSeAplica, .registrado: .neutro
         }
     }
 
@@ -154,12 +259,17 @@ struct TelaItemDoRoteiro: View {
         let repositorio = Repositorio(contexto: contexto)
         guard let local = repositorio.visita(visitaId),
               let roteiro = repositorio.roteiro(Id(local.roteiroId)),
-              let alvo = roteiro.itens.first(where: { $0.id == itemId })
+              let alvo = (roteiro.itens + local.dominio.itensExtras).first(where: { $0.id == itemId })
         else { return }
 
         item = alvo
         resposta = local.dominio.respostas[itemId]
         comentario = resposta?.comentario ?? ""
+        if alvo.tipo == .numero || alvo.tipo == .texto, valorDigitado.isEmpty {
+            valorDigitado = alvo.tipo == .numero
+                ? (resposta?.valor ?? "").replacingOccurrences(of: ".", with: ",")
+                : (resposta?.valor ?? "")
+        }
         somenteLeitura = local.encerradaEm != nil || Id(local.donoId) != sessao.profissionalId
 
         let doBloco = roteiro.itens(doBloco: alvo.bloco)
@@ -172,11 +282,12 @@ struct TelaItemDoRoteiro: View {
         }
     }
 
-    private func responder(_ valor: RespostaDeItem) {
+    private func responder(_ valor: RespostaDeItem, valor bruto: String? = nil) {
         Repositorio(contexto: contexto).responder(
             visitaId: visitaId,
             itemId: itemId,
             resposta: valor,
+            valor: bruto,
             comentario: comentario.isEmpty ? nil : comentario,
             anexos: resposta?.anexos ?? [],
             autoria: sessao.autoria()

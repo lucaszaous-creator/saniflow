@@ -323,13 +323,57 @@ public enum Gravidade: String, Codable, CaseIterable, Sendable {
 /// Resposta possível a um item do roteiro.
 public enum RespostaDeItem: String, Codable, CaseIterable, Sendable {
     case conforme, naoConforme, naoSeAplica
+    /// Item informativo (texto, foto) respondido: conta como feito, fica fora da nota.
+    case registrado
 
     public var rotulo: String {
         switch self {
         case .conforme: "Conforme"
         case .naoConforme: "Não conforme"
         case .naoSeAplica: "N/A"
+        case .registrado: "Registrado"
         }
+    }
+}
+
+/// Como o item é respondido em campo. Todo tipo termina numa `RespostaDeItem`.
+public enum TipoDeItem: String, Codable, CaseIterable, Sendable {
+    case conformidade, simNao = "sim_nao", numero, texto, multiplaEscolha = "multipla_escolha", foto
+
+    public var rotulo: String {
+        switch self {
+        case .conformidade: "Conforme / não conforme"
+        case .simNao: "Sim / não"
+        case .numero: "Número com faixa"
+        case .texto: "Texto"
+        case .multiplaEscolha: "Múltipla escolha"
+        case .foto: "Foto obrigatória"
+        }
+    }
+
+    /// Texto e foto registram evidência, mas não entram na nota.
+    public var informativo: Bool { self == .texto || self == .foto }
+
+    /// Tipo ausente ou desconhecido é lido como conformidade: dado antigo segue válido.
+    public static func de(codigo: String?) -> TipoDeItem {
+        codigo.flatMap(TipoDeItem.init(rawValue:)) ?? .conformidade
+    }
+}
+
+public enum SituacaoDoRoteiro: String, Codable, CaseIterable, Sendable {
+    case rascunho, publicado, arquivado
+
+    public var rotulo: String {
+        switch self {
+        case .rascunho: "Rascunho"
+        case .publicado: "Publicado"
+        case .arquivado: "Arquivado"
+        }
+    }
+
+    /// Roteiro antigo, sem situação gravada, já estava em uso: publicado.
+    public static func de(codigo: String?) -> SituacaoDoRoteiro {
+        codigo.flatMap(SituacaoDoRoteiro.init(rawValue:)) ?? .publicado
     }
 }
 
