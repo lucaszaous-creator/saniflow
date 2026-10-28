@@ -59,5 +59,25 @@ export async function runPortalChangePostgresChecks({base,origin,pool,uid}){
   const snapshotData=await snapshot.json(),projected=snapshotData.dados?.lots?.find(row=>row._recordId===lotId);
   check('Portal/PG consulta não inventa regra nem altera a validade manual',snapshot.status===200&&projected?.validityOrigin==='ORIGEM_INDISPONIVEL'
     &&projected.prepared===date&&projected.expires===date&&projected.timeZone===range.data.timeZone);
+  // T1, T4 e T5 da rodada de 28/10/2026 pela rota HTTP do portal: a medição com
+  // acaoCorretiva não escapa da faixa do servidor, a autoria da ação vem da
+  // sessão e a validade do lote não é estendida.
+  const equipmentId=randomUUID();
+  const equipment=await save(change('equipamento',equipmentId,{unidadeId:uid(12),nome:'Câmara portal T1',ativo:true,turnos:['MANHA'],minimo:0,maximo:5}));
+  check('Portal/PG gestora cadastra equipamento 0 a 5 °C',equipment.status===200);
+  const reading=(id,extra)=>change('medicao',id,{unidadeId:uid(12),equipamentoId:equipmentId,nomeDoEquipamento:'Câmara portal T1',leitura:20,
+    turno:'MANHA',emMillis:Date.now(),acaoCorretiva:'Porta regulada',acaoCorretivaEmMillis:Date.now(),
+    acaoAutorId:uid(4),acaoAutorNome:'Fiscal da Vigilância Sanitária',...extra});
+  const forgedRange=await save(reading(randomUUID(),{minimo:-100,maximo:300,dentroDaFaixa:true}));
+  check('Portal/PG T1 recusa faixa inventada na medição com ação corretiva',forgedRange.status===422
+    &&forgedRange.data.recusados?.some(row=>row.motivo==='MEDICAO_FAIXA_DIVERGENTE'));
+  const readingId=randomUUID(),realRange=await save(reading(readingId,{minimo:0,maximo:5,dentroDaFaixa:false}));
+  const reading20=(await pool.query("select body from public.synced_records where record_id=$1 and entity='medicao'",[readingId])).rows[0]?.body;
+  check('Portal/PG T1 e T4 aceitam a faixa real e gravam a autoria da ação pela sessão',realRange.status===200
+    &&reading20?.dentroDaFaixa===false&&reading20.acaoAutorId===uid(1)&&reading20.acaoAutorNome!=='Fiscal da Vigilância Sanitária');
+  const extended=await save(change('lote',lotId,{unidadeId:uid(12),venceEmIso:'2099-12-31'},'atualizacao',1));
+  const lotAfter=(await pool.query("select body from public.synced_records where record_id=$1 and entity='lote'",[lotId])).rows[0]?.body;
+  check('Portal/PG T5 recusa estender a validade do lote',extended.status===422
+    &&extended.data.recusados?.some(row=>row.motivo==='LOTE_VALIDADE_IMUTAVEL')&&lotAfter?.venceEmIso===date);
   return cases;
 }
