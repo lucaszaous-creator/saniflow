@@ -179,6 +179,16 @@ class SaniflowApp : Application() {
             pastaDeDocumentosPendentes = pastaDeDocumentosPendentes(sessao.escopoDoBanco)
         )
 
+    /** Leitura do Início e da tela Mais: não grava, só reúne o banco local. */
+    val repositorioDoPainel: br.com.saniflow.dados.repositorio.RepositorioDoPainel get() =
+        br.com.saniflow.dados.repositorio.RepositorioDoPainel(
+            cadastroDao = banco.cadastroDao(),
+            loteDao = banco.loteDao(),
+            temperaturaDao = banco.temperaturaDao(),
+            visitaDao = banco.visitaDao(),
+            repositorioDeCadastro = repositorioDeCadastro
+        )
+
     /** PDFs de documento à espera de envio, separados por conta como o banco. */
     fun pastaDeDocumentosPendentes(escopo: String): java.io.File =
         java.io.File(filesDir, "documentos-pendentes/${br.com.saniflow.dados.rede.hashDeAnexo(escopo.toByteArray())}")

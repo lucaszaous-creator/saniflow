@@ -33,6 +33,8 @@ import br.com.saniflow.core.validade.UnidadeDePrazo
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.local.CompromissoEntidade
 import br.com.saniflow.dados.local.LocalEntidade
+import br.com.saniflow.dados.local.MedicaoEntidade
+import br.com.saniflow.dados.local.NaoConformidadeEntidade
 import br.com.saniflow.dados.local.RespostaEntidade
 import br.com.saniflow.dados.local.VisitaEntidade
 import br.com.saniflow.dados.local.paraEntidade
@@ -56,6 +58,15 @@ object Semente {
 
     val UNIDADE = Id("unidade-vila-nova")
     val PROFISSIONAL = Id("prof-ana")
+
+    /**
+     * Nutricionista da equipe, para o Início mostrar o que foi delegado.
+     *
+     * O nome vem depois de «Ana» na ordem alfabética de propósito: a entrada em
+     * demonstração usa a primeira pessoa da lista, que precisa continuar sendo a
+     * responsável técnica.
+     */
+    val NUTRICIONISTA = Id("prof-carla")
 
     suspend fun plantar(banco: BancoLocal, agora: Instant = Instant.now()) {
         val cadastro = banco.cadastroDao()
@@ -94,6 +105,14 @@ object Semente {
                     perfil = Perfil.RESPONSAVEL_TECNICA,
                     registroProfissional = "CRN-3 12345",
                     unidades = setOf(UNIDADE, bomPrato.id, aurora.id)
+                ),
+                Profissional(
+                    id = NUTRICIONISTA,
+                    nome = "Carla Mendes",
+                    email = "carla@bopra.example",
+                    perfil = Perfil.NUTRICIONISTA,
+                    registroProfissional = "CRN-3 23456",
+                    unidades = setOf(bomPrato.id, aurora.id)
                 ),
                 Profissional(
                     id = Id("prof-cozinha"),
@@ -190,10 +209,12 @@ object Semente {
         // ── Agenda ────────────────────────────────────────────────────────
         cadastro.salvarCompromissos(
             listOf(
-                compromisso("comp-1", bomPrato.id, "Restaurante Bom Prato", hoje.atTime(8, 30), "VISITA_TECNICA", "CONCLUIDA"),
-                compromisso("comp-2", aurora.id, "E.M. Aurora", hoje.atTime(14, 0), "REINSPECAO", "AGENDADA"),
+                compromisso("comp-1", UNIDADE, "Vila Nova", hoje.atTime(8, 30), "VISITA_TECNICA", "CONCLUIDA"),
+                // Delegada: aparece no dia da responsável técnica como «com Carla».
+                compromisso("comp-2", aurora.id, "E.M. Aurora", hoje.atTime(16, 0), "REINSPECAO", "AGENDADA", NUTRICIONISTA),
                 compromisso("comp-3", UNIDADE, "Vila Nova", hoje.plusDays(2).atTime(9, 0), "VISITA_TECNICA", "AGENDADA"),
-                compromisso("comp-4", bomPrato.id, "Restaurante Bom Prato", hoje.plusDays(7).atTime(10, 30), "VISITA_TECNICA", "AGENDADA")
+                compromisso("comp-4", bomPrato.id, "Restaurante Bom Prato", hoje.plusDays(7).atTime(10, 30), "VISITA_TECNICA", "AGENDADA"),
+                compromisso("comp-5", bomPrato.id, "Restaurante Bom Prato", hoje.plusDays(1).atTime(10, 0), "VISITA_TECNICA", "CONFIRMADA", NUTRICIONISTA)
             )
         )
 
@@ -228,6 +249,88 @@ object Semente {
         // e mantém um. Esse item mantido é a reincidência, que é o pior achado
         // de uma inspeção e o motivo de o comparativo existir.
         plantarVisitas(banco, agora)
+        plantarDia(banco, bomPrato)
+    }
+
+    /**
+     * O que faz o Início da demonstração parecer um dia de trabalho.
+     *
+     * Uma visita aberta na outra unidade, com dois terços do roteiro respondidos;
+     * a câmara fria fora da faixa na leitura da manhã; e o apontamento reincidente
+     * de abril com o prazo vencido. Tudo marcado como já sincronizado: nada disso
+     * entra na fila.
+     */
+    private suspend fun plantarDia(banco: BancoLocal, bomPrato: Unidade) {
+        val hoje = LocalDate.now()
+        val fuso = java.time.ZoneId.systemDefault()
+        val roteiro = RoteiroRdc216.roteiro()
+        val inicio = hoje.atTime(11, 10).atZone(fuso).toInstant()
+        val visitaDao = banco.visitaDao()
+        visitaDao.salvar(
+            VisitaEntidade(
+                id = "visita-bom-prato-hoje",
+                unidadeId = bomPrato.id.valor,
+                nomeDaUnidade = bomPrato.nome,
+                roteiroId = roteiro.id.valor,
+                nomeDoRoteiro = roteiro.nome,
+                donoId = PROFISSIONAL.valor,
+                iniciadaEm = inicio,
+                encerradaEm = null,
+                situacao = "EM_ANDAMENTO",
+                scoreAnterior = null,
+                pendente = false
+            )
+        )
+        visitaDao.salvarRespostas(
+            roteiro.itens.sortedBy { it.ordem }.take(34).map { item ->
+                RespostaEntidade(
+                    visitaId = "visita-bom-prato-hoje",
+                    itemId = item.id.valor,
+                    resposta = "CONFORME",
+                    comentario = null,
+                    anexos = emptyList(),
+                    respondidoEm = inicio,
+                    pendente = false
+                )
+            }
+        )
+
+        val reincidente = roteiro.itens[9]
+        visitaDao.salvarNaoConformidade(
+            NaoConformidadeEntidade(
+                id = "nc-demo-reincidente",
+                visitaId = "visita-abril",
+                unidadeId = UNIDADE.valor,
+                itemId = reincidente.id.valor,
+                descricao = reincidente.titulo,
+                gravidade = "MEDIA",
+                prazo = hoje.minusDays(3),
+                responsavel = "C. Nogueira",
+                anexos = emptyList(),
+                abertaEm = hoje.minusMonths(1).atTime(12, 0).atZone(fuso).toInstant(),
+                fechadaEm = null,
+                pendente = false,
+                situacaoAcao = "PENDENTE"
+            )
+        )
+
+        val camara = FaixaTemperatura.CAMARA_FRIA
+        banco.temperaturaDao().salvarTodas(
+            listOf(
+                MedicaoEntidade(
+                    id = "medicao-demo-camara", unidadeId = UNIDADE.valor, equipamentoId = "eq-camara",
+                    nomeDoEquipamento = "Câmara fria", minimo = camara.minimo, maximo = camara.maximo, leitura = 7.4,
+                    turno = Turno.MANHA.name, autorId = "prof-cozinha", autorNome = "Equipe da cozinha", autorRegistro = null,
+                    em = hoje.atTime(7, 5).atZone(fuso).toInstant(), pendente = false
+                ),
+                MedicaoEntidade(
+                    id = "medicao-demo-geladeira", unidadeId = UNIDADE.valor, equipamentoId = "eq-geladeira-1",
+                    nomeDoEquipamento = "Geladeira 01", minimo = 2.0, maximo = 6.0, leitura = 3.2,
+                    turno = Turno.MANHA.name, autorId = "prof-cozinha", autorNome = "Equipe da cozinha", autorRegistro = null,
+                    em = hoje.atTime(7, 2).atZone(fuso).toInstant(), pendente = false
+                )
+            )
+        )
     }
 
     /** Modelo da organização na demonstração, publicado e pronto para abrir visita. */
@@ -348,12 +451,13 @@ object Semente {
         nomeDaUnidade: String,
         quando: LocalDateTime,
         tipo: String,
-        situacao: String
+        situacao: String,
+        profissional: Id = PROFISSIONAL
     ) = CompromissoEntidade(
         id = id,
         unidadeId = unidadeId.valor,
         nomeDaUnidade = nomeDaUnidade,
-        profissionalId = PROFISSIONAL.valor,
+        profissionalId = profissional.valor,
         quando = quando,
         duracaoEmMinutos = 90,
         tipo = tipo,

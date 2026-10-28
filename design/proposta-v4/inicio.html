@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bopra · Início por perfil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --papel:#FFFFFF;--papel2:#F6F5F0;--papel3:#EEF0F5;
+  --tinta:#0B1324;--tinta2:#2B3550;--tinta3:#4A5470;--tinta4:#55607A;
+  --linha:#E3E4EA;--linha2:#EEF0F4;
+  --acento:#1D4ED8;--acentoForte:#1E3A8A;--acentoFundo:#E8EEFF;
+  --ok:#0B6B4C;--okFundo:#E3F3EA;--atencao:#8A5A00;--atencaoFundo:#FFF4DF;
+  --critico:#B42318;--criticoFundo:#FDECEB;--info:#205C82;--infoFundo:#EAF1F8;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --body:"Figtree",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel2);color:var(--tinta);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1400px;margin:0 auto;padding:48px 32px 80px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acento)}
+h1{margin:8px 0 0;font:700 34px/1.1 var(--display);letter-spacing:-.03em}
+.lead{margin:12px 0 0;max-width:78ch;color:var(--tinta3)}
+.principios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:28px 0 0}
+.principio{background:var(--papel);border:1px solid var(--linha);border-radius:16px;padding:16px 18px}
+.principio b{display:block;font:600 15px var(--display);letter-spacing:-.01em;margin-bottom:4px}
+.principio span{color:var(--tinta3);font-size:13.5px}
+.telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:36px 20px;margin-top:44px;align-items:start}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:20px}
+figcaption{width:100%;max-width:300px}
+figcaption .tit{font:700 17px var(--display);letter-spacing:-.02em}
+figcaption .sub{color:var(--tinta4);font-size:13px;margin-top:2px}
+figcaption ol{margin:12px 0 0;padding:0;list-style:none;counter-reset:n}
+figcaption li{counter-increment:n;display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:13px;color:var(--tinta2);padding:6px 0;border-top:1px solid var(--linha)}
+figcaption li::before{content:counter(n);width:20px;height:20px;border-radius:50%;background:var(--acento);color:#fff;font:600 11px/20px var(--body);text-align:center}
+
+/* Aparelho: Pixel em proporção real */
+.aparelho{width:300px;height:666px;border-radius:40px;padding:2px;background:linear-gradient(165deg,#e3e5ea,#b9bcc6 45%,#dfe1e7);box-shadow:0 40px 70px -36px rgba(11,19,36,.55),0 10px 24px -18px rgba(11,19,36,.35);position:relative;flex:none}
+.tela{position:relative;height:100%;border:6px solid #0f1013;border-radius:38px;overflow:hidden;background:var(--papel2);display:flex;flex-direction:column;font:12.5px/1.4 var(--body);color:var(--tinta)}
+.cam{position:absolute;left:50%;top:10px;translate:-50%;width:10px;height:10px;border-radius:50%;background:#05070a;z-index:6}
+.gesto{position:absolute;left:50%;bottom:6px;translate:-50%;width:92px;height:3px;border-radius:2px;background:var(--tinta);opacity:.8;z-index:6}
+.sb{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 20px 0;font:600 11.5px var(--body);color:var(--tinta)}
+.sb .r{display:flex;gap:4px;font-size:13px}
+.rolagem{flex:1;overflow:hidden;padding:2px 14px 90px}
+.num{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--acento);color:#fff;font:600 9.5px var(--body);margin-left:6px;vertical-align:1px}
+
+.topo{display:flex;align-items:center;gap:10px;padding:6px 0 10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--acentoFundo);color:var(--acento);display:grid;place-items:center;font:600 13px var(--body);flex:none}
+.topo .quem{flex:1;min-width:0}
+.topo .ola{font:600 14px var(--body)}
+.unidade{display:inline-flex;align-items:center;gap:3px;color:var(--tinta3);font-size:11.5px}
+.sino{position:relative;width:34px;height:34px;border-radius:50%;background:var(--papel);display:grid;place-items:center;font-size:18px;color:var(--tinta2);border:1px solid var(--linha)}
+.sino::after{content:"";position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--critico);border:1.5px solid var(--papel)}
+
+.secao{display:flex;align-items:baseline;justify-content:space-between;margin:12px 2px 7px}
+.secao b{font:700 13.5px var(--display);letter-spacing:-.01em}
+.secao span{font-size:11px;color:var(--tinta4)}
+.secao a{font-size:11px;color:var(--acento);font-weight:600;text-decoration:none}
+
+.card{background:var(--papel);border:1px solid var(--linha);border-radius:16px;padding:11px 12px}
+.secao .num{color:#fff;font-size:9.5px}
+.compromisso{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:9px;align-items:center}
+.compromisso .t,.compromisso .d,.tarefa .t,.tarefa .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tarefa>div{min-width:0}
+.hora{font:600 12px var(--mono);color:var(--tinta2);text-align:center;line-height:1.15}
+.hora small{display:block;font:500 9.5px var(--body);color:var(--tinta4)}
+.compromisso .t{font-weight:600;font-size:12.5px}
+.compromisso .d{color:var(--tinta4);font-size:11px}
+.btn{border-radius:10px;padding:6px 10px;font:600 11px var(--body);border:1px solid var(--linha);background:var(--papel);color:var(--tinta)}
+.btn.p{background:var(--acento);border-color:var(--acento);color:#fff}
+.linha-tempo>.card+.card{margin-top:6px}
+.feito{opacity:.6}
+.barra{height:5px;border-radius:3px;background:var(--papel3);overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--acento);border-radius:3px}
+
+.alertas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.alerta{border-radius:14px;padding:9px 10px;display:flex;flex-direction:column;gap:1px}
+.alerta .n{font:700 20px/1.1 var(--display)}
+.alerta .l{font-size:10.5px;font-weight:500;line-height:1.25}
+.alerta i{font-size:15px;margin-bottom:2px}
+.a-crit{background:var(--criticoFundo);color:var(--critico)}
+.a-aten{background:var(--atencaoFundo);color:var(--atencao)}
+.a-info{background:var(--infoFundo);color:var(--info)}
+
+.nota{display:flex;align-items:flex-end;justify-content:space-between}
+.nota .v{font:700 30px/1 var(--display);letter-spacing:-.03em}
+.selo{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 8px;font:600 10.5px var(--body)}
+.s-ok{background:var(--okFundo);color:var(--ok)}.s-aten{background:var(--atencaoFundo);color:var(--atencao)}.s-crit{background:var(--criticoFundo);color:var(--critico)}.s-info{background:var(--acentoFundo);color:var(--acento)}
+.grafico{display:flex;align-items:flex-end;gap:7px;height:62px;margin-top:10px;padding-bottom:14px;position:relative}
+.grafico div{flex:1;background:var(--acentoFundo);border-radius:5px 5px 2px 2px;position:relative}
+.grafico div:last-child{background:var(--acento)}
+.grafico div span{position:absolute;bottom:-15px;left:50%;translate:-50%;font-size:9px;color:var(--tinta4)}
+.meta{position:absolute;left:0;right:0;border-top:1px dashed var(--tinta4);opacity:.45}
+.rodape-card{display:flex;justify-content:space-between;border-top:1px solid var(--linha2);margin-top:8px;padding-top:8px;font-size:11px;color:var(--tinta3)}
+
+.carteira .u{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--linha2)}
+.carteira .u:first-child{border-top:0;padding-top:0}
+.carteira .nome{font-weight:600;font-size:12px}
+.carteira .det{font-size:10.5px;color:var(--tinta4);grid-column:1}
+.carteira .pc{font:700 15px var(--display);text-align:right}
+
+.rapidas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rapida{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:500;color:var(--tinta2);text-align:center}
+.rapida i{width:30px;height:30px;border-radius:10px;background:var(--acentoFundo);color:var(--acento);display:grid;place-items:center;font-size:17px}
+
+.fab{position:absolute;right:14px;bottom:80px;z-index:5;display:flex;align-items:center;gap:6px;background:var(--acento);color:#fff;border-radius:16px;padding:12px 16px;font:600 12.5px var(--body);box-shadow:0 10px 22px -10px rgba(29,78,216,.9)}
+.fab i{font-size:17px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:68px;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 2px 12px;z-index:4}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:2px;font:500 9.5px var(--body);color:var(--tinta4);position:relative}
+.nav div i{width:46px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:18px}
+.nav div.on{color:var(--acento);font-weight:600}
+.nav div.on i{background:var(--acentoFundo)}
+.nav .badge{position:absolute;top:-2px;left:calc(50% + 6px);min-width:15px;height:15px;border-radius:8px;background:var(--critico);color:#fff;font:600 9px/15px var(--body);text-align:center;padding:0 3px}
+
+.turno{background:var(--tinta);color:#fff;border-radius:18px;padding:13px 14px}
+.turno .k{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.turno .t{font:700 17px var(--display);margin-top:2px}
+.turno .barra{background:rgba(255,255,255,.15)}.turno .barra i{background:#7FA2FF}
+.turno .p{display:flex;justify-content:space-between;font-size:11px;margin-top:6px;opacity:.85}
+.tarefa{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 0;border-top:1px solid var(--linha2)}
+.tarefa:first-child{border-top:0;padding-top:2px}
+.tarefa .ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:16px}
+.tarefa .t{font-weight:600;font-size:12px}.tarefa .d{font-size:10.5px;color:var(--tinta4)}
+.temp{font:600 12px var(--mono)}
+.fixos{position:absolute;left:14px;right:14px;bottom:76px;display:grid;grid-template-columns:1.25fr 1fr;gap:6px;z-index:3}
+.fixos div{border-radius:14px;padding:12px 8px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 12px var(--body)}
+.fixos .p{background:var(--acento);color:#fff;box-shadow:0 8px 18px -10px rgba(29,78,216,.8)}
+.fixos .s{background:var(--papel);border:1px solid var(--linha);color:var(--tinta)}
+
+.cab{padding:2px 2px 6px}
+.cab h3{margin:0;font:700 22px var(--display);letter-spacing:-.02em}
+.cab p{margin:0;color:var(--tinta4);font-size:11.5px}
+.busca{display:flex;align-items:center;gap:8px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:8px 10px;color:var(--tinta4);font-size:12px;margin-bottom:6px}
+.grupo .item{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linha2);font-size:12.5px;font-weight:500}
+.grupo .item:first-child{border-top:0;padding-top:0}
+.grupo .item i.ic{width:30px;height:30px;border-radius:10px;background:var(--papel3);color:var(--tinta2);display:grid;place-items:center;font-size:16px}
+.grupo .item .x{font-size:10.5px;color:var(--tinta4);font-weight:400}
+.grupo .item .seta{color:var(--tinta4);font-size:15px}
+
+.comparacao{margin-top:56px;background:var(--papel);border:1px solid var(--linha);border-radius:24px;padding:24px 28px}
+.comparacao h2{margin:0 0 4px;font:700 22px var(--display);letter-spacing:-.02em}
+.comparacao p{margin:0 0 16px;color:var(--tinta3);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--linha);vertical-align:top}
+th{font:600 12px var(--body);color:var(--tinta4);text-transform:uppercase;letter-spacing:.04em;border-top:0}
+td:first-child{font-weight:600;width:22%}
+td.antes{color:var(--tinta3)}
+@media (max-width:1100px){.principios{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.principios{grid-template-columns:1fr}.telas{grid-template-columns:1fr}.wrap{padding:32px 16px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Proposta v4 · Android e iOS</div>
+  <h1>Início por perfil</h1>
+  <p class="lead">O Início deixa de ser um painel de produção igual para todos. Cada perfil abre o app no que precisa fazer agora: a responsável técnica vê o dia, os riscos e a carteira; a equipe da cozinha vê o turno. Os dados já existem no aplicativo; a proposta reorganiza a leitura e a navegação.</p>
+
+  <div class="principios">
+    <div class="principio"><b>O dia primeiro</b><span>Compromissos, visita em andamento e tarefas do turno abrem a tela, com a ação ao lado.</span></div>
+    <div class="principio"><b>Alerta só quando existe</b><span>Cada número leva direto à lista que o explica. Sem pendência, o bloco some.</span></div>
+    <div class="principio"><b>Navegação por papel</b><span>RT navega por agenda, visitas e ações. A cozinha mantém produção, validades e temperatura.</span></div>
+    <div class="principio"><b>Nada escondido</b><span>A tela Mais organiza todos os módulos em grupos, com busca, no lugar da lista solta.</span></div>
+  </div>
+
+  <div class="telas">
+
+    <!-- 1 · RT, topo -->
+    <figure>
+      <div class="aparelho"><div class="tela"><span class="cam"></span>
+        <div class="sb"><span>14:02</span><span class="r"><i class="ti ti-wifi"></i><i class="ti ti-antenna-bars-5"></i><i class="ti ti-battery-3"></i></span></div>
+        <div class="rolagem">
+          <div class="topo">
+            <div class="avatar">AP</div>
+            <div class="quem"><div class="ola">Boa tarde, Ana</div><div class="unidade">Carteira · 4 unidades <i class="ti ti-chevron-down"></i></div></div>
+            <div class="sino"><i class="ti ti-bell"></i></div>
+          </div>
+
+          <div class="secao"><b>Hoje<span class="num">1</span></b><span>qua, 28 de outubro</span></div>
+          <div class="linha-tempo">
+            <div class="card compromisso feito"><div class="hora">08:30<small>feita</small></div><div><div class="t">Vila Nova</div><div class="d">Visita encerrada · 92%</div></div><i class="ti ti-circle-check" style="color:var(--ok);font-size:18px"></i></div>
+            <div class="card compromisso"><div class="hora">11:10<small>agora</small></div><div><div class="t">Bom Prato</div><div class="d">34 de 48 itens</div><div class="barra"><i style="width:71%"></i></div></div><span class="btn p">Continuar</span></div>
+            <div class="card compromisso"><div class="hora">16:00<small>em 2 h</small></div><div><div class="t">E.M. Aurora</div><div class="d">Reinspeção · com Carla</div></div><span class="btn">Ver</span></div>
+          </div>
+
+          <div class="secao"><b>Precisa de atenção<span class="num">2</span></b><a>Ver tudo</a></div>
+          <div class="alertas">
+            <div class="alerta a-crit"><i class="ti ti-clock-exclamation"></i><span class="n">3</span><span class="l">ações corretivas atrasadas</span></div>
+            <div class="alerta a-crit"><i class="ti ti-temperature"></i><span class="n">7,4 °C</span><span class="l">Câmara 2 fora da faixa</span></div>
+            <div class="alerta a-aten"><i class="ti ti-calendar-due"></i><span class="n">2</span><span class="l">lotes vencem hoje</span></div>
+            <div class="alerta a-info"><i class="ti ti-file-certificate"></i><span class="n">20 d</span><span class="l">para o alvará vencer</span></div>
+          </div>
+
+</div>
+        </div>
+        <div class="fab"><i class="ti ti-plus"></i>Novo<span class="num" style="background:#fff;color:var(--acento)">3</span></div>
+        <div class="nav">
+          <div class="on"><i class="ti ti-home"></i>Início</div>
+          <div><i class="ti ti-calendar"></i>Agenda</div>
+          <div><i class="ti ti-clipboard-check"></i>Visitas</div>
+          <div><i class="ti ti-alert-triangle"></i>Ações<span class="badge">3</span></div>
+          <div><i class="ti ti-layout-grid"></i>Mais</div>
+        </div>
+        <span class="gesto"></span>
+      </div></div>
+      <figcaption>
+        <div class="tit">Responsável técnica · Início</div>
+        <div class="sub">Topo da tela, ao abrir o app</div>
+        <ol>
+          <li>Linha do tempo do dia: o que foi feito, o que está em curso e o que vem, com a ação ao lado. Compromissos delegados mostram a quem.</li>
+          <li>Riscos da carteira em quatro números. Cada um abre a lista filtrada; sem pendência, o bloco não aparece.</li>
+          <li>Botão Novo, sempre à mão: iniciar visita, agendar ou delegar, medir e gerar o dossiê para a vigilância.</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <!-- 2 · RT, rolagem -->
+    <figure>
+      <div class="aparelho"><div class="tela"><span class="cam"></span>
+        <div class="sb"><span>14:02</span><span class="r"><i class="ti ti-wifi"></i><i class="ti ti-antenna-bars-5"></i><i class="ti ti-battery-3"></i></span></div>
+        <div class="rolagem">
+          <div class="secao" style="margin-top:6px"><b>Conformidade<span class="num">4</span></b><a>Restaurante Bom Prato <i class="ti ti-chevron-down"></i></a></div>
+          <div class="card">
+            <div class="nota">
+              <div><div class="v">88%</div><div style="font-size:11px;color:var(--tinta4);margin-top:3px">última visita · 12 de setembro</div></div>
+              <div style="text-align:right"><span class="selo s-ok"><i class="ti ti-trending-up"></i>6 pontos</span><div style="margin-top:4px"><span class="selo s-info">Adequada</span></div></div>
+            </div>
+            <div class="grafico">
+              <span class="meta" style="bottom:calc(14px + 48px * .85)"></span>
+              <div style="height:62%"><span>mai</span></div><div style="height:70%"><span>jun</span></div><div style="height:66%"><span>jul</span></div><div style="height:74%"><span>ago</span></div><div style="height:82%"><span>set</span></div><div style="height:88%"><span>out</span></div>
+            </div>
+            <div class="rodape-card"><span>Pior bloco · Higienização</span><b style="color:var(--atencao)">71% · 2 reincidentes</b></div>
+                      </div>
+
+          <div class="secao"><b>Carteira<span class="num">5</span></b><a>Ordenar por risco</a></div>
+          <div class="card carteira">
+            <div class="u"><div class="nome">E.M. Aurora</div><div class="pc" style="color:var(--critico)">64%</div><div class="det">5 ações abertas · reinspeção hoje</div><div style="text-align:right"><span class="selo s-crit">Crítica</span></div></div>
+            <div class="u"><div class="nome">Cozinha Central Sul</div><div class="pc" style="color:var(--atencao)">79%</div><div class="det">Sem visita há 41 dias</div><div style="text-align:right"><span class="selo s-aten">Atenção</span></div></div>
+            <div class="u"><div class="nome">Restaurante Bom Prato</div><div class="pc">88%</div><div class="det">Visita em andamento</div><div style="text-align:right"><span class="selo s-info">Adequada</span></div></div>
+          </div>
+
+          <div class="secao"><b>Equipe<span class="num">6</span></b><a>Agenda da equipe</a></div>
+          <div class="card" style="display:flex;align-items:center;gap:10px">
+            <div style="display:flex">
+              <div class="avatar" style="width:28px;height:28px;font-size:10.5px">CS</div>
+              <div class="avatar" style="width:28px;height:28px;font-size:10.5px;margin-left:-8px;background:var(--okFundo);color:var(--ok);border:2px solid #fff">MR</div>
+              <div class="avatar" style="width:28px;height:28px;font-size:10.5px;margin-left:-8px;background:var(--atencaoFundo);color:var(--atencao);border:2px solid #fff">JL</div>
+            </div>
+            <div style="flex:1;font-size:11.5px"><b>4 visitas delegadas</b> esta semana<div style="color:var(--tinta4);font-size:10.5px">1 aguardando confirmação</div></div>
+            <i class="ti ti-chevron-right" style="color:var(--tinta4)"></i>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="on"><i class="ti ti-home"></i>Início</div>
+          <div><i class="ti ti-calendar"></i>Agenda</div>
+          <div><i class="ti ti-clipboard-check"></i>Visitas</div>
+          <div><i class="ti ti-alert-triangle"></i>Ações<span class="badge">3</span></div>
+          <div><i class="ti ti-layout-grid"></i>Mais</div>
+        </div>
+        <span class="gesto"></span>
+      </div></div>
+      <figcaption>
+        <div class="tit">Responsável técnica · Início</div>
+        <div class="sub">Mesma tela, depois de rolar</div>
+        <ol>
+          <li>Nota da unidade com a série das seis últimas visitas, a linha de 85% e o bloco mais fraco. Hoje isso só aparece dentro de Visitas.</li>
+          <li>Carteira ordenada por risco: nota baixa, ações abertas e tempo sem visita. Toque troca a unidade.</li>
+          <li>Resumo das visitas delegadas, com acesso à agenda de cada pessoa da equipe.</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <!-- 3 · Equipe da cozinha -->
+    <figure>
+      <div class="aparelho"><div class="tela"><span class="cam"></span>
+        <div class="sb"><span>11:20</span><span class="r"><i class="ti ti-wifi"></i><i class="ti ti-antenna-bars-5"></i><i class="ti ti-battery-3"></i></span></div>
+        <div class="rolagem">
+          <div class="topo">
+            <div class="avatar" style="background:var(--okFundo);color:var(--ok)">JL</div>
+            <div class="quem"><div class="ola">Bom dia, João</div><div class="unidade">Restaurante Bom Prato <i class="ti ti-chevron-down"></i></div></div>
+            <div class="sino"><i class="ti ti-bell"></i></div>
+          </div>
+
+          <div class="turno">
+            <div class="k">Turno da manhã · 06:00 às 14:00<span class="num" style="background:#fff;color:var(--tinta)">1</span></div>
+            <div class="t">4 de 7 tarefas feitas</div>
+            <div class="barra"><i style="width:57%"></i></div>
+            <div class="p"><span>Próxima: medir Câmara 2</span><span>agora</span></div>
+          </div>
+
+          <div class="secao"><b>Tarefas do turno<span class="num">2</span></b><span>3 pendentes</span></div>
+          <div class="card">
+            <div class="tarefa"><span class="ic" style="background:var(--criticoFundo);color:var(--critico)"><i class="ti ti-temperature"></i></span><div><div class="t">Câmara 2 · resfriados</div><div class="d">7,4 °C às 07:05 · faixa 0 a 5</div></div><span class="btn p">Medir</span></div>
+            <div class="tarefa"><span class="ic" style="background:var(--atencaoFundo);color:var(--atencao)"><i class="ti ti-snowflake"></i></span><div><div class="t">Resfriamento · frango</div><div class="d">55 °C → 10 °C · restam 48 min</div></div><span class="temp" style="color:var(--atencao)">1:12</span></div>
+            <div class="tarefa"><span class="ic" style="background:var(--papel3);color:var(--tinta2)"><i class="ti ti-tag"></i></span><div><div class="t">Etiquetar molho branco</div><div class="d">Ficha técnica v3 · 4 porções</div></div><span class="btn">Abrir</span></div>
+            <div class="tarefa"><span class="ic" style="background:var(--okFundo);color:var(--ok)"><i class="ti ti-check"></i></span><div><div class="t" style="color:var(--tinta4)">Câmara 1 · laticínios</div><div class="d">3,2 °C às 07:02 · medida por Ana</div></div><span class="temp" style="color:var(--ok)">3,2°</span></div>
+          </div>
+
+          <div class="secao"><b>Vencem hoje<span class="num">3</span></b><a>Validades</a></div>
+          <div class="card">
+            <div class="tarefa"><span class="ic" style="background:var(--atencaoFundo);color:var(--atencao)"><i class="ti ti-clock"></i></span><div><div class="t">Molho branco · L-0412</div><div class="d">vence às 16:00 · câmara 1</div></div><span class="selo s-aten">5 h</span></div>
+          </div>
+        </div>
+        <div class="fixos"><div class="p"><i class="ti ti-plus"></i>Registrar lote</div><div class="s"><i class="ti ti-temperature"></i>Medir</div></div>
+        <div class="nav">
+          <div class="on"><i class="ti ti-home"></i>Início</div>
+          <div><i class="ti ti-tag"></i>Produção</div>
+          <div><i class="ti ti-calendar-due"></i>Validades<span class="badge">2</span></div>
+          <div><i class="ti ti-temperature"></i>Temp.</div>
+          <div><i class="ti ti-layout-grid"></i>Mais</div>
+        </div>
+        <span class="gesto"></span>
+      </div></div>
+      <figcaption>
+        <div class="tit">Equipe da cozinha · Início</div>
+        <div class="sub">O app abre no turno, não em números</div>
+        <ol>
+          <li>Progresso do turno e a próxima tarefa. A RT acompanha o mesmo progresso de longe.</li>
+          <li>Tarefas em ordem de urgência: medição fora da faixa, resfriamento com cronômetro, etiqueta a emitir. Concluídas descem.</li>
+          <li>Lotes que vencem no turno. Os dois botões fixos cobrem o que a cozinha mais faz: registrar lote e medir.</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <!-- 4 · Mais -->
+    <figure>
+      <div class="aparelho"><div class="tela"><span class="cam"></span>
+        <div class="sb"><span>14:03</span><span class="r"><i class="ti ti-wifi"></i><i class="ti ti-antenna-bars-5"></i><i class="ti ti-battery-3"></i></span></div>
+        <div class="rolagem">
+          <div class="cab"><h3>Mais</h3><p>Todos os módulos da operação</p></div>
+          <div class="busca"><i class="ti ti-search"></i>Buscar lote, ficha, unidade ou pessoa<span class="num">1</span></div>
+
+          <div class="secao"><b>Operação<span class="num">2</span></b></div>
+          <div class="card grupo">
+            <div class="item"><i class="ti ti-alert-triangle ic"></i><div>Plano de ação<div class="x">3 atrasadas</div></div><i class="ti ti-chevron-right seta"></i></div>
+            <div class="item"><i class="ti ti-folder ic"></i><div>Documentos<div class="x">1 vence em 20 dias</div></div><i class="ti ti-chevron-right seta"></i></div>
+          </div>
+
+          <div class="secao"><b>Cadastros</b></div>
+          <div class="card grupo">
+            <div class="item"><i class="ti ti-list-check ic"></i><div>Modelos de visita<div class="x">2 publicados · 1 rascunho</div></div><i class="ti ti-chevron-right seta"></i></div>
+            <div class="item"><i class="ti ti-chef-hat ic"></i><div>Fichas, insumos e produtos</div><i class="ti ti-chevron-right seta"></i></div>
+            <div class="item"><i class="ti ti-fridge ic"></i><div>Equipamentos</div><i class="ti ti-chevron-right seta"></i></div>
+          </div>
+
+          <div class="secao"><b>Conta</b></div>
+          <div class="card grupo">
+            <div class="item"><i class="ti ti-refresh ic"></i><div>Sincronização<div class="x" style="color:var(--ok)">Tudo enviado · 13:58</div></div><i class="ti ti-chevron-right seta"></i></div>
+          </div>
+        </div>
+        <div class="nav">
+          <div><i class="ti ti-home"></i>Início</div>
+          <div><i class="ti ti-calendar"></i>Agenda</div>
+          <div><i class="ti ti-clipboard-check"></i>Visitas</div>
+          <div><i class="ti ti-alert-triangle"></i>Ações<span class="badge">3</span></div>
+          <div class="on"><i class="ti ti-layout-grid"></i>Mais</div>
+        </div>
+        <span class="gesto"></span>
+      </div></div>
+      <figcaption>
+        <div class="tit">Mais · todos os módulos</div>
+        <div class="sub">Substitui “Todos os módulos” do Início</div>
+        <ol>
+          <li>Busca única: encontra lote, ficha, unidade ou pessoa sem saber em que módulo está.</li>
+          <li>Módulos agrupados por uso, cada um com seu estado ao lado. O que hoje fica escondido passa a estar a um toque.</li>
+        </ol>
+      </figcaption>
+    </figure>
+  </div>
+
+  <section class="comparacao">
+    <h2>O que muda em relação ao app atual</h2>
+    <p>Nenhuma regra de negócio nova: as telas leem os dados que o aplicativo já guarda.</p>
+    <table>
+      <thead><tr><th>Área</th><th>Hoje</th><th>Proposta</th></tr></thead>
+      <tbody>
+        <tr><td>Início</td><td class="antes">Igual para todos os perfis, centrado em lotes ativos e equipamentos.</td><td>Por perfil: o dia e a carteira para a RT, o turno para a cozinha, nota e relatórios para o cliente.</td></tr>
+        <tr><td>Agenda</td><td class="antes">Escondida em “Todos os módulos”.</td><td>Aba fixa para RT e nutricionista, com a linha do tempo do dia no Início.</td></tr>
+        <tr><td>Plano de ação</td><td class="antes">Acessado de dentro de cada visita.</td><td>Aba “Ações” com contador de atrasadas, para toda a carteira.</td></tr>
+        <tr><td>Conformidade</td><td class="antes">Só dentro de Visitas, sem visão da carteira.</td><td>Nota, tendência e pior bloco no Início; carteira ordenada por risco.</td></tr>
+        <tr><td>Módulos</td><td class="antes">Quatro atalhos e uma lista expansível.</td><td>Tela Mais com busca e grupos, cada item com seu estado.</td></tr>
+        <tr><td>Turno da cozinha</td><td class="antes">Tarefas espalhadas entre Temperaturas, Validades e Produção.</td><td>Tarefas do turno numa lista só, em ordem de urgência, com registrar e medir sempre à mão.</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+</body>
+</html>

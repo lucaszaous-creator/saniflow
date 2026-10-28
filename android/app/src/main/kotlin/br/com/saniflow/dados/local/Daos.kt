@@ -130,6 +130,10 @@ interface CadastroDao {
     @Query("UPDATE compromisso SET situacao = :situacao WHERE id = :id")
     suspend fun mudarSituacaoDoCompromisso(id: String, situacao: String)
 
+    /** Compromissos de toda a equipe no período: o Início mostra o que foi delegado. */
+    @Query("SELECT * FROM compromisso WHERE quando BETWEEN :de AND :ate ORDER BY quando")
+    suspend fun compromissosNoPeriodoAgora(de: LocalDateTime, ate: LocalDateTime): List<CompromissoEntidade>
+
     @Query("SELECT * FROM ficha_tecnica WHERE unidadeId = :unidadeId ORDER BY nome")
     fun fichasDaUnidade(unidadeId: String): Flow<List<FichaEntidade>>
 
@@ -175,6 +179,10 @@ interface LoteDao {
 
     @Query("SELECT * FROM lote WHERE unidadeId = :unidadeId ORDER BY criadoEm DESC LIMIT :limite")
     fun recentes(unidadeId: String, limite: Int = 100): Flow<List<LoteEntidade>>
+
+    /** Base da busca local da tela Mais: os lotes mais recentes da unidade. */
+    @Query("SELECT * FROM lote WHERE unidadeId = :unidadeId ORDER BY criadoEm DESC LIMIT :limite")
+    suspend fun recentesAgora(unidadeId: String, limite: Int): List<LoteEntidade>
 
     /**
      * Lotes manipulados dentro de um período — a base do relatório de perdas.
@@ -341,6 +349,13 @@ interface VisitaDao {
     @Query("SELECT * FROM visita WHERE situacao IN ('RASCUNHO', 'EM_ANDAMENTO') ORDER BY iniciadaEm DESC")
     fun emAndamento(): Flow<List<VisitaEntidade>>
 
+    @Query("SELECT * FROM visita WHERE situacao IN ('RASCUNHO', 'EM_ANDAMENTO') ORDER BY iniciadaEm DESC")
+    suspend fun emAndamentoAgora(): List<VisitaEntidade>
+
+    /** Visitas que a profissional encerrou no período: a linha «feita» do dia. */
+    @Query("SELECT * FROM visita WHERE donoId = :donoId AND encerradaEm BETWEEN :de AND :ate ORDER BY encerradaEm")
+    suspend fun encerradasDoDono(donoId: String, de: Instant, ate: Instant): List<VisitaEntidade>
+
     @Query(
         """
         SELECT * FROM visita
@@ -401,6 +416,10 @@ interface VisitaDao {
 
     @Query("SELECT * FROM nao_conformidade WHERE unidadeId = :unidadeId AND fechadaEm IS NULL")
     suspend fun abertasAgora(unidadeId: String): List<NaoConformidadeEntidade>
+
+    /** Abertas de toda a carteira, para contar ações por unidade. */
+    @Query("SELECT * FROM nao_conformidade WHERE fechadaEm IS NULL")
+    suspend fun todasAbertasAgora(): List<NaoConformidadeEntidade>
 
     @Query(
         """

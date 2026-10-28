@@ -89,7 +89,8 @@ app/src/main/kotlin/br/com/saniflow/
 
 | Tela | Arquivo | O que faz |
 |---|---|---|
-| Início | `TelaInicio.kt` | Resumo da unidade e fila de ações |
+| Início | `TelaInicio.kt`, `InicioDeCampo.kt`, `InicioDaCozinha.kt` | Por perfil: dia, alertas, conformidade, carteira e equipe (RT e nutricionista); turno e tarefas (cozinha); resumo somente leitura (cliente) |
+| Mais | `TelaMais.kt` | Busca local (lote, ficha, unidade, pessoa) e módulos agrupados com estado |
 | Produção | `TelaNovoLote.kt` | Registro de lote, quantidade e validade, com rastreio e fila offline |
 | Validades | `TelaValidades.kt` | Semáforo por câmara, prateleira e lote |
 | Rastreio | `TelaRastreio.kt` | Histórico completo na leitura do QR |
@@ -107,6 +108,24 @@ app/src/main/kotlin/br/com/saniflow/
 | Ficha técnica | `TelaFichaTecnica.kt` | Rendimento, custo por porção e rótulo |
 | Ações corretivas | `TelaPlanoDeAcao.kt` | Plano, responsável, prazo, execução e verificação técnica de eficácia |
 | Minha conta | `TelaMinhaConta.kt` | Identidade, unidade ativa e saída sem apagar dados locais |
+
+## Início por perfil e navegação
+
+Segue `design/proposta-v4/inicio.html`. As regras (linha do tempo do dia, alertas,
+carteira por risco, turno da cozinha, busca e estado dos módulos) ficam em
+`core/painel`; `RepositorioDoPainel` só lê o Room e não grava nada.
+
+- **RT e nutricionista:** abas Início · Agenda · Visitas · Ações (selo com as ações
+  atrasadas da unidade) · Mais. O botão **Novo** abre visita, compromisso (fora da
+  demonstração, como na Agenda), medição e dossiê.
+- **Equipe da cozinha:** abas Início · Produção · Validades (selo com os lotes que
+  vencem hoje) · Temp. · Mais. O Início mostra o turno, as tarefas em ordem de
+  urgência, os lotes do dia e os botões fixos Registrar lote e Medir.
+- **Cliente:** continua no resumo somente leitura, fora do grafo de abas.
+
+Tela que é aba para um perfil abre empilhada, com voltar, para o outro. O tablet usa as
+mesmas abas na navegação lateral. `Rotas.abas` continua sendo a lista da prévia do site
+e do iOS que `conferir-telas.py` cobra; a barra do Android vem de `Rotas.abasDe(perfil)`.
 
 ## Produção sem impressão
 

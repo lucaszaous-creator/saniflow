@@ -234,7 +234,7 @@ class ModeloDeTemperaturas(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos: () -> Unit = {}) {
+fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos: () -> Unit = {}, aoVoltar: (() -> Unit)? = null) {
     val modelo: ModeloDeTemperaturas = lembrarModelo { ModeloDeTemperaturas(it) }
     val podeExcluir by modelo.podeExcluir.collectAsStateWithLifecycle()
     var excluindo by remember { mutableStateOf<Id?>(null) }
@@ -344,6 +344,7 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
         CabecalhoDeTela(
             titulo = "Temperaturas",
             subtitulo = "Turno da ${modelo.turno.rotulo.lowercase()}",
+            aoVoltar = aoVoltar,
             acessorio = {
                 if (desvios > 0) Selo("$desvios desvio", TomDeSelo.CRITICO)
                 else if (linhas.isNotEmpty() && linhas.none { it.pendenteNoTurno }) Selo("em dia", TomDeSelo.OK)

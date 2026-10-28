@@ -1,6 +1,7 @@
 package br.com.saniflow.navegacao
 
 import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Perfil
 
 /**
  * Rotas do aplicativo.
@@ -27,6 +28,17 @@ object Rotas {
     const val PERDAS = "perdas"
     const val PLANO_DE_ACAO = "plano-de-acao"
     const val MINHA_CONTA = "minha-conta"
+    const val MAIS = "mais"
+
+    /**
+     * Plano de ação com filtro opcional de atrasadas.
+     *
+     * `plano-de-acao` sozinho continua abrindo a tela: o argumento é de consulta e
+     * tem padrão, então os links e a aba antigos não mudam.
+     */
+    const val ARG_ATRASADAS = "atrasadas"
+    const val PLANO_DE_ACAO_COM_FILTRO = "$PLANO_DE_ACAO?$ARG_ATRASADAS={$ARG_ATRASADAS}"
+    fun planoDeAcao(soAtrasadas: Boolean) = if (soAtrasadas) "$PLANO_DE_ACAO?$ARG_ATRASADAS=true" else PLANO_DE_ACAO
 
     // ── Acesso e cadastro ─────────────────────────────────────────────────
     const val ENTRADA = "entrada"
@@ -104,7 +116,15 @@ object Rotas {
     fun itemDeApontamento(argumento: String?): Id? =
         argumento?.takeIf { it.isNotBlank() && it != "geral" }?.let(::Id)
 
-    /** As cinco abas da barra inferior. */
+    /**
+     * As cinco abas da prévia do site e do iOS, na ordem que `conferir-telas.py`
+     * cobra das três superfícies.
+     *
+     * No Android a barra agora é por perfil ([abasDe]): a cozinha usa esta lista
+     * com «Mais» no lugar de «Visitas», e a responsável técnica navega por agenda,
+     * visitas e ações. Quando o iOS e a prévia seguirem, esta lista e o
+     * conferidor mudam juntos.
+     */
     val abas = listOf(
         Aba(INICIO, "Início"),
         Aba(NOVO_LOTE, "Produção"),
@@ -112,6 +132,23 @@ object Rotas {
         Aba(TEMPERATURAS, "Temperaturas"),
         Aba(VISITAS, "Visitas")
     )
+
+    /** Equipe da cozinha: produção, validades e temperatura, como antes, e Mais. */
+    val abasDaCozinha: List<Aba> = abas.filter { it.rota != VISITAS } + Aba(rota = MAIS, titulo = "Mais")
+
+    /** Responsável técnica e nutricionista: o dia, a agenda, as visitas e as ações. */
+    val abasDeCampo: List<Aba> = listOf(
+        Aba(rota = INICIO, titulo = "Início"),
+        Aba(rota = AGENDA, titulo = "Agenda"),
+        Aba(rota = VISITAS, titulo = "Visitas"),
+        Aba(rota = PLANO_DE_ACAO, titulo = "Ações"),
+        Aba(rota = MAIS, titulo = "Mais")
+    )
+
+    fun abasDe(perfil: Perfil): List<Aba> = if (perfil.conduzVisita) abasDeCampo else abasDaCozinha
+
+    /** A rota sem os argumentos de consulta: `plano-de-acao?atrasadas={…}` vira `plano-de-acao`. */
+    fun semConsulta(rota: String?): String? = rota?.substringBefore('?')
 
     data class Aba(val rota: String, val titulo: String)
 

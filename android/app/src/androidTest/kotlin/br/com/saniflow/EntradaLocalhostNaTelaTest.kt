@@ -46,7 +46,7 @@ class EntradaLocalhostNaTelaTest {
             if (tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isNotEmpty()) {
                 tela.onNodeWithText("Agora não").performClick()
             }
-            tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
             // A ajuda continua acessível após dispensar a apresentação inicial.
             tela.onNodeWithContentDescription("Conhecer o app").performClick()
             tela.onNodeWithText("1 de 3").assertIsDisplayed()
@@ -58,9 +58,11 @@ class EntradaLocalhostNaTelaTest {
             tela.onNodeWithText("3 de 3").assertIsDisplayed()
             tela.onNodeWithText("Saiba por onde começar.").assertIsDisplayed()
             tela.onNodeWithText("Começar a usar").performClick()
-            tela.onNodeWithContentDescription("Temperaturas").performClick()
+            // «Mais» existe na barra de todos os perfis operacionais.
+            tela.onNodeWithContentDescription("Mais").performClick()
+            tela.onNodeWithText("Todos os módulos da operação").assertIsDisplayed()
             tela.onNodeWithContentDescription("Início").performClick()
-            tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
             tela.onNodeWithText("Agora não").assertDoesNotExist()
             runBlocking {
                 val estado = app.sessao.estado.first()
