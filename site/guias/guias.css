@@ -19,7 +19,7 @@ h1,h2,h3{font-family:var(--display);line-height:1.18;letter-spacing:-.02em;color
 .guide-header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
 .guide-header .wrap{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
-.brand img{width:32px;height:32px;border-radius:9px}.brand span{font:700 20px var(--display);letter-spacing:-.03em}
+.brand img{height:30px;width:auto}
 .header-links{display:flex;align-items:center;gap:18px;font-size:14px;font-weight:600}
 .header-links a{color:var(--ink);text-decoration:none}
 .header-links a:hover{color:var(--brand)}
@@ -121,7 +121,7 @@ tbody tr:last-child td{border-bottom:0}
 @media(max-width:600px){
   body{font-size:16.5px}
   .header-links .hide-sm{display:none}
-  .brand span{font-size:20px}
+  .brand img{height:26px}
   .answer-box{padding:16px 16px}
   .answer-box p{font-size:17px}
   .lede{font-size:18px}

@@ -1,6 +1,8 @@
 # Briefing de identidade visual: Bopra
 
-Data: 27/10/2026. Para aprovação do dono antes de qualquer desenho.
+Data: 27/10/2026. Direção aprovada pelo dono no mesmo dia: "broto no b" (ver
+`site/brand/README.md`), escolhida a partir das opções que ele selecionou; a direção
+"assinatura" proposta abaixo não foi adotada.
 Painel de referências: capturas reais de 10 sites do setor, feitas nesta data
 (fora do repositório, por serem material de terceiros).
 

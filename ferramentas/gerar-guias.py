@@ -1585,7 +1585,7 @@ GUIDES.append(dict(
 ))
 
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
-CSS_VERSION = '20261027-4'
+CSS_VERSION = '20261027-5'
 
 # Textos fixos por idioma. `root` é o caminho relativo até site/ e `land`
 # a landing do idioma, ambos a partir da pasta de guias daquele idioma.
@@ -1677,12 +1677,12 @@ def head(lang, title, desc, og_type, url, alternates):
 def header(lang):
     t = L[lang]
     return (f'<a class="skip-link" href="#conteudo">{t["skip"]}</a>\n'
-            f'<header class="guide-header"><div class="wrap"><a class="brand" href="{t["land"]}" aria-label="{t["home_label"]}"><img src="{t["root"]}brand/bopra-mark.svg" alt="" width="32" height="32"><span>Bopra</span></a><nav class="header-links" aria-label="{t["nav_label"]}">{t["nav"]}</nav></div></header>\n')
+            f'<header class="guide-header"><div class="wrap"><a class="brand" href="{t["land"]}" aria-label="{t["home_label"]}"><img src="{t["root"]}brand/bopra-logotipo.svg" alt="Bopra" height="30" width="80"></a><nav class="header-links" aria-label="{t["nav_label"]}">{t["nav"]}</nav></div></header>\n')
 
 
 def footer(lang):
     t = L[lang]
-    return (f'<footer class="guide-footer"><div class="wrap"><div><a class="brand" href="{t["land"]}"><img src="{t["root"]}brand/bopra-mark.svg" alt="" width="28" height="28"><span>Bopra</span></a>{t["foot"]}</div>'
+    return (f'<footer class="guide-footer"><div class="wrap"><div><a class="brand" href="{t["land"]}"><img src="{t["root"]}brand/bopra-logotipo.svg" alt="Bopra" height="26" width="69"></a>{t["foot"]}</div>'
             f'<nav aria-label="{t["foot_nav_label"]}">{t["foot_nav"]}</nav></div></footer>\n')
 
 
