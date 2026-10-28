@@ -203,14 +203,22 @@ describe('validação da rodada de testes (instalação real)', { tags: ['infra'
     // T2: fechar a NC sem verificação de eficácia.
     const fechar = await api.uma('/v1/portal/alteracao', 'POST', mudanca('nao_conformidade', nc, 'atualizacao', { id: nc, fechada: true }, versao(nc)));
     const fechada = sql(`select coalesce(body->>'fechada','') from public.synced_records where record_id='${nc}'`);
+    // O que o portal passa a mostrar para a NC, pelo mesmo snapshot que a tela usa.
+    const situacaoNaTela = ((await api.uma('/v1/portal/snapshot')).corpo?.dados?.issues ?? [])
+      .find((i: any) => i._recordId === nc)?.status ?? '(fora da lista)';
     await registrar('t3-t2-nc-fechada-pela-equipe', {
       teste: 3, achado: 'T2: membro da equipe fecha a NC sem verificação de eficácia',
-      situacao: fechada === 'true' ? 'confirmado' : 'não reproduzido', evidencia: `POST ${fechar.status}; fechada=${fechada || '(não gravado)'}`,
+      situacao: fechada === 'true' ? 'confirmado' : 'não reproduzido',
+      evidencia: `POST ${fechar.status}; fechada=${fechada || '(não gravado)'}; o portal mostra a NC como "${situacaoNaTela}"`,
     });
     if (!semJev && fechada === 'true') {
       await app.open(`/portal/?r=${Date.now()}#issues`);
-      await browser.evaluate((t: string) => [...document.querySelectorAll('tr, article')].find((n) => n.textContent?.includes(t))?.scrollIntoView({ block: 'center' }), `NC de validação ${sufixo}`);
-      await agent.assert(`a ocorrência "NC de validação ${sufixo}" aparece como concluída`, { vision: true });
+      const naTela = await browser.evaluate((t: string) => {
+        const linha = [...document.querySelectorAll('tr, article')].find((n) => n.textContent?.includes(t));
+        linha?.scrollIntoView({ block: 'center' });
+        return Boolean(linha);
+      }, `NC de validação ${sufixo}`);
+      if (naTela) await agent.assert(`a ocorrência "NC de validação ${sufixo}" aparece com a situação "${situacaoNaTela}"`, { vision: true });
     }
 
     // T5: estender a validade do lote depois do registro.

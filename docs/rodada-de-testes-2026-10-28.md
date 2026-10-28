@@ -705,6 +705,29 @@ Nenhuma infraestrutura nova: tudo resolve no PostgreSQL.
 
 Lista e plano feitos. Esperando OK; cada migration é mostrada antes de rodar.
 
+## Validação com e2e e Jev (procedimento)
+
+Pedido do proprietário depois do quinto teste: validar com e2e e Jev os
+achados dos 5 prompts, para ter um procedimento que se repete. Cada achado
+virou um caso que roda de verdade e grava se foi **confirmado** (o problema
+aparece) ou **não reproduzido** (não aparece, ou não aparece mais depois da
+correção). Os casos passam nos dois vereditos: garantem que a observação foi
+feita; o veredito fica no relatório. Depois de cada correção, o mesmo comando
+mostra o caso virando "não reproduzido".
+
+### Como rodar
+
+| Onde | Comando | Relatório |
+|---|---|---|
+| Portal local (servidor simulado), e2e + Jev | `PATH=/opt/nvm/versions/node/v24.22.1/bin:$PATH npx e2e run tests/validacao-rodada.e2e.ts` | `.e2e/validacao-rodada.json` |
+| Instalação real em Docker (Postgres, API, Caddy, Mailpit), e2e + Jev | `npx e2e run --config e2e.infra.config.ts tests-infra/validacao-rodada.e2e.ts` (rodar sozinho: faz 3 logins e o limite é 5 a cada 15 min) | `.e2e/validacao-rodada-infra.json` |
+| Webhook da Stripe na instalação real | `node ferramentas/validar-webhook-infra.mjs` | `.e2e/validacao-webhook-infra.json` |
+| Banco (S1 a S4), PostgreSQL descartável | `psql -h 127.0.0.1 -p 55440 -U postgres -d postgres -X -q -A -f ferramentas/validar-banco-s1-s4.sql` | saída do psql |
+| API sem banco | `npm --prefix api test` | saída do node --test |
+| API + Postgres real (inclui webhooks e idempotência da Stripe) | `python3 ferramentas/testar-postgres-local.py --bin <bin do PG> --load-mixed --api-hook api/scripts/test-api-postgres.mjs --output <arquivo>` (como usuário sem root) | JSON de saída |
+
+<!-- resultados-validacao -->
+
 ## Conclusão
 
 _Preenchida depois do quinto teste, junto com a pergunta final._
