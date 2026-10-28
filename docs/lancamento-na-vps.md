@@ -145,6 +145,11 @@ e rode o instalador de novo.
 
 ## Antes de vender
 
-- **Privacidade e termos de uso:** a LGPD exige essas páginas antes de receber dados de clientes.
+- **Privacidade e termos de uso:** as páginas já existem em português e espanhol (`site/privacidade.html`, `site/termos.html`, `site/es/privacidad.html`, `site/es/terminos.html`), sem nenhum dado pessoal seu. Faltam os dados **da empresa**, que só você tem:
+  - razão social, CNPJ e endereço da sede, e a cidade do foro;
+  - se haverá encarregado de dados (DPO) nomeado; hoje o canal é o e-mail de contato;
+  - os prazos que escrevi e você precisa aprovar ou trocar: aviso de 30 dias antes de reajuste, sem reembolso proporcional do mês corrente, responsabilidade limitada ao valor pago nos últimos 12 meses, resposta a pedidos de titulares em até 15 dias, registros de acesso guardados por 6 meses e backups por 14 dias.
+
+  Peça a revisão de um advogado antes de vender.
 - **Normas:** os textos e prazos da RDC 216 no sistema precisam da revisão de um profissional habilitado. A lista está em `docs/regras-de-dominio.md`.
 - **Aplicativos nas lojas:** dependem da conta Google Play e da conta Apple Developer. A conta Apple exige o número D-U-N-S, que leva de uma a duas semanas. O portal web funciona sem eles.
