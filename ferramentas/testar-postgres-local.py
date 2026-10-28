@@ -823,6 +823,91 @@ and not exists(select 1 from jsonb_array_elements(data->'recusados') rejection w
             +recusa(rpc([specific(7503,301,'lote',{'unidadeId':uid(11),'venceEmIso':(lot_date+datetime.timedelta(days=60)).isoformat()+'T23:59:00'},kind='ATUALIZACAO',base=1,author=3)]),'LOTE_VALIDADE_IMUTAVEL','equipe estende a validade')
             +aceita(rpc([specific(7504,301,'lote',{'unidadeId':uid(11),'venceEmIso':vence_z,'observacao':'Baixa de outra plataforma'},kind='ATUALIZACAO',base=1,author=3)]),'mesmo instante em ISO Z')
             +confere(f"app_private.lot_instant({corpo_de(301,'lote')}->>'venceEmIso','America/Sao_Paulo')=app_private.lot_instant('{lote['venceEmIso']}','America/Sao_Paulo')",'validade gravada é a original'))
+        # Modelos de visita (docs/contrato-modelos-de-visita.md, migration 20261030000000).
+        def item_de_modelo(n,**extra):
+            return {'id':uid(9000+n),'ordem':n,'bloco':'Câmaras','titulo':f'Item {n}','texto':f'Critério do item {n}.',
+                'exigeFotoQuandoNaoConforme':False,'gravidadePadrao':'MEDIA','normaReferencia':None,'permiteNaoSeAplica':True,**extra}
+        itens_modelo=[item_de_modelo(1),item_de_modelo(2,tipo='numero',faixa={'minimo':0,'maximo':5,'unidade':'°C'}),
+            item_de_modelo(3,tipo='texto'),item_de_modelo(4,tipo='sim_nao',naoConformeQuando='sim'),
+            item_de_modelo(5,tipo='multipla_escolha',opcoes=[{'rotulo':'Funcionando','conforme':True},{'rotulo':'Parado','conforme':False}])]
+        def modelo(**extra):
+            return {'nome':'Câmaras frias','segmento':'RESTAURANTE','versao':1,'substituiVersao':None,'origemId':None,
+                'situacao':'rascunho','doSistema':False,'itens':itens_modelo,**extra}
+        def roteiro(change_id,record_id,body,kind='CRIACAO',base=0,author=1):
+            return specific(change_id,record_id,'roteiro',body,kind=kind,base=base,author=author)
+        def roteiro_de(record):
+            return f"(select body from public.visit_templates where record_id='{uid(record)}')"
+        regra('Modelos: só RT e nutricionista gravam, com contrato, versões e situação conferidos no servidor',actor(3)
+            +recusa(rpc([roteiro(9101,9201,modelo(),author=3)]),'PERFIL_SEM_PERMISSAO','equipe cria modelo')
+            +actor(1)
+            +recusa(rpc([roteiro(9102,9202,modelo(itens=[item_de_modelo(1,tipo='numero')]))]),'ROTEIRO_INVALIDO','número sem faixa')
+            +recusa(rpc([roteiro(9103,9203,modelo(itens=[item_de_modelo(1),item_de_modelo(3)]))]),'ROTEIRO_INVALIDO','ordem com buraco')
+            +recusa(rpc([roteiro(9104,9204,modelo(doSistema=True))]),'ROTEIRO_INVALIDO','doSistema enviado pelo cliente')
+            +recusa(rpc([roteiro(9105,9205,modelo(itens=[item_de_modelo(1,tipo='multipla_escolha',opcoes=[{'rotulo':'A','conforme':True},{'rotulo':'A','conforme':False}])]))]),'ROTEIRO_INVALIDO','opções repetidas')
+            +recusa(rpc([{**roteiro(9106,9206,modelo()),'registroId':'roteiro-rdc216'}]),'ROTEIRO_PUBLICADO_IMUTAVEL','gravar o modelo do sistema')
+            +recusa(rpc([roteiro(9107,9207,modelo(substituiVersao=uid(9201)))]),'ROTEIRO_VERSAO_INVALIDA','versão 1 substituindo outra')
+            +recusa(rpc([roteiro(9108,9208,modelo(versao=2,substituiVersao=uid(9999)))]),'ROTEIRO_VERSAO_INVALIDA','versão 2 sem a anterior')
+            +recusa(rpc([roteiro(9109,9209,modelo(situacao='arquivado'))]),'ROTEIRO_INVALIDO','criação já arquivada')
+            +aceita(rpc([roteiro(9110,9210,modelo(unidadeId=uid(11)))]),'RT cria rascunho; a unidade enviada pelo app é ignorada')
+            +aceita(rpc([roteiro(9110,9210,modelo(unidadeId=uid(11)))]),'replay idêntico')
+            +aceita(rpc([roteiro(9111,9210,{'nome':'Câmaras frias e freezers','itens':itens_modelo[:3]},kind='ATUALIZACAO',base=1)]),'rascunho muda nome e itens')
+            +recusa(rpc([roteiro(9112,9210,{'versao':2},kind='ATUALIZACAO',base=2)]),'ROTEIRO_VERSAO_INVALIDA','rascunho troca a versão')
+            +aceita(rpc([roteiro(9113,9210,{'situacao':'publicado'},kind='ATUALIZACAO',base=2)]),'publicar')
+            +recusa(rpc([roteiro(9114,9210,{'nome':'Outro nome'},kind='ATUALIZACAO',base=3)]),'ROTEIRO_PUBLICADO_IMUTAVEL','publicado muda nome')
+            +recusa(rpc([roteiro(9115,9210,{'situacao':'rascunho'},kind='ATUALIZACAO',base=3)]),'ROTEIRO_PUBLICADO_IMUTAVEL','publicado volta a rascunho')
+            +recusa(rpc([roteiro(9116,9210,{},kind='EXCLUSAO',base=3)]),'ROTEIRO_PUBLICADO_IMUTAVEL','excluir publicado')
+            +aceita(rpc([roteiro(9117,9211,modelo(versao=2,substituiVersao=uid(9210),situacao='publicado',itens=itens_modelo))]),'nova versão publicada')
+            +aceita(rpc([roteiro(9118,9210,{'situacao':'arquivado'},kind='ATUALIZACAO',base=3)]),'arquivar a versão 1')
+            +aceita(rpc([roteiro(9119,9210,{'situacao':'publicado'},kind='ATUALIZACAO',base=4)]),'desarquivar')
+            +aceita(portal_rpc(roteiro(9120,9212,modelo(nome='Rascunho do portal'))),'portal cria rascunho')
+            +aceita(portal_rpc(roteiro(9121,9212,{},kind='EXCLUSAO',base=1)),'portal exclui rascunho')
+            +confere(f"{roteiro_de(9210)}->>'situacao'='publicado' and jsonb_array_length({roteiro_de(9210)}->'itens')=3"
+                f" and (select count(*) from public.visit_template_versions where record_id='{uid(9210)}')=5"
+                f" and (select is_deleted from public.visit_templates where record_id='{uid(9212)}') and not ({roteiro_de(9210)} ? 'unidadeId')",'estado e histórico dos modelos')
+            +actor(3)
+            +f"do $$ declare j jsonb:=public.visit_templates_json('{uid(10)}'); begin if jsonb_array_length(j)<>2 or j->0->'corpo'->>'id' is distinct from j->0->>'id' or jsonb_typeof(j->0->'versao')<>'number' then raise exception 'Equipe não leu os modelos: %',j; end if; end $$;\n"
+            +actor(4)
+            +f"do $$ begin perform public.visit_templates_json('{uid(10)}'); raise exception 'Outra organização leu os modelos'; exception when insufficient_privilege then null; end $$;\n"
+            +f"do $$ begin if exists(select 1 from public.visit_templates where record_id='{uid(9210)}') then raise exception 'Outra organização leu a tabela'; end if; end $$;\n")
+        def resposta(change_id,visita,item_id,valor,resposta_,author=1,anexos=None,kind='CRIACAO',base=0):
+            return {'id':uid(change_id),'registroId':item_id,'entidade':'resposta_de_visita','tipo':kind,
+                'corpo':json.dumps({'unidadeId':uid(11),'visitaId':uid(visita),'itemId':item_id,'resposta':resposta_,'valor':valor,
+                    'comentario':None,'anexos':anexos or [],'respondidoEmMillis':1791000000500}),
+                'criadaEmMillis':1791000000000,'autorId':uid(author),'versaoBase':base}
+        extra={'id':uid(9400),'ordem':1,'bloco':'Itens extras','titulo':'Ralo entupido','texto':'Ralo da área de lavagem entupido.','tipo':'texto'}
+        regra('Modelos: visita guarda versão e itens extras; respostas seguem o tipo do item',actor(1)
+            +aceita(rpc([roteiro(9301,9210,modelo(situacao='publicado'))]),'modelo publicado')
+            +recusa(rpc([specific(9302,9311,'visita',{**visita,'roteiroId':uid(9210),'roteiroVersao':1,'itensExtras':[{**extra,'bloco':'Outro bloco'}]})]),'VISITA_INVALIDA','item extra fora do bloco')
+            +recusa(rpc([specific(9303,9312,'visita',{**visita,'roteiroId':uid(9210),'roteiroVersao':'1'})]),'VISITA_INVALIDA','roteiroVersao como texto')
+            +aceita(rpc([specific(9304,9310,'visita',{**visita,'roteiroId':uid(9210),'roteiroVersao':1,'itensExtras':[extra]})]),'visita com o modelo e um item extra')
+            +aceita(rpc([resposta(9305,9310,uid(9002),'4.5','CONFORME')]),'4,5 °C dentro de 0 a 5')
+            +recusa(rpc([resposta(9306,9310,uid(9002),'9','CONFORME')]),'RESPOSTA_INCOERENTE','9 °C marcado conforme')
+            +aceita(rpc([resposta(9307,9310,uid(9002),'9','NAO_CONFORME',kind='ATUALIZACAO',base=1)]),'9 °C fora da faixa, corrigindo a leitura')
+            +recusa(rpc([resposta(9308,9310,uid(9001),'texto','CONFORME')]),'RESPOSTA_INCOERENTE','conformidade com valor')
+            +aceita(rpc([resposta(9309,9310,uid(9003),'Câmara limpa','REGISTRADO')]),'texto registrado')
+            +recusa(rpc([resposta(9320,9310,uid(9004),'sim','CONFORME')]),'RESPOSTA_INCOERENTE','sim é não conforme neste item')
+            +aceita(rpc([resposta(9321,9310,uid(9005),'Parado','NAO_CONFORME')]),'opção não conforme')
+            +aceita(rpc([resposta(9322,9310,uid(9400),'Chamado aberto','REGISTRADO')]),'item extra registrado')
+            +recusa(rpc([resposta(9323,303,'rdc216-01','x','REGISTRADO')]),'RESPOSTA_INCOERENTE','RDC 216 não registra texto')
+            +aceita(rpc([resposta(9324,303,'rdc216-02',None,'NAO_SE_APLICA')]),'RDC 216 não se aplica')
+            +confere(f"(select count(*) from public.synced_records where entity='resposta_de_visita' and body->>'visitaId'='{uid(9310)}')=4",'respostas gravadas'))
+        regra('Arquivar: insumo e ficha aceitam só arquivado booleano',actor(1)
+            +recusa(rpc([specific(9501,101,'insumo',{'unidadeId':uid(11),'arquivado':'sim'},kind='ATUALIZACAO',base=1)]),'INSUMO_INVALIDO','arquivado como texto')
+            +aceita(rpc([specific(9502,9601,'insumo',{'unidadeId':uid(11),'nome':'Farinha','precoCentavos':500,'precoPorQuantidade':1,'precoPorUnidade':'QUILO',
+                'densidade':1,'composicaoPor100':{k:(2 if k=='gordurasTotais' else 1) for k in ['kcal','carboidratos','acucaresTotais','acucaresAdicionados','proteinas','gordurasTotais','gordurasSaturadas','gordurasTrans','fibra','sodio']},
+                'alergenicos':[],'podeConter':[],'origemDaComposicao':'ESTIMADA','transgenico':False})]),'insumo novo')
+            +aceita(rpc([specific(9503,9601,'insumo',{'unidadeId':uid(11),'arquivado':True},kind='ATUALIZACAO',base=1)]),'arquiva o insumo')
+            +aceita(rpc([specific(9504,9602,'ficha_tecnica',{'unidadeId':uid(11),'nome':'Pão','versao':1,'porcoes':10,'rendimento':{'valor':1,'unidade':'QUILO'},
+                'conservacao':'AMBIENTE','ingredientes':[{'insumoId':uid(9601),'quantidade':1,'unidade':'QUILO','fatorDeCorrecao':1}],'modoDePreparo':[],'utensilios':[]})]),'ficha nova')
+            +recusa(rpc([specific(9505,9602,'ficha_tecnica',{'unidadeId':uid(11),'nome':'Outro pão'},kind='ATUALIZACAO',base=1)]),'FICHA_INVALIDA','ficha continua imutável')
+            +recusa(rpc([specific(9506,9602,'ficha_tecnica',{'unidadeId':uid(11),'arquivado':True},kind='ATUALIZACAO',base=7)]),'VERSAO_CONFLITANTE','arquivar com versão velha')
+            +actor(3)
+            +recusa(rpc([specific(9507,9602,'ficha_tecnica',{'unidadeId':uid(11),'arquivado':True},kind='ATUALIZACAO',base=1,author=3)]),'SEM_PERMISSAO','equipe arquiva ficha')
+            +actor(1)
+            +aceita(portal_rpc(specific(9508,9602,'ficha_tecnica',{'unidadeId':uid(11),'arquivado':True},kind='ATUALIZACAO',base=1)),'portal arquiva a ficha')
+            +confere(f"{corpo_de(9601,'insumo')}->'arquivado'='true'::jsonb and {corpo_de(9602,'ficha_tecnica')}->'arquivado'='true'::jsonb"
+                f" and {corpo_de(9602,'ficha_tecnica')}->>'nome'='Pão'"
+                f" and exists(select 1 from public.audit_events where record_id='{uid(9602)}')",'arquivados, ficha intacta e trilha do portal'))
         execute('Faixas privadas não podem ser lidas ou modificadas por JWT ou workers',sql="select not has_table_privilege('authenticated','app_private.lot_ranges','SELECT') and not has_table_privilege('authenticated','app_private.lot_sequence_counters','UPDATE') and not has_table_privilege('saniflow_billing_worker','app_private.lot_ranges','SELECT') and not has_function_privilege('anon','public.reserve_lot_range(uuid,uuid,date,uuid)','EXECUTE');",expected='t')
         execute('Calendário de lote usa ano e converte Z/offset para timezone da unidade',sql="""
 select app_private.lot_local_time('2026-10-03T01:30:00Z','America/Sao_Paulo')='2026-10-02T22:30:00'::timestamp
