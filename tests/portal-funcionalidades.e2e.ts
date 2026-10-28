@@ -204,7 +204,9 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
   test('Unidades: edita o cadastro e abre a unidade nas rotinas', async ({ app, screen, browser }) => {
     await app.open('/portal/#units');
     const responsavel = `Marina Lopes ${await alvo(browser)}`;
-    await screen.getByRole('button', 'Editar cadastro').first().tap();
+    // Na suíte completa há outras unidades: o cartão é o da unidade de teste.
+    const unidade = () => screen.getByRole('main').getByRole('article').filter({ hasText: 'Cozinha local de teste' }).first();
+    await unidade().getByRole('button', 'Editar cadastro').tap();
     const dialogo = screen.getByRole('dialog', 'Editar cadastro da unidade');
     await dialogo.getByRole('textbox', 'Responsável local').fill(responsavel);
     await dialogo.getByRole('textbox', 'Município').fill('São Paulo');
@@ -214,13 +216,16 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     await expect(dialogo).toBeHidden();
     await expect(screen.getByRole('main').getByText('São Paulo · SP').first()).toBeVisible();
     // O responsável local não aparece no cartão: confere reabrindo o cadastro.
-    await screen.getByRole('button', 'Editar cadastro').first().tap();
+    await unidade().getByRole('button', 'Editar cadastro').tap();
     const reaberto = screen.getByRole('dialog', 'Editar cadastro da unidade');
     await expect(reaberto.getByRole('textbox', 'Responsável local')).toHaveValue(responsavel);
     await expect(reaberto.getByRole('combobox', 'Segmento')).toHaveValue('restaurante');
     await reaberto.getByRole('button', 'Cancelar').tap();
-    await screen.getByRole('main').getByText('Abrir unidade →').first().tap();
+    await unidade().getByText('Abrir unidade →').tap();
     await expect.poll(() => browser.evaluate(() => location.hash)).toBe('#routines');
+    await expect(screen.getByRole('combobox', 'Unidade em foco')).not.toHaveValue('all');
+    // O foco fica salvo na sessão: volta para todas as unidades.
+    await screen.getByRole('combobox', 'Unidade em foco').selectOption('all');
   });
 
   test('Fichas técnicas: cadastra um insumo com preço e alergênico; produto sem ficha avisa', async ({ app, screen, browser }) => {

@@ -93,7 +93,10 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     if (cheia) {
       const antigo = await browser.evaluate(() => [...document.querySelectorAll('main h2, main h3, main b, main strong')].map((n) => n.textContent?.trim() ?? '').find((t) => /^Equipe [A-Z0-9]{4}$/.test(t)) ?? '');
       expect(antigo, 'membro de teste antigo para desativar').not.toBe('');
-      await agent.act(`desative o acesso do membro "${antigo}" e confirme a desativação`);
+      const mostrar = screen.getByRole('button', 'Mostrar membros');
+      if (await mostrar.isVisible()) await mostrar.tap();
+      await screen.getByRole('main').getByRole('article').filter({ hasText: antigo }).first().getByRole('button', 'Desativar acesso').tap();
+      await screen.getByRole('dialog', 'Desativar acesso').getByRole('button', 'Confirmar desativação').tap();
       await expect.poll(() => browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? '')), { timeout: 15_000 }).toBe(false);
     }
     await agent.act('abra o formulário para cadastrar um membro');
