@@ -724,6 +724,9 @@
         const name=String(form.get('name')||'').trim(),cnpj=String(form.get('cnpj')||'').replace(/[.\/\-\s]/g,'');
         if(name.length<2)throw new Error('Informe um nome com pelo menos 2 caracteres.');
         if(cnpj&&!/^\d{14}$/.test(cnpj))throw new Error('Informe os 14 dígitos do CNPJ ou deixe o campo vazio.');
+        // Dígitos verificadores (o servidor confere igual, em api/src/cnpj.js); o CNPJ já gravado e não alterado passa.
+        const dv=n=>{const s=[...n].reverse().reduce((t,d,i)=>t+Number(d)*(2+i%8),0)%11;return s<2?0:11-s;};
+        if(cnpj&&cnpj!==(unit?.cnpj||'')&&(/^(\d)\1{13}$/.test(cnpj)||dv(cnpj.slice(0,12))!==Number(cnpj[12])||dv(cnpj.slice(0,13))!==Number(cnpj[13])))throw new Error('CNPJ inválido: os dígitos verificadores não conferem. Confira o número ou deixe o campo vazio.');
         const body={nome:name,segmento:form.get('segment'),cnpj,municipio:String(form.get('municipality')||'').trim(),uf:form.get('state'),responsavel:String(form.get('responsible')||'').trim(),fuso:form.get('zone')};
         const serialized=JSON.stringify(body);
         if(lastPayload&&serialized!==lastPayload)operationId=randomUuid();
