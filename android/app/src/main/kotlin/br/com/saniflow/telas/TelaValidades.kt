@@ -116,7 +116,7 @@ class ModeloDeValidades(private val aplicacao: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = null) {
+fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = null, aoVoltar: (() -> Unit)? = null) {
     val modelo: ModeloDeValidades = lembrarModelo { ModeloDeValidades(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val filtro by modelo.filtroAtual.collectAsStateWithLifecycle()
@@ -128,6 +128,7 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = nu
         CabecalhoDeTela(
             titulo = "Validades",
             subtitulo = "Priorize os lotes e evite perdas",
+            aoVoltar = aoVoltar,
             acessorio = {
                 if (estado.resumo.criticos > 0) {
                     Selo("${estado.resumo.criticos} críticos", TomDeSelo.CRITICO)

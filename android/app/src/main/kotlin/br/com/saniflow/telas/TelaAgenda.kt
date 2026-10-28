@@ -208,7 +208,7 @@ private val MESES = listOf(
 @Composable
 fun TelaAgenda(
     aoAbrirUnidade: () -> Unit,
-    aoVoltar: () -> Unit,
+    aoVoltar: (() -> Unit)? = null,
     aoNovoCompromisso: () -> Unit = {},
     aoReagendar: (br.com.saniflow.core.modelo.Id) -> Unit = {}
 ) {

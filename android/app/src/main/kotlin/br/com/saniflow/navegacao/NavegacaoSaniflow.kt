@@ -30,6 +30,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,9 +67,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import br.com.bopra.R
 import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.Perfil
+import br.com.saniflow.dados.repositorio.RepositorioDoPainel
+import br.com.saniflow.telas.AcoesDoInicio
+import br.com.saniflow.telas.DestinoDeMais
+import br.com.saniflow.telas.TelaMais
+import br.com.saniflow.telas.lembrarModelo
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.MarcaSaniflow
-import br.com.saniflow.design.Regua
 import br.com.saniflow.telas.TelaAgenda
 import br.com.saniflow.telas.TelaApontamento
 import br.com.saniflow.telas.TelaChecklist
@@ -101,24 +115,42 @@ import br.com.saniflow.telas.TelaNovoDocumento
  * Cinco abas embaixo e o resto empilhado sobre elas. A barra some nas telas de
  * trabalho longo — checklist, item do roteiro, encerramento — porque nelas trocar
  * de aba por engano custa contexto e, no encerramento, custa o documento.
+ *
+ * As abas dependem do perfil ([Rotas.abasDe]): a responsável técnica navega por
+ * Início, Agenda, Visitas, Ações e Mais; a cozinha por Início, Produção,
+ * Validades, Temperaturas e Mais. Uma tela que é aba para um perfil abre
+ * empilhada, com voltar, para o outro.
  */
 @Composable
 fun NavegacaoSaniflow(
     controlador: NavHostController = rememberNavController(),
     rotaInicial: String = Rotas.INICIO,
     rotaPendente: String? = null,
-    aoConsumirRota: () -> Unit = {}
+    aoConsumirRota: () -> Unit = {},
+    perfil: Perfil? = null
 ) {
     val entrada by controlador.currentBackStackEntryAsState()
-    val rotaAtual = entrada?.destination?.route
-    val mostraAbas = rotaAtual in Rotas.abas.map { it.rota }
+    val rotaAtual = Rotas.semConsulta(entrada?.destination?.route)
+    val modeloDasAbas: ModeloDasAbas = lembrarModelo { ModeloDasAbas(it) }
+    val estadoDasAbas by modeloDasAbas.estado.collectAsStateWithLifecycle()
+    val abas = Rotas.abasDe(perfil ?: estadoDasAbas.perfil ?: Perfil.RESPONSAVEL_TECNICA)
+    val rotasDasAbas = abas.map { it.rota }
+    val mostraAbas = rotaAtual in rotasDasAbas
+
+    /** Aba do perfil troca sem empilhar; o resto empilha, com voltar. */
+    fun abrir(rota: String) {
+        if (rota in rotasDasAbas) controlador.trocarAba(rota) else controlador.navigate(rota) { launchSingleTop = true }
+    }
+
+    /** Voltar só existe quando a tela não é aba deste perfil. */
+    fun voltarSeEmpilhada(rota: String): (() -> Unit)? =
+        if (rota in rotasDasAbas) null else ({ controlador.popBackStack() })
 
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalCores.current.papel2)) {
     val amplo = maxWidth >= 840.dp
     Row(Modifier.fillMaxSize()) {
-        if (amplo && mostraAbas) NavegacaoLateral(rotaAtual,
-            aoTrocar = { controlador.trocarAba(it) },
-            aoAbrir = { controlador.navigate(it) { launchSingleTop = true } })
+        if (amplo && mostraAbas) NavegacaoLateral(abas, rotaAtual, estadoDasAbas.contadores,
+            aoTrocar = { controlador.trocarAba(it) })
     Column(Modifier.weight(1f).fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
         Box(Modifier.weight(1f)) {
             NavHost(
@@ -132,40 +164,81 @@ fun NavegacaoSaniflow(
             ) {
                 composable(Rotas.INICIO) {
                     TelaInicio(
-                        aoAbrirValidades = { controlador.trocarAba(Rotas.VALIDADES) },
-                        aoAbrirTemperaturas = { controlador.trocarAba(Rotas.TEMPERATURAS) },
-                        aoRegistrarLote = { controlador.trocarAba(Rotas.NOVO_LOTE) },
-                        aoAbrirAgenda = { controlador.navigate(Rotas.AGENDA) },
-                        aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
-                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
-                        aoAbrirDocumentos = { controlador.navigate(Rotas.DOCUMENTOS) },
-                        aoAbrirEquipe = { controlador.navigate(Rotas.EQUIPE) },
-                        aoAbrirPerdas = { controlador.navigate(Rotas.PERDAS) },
-                        aoAbrirPlanoDeAcao = { controlador.navigate(Rotas.PLANO_DE_ACAO) },
-                        aoAbrirConta = { controlador.navigate(Rotas.MINHA_CONTA) },
-                        aoTrocarUnidade = { controlador.navigate(Rotas.ESCOLHA_DE_UNIDADE) },
-                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
+                        AcoesDoInicio(
+                            aoAbrirConta = { controlador.navigate(Rotas.MINHA_CONTA) },
+                            aoTrocarUnidade = { controlador.navigate(Rotas.ESCOLHA_DE_UNIDADE) },
+                            aoAbrirAgenda = { abrir(Rotas.AGENDA) },
+                            aoAbrirVisitas = { abrir(Rotas.VISITAS) },
+                            aoAbrirVisita = { controlador.navigate(Rotas.checklist(it)) },
+                            aoAbrirPlanoDeAcao = { soAtrasadas ->
+                                if (Rotas.PLANO_DE_ACAO in rotasDasAbas) {
+                                    // Com filtro, a aba abre de novo em vez de restaurar a lista anterior.
+                                    controlador.navigate(Rotas.planoDeAcao(soAtrasadas)) {
+                                        popUpTo(controlador.graph.startDestinationId) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = !soAtrasadas
+                                    }
+                                } else {
+                                    controlador.navigate(Rotas.planoDeAcao(soAtrasadas))
+                                }
+                            },
+                            aoAbrirTemperaturas = { abrir(Rotas.TEMPERATURAS) },
+                            aoAbrirValidades = { abrir(Rotas.VALIDADES) },
+                            aoAbrirDocumentos = { controlador.navigate(Rotas.DOCUMENTOS) },
+                            aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
+                            aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
+                            aoNovoCompromisso = { controlador.navigate(Rotas.compromisso(null)) },
+                            aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) },
+                            aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
+                        )
                     )
                 }
 
                 composable(Rotas.NOVO_LOTE) {
                     TelaNovoLote(
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
-                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) }
+                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
+                        aoVoltar = voltarSeEmpilhada(Rotas.NOVO_LOTE)
                     )
                 }
 
                 composable(Rotas.VALIDADES) {
                     TelaValidades(
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
-                        aoRegistrarLote = { controlador.trocarAba(Rotas.NOVO_LOTE) }
+                        aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
+                        aoVoltar = voltarSeEmpilhada(Rotas.VALIDADES)
                     )
                 }
 
                 composable(Rotas.TEMPERATURAS) {
                     TelaTemperaturas(
                         aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) },
-                        aoGerenciarEquipamentos = { controlador.navigate(Rotas.EQUIPAMENTOS) }
+                        aoGerenciarEquipamentos = { controlador.navigate(Rotas.EQUIPAMENTOS) },
+                        aoVoltar = voltarSeEmpilhada(Rotas.TEMPERATURAS)
+                    )
+                }
+
+                composable(Rotas.MAIS) {
+                    TelaMais(
+                        aoAbrir = { destino ->
+                            when (destino) {
+                                DestinoDeMais.PRODUCAO -> abrir(Rotas.NOVO_LOTE)
+                                DestinoDeMais.VALIDADES -> abrir(Rotas.VALIDADES)
+                                DestinoDeMais.TEMPERATURAS -> abrir(Rotas.TEMPERATURAS)
+                                DestinoDeMais.PLANO_DE_ACAO -> abrir(Rotas.PLANO_DE_ACAO)
+                                DestinoDeMais.DOCUMENTOS -> controlador.navigate(Rotas.DOCUMENTOS)
+                                DestinoDeMais.PERDAS -> controlador.navigate(Rotas.PERDAS)
+                                DestinoDeMais.EQUIPE -> controlador.navigate(Rotas.EQUIPE)
+                                DestinoDeMais.MODELOS -> controlador.navigate(Rotas.MODELOS)
+                                DestinoDeMais.FICHAS -> controlador.navigate(Rotas.FICHAS)
+                                DestinoDeMais.PRODUTOS -> controlador.navigate(Rotas.PRODUTOS)
+                                DestinoDeMais.EQUIPAMENTOS -> controlador.navigate(Rotas.EQUIPAMENTOS)
+                                DestinoDeMais.CONTA -> controlador.navigate(Rotas.MINHA_CONTA)
+                            }
+                        },
+                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
+                        aoAbrirFicha = { controlador.navigate(Rotas.ficha(it)) },
+                        aoAbrirInicio = { controlador.trocarAba(Rotas.INICIO) }
                     )
                 }
 
@@ -178,8 +251,8 @@ fun NavegacaoSaniflow(
 
                 composable(Rotas.AGENDA) {
                     TelaAgenda(
-                        aoAbrirUnidade = { controlador.trocarAba(Rotas.VISITAS) }, // Agenda já confirmou e selecionou a unidade.
-                        aoVoltar = { controlador.popBackStack() },
+                        aoAbrirUnidade = { abrir(Rotas.VISITAS) }, // Agenda já confirmou e selecionou a unidade.
+                        aoVoltar = voltarSeEmpilhada(Rotas.AGENDA),
                         aoNovoCompromisso = { controlador.navigate(Rotas.compromisso(null)) },
                         aoReagendar = { controlador.navigate(Rotas.compromisso(it)) }
                     )
@@ -357,8 +430,17 @@ fun NavegacaoSaniflow(
                     TelaPerdas(aoVoltar = { controlador.popBackStack() })
                 }
 
-                composable(Rotas.PLANO_DE_ACAO) {
-                    TelaPlanoDeAcao(aoVoltar = { controlador.popBackStack() })
+                composable(
+                    Rotas.PLANO_DE_ACAO_COM_FILTRO,
+                    arguments = listOf(navArgument(Rotas.ARG_ATRASADAS) {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    })
+                ) { entrada ->
+                    TelaPlanoDeAcao(
+                        aoVoltar = voltarSeEmpilhada(Rotas.PLANO_DE_ACAO),
+                        soAtrasadas = entrada.arguments?.getBoolean(Rotas.ARG_ATRASADAS) == true
+                    )
                 }
 
                 composable(Rotas.MINHA_CONTA) {
@@ -468,7 +550,7 @@ fun NavegacaoSaniflow(
             }
         }
 
-        if (mostraAbas && !amplo) BarraDeAbas(rotaAtual) { controlador.trocarAba(it) }
+        if (mostraAbas && !amplo) BarraDeAbas(abas, rotaAtual, estadoDasAbas.contadores) { controlador.trocarAba(it) }
     }
     }
     }
@@ -480,8 +562,20 @@ fun NavegacaoSaniflow(
     }
 }
 
+/**
+ * Navegação de tablet.
+ *
+ * As mesmas abas da barra do telefone, do mesmo perfil e com os mesmos selos: a
+ * lista de gestão que ficava aqui embaixo mora agora na aba Mais, nas duas
+ * larguras.
+ */
 @Composable
-private fun NavegacaoLateral(rotaAtual: String?, aoTrocar: (String) -> Unit, aoAbrir: (String) -> Unit) {
+private fun NavegacaoLateral(
+    abas: List<Rotas.Aba>,
+    rotaAtual: String?,
+    contadores: RepositorioDoPainel.Contadores,
+    aoTrocar: (String) -> Unit
+) {
     val cores = LocalCores.current
     val fundo = cores.papel
     val suave = cores.tinta3
@@ -495,25 +589,19 @@ private fun NavegacaoLateral(rotaAtual: String?, aoTrocar: (String) -> Unit, aoA
         }
         Text("OPERAÇÃO", style = MaterialTheme.typography.labelSmall, color = suave,
             modifier = Modifier.padding(bottom = 8.dp))
-        Rotas.abas.forEach { aba ->
+        abas.forEach { aba ->
+            val numero = contadorDaAba(aba.rota, contadores)
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                 .background(if (aba.rota == rotaAtual) cores.acentoFundo else Color.Transparent)
                 .selectable(selected = aba.rota == rotaAtual, onClick = { aoTrocar(aba.rota) })
                 .semantics { contentDescription = aba.titulo }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(iconeDaAba(aba.rota)), null, Modifier.size(20.dp),
+                Icon(iconeDaAba(aba.rota), null, Modifier.size(20.dp),
                     tint = if (aba.rota == rotaAtual) cores.acento else suave)
-                Text(aba.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                Text(aba.titulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     color = if (aba.rota == rotaAtual) cores.acento else suave)
+                if (numero > 0) Badge(containerColor = cores.critico, contentColor = Color.White) { Text(numero.toString()) }
             }
-        }
-        Text("GESTÃO", style = MaterialTheme.typography.labelSmall, color = suave,
-            modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-        listOf(Rotas.PRODUTOS to "Produtos", Rotas.FICHAS to "Fichas técnicas", Rotas.MODELOS to "Modelos de visita",
-            Rotas.DOCUMENTOS to "Documentos", Rotas.EQUIPE to "Equipe e carteira").forEach { (rota, titulo) ->
-            Text(titulo, style = MaterialTheme.typography.bodyMedium, color = suave,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = { aoAbrir(rota) }).padding(14.dp))
         }
     }
 }
@@ -554,7 +642,12 @@ private fun TelaItemComNavegacao(controlador: NavHostController, visita: Id, ite
  * apertar nenhum dos dois. O alvo de toque continua acima dos 48dp do sistema.
  */
 @Composable
-private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
+private fun BarraDeAbas(
+    abas: List<Rotas.Aba>,
+    rotaAtual: String?,
+    contadores: RepositorioDoPainel.Contadores,
+    aoTrocar: (String) -> Unit
+) {
     val cores = LocalCores.current
     Box(Modifier.fillMaxWidth().background(cores.papel2)
         .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -562,10 +655,22 @@ private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
             .clip(RoundedCornerShape(24.dp)).height(68.dp),
             containerColor = cores.papel, tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0)) {
-            Rotas.abas.forEach { aba ->
+            abas.forEach { aba ->
+                val numero = contadorDaAba(aba.rota, contadores)
                 NavigationBarItem(selected = aba.rota == rotaAtual, onClick = { aoTrocar(aba.rota) },
                     modifier = Modifier.semantics { contentDescription = aba.titulo },
-                    icon = { Icon(painterResource(iconeDaAba(aba.rota)), contentDescription = null, modifier = Modifier.size(21.dp)) },
+                    icon = {
+                        // O selo é o número que decide abrir a aba: ações atrasadas, lotes de hoje.
+                        if (numero > 0) {
+                            BadgedBox(badge = {
+                                Badge(containerColor = cores.critico, contentColor = Color.White) { Text(numero.toString()) }
+                            }) {
+                                Icon(iconeDaAba(aba.rota), contentDescription = null, modifier = Modifier.size(21.dp))
+                            }
+                        } else {
+                            Icon(iconeDaAba(aba.rota), contentDescription = null, modifier = Modifier.size(21.dp))
+                        }
+                    },
                     label = { Text(if (aba.rota == Rotas.TEMPERATURAS) "Temp." else aba.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium)) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = cores.acento,
@@ -576,18 +681,31 @@ private fun BarraDeAbas(rotaAtual: String?, aoTrocar: (String) -> Unit) {
     }
 }
 
+/** O número do selo de cada aba; zero não desenha selo. */
+private fun contadorDaAba(rota: String, contadores: RepositorioDoPainel.Contadores): Int = when (rota) {
+    Rotas.PLANO_DE_ACAO -> contadores.acoesAtrasadas
+    Rotas.VALIDADES -> contadores.lotesDeHoje
+    else -> 0
+}
+
 /**
  * Ícone por rota, e não por posição.
  *
  * Casar por índice quebraria em silêncio no dia em que uma aba entrasse no meio
- * da lista: a barra continuaria desenhando cinco ícones, todos errados.
+ * da lista: a barra continuaria desenhando cinco ícones, todos errados. As abas
+ * novas da responsável técnica (agenda, ações, mais) usam os ícones do sistema
+ * que o resto do aplicativo já usa para os mesmos módulos.
  */
-private fun iconeDaAba(rota: String): Int = when (rota) {
-    Rotas.INICIO -> R.drawable.ic_aba_inicio
-    Rotas.NOVO_LOTE -> R.drawable.ic_aba_etiquetar
-    Rotas.VALIDADES -> R.drawable.ic_aba_validades
-    Rotas.TEMPERATURAS -> R.drawable.ic_aba_temperaturas
-    else -> R.drawable.ic_aba_visitas
+@Composable
+private fun iconeDaAba(rota: String): Painter = when (rota) {
+    Rotas.INICIO -> painterResource(R.drawable.ic_aba_inicio)
+    Rotas.NOVO_LOTE -> painterResource(R.drawable.ic_aba_etiquetar)
+    Rotas.VALIDADES -> painterResource(R.drawable.ic_aba_validades)
+    Rotas.TEMPERATURAS -> painterResource(R.drawable.ic_aba_temperaturas)
+    Rotas.AGENDA -> rememberVectorPainter(Icons.Outlined.CalendarMonth)
+    Rotas.PLANO_DE_ACAO -> rememberVectorPainter(Icons.Outlined.TaskAlt)
+    Rotas.MAIS -> rememberVectorPainter(Icons.Outlined.MoreHoriz)
+    else -> painterResource(R.drawable.ic_aba_visitas)
 }
 
 /**

@@ -223,7 +223,7 @@ class ModeloDeNovoLote(private val app: SaniflowApp) : ViewModel() {
 }
 
 @Composable
-fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit) {
+fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit, aoVoltar: (() -> Unit)? = null) {
     val modelo: ModeloDeNovoLote = lembrarModelo { ModeloDeNovoLote(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val cores = LocalCores.current
@@ -231,7 +231,7 @@ fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit) {
     BackHandler(enabled = estado.etapa > 0 && estado.loteSalvo == null) { modelo.voltar() }
 
     MolduraDoFormulario(larguraMaxima = 920.dp, modifier = Modifier.imePadding()) { amplo ->
-        CabecalhoDeTela(titulo = "Registrar produção", subtitulo = "Novo lote da unidade")
+        CabecalhoDeTela(titulo = "Registrar produção", subtitulo = "Novo lote da unidade", aoVoltar = aoVoltar)
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 PassosDaProducao(estado.etapa)
