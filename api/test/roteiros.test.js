@@ -181,3 +181,14 @@ test('portal: equipe da cozinha não grava modelo (403) e lê os modelos publica
   const dados=(await app.inject({url:'/v1/portal/snapshot',headers:cook})).json().dados;
   assert.equal(dados.canManageTemplates,false);assert.equal(dados.roteiros[0].id,'roteiro-rdc216');
 });
+
+test('app: PDF do documento sobe com o token do profissional e passa pela mesma validação do portal',async t=>{
+  const app=await setup(t),url='/v1/documentos/00000000-0000-0000-0000-000000000099/arquivo';
+  const payload={conteudo:Buffer.from('%PDF-1.4\n%%EOF\n').toString('base64'),nome:'alvara.pdf'};
+  assert.equal((await app.inject({method:'POST',url,payload})).statusCode,401);
+  const mobile=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:localCredentials});
+  const bearer={authorization:'Bearer '+mobile.json().token};
+  assert.equal((await app.inject({method:'POST',url,headers:bearer,payload:{...payload,extra:true}})).statusCode,400);
+  // Documento fora do acervo desta conta: nada é enviado ao armazenamento.
+  assert.equal((await app.inject({method:'POST',url,headers:bearer,payload})).statusCode,404);
+});

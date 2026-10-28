@@ -27,7 +27,8 @@ describe('portal por dentro', { tags: ['portal', 'areas'], session: 'rt' }, () =
     await app.open('/portal/#routines');
     await screen.getByRole('button', 'Novo check-in').tap();
     const dialogo = screen.getByRole('dialog', 'Registrar início de check-in');
-    await expect(dialogo.getByRole('combobox', 'Rotina')).toHaveValue('Boas práticas · RDC 216/2004');
+    // O check-in oferece os modelos vigentes; o do sistema (RDC 216) vem primeiro.
+    await expect(dialogo.getByRole('combobox', 'Modelo de visita')).toHaveValue('roteiro-rdc216');
     await dialogo.getByRole('button', 'Iniciar check-in').tap();
     await expect(dialogo).toBeHidden();
     await expect(screen.getByRole('status').filter({ hasText: 'check-in' }).first()).toBeVisible();

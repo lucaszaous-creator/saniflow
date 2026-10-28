@@ -19,7 +19,10 @@ describe('roteiro da visita (instalação real)', { tags: ['infra'] }, () => {
     for (const rodada of [1, 2]) {
       await app.open(`/portal/?r=${Date.now()}#routines`);
       await screen.getByRole('button', 'Novo check-in').tap();
-      await screen.getByRole('dialog', 'Registrar início de check-in').getByRole('button', 'Iniciar check-in').tap();
+      const checkin = screen.getByRole('dialog', 'Registrar início de check-in');
+      // Com modelos da organização, a RDC 216 (modelo do sistema) continua a primeira opção.
+      await expect(checkin.getByRole('combobox', 'Modelo de visita')).toHaveValue('roteiro-rdc216');
+      await checkin.getByRole('button', 'Iniciar check-in').tap();
       const linha = screen.getByRole('row').filter({ hasText: '0 respostas registradas' }).first();
       await linha.getByRole('button', 'Abrir visita →').tap();
       await screen.getByRole('button', 'Preencher ou corrigir item').tap();
