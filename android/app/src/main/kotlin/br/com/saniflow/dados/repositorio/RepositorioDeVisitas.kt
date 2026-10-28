@@ -1,6 +1,16 @@
 package br.com.saniflow.dados.repositorio
 
 import br.com.saniflow.core.checklist.EncerramentoDaVisita
+import br.com.saniflow.core.checklist.ModelosDeVisita
+import br.com.saniflow.core.checklist.RespostaTipada
+import br.com.saniflow.core.modelo.ItemDeRoteiro
+import br.com.saniflow.core.modelo.SituacaoDoRoteiro
+import br.com.saniflow.core.modelo.TipoDeItem
+import br.com.saniflow.core.relatorio.BLOCO_DE_EXTRAS
+import br.com.saniflow.dados.local.RoteiroJson
+import br.com.saniflow.dados.local.itensExtras
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import br.com.saniflow.core.checklist.ScoreDeConformidade
 import br.com.saniflow.core.modelo.Anexo
 import br.com.saniflow.core.modelo.Assinatura
@@ -62,7 +72,10 @@ class RepositorioDeVisitas(
         val iniciadaEmMillis: Long,
         val encerradaEmMillis: Long?,
         val situacao: String,
-        val score: Int?
+        val score: Int?,
+        val nomeDoRoteiro: String,
+        val roteiroVersao: Int,
+        val itensExtras: kotlinx.serialization.json.JsonArray
     )
 
     @Serializable
@@ -70,6 +83,7 @@ class RepositorioDeVisitas(
         val visitaId: String,
         val itemId: String,
         val resposta: String,
+        val valor: String?,
         val comentario: String?,
         val anexos: List<String>,
         val respondidoEmMillis: Long
@@ -143,6 +157,13 @@ class RepositorioDeVisitas(
 
     suspend fun roteiro(roteiroId: Id): Roteiro? = cadastroDao.roteiro(roteiroId.valor)?.paraDominio()
 
+    /** Item do modelo ou item extra da visita: os dois se respondem do mesmo jeito. */
+    suspend fun itemDaVisita(visitaId: Id, itemId: Id): ItemDeRoteiro? {
+        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return null
+        return roteiro(Id(cabecalho.roteiroId))?.itens?.firstOrNull { it.id == itemId }
+            ?: cabecalho.itensExtras().firstOrNull { it.id == itemId }
+    }
+
     /**
      * Abre a visita e trava por profissional.
      *
@@ -160,6 +181,7 @@ class RepositorioDeVisitas(
     ): Visita = banco.withTransaction {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
+        require(roteiro.situacao == SituacaoDoRoteiro.PUBLICADO) { "Só um modelo publicado pode abrir uma visita." }
         val visita = Visita(
             unidadeId = unidadeId,
             nomeDaUnidade = nomeDaUnidade,
@@ -168,7 +190,8 @@ class RepositorioDeVisitas(
             donoId = autoria.profissionalId,
             iniciadaEm = autoria.em,
             situacao = SituacaoDaVisita.EM_ANDAMENTO,
-            scoreAnterior = scoreAnterior
+            scoreAnterior = scoreAnterior,
+            roteiroVersao = roteiro.versao
         )
         visitaDao.salvar(visita.paraEntidade())
 
@@ -193,12 +216,19 @@ class RepositorioDeVisitas(
         resposta: RespostaDeItem,
         comentario: String?,
         anexos: List<Anexo>,
-        autoria: Autoria
+        autoria: Autoria,
+        valor: String? = null
     ) = banco.withTransaction {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
         val visitaAtual = requireNotNull(visitaDao.buscar(visitaId.valor)) { "Visita indisponível." }
         require(visitaAtual.unidadeId == unidadeId.valor && visitaAtual.encerradaEm == null) { "A visita não está aberta nesta unidade." }
+        // A mesma checagem do servidor (RESPOSTA_INCOERENTE): 5,1 °C numa faixa de
+        // até 5 °C não pode subir como conforme, venha de que tela vier.
+        val item = itemDaVisita(visitaId, itemId)
+        require(item == null || RespostaTipada.coerente(item, resposta, valor)) {
+            "A resposta não combina com o tipo do item. Responda novamente."
+        }
         anexos.forEach { anexo ->
             val existente = anexoDao.buscarUm(anexo.id.valor)
             anexoDao.salvar((existente ?: anexo.paraEntidade()).copy(unidadeId = unidadeId.valor, visitaId = visitaId.valor))
@@ -207,6 +237,7 @@ class RepositorioDeVisitas(
         val registro = RespostaDeVisita(
             itemId = itemId,
             resposta = resposta,
+            valor = valor,
             comentario = comentario,
             anexos = anexos,
             respondidoEm = autoria.em
@@ -225,6 +256,7 @@ class RepositorioDeVisitas(
                     visitaId = visitaId.valor,
                     itemId = itemId.valor,
                     resposta = resposta.name,
+                    valor = valor,
                     comentario = comentario,
                     anexos = anexos.map { it.id.valor },
                     respondidoEmMillis = autoria.em.toEpochMilli()
@@ -232,7 +264,85 @@ class RepositorioDeVisitas(
             ),
             autoria = autoria,
             unidadeId = unidadeId,
-            valorNovo = resposta.name
+            valorNovo = listOfNotNull(resposta.name, valor).joinToString(" · ")
+        )
+    }
+
+    /**
+     * Acrescenta um item fora do roteiro à visita aberta.
+     *
+     * O item entra no relatório num bloco próprio e pode gerar apontamento, mas
+     * não muda a nota: a nota compara visitas do mesmo modelo.
+     */
+    suspend fun adicionarItemExtra(
+        visitaId: Id,
+        titulo: String,
+        texto: String,
+        tipo: TipoDeItem,
+        gravidade: Gravidade,
+        exigeFoto: Boolean,
+        autoria: Autoria
+    ): ItemDeRoteiro = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val cabecalho = requireNotNull(visitaDao.buscar(visitaId.valor)) { "Visita indisponível." }
+        permissaoDeEscrita.exigirModulo(Id(cabecalho.unidadeId), "visitas")
+        require(cabecalho.encerradaEm == null && cabecalho.donoId == autoria.profissionalId.valor) {
+            "Só quem abriu a visita acrescenta itens, enquanto ela está aberta."
+        }
+        require(tipo == TipoDeItem.CONFORMIDADE || tipo == TipoDeItem.TEXTO) { "O item extra é de conformidade ou de texto." }
+        val tituloLimpo = titulo.trim()
+        require(tituloLimpo.length in 1..160) { "Informe o título do item (até 160 caracteres)." }
+        require(texto.trim().length <= 2_000) { "O texto do item pode ter até 2.000 caracteres." }
+        val extras = cabecalho.itensExtras()
+        require(extras.size < LIMITE_DE_EXTRAS) { "A visita já tem itens extras demais." }
+        val item = ItemDeRoteiro(
+            id = Id.novo(),
+            ordem = extras.size + 1,
+            bloco = BLOCO_DE_EXTRAS,
+            titulo = tituloLimpo,
+            texto = texto.trim().ifBlank { tituloLimpo },
+            exigeFotoQuandoNaoConforme = tipo == TipoDeItem.CONFORMIDADE && exigeFoto,
+            gravidadePadrao = gravidade,
+            permiteNaoSeAplica = false,
+            tipo = tipo
+        )
+        val atualizada = cabecalho.copy(itensExtrasJson = RoteiroJson.itensParaTexto(extras + item), pendente = true)
+        visitaDao.salvar(atualizada)
+        auditoria.registrar(
+            entidade = Entidade.VISITA,
+            registroId = visitaId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.ALTERACAO,
+            descricao = "Item extra acrescentado · ${item.titulo}",
+            corpo = JsonDoAplicativo.encodeToString(paraEnvio(atualizada.paraDominio(), null)),
+            autoria = autoria,
+            unidadeId = Id(cabecalho.unidadeId),
+            valorNovo = item.titulo
+        )
+        item
+    }
+
+    /**
+     * Exclui um apontamento lançado por engano. Só gestores, como no servidor,
+     * que guarda a exclusão como lógica.
+     */
+    suspend fun excluirApontamento(apontamentoId: Id, autoria: Autoria) = banco.withTransaction {
+        permissaoDeEscrita.exigirPerfilDeGestao()
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val atual = requireNotNull(visitaDao.naoConformidade(apontamentoId.valor)) { "Este apontamento não está mais disponível." }
+        permissaoDeEscrita.exigirModulo(Id(atual.unidadeId), "visitas")
+        visitaDao.apagarNaoConformidade(apontamentoId.valor)
+        auditoria.registrar(
+            entidade = Entidade.NAO_CONFORMIDADE,
+            registroId = apontamentoId,
+            tipo = TipoDeAlteracao.EXCLUSAO,
+            acao = AcaoDeTrilha.ALTERACAO,
+            descricao = "Apontamento excluído · ${atual.descricao.take(80)}",
+            corpo = buildJsonObject { put("unidadeId", atual.unidadeId); put("visitaId", atual.visitaId) }.toString(),
+            autoria = autoria,
+            unidadeId = Id(atual.unidadeId),
+            valorAnterior = atual.descricao,
+            versaoBase = atual.versaoNoServidor
         )
     }
 
@@ -292,7 +402,18 @@ class RepositorioDeVisitas(
             valorNovo = descricao
         )
         if (itemId != null && anexos.isNotEmpty()) {
-            responder(visitaId, unidadeId, itemId, RespostaDeItem.NAO_CONFORME, descricao, anexos, autoria)
+            // A foto do apontamento vira evidência da resposta. Item tipado mantém o
+            // valor dado (o número fora da faixa já é a não conformidade); só o item
+            // de conformidade ainda sem resposta passa a não conforme.
+            val existente = visitaDao.respostasAgora(visitaId.valor).firstOrNull { it.itemId == itemId.valor }
+            val item = itemDaVisita(visitaId, itemId)
+            if (existente != null) {
+                val anteriores = anexoDao.buscar(existente.anexos).map { it.paraDominio() }
+                responder(visitaId, unidadeId, itemId, RespostaDeItem.valueOf(existente.resposta),
+                    existente.comentario ?: descricao, (anteriores + anexos).distinctBy { it.id }, autoria, existente.valor)
+            } else if (item == null || item.tipo == TipoDeItem.CONFORMIDADE) {
+                responder(visitaId, unidadeId, itemId, RespostaDeItem.NAO_CONFORME, descricao, anexos, autoria)
+            }
         }
         apontamento
     }
@@ -536,8 +657,12 @@ class RepositorioDeVisitas(
      * mudou entre as duas visitas, comparar percentuais de denominadores
      * diferentes daria uma variação que não aconteceu.
      */
-    suspend fun scoreDaUltimaVisita(unidadeId: Id): Int? {
-        val ultima = visitaDao.ultimaEncerrada(unidadeId.valor) ?: return null
+    suspend fun scoreDaUltimaVisita(unidadeId: Id, modelo: Roteiro? = null): Int? {
+        // Só compara com a mesma linhagem: a nota de outro modelo mede outra coisa.
+        val todos = cadastroDao.roteirosAgora().mapNotNull { it.paraDominio() }
+        val raiz = modelo?.let { ModelosDeVisita.raiz(it.id, todos) }
+        val ultima = visitaDao.encerradasAgora(unidadeId.valor, limite = 50)
+            .firstOrNull { raiz == null || ModelosDeVisita.raiz(Id(it.roteiroId), todos) == raiz } ?: return null
         val roteiro = cadastroDao.roteiro(ultima.roteiroId)?.paraDominio() ?: return null
         val visita = montar(Id(ultima.id)) ?: return null
         return ScoreDeConformidade.de(visita, roteiro).percentual
@@ -571,6 +696,13 @@ class RepositorioDeVisitas(
         iniciadaEmMillis = visita.iniciadaEm.toEpochMilli(),
         encerradaEmMillis = visita.encerradaEm?.toEpochMilli(),
         situacao = visita.situacao.name,
-        score = score
+        score = score,
+        nomeDoRoteiro = visita.nomeDoRoteiro,
+        roteiroVersao = visita.roteiroVersao,
+        itensExtras = RoteiroJson.itensParaJson(visita.itensExtras)
     )
+
+    private companion object {
+        const val LIMITE_DE_EXTRAS = 50
+    }
 }

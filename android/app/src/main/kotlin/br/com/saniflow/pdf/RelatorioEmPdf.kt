@@ -110,7 +110,8 @@ class RelatorioEmPdf(private val contexto: Context) {
             tela.drawText(relatorio.variacao(), MARGEM + 92f, y + 24f, subtitulo)
             tela.drawText(
                 "${relatorio.score.conformes} conformes · ${relatorio.score.naoConformes} não conformes · " +
-                    "${relatorio.score.naoSeAplica} N/A",
+                    "${relatorio.score.naoSeAplica} N/A" +
+                    if (relatorio.score.registrados > 0) " · ${relatorio.score.registrados} registros" else "",
                 MARGEM + 92f, y + 36f, miudo
             )
             y += 52f
@@ -161,10 +162,16 @@ class RelatorioEmPdf(private val contexto: Context) {
             relatorio.blocos.forEach { bloco ->
                 quebrarSePreciso(30f)
                 tela.drawText(bloco.nome, MARGEM, y, secao)
-                tela.drawText(
-                    "${bloco.score.percentual}%",
-                    LARGURA - MARGEM - 26f, y, secao
-                )
+                // Itens extras não entram na nota geral: o bloco diz isso em vez
+                // de mostrar um percentual que parece somar com os outros.
+                if (bloco.extra) {
+                    tela.drawText("fora da nota", LARGURA - MARGEM - 52f, y, miudo)
+                } else {
+                    tela.drawText(
+                        "${bloco.score.percentual}%",
+                        LARGURA - MARGEM - 26f, y, secao
+                    )
+                }
                 y += 14f
 
                 bloco.itens.forEach { linha ->
@@ -173,6 +180,7 @@ class RelatorioEmPdf(private val contexto: Context) {
                         RespostaDeItem.CONFORME -> "C"
                         RespostaDeItem.NAO_CONFORME -> "NC"
                         RespostaDeItem.NAO_SE_APLICA -> "N/A"
+                        RespostaDeItem.REGISTRADO -> "REG"
                         null -> "—"
                     }
                     val cor = when (linha.resposta) {
@@ -182,6 +190,13 @@ class RelatorioEmPdf(private val contexto: Context) {
                     }
                     tela.drawText(marca, MARGEM, y, Paint(miudo).apply { color = cor })
                     tela.drawText(linha.titulo, MARGEM + 26f, y, corpo)
+                    // Valor medido ou escolhido, com a faixa aceita: `4,5 °C · faixa 0 a 5 °C`.
+                    val leitura = listOfNotNull(linha.valor?.take(90), linha.faixa?.let { "faixa $it" }).joinToString(" · ")
+                    if (leitura.isNotEmpty()) {
+                        y += 10f
+                        quebrarSePreciso(12f)
+                        tela.drawText(leitura, MARGEM + 26f, y, miudo)
+                    }
                     linha.comentario?.let {
                         y += 10f
                         quebrarSePreciso(12f)

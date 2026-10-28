@@ -64,6 +64,29 @@ object Rotas {
     const val EDITAR_INSUMO = "insumo/editar/{$ARG_INSUMO}"
     const val NOVA_VERSAO_FICHA = "ficha/nova-versao/{$ARG_FICHA}"
 
+    // ── Modelos de visita e novas criações ───────────────────────────────
+    const val MODELOS = "modelos"
+    const val EQUIPAMENTOS = "equipamentos"
+    const val NOVO_DOCUMENTO = "documento/novo"
+    const val ARG_ROTEIRO = "roteiroId"
+    const val ARG_MODO = "modo"
+    const val ARG_COMPROMISSO = "compromissoId"
+    const val ARG_EQUIPAMENTO = "equipamentoId"
+    /** `novo` no lugar do id cria; qualquer outro valor edita. Mesmo cuidado de `produto/editar`. */
+    const val NENHUM = "novo"
+    const val MODELO = "modelo/ver/{$ARG_ROTEIRO}"
+    const val EDITOR_DE_MODELO = "modelo/editor/{$ARG_MODO}/{$ARG_ROTEIRO}"
+    const val COMPROMISSO = "agenda/compromisso/{$ARG_COMPROMISSO}"
+    const val EQUIPAMENTO = "equipamento/{$ARG_EQUIPAMENTO}"
+
+    fun modelo(id: Id) = "modelo/ver/${id.valor}"
+    fun editorDeModelo(modo: String, id: Id?) = "modelo/editor/$modo/${id?.valor ?: NENHUM}"
+    fun compromisso(id: Id?) = "agenda/compromisso/${id?.valor ?: NENHUM}"
+    fun equipamento(id: Id?) = "equipamento/${id?.valor ?: NENHUM}"
+
+    /** Argumento opcional de rota: `novo` vira `null`. */
+    fun idOpcional(argumento: String?): Id? = argumento?.takeIf { it.isNotBlank() && it != NENHUM }?.let(::Id)
+
     fun filaDeImpressao(trabalhoId: Id) = "impressao/${trabalhoId.valor}"
     fun rastreio(loteId: Id) = "rastreio/${loteId.valor}"
     fun checklist(visitaId: Id) = "checklist/${visitaId.valor}"

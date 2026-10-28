@@ -160,6 +160,29 @@ class SaniflowApp : Application() {
             permissaoDeEscrita = permissaoDeEscrita
         )
 
+    val repositorioDeModelos: br.com.saniflow.dados.repositorio.RepositorioDeModelos get() =
+        br.com.saniflow.dados.repositorio.RepositorioDeModelos(
+            banco = banco,
+            cadastroDao = banco.cadastroDao(),
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita
+        )
+
+    val repositorioDeGestao: br.com.saniflow.dados.repositorio.RepositorioDeGestao get() =
+        br.com.saniflow.dados.repositorio.RepositorioDeGestao(
+            banco = banco,
+            cadastroDao = banco.cadastroDao(),
+            loteDao = banco.loteDao(),
+            temperaturaDao = banco.temperaturaDao(),
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita,
+            pastaDeDocumentosPendentes = pastaDeDocumentosPendentes(sessao.escopoDoBanco)
+        )
+
+    /** PDFs de documento à espera de envio, separados por conta como o banco. */
+    fun pastaDeDocumentosPendentes(escopo: String): java.io.File =
+        java.io.File(filesDir, "documentos-pendentes/${br.com.saniflow.dados.rede.hashDeAnexo(escopo.toByteArray())}")
+
     val captura: CapturaComCarimbo by lazy { CapturaComCarimbo(this) }
     val relatorioEmPdf: RelatorioEmPdf by lazy { RelatorioEmPdf(this) }
 

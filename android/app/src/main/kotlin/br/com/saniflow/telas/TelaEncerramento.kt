@@ -144,7 +144,9 @@ class ModeloDeEncerramento(
             score = ScoreDeConformidade.de(visita, roteiro),
             scoreAnterior = cabecalho.scoreAnterior,
             naoConformidadesAbertas = apontamentos.count { it.fechadaEm == null },
-            pendencias = EncerramentoDaVisita.pendenciasPara(visita, roteiro)
+            // Com os anexos resolvidos: item de foto e não conformidade com foto não
+            // podem aparecer como pendentes só porque a tela não carregou a evidência.
+            pendencias = aplicacao.repositorioDeVisitas.pendenciasDeEncerramento(visitaId)
         )
     }
 

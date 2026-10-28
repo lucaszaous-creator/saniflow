@@ -85,6 +85,15 @@ import br.com.saniflow.telas.TelaResfriamento
 import br.com.saniflow.telas.TelaTemperaturas
 import br.com.saniflow.telas.TelaValidades
 import br.com.saniflow.telas.TelaVisitas
+import br.com.saniflow.telas.AcaoDoModelo
+import br.com.saniflow.telas.ModoDoEditorDeModelo
+import br.com.saniflow.telas.TelaCompromisso
+import br.com.saniflow.telas.TelaEditorDeModelo
+import br.com.saniflow.telas.TelaEquipamento
+import br.com.saniflow.telas.TelaEquipamentos
+import br.com.saniflow.telas.TelaModeloDeVisita
+import br.com.saniflow.telas.TelaModelosDeVisita
+import br.com.saniflow.telas.TelaNovoDocumento
 
 /**
  * Navegação do aplicativo.
@@ -155,17 +164,101 @@ fun NavegacaoSaniflow(
 
                 composable(Rotas.TEMPERATURAS) {
                     TelaTemperaturas(
-                        aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) }
+                        aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) },
+                        aoGerenciarEquipamentos = { controlador.navigate(Rotas.EQUIPAMENTOS) }
                     )
                 }
 
                 composable(Rotas.VISITAS) {
-                    TelaVisitas(aoAbrirVisita = { controlador.navigate(Rotas.checklist(it)) })
+                    TelaVisitas(
+                        aoAbrirVisita = { controlador.navigate(Rotas.checklist(it)) },
+                        aoGerenciarModelos = { controlador.navigate(Rotas.MODELOS) }
+                    )
                 }
 
                 composable(Rotas.AGENDA) {
                     TelaAgenda(
                         aoAbrirUnidade = { controlador.trocarAba(Rotas.VISITAS) }, // Agenda já confirmou e selecionou a unidade.
+                        aoVoltar = { controlador.popBackStack() },
+                        aoNovoCompromisso = { controlador.navigate(Rotas.compromisso(null)) },
+                        aoReagendar = { controlador.navigate(Rotas.compromisso(it)) }
+                    )
+                }
+
+                composable(
+                    Rotas.COMPROMISSO,
+                    arguments = listOf(navArgument(Rotas.ARG_COMPROMISSO) { type = NavType.StringType })
+                ) { entrada ->
+                    TelaCompromisso(
+                        compromissoId = Rotas.idOpcional(entrada.arguments?.getString(Rotas.ARG_COMPROMISSO)),
+                        aoSalvar = { controlador.popBackStack() },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.MODELOS) {
+                    TelaModelosDeVisita(
+                        aoAbrirModelo = { controlador.navigate(Rotas.modelo(it)) },
+                        aoNovoModelo = { controlador.navigate(Rotas.editorDeModelo(ModoDoEditorDeModelo.NOVO.rota, null)) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.MODELO,
+                    arguments = listOf(navArgument(Rotas.ARG_ROTEIRO) { type = NavType.StringType })
+                ) { entrada ->
+                    TelaModeloDeVisita(
+                        roteiroId = entrada.id(Rotas.ARG_ROTEIRO),
+                        aoEditar = { acao, id ->
+                            val modo = when (acao) {
+                                AcaoDoModelo.EDITAR_RASCUNHO -> ModoDoEditorDeModelo.RASCUNHO
+                                AcaoDoModelo.NOVA_VERSAO -> ModoDoEditorDeModelo.NOVA_VERSAO
+                                AcaoDoModelo.DUPLICAR -> ModoDoEditorDeModelo.DUPLICAR
+                            }
+                            controlador.navigate(Rotas.editorDeModelo(modo.rota, id))
+                        },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.EDITOR_DE_MODELO,
+                    arguments = listOf(
+                        navArgument(Rotas.ARG_MODO) { type = NavType.StringType },
+                        navArgument(Rotas.ARG_ROTEIRO) { type = NavType.StringType }
+                    )
+                ) { entrada ->
+                    TelaEditorDeModelo(
+                        modo = ModoDoEditorDeModelo.deRota(entrada.arguments?.getString(Rotas.ARG_MODO)),
+                        origemId = Rotas.idOpcional(entrada.arguments?.getString(Rotas.ARG_ROTEIRO)),
+                        // Depois de salvar, volta para a lista: o modelo pode ter ganhado id novo.
+                        aoSalvar = { controlador.popBackStack(Rotas.MODELOS, inclusive = false) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.EQUIPAMENTOS) {
+                    TelaEquipamentos(
+                        aoAbrir = { controlador.navigate(Rotas.equipamento(it)) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.EQUIPAMENTO,
+                    arguments = listOf(navArgument(Rotas.ARG_EQUIPAMENTO) { type = NavType.StringType })
+                ) { entrada ->
+                    TelaEquipamento(
+                        equipamentoId = Rotas.idOpcional(entrada.arguments?.getString(Rotas.ARG_EQUIPAMENTO)),
+                        aoSalvar = { controlador.popBackStack() },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(Rotas.NOVO_DOCUMENTO) {
+                    TelaNovoDocumento(
+                        aoSalvar = { controlador.popBackStack() },
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }
@@ -250,7 +343,10 @@ fun NavegacaoSaniflow(
                 }
 
                 composable(Rotas.DOCUMENTOS) {
-                    TelaDocumentos(aoVoltar = { controlador.popBackStack() })
+                    TelaDocumentos(
+                        aoVoltar = { controlador.popBackStack() },
+                        aoNovoDocumento = { controlador.navigate(Rotas.NOVO_DOCUMENTO) }
+                    )
                 }
 
                 composable(Rotas.EQUIPE) {
@@ -413,7 +509,7 @@ private fun NavegacaoLateral(rotaAtual: String?, aoTrocar: (String) -> Unit, aoA
         }
         Text("GESTÃO", style = MaterialTheme.typography.labelSmall, color = suave,
             modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-        listOf(Rotas.PRODUTOS to "Produtos", Rotas.FICHAS to "Fichas técnicas",
+        listOf(Rotas.PRODUTOS to "Produtos", Rotas.FICHAS to "Fichas técnicas", Rotas.MODELOS to "Modelos de visita",
             Rotas.DOCUMENTOS to "Documentos", Rotas.EQUIPE to "Equipe e carteira").forEach { (rota, titulo) ->
             Text(titulo, style = MaterialTheme.typography.bodyMedium, color = suave,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))

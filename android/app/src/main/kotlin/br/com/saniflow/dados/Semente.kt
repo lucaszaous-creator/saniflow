@@ -24,6 +24,7 @@ import br.com.saniflow.core.modelo.Quantidade
 import br.com.saniflow.core.modelo.Segmento
 import br.com.saniflow.core.modelo.TipoDocumento
 import br.com.saniflow.core.modelo.Turno
+import br.com.saniflow.core.modelo.TipoDeItem
 import br.com.saniflow.core.modelo.Unidade
 import br.com.saniflow.core.modelo.UnidadeDeMedida
 import br.com.saniflow.core.validade.CalculadoraDeValidade
@@ -155,7 +156,12 @@ object Semente {
         )
 
         // ── Roteiro ───────────────────────────────────────────────────────
-        cadastro.salvarRoteiros(listOf(RoteiroRdc216.roteiro().paraEntidade(agora)))
+        // A RDC 216 vem do sistema; o modelo de abertura mostra os itens tipados
+        // (número com faixa, sim/não, múltipla escolha, texto e foto).
+        cadastro.salvarRoteiros(listOf(
+            RoteiroRdc216.roteiro().paraEntidade(agora),
+            modeloDeAbertura().paraEntidade(agora)
+        ))
 
         // ── Documentos ────────────────────────────────────────────────────
         cadastro.salvarDocumentos(
@@ -222,6 +228,45 @@ object Semente {
         // e mantém um. Esse item mantido é a reincidência, que é o pior achado
         // de uma inspeção e o motivo de o comparativo existir.
         plantarVisitas(banco, agora)
+    }
+
+    /** Modelo da organização na demonstração, publicado e pronto para abrir visita. */
+    fun modeloDeAbertura(): br.com.saniflow.core.modelo.Roteiro {
+        fun item(
+            ordem: Int, bloco: String, titulo: String, texto: String,
+            tipo: br.com.saniflow.core.modelo.TipoDeItem,
+            faixa: br.com.saniflow.core.modelo.FaixaNumerica? = null,
+            opcoes: List<br.com.saniflow.core.modelo.OpcaoDeEscolha> = emptyList(),
+            naoConformeQuandoSim: Boolean = false,
+            exigeFoto: Boolean = true
+        ) = br.com.saniflow.core.modelo.ItemDeRoteiro(
+            id = Id("demo-abertura-%02d".format(ordem)), ordem = ordem, bloco = bloco, titulo = titulo, texto = texto,
+            exigeFotoQuandoNaoConforme = exigeFoto, tipo = tipo, faixa = faixa, opcoes = opcoes,
+            naoConformeQuandoSim = naoConformeQuandoSim, normaReferencia = "Procedimento interno"
+        )
+        return br.com.saniflow.core.modelo.Roteiro(
+            id = Id("demo-modelo-abertura"),
+            nome = "Abertura da cozinha",
+            segmento = Segmento.RESTAURANTE,
+            itens = listOf(
+                item(1, "Equipamentos", "Temperatura da câmara fria", "Leia o termômetro da câmara fria na abertura.",
+                    TipoDeItem.NUMERO, faixa = br.com.saniflow.core.modelo.FaixaNumerica(0.0, 5.0, "°C")),
+                item(2, "Equipamentos", "Situação do freezer 1", "Como está o freezer 1 na abertura?",
+                    TipoDeItem.MULTIPLA_ESCOLHA, opcoes = listOf(
+                        br.com.saniflow.core.modelo.OpcaoDeEscolha("Funcionando", true),
+                        br.com.saniflow.core.modelo.OpcaoDeEscolha("Com gelo acumulado", false),
+                        br.com.saniflow.core.modelo.OpcaoDeEscolha("Desligado", false)
+                    )),
+                item(3, "Higiene", "Pia de mãos abastecida", "A pia de higienização das mãos tem sabonete e papel toalha?",
+                    TipoDeItem.SIM_NAO),
+                item(4, "Higiene", "Há lixo acumulado da véspera", "Há lixo acumulado da véspera na área de preparo?",
+                    TipoDeItem.SIM_NAO, naoConformeQuandoSim = true),
+                item(5, "Registro", "Observação da abertura", "Descreva o que chamou atenção na abertura.",
+                    TipoDeItem.TEXTO, exigeFoto = false),
+                item(6, "Registro", "Foto da bancada", "Fotografe a bancada principal pronta para o preparo.",
+                    TipoDeItem.FOTO, exigeFoto = false)
+            )
+        )
     }
 
     private suspend fun plantarVisitas(banco: BancoLocal, agora: Instant) {

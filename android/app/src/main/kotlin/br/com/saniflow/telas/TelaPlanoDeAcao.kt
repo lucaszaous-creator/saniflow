@@ -100,6 +100,12 @@ class ModeloDePlanoDeAcao(private val aplicacao: SaniflowApp) : ViewModel() {
         )
     }
 
+    suspend fun excluir(item: NaoConformidade) {
+        val sessao = aplicacao.sessao.estado.first()
+        aplicacao.repositorioDeVisitas.excluirApontamento(item.id, sessao.autoria())
+        br.com.saniflow.sync.TrabalhoDeSincronizacao.agora(aplicacao)
+    }
+
     suspend fun verificar(item: NaoConformidade, eficaz: Boolean, evidencia: String) {
         val sessao = aplicacao.sessao.estado.first()
         aplicacao.repositorioDeVisitas.verificarEficaciaDaAcao(
@@ -124,6 +130,27 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
     var feedback by remember { mutableStateOf<String?>(null) }
     var salvando by remember { mutableStateOf(false) }
     var filtro by remember { mutableStateOf("Abertas") }
+    var excluindo by remember { mutableStateOf<NaoConformidade?>(null) }
+    excluindo?.let { alvo ->
+        ConfirmacaoDeExclusao(
+            titulo = "Excluir apontamento?",
+            texto = "Use só para apontamento lançado por engano. Ele sai do plano e a exclusão fica registrada na trilha.",
+            aoConfirmar = {
+                excluindo = null
+                escopo.launch {
+                    try {
+                        modelo.excluir(alvo)
+                        feedback = "Apontamento excluído. A exclusão sobe na próxima sincronização."
+                    } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                        throw cancelado
+                    } catch (falha: Exception) {
+                        feedback = falha.message ?: "Não foi possível excluir o apontamento."
+                    }
+                }
+            },
+            aoCancelar = { excluindo = null }
+        )
+    }
     val visiveis = estado.apontamentos.filter { when (filtro) {
         "Abertas" -> it.aberta
         "Em verificação" -> it.aberta && it.situacaoAcao == SituacaoDaAcaoCorretiva.EM_VERIFICACAO
@@ -244,6 +271,10 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cores.tinta3
                             )
+                        }
+                        // Gestão (RT e nutricionista) pode tirar um apontamento lançado por engano.
+                        if (estado.podeVerificar && !estado.somenteLeitura) {
+                            TextButton(onClick = { excluindo = item }) { Text("Excluir apontamento", color = cores.critico) }
                         }
                     }
                 }

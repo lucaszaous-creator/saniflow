@@ -93,14 +93,17 @@ app/src/main/kotlin/br/com/saniflow/
 | Produção | `TelaNovoLote.kt` | Registro de lote, quantidade e validade, com rastreio e fila offline |
 | Validades | `TelaValidades.kt` | Semáforo por câmara, prateleira e lote |
 | Rastreio | `TelaRastreio.kt` | Histórico completo na leitura do QR |
-| Visitas | `TelaVisitas.kt` | Abertura e histórico de vistorias |
-| Checklist | `TelaChecklist.kt` | Roteiro preenchido offline, item a item |
-| Item do roteiro | `TelaItemDoRoteiro.kt` | Conforme, não conforme ou N/A com evidência |
+| Visitas | `TelaVisitas.kt` | Abertura com escolha do modelo vigente e histórico de vistorias |
+| Modelos de visita | `TelaModelosDeVisita.kt`, `TelaEditorDeModelo.kt` | Lista, detalhe, editor, publicar, arquivar, duplicar e nova versão |
+| Checklist | `TelaChecklist.kt` | Roteiro preenchido offline, item a item, mais itens extras |
+| Item do roteiro | `TelaItemDoRoteiro.kt` | Conformidade, sim/não, número com faixa, opção, texto ou foto, com evidência |
 | Apontamento | `TelaApontamento.kt` | Foto com data, hora e coordenada gravadas |
 | Temperaturas | `TelaTemperaturas.kt` | Rotina por turno com faixa por equipamento |
 | Resfriamento | `TelaResfriamento.kt` | Curva com cronômetro e projeção de estouro |
 | Encerramento | `TelaEncerramento.kt` | Assinatura na tela e PDF enviado ao cliente |
-| Agenda | `TelaAgenda.kt` | Roteiro do dia por profissional e por unidade |
+| Agenda | `TelaAgenda.kt`, `TelaCompromisso.kt` | Roteiro do dia, novo compromisso e reagendamento |
+| Equipamentos | `TelaEquipamentos.kt` | Cadastro e edição de faixa e turnos, a partir de Temperaturas |
+| Documentos | `TelaDocumentos.kt`, `TelaNovoDocumento.kt` | Pasta da unidade e cadastro com foto ou PDF |
 | Ficha técnica | `TelaFichaTecnica.kt` | Rendimento, custo por porção e rótulo |
 | Ações corretivas | `TelaPlanoDeAcao.kt` | Plano, responsável, prazo, execução e verificação técnica de eficácia |
 | Minha conta | `TelaMinhaConta.kt` | Identidade, unidade ativa e saída sem apagar dados locais |
@@ -180,8 +183,44 @@ confirmado, concluído ou cancelado. Registro, autoria e fila são gravados em u
 A versão 6 preserva compromissos pendentes durante a atualização do snapshot. Uma segunda
 alteração aguarda a confirmação da primeira pelo servidor, evitando enviar duas mudanças
 com a mesma versão de base. Conflitos permanecem na fila para acompanhamento. A demonstração
-e o perfil consultivo não oferecem esses botões. Reagendamento de data, duração e responsável
-continua disponível no portal.
+e o perfil consultivo não oferecem esses botões. O aplicativo também cria compromissos e
+reagenda data, horário, duração e responsável (`CRIACAO` e `ATUALIZACAO` de `compromisso`, com
+os mesmos campos do portal); reagendar exige o compromisso já sincronizado.
+
+## Modelos de visita
+
+Os modelos seguem `docs/contrato-modelos-de-visita.md`. O snapshot traz a chave de topo
+`roteiros` (fora de `registros`, porque o modelo vale para a organização inteira), sempre
+com a RDC 216 do sistema. Servidor antigo, sem a chave, mantém a RDC 216 do núcleo. O
+importador apaga os modelos confirmados e preserva os que ainda estão na fila; modelo com
+JSON inválido fica de fora e entra na contagem de inválidos, sem travar a carteira. O
+mapeador do Room não cai mais em silêncio na RDC 216: modelo ilegível não abre visita.
+
+- **Versões imutáveis.** Publicado não muda; editar cria versão nova, com id próprio e
+  `substituiVersao`. A visita guarda o id da versão usada (e `roteiroVersao` para exibição),
+  então nota, encerramento e PDF de visitas antigas não mudam.
+- **Quem escreve.** RT e nutricionista criam, duplicam, publicam, arquivam e desarquivam,
+  pela fila (`Entidade.ROTEIRO`), com o corpo do contrato. As regras de versão rodam no
+  aparelho (`RegrasDeModelo`) antes de enfileirar.
+- **Iniciar visita.** Com um modelo vigente ele já é usado; com mais de um, a tela pergunta.
+- **Tipos de item.** A resposta grava `resposta` e `valor` juntos, classificados por
+  `RespostaTipada` do núcleo. Texto e foto ficam como `REGISTRADO`, fora da nota.
+- **Itens extras.** Só o dono acrescenta, com a visita aberta. Entram no relatório num bloco
+  próprio, marcado como fora da nota, e podem gerar apontamento.
+- **Comparativo e série.** Só juntam visitas da mesma linhagem (raiz da cadeia de versões),
+  cada uma pontuada pelo modelo que usou.
+
+## Arquivar e excluir
+
+Insumo e ficha técnica ganham `arquivado` (migração 14 → 15) e somem das listas de escolha;
+produto usa `ativo: false`. Medição, lote, apontamento e compromisso lançados por engano
+podem ser excluídos por RT e nutricionista, com confirmação: o registro sai do aparelho e a
+fila leva `EXCLUSAO`, que o servidor guarda como exclusão lógica.
+
+Documentos cadastrados no aparelho sobem pela fila como `CRIACAO`. Foto vira PDF de uma
+página no próprio aparelho. O PDF fica guardado até o servidor conhecer o documento e então
+sobe por `POST /v1/documentos/{id}/arquivo` com o bearer do aplicativo; o vínculo
+(`arquivoCaminho`, `arquivoNome`) entra na fila como atualização, igual ao portal.
 
 O snapshot móvel usa a primeira organização ativa retornada pela API. Ainda não
 há seletor para contas com mais de uma organização. O iOS ainda não baixa snapshot.

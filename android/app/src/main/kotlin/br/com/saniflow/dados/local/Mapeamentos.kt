@@ -1,6 +1,5 @@
 package br.com.saniflow.dados.local
 
-import br.com.saniflow.core.checklist.RoteiroRdc216
 import br.com.saniflow.core.ficha.Alergenico
 import br.com.saniflow.core.ficha.ComposicaoNutricional
 import br.com.saniflow.core.ficha.FichaTecnica
@@ -39,6 +38,7 @@ import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.RespostaDeVisita
 import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.Segmento
+import br.com.saniflow.core.modelo.SituacaoDoRoteiro
 import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.TipoDeMovimento
 import br.com.saniflow.core.modelo.TipoDocumento
@@ -418,62 +418,44 @@ fun Resfriamento.paraEntidade(pendente: Boolean = true) = ResfriamentoEntidade(
     pendente = pendente
 )
 
-// ── Roteiro e visita ──────────────────────────────────────────────────────
+/// ── Roteiro e visita ──────────────────────────────────────────────────────
 
-@Serializable
-data class ItemDeRoteiroJson(
-    val id: String,
-    val ordem: Int,
-    val bloco: String,
-    val titulo: String,
-    val texto: String,
-    val exigeFotoQuandoNaoConforme: Boolean,
-    val gravidadePadrao: String,
-    val normaReferencia: String?,
-    val permiteNaoSeAplica: Boolean
-)
+/**
+ * Modelo gravado no aparelho.
+ *
+ * Itens ilegíveis devolvem `null` e deixam registro no log. Antes caía em
+ * silêncio nos itens da RDC 216, e uma visita feita com outro modelo ganhava
+ * nota calculada sobre perguntas que ninguém respondeu.
+ */
+fun RoteiroEntidade.paraDominio(): Roteiro? = runCatching {
+    Roteiro(
+        id = Id(id),
+        nome = nome,
+        segmento = segmento?.let(RoteiroJson::segmento),
+        versao = versao,
+        itens = RoteiroJson.itensDeTexto(itensJson),
+        substituiVersao = substituiVersao?.let(::Id),
+        origemId = origemId?.let(::Id),
+        situacao = SituacaoDoRoteiro.deCodigo(situacao),
+        doSistema = doSistema
+    )
+}.onFailure { erro ->
+    runCatching { android.util.Log.w("Bopra", "Modelo de visita $id ilegível no aparelho: ${erro.message}") }
+}.getOrNull()
 
-fun ItemDeRoteiro.paraJson() = ItemDeRoteiroJson(
-    id = id.valor,
-    ordem = ordem,
-    bloco = bloco,
-    titulo = titulo,
-    texto = texto,
-    exigeFotoQuandoNaoConforme = exigeFotoQuandoNaoConforme,
-    gravidadePadrao = gravidadePadrao.name,
-    normaReferencia = normaReferencia,
-    permiteNaoSeAplica = permiteNaoSeAplica
-)
-
-fun ItemDeRoteiroJson.paraDominio() = ItemDeRoteiro(
-    id = Id(id),
-    ordem = ordem,
-    bloco = bloco,
-    titulo = titulo,
-    texto = texto,
-    exigeFotoQuandoNaoConforme = exigeFotoQuandoNaoConforme,
-    gravidadePadrao = Gravidade.valueOf(gravidadePadrao),
-    normaReferencia = normaReferencia,
-    permiteNaoSeAplica = permiteNaoSeAplica
-)
-
-fun RoteiroEntidade.paraDominio() = Roteiro(
-    id = Id(id),
-    nome = nome,
-    segmento = segmento?.let { runCatching { Segmento.valueOf(it) }.getOrNull() },
-    versao = versao,
-    itens = runCatching {
-        JsonDoAplicativo.decodeFromString<List<ItemDeRoteiroJson>>(itensJson).map { it.paraDominio() }
-    }.getOrElse { RoteiroRdc216.itens }
-)
-
-fun Roteiro.paraEntidade(em: Instant) = RoteiroEntidade(
+fun Roteiro.paraEntidade(em: Instant, pendente: Boolean = false, versaoNoServidor: Long? = null) = RoteiroEntidade(
     id = id.valor,
     nome = nome,
     segmento = segmento?.name,
     versao = versao,
-    itensJson = JsonDoAplicativo.encodeToString(itens.map { it.paraJson() }),
-    atualizadoEm = em
+    itensJson = RoteiroJson.itensParaTexto(itens),
+    atualizadoEm = em,
+    situacao = situacao.codigo,
+    substituiVersao = substituiVersao?.valor,
+    origemId = origemId?.valor,
+    doSistema = doSistema,
+    pendente = pendente,
+    versaoNoServidor = versaoNoServidor
 )
 
 fun VisitaEntidade.paraDominio(
@@ -500,8 +482,14 @@ fun VisitaEntidade.paraDominio(
         )
     },
     situacao = SituacaoDaVisita.valueOf(situacao),
-    scoreAnterior = scoreAnterior
+    scoreAnterior = scoreAnterior,
+    roteiroVersao = roteiroVersao,
+    itensExtras = itensExtras()
 )
+
+/** Extras ilegíveis somem da tela, mas não derrubam a visita: a nota não depende deles. */
+fun VisitaEntidade.itensExtras(): List<ItemDeRoteiro> =
+    runCatching { RoteiroJson.itensDeTexto(itensExtrasJson) }.getOrDefault(emptyList())
 
 fun Visita.paraEntidade(arquivoDaAssinatura: String? = null, pendente: Boolean = true) = VisitaEntidade(
     id = id.valor,
@@ -518,12 +506,15 @@ fun Visita.paraEntidade(arquivoDaAssinatura: String? = null, pendente: Boolean =
     assinaturaCargo = assinatura?.cargo,
     assinaturaArquivo = arquivoDaAssinatura,
     assinaturaEm = assinatura?.coletadaEm,
-    pendente = pendente
+    pendente = pendente,
+    roteiroVersao = roteiroVersao,
+    itensExtrasJson = RoteiroJson.itensParaTexto(itensExtras)
 )
 
 fun RespostaEntidade.paraDominio(anexosResolvidos: List<Anexo> = emptyList()) = RespostaDeVisita(
     itemId = Id(itemId),
     resposta = RespostaDeItem.valueOf(resposta),
+    valor = valor,
     comentario = comentario,
     anexos = anexosResolvidos,
     respondidoEm = respondidoEm
@@ -536,7 +527,8 @@ fun RespostaDeVisita.paraEntidade(visitaId: Id, pendente: Boolean = true) = Resp
     comentario = comentario,
     anexos = anexos.map { it.id.valor },
     respondidoEm = respondidoEm,
-    pendente = pendente
+    pendente = pendente,
+    valor = valor
 )
 
 fun NaoConformidadeEntidade.paraDominio(anexosResolvidos: List<Anexo> = emptyList()) = NaoConformidade(

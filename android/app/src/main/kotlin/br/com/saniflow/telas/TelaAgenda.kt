@@ -57,6 +57,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import br.com.saniflow.sync.TrabalhoDeSincronizacao
 import java.time.LocalDate
+import androidx.compose.foundation.layout.widthIn
+import br.com.saniflow.design.BotaoPrimario
 import java.time.YearMonth
 
 /**
@@ -74,6 +76,28 @@ class ModeloDeAgenda(private val aplicacao: SaniflowApp) : ViewModel() {
     val salvando = gravando.asStateFlow()
     val podeEditar = aplicacao.sessao.estado.map { it.autenticado && !it.perfil.somenteLeitura && !it.emDemonstracao }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Excluir compromisso lançado por engano é só para gestores, como no servidor. */
+    val podeExcluir = aplicacao.sessao.estado.map { it.autenticado && it.perfil in setOf(Perfil.RESPONSAVEL_TECNICA, Perfil.NUTRICIONISTA) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun excluir(compromisso: Compromisso) {
+        if (gravando.value) return
+        gravando.value = true
+        viewModelScope.launch {
+            try {
+                aplicacao.repositorioDeGestao.excluirCompromisso(compromisso.id, aplicacao.estadoDaSessao().autoria())
+                aviso.value = "Compromisso excluído. A exclusão sobe na próxima sincronização."
+                TrabalhoDeSincronizacao.agora(aplicacao)
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (erro: Exception) {
+                aviso.value = erro.message ?: "Não foi possível excluir o compromisso."
+            } finally {
+                gravando.value = false
+            }
+        }
+    }
 
     fun abrirUnidade(compromisso: Compromisso, aoAbrir: () -> Unit) {
         if (gravando.value) return
@@ -182,13 +206,29 @@ private val MESES = listOf(
 )
 
 @Composable
-fun TelaAgenda(aoAbrirUnidade: () -> Unit, aoVoltar: () -> Unit) {
+fun TelaAgenda(
+    aoAbrirUnidade: () -> Unit,
+    aoVoltar: () -> Unit,
+    aoNovoCompromisso: () -> Unit = {},
+    aoReagendar: (br.com.saniflow.core.modelo.Id) -> Unit = {}
+) {
     val modelo: ModeloDeAgenda = lembrarModelo { ModeloDeAgenda(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val mensagem by modelo.mensagem.collectAsStateWithLifecycle()
     val salvando by modelo.salvando.collectAsStateWithLifecycle()
     val podeEditar by modelo.podeEditar.collectAsStateWithLifecycle()
+    val podeExcluir by modelo.podeExcluir.collectAsStateWithLifecycle()
     var selecionado by remember { mutableStateOf<Compromisso?>(null) }
+    var excluindo by remember { mutableStateOf<Compromisso?>(null) }
+
+    excluindo?.let { compromisso ->
+        ConfirmacaoDeExclusao(
+            titulo = "Excluir compromisso?",
+            texto = "Use para compromisso lançado por engano. Ele sai da agenda e a exclusão fica registrada na trilha.",
+            aoConfirmar = { excluindo = null; modelo.excluir(compromisso) },
+            aoCancelar = { excluindo = null }
+        )
+    }
     val cores = LocalCores.current
     val hoje = LocalDate.now()
 
@@ -204,6 +244,12 @@ fun TelaAgenda(aoAbrirUnidade: () -> Unit, aoVoltar: () -> Unit) {
                         selecionado = null
                     }) { Text(situacao.rotulo) }
                 }
+                TextButton(enabled = !salvando, onClick = { selecionado = null; aoReagendar(compromisso.id) }) {
+                    Text("Reagendar data, duração ou responsável")
+                }
+                if (podeExcluir) TextButton(enabled = !salvando, onClick = { selecionado = null; excluindo = compromisso }) {
+                    Text("Excluir compromisso", color = cores.critico)
+                }
             } },
             confirmButton = { TextButton(onClick = { selecionado = null }) { Text("Voltar") } })
     }
@@ -218,6 +264,11 @@ fun TelaAgenda(aoAbrirUnidade: () -> Unit, aoVoltar: () -> Unit) {
 
         LazyColumn(Modifier.fillMaxSize()) {
             mensagem?.let { texto -> item { Text(texto, Modifier.padding(Medidas.margem), style = MaterialTheme.typography.bodyMedium) } }
+            if (podeEditar) item {
+                Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = Medidas.margem, vertical = 8.dp)) {
+                    BotaoPrimario("Novo compromisso", habilitado = !salvando, aoTocar = aoNovoCompromisso)
+                }
+            }
             item {
                 DuasColunasDaArea(mostrarApoioNoCompacto = false, principal = {
                 Row(
@@ -287,7 +338,7 @@ fun TelaAgenda(aoAbrirUnidade: () -> Unit, aoVoltar: () -> Unit) {
                     )
                     if (podeEditar) {
                         TextButton(enabled = !salvando, onClick = { selecionado = compromisso },
-                            modifier = Modifier.padding(horizontal = Medidas.margem)) { Text("Atualizar situação") }
+                            modifier = Modifier.padding(horizontal = Medidas.margem)) { Text("Atualizar ou reagendar") }
                     }
                     Regua()
                 }

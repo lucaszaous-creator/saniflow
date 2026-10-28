@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -56,6 +57,10 @@ class RascunhosNaTelaTest {
             tela.onNodeWithContentDescription("Visitas").performClick()
             tela.onNode(rolagem).performScrollToNode(hasText("Iniciar visita técnica"))
             tela.onNodeWithText("Iniciar visita técnica").performClick()
+            // A demonstração tem a RDC 216 e um modelo da organização: a tela pergunta qual usar.
+            val escolha = "Iniciar com ${RoteiroRdc216.NOME}"
+            tela.waitUntil(15_000) { tela.onAllNodesWithContentDescription(escolha).fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithContentDescription(escolha).performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithText("Visita técnica").fetchSemanticsNodes().isNotEmpty() }
             val visita = runBlocking { app.repositorioDeVisitas.daUnidade(Semente.UNIDADE).first().maxBy { it.iniciadaEm } }
             val itens = RoteiroRdc216.roteiro().itens.sortedBy { it.ordem }

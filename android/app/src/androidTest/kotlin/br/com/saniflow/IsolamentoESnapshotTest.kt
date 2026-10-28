@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.local.paraDominio
+import br.com.saniflow.dados.local.paraEntidade
 import br.com.saniflow.dados.local.ImportadorDeSnapshot
 import br.com.saniflow.dados.local.AlteracaoPendenteEntidade
 import br.com.saniflow.dados.local.VersaoDeRegistroEntidade
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -58,6 +60,57 @@ class IsolamentoESnapshotTest {
             assertTrue(it.moveToFirst()); assertEquals(7, it.getInt(0)); assertTrue(it.isNull(1)); assertTrue(it.isNull(2)); assertTrue(it.isNull(3))
         }
         banco.close(); ApplicationProvider.getApplicationContext<Context>().deleteDatabase(nome)
+    }
+
+    @Test fun migracao14ParaModelosDeVisitaPreservaVisitaERespostas() {
+        val nome = "teste-modelos-${UUID.randomUUID()}"
+        migracao.createDatabase(nome, 14).apply {
+            execSQL("INSERT INTO roteiro (id,nome,segmento,versao,itensJson,atualizadoEm) VALUES ('roteiro-rdc216','RDC',NULL,1,'[]',1000)")
+            execSQL("INSERT INTO visita (id,unidadeId,nomeDaUnidade,roteiroId,nomeDoRoteiro,donoId,iniciadaEm,encerradaEm,situacao,scoreAnterior,pendente) VALUES ('v','u','U','roteiro-rdc216','RDC','p',1000,NULL,'EM_ANDAMENTO',NULL,1)")
+            execSQL("INSERT INTO resposta_de_visita (visitaId,itemId,resposta,comentario,anexos,respondidoEm,pendente) VALUES ('v','rdc216-01','CONFORME',NULL,'[]',1000,1)")
+            close()
+        }
+        val banco = migracao.runMigrationsAndValidate(nome, 15, true, BancoLocal.MIGRACAO_14_15)
+        banco.query("SELECT situacao, doSistema, pendente, versaoNoServidor FROM roteiro").use {
+            assertTrue(it.moveToFirst()); assertEquals("publicado", it.getString(0)); assertEquals(1, it.getInt(1))
+            assertEquals(0, it.getInt(2)); assertTrue(it.isNull(3))
+        }
+        banco.query("SELECT roteiroVersao, itensExtrasJson FROM visita").use {
+            assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)); assertEquals("[]", it.getString(1))
+        }
+        banco.query("SELECT valor FROM resposta_de_visita").use { assertTrue(it.moveToFirst()); assertTrue(it.isNull(0)) }
+        banco.close(); ApplicationProvider.getApplicationContext<Context>().deleteDatabase(nome)
+    }
+
+    @Test fun snapshotImportaModelosEPreservaModeloPendente() = runBlocking {
+        val banco = memoria()
+        try {
+            val semChave = ApiSaniflow.RespostaDeSnapshot("2026-10-03T12:00:00Z",
+                unidades = listOf(ApiSaniflow.UnidadeDoSnapshot("unit-a", "A", "RESTAURANTE")))
+            aplicar(banco, semChave)
+            // Servidor antigo, sem a chave `roteiros`: a RDC 216 do núcleo continua disponível.
+            assertNotNull(banco.cadastroDao().roteiro("roteiro-rdc216"))
+
+            val modelo = br.com.saniflow.dados.Semente.modeloDeAbertura()
+            val corpo = br.com.saniflow.dados.local.RoteiroJson.corpo(modelo)
+            val rdc = br.com.saniflow.dados.local.RoteiroJson.corpo(br.com.saniflow.core.checklist.RoteiroRdc216.roteiro())
+            aplicar(banco, semChave.copy(roteiros = listOf(
+                ApiSaniflow.RoteiroDoSnapshot("roteiro-rdc216", 1, "2026-10-03T12:00:00Z", rdc),
+                ApiSaniflow.RoteiroDoSnapshot(modelo.id.valor, 5, "2026-10-03T12:00:00Z", corpo)
+            )))
+            assertEquals(5L, banco.cadastroDao().roteiro(modelo.id.valor)!!.versaoNoServidor)
+            assertEquals(5L, banco.sincronizacaoDao().versaoConfirmada("ROTEIRO", modelo.id.valor))
+
+            // Rascunho local na fila sobrevive a um snapshot que não o traz.
+            val rascunho = modelo.copy(id = br.com.saniflow.core.modelo.Id("rascunho-local"), nome = "Rascunho local",
+                situacao = br.com.saniflow.core.modelo.SituacaoDoRoteiro.RASCUNHO)
+            banco.cadastroDao().salvarRoteiros(listOf(rascunho.paraEntidade(Instant.now(), pendente = true)))
+            banco.sincronizacaoDao().enfileirar(AlteracaoPendenteEntidade("fila-modelo", "ROTEIRO", "rascunho-local", "CRIACAO", "{}", Instant.now(), "pessoa-a", "A", versaoBase = 0))
+            aplicar(banco, semChave.copy(roteiros = listOf(ApiSaniflow.RoteiroDoSnapshot("roteiro-rdc216", 1, "2026-10-03T12:00:00Z", rdc))))
+            assertNotNull(banco.cadastroDao().roteiro("rascunho-local"))
+            // O modelo confirmado que o servidor deixou de mandar sai do aparelho.
+            assertNull(banco.cadastroDao().roteiro(modelo.id.valor))
+        } finally { banco.close() }
     }
 
     @Test fun snapshotPreservaPendenciaEAVersaoOriginal() = runBlocking {
