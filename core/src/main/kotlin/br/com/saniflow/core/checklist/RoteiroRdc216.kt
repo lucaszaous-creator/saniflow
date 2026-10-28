@@ -5,6 +5,7 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.ItemDeRoteiro
 import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.Segmento
+import br.com.saniflow.core.modelo.SituacaoDoRoteiro
 
 /**
  * Roteiro de visita baseado na RDC nº 216/2004 da ANVISA.
@@ -184,10 +185,15 @@ object RoteiroRdc216 {
     )
 
     fun roteiro(segmento: Segmento? = null): Roteiro = Roteiro(
-        id = Id("roteiro-rdc216"),
+        id = Id(ID),
         nome = NOME,
         segmento = segmento,
         versao = 1,
-        itens = itens
+        itens = itens,
+        situacao = SituacaoDoRoteiro.PUBLICADO,
+        doSistema = true
     )
+
+    const val ID = "roteiro-rdc216"
+
 }

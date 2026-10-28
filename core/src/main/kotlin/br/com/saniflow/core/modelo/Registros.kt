@@ -108,8 +108,60 @@ data class AcaoCorretiva(
 enum class RespostaDeItem(val rotulo: String) {
     CONFORME("Conforme"),
     NAO_CONFORME("Não conforme"),
-    NAO_SE_APLICA("N/A")
+    NAO_SE_APLICA("N/A"),
+
+    /** Item informativo (texto, foto) respondido: conta como feito, fica fora da nota. */
+    REGISTRADO("Registrado")
 }
+
+/**
+ * Como o item é respondido em campo.
+ *
+ * Todo tipo termina numa [RespostaDeItem]: o número dentro da faixa vira
+ * conforme, a opção marcada carrega se é conforme. Assim a nota, o comparativo e
+ * o relatório continuam lendo uma coisa só, qualquer que seja a pergunta.
+ */
+enum class TipoDeItem(val codigo: String, val rotulo: String) {
+    CONFORMIDADE("conformidade", "Conforme / não conforme"),
+    SIM_NAO("sim_nao", "Sim / não"),
+    NUMERO("numero", "Número com faixa"),
+    TEXTO("texto", "Texto"),
+    MULTIPLA_ESCOLHA("multipla_escolha", "Múltipla escolha"),
+    FOTO("foto", "Foto obrigatória");
+
+    /** Texto e foto registram evidência, mas não entram na nota. */
+    val informativo: Boolean get() = this == TEXTO || this == FOTO
+
+    companion object {
+        /** Tipo ausente ou desconhecido é lido como conformidade: dado antigo segue válido. */
+        fun deCodigo(codigo: String?): TipoDeItem =
+            entries.firstOrNull { it.codigo == codigo } ?: CONFORMIDADE
+    }
+}
+
+/** Limites de um item numérico. Os dois limites entram na faixa. */
+data class FaixaNumerica(
+    val minimo: Double? = null,
+    val maximo: Double? = null,
+    val unidade: String? = null
+) {
+    fun contem(valor: Double): Boolean =
+        (minimo == null || valor >= minimo) && (maximo == null || valor <= maximo)
+
+    /** `0 a 5 °C`, `até 5 °C`, `a partir de 74 °C`. */
+    fun rotulo(): String {
+        fun n(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString().replace('.', ',')
+        val sufixo = unidade?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+        return when {
+            minimo != null && maximo != null -> "${n(minimo)} a ${n(maximo)}$sufixo"
+            maximo != null -> "até ${n(maximo)}$sufixo"
+            minimo != null -> "a partir de ${n(minimo)}$sufixo"
+            else -> ""
+        }
+    }
+}
+
+data class OpcaoDeEscolha(val rotulo: String, val conforme: Boolean)
 
 enum class Gravidade(val rotulo: String, val prazoSugeridoEmDias: Int) {
     BAIXA("Baixa", 30),
@@ -129,26 +181,63 @@ data class ItemDeRoteiro(
     val exigeFotoQuandoNaoConforme: Boolean = true,
     val gravidadePadrao: Gravidade = Gravidade.MEDIA,
     val normaReferencia: String? = null,
-    val permiteNaoSeAplica: Boolean = true
+    val permiteNaoSeAplica: Boolean = true,
+    val tipo: TipoDeItem = TipoDeItem.CONFORMIDADE,
+    /** Só em [TipoDeItem.SIM_NAO]: `true` quando "sim" é a resposta não conforme. */
+    val naoConformeQuandoSim: Boolean = false,
+    /** Só em [TipoDeItem.NUMERO]. */
+    val faixa: FaixaNumerica? = null,
+    /** Só em [TipoDeItem.MULTIPLA_ESCOLHA]. */
+    val opcoes: List<OpcaoDeEscolha> = emptyList()
 )
 
-/** Roteiro configurável por tipo de estabelecimento. */
+enum class SituacaoDoRoteiro(val codigo: String, val rotulo: String) {
+    RASCUNHO("rascunho", "Rascunho"),
+    PUBLICADO("publicado", "Publicado"),
+    ARQUIVADO("arquivado", "Arquivado");
+
+    companion object {
+        /** Roteiro antigo, sem situação gravada, já estava em uso: publicado. */
+        fun deCodigo(codigo: String?): SituacaoDoRoteiro =
+            entries.firstOrNull { it.codigo == codigo } ?: PUBLICADO
+    }
+}
+
+/**
+ * Modelo de visita técnica.
+ *
+ * Publicado, o modelo não muda: editar cria outra versão, com outro id, que
+ * aponta para a anterior em [substituiVersao]. A visita guarda o id da versão que
+ * usou, então a nota e o relatório de uma visita antiga não mudam quando o
+ * modelo evolui.
+ */
 data class Roteiro(
     val id: Id = Id.novo(),
     val nome: String,
     val segmento: Segmento?,
     val versao: Int = 1,
-    val itens: List<ItemDeRoteiro>
+    val itens: List<ItemDeRoteiro>,
+    val substituiVersao: Id? = null,
+    /** Modelo de onde este foi duplicado. Não é versão: a cópia começa nova linhagem. */
+    val origemId: Id? = null,
+    val situacao: SituacaoDoRoteiro = SituacaoDoRoteiro.PUBLICADO,
+    /** Modelo que vem com o produto, como a RDC 216. Ninguém edita. */
+    val doSistema: Boolean = false
 ) {
-    val blocos: List<String> get() = itens.map { it.bloco }.distinct()
+    val blocos: List<String> get() = itens.sortedBy { it.ordem }.map { it.bloco }.distinct()
     fun itensDoBloco(bloco: String): List<ItemDeRoteiro> =
         itens.filter { it.bloco == bloco }.sortedBy { it.ordem }
+
+    /** Itens que entram na nota: os informativos ficam de fora. */
+    val itensAvaliaveis: List<ItemDeRoteiro> get() = itens.filter { !it.tipo.informativo }
 }
 
 /** Resposta dada a um item, com evidência. */
 data class RespostaDeVisita(
     val itemId: Id,
     val resposta: RespostaDeItem,
+    /** Valor bruto dos itens tipados: `sim`, `4.5`, a opção marcada, o texto. */
+    val valor: String? = null,
     val comentario: String? = null,
     val anexos: List<Anexo> = emptyList(),
     val respondidoEm: Instant
@@ -231,7 +320,14 @@ data class Visita(
     val naoConformidades: List<NaoConformidade> = emptyList(),
     val assinatura: Assinatura? = null,
     val situacao: SituacaoDaVisita = SituacaoDaVisita.EM_ANDAMENTO,
-    val scoreAnterior: Int? = null
+    val scoreAnterior: Int? = null,
+    val roteiroVersao: Int = 1,
+    /**
+     * Problemas achados fora do roteiro. Aparecem no relatório e podem gerar
+     * apontamento, mas não entram na nota: a nota compara visitas do mesmo
+     * modelo, e um item que só uma visita tem quebraria a comparação.
+     */
+    val itensExtras: List<ItemDeRoteiro> = emptyList()
 ) {
     /** Só o dono escreve. As demais profissionais veem, mas não alteram. */
     fun podeEditar(profissionalId: Id): Boolean =
