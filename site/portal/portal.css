@@ -303,3 +303,32 @@ tbody tr:hover{background:var(--sf-papel3)}
 /* A barra do topo fica fixa: um título levado ao início da tela (âncora,
    scrollIntoView ou foco) não pode parar escondido embaixo dela. */
 .page-header,.view-root [id]{scroll-margin-top:72px}
+
+/* Relatórios: documentos em PDF e impressão */
+.report-doc{align-items:center}
+.report-doc>div:nth-child(2){flex:1;min-width:0}
+.report-doc-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#print-root{display:none}
+@media(max-width:650px){.report-doc{flex-wrap:wrap}.report-doc-actions{width:100%;justify-content:flex-start}}
+@media print{
+  /* Com um relatório preparado, só ele sai na impressão. */
+  body:has(#print-root:not(:empty))>*:not(#print-root){display:none!important}
+  body:has(#print-root:not(:empty)){background:#fff}
+  #print-root:not(:empty){display:block}
+  .print-doc{font:10.5pt/1.45 Figtree,Arial,sans-serif;color:#0B1324}
+  .print-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E4EA;padding-bottom:8pt;margin-bottom:12pt;color:#55607A;font-size:9pt}
+  .print-doc h1{font:800 18pt/1.2 'Bricolage Grotesque',Arial,sans-serif;margin:0 0 8pt}
+  .print-meta{display:grid;grid-template-columns:repeat(3,auto);gap:4pt 18pt;margin:0 0 14pt;font-size:9pt}
+  .print-meta dt{color:#55607A;font-weight:700}.print-meta dd{margin:0}
+  .print-section{margin-top:12pt}
+  .print-section h2{font:700 12.5pt 'Bricolage Grotesque',Arial,sans-serif;margin:0 0 4pt;break-after:avoid}
+  .print-note{color:#55607A;font-size:8.5pt;margin:0 0 6pt}
+  .print-doc table{width:100%;border-collapse:collapse;font-size:8.5pt}
+  .print-doc thead{display:table-header-group}
+  .print-doc th{background:#F6F5F0;color:#55607A;text-align:left;text-transform:uppercase;font-size:7.5pt;letter-spacing:.04em;padding:5pt 4pt}
+  .print-doc td{border-bottom:1px solid #E3E4EA;padding:5pt 4pt;vertical-align:top}
+  .print-doc tr{break-inside:avoid}
+  .print-alert td{color:#B42318}
+  .print-foot{margin-top:16pt;color:#55607A;font-size:8pt}
+  @page{size:A4;margin:14mm 12mm}
+}
