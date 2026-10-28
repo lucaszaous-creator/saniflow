@@ -794,8 +794,9 @@ usado mais de uma vez.
 
 ### Conclusão da validação
 
-De 20 achados validados, **14 confirmados**, 4 com a proteção funcionando
-(S1, S3, S4 e o webhook repetido) e 2 não reproduzidos (C4 e o duplo clique na assinatura). Prioridade das correções, pelo risco e
+De 20 achados validados, **14 confirmados** (S2 e S3 entre eles, ambos de risco
+baixo e sem exploração hoje), 3 com a proteção funcionando (S1, S4 e o webhook
+repetido) e 3 não reproduzidos (F1, C4 e o duplo clique na assinatura). Prioridade das correções, pelo risco e
 pela prova: T1 e T2 (alto), C1, T3, T4 e T5 (médio), C2, `Idempotency-Key` e
 os bugs 2 e 10 do Teste 2. Cada correção, quando aprovada, roda de novo este
 procedimento: o caso precisa virar "não reproduzido".
