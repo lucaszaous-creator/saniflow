@@ -852,6 +852,99 @@ pela prova: T1 e T2 (alto), C1, T3, T4 e T5 (médio), bug 3 do Teste 2 (baixa no
 lote errado), C2, `Idempotency-Key` e os demais bugs confirmados do Teste 2. Cada correção, quando aprovada, roda de novo este
 procedimento: o caso precisa virar "não reproduzido".
 
+## Correções aplicadas (28/10/2026)
+
+O proprietário mandou corrigir todos os achados com 4 agentes trabalhando
+junto com o e2e e o Jev. Cada correção foi provada rodando: o caso de
+validação que saía "confirmado" passou a sair "não reproduzido", e as suítes
+continuaram verdes. Nenhum teste foi apagado, pulado ou afrouxado; os testes
+que afirmavam o comportamento registrado como bug foram endurecidos e estão
+listados abaixo.
+
+### Migrations novas (rodam nesta ordem)
+
+| Arquivo | Achado | O que faz |
+|---|---|---|
+| `infra/supabase/migrations/20261029000000_t1_faixa_da_medicao_no_servidor.sql` | T1 | na criação da medição, a faixa precisa ser a atual do equipamento ou de uma versão anterior dele (preserva a leitura offline) e `dentroDaFaixa` precisa ser o valor calculado; motivos `MEDICAO_FAIXA_DIVERGENTE` e `MEDICAO_AVALIACAO_DIVERGENTE`. O alerta por e-mail não mudou |
+| `…20261029000100_t2_fechamento_de_nc_so_gestor.sql` | T2 | fechar ou reabrir NC exige gestor; grafo de `situacaoAcao` (nova → PENDENTE/EM_ANDAMENTO → EM_VERIFICACAO → CONCLUIDA, com volta a EM_ANDAMENTO só por gestor) |
+| `…20261029000200_t3_exclusao_so_gestor.sql` | T3 | excluir medição, lote, NC e compromisso exige gestor; o histórico fica |
+| `…20261029000300_t4_autoria_pelo_servidor.sql` | T4 | autoria (`autor*`, `acaoAutor*`) sempre da sessão; no update os campos de autoria são descartados |
+| `…20261029000400_t5_validade_do_lote_imutavel.sql` | T5 | `venceEmIso` não muda depois de criado (`LOTE_VALIDADE_IMUTAVEL`) |
+| `…20261029001000_c1_criacao_repetida.sql` | C1 | repetição idêntica de uma criação vira "já aplicado"; corpo diferente continua recusado |
+| `infra/postgres/migrations/20261029001100_c2_boas_vindas_sem_duplicar.sql` | C2 | `auth.mail_outbox.dedupe_key` única (`boas_vindas:<operacaoId>`, sem dado pessoal) |
+| `infra/supabase/migrations/20261029001200_t4_idempotency_keys.sql` | Teste 4 | tabela `app_private.idempotency_keys` (organização, rota, chave), limpeza em 24 h |
+| `infra/postgres/migrations/20261029002000_rls_force_e_tabelas_internas.sql` | S3, S4 | só RLS e policies: FORCE nas 10 tabelas expostas; RLS nas 12 internas, com policies `to bopra_auth` que mantêm o acesso de hoje; trava se algum dono não for superusuário |
+| `infra/supabase/migrations/20261029002100_plan_capacity_price_map.sql` | O1 | o deploy preenche `plan_capacity.price_id` pelo `STRIPE_PRICE_MAP`; limites e preços iguais |
+
+As migrations de C2 e de S3/S4 ficam em `infra/postgres/migrations` porque
+dependem de tabelas criadas em `platform.sql`, que o runner aplica depois de
+`infra/supabase/migrations`.
+
+### Código
+
+- **Portal (`site/portal/portal.js`, `portal.css`, `billing.js`, `portal-api.js`):**
+  - bugs 2 a 10 do Teste 2: CSV mantém números negativos; baixa pelo id do
+    lote; contador animado sem número intermediário (causa real do bug 4);
+    primeiros passos só com leitura; uma regra para "Novo check-in"; ids de
+    ação sem colisão; data do dia acompanha a virada; "Vence em 1 dia" na
+    prévia; sair limpa o estado e a tela;
+  - C1: o id do registro nasce ao abrir o formulário;
+  - `Idempotency-Key` por clique em assinar;
+  - CNPJ com dígito verificador.
+- **API:** `Idempotency-Key` no checkout e no portal de cobrança (repassada à
+  Stripe); webhook com lease ocupado responde 409 com `Retry-After`;
+  boas-vindas com `dedupe_key`; ticket de download de uso único
+  (`delete … returning`); CNPJ validado em `api/src/cnpj.js`; script
+  `api/scripts/sincronizar-precos-planos.mjs` chamado pelo deploy.
+- **Simulador local (`api/scripts/localhost-app.mjs`):** espelha T1 a T5, C1
+  e a `Idempotency-Key`, para o portal local se comportar como o banco.
+
+### Testes endurecidos (afirmavam o bug)
+
+- `api/test/stripe-postgres.integration.mjs:124`: webhook simultâneo passou de
+  "espera 500" para "espera 409 com `Retry-After`", sem efeito.
+- `api/test/local-members.test.js`, `temperatureChange`: a medição do membro
+  passou a enviar a faixa do equipamento, que agora é obrigatória.
+
+### Antes e depois
+
+| Achado | Antes | Depois | Onde foi provado |
+|---|---|---|---|
+| T1 temperatura forjada | confirmado | não reproduzido | instalação real (422, nada gravado), suíte PG, portal local + Jev |
+| T2 NC fechada pela equipe | confirmado | não reproduzido | real (`SEM_PERMISSAO`, NC "Pendente"), PG, local + Jev ("Em andamento") |
+| T3 exclusão pela equipe | confirmado | não reproduzido | real (`SEM_PERMISSAO`), PG |
+| T4 autoria forjada | confirmado | não reproduzido | PG e local (na instalação real o T1 recusa antes) |
+| T5 validade estendida | confirmado | não reproduzido | real (`LOTE_VALIDADE_IMUTAVEL`), PG, local |
+| C1 resposta perdida (portal) | confirmado | não reproduzido | local + Jev ("uma leitura só") |
+| C1 repetição no servidor | confirmado (200 e 422) | não reproduzido (200 e 200, 1 registro) | real, PG |
+| C2 boas-vindas em dobro | confirmado (2 e-mails) | não reproduzido (1 e-mail) | real, PG |
+| C3 webhook simultâneo | 500 | 409 com `Retry-After`, um efeito | PG |
+| `Idempotency-Key` | ausente | presente; repetição devolve a mesma resposta | local, PG |
+| Bugs 2 a 10 do Teste 2 | confirmados | não reproduzidos nos dois alvos | local + Jev |
+| S3 FORCE RLS | desligado | ligado nas 10 tabelas expostas | `ferramentas/validar-banco-s1-s4.sql` |
+| S4 tabelas internas | sem RLS | RLS nas 12; grant dado por engano não mostra nada | idem |
+| O1 preço dos planos | UPDATE manual | preenchido pelo deploy | teste nativo |
+| O2 CNPJ | sem dígito verificador | recusado no servidor e no formulário | local + Jev |
+| Ticket de download | reutilizável em 60 s | uso único (`[200, 403]` simultâneo) | teste nativo |
+
+### Suítes no código juntado
+
+- `npm --prefix api test`: 165/165.
+- API + PostgreSQL real (`testar-postgres-local.py --load-mixed --api-hook`):
+  278 verificações aprovadas (eram 262).
+- Instalação real em Docker, com as migrations aplicadas pelo deploy:
+  `tests-infra/validacao-rodada.e2e.ts` passou, 8 casos "não reproduzido".
+- e2e completo local com o Jev: <!-- e2e-final -->
+
+### Fica para depois (sem correção nesta rodada)
+
+- Bugs 1 (código morto), 11 e 12 do Teste 2 (não se reproduziram).
+- Refatoração em camadas do Teste 2 e os testes do Teste 1 (esperam a
+  confirmação das frases e da regra das 49 h).
+- UF obrigatória no formulário de unidade impede "Não informada" (achado
+  novo do agente 4).
+- Envio repetido de PDF cria outro objeto (achado da matriz do Teste 1).
+
 ## Conclusão
 
 _Preenchida depois do quinto teste, junto com a pergunta final._
