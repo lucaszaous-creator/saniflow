@@ -209,6 +209,11 @@ passo "Banco de dados"
 "${COMPOSE[@]}" up -d --wait postgres
 "${COMPOSE[@]}" --profile tools run --rm operations scripts/migrate-postgres.mjs
 "${COMPOSE[@]}" --profile tools run --rm operations scripts/configure-database-roles.mjs
+# Pagamento já configurado (reinstalação): religa os planos aos preços da Stripe.
+MAPA="$(valor STRIPE_PRICE_MAP "$PAGAMENTO")"
+if [ -n "$MAPA" ]; then
+  "${COMPOSE[@]}" --profile tools run --rm -e "STRIPE_PRICE_MAP=$MAPA" operations scripts/sincronizar-precos-planos.mjs
+fi
 
 passo "API e proxy"
 if [ "$TESTE_LOCAL" = 1 ]; then "${COMPOSE[@]}" up -d mailpit; fi

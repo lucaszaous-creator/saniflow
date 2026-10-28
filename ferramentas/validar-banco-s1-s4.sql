@@ -1,5 +1,8 @@
--- Validação S1-S4 (Teste 3, rodada 2026-10-28) no PostgreSQL descartável de /tmp/pgaudit.
--- Rodar como postgres:
+-- Validação S1-S4 (Teste 3, rodada 2026-10-28) num PostgreSQL 16 descartável com
+-- infra/postgres/bootstrap.sql e todas as migrations (api/scripts/migrate-postgres.mjs).
+-- Depois das correções (infra/postgres/migrations/20261029002000_rls_force_e_tabelas_internas.sql)
+-- o bloco VEREDITO no fim mostra S3 e S4 "corrigido" e S1 "igual".
+-- Rodar como postgres (porta do seu cluster):
 --   /usr/lib/postgresql/16/bin/psql -h 127.0.0.1 -p 55440 -U postgres -d postgres -X -q -A \
 --     -f ferramentas/validar-banco-s1-s4.sql 2>&1
 -- Idempotente: as fixtures usam ON CONFLICT DO NOTHING; os testes de erro rodam em transações próprias.
@@ -161,27 +164,51 @@ select r.rolname as papel_login, m.rolname as pode_assumir
 from pg_roles r join pg_roles m on pg_has_role(r.oid,m.oid,'MEMBER') and m.oid<>r.oid
 where r.rolname in('bopra_api','bopra_auth') order by 1,2;
 
+\echo '#### S3.6 donos das funções SECURITY DEFINER nos schemas da aplicação (superusuário passa por cima do FORCE)'
+select r.rolname as dono, r.rolsuper, r.rolbypassrls, count(*) as funcoes_definer
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner
+where p.prosecdef and n.nspname in('public','auth','storage','app_private') group by 1,2,3 order by 1;
+\echo '#### S3.7 efeito do FORCE: um dono SEM superuser, sem sessão, conta as linhas de public.units (rollback)'
+\echo '####      sem FORCE o dono vê todas; com FORCE obedece às policies e vê 0'
+begin;
+create role s3_dono_teste nologin;
+alter table public.units owner to s3_dono_teste;
+select (select count(*) from public.units) as linhas_como_postgres;
+set local role s3_dono_teste;
+select current_user, (select relforcerowsecurity from pg_class where oid='public.units'::regclass) as force,
+       (select count(*) from public.units) as linhas_como_dono_sem_superuser;
+rollback;
+
 -- ====================================================================
--- S4 · tabelas internas sem RLS: grants e tentativa real de select
+-- S4 · as 12 tabelas internas: RLS, policies, grants e tentativa real
 -- ====================================================================
-\echo '#### S4.1 tabelas com RLS desligado nos schemas da aplicação e grants'
+\echo '#### S4.1 as 12 tabelas internas: RLS, policies e grants'
 select c.oid::regclass as tabela, c.relrowsecurity as rls,
+       (select count(*) from pg_policies p where p.schemaname=n.nspname and p.tablename=c.relname) as policies,
+       (select string_agg(distinct array_to_string(p.roles,','),',') from pg_policies p where p.schemaname=n.nspname and p.tablename=c.relname) as policies_para,
        has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') as anon_algum,
        has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') as auth_algum,
-       has_schema_privilege('anon',n.oid,'USAGE') as anon_usage_schema,
-       has_schema_privilege('authenticated',n.oid,'USAGE') as auth_usage_schema,
        c.relacl
 from pg_class c join pg_namespace n on n.oid=c.relnamespace
-where c.relkind in('r','p') and not c.relrowsecurity and n.nspname in('public','storage','auth','app_private')
+where c.oid::regclass::text in('app_private.lot_code_claims','app_private.lot_ranges','app_private.lot_sequence_counters',
+  'app_private.notification_log','app_private.organization_trials','auth.download_tickets','auth.mail_outbox','auth.recovery',
+  'auth.sessions','auth.used_refresh','auth.users','storage.buckets')
 order by 1;
+\echo '#### S4.1b policies das tabelas internas (cada uma em português: bopra_auth faz o que o grant já dava, em todas as linhas)'
+select schemaname||'.'||tablename as tabela, policyname, cmd, roles, qual, with_check
+from pg_policies where schemaname in('auth','app_private') or (schemaname='storage' and tablename='buckets') order by 1,2;
+\echo '#### S4.1c tabelas com RLS desligado nos schemas da aplicação (0 linhas = nenhuma)'
+select c.oid::regclass as tabela from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where c.relkind in('r','p') and not c.relrowsecurity and n.nspname in('public','storage','auth','app_private') order by 1;
 
-\echo '#### S4.2 select real em cada tabela, como authenticated (com sessão do gestor) e anon'
+\echo '#### S4.2 select real em cada tabela interna, como authenticated (com sessão do gestor) e anon'
 do $$
 declare t text; r text; msg text; st text; n bigint;
 begin
   for r in select unnest(array['authenticated','anon']) loop
-    for t in select c.oid::regclass::text from pg_class c join pg_namespace s on s.oid=c.relnamespace
-             where c.relkind in('r','p') and not c.relrowsecurity and s.nspname in('public','storage','auth','app_private') order by 1 loop
+    foreach t in array array['app_private.lot_code_claims','app_private.lot_ranges','app_private.lot_sequence_counters',
+      'app_private.notification_log','app_private.organization_trials','auth.download_tickets','auth.mail_outbox','auth.recovery',
+      'auth.sessions','auth.used_refresh','auth.users','storage.buckets'] loop
       begin
         execute format('set local role %I', r);
         if r='authenticated' then
@@ -199,3 +226,114 @@ begin
     end loop;
   end loop;
 end $$;
+
+\echo '#### S4.3 grant dado por engano: GRANT SELECT a authenticated e leitura com sessão do gestor (rollback)'
+\echo '####      sem RLS leria as linhas; com RLS e sem policy para authenticated lê 0'
+do $$
+declare t text; n bigint; total bigint; msg text; st text;
+begin
+  foreach t in array array['app_private.lot_code_claims','app_private.lot_ranges','app_private.lot_sequence_counters',
+    'app_private.notification_log','app_private.organization_trials','auth.download_tickets','auth.mail_outbox','auth.recovery',
+    'auth.sessions','auth.used_refresh','auth.users','storage.buckets'] loop
+    begin
+      execute format('select count(*) from %s', t) into total;
+      execute format('grant usage on schema %I to authenticated', split_part(t,'.',1));
+      execute format('grant select on %s to authenticated', t);
+      set local role authenticated;
+      perform set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000001',true);
+      perform set_config('request.jwt.claims','{"sub":"c1000000-0000-4000-8000-000000000001","session_id":"c1000000-0000-4000-8000-000000000501"}',true);
+      execute format('select count(*) from %s', t) into n;
+      raise notice 'S4.3 % | % linhas no total | authenticated com grant indevido leu %', t, total, n;
+      raise exception using errcode='P0001', message='rollback';
+    exception when others then
+      get stacked diagnostics msg=message_text, st=returned_sqlstate;
+      if msg<>'rollback' then raise notice 'S4.3 % | SQLSTATE % | %', t, st, msg; end if;
+    end;
+    reset role;
+  end loop;
+end $$;
+
+\echo '#### S4.4 bopra_auth (serviço de login) continua com o acesso de hoje (rollback)'
+do $$
+declare t text; n bigint; msg text; st text; u uuid:=gen_random_uuid(); s uuid:=gen_random_uuid();
+begin
+  begin
+    set local role bopra_auth;
+    foreach t in array array['auth.users','auth.sessions','auth.used_refresh','auth.recovery','auth.mail_outbox','auth.download_tickets'] loop
+      execute format('select count(*) from %s', t) into n;
+      raise notice 'S4.4 bopra_auth | % | LEU % linhas', t, n;
+    end loop;
+    insert into auth.users(id,email) values(u,'s4-'||u||'@example.invalid');
+    update auth.users set disabled=false where id=u;
+    insert into auth.sessions(id,user_id,not_after,access_hash,access_expires_at,refresh_hash)
+      values(s,u,now()+interval '1 hour',md5(u::text)||md5(s::text),now()+interval '1 hour',md5(s::text)||md5(u::text));
+    update auth.sessions set not_after=now()+interval '2 hours' where id=s;
+    insert into auth.used_refresh(hash,session_id,expires_at) values(md5(s::text),s,now()+interval '5 seconds');
+    delete from auth.used_refresh where session_id=s;
+    insert into auth.recovery(user_id,token_hash,expires_at) values(u,md5(u::text),now()+interval '1 hour');
+    update auth.recovery set expires_at=now() where user_id=u;
+    delete from auth.recovery where user_id=u;
+    insert into auth.mail_outbox(payload) values('teste S4');
+    update auth.mail_outbox set attempts=attempts+1 where payload='teste S4';
+    delete from auth.mail_outbox where payload='teste S4';
+    insert into auth.download_tickets(token_hash,user_id,session_id,bucket,name,expires_at)
+      values(md5(s::text),u,s,'saniflow-documentos','x.pdf',now()+interval '60 seconds');
+    delete from auth.download_tickets where token_hash=md5(s::text) returning 1 into n;
+    raise notice 'S4.4 bopra_auth | insert/update/delete em users, sessions, used_refresh, recovery, mail_outbox; insert/delete...returning em download_tickets: OK (ticket consumido: %)', n;
+    delete from auth.sessions where id=s; delete from auth.users where id=u;
+    raise exception using errcode='P0001', message='rollback';
+  exception when others then
+    get stacked diagnostics msg=message_text, st=returned_sqlstate;
+    if msg<>'rollback' then raise notice 'S4.4 bopra_auth | FALHOU | SQLSTATE % | %', st, msg; end if;
+  end;
+  reset role;
+  begin
+    set local role bopra_auth;
+    update auth.download_tickets set expires_at=now();
+    raise notice 'S4.4 bopra_auth | update em download_tickets: PASSOU (não deveria)';
+  exception when others then
+    get stacked diagnostics msg=message_text, st=returned_sqlstate;
+    raise notice 'S4.4 bopra_auth | update em download_tickets continua recusado | SQLSTATE % | %', st, msg;
+  end;
+  reset role;
+  foreach t in array array['app_private.lot_ranges','app_private.notification_log','app_private.organization_trials','storage.buckets'] loop
+    begin
+      set local role bopra_auth;
+      execute format('select count(*) from %s', t) into n;
+      raise notice 'S4.4 bopra_auth | % | LEU % linhas (não deveria)', t, n;
+    exception when others then
+      get stacked diagnostics msg=message_text, st=returned_sqlstate;
+      raise notice 'S4.4 bopra_auth | % | SQLSTATE % | %', t, st, msg;
+    end;
+    reset role;
+  end loop;
+end $$;
+
+-- ====================================================================
+-- Veredito
+-- ====================================================================
+\echo '#### VEREDITO'
+with expostas as (
+  select c.oid, c.relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where c.relkind in('r','p') and n.nspname not in('pg_catalog','information_schema')
+    and (has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE') or has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE'))
+), internas as (
+  select c.oid, c.relrowsecurity, c.oid::regclass::text as nome from pg_class c
+  where c.oid::regclass::text in('app_private.lot_code_claims','app_private.lot_ranges','app_private.lot_sequence_counters',
+    'app_private.notification_log','app_private.organization_trials','auth.download_tickets','auth.mail_outbox','auth.recovery',
+    'auth.sessions','auth.used_refresh','auth.users','storage.buckets')
+)
+select 'S1' as achado,
+  case when (select reloptions is null or not ('security_invoker=true'=any(reloptions)) from pg_class where oid='public.accessible_synced_records'::regclass)
+    then 'igual (view sem security_invoker; o filtro dela segue protegendo, ver S1.1 a S1.8)' else 'MUDOU' end as situacao
+union all
+select 'S3', case when (select bool_and(relforcerowsecurity) from expostas)
+  and not exists(select 1 from pg_proc p join pg_roles r on r.oid=p.proowner join pg_namespace n on n.oid=p.pronamespace
+                  where p.prosecdef and n.nspname in('public','auth','storage','app_private') and not (r.rolsuper or r.rolbypassrls))
+  then 'corrigido ('||(select count(*) from expostas)||' tabelas expostas com FORCE; donos das funções definer são superusuário)'
+  else 'NÃO corrigido ('||(select count(*) filter (where not relforcerowsecurity) from expostas)||' tabelas expostas sem FORCE)' end
+union all
+select 'S4', case when (select count(*) filter (where relrowsecurity) from internas)=12
+  and not exists(select 1 from pg_policies p join internas i on i.nome=p.schemaname||'.'||p.tablename where not p.roles<@array['bopra_auth']::name[])
+  then 'corrigido (12 de 12 tabelas internas com RLS; policies só para bopra_auth)'
+  else 'NÃO corrigido ('||(select count(*) filter (where not relrowsecurity) from internas)||' tabelas internas sem RLS)' end;

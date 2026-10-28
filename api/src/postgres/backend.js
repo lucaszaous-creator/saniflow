@@ -103,9 +103,12 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
  }
  async function downloadTicket(secret){
    if(!/^[A-Za-z0-9_-]{43}$/.test(secret))throw denied();
-   const r=await authPool.query(`select t.*,s.user_id from auth.download_tickets t join auth.sessions s on s.id=t.session_id
-     join auth.users u on u.id=s.user_id where t.token_hash=$1 and t.expires_at>now()
-     and s.not_after>now() and s.purpose='access' and not u.disabled and auth.account_enabled(u.id)`,[digest(secret)]);
+   // Uso único: o ticket válido é consumido no mesmo comando que o confere.
+   // Dois pedidos simultâneos disputam a mesma linha; só um recebe o retorno.
+   const r=await authPool.query(`delete from auth.download_tickets t using auth.sessions s,auth.users u
+     where t.token_hash=$1 and s.id=t.session_id and u.id=s.user_id and t.expires_at>now()
+     and s.not_after>now() and s.purpose='access' and not u.disabled and auth.account_enabled(u.id)
+     returning t.bucket,t.name,t.session_id,s.user_id`,[digest(secret)]);
    if(r.rowCount!==1)throw denied();const t=r.rows[0];
    return bytes({id:t.user_id,session_id:t.session_id},t.bucket,t.name);
  }

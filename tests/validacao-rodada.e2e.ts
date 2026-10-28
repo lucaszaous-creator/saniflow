@@ -154,6 +154,65 @@ describe('validação da rodada de testes (portal)', { tags: ['validacao', 'port
       evidencia: pedidos.map((p) => `${p.plano}: ${p.comChave ? 'com' : 'sem'} Idempotency-Key`).join('; '),
     });
   });
+
+  test('Teste 3, O2: CNPJ com dígito verificador errado é recusado na unidade; o válido é aceito', async ({ app, screen, browser }) => {
+    await app.open(`/portal/?r=${Date.now()}#units`);
+    const onde = await alvo(browser);
+    const cartao = () => screen.getByRole('main').getByRole('article').filter({ hasText: 'Cozinha local de teste' }).first();
+    await cartao().getByRole('button', 'Editar cadastro').tap();
+    const dialogo = screen.getByRole('dialog', 'Editar cadastro da unidade');
+    // A UF é obrigatória no formulário (o select "Não informada" barra o envio).
+    await dialogo.getByRole('textbox', 'Município').fill('São Paulo');
+    await dialogo.getByRole('combobox', 'UF').selectOption('SP');
+    // 11.222.333/0001-81 é válido; com o último dígito trocado para 0, não.
+    await dialogo.getByRole('textbox', 'CNPJ (opcional)').fill('11.222.333/0001-80');
+    await dialogo.getByRole('button', 'Salvar unidade').tap();
+    const alerta = dialogo.getByRole('alert');
+    await expect(alerta).toBeVisible();
+    const noPortal = ((await alerta.textContent()) ?? '').trim();
+    // O servidor confere sozinho: o mesmo pedido, mandado direto pela API do
+    // portal (sem a checagem da tela), também é recusado.
+    const noServidor = await browser.evaluate(async () => {
+      const r = await fetch('/v1/portal/snapshot', { credentials: 'include' });
+      const unidade = ((await r.json()).dados?.units ?? []).find((u: any) => String(u.name).startsWith('Cozinha local de teste'));
+      try {
+        await (window as any).SaniflowPortalApi.saveUnit({ id: unidade.id, operacaoId: crypto.randomUUID(), versaoBase: unidade._version,
+          dados: { nome: unidade.name, segmento: unidade.segment, fuso: unidade.timeZone, cnpj: '11222333000180' } });
+        return 'aceito';
+      } catch (erro: any) { return `recusado: ${erro?.message ?? erro}`; }
+    });
+    await registrar(`t3-o2-cnpj-digito@${onde}`, {
+      teste: 3, achado: 'O2: CNPJ sem checagem do dígito verificador (portal e servidor)',
+      situacao: noPortal.includes('CNPJ inválido') && noServidor.startsWith('recusado') ? 'não reproduzido' : 'confirmado',
+      evidencia: `11.222.333/0001-80 no formulário: "${noPortal}"; direto na API: ${noServidor}`,
+    });
+    expect(noPortal).toContain('CNPJ inválido: os dígitos verificadores não conferem');
+    expect(noServidor).toContain('CNPJ inválido');
+    await expect(dialogo).toBeVisible();
+    // Com o dígito certo, salva.
+    await dialogo.getByRole('textbox', 'CNPJ (opcional)').fill('11.222.333/0001-81');
+    await dialogo.getByRole('button', 'Salvar unidade').tap();
+    await expect(dialogo).toBeHidden();
+    await cartao().getByRole('button', 'Editar cadastro').tap();
+    const reaberto = screen.getByRole('dialog', 'Editar cadastro da unidade');
+    await expect(reaberto.getByRole('textbox', 'CNPJ (opcional)')).toHaveValue('11222333000181');
+    await reaberto.getByRole('button', 'Cancelar').tap();
+  });
+
+  test('o Jev confere a mensagem de CNPJ inválido no formulário da unidade', comJev, async ({ app, screen, agent, browser }) => {
+    await app.open(`/portal/?r=${Date.now()}#units`);
+    const registro = JSON.parse(await readFile(ARQUIVO, 'utf8'))[`t3-o2-cnpj-digito@${await alvo(browser)}`] as Caso | undefined;
+    expect(registro, 'o caso O2 rodou antes').toBeTruthy();
+    await screen.getByRole('main').getByRole('article').filter({ hasText: 'Cozinha local de teste' }).first().getByRole('button', 'Editar cadastro').tap();
+    const dialogo = screen.getByRole('dialog', 'Editar cadastro da unidade');
+    await dialogo.getByRole('combobox', 'UF').selectOption('SP');
+    await dialogo.getByRole('textbox', 'CNPJ (opcional)').fill('11.222.333/0001-80');
+    await dialogo.getByRole('button', 'Salvar unidade').tap();
+    await expect(dialogo.getByRole('alert')).toContainText('CNPJ inválido');
+    await dialogo.getByRole('alert').scrollIntoView();
+    await agent.assert('o formulário "Editar cadastro da unidade" está aberto e mostra a mensagem de erro "CNPJ inválido: os dígitos verificadores não conferem"', { vision: true });
+    await dialogo.getByRole('button', 'Cancelar').tap();
+  });
 });
 
 // Sair encerra a sessão no servidor: este caso entra com uma sessão própria
