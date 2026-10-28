@@ -1,5 +1,6 @@
 package br.com.saniflow
 
+import br.com.bopra.BuildConfig
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
