@@ -123,7 +123,8 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
        pool.query("select not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolinherit as safe from pg_roles where rolname=current_user and current_user=session_user"),
        authPool.query("select not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolinherit as safe from pg_roles where rolname=current_user and current_user=session_user"),
        authPool.query("select not exists(select 1 from auth.mail_outbox where delivered_at is null and attempts>=3 and created_at>now()-interval '30 minutes') as ready"),
-       pool.query("select exists(select 1 from pg_trigger where tgrelid='public.synced_records'::regclass and tgname='refresh_snapshot_payload' and tgenabled='O' and not tgisinternal) as ready")
+       // O snapshot lê os corpos já serializados nas colunas geradas (20261027000000).
+       pool.query("select count(*)=2 as ready from pg_attribute where attrelid='public.synced_records'::regclass and attname in('body_wire','body_without_costs_wire') and not attisdropped and attgenerated='s'")
      ]);
      return !r.error&&r.data===true&&apiRole.rows[0]?.safe===true&&authRole.rows[0]?.safe===true&&queue.rows[0]?.ready===true&&projection.rows[0]?.ready===true;
    },

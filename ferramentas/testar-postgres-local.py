@@ -110,7 +110,7 @@ insert into public.synced_records(organization_id,unit_id,entity,record_id,versi
 select organization_id,unit_id,'insumo',record_id,1,body,change_id,actor_id from load_seed;
 drop table load_seed;
 analyze public.synced_records; analyze public.units; analyze public.organization_memberships;
-analyze public.record_versions; analyze app_private.snapshot_payloads;
+analyze public.record_versions;
 select true;
 """
     seed_started=time.perf_counter()
