@@ -696,6 +696,133 @@ and not exists(select 1 from jsonb_array_elements(data->'recusados') rejection w
         ]
         for label,reason,item in invalid_examples:
             execute(label,sql=actor(1)+f"select {rpc([item])}->'recusados'->0->>'motivo'='{reason}';",expected='t')
+        # T1 a T5 da rodada de testes de 28/10/2026 (docs/rodada-de-testes-2026-10-28.md):
+        # regras que só o cliente garantia. Cada caso roda numa transação desfeita no
+        # fim, com a equipe (uid 3, equipeCozinha) e a RT (uid 1) da Empresa A, e
+        # mostra a recusa do caminho forjado e a aceitação do caminho legítimo.
+        def portal_rpc(item):
+            change={key:value for key,value in item.items() if key!='autorId'}
+            return "public.apply_portal_change('"+json.dumps(change).replace("'","''")+"'::jsonb)"
+        def aceita(call,label):
+            return f"do $$ declare r jsonb; begin r:={call}; if jsonb_array_length(coalesce(r->'aceitos','[]'))<>1 or jsonb_array_length(coalesce(r->'recusados','[]'))<>0 then raise exception '{label}: %',r; end if; end $$;\n"
+        def recusa(call,motivo,label):
+            return f"do $$ declare r jsonb; begin r:={call}; if jsonb_array_length(coalesce(r->'aceitos','[]'))<>0 or r->'recusados'->0->>'motivo' is distinct from '{motivo}' then raise exception '{label}: %',r; end if; end $$;\n"
+        def confere(condition,label):
+            return f"reset role; do $$ begin if not coalesce(({condition}),false) then raise exception '{label}'; end if; end $$;\n"
+        def regra(label,steps):
+            sql=(f"begin; update public.unit_memberships set modules=array['fichas','documentos','validades','etiquetagem','visitas','temperaturas','agenda'] where user_id='{uid(3)}';"
+                f"update public.profiles set display_name='Rita Equipe' where id='{uid(3)}';\n"+steps+"select true; rollback;")
+            execute(label,sql=sql,expected='t')
+        def corpo_de(record,entity):
+            return f"(select body from public.synced_records where entity='{entity}' and record_id='{uid(record)}')"
+        equipamento={'unidadeId':uid(11),'nome':'Câmara T1','ativo':True,'turnos':['MANHA'],'minimo':0,'maximo':5}
+        def medicao(leitura,minimo,maximo,dentro,**extra):
+            return {'unidadeId':uid(11),'equipamentoId':uid(7001),'nomeDoEquipamento':'Câmara T1','leitura':leitura,
+                'minimo':minimo,'maximo':maximo,'dentroDaFaixa':dentro,'turno':'MANHA','emMillis':1791000000000,**extra}
+        com_equipamento=actor(1)+aceita(rpc([specific(7101,7001,'equipamento',equipamento)]),'RT cadastra equipamento 0 a 5 °C')
+        regra('T1: medição com faixa inventada pelo cliente é recusada e a faixa do equipamento é aceita',com_equipamento+actor(3)
+            +recusa(rpc([specific(7102,7002,'medicao',medicao(20,-100,300,True),author=3)]),'MEDICAO_FAIXA_DIVERGENTE','faixa -100 a 300 inventada')
+            +recusa(rpc([specific(7103,7003,'medicao',medicao(20,0,5,True),author=3)]),'MEDICAO_AVALIACAO_DIVERGENTE','20 °C marcado dentro de 0 a 5')
+            +recusa(rpc([specific(7104,7004,'medicao',medicao(4,None,None,True),author=3)]),'MEDICAO_FAIXA_DIVERGENTE','medição sem faixa')
+            +recusa(rpc([specific(7105,7005,'medicao',{**medicao(20,0,5,True),'equipamentoId':uid(7999)},author=3)]),'MEDICAO_FAIXA_DIVERGENTE','equipamento inexistente')
+            +aceita(rpc([specific(7106,7006,'medicao',medicao(20,0,5,False),author=3)]),'20 °C fora de 0 a 5')
+            +aceita(rpc([specific(7107,7007,'medicao',medicao(3.5,0.0,5.0,True),author=3)]),'3,5 °C dentro de 0,0 a 5,0')
+            +confere(f"{corpo_de(7006,'medicao')}->>'dentroDaFaixa'='false' and {corpo_de(7007,'medicao')}->>'dentroDaFaixa'='true'",'avaliação gravada é a calculada'))
+        regra('T1: leitura offline com a faixa de uma versão anterior do equipamento continua aceita',com_equipamento
+            +aceita(rpc([specific(7111,7001,'equipamento',{**equipamento,'minimo':2,'maximo':8},kind='ATUALIZACAO',base=1)]),'RT muda a faixa para 2 a 8 °C')
+            +actor(3)
+            +aceita(rpc([specific(7112,7012,'medicao',medicao(1,0,5,True),author=3)]),'leitura offline de 1 °C com a faixa antiga 0 a 5')
+            +aceita(rpc([specific(7113,7013,'medicao',medicao(1,2,8,False),author=3)]),'leitura de 1 °C com a faixa atual 2 a 8')
+            +recusa(rpc([specific(7114,7014,'medicao',medicao(1,1,9,True),author=3)]),'MEDICAO_FAIXA_DIVERGENTE','faixa 1 a 9 que o equipamento nunca teve')
+            +recusa(rpc([specific(7115,7015,'medicao',medicao(1,0,5,False),author=3)]),'MEDICAO_AVALIACAO_DIVERGENTE','faixa antiga com avaliação invertida')
+            +aceita(rpc([specific(7116,7012,'medicao',{'unidadeId':uid(11),'acaoCorretiva':'Porta fechada e nova leitura','acaoCorretivaEmMillis':1791000100000},kind='ATUALIZACAO',base=1,author=3)]),'ação corretiva depois da leitura offline'))
+        regra('T1: no portal, a medição com acaoCorretiva também passa pela faixa do servidor',com_equipamento+actor(3)
+            +recusa(portal_rpc(specific(7121,7021,'medicao',medicao(20,-100,300,True,acaoCorretiva='Ajuste da porta',acaoCorretivaEmMillis=1791000100000),author=3)),'MEDICAO_FAIXA_DIVERGENTE','portal: faixa inventada com acaoCorretiva')
+            +aceita(portal_rpc(specific(7122,7022,'medicao',medicao(20,0,5,False,acaoCorretiva='Ajuste da porta',acaoCorretivaEmMillis=1791000100000),author=3)),'portal: faixa real com acaoCorretiva')
+            +aceita(portal_rpc(specific(7123,7023,'medicao',medicao(20,-100,300,True),author=3)),'portal sem acaoCorretiva: o servidor troca a faixa pela do equipamento')
+            +confere(f"{corpo_de(7023,'medicao')}->>'minimo'='0' and {corpo_de(7023,'medicao')}->>'maximo'='5' and {corpo_de(7023,'medicao')}->>'dentroDaFaixa'='false'",'portal grava a faixa e a avaliação do servidor'))
+        def nc(**extra):
+            return {'unidadeId':uid(11),'visitaId':uid(303),'descricao':'Porta da câmara sem vedação','fechada':False,'fechadaEmMillis':None,**extra}
+        regra('T2: fechar NC sem situacaoAcao, por fechada ou fechadaEmMillis, só a gestora',actor(3)
+            +aceita(rpc([specific(7201,7301,'nao_conformidade',nc(),author=3)]),'equipe registra a NC')
+            +recusa(rpc([specific(7202,7301,'nao_conformidade',{'unidadeId':uid(11),'fechada':True},kind='ATUALIZACAO',base=1,author=3)]),'SEM_PERMISSAO','equipe fecha por fechada')
+            +recusa(rpc([specific(7203,7301,'nao_conformidade',{'unidadeId':uid(11),'fechadaEmMillis':1791000200000},kind='ATUALIZACAO',base=1,author=3)]),'SEM_PERMISSAO','equipe fecha por fechadaEmMillis')
+            +recusa(rpc([specific(7204,7302,'nao_conformidade',nc(fechada=True,fechadaEmMillis=1791000200000),author=3)]),'SEM_PERMISSAO','equipe registra NC já fechada')
+            +recusa(portal_rpc(specific(7205,7301,'nao_conformidade',{'unidadeId':uid(11),'fechada':True},kind='ATUALIZACAO',base=1,author=3)),'SEM_PERMISSAO','equipe fecha pelo portal')
+            +actor(1)
+            +aceita(rpc([specific(7206,7301,'nao_conformidade',{'unidadeId':uid(11),'fechada':True,'fechadaEmMillis':1791000200000},kind='ATUALIZACAO',base=1)]),'RT fecha a NC')
+            +actor(3)
+            +recusa(rpc([specific(7207,7301,'nao_conformidade',{'unidadeId':uid(11),'fechada':False,'fechadaEmMillis':None},kind='ATUALIZACAO',base=2,author=3)]),'SEM_PERMISSAO','equipe reabre a NC')
+            +confere(f"{corpo_de(7301,'nao_conformidade')}->>'fechada'='true' and (select version from public.synced_records where entity='nao_conformidade' and record_id='{uid(7301)}')=2",'só o fechamento da RT foi gravado'))
+        em_andamento={'unidadeId':uid(11),'acaoCorretiva':'Trocar a vedação da porta','responsavel':'Rita Equipe','prazoIso':'2026-11-05','situacaoAcao':'EM_ANDAMENTO'}
+        em_verificacao={'unidadeId':uid(11),'execucaoDescricao':'Vedação trocada','execucaoEmMillis':1791000300000,'situacaoAcao':'EM_VERIFICACAO'}
+        concluida={'unidadeId':uid(11),'resultadoEficacia':'EFICAZ','verificacaoDescricao':'Porta conferida','verificacaoEmMillis':1791000400000,'situacaoAcao':'CONCLUIDA','fechada':True,'fechadaEmMillis':1791000400000}
+        regra('T2: a situacaoAcao segue o grafo de transições e só a gestora tira a NC de EM_VERIFICACAO',actor(3)
+            +aceita(rpc([specific(7211,7311,'nao_conformidade',nc(),author=3)]),'equipe registra a NC')
+            +recusa(rpc([specific(7212,7311,'nao_conformidade',{**em_andamento,**em_verificacao},kind='ATUALIZACAO',base=1,author=3)]),'ACAO_TRANSICAO_INVALIDA','PENDENTE direto para EM_VERIFICACAO')
+            +aceita(rpc([specific(7213,7311,'nao_conformidade',em_andamento,kind='ATUALIZACAO',base=1,author=3)]),'PENDENTE para EM_ANDAMENTO')
+            +aceita(rpc([specific(7214,7311,'nao_conformidade',em_verificacao,kind='ATUALIZACAO',base=2,author=3)]),'EM_ANDAMENTO para EM_VERIFICACAO')
+            +recusa(rpc([specific(7215,7311,'nao_conformidade',{'unidadeId':uid(11),'situacaoAcao':'EM_ANDAMENTO'},kind='ATUALIZACAO',base=3,author=3)]),'SEM_PERMISSAO','equipe devolve EM_VERIFICACAO para EM_ANDAMENTO')
+            +recusa(rpc([specific(7216,7311,'nao_conformidade',{'unidadeId':uid(11),'situacaoAcao':'PENDENTE'},kind='ATUALIZACAO',base=3,author=3)]),'SEM_PERMISSAO','equipe devolve EM_VERIFICACAO para PENDENTE')
+            +actor(1)
+            +recusa(rpc([specific(7217,7311,'nao_conformidade',{'unidadeId':uid(11),'situacaoAcao':'PENDENTE'},kind='ATUALIZACAO',base=3)]),'ACAO_TRANSICAO_INVALIDA','RT volta EM_VERIFICACAO para PENDENTE')
+            +aceita(rpc([specific(7218,7311,'nao_conformidade',concluida,kind='ATUALIZACAO',base=3)]),'RT conclui com eficácia')
+            +recusa(rpc([specific(7219,7311,'nao_conformidade',{'unidadeId':uid(11),'situacaoAcao':'EM_ANDAMENTO','resultadoEficacia':'NAO_EFICAZ','fechada':False,'fechadaEmMillis':None},kind='ATUALIZACAO',base=4)]),'ACAO_TRANSICAO_INVALIDA','CONCLUIDA é o fim')
+            +recusa(rpc([specific(7220,7312,'nao_conformidade',{**nc(),**em_andamento,**em_verificacao})]),'ACAO_TRANSICAO_INVALIDA','NC nova já em EM_VERIFICACAO')
+            +actor(3)
+            +aceita(rpc([specific(7221,7313,'nao_conformidade',nc(),author=3)]),'equipe registra outra NC')
+            +aceita(rpc([specific(7222,7313,'nao_conformidade',em_andamento,kind='ATUALIZACAO',base=1,author=3)]),'outra NC em andamento')
+            +aceita(rpc([specific(7223,7313,'nao_conformidade',em_verificacao,kind='ATUALIZACAO',base=2,author=3)]),'outra NC em verificação')
+            +actor(1)
+            +aceita(rpc([specific(7224,7313,'nao_conformidade',{'unidadeId':uid(11),'resultadoEficacia':'NAO_EFICAZ','verificacaoDescricao':'Vedação ainda solta','verificacaoEmMillis':1791000400000,'situacaoAcao':'EM_ANDAMENTO','fechada':False,'fechadaEmMillis':None},kind='ATUALIZACAO',base=3)]),'RT devolve com NAO_EFICAZ')
+            +confere(f"{corpo_de(7311,'nao_conformidade')}->>'situacaoAcao'='CONCLUIDA' and {corpo_de(7313,'nao_conformidade')}->>'situacaoAcao'='EM_ANDAMENTO'",'estados finais'))
+        regra('T3: equipe não exclui medição, lote, NC nem compromisso; a gestora exclui e o histórico continua',com_equipamento+actor(3)
+            +aceita(rpc([specific(7301,7401,'medicao',medicao(3,0,5,True),author=3)]),'equipe registra medição')
+            +aceita(rpc([specific(7302,7402,'nao_conformidade',nc(),author=3)]),'equipe registra NC')
+            +recusa(rpc([specific(7303,7401,'medicao',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1,author=3)]),'SEM_PERMISSAO','equipe exclui medição')
+            +recusa(rpc([specific(7304,301,'lote',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1,author=3)]),'SEM_PERMISSAO','equipe exclui lote')
+            +recusa(rpc([specific(7305,7402,'nao_conformidade',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1,author=3)]),'SEM_PERMISSAO','equipe exclui NC')
+            +recusa(rpc([specific(7306,304,'compromisso',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1,author=3)]),'SEM_PERMISSAO','equipe exclui compromisso')
+            +recusa(portal_rpc(specific(7307,7402,'nao_conformidade',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1,author=3)),'SEM_PERMISSAO','equipe exclui NC pelo portal')
+            +confere(f"not exists(select 1 from public.synced_records where record_id in('{uid(7401)}','{uid(301)}','{uid(7402)}','{uid(304)}') and is_deleted)",'nada foi excluído pela equipe')
+            +actor(1)
+            +aceita(rpc([specific(7308,7401,'medicao',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1)]),'RT exclui medição')
+            +aceita(rpc([specific(7309,301,'lote',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1)]),'RT exclui lote')
+            +aceita(rpc([specific(7310,7402,'nao_conformidade',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1)]),'RT exclui NC')
+            +aceita(rpc([specific(7311,304,'compromisso',{'unidadeId':uid(11)},kind='EXCLUSAO',base=1)]),'RT exclui compromisso')
+            +confere(f"(select count(*) from public.synced_records where record_id in('{uid(7401)}','{uid(301)}','{uid(7402)}','{uid(304)}') and is_deleted)=4"
+                f" and (select count(*) from public.record_versions where record_id in('{uid(7401)}','{uid(301)}','{uid(7402)}','{uid(304)}'))=8"
+                f" and (select count(*) from public.record_versions where record_id in('{uid(7401)}','{uid(301)}','{uid(7402)}','{uid(304)}') and version=1 and not is_deleted)=4",
+                'exclusão lógica com as versões anteriores no histórico'))
+        regra('T4: autoria da medição e da NC vem da sessão, não do corpo',com_equipamento+actor(3)
+            +aceita(rpc([specific(7401,7501,'medicao',medicao(20,0,5,False,autorId=uid(4),autorNome='Fiscal da Vigilância Sanitária',
+                acaoCorretiva='Câmara regulada',acaoCorretivaEmMillis=1791000100000,acaoAutorId=uid(4),acaoAutorNome='Fiscal da Vigilância Sanitária',acaoAutorRegistro='CRN-0'),author=3)]),'medição com autoria forjada')
+            +aceita(rpc([specific(7401,7501,'medicao',medicao(20,0,5,False,autorId=uid(4),autorNome='Fiscal da Vigilância Sanitária',
+                acaoCorretiva='Câmara regulada',acaoCorretivaEmMillis=1791000100000,acaoAutorId=uid(4),acaoAutorNome='Fiscal da Vigilância Sanitária',acaoAutorRegistro='CRN-0'),author=3)]),'reenvio idêntico continua reconhecido')
+            +aceita(rpc([specific(7402,7502,'medicao',medicao(3,0,5,True,acaoAutorId=uid(4),acaoAutorNome='Fiscal da Vigilância Sanitária'),author=3)]),'medição sem ação com autor de ação forjado')
+            +aceita(rpc([specific(7403,7503,'nao_conformidade',nc(autorId=uid(4),autorNome='Fiscal da Vigilância Sanitária'),author=3)]),'NC com autoria forjada')
+            +aceita(rpc([specific(7404,7504,'medicao',medicao(3,0,5,True,autorId=uid(3),autorNome='Rita Equipe'),author=3)]),'medição com a autoria certa')
+            +aceita(rpc([specific(7404,7504,'medicao',medicao(3,0,5,True,autorId=uid(3),autorNome='Rita Equipe'),author=3)]),'reenvio da autoria certa')
+            +actor(1)
+            +aceita(rpc([specific(7405,301,'lote',{'unidadeId':uid(11),'autorId':uid(4),'autorNome':'Fiscal da Vigilância Sanitária','observacao':'Conferido'},kind='ATUALIZACAO',base=1)]),'update do lote com outro autor')
+            +confere(f"{corpo_de(7501,'medicao')}->>'autorId'='{uid(3)}' and {corpo_de(7501,'medicao')}->>'autorNome'='Rita Equipe'"
+                f" and {corpo_de(7501,'medicao')}->>'acaoAutorId'='{uid(3)}' and {corpo_de(7501,'medicao')}->>'acaoAutorNome'='Rita Equipe'"
+                f" and {corpo_de(7501,'medicao')}->'acaoAutorRegistro'='null'::jsonb"
+                f" and (select count(*) from public.record_versions where record_id='{uid(7501)}')=1"
+                f" and not({corpo_de(7502,'medicao')} ?| array['acaoAutorId','acaoAutorNome','acaoAutorRegistro'])"
+                f" and {corpo_de(7503,'nao_conformidade')}->>'autorId'='{uid(3)}' and {corpo_de(7503,'nao_conformidade')}->>'autorNome'='Rita Equipe'"
+                f" and (select submitted_body->>'autorNome'='Rita Equipe' from public.record_versions where record_id='{uid(7504)}')"
+                f" and (select count(*) from public.record_versions where record_id='{uid(7504)}')=1"
+                f" and {corpo_de(301,'lote')}->>'autorId'='{uid(1)}' and not({corpo_de(301,'lote')} ? 'autorNome') and {corpo_de(301,'lote')}->>'observacao'='Conferido'",
+                'autoria gravada é a da sessão e o autor do lote não muda'))
+        vence_z=(lot_date+datetime.timedelta(days=2)).isoformat()+'T02:59:00Z'
+        regra('T5: validade do lote não muda depois de criada; o mesmo instante em ISO Z continua aceito',actor(1)
+            +recusa(rpc([specific(7501,301,'lote',{'unidadeId':uid(11),'venceEmIso':(lot_date+datetime.timedelta(days=60)).isoformat()+'T23:59:00'},kind='ATUALIZACAO',base=1)]),'LOTE_VALIDADE_IMUTAVEL','RT estende a validade')
+            +recusa(rpc([specific(7502,301,'lote',{'unidadeId':uid(11),'venceEmIso':lot_date.isoformat()+'T23:59:00'},kind='ATUALIZACAO',base=1)]),'LOTE_VALIDADE_IMUTAVEL','RT encurta a validade')
+            +actor(3)
+            +recusa(rpc([specific(7503,301,'lote',{'unidadeId':uid(11),'venceEmIso':(lot_date+datetime.timedelta(days=60)).isoformat()+'T23:59:00'},kind='ATUALIZACAO',base=1,author=3)]),'LOTE_VALIDADE_IMUTAVEL','equipe estende a validade')
+            +aceita(rpc([specific(7504,301,'lote',{'unidadeId':uid(11),'venceEmIso':vence_z,'observacao':'Baixa de outra plataforma'},kind='ATUALIZACAO',base=1,author=3)]),'mesmo instante em ISO Z')
+            +confere(f"app_private.lot_instant({corpo_de(301,'lote')}->>'venceEmIso','America/Sao_Paulo')=app_private.lot_instant('{lote['venceEmIso']}','America/Sao_Paulo')",'validade gravada é a original'))
         execute('Faixas privadas não podem ser lidas ou modificadas por JWT ou workers',sql="select not has_table_privilege('authenticated','app_private.lot_ranges','SELECT') and not has_table_privilege('authenticated','app_private.lot_sequence_counters','UPDATE') and not has_table_privilege('saniflow_billing_worker','app_private.lot_ranges','SELECT') and not has_function_privilege('anon','public.reserve_lot_range(uuid,uuid,date,uuid)','EXECUTE');",expected='t')
         execute('Calendário de lote usa ano e converte Z/offset para timezone da unidade',sql="""
 select app_private.lot_local_time('2026-10-03T01:30:00Z','America/Sao_Paulo')='2026-10-02T22:30:00'::timestamp
