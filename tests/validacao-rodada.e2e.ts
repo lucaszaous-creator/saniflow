@@ -313,6 +313,26 @@ async function novoLote(app: any, screen: any, browser: any, produto: string, pr
   await expect(dialogo).toBeHidden();
 }
 
+// O relógio da página começa às 23:59 de hoje e avança quando o teste manda
+// (window.__relogio, em ms), sem recarregar: é a aba que ficou aberta de um dia para o outro.
+async function relogioDas2359(browser: any) {
+  await browser.addInitScript(() => {
+    const Real = Date;
+    const agora = new Real();
+    (window as any).__relogio = new Real(agora.getFullYear(), agora.getMonth(), agora.getDate(), 23, 59, 0).getTime() - agora.getTime();
+    const desvio = () => (window as any).__relogio as number;
+    function Relogio(this: any, ...args: any[]) {
+      if (!new.target) return new Real(Real.now() + desvio()).toString();
+      return args.length ? new (Real as any)(...args) : new Real(Real.now() + desvio());
+    }
+    Relogio.prototype = Real.prototype;
+    Relogio.now = () => Real.now() + desvio();
+    Relogio.parse = Real.parse;
+    Relogio.UTC = Real.UTC;
+    (window as any).Date = Relogio;
+  });
+}
+
 // Os dois alvos dividem o servidor; cada um usa uma data de preparo própria,
 // para que o contador de códigos de lote comece do 01 em cada unidade.
 const preparoB3 = (onde: string) => (onde === 'desktop' ? '2026-08-11' : '2026-08-12');
@@ -387,6 +407,21 @@ describe('validação da rodada de testes (portal.js, conta)', { tags: ['validac
     });
   });
 
+  test('o Jev confere o indicador "Revisões próximas" do bug 4', comJev, async ({ app, agent, browser }) => {
+    await app.open(`/portal/?r=${Date.now()}#documents`);
+    const onde = await alvo(browser);
+    const registro = JSON.parse(await readFile(ARQUIVO, 'utf8'))[`t2-b4-revisoes-proximas@${onde}`] as Caso | undefined;
+    expect(registro, 'o caso do bug 4 rodou antes').toBeTruthy();
+    // Quantos documentos o servidor marca "Renovar…": é o número que o indicador deve mostrar.
+    const aRenovar = await browser.evaluate(async () => (((await (await fetch('/v1/portal/snapshot', { credentials: 'include' })).json()).dados?.documents ?? []) as any[])
+      .filter((d) => String(d.validity ?? '').startsWith('Renovar')).length);
+    expect(aRenovar, 'documentos a renovar no servidor').toBeGreaterThan(0);
+    // O Jev olha a tela parada: a contagem animada dos indicadores já terminou.
+    await expect(browser.locator('#view-root .metric-value[data-count]')).toHaveCount(0);
+    await browser.evaluate(() => document.querySelector('#view-root .metrics-row')?.scrollIntoView({ block: 'center' }));
+    await agent.assert(`o indicador "Revisões próximas" mostra o número ${aRenovar}`, { vision: true });
+  });
+
   test('Teste 2, bug 5: "Registre a primeira temperatura" fica concluído só com lotes', async ({ app, screen, browser }) => {
     await app.open('/portal/#dashboard');
     const onde = await alvo(browser);
@@ -430,23 +465,7 @@ describe('validação da rodada de testes (portal.js, conta)', { tags: ['validac
   });
 
   test('Teste 2, bug 8: com a aba aberta, depois da meia-noite o portal continua no dia anterior', async ({ app, screen, browser }) => {
-    // O relógio da página começa às 23:59 de hoje e avança quando o teste manda,
-    // sem recarregar: é a aba que ficou aberta de um dia para o outro.
-    await browser.addInitScript(() => {
-      const Real = Date;
-      const agora = new Real();
-      (window as any).__relogio = new Real(agora.getFullYear(), agora.getMonth(), agora.getDate(), 23, 59, 0).getTime() - agora.getTime();
-      const desvio = () => (window as any).__relogio as number;
-      function Relogio(this: any, ...args: any[]) {
-        if (!new.target) return new Real(Real.now() + desvio()).toString();
-        return args.length ? new (Real as any)(...args) : new Real(Real.now() + desvio());
-      }
-      Relogio.prototype = Real.prototype;
-      Relogio.now = () => Real.now() + desvio();
-      Relogio.parse = Real.parse;
-      Relogio.UTC = Real.UTC;
-      (window as any).Date = Relogio;
-    });
+    await relogioDas2359(browser);
     await app.open('/portal/#agenda');
     const onde = await alvo(browser);
     await expect(screen.getByRole('button', 'Novo compromisso')).toBeVisible();
@@ -467,6 +486,28 @@ describe('validação da rodada de testes (portal.js, conta)', { tags: ['validac
       evidencia: `página carregada às 23:59 de ${antes} (relógio da página trocado antes do carregamento, com addInitScript) e avançada para 00:01 de ${depois} sem recarregar: ` +
         `o "Novo compromisso" sugere a data ${padrao}; o topo diz "${cabecalho}" (antes: "${cabecalhoAntes}")`,
     });
+  });
+
+  test('o Jev confere a data sugerida depois da meia-noite do bug 8', comJev, async ({ app, screen, agent, browser }) => {
+    await relogioDas2359(browser);
+    await app.open('/portal/#agenda');
+    const onde = await alvo(browser);
+    const registro = JSON.parse(await readFile(ARQUIVO, 'utf8'))[`t2-b8-today-fixo@${onde}`] as Caso | undefined;
+    expect(registro, 'o caso do bug 8 rodou antes').toBeTruthy();
+    await expect(screen.getByRole('button', 'Novo compromisso')).toBeVisible();
+    const antes = await dataLocal(browser);
+    await browser.evaluate(() => { (window as any).__relogio += 2 * 60_000; });
+    const depois = await dataLocal(browser);
+    expect(depois, 'o relógio da página passou da meia-noite').not.toBe(antes);
+    await screen.getByRole('button', 'Novo compromisso').tap();
+    const dialogo = screen.getByRole('dialog', 'Adicionar compromisso');
+    await expect(dialogo).toBeVisible();
+    const campo = dialogo.getByRole('textbox', 'Data');
+    await campo.scrollIntoView();
+    // O Jev lê o campo de data pelo valor (AAAA-MM-DD), não pelo formato que o navegador desenha.
+    const dia = registro!.situacao === 'confirmado' ? antes : depois;
+    await agent.assert(`o campo "Data" do diálogo "Adicionar compromisso" tem o valor "${dia}"`, { vision: true });
+    await dialogo.getByRole('button', 'Fechar').tap();
   });
 
   test('Teste 2, bug 11: mudar um filtro do relatório monta a tela duas vezes', async ({ app, screen, browser }) => {
@@ -608,6 +649,25 @@ describe('validação da rodada de testes (portal.js, perfil da equipe)', { tags
         `o botão "Novo check-in" ${visto.noHtml ? 'está no HTML' : 'não está no HTML'}${visto.noHtml ? (visto.escondido ? ' mas escondido' : ' e à mostra') : ''} (visível na tela: ${botaoVisivel ? 'sim' : 'não'})`,
     });
   });
+
+  // Sem login novo: reaproveita a sessão do membro que o caso acima guardou.
+  test('o Jev confere o botão "Novo check-in" do membro do bug 6', comJev, async ({ app, screen, agent, browser }) => {
+    await app.open('/portal/#team');
+    const onde = await alvo(browser);
+    const registro = JSON.parse(await readFile(ARQUIVO, 'utf8'))[`t2-b6-novo-checkin@${onde}`] as Caso | undefined;
+    expect(registro, 'o caso do bug 6 rodou antes').toBeTruthy();
+    const salvo = JSON.parse(await readFile(SESSAO_B6, 'utf8')) as { email: string; nome: string; cookies: any[] };
+    await esquecerCookies(browser);
+    await browser.setCookies(salvo.cookies);
+    await app.open(`/portal/?r=${Date.now()}#routines`);
+    await expect(screen.getByRole('heading', 'Rotinas e check-ins')).toBeVisible();
+    const gestor = await browser.evaluate(async () => ((await (await fetch('/v1/portal/snapshot', { credentials: 'include' })).json()).dados?.canManageUnits === true));
+    expect(gestor, 'a tela é do membro da equipe, não da RT').toBe(false);
+    await screen.getByRole('heading', 'Rotinas e check-ins').scrollIntoView();
+    await agent.assert(registro!.situacao === 'confirmado'
+      ? 'abaixo do título "Rotinas e check-ins" e da sua descrição aparecem direto os indicadores, sem botão de ação no cabeçalho'
+      : 'o cabeçalho da área "Rotinas e check-ins" mostra o botão "Novo check-in"', { vision: true });
+  });
 });
 
 // Bugs 7 e 9: só o modo demonstrativo, em /portal/ sem login.
@@ -635,31 +695,38 @@ async function loteDeAmanha(app: any, screen: any, browser: any) {
   return { linha, produto, amanha, antes, depois: await metrica(browser, 'Vencem em breve') };
 }
 
+// Bug 7: na demo, registra uma NC (que cria a ação "Definir ação: …"), cria
+// uma ação avulsa logo depois e abre "Registrar →" na linha da ação da NC.
+async function acaoDaNcAberta(app: any, screen: any, browser: any) {
+  await abrirDemonstracao(app, screen);
+  const onde = await alvo(browser);
+  const achado = `Caixa térmica sem identificação B7 ${onde}`, avulsa = `Treinar recebimento de hortifruti B7 ${onde}`;
+  await irPara(screen, browser, 'Não conformidades');
+  await screen.getByRole('button', 'Registrar ocorrência').tap();
+  const nc = screen.getByRole('dialog', 'Registrar não conformidade');
+  await nc.getByRole('textbox', 'Descrição do achado').fill(achado);
+  await nc.getByRole('button', 'Registrar ocorrência').tap();
+  await expect(nc).toBeHidden();
+  await irPara(screen, browser, 'Plano de ação');
+  await screen.getByRole('button', 'Nova ação').tap();
+  const acao = screen.getByRole('dialog', 'Criar ação corretiva');
+  await acao.getByRole('textbox', 'O que precisa ser feito').fill(avulsa);
+  await acao.getByRole('button', 'Criar ação').tap();
+  await expect(acao).toBeHidden();
+  const ids = await browser.evaluate(() => (JSON.parse(localStorage.getItem('saniflow-portal-preview-v1') ?? '{}').actions ?? [])
+    .map((a: any) => `${a.id}=${a.title}`) as string[]);
+  // A pessoa abre a ação que nasceu da NC para registrar a verificação.
+  const linha = screen.getByRole('row').filter({ hasText: `Definir ação: ${achado}` }).first();
+  await linha.scrollIntoView();
+  await linha.getByRole('button', 'Registrar', { exact: false }).tap();
+  const verificacao = screen.getByRole('dialog', 'Atualizar ação');
+  await expect(verificacao).toBeVisible();
+  return { onde, achado, avulsa, ids, verificacao };
+}
+
 describe('validação da rodada de testes (portal.js, demonstração)', { tags: ['validacao', 'portal'] }, () => {
   test('Teste 2, bug 7: na demo, a ação nova repete o id da ação da NC', async ({ app, screen, browser }) => {
-    await abrirDemonstracao(app, screen);
-    const onde = await alvo(browser);
-    const achado = `Caixa térmica sem identificação B7 ${onde}`, avulsa = `Treinar recebimento de hortifruti B7 ${onde}`;
-    await irPara(screen, browser, 'Não conformidades');
-    await screen.getByRole('button', 'Registrar ocorrência').tap();
-    const nc = screen.getByRole('dialog', 'Registrar não conformidade');
-    await nc.getByRole('textbox', 'Descrição do achado').fill(achado);
-    await nc.getByRole('button', 'Registrar ocorrência').tap();
-    await expect(nc).toBeHidden();
-    await irPara(screen, browser, 'Plano de ação');
-    await screen.getByRole('button', 'Nova ação').tap();
-    const acao = screen.getByRole('dialog', 'Criar ação corretiva');
-    await acao.getByRole('textbox', 'O que precisa ser feito').fill(avulsa);
-    await acao.getByRole('button', 'Criar ação').tap();
-    await expect(acao).toBeHidden();
-    const ids = await browser.evaluate(() => (JSON.parse(localStorage.getItem('saniflow-portal-preview-v1') ?? '{}').actions ?? [])
-      .map((a: any) => `${a.id}=${a.title}`) as string[]);
-    // A pessoa abre a ação que nasceu da NC para registrar a verificação.
-    const linha = screen.getByRole('row').filter({ hasText: `Definir ação: ${achado}` }).first();
-    await linha.scrollIntoView();
-    await linha.getByRole('button', 'Registrar', { exact: false }).tap();
-    const verificacao = screen.getByRole('dialog', 'Atualizar ação');
-    await expect(verificacao).toBeVisible();
+    const { onde, achado, avulsa, ids, verificacao } = await acaoDaNcAberta(app, screen, browser);
     const aberta = await verificacao.getByRole('textbox', 'O que precisa ser feito').inputValue();
     await verificacao.getByRole('button', 'Fechar').tap();
     const daNc = ids.find((i) => i.endsWith(`Definir ação: ${achado}`))?.split('=')[0] ?? '?';
@@ -669,6 +736,19 @@ describe('validação da rodada de testes (portal.js, demonstração)', { tags: 
       situacao: daNc === daAvulsa ? 'confirmado' : 'não reproduzido',
       evidencia: `ação da NC = ${daNc}, ação avulsa criada em seguida = ${daAvulsa}; "Registrar →" na linha da ação da NC abriu "${aberta}"`,
     });
+  });
+
+  test('o Jev confere a ação aberta pelo "Registrar →" do bug 7', comJev, async ({ app, screen, agent, browser }) => {
+    const { onde, achado, ids, verificacao } = await acaoDaNcAberta(app, screen, browser);
+    const registro = JSON.parse(await readFile(ARQUIVO, 'utf8'))[`t2-b7-id-acao-colide@${onde}`] as Caso | undefined;
+    expect(registro, 'o caso do bug 7 rodou antes').toBeTruthy();
+    // No celular o título da ação aparece cortado no campo; a referência cabe inteira
+    // e diz de onde a ação veio: "NC #<número>" na ação da NC, "Ação avulsa" na outra.
+    const daNc = ids.find((i: string) => i.endsWith(`Definir ação: ${achado}`))?.split('=')[0] ?? '?';
+    const referencia = registro!.situacao === 'confirmado' ? 'Ação avulsa' : `NC #${daNc.replace(/^A-/, '')}`;
+    await verificacao.getByRole('textbox', 'Referência da ocorrência').scrollIntoView();
+    await agent.assert(`o campo "Referência da ocorrência" do diálogo "Atualizar ação" mostra "${referencia}"`, { vision: true });
+    await verificacao.getByRole('button', 'Fechar').tap();
   });
 
   test('Teste 2, bug 9: na demo, o lote que vence amanhã não vira "Vence em 1 dia"', async ({ app, screen, browser }) => {
