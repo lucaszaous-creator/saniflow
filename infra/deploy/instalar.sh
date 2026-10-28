@@ -229,6 +229,12 @@ contem "https://$SITE/" "<html" || erro "o site não respondeu em https://$SITE/
 contem "https://$PORTAL/portal/" "<html" || erro "o portal não respondeu em https://$PORTAL/portal/"
 echo "Site, portal e API respondendo pelo HTTPS."
 
+if [ "$TESTE_LOCAL" != 1 ] && [ -d /etc/cron.d ]; then
+  passo "Backup diário às 03:17 (/etc/cron.d/bopra-backup, arquivos em /var/backups/bopra)"
+  printf 'SHELL=/bin/bash\n17 3 * * * root BOPRA_ETC=%s %s/infra/deploy/backup.sh >> /var/log/bopra-backup.log 2>&1\n' "$ETC" "$RAIZ" > /etc/cron.d/bopra-backup
+  chmod 644 /etc/cron.d/bopra-backup
+fi
+
 if [ -n "$CONTA_EMAIL" ]; then
   passo "Primeira conta: $CONTA_EMAIL"
   SENHA_CONTA="$(segredo | head -c 16)@Bp7"
@@ -237,6 +243,10 @@ if [ -n "$CONTA_EMAIL" ]; then
     "$CONTA_EMAIL" "$SENHA_CONTA" "$CONTA_NOME" "$CONTA_EMPRESA" "${SLUG:-empresa}" \
     | "${COMPOSE[@]}" --profile tools run --rm -T operations scripts/provision-postgres.mjs >/dev/null
   echo "Conta criada. Senha provisória (troque no primeiro acesso): $SENHA_CONTA"
+  # Só no teste local: o e2e da infra lê a conta daqui (tests-infra/).
+  if [ "$TESTE_LOCAL" = 1 ]; then
+    printf '{"email":"%s","senha":"%s","empresa":"%s"}\n' "$CONTA_EMAIL" "$SENHA_CONTA" "$CONTA_EMPRESA" > "$ETC/conta-teste.json"
+  fi
 fi
 
 cat <<EOF
@@ -250,5 +260,5 @@ Próximos passos:
   2. Buscadores: depois que o site abrir, rode
      docker run --rm -v "$RAIZ:/repo" -w /repo node:22-alpine node ferramentas/avisar-buscadores.mjs --chave \$INDEXNOW_KEY
      (a chave está em $SEGREDOS) e cadastre o domínio no Google Search Console e no Bing Webmaster Tools.
-  3. Backup diário: infra/deploy/backup.sh (veja README).
+  3. Backup: já agendado todo dia às 03:17. Copie /var/backups/bopra e $SEGREDOS para fora da VPS.
 EOF

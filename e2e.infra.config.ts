@@ -1,0 +1,33 @@
+import type { E2EConfig } from 'e2e';
+import { web } from '@e2e-dev/web';
+import { decisionExecutor } from '@e2e-dev/decision';
+import { createTypeSafeAi } from '@ai-sdk/typesafe-ai';
+
+// e2e contra a instalação de produção rodando localmente em Docker
+// (`infra/deploy/instalar.sh --teste-local`): PostgreSQL, API e Caddy com
+// HTTPS, SMTP de teste (Mailpit). Os domínios *.bopra.localhost apontam para
+// esta máquina; o navegador precisa confiar na CA local do Caddy (o roteiro
+// está em infra/deploy/README.md, seção "Teste local").
+//   npx e2e run --config e2e.infra.config.ts
+const chaveJev = process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY || '';
+const jev = chaveJev ? createTypeSafeAi({ apiKey: chaveJev }).decisionModel('jev-1.14.0') : undefined;
+
+export default {
+  tests: 'tests-infra/**/*.e2e.ts',
+  targets: [
+    { name: 'desktop', engine: web({ viewport: { width: 1440, height: 900 } }), app: { url: 'https://app.bopra.localhost' } },
+  ],
+  workers: 1,
+  ...(jev
+    ? {
+        agents: {
+          default: {
+            executor: decisionExecutor({ model: jev, vision: true }),
+            context:
+              'Bopra: portal de boas práticas para cozinhas profissionais, aqui na instalação real (banco, API e HTTPS). ' +
+              'RT é a nutricionista responsável técnica; unidade é uma cozinha atendida.',
+          },
+        },
+      }
+    : {}),
+} satisfies E2EConfig;
