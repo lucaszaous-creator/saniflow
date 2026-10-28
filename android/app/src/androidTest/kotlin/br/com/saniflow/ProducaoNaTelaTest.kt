@@ -25,7 +25,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.espresso.Espresso
 import br.com.saniflow.dados.Semente
+import java.time.LocalDate
 import java.time.LocalDateTime
+import org.junit.Assert.assertEquals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -40,7 +42,8 @@ class ProducaoNaTelaTest {
     private val rolagemVertical = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
     @get:Rule val tela = createAndroidComposeRule<MainActivity>()
 
-    @Test fun registraProducaoPelaInterfaceNativa() {
+    /** A demonstração entra como responsável técnica: Produção mora na aba Mais. */
+    private fun entrar(): SaniflowApp {
         val app = ApplicationProvider.getApplicationContext<SaniflowApp>()
         runBlocking {
             withTimeout(15_000) { while (app.banco.cadastroDao().profissionaisAgora().isEmpty()) delay(50) }
@@ -48,17 +51,24 @@ class ProducaoNaTelaTest {
             app.sessao.concluirPreparo()
             app.sessao.escolherUnidade(Semente.UNIDADE, "Vila Nova")
         }
+        tela.waitUntil(15_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }
+        return app
+    }
+
+    private fun abrirNoMais(modulo: String) {
+        tela.onNodeWithContentDescription("Mais").performClick()
+        tela.waitUntil(15_000) { tela.onAllNodesWithText("Todos os módulos da operação").fetchSemanticsNodes().isNotEmpty() }
+        tela.onNode(rolagemVertical).performScrollToNode(hasText(modulo))
+        tela.onNodeWithText(modulo).performScrollTo().performClick()
+    }
+
+    @Test fun registraProducaoPelaInterfaceNativa() {
+        val app = entrar()
         try {
-            tela.waitForIdle()
             val antes = runBlocking {
                 app.repositorioDeCadastro.resumoDaUnidade(Semente.UNIDADE, "Vila Nova", LocalDateTime.now()).lotesAtivos
             }
-            tela.waitUntil(15_000) {
-                tela.onAllNodesWithContentDescription("Lotes ativos: $antes").fetchSemanticsNodes().isNotEmpty()
-            }
-            tela.onNode(rolagemVertical).performScrollToNode(hasContentDescription("Lotes ativos: $antes"))
-            tela.onNodeWithContentDescription("Lotes ativos: $antes").assertIsDisplayed()
-            tela.onNodeWithContentDescription("Produção").performClick()
+            abrirNoMais("Produção e lotes")
             tela.waitUntil(15_000) {
                 tela.onAllNodes(hasText("Avançar") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
             }
@@ -86,68 +96,62 @@ class ProducaoNaTelaTest {
             tela.onNodeWithText("Rastreio do lote").assertIsDisplayed()
             tela.onNodeWithText("2,5 kg").assertIsDisplayed()
             tela.onNodeWithContentDescription("Voltar").performClick()
+            // Produção não é aba da responsável técnica: a tela tem voltar, e volta ao Mais.
+            tela.onNodeWithContentDescription("Voltar").performClick()
             tela.onNodeWithContentDescription("Início").performClick()
-            tela.waitUntil(15_000) {
-                tela.onAllNodesWithContentDescription("Lotes ativos: ${antes + 1}").fetchSemanticsNodes().isNotEmpty()
+            tela.waitUntil(15_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }
+            val depois = runBlocking {
+                app.repositorioDeCadastro.resumoDaUnidade(Semente.UNIDADE, "Vila Nova", LocalDateTime.now()).lotesAtivos
             }
-            tela.onNode(rolagemVertical).performScrollToNode(hasContentDescription("Lotes ativos: ${antes + 1}"))
-            tela.onNodeWithContentDescription("Lotes ativos: ${antes + 1}").assertIsDisplayed()
+            assertEquals(antes + 1, depois)
         } finally { runBlocking { app.sessao.sair() } }
     }
 
-    /** Garante que a nova hierarquia mantém todas as áreas acessíveis pelo app real. */
+    /** As abas por perfil e a tela Mais mantêm todas as áreas acessíveis pelo app real. */
     @Test fun navegaPelasAreasEVoltaParaInicio() {
-        val app = ApplicationProvider.getApplicationContext<SaniflowApp>()
-        runBlocking {
-            withTimeout(15_000) { while (app.banco.cadastroDao().profissionaisAgora().isEmpty()) delay(50) }
-            app.repositorioDeAcesso.entrarEmDemonstracao()
-            app.sessao.concluirPreparo()
-            app.sessao.escolherUnidade(Semente.UNIDADE, "Vila Nova")
-        }
+        val app = entrar()
         try {
-            tela.waitUntil(15_000) { tela.onAllNodesWithText("Visão geral").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithText("Hoje").assertIsDisplayed()
+            val mes = listOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
+                "Setembro", "Outubro", "Novembro", "Dezembro")[LocalDate.now().monthValue - 1]
             listOf(
-                "Validades" to "Priorize os lotes e evite perdas",
-                "Temperaturas" to "Equipamentos",
+                "Agenda" to "$mes ${LocalDate.now().year}",
                 "Visitas" to "Iniciar visita técnica",
-                "Produção" to "O que foi produzido?"
+                "Ações" to "Ações corretivas",
+                "Mais" to "Todos os módulos da operação"
             ).forEach { (aba, conteudo) ->
                 tela.onNodeWithContentDescription(aba).performClick()
-                if (aba != "Validades" && aba != "Produção") {
+                tela.waitUntil(15_000) { tela.onAllNodesWithText(conteudo).fetchSemanticsNodes().isNotEmpty() }
+                if (aba == "Visitas") {
                     tela.onNode(rolagemVertical).performScrollToNode(hasText(conteudo))
                     tela.onNodeWithText(conteudo).performScrollTo()
                 }
                 tela.onNodeWithText(conteudo).assertIsDisplayed()
                 tela.onNodeWithContentDescription("Início").performClick()
             }
+            // Módulo → texto da tela aberta. «Plano de ação» é aba da responsável técnica e troca sem voltar.
             listOf(
-                "Agenda e roteiro" to "Agenda",
-                "Fichas técnicas" to "Fichas técnicas",
-                "Produtos" to "Produtos",
-                "Documentos" to "Documentos",
-                "Relatório de perdas" to "Relatório de perdas",
-                "Ações corretivas" to "Ações corretivas",
-                "Equipe e carteira" to "Equipe e carteira"
-            ).forEach { (modulo, titulo) ->
-                if (modulo in listOf("Relatório de perdas", "Ações corretivas", "Equipe e carteira")) {
-                    tela.onNode(rolagemVertical).performScrollToNode(hasText("Todos os módulos") or hasText("Mostrar menos"))
-                    if (tela.onAllNodesWithText("Todos os módulos").fetchSemanticsNodes().isNotEmpty()) {
-                        tela.onNodeWithText("Todos os módulos").performClick()
-                    }
-                }
-                tela.onNode(rolagemVertical).performScrollToNode(hasText(modulo))
-                tela.onNodeWithText(modulo).performScrollTo().performClick()
-                if (titulo == "Equipe e carteira") {
-                    tela.onNode(hasText(titulo) and hasAnySibling(hasText("Perfis, permissões por unidade e portal do cliente"))).assertIsDisplayed()
-                } else {
-                    tela.onNodeWithText(titulo).assertIsDisplayed()
-                }
-                tela.onNodeWithContentDescription("Voltar").performClick()
-                tela.onNode(rolagemVertical).performScrollToNode(hasText("Visão geral"))
-                tela.onNodeWithText("Visão geral").assertIsDisplayed()
+                Triple("Produção e lotes", "Registrar produção", false),
+                Triple("Validades", "Priorize os lotes e evite perdas", false),
+                Triple("Temperaturas", "Temperaturas", false),
+                Triple("Plano de ação", "Ações corretivas", true),
+                Triple("Documentos", "POP, laudos e alvará, com controle de vencimento", false),
+                Triple("Relatório de perdas", "Relatório de perdas", false),
+                Triple("Equipe e carteira", "Perfis, permissões por unidade e portal do cliente", false),
+                Triple("Modelos de visita", "Roteiros da organização, com versões", false),
+                Triple("Fichas técnicas", "Rendimento, porcionamento e custo por porção", false),
+                Triple("Produtos", "Catálogo e regras da produção", false),
+                Triple("Equipamentos", "Equipamentos", false),
+                Triple("Minha conta", "Acesso e dados neste aparelho", false)
+            ).forEach { (modulo, texto, aba) ->
+                abrirNoMais(modulo)
+                tela.waitUntil(15_000) { tela.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
+                tela.onNodeWithText(texto).assertIsDisplayed()
+                if (!aba) tela.onNodeWithContentDescription("Voltar").performClick()
             }
+            tela.onNodeWithContentDescription("Início").performClick()
             tela.onNodeWithContentDescription("Minha conta").performClick()
-            tela.onNodeWithText("Minha conta").assertIsDisplayed()
+            tela.onNodeWithText("Acesso e dados neste aparelho").assertIsDisplayed()
             tela.onNodeWithContentDescription("Voltar").performClick()
         } finally { runBlocking { app.sessao.sair() } }
     }

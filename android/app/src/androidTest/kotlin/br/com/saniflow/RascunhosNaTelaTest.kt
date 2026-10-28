@@ -47,7 +47,7 @@ class RascunhosNaTelaTest {
             app.sessao.concluirPreparo()
             app.sessao.escolherUnidade(Semente.UNIDADE, "Vila Nova")
         }
-        tela.waitUntil(15_000) { tela.onAllNodesWithText("Visão geral").fetchSemanticsNodes().isNotEmpty() }
+        tela.waitUntil(15_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }
         return app
     }
 
@@ -90,6 +90,8 @@ class RascunhosNaTelaTest {
     @Test fun fichaMantemNomeEIngredienteAoRecriarActivityEGravaEssesDados() {
         val app = entrar()
         try {
+            // Fichas saíram do Início: moram na aba Mais, no grupo Cadastros.
+            tela.onNodeWithContentDescription("Mais").performClick()
             tela.onNode(rolagem).performScrollToNode(hasText("Fichas técnicas"))
             tela.onNodeWithText("Fichas técnicas").performScrollTo().performClick()
             tela.onNodeWithText("Nova ficha técnica").performClick()
