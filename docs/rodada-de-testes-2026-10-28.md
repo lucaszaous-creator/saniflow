@@ -9,8 +9,8 @@ a conclusão geral responde à pergunta final.
 |---|---|---|
 | 1 | Testes de integração dos fluxos críticos (estilo request spec) | Passos 1 e 2 feitos; testes (passos 4 a 8) pendentes |
 | 2 | Refatoração segura do `site/portal/portal.js` em camadas | Passos 1 a 4 feitos (mapa e plano); execução pendente |
-| 3 | Auditoria de segurança (regras no front, segredos, RLS e policies) | Banco auditado; levantamento do front e dos segredos em andamento; nada alterado |
-| 4 | _aguardando o pedido_ | — |
+| 3 | Auditoria de segurança (regras no front, segredos, RLS e policies) | Relatório completo (2 altos, 3 médios); correções esperam OK, uma por vez |
+| 4 | Idempotência de webhooks e pagamentos | Mapa e plano feitos; espera OK antes de alterar código |
 | 5 | _aguardando o pedido_ | — |
 
 ## Teste 1 — testes de integração dos fluxos críticos
@@ -458,17 +458,158 @@ pela `STRIPE_PRICE_MAP` e recusa plano desconhecido
 
 Nenhum achado alto ou médio no banco.
 
+### Item 1 · Regras de negócio que existem só no front
+
+Levantamento lendo o servidor e o SQL (não roda no navegador: o que importa é o
+que a API aceita quando alguém a chama direto). O achado de temperatura foi
+conferido de novo no SQL.
+
+| Regra | O servidor garante? |
+|---|---|
+| Preço do plano, limite de unidades e de membros, trial e bloqueio por assinatura vencida, quem gerencia a assinatura | sim |
+| Permissão por módulo e unidade, catálogos só para gestor, faixa do equipamento, esconder custo de quem não é gestor | sim |
+| Código e faixa de lote, baixa de lote, documentos, compromissos, senha forte | sim |
+| Avaliação "fora da faixa" da temperatura | **parcial** (T1) |
+| Fechamento de não conformidade e ordem dos estados | **parcial** (T2) |
+| Exclusão de registros por perfil | **não** (T3) |
+| Autoria (`autorNome`, `acaoAutorNome`) | **parcial** (T4) |
+| Validade do lote depois do registro | **não** (T5) |
+
+### Item 2 · Segredos
+
+Nenhum segredo real versionado nem no histórico do git (buscados `sk_live`,
+`rk_live`, `pk_*`, `whsec_` reais, `AKIA`, `ghp_`, `xox*`, `AIza`,
+`BEGIN PRIVATE KEY`). O que existe:
+
+| O quê | Onde | Classe | Rotacionar? |
+|---|---|---|---|
+| Conta de teste `teste@example.invalid` | `site/portal/portal.js:30-31` (só em localhost) | fixture fictícia | não |
+| `sk_test_ci123`, `whsec_ci123`, chave de e-mail de CI | `.github/workflows/supabase-local.yml:181-182` | fixtures de CI | não |
+| `rk_test_fixture`, `whsec_fixture`, JWTs de teste | `api/test/*`, `api/scripts/localhost-app.mjs:93` | fixtures | não |
+| Segredos do ambiente local de teste | `tmp/teste-local/etc/*.env` (fora do git) | secretos, só locais | não |
+| URLs da API nos apps, domínio, contato, chave IndexNow | `android/app/build.gradle.kts:72`, `ios/.../SaniflowApp.swift:111`, `ferramentas/publicar-site.mjs` | públicos por design | não |
+| Assinatura Android | `android/app/build.gradle.kts:14-51` lê do ambiente | sem valor no repo | não |
+
+Nada a rotacionar. Segredos da Stripe, do banco e do Auth vivem só no ambiente
+da API (`api/src/stripe-billing.js:32-63`).
+
+### Relatório completo
+
+| # | Achado | Risco | Arquivo e linha | Correção proposta |
+|---|---|---|---|---|
+| T1 | A medição de temperatura grava `dentroDaFaixa`, `minimo` e `maximo` mandados pelo cliente quando vem pela rota de sincronização ou quando o corpo traz `acaoCorretiva`; uma leitura fora da faixa pode ser registrada como "dentro" e o alerta por e-mail não sai | **alto** | `infra/supabase/migrations/20260927000000_security_foundation.sql:1346`; alertas em `claim_temperature_alerts` | recalcular sempre no servidor a partir do equipamento; para o modo offline, guardar a faixa capturada só se bater com uma versão real do equipamento, e marcar divergência em vez de confiar |
+| T2 | NC criada sem `situacaoAcao` (padrão do portal) aceita `fechada:true` de qualquer pessoa com o módulo `visitas`; e não há ordem de estados (equipe tira uma NC de EM_VERIFICACAO) | **alto** | `security_foundation.sql:1006-1040`; `site/portal/portal.js:626-629`, `:1052` | exigir gestor para fechar NC em qualquer forma; grafo de transições permitido no servidor |
+| T3 | Exclusão de medição, lote, NC e compromisso exige só a versão e o módulo; equipe pode apagar pela API | médio | `20261003001000_require_sync_base_version.sql:82`; `security_foundation.sql:925` | exclusão só para gestor (o histórico em `record_versions` continua) |
+| T4 | Autoria livre: `acaoAutorNome` na criação da medição e `autorNome` em registros pela rota de sync | médio | `security_foundation.sql:930-947`; `valid_lot_optional_metadata` | o servidor preenche a autoria com o perfil de `auth.uid()` em toda rota |
+| T5 | `venceEmIso` do lote pode ser estendido depois do registro | médio | `20261003017000_lot_range_allocation.sql:235-239` | validade imutável depois de criada (ou só gestor altera, com motivo) |
+| S1 | A view `accessible_synced_records` depende só do filtro escrito nela (hoje correto) | baixo | `20261003011000_evidence_access.sql:297` | manter; teste que prova que membro sem acesso não vê a linha nem o custo |
+| S2 | `api_readiness*` podem ser chamadas por `anon` (só um booleano) | baixo | `20261003018000_lot_range_readiness.sql:39` | aceitável; opcionalmente restringir |
+| S3 | `FORCE ROW LEVEL SECURITY` desligado | baixo | tabelas expostas | ligar `FORCE` em migration separada |
+| S4 | 12 tabelas internas com RLS desligado | baixo | `infra/postgres/bootstrap.sql`, migrations de `app_private` | ligar RLS sem policy |
+| O1 | `plan_capacity.price_id` nasce vazio; sem o UPDATE manual toda organização fica com o limite do Essencial | baixo (operacional) | `infra/supabase/README.md:281-287` | preencher pela configuração do deploy |
+| O2 | CNPJ sem checagem de dígito verificador (nem no front nem no servidor) | baixo | `site/portal/portal.js:724-726`, `api/src/server.js:776` | validar o dígito no servidor |
+
+Observação: T1 é em parte desenho do produto (o celular sem rede guarda a
+avaliação feita na hora da leitura). A correção precisa manter esse caso.
+
 ### Situação
 
-- Banco: auditado, relatório acima.
-- Regras só no front e segredos: levantamento em andamento; entra neste
-  relatório quando terminar.
-- Nada foi alterado. As correções (S3 e S4 em migration separada) esperam OK,
-  uma por vez.
+- Relatório completo. Nada foi alterado.
+- Ordem sugerida das correções, uma por vez com OK: T1, T2, T3, T4, T5; depois
+  S3 e S4 em migration separada só de policies e RLS; S1, O1 e O2 por último.
 
-## Teste 4
+## Teste 4 — idempotência de webhooks e pagamentos
 
-_Aguardando o pedido._
+### Pedido
+
+Todo webhook e todo endpoint de pagamento aceitam repetição sem efeito
+duplicado. (1) listar webhooks e endpoints que cobram, liberam plano, creditam
+saldo ou mandam e-mail transacional; (2) webhooks: assinatura verificada com o
+corpo bruto antes de tudo, tabela de eventos processados com o ID como chave
+única, gravar o ID primeiro e responder 200 se já existir, não depender da
+ordem (buscar o estado atual no gateway), responder 2xx rápido e mandar o
+pesado para fila se já houver; (3) chamadas ao gateway com idempotency key
+gerada uma vez por operação e reaproveitada; (4) endpoints que criam pedido ou
+pagamento aceitam `Idempotency-Key` e devolvem a mesma resposta; (5) testes
+com o mesmo evento 2 vezes, e 2 vezes ao mesmo tempo, provando um só efeito.
+
+Regras: mostrar o plano antes de alterar código; não mudar valores, preços
+nem regras de cobrança; não usar dado pessoal (e-mail, CPF) como chave.
+
+### Mapa (passo 1)
+
+| O quê | Onde | Efeito |
+|---|---|---|
+| Webhook Stripe `POST /v1/stripe/webhook` | `api/src/stripe-billing.js:217` | atualiza assinatura e libera ou bloqueia o plano; marca risco (disputa, reembolso, fraude) |
+| `POST /v1/portal/assinatura/checkout` | `stripe-billing.js:92` | cria cliente e sessão de checkout na Stripe |
+| `POST /v1/portal/assinatura/portal` | `stripe-billing.js:198` | cria sessão do portal de cobrança da Stripe (não cobra) |
+| `GET /v1/portal/assinatura`, `/faturas` | `stripe-billing.js:86`, `:206` | só leitura |
+| E-mail de boas-vindas | `api/src/member-management.js:59` | na criação de membro |
+| E-mail de recuperação de senha | `api/src/server.js:678` | a cada pedido (limite de taxa) |
+| Alerta de temperatura e resumo de validades | `api/src/notificacoes/alertas.js:21`, `:38` | enfileirados pelo servidor |
+| Envio da fila de e-mail | `api/src/postgres/mail.js:28-50` (`auth.mail_outbox`) | entrega SMTP com novas tentativas |
+
+Não há crédito de saldo, cobrança avulsa nem reembolso feitos pelo app.
+
+### O que já existe e o que falta
+
+| Item | Situação hoje |
+|---|---|
+| 2a assinatura com corpo bruto | **feito**: parser só deste webhook guarda os bytes (`stripe-billing.js:215-216`); `constructEvent` com tolerância de 300 s antes de qualquer leitura (`:218`); confere ambiente e versão da API |
+| 2b tabela de eventos | **feito**: `app_private.billing_events` com `event_id` como chave primária (`20261003010000_stripe_billing.sql:28`) |
+| 2c gravar o ID primeiro | **diferente, e mais seguro**: o ID é gravado na mesma transação que aplica o efeito (`:100-104`), então não existe "ID gravado e efeito perdido". Repetição já processada responde 200 sem ler a Stripe de novo (testado em `stripe-postgres.integration.mjs:128`). **Lacuna**: duas entregas simultâneas do mesmo cliente: a segunda bate no lease e responde **500** genérico (`:124`); a Stripe reenvia e aí recebe 200 |
+| 2d não depender da ordem | **feito**: a assinatura é buscada na Stripe na hora (`stripe-billing.js:239`) e o lease por cliente serializa o processamento |
+| 2e responder rápido | processamento curto (uma leitura na Stripe e uma chamada SQL); não há fila para cobrança no projeto, só a fila de e-mail. Manter síncrono |
+| 3 chave nas chamadas ao gateway | **feito** para criar cliente (`saniflow-customer-<id da organização>`, `:105`) e checkout (`saniflow-checkout-<intenção>`, UUID gerado no banco por operação e reaproveitado nas novas tentativas, `:190`). **Falta** no portal de cobrança (`:202`, não cobra) |
+| 4 `Idempotency-Key` do cliente | **não existe**. O checkout já é idempotente pela intenção reservada por organização (chamadas repetidas devolvem a mesma sessão aberta, testado em `stripe-postgres.integration.mjs:159`), mas não lê o header |
+| E-mail de boas-vindas | **lacuna lida no código, não reproduzida**: duas chamadas simultâneas com o mesmo `operacaoId` podem enfileirar o e-mail duas vezes (o envio fica fora da transação que conclui o cadastro) |
+| Fila de e-mail | entrega "pelo menos uma vez": se o processo cair entre o envio SMTP e a marcação de entregue, o e-mail sai de novo. Linhas presas com `for update skip locked`, então dois workers não pegam a mesma |
+| Alertas | **feito**: `app_private.notification_log` com chave (tipo, organização, referência) e enfileiramento na mesma transação |
+
+Nenhuma chave usa dado pessoal: organização, intenção, operação e evento são
+UUIDs ou IDs da Stripe.
+
+### Plano (nada alterado ainda)
+
+1. **Testes primeiro** (item 5), no Postgres real de
+   `api/test/stripe-postgres.integration.mjs` com a Stripe simulada:
+   - o mesmo evento 2 vezes em sequência → 1 linha em `billing_events`, 1
+     leitura da assinatura, 1 mudança de estado;
+   - o mesmo evento 2 vezes ao mesmo tempo → 1 efeito; nenhuma resposta 500;
+   - eventos fora de ordem (`updated` antes de `created`) → estado final igual
+     ao da Stripe;
+   - checkout chamado 2 vezes ao mesmo tempo com a mesma `Idempotency-Key` →
+     1 sessão, mesma resposta; mesma chave com outro plano → 422;
+   - criação de membro 2 vezes ao mesmo tempo com o mesmo `operacaoId` → 1
+     e-mail de boas-vindas na fila (em `member-postgres.integration.mjs`).
+   Os que falharem mostram as lacunas acima.
+2. **Webhook concorrente** (2c): quando o lease estiver ocupado, responder
+   `409` com `Retry-After` em vez de 500 genérico. Não responder 200 nesse
+   caso: se a primeira entrega falhar depois, a Stripe consideraria o evento
+   entregue e o efeito se perderia. A gravação do ID continua na mesma
+   transação do efeito.
+3. **Migration separada** `app_private.idempotency_keys` (organização, chave
+   UUID, rota, hash do corpo, resposta, criada em; chave única
+   organização+rota+chave; limpeza depois de 24 h).
+4. **`Idempotency-Key` no checkout e no portal de cobrança** (item 4): a API
+   lê o header (UUID v4), grava antes de chamar a Stripe e devolve a mesma
+   resposta se repetir; corpo diferente com a mesma chave → 422. Por baixo
+   continua valendo a intenção de checkout que já existe.
+5. **Portal**: `site/portal/billing.js` gera a chave uma vez por clique em
+   "Assinar" e a reaproveita nas novas tentativas desse clique; e2e com o Jev
+   cobrindo o duplo clique.
+6. **Chave na Stripe para o portal de cobrança** (item 3): a mesma
+   `Idempotency-Key` do passo 4 vai como `idempotencyKey` na chamada.
+7. **Boas-vindas**: enfileirar na mesma transação de `finalize_member_creation`
+   só quando a conclusão for nova (migration separada).
+8. Rodar a suíte da API, as integrações com Postgres, o `npx e2e run` e o CI.
+
+Não muda preço, valor, plano nem regra de cobrança. A fila de e-mail continua
+"pelo menos uma vez" (o SMTP não tem chave de idempotência); fica anotado.
+
+### Situação
+
+Mapa e plano feitos. Esperando OK antes do passo 1.
 
 ## Teste 5
 
