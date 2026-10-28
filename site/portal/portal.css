@@ -299,3 +299,7 @@ tbody tr:hover{background:var(--sf-papel3)}
 .portal .sidebar .nav-item{min-height:38px;font-size:13.5px}
 @media(max-width:650px){.breadcrumb>span,.breadcrumb>i{display:none}.breadcrumb b{overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:650px){.breadcrumb{flex:1;min-width:0}.topbar-actions{gap:12px}}
+
+/* A barra do topo fica fixa: um título levado ao início da tela (âncora,
+   scrollIntoView ou foco) não pode parar escondido embaixo dela. */
+.page-header,.view-root [id]{scroll-margin-top:72px}
