@@ -68,7 +68,7 @@ await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});
 await app.register(cors,{
   credentials:true,
   methods:['GET','POST','PATCH','OPTIONS'],
-  allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],
+  allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente','Idempotency-Key'],
   exposedHeaders:['X-Saniflow-File-Revision'],
   origin(origin,callback){
     if(!origin||webOrigins.has(origin))return callback(null,true);
