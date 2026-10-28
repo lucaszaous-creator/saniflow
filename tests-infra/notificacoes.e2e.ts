@@ -86,7 +86,17 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
 
     // Boas-vindas: membro novo da equipe recebe o e-mail de acesso.
     const membro = `equipe.${sufixo.toLowerCase()}@bopra.localhost`;
-    await agent.act('abra a área Equipe e membros pelo menu lateral e abra o formulário para cadastrar um membro');
+    await agent.act('abra a área Equipe e membros pelo menu lateral');
+    // A avaliação permite 3 membros ativos: com a equipe cheia, desativa um membro de
+    // uma rodada anterior deste teste antes de cadastrar o novo.
+    const cheia = await browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? ''));
+    if (cheia) {
+      const antigo = await browser.evaluate(() => [...document.querySelectorAll('main h2, main h3, main b, main strong')].map((n) => n.textContent?.trim() ?? '').find((t) => /^Equipe [A-Z0-9]{4}$/.test(t)) ?? '');
+      expect(antigo, 'membro de teste antigo para desativar').not.toBe('');
+      await agent.act(`desative o acesso do membro "${antigo}" e confirme a desativação`);
+      await expect.poll(() => browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? '')), { timeout: 15_000 }).toBe(false);
+    }
+    await agent.act('abra o formulário para cadastrar um membro');
     dialogo = screen.getByRole('dialog', 'Cadastrar membro');
     await dialogo.getByRole('textbox', 'Nome completo').fill(`Equipe ${sufixo}`);
     await dialogo.getByRole('textbox', 'E-mail de acesso').fill(membro);
