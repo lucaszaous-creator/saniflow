@@ -726,7 +726,79 @@ mostra o caso virando "não reproduzido".
 | API sem banco | `npm --prefix api test` | saída do node --test |
 | API + Postgres real (inclui webhooks e idempotência da Stripe) | `python3 ferramentas/testar-postgres-local.py --bin <bin do PG> --load-mixed --api-hook api/scripts/test-api-postgres.mjs --output <arquivo>` (como usuário sem root) | JSON de saída |
 
-<!-- resultados-validacao -->
+### Resultado da rodada de validação (28/10/2026)
+
+Tudo rodado nesta data. Na coluna "onde": **local** = portal com servidor
+simulado (desktop e celular); **real** = instalação Docker com PostgreSQL,
+API, Caddy e Mailpit; **PG** = PostgreSQL descartável.
+
+| Teste | Achado | Onde | Veredito | Evidência |
+|---|---|---|---|---|
+| 1 · F1 | sair encerra a sessão no servidor | local | ok (não reproduzido) | `GET /v1/web/acesso/sessao` depois de sair: 401 |
+| 2 · bug 2 | CSV de temperaturas altera leitura negativa | local | **confirmado** | a célula sai `'-18.5` |
+| 2 · bug 10 | sair deixa os dados da organização na página | local | **confirmado** | o nome da unidade continua no HTML escondido |
+| 3 · T1 | avaliação "dentro da faixa" vem do cliente; alerta não sai | real + Jev | **confirmado** | 20 °C gravado como dentro, faixa inventada -100 a 300; alerta de controle (9,5 °C) saiu, o de 20 °C não; o Jev viu a leitura sem destaque |
+| 3 · T2 | membro da equipe fecha a NC sem eficácia | real | **confirmado** | sync aceito; `fechada=true`; o portal da RT mostra "Concluída" |
+| 3 · T3 | membro da equipe apaga medição e lote | real | **confirmado** | sync aceito; `medicao` e `lote` com `is_deleted=true` |
+| 3 · T4 | autoria da ação corretiva vem do cliente | real | **confirmado** | gravado "Fiscal da Vigilância Sanitária" |
+| 3 · T5 | validade do lote estendida depois do registro | real | **confirmado** | `venceEmIso` 31/10 → 27/12 |
+| 3 · S1 | view depende só do próprio filtro | PG | filtro correto | membro vê só a unidade A e sem custo; direto nas tabelas, 0 linhas; gestor vê A e B com custo; `anon` sem permissão |
+| 3 · S2 | `api_readiness*` para `anon` | PG | confirmado, baixo | devolve só um booleano de prontidão |
+| 3 · S3 | FORCE RLS desligado | PG | confirmado, não explorável | nenhum papel com login é dono das tabelas nem tem `bypassrls` |
+| 3 · S4 | 12 tabelas internas sem RLS | PG | fechadas | 24 tentativas (`authenticated` e `anon`) dão `42501`; `bopra_auth` tem acesso às de `auth`, como previsto |
+| 4 · 2c | mesmo webhook 2 vezes | PG (suíte) | idempotente | "replay é reconhecido sem nova leitura Stripe" (`api/test/stripe-postgres.integration.mjs:129`); na instalação real não validável: a conta de teste está em avaliação e não tem cliente Stripe |
+| 4 | duplo clique em assinar | local | ok (não reproduzido) | 1 pedido por troca de plano |
+| 4 | portal sem `Idempotency-Key` | local | **confirmado** | nenhum pedido de checkout com o header |
+| 5 · C1 | reenviar após perder a resposta duplica | local + Jev | **confirmado** | 2 leituras iguais na lista; o Jev confirmou na tela |
+| 5 · C1 | repetição idêntica no servidor é recusada | real | **confirmado** | respostas 200 e 422; 1 registro no banco |
+| 5 · C2 | boas-vindas duplicada no cadastro simultâneo | real | **confirmado** | 2 e-mails no Mailpit para o mesmo membro |
+| 5 · C3 | webhook simultâneo do mesmo cliente dá 500 | PG (suíte) | confirmado | "lease impede webhooks simultâneos do mesmo customer" espera 500 (`stripe-postgres.integration.mjs:124`) |
+| 5 · C4 | duas renovações simultâneas encerram a sessão | real | **não reproduzido** | as duas deram 200 e o token novo vale (há uma janela de 5 s para o mesmo token) |
+
+Suítes de apoio: `npm --prefix api test` 162/162; API + PostgreSQL real
+262 verificações aprovadas (inclui webhooks, replay, lease e corridas de
+checkout, membros e lote).
+
+### Teste 1: o que os testes de hoje já provam
+
+Matriz das 79 frases de F1 a F10 contra os testes existentes:
+**25 cobertas, 48 parciais, 6 sem teste**. As parciais usam o servidor
+simulado ou mocks, ou cobrem só parte da frase. F1 (entrada e sessão) e F2
+(recuperação) não têm cobertura nas suítes verdes, exceto o caminho feliz da
+recuperação. `api/test/native-postgres.integration.mjs` cobre cerca de 7 delas,
+mas roda fora dessas suítes.
+
+Sem teste: liberar acesso a unidade de outra empresa (F3); unidade sem nome ou
+UF inválida (F4); trial e checkout (F5, abaixo); evento de tipo não usado
+(F6); quantidade da faixa de lote (F9, a rota nem tem esse campo); ticket de
+download vencido ou reusado (F10).
+
+Respostas às perguntas abertas, lidas no código:
+
+1. **Inadimplência (F6):** confirmado: lê, não grava, sem carência
+   (`infra/supabase/migrations/20261004000000_subscription_access.sql:24`,
+   `api/src/subscription-access.js:6`); provado em
+   `subscription-postgres.integration.mjs:55-64`. Falta um teste com
+   `invoice.payment_failed` contra o banco real.
+2. **Avaliação (F5):** a frase estava **invertida**. O código recusa o
+   checkout quando faltam **menos** de 49 h de avaliação
+   (`api/src/stripe-billing.js:102-103`); com mais de 49 h cria o checkout e
+   a cobrança começa no fim da avaliação. Nenhum teste prova isso. Precisa da
+   confirmação do proprietário.
+3. **E2E de fumaça:** nenhum teste entra no portal e vai até o checkout real
+   da Stripe; decisão do proprietário.
+
+Achados novos desta leitura: o envio repetido de PDF cria outro objeto
+(caminho aleatório por envio); o ticket de download vale 60 s e pode ser
+usado mais de uma vez.
+
+### Conclusão da validação
+
+De 20 achados validados, **14 confirmados**, 4 com a proteção funcionando
+(S1, S3, S4 e o webhook repetido) e 2 não reproduzidos (C4 e o duplo clique na assinatura). Prioridade das correções, pelo risco e
+pela prova: T1 e T2 (alto), C1, T3, T4 e T5 (médio), C2, `Idempotency-Key` e
+os bugs 2 e 10 do Teste 2. Cada correção, quando aprovada, roda de novo este
+procedimento: o caso precisa virar "não reproduzido".
 
 ## Conclusão
 

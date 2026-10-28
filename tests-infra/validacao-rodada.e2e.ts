@@ -11,8 +11,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 // banco é só lido, como evidência. Cada caso grava em
 // .e2e/validacao-rodada-infra.json se o achado foi "confirmado" ou "não
 // reproduzido". O teste passa nos dois casos: ele garante a observação, e o
-// veredito fica no arquivo e no MD. Faz 3 logins (RT e membro no portal,
-// membro no app): rode sozinho, por causa do limite de 5 a cada 15 minutos.
+// veredito fica no arquivo e no MD. Faz 2 logins (a RT no portal e o membro
+// como o app): rode sozinho, por causa do limite de 5 a cada 15 minutos.
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 const CONTA = process.env.BOPRA_CONTA_TESTE || 'tmp/teste-local/etc/conta-teste.json';
 const MAILPIT = 'http://127.0.0.1:8025/api/v1';
@@ -195,21 +195,31 @@ describe('validação da rodada de testes (instalação real)', { tags: ['infra'
     }, 0));
     expect([ncCriada.status, loteCriado.status], 'NC e lote criados pela RT').toEqual([200, 200]);
 
-    // ── O membro da equipe entra e chama a API direto ──────────────────────────
-    await screen.getByRole('button', 'Sair da conta').tap();
-    await entrar(app, screen, email, senhaMembro);
+    // ── O membro da equipe entra como o app do celular e chama a API direto ────
+    // Um login só para o membro: a mesma sessão serve às gravações e ao caso C4.
+    // A RT continua conectada no portal para conferir a tela.
+    const membro = await browser.evaluate(async ([e, senha]: [string, string]) => {
+      const r = await fetch('/v1/acesso/entrar', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ email: e, senha }) });
+      return { status: r.status, ...(await r.json().catch(() => ({}))) } as { status: number; token: string; renovacao: string };
+    }, [email, senhaMembro]);
+    expect(membro.status, 'login do membro no app').toBe(200);
+    const sync = (mudancas: object[]): Promise<Resposta> => browser.evaluate(async ([token, lista]: [string, object[]]) => {
+      const r = await fetch('/v1/sincronizacao/alteracoes', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(lista) });
+      return { status: r.status, corpo: await r.json().catch(() => null) };
+    }, [membro.token, mudancas]);
     const versao = (registro: string) => Number(sql(`select version from public.synced_records where record_id='${registro}'`));
+    const motivos = (r: Resposta) => (r.corpo?.recusados ?? []).map((x: any) => x.motivo).join(',') || 'aceito';
 
     // T2: fechar a NC sem verificação de eficácia.
-    const fechar = await api.uma('/v1/portal/alteracao', 'POST', mudanca('nao_conformidade', nc, 'atualizacao', { id: nc, fechada: true }, versao(nc)));
+    const fechar = await sync([mudanca('nao_conformidade', nc, 'ATUALIZACAO', { id: nc, fechada: true }, versao(nc))]);
     const fechada = sql(`select coalesce(body->>'fechada','') from public.synced_records where record_id='${nc}'`);
-    // O que o portal passa a mostrar para a NC, pelo mesmo snapshot que a tela usa.
+    // O que o portal da RT passa a mostrar para a NC, pelo mesmo snapshot que a tela usa.
     const situacaoNaTela = ((await api.uma('/v1/portal/snapshot')).corpo?.dados?.issues ?? [])
       .find((i: any) => i._recordId === nc)?.status ?? '(fora da lista)';
     await registrar('t3-t2-nc-fechada-pela-equipe', {
       teste: 3, achado: 'T2: membro da equipe fecha a NC sem verificação de eficácia',
       situacao: fechada === 'true' ? 'confirmado' : 'não reproduzido',
-      evidencia: `POST ${fechar.status}; fechada=${fechada || '(não gravado)'}; o portal mostra a NC como "${situacaoNaTela}"`,
+      evidencia: `sync ${fechar.status} (${motivos(fechar)}); fechada=${fechada || '(não gravado)'}; o portal da RT mostra a NC como "${situacaoNaTela}"`,
     });
     if (!semJev && fechada === 'true') {
       await app.open(`/portal/?r=${Date.now()}#issues`);
@@ -223,38 +233,36 @@ describe('validação da rodada de testes (instalação real)', { tags: ['infra'
 
     // T5: estender a validade do lote depois do registro.
     const novaValidade = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
-    const estender = await api.uma('/v1/portal/alteracao', 'POST', mudanca('lote', lote, 'atualizacao', { id: lote, venceEmIso: novaValidade }, versao(lote)));
-    const validade = sql(`select body->>'venceEmIso' from public.synced_records where record_id='${lote}'`);
+    const estender = await sync([mudanca('lote', lote, 'ATUALIZACAO', { id: lote, venceEmIso: novaValidade }, versao(lote))]);
+    const validade = sql(`select left(body->>'venceEmIso',10) from public.synced_records where record_id='${lote}'`);
     await registrar('t3-t5-validade-estendida', {
       teste: 3, achado: 'T5: a validade do lote pode ser estendida depois do registro',
-      situacao: validade === novaValidade ? 'confirmado' : 'não reproduzido', evidencia: `POST ${estender.status}; venceEmIso ${venceEm} → ${validade}`,
+      situacao: validade === novaValidade ? 'confirmado' : 'não reproduzido', evidencia: `sync ${estender.status} (${motivos(estender)}); venceEmIso ${venceEm} → ${validade}`,
     });
 
     // T3: apagar a medição forjada e o lote.
-    const apagar = await api.juntas([
-      ['/v1/portal/alteracao', 'POST', mudanca('medicao', forjada, 'exclusao', {}, versao(forjada))],
-      ['/v1/portal/alteracao', 'POST', mudanca('lote', lote, 'exclusao', {}, versao(lote))],
+    const apagar = await sync([
+      mudanca('medicao', forjada, 'EXCLUSAO', {}, versao(forjada)),
+      mudanca('lote', lote, 'EXCLUSAO', {}, versao(lote)),
     ]);
     const apagados = sql(`select string_agg(entity||'='||is_deleted, ', ' order by entity) from public.synced_records where record_id in ('${forjada}','${lote}')`);
     await registrar('t3-t3-exclusao-pela-equipe', {
       teste: 3, achado: 'T3: membro da equipe apaga medição e lote pela API',
-      situacao: /true/.test(apagados) ? 'confirmado' : 'não reproduzido', evidencia: `respostas ${apagar.map((r) => r.status).join(' e ')}; apagados: ${apagados}`,
+      situacao: /true/.test(apagados) ? 'confirmado' : 'não reproduzido', evidencia: `sync ${apagar.status} (${motivos(apagar)}); apagados: ${apagados}`,
     });
 
     // ── Teste 5, C4: duas renovações de sessão com o mesmo token ───────────────
-    // Como o app do celular: entra, e duas renovações saem juntas com o mesmo token.
-    const { renovacoes, depois } = await browser.evaluate(async ([e, senha]: [string, string]) => {
+    const { renovacoes, depois } = await browser.evaluate(async (renovacao: string) => {
       const json = { 'Content-Type': 'application/json', Accept: 'application/json' };
-      const sessao = await (await fetch('/v1/acesso/entrar', { method: 'POST', credentials: 'omit', headers: json, body: JSON.stringify({ email: e, senha }) })).json();
       const renovar = async () => {
-        const r = await fetch('/v1/acesso/renovar', { method: 'POST', credentials: 'omit', headers: json, body: JSON.stringify({ renovacao: sessao.renovacao }) });
+        const r = await fetch('/v1/acesso/renovar', { method: 'POST', credentials: 'omit', headers: json, body: JSON.stringify({ renovacao }) });
         return { status: r.status, token: (await r.json().catch(() => ({})))?.token as string | undefined };
       };
       const lista = await Promise.all([renovar(), renovar()]);
       const token = lista.find((r) => r.status === 200)?.token;
       const depois = token ? (await fetch('/v1/sincronizacao/snapshot', { credentials: 'omit', headers: { Authorization: `Bearer ${token}` } })).status : 0;
       return { renovacoes: lista.map((r) => r.status), depois };
-    }, [email, senhaMembro]);
+    }, membro.renovacao);
     await registrar('t5-c4-renovacao-simultanea', {
       teste: 5, achado: 'C4: duas renovações simultâneas com o mesmo token encerram a sessão',
       situacao: depois !== 200 ? 'confirmado' : 'não reproduzido',
