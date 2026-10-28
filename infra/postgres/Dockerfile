@@ -3,7 +3,7 @@ WORKDIR /app/api
 COPY api/package.json api/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --chown=node:node api/src ./src
-COPY --chown=node:node api/scripts/migrate-postgres.mjs api/scripts/configure-database-roles.mjs api/scripts/provision-postgres.mjs ./scripts/
+COPY --chown=node:node api/scripts/migrate-postgres.mjs api/scripts/configure-database-roles.mjs api/scripts/provision-postgres.mjs api/scripts/configurar-stripe.mjs ./scripts/
 COPY --chown=node:node infra /app/infra
 USER node
 ENTRYPOINT ["node"]
