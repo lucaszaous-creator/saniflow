@@ -22,21 +22,12 @@ As exportações são renderizadas dos SVGs pelo Chromium (Playwright); a fonte 
 verdade é o vetor. O processo e o painel do setor estão em
 `docs/marca/briefing-identidade.md`.
 
-## Broto
+## Sem mascote
 
-Personagem original da Bopra: broto verde com duas folhas, braços curtos e barriga clara em forma de B. Duas imagens PNG com transparência: `bopra-mascot.png` (saudação) e `bopra-mascot-celebrate.png` (comemoração). Criadas com a ferramenta integrada de geração de imagens e copiadas para este projeto, preservando os arquivos originais. Não há dependência dos arquivos particulares do Codex na execução do site. As cópias do site foram reduzidas para 384×384 px (cerca de 95 KB cada, antes 1254 px e 0,9 MB), o dobro do maior tamanho exibido; a arte original em alta resolução fica fora do site publicado.
-
-O componente `broto.js`/`broto.css` apresenta dicas e atalhos do próprio produto. Não interpreta dados por IA nem presta orientação sanitária. Os eventos do portal refletem ações concluídas, sem simular atividade de outros usuários. O usuário pode fechar as dicas e reduzir movimento nas preferências do sistema. O Broto não cobre texto: com texto embaixo, recolhe-se numa aba na borda da tela e, se até a aba tocaria texto, sai de vista sem sair do Tab; volta inteiro sobre área livre, com o mouse, com o foco ou com as dicas abertas. Diálogo, menu e teclado aberto o escondem por uma classe própria, sem disputar o atributo `hidden` com a página.
-
-## Prompts das imagens
-
-Saudação:
-
-> Use case: stylized-concept. Asset type: production-ready transparent mascot cutout for Bopra, a Brazilian food safety and good practices app. Create one ORIGINAL friendly character called Broto, a soft rounded pear-shaped mint-green sprout creature with two small leaves on its head, large expressive dark forest-green eyes, tiny confident smile, short soft arms and feet, subtle cream belly in a rounded B-like form. It is a warm helpful little caretaker, NOT a robot, not a dinosaur, not a copy of an existing mascot. Premium contemporary 3D clay illustration, matte tactile material, soft lighting, restrained detail, commercially polished and charming to adults. Entire character shown front three-quarter, one hand gently waving, centered square composition with tight but safe padding. Palette mint #A8E6BE, emerald #0B6B4C, warm white. No clothing, no props, no text, no wordmark, no watermark, no floor, no backdrop; actual fully transparent background with clean alpha edges. One character only. This will be displayed small and animated with CSS on a minimalist white website; silhouette must read clearly.
-
-Comemoração, editando a imagem de saudação:
-
-> Use case: identity-preserve. Edit the referenced Bopra Broto mascot image to create its celebration pose for the same interactive website character. Preserve the EXACT same character identity, silhouette proportions, mint and emerald palette, two leaf shapes, cream B-shaped belly, matte 3D clay material and illustration quality. Change only the expression and arms: a delighted broad smile, eyes curved happily, BOTH short arms lifted in a gentle celebratory gesture. Same full-body centered framing, one character, no text, no props, no sparkle decorations, no floor. Actual fully transparent background with clean alpha edges. It must clearly match the original character as another animation state.
+O mascote Broto, o widget de dicas (`broto.js`/`broto.css`) e as imagens
+`bopra-mascot*.png` foram retirados em 28/10/2026, a pedido do proprietário. A
+identidade fica no logotipo e no símbolo acima; `tests/sem-broto.e2e.ts` confere
+que o site e o portal não voltam a mostrá-lo.
 
 ## Compatibilidade
 

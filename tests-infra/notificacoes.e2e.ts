@@ -17,7 +17,6 @@ async function caixa(): Promise<Mensagem[]> {
 async function textoDe(id: string): Promise<{ Text: string; HTML: string }> {
   return (await fetch(`${MAILPIT}/message/${id}`)).json() as Promise<{ Text: string; HTML: string }>;
 }
-const esconderBroto = () => document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
 
 describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev opera o portal' } : {}) }, () => {
   test('medição fora da faixa gera alerta por e-mail; membro novo recebe boas-vindas', async ({ app, screen, agent, browser }) => {
@@ -32,7 +31,6 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     await screen.getByRole('textbox', 'Senha').fill(conta.senha);
     await screen.getByRole('button', 'Entrar na minha conta').tap();
     await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeVisible();
-    await browser.evaluate(esconderBroto);
 
     // O Jev navega pelo menu e abre os formulários; os campos são preenchidos pelo nome exato.
     // A avaliação permite 1 unidade: numa conta que já tem a sua, ela é reaproveitada.
@@ -70,7 +68,6 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     await dialogo.getByRole('spinbutton', 'Temperatura (°C)').fill('9.5');
     await dialogo.getByRole('button', 'Salvar medição').tap();
     await expect(dialogo).toBeHidden();
-    await browser.evaluate(esconderBroto);
     await agent.assert(`a área de temperaturas mostra uma leitura de 9,5 °C do equipamento "${equipamento}"`, { vision: true });
 
     // O alerta sai em segundos: o banco marca a medição, a API põe na fila e o SMTP entrega.

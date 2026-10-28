@@ -167,7 +167,6 @@
 | Faixa | Intervalo de temperatura aceito por equipamento (ex.: 0 a 5 °C) |
 | NC | Não conformidade |
 | Lote | Código `L-DDMM-NN` do preparo |
-| Broto | Mascote da marca |
 
 ## Voz da marca
 
@@ -185,7 +184,7 @@
 - Vendas: preço visível, limite claro, sem pressão; sem comparativos não validados.
 - Social: **A confirmar com o dono** (não há perfis sociais no repositório).
 
-**Termos nossos:** Bopra, Broto, "o registro é a prova", "pendência visível".
+**Termos nossos:** Bopra, "o registro é a prova", "pendência visível".
 
 **Nunca usar (e por quê):** depoimentos, logos ou números inventados (PRODUCT.md proíbe; usar `[PLACEHOLDER]` se a estrutura pedir); "atende integralmente à legislação" (a RT decide, o produto sugere).
 

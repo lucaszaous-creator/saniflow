@@ -73,8 +73,8 @@ score de conformidade em que N/A sai do denominador; o mesmo roteiro RDC 216 (48
 
 ## Brand Commitments
 
-- Nome **Bopra**; mascote **Broto** (broto verde com duas folhas, barriga creme) —
-  `site/brand/bopra-mascot.png`.
+- Nome **Bopra**, sem mascote (o Broto foi retirado em 28/10/2026); a marca é o
+  logotipo "broto no b" em `site/brand/`.
 - Verde como cor de marca (#0b6b4c / #087F5B no sistema atual). A proposta v2 pode
   reinterpretar o verde, mas não abandoná-lo **[a confirmar]**.
 - Voz: português do Brasil, direta, técnica sem jargão vazio, sem exageros comerciais.
@@ -82,7 +82,7 @@ score de conformidade em que N/A sai do denominador; o mesmo roteiro RDC 216 (48
 
 ## Evidence on Hand
 
-- Logo e mascote em `site/brand/`.
+- Logotipo e símbolo em `site/brand/`.
 - Regras de domínio reais em `docs/regras-de-dominio.md`.
 - **Não existem**: depoimentos, logos de clientes, números de uso, certificações,
   comparativos com concorrentes. Nenhuma superfície pode inventá-los; usar

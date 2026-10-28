@@ -10,7 +10,6 @@ import { describe, test } from '@e2e-dev/web';
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 
 const mostrar = ([seletor, indice]: [string, number]) => {
-  document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
   document.querySelectorAll(seletor)[indice]?.scrollIntoView({ block: 'center' });
 };
 
@@ -59,7 +58,6 @@ describe('conferência visual', { tags: ['jev', 'visual'], ...(semJev ? { skip: 
     for (const secao of ['Pendências', 'Leituras recentes', 'Situação por unidade']) {
       await browser.evaluate(
         (titulo: string) => {
-          document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
           [...document.querySelectorAll('h2, h3')].find((h) => h.textContent?.trim() === titulo)?.scrollIntoView({ block: 'center' });
         },
         secao,

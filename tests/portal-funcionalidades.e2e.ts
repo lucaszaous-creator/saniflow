@@ -17,11 +17,18 @@ const alvo = async (browser: { evaluate<T>(fn: () => T): Promise<T> }) =>
   (await browser.evaluate(() => window.innerWidth)) > 900 ? 'desktop' : 'celular';
 const daqui = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
 const curta = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
-const esconderBroto = () => document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
 
-async function novoEquipamento(screen: any, nome: string, minimo: string, maximo: string) {
+// Com várias unidades na mesma rodada, o equipamento vai para a unidade de
+// teste, escolhida pelo nome (o rótulo traz também a cidade).
+async function escolherUnidadeDeTeste(browser: any, dialogo: any) {
+  const rotulo = await browser.evaluate(() => [...document.querySelectorAll('dialog[open] select[name="unit"] option')]
+    .map((o) => o.textContent?.trim() ?? '').find((t) => t.startsWith('Cozinha local de teste')) ?? '');
+  if (rotulo) await dialogo.getByRole('combobox', 'Unidade').selectOption(rotulo);
+}
+async function novoEquipamento(screen: any, browser: any, nome: string, minimo: string, maximo: string) {
   await screen.getByRole('button', 'Cadastrar equipamento').tap();
   const dialogo = screen.getByRole('dialog', 'Cadastrar equipamento');
+  await escolherUnidadeDeTeste(browser, dialogo);
   await dialogo.getByRole('textbox', 'Nome').fill(nome);
   await dialogo.getByRole('spinbutton', 'Mínimo (°C)').fill(minimo);
   await dialogo.getByRole('spinbutton', 'Máximo (°C)').fill(maximo);
@@ -41,7 +48,6 @@ async function novaMedicao(screen: any, opcao: string, valor: string) {
 describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], session: 'rt' }, () => {
   test('Rotinas: inicia o check-in, abre a visita e responde um item do roteiro', comJev, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#routines');
-    await browser.evaluate(esconderBroto);
     await screen.getByRole('button', 'Novo check-in').tap();
     await screen.getByRole('dialog', 'Registrar início de check-in').getByRole('button', 'Iniciar check-in').tap();
     await expect(screen.getByRole('row').filter({ hasText: '0 respostas registradas' }).first()).toBeVisible();
@@ -62,7 +68,6 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
   test('Não conformidade: da ocorrência à ação corretiva, execução e eficácia verificada', comJev, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#issues');
     const achado = `Termômetro sem calibração ${await alvo(browser)} ${Date.now() % 10000}`;
-    await browser.evaluate(esconderBroto);
     await screen.getByRole('button', 'Registrar ocorrência').tap();
     const nc = screen.getByRole('dialog', 'Registrar não conformidade');
     await nc.getByRole('textbox', 'Descrição do achado').fill(achado);
@@ -105,8 +110,7 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
   test('Temperaturas: edita a faixa, registra a ação corretiva, filtra e exporta o recorte', comJev, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#temperatures');
     const nome = `Câmara de carnes ${await alvo(browser)} ${Date.now() % 10000}`;
-    await browser.evaluate(esconderBroto);
-    await novoEquipamento(screen, nome, '0', '4');
+    await novoEquipamento(screen, browser, nome, '0', '4');
 
     // Editar a faixa: vale para as próximas medições.
     // O botão de edição fica no cartão do equipamento, logo abaixo do nome.
@@ -174,7 +178,6 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
   test('Documentos: cadastra, filtra checklists, abre os detalhes e prepara o pacote de consulta', comJev, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#documents');
     const titulo = `POP de recebimento ${await alvo(browser)} ${Date.now() % 10000}`;
-    await browser.evaluate(esconderBroto);
     await screen.getByRole('button', 'Cadastrar documento').tap();
     const novo = screen.getByRole('dialog', 'Cadastrar documento');
     await novo.getByRole('textbox', 'Título').fill(titulo);
@@ -224,8 +227,10 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     await unidade().getByText('Abrir unidade →').tap();
     await expect.poll(() => browser.evaluate(() => location.hash)).toBe('#routines');
     await expect(screen.getByRole('combobox', 'Unidade em foco')).not.toHaveValue('all');
-    // O foco fica salvo na sessão: volta para todas as unidades.
-    await screen.getByRole('combobox', 'Unidade em foco').selectOption('all');
+    // O foco fica guardado na sessão: volta para todas as unidades, senão as
+    // opções de equipamento dos próximos testes perdem o nome da unidade.
+    await screen.getByRole('combobox', 'Unidade em foco').selectOption('Todas as unidades autorizadas');
+    await expect(screen.getByRole('combobox', 'Unidade em foco')).toHaveValue('all');
   });
 
   test('Fichas técnicas: cadastra um insumo com preço e alergênico; produto sem ficha avisa', async ({ app, screen, browser }) => {
@@ -291,7 +296,6 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
   test('Agenda: o compromisso agendado passa para concluído', comJev, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#agenda');
     const descricao = `Treinamento de higienização ${await alvo(browser)} ${Date.now() % 10000}`;
-    await browser.evaluate(esconderBroto);
     await screen.getByRole('button', 'Novo compromisso').tap();
     const dialogo = screen.getByRole('dialog', 'Adicionar compromisso');
     await dialogo.getByRole('textbox', 'Descrição').fill(descricao);
@@ -331,9 +335,10 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
   test('Visão geral: a leitura fora da faixa vira pendência no painel do dia', async ({ app, screen, browser }) => {
     await app.open('/portal/#temperatures');
     const nome = `Freezer de sobremesas ${await alvo(browser)} ${Date.now() % 10000}`;
-    await novoEquipamento(screen, nome, '-25', '-18');
+    await novoEquipamento(screen, browser, nome, '-25', '-18');
     await novaMedicao(screen, `${nome} · -25 a -18 °C · Cozinha local de teste`, '-9');
     await app.open('/portal/#dashboard');
-    await expect(screen.getByRole('main').getByText(nome).first()).toBeVisible();
+    // No celular há cópias escondidas do texto; a pendência é a linha da tabela.
+    await expect(screen.getByRole('row').filter({ hasText: nome }).filter({ hasText: 'Registrar ação' }).first()).toBeVisible();
   });
 });

@@ -86,7 +86,6 @@ describe('levantamento de features e serviços', { tags: ['levantamento'] }, () 
 
   test('o Jev confere os documentos que o portal entrega', { session: 'rt', tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, agent, browser }) => {
     await app.open('/portal/#reports');
-    await browser.evaluate(() => document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', ''));
     await browser.evaluate(() => document.querySelector('.report-docs')?.scrollIntoView({ block: 'center' }));
     await agent.assert('a tela mostra a lista "Documentos para a fiscalização" com botões "Baixar PDF" e "Imprimir" em cada documento', { vision: 'only' });
   });

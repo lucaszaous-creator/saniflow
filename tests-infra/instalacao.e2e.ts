@@ -12,7 +12,6 @@ const MAILPIT = 'http://127.0.0.1:8025/api/v1';
 type Conta = { email: string; senha: string; empresa: string };
 const lerConta = async (): Promise<Conta> => JSON.parse(await readFile(CONTA, 'utf8'));
 
-const esconderBroto = () => document.querySelector<HTMLElement>('.broto-widget')?.setAttribute('hidden', '');
 
 async function entrar(app: { open(path: string): Promise<void> }, screen: any, conta: Conta) {
   await app.open('/portal/');
@@ -44,7 +43,6 @@ describe('instalação de produção (Docker local)', { tags: ['infra'] }, () =>
     await entrar(app, screen, conta);
     await expect(screen.getByText(conta.empresa).first()).toBeVisible();
     if (!semJev) {
-      await browser.evaluate(esconderBroto);
       await agent.assert(`o portal mostra o menu lateral com as áreas e o nome da empresa "${conta.empresa}"`, { vision: 'only' });
     }
   });
@@ -77,7 +75,6 @@ describe('instalação de produção (Docker local)', { tags: ['infra'] }, () =>
     const redefinir = screen.getByRole('dialog');
     await expect(redefinir).toContainText('Definir nova senha');
     if (!semJev) {
-      await browser.evaluate(esconderBroto);
       await agent.assert('a tela mostra o formulário "Definir nova senha" com os campos de nova senha e confirmação', { vision: 'only' });
     }
     await redefinir.getByLabel('Nova senha').fill(nova);
