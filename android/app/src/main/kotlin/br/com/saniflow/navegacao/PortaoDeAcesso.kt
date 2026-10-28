@@ -84,7 +84,8 @@ fun PortaoDeAcesso(controlador: NavHostController? = null,
         estado.perfil == Perfil.CLIENTE -> AreaDoCliente(app)
         else -> NavegacaoSaniflow(controlador = navegacao, rotaInicial = Rotas.INICIO,
             rotaPendente = rotaPendente ?: rotaDaEscolha,
-            aoConsumirRota = { if (rotaPendente != null) aoConsumirRota() else rotaDaEscolha = null })
+            aoConsumirRota = { if (rotaPendente != null) aoConsumirRota() else rotaDaEscolha = null },
+            perfil = estado.perfil)
     }
 }
 
@@ -122,19 +123,12 @@ private fun AreaDoCliente(app: SaniflowApp) {
             aoVoltar = { mostraConta = false }
         )
         else -> TelaInicio(
-            aoAbrirValidades = {},
-            aoAbrirTemperaturas = {},
-            aoRegistrarLote = {},
-            aoAbrirAgenda = {},
-            aoAbrirFichas = { mostraFichas = true },
-            aoAbrirProdutos = {},
-            aoAbrirDocumentos = { mostraDocumentos = true },
-            aoAbrirEquipe = {},
-            aoAbrirPerdas = {},
-            aoAbrirPlanoDeAcao = {},
-            aoAbrirConta = { mostraConta = true },
-            aoTrocarUnidade = { trocaUnidade = true },
-            aoAbrirLote = {},
+            acoes = br.com.saniflow.telas.AcoesDoInicio(
+                aoAbrirConta = { mostraConta = true },
+                aoTrocarUnidade = { trocaUnidade = true },
+                aoAbrirFichas = { mostraFichas = true },
+                aoAbrirDocumentos = { mostraDocumentos = true }
+            ),
             somenteLeitura = true
         )
     }

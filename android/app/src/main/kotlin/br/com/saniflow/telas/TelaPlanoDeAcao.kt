@@ -119,8 +119,15 @@ private enum class EtapaDoDialogo { ATRIBUIR, EXECUTAR, VERIFICAR }
 
 private data class EdicaoDaAcao(val item: NaoConformidade, val etapa: EtapaDoDialogo)
 
+/**
+ * Plano de ação da unidade atual.
+ *
+ * É a aba «Ações» da responsável técnica, sem voltar, e uma tela empilhada nos
+ * demais caminhos. `soAtrasadas` abre direto no filtro que o alerta do Início
+ * contou.
+ */
 @Composable
-fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
+fun TelaPlanoDeAcao(aoVoltar: (() -> Unit)? = null, soAtrasadas: Boolean = false) {
     val modelo: ModeloDePlanoDeAcao = lembrarModelo { ModeloDePlanoDeAcao(it) }
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val escopo = rememberCoroutineScope()
@@ -129,7 +136,8 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
     var erro by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var salvando by remember { mutableStateOf(false) }
-    var filtro by remember { mutableStateOf("Abertas") }
+    var filtro by remember(soAtrasadas) { mutableStateOf(if (soAtrasadas) "Atrasadas" else "Abertas") }
+    val hoje = LocalDate.now()
     var excluindo by remember { mutableStateOf<NaoConformidade?>(null) }
     excluindo?.let { alvo ->
         ConfirmacaoDeExclusao(
@@ -153,6 +161,7 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
     }
     val visiveis = estado.apontamentos.filter { when (filtro) {
         "Abertas" -> it.aberta
+        "Atrasadas" -> it.atrasada(hoje)
         "Em verificação" -> it.aberta && it.situacaoAcao == SituacaoDaAcaoCorretiva.EM_VERIFICACAO
         "Concluídas" -> !it.aberta
         else -> true
@@ -190,7 +199,7 @@ fun TelaPlanoDeAcao(aoVoltar: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
                     IndicadoresDaArea(listOf(abertas.toString() to "Em aberto", aguardando.toString() to "A verificar"))
-                    ChipsDaArea(listOf("Abertas", "Em verificação", "Concluídas", "Todas"), filtro, { it }, { filtro = it })
+                    ChipsDaArea(listOf("Abertas", "Atrasadas", "Em verificação", "Concluídas", "Todas"), filtro, { it }, { filtro = it })
                     SecaoDaArea("Plano da unidade")
                 }
                 if (visiveis.isEmpty()) item { EstadoDaArea("Nenhuma ação nesta seleção", "Consulte outro estágio do plano.", icone = IconeDaArea.ACAO) }

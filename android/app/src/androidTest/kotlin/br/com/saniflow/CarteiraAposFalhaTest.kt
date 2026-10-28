@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
@@ -97,7 +98,8 @@ class CarteiraAposFalhaTest {
             tela.onNodeWithText("Tentar novamente").assertIsDisplayed().performClick()
             tela.waitUntil(10_000) { tela.onAllNodesWithText("Unidade recuperada").fetchSemanticsNodes().isNotEmpty() }
             tela.onNodeWithText("Unidade recuperada").performClick()
-            tela.onNodeWithText("Visão geral").assertIsDisplayed()
+            // O Início de qualquer perfil abre com o avatar que leva à conta.
+            tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
             assertEquals(1, logins.get())
             assertEquals(2, leituras.get())
             runBlocking {
