@@ -241,6 +241,14 @@ final class Repositorio {
     func roteiro(_ id: Id) -> Roteiro? {
         let chave = id.valor
         return primeiroModelo(RoteiroLocal.self, onde: #Predicate { $0.identificador == chave })?.dominio
+            ?? (chave == RoteiroRdc216.id ? RoteiroRdc216.roteiro() : nil)
+    }
+
+    /// Modelos que podem abrir uma visita agora. Sem nada importado, a RDC 216.
+    func modelosVigentes() -> [Roteiro] {
+        let todos = ((try? contexto.fetch(FetchDescriptor<RoteiroLocal>())) ?? []).map(\.dominio)
+        let vigentes = ModelosDeVisita.vigentes(todos.filter { !$0.itens.isEmpty })
+        return vigentes.isEmpty ? [RoteiroRdc216.roteiro()] : vigentes
     }
 
     func naoConformidadesAbertas(daUnidade unidadeId: Id) -> [NaoConformidade] {

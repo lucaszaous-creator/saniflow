@@ -391,17 +391,34 @@ final class RoteiroLocal {
     var segmento: String?
     var versao: Int
     var itensJson: String
+    var situacao: String = "publicado"
+    var substituiVersao: String?
+    var origemId: String?
+    var doSistema: Bool = false
 
-    init(identificador: String, nome: String, segmento: String? = nil, versao: Int, itensJson: String) {
+    init(
+        identificador: String, nome: String, segmento: String? = nil, versao: Int, itensJson: String,
+        situacao: String = SituacaoDoRoteiro.publicado.rawValue, substituiVersao: String? = nil,
+        origemId: String? = nil, doSistema: Bool = false
+    ) {
         self.identificador = identificador; self.nome = nome; self.segmento = segmento
-        self.versao = versao; self.itensJson = itensJson
+        self.versao = versao; self.itensJson = itensJson; self.situacao = situacao
+        self.substituiVersao = substituiVersao; self.origemId = origemId; self.doSistema = doSistema
     }
 
+    /// Itens ilegíveis só caem na RDC 216 quando o modelo é a própria RDC 216.
+    /// Em outro modelo, trocar os itens em silêncio daria nota sobre perguntas
+    /// que ninguém fez; a lista vazia aparece como modelo quebrado.
     var dominio: Roteiro {
-        Roteiro(
+        let itens = Serializacao.itensDeRoteiro(de: itensJson)
+            ?? (identificador == RoteiroRdc216.id ? RoteiroRdc216.itens : [])
+        return Roteiro(
             id: Id(identificador), nome: nome,
             segmento: segmento.flatMap(Segmento.init(rawValue:)), versao: versao,
-            itens: Serializacao.itensDeRoteiro(de: itensJson) ?? RoteiroRdc216.itens
+            itens: itens,
+            substituiVersao: substituiVersao.map(Id.init), origemId: origemId.map(Id.init),
+            situacao: SituacaoDoRoteiro.de(codigo: situacao),
+            doSistema: doSistema || identificador == RoteiroRdc216.id
         )
     }
 }
@@ -423,6 +440,8 @@ final class VisitaLocal {
     var assinaturaCargo: String?
     var assinaturaArquivo: String?
     var assinaturaEm: Date?
+    var roteiroVersao: Int = 1
+    var itensExtrasJson: String = "[]"
 
     @Relationship(deleteRule: .cascade, inverse: \RespostaLocal.visita)
     var respostas: [RespostaLocal] = []
@@ -462,7 +481,9 @@ final class VisitaLocal {
                 )
             },
             situacao: SituacaoDaVisita(rawValue: situacao) ?? .emAndamento,
-            scoreAnterior: scoreAnterior
+            scoreAnterior: scoreAnterior,
+            roteiroVersao: roteiroVersao,
+            itensExtras: Serializacao.itensDeRoteiro(de: itensExtrasJson) ?? []
         )
     }
 }
@@ -475,12 +496,14 @@ final class RespostaLocal {
     var anexos: [String]
     var respondidoEm: Date
     var visita: VisitaLocal?
+    /// Valor bruto de item tipado: `sim`, `4.5`, a opção marcada, o texto.
+    var valor: String?
 
     init(
-        itemId: String, resposta: String, comentario: String? = nil,
+        itemId: String, resposta: String, valor: String? = nil, comentario: String? = nil,
         anexos: [String] = [], respondidoEm: Date, visita: VisitaLocal? = nil
     ) {
-        self.itemId = itemId; self.resposta = resposta; self.comentario = comentario
+        self.itemId = itemId; self.resposta = resposta; self.valor = valor; self.comentario = comentario
         self.anexos = anexos; self.respondidoEm = respondidoEm; self.visita = visita
     }
 
@@ -488,6 +511,7 @@ final class RespostaLocal {
         RespostaDeVisita(
             itemId: Id(itemId),
             resposta: RespostaDeItem(rawValue: resposta) ?? .naoSeAplica,
+            valor: valor,
             comentario: comentario,
             anexos: anexos.map {
                 Anexo(id: Id($0), caminhoLocal: Anexos.caminho(de: Id($0)), capturadoEm: respondidoEm)

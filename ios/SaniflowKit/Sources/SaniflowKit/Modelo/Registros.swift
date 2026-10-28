@@ -395,6 +395,46 @@ public struct Resfriamento: Hashable, Codable, Sendable, Identifiable {
 
 // MARK: - Visita
 
+/// Limites de um item numérico. Os dois limites entram na faixa.
+public struct FaixaNumerica: Hashable, Codable, Sendable {
+    public let minimo: Double?
+    public let maximo: Double?
+    public let unidade: String?
+
+    public init(minimo: Double? = nil, maximo: Double? = nil, unidade: String? = nil) {
+        self.minimo = minimo; self.maximo = maximo; self.unidade = unidade
+    }
+
+    public func contem(_ valor: Double) -> Bool {
+        (minimo.map { valor >= $0 } ?? true) && (maximo.map { valor <= $0 } ?? true)
+    }
+
+    /// `0 a 5 °C`, `até 5 °C`, `a partir de 74 °C`.
+    public func rotulo() -> String {
+        func n(_ v: Double) -> String {
+            v.truncatingRemainder(dividingBy: 1) == 0
+                ? String(Int64(v)) : String(v).replacingOccurrences(of: ".", with: ",")
+        }
+        let limpa = unidade?.trimmingCharacters(in: .whitespaces) ?? ""
+        let sufixo = limpa.isEmpty ? "" : " \(limpa)"
+        switch (minimo, maximo) {
+        case let (min?, max?): return "\(n(min)) a \(n(max))\(sufixo)"
+        case let (nil, max?): return "até \(n(max))\(sufixo)"
+        case let (min?, nil): return "a partir de \(n(min))\(sufixo)"
+        default: return ""
+        }
+    }
+}
+
+public struct OpcaoDeEscolha: Hashable, Codable, Sendable {
+    public let rotulo: String
+    public let conforme: Bool
+
+    public init(rotulo: String, conforme: Bool) {
+        self.rotulo = rotulo; self.conforme = conforme
+    }
+}
+
 public struct ItemDeRoteiro: Hashable, Codable, Sendable, Identifiable {
     public let id: Id
     public let ordem: Int
@@ -407,52 +447,129 @@ public struct ItemDeRoteiro: Hashable, Codable, Sendable, Identifiable {
     public let gravidadePadrao: Gravidade
     public let normaReferencia: String?
     public let permiteNaoSeAplica: Bool
+    public let tipo: TipoDeItem
+    /// Só em `.simNao`: `true` quando "sim" é a resposta não conforme.
+    public let naoConformeQuandoSim: Bool
+    /// Só em `.numero`.
+    public let faixa: FaixaNumerica?
+    /// Só em `.multiplaEscolha`.
+    public let opcoes: [OpcaoDeEscolha]
 
     public init(
         id: Id = .novo(), ordem: Int, bloco: String, titulo: String, texto: String,
         exigeFotoQuandoNaoConforme: Bool = true, gravidadePadrao: Gravidade = .media,
-        normaReferencia: String? = nil, permiteNaoSeAplica: Bool = true
+        normaReferencia: String? = nil, permiteNaoSeAplica: Bool = true,
+        tipo: TipoDeItem = .conformidade, naoConformeQuandoSim: Bool = false,
+        faixa: FaixaNumerica? = nil, opcoes: [OpcaoDeEscolha] = []
     ) {
         self.id = id; self.ordem = ordem; self.bloco = bloco; self.titulo = titulo
         self.texto = texto; self.exigeFotoQuandoNaoConforme = exigeFotoQuandoNaoConforme
         self.gravidadePadrao = gravidadePadrao; self.normaReferencia = normaReferencia
-        self.permiteNaoSeAplica = permiteNaoSeAplica
+        self.permiteNaoSeAplica = permiteNaoSeAplica; self.tipo = tipo
+        self.naoConformeQuandoSim = naoConformeQuandoSim; self.faixa = faixa; self.opcoes = opcoes
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, ordem, bloco, titulo, texto, exigeFotoQuandoNaoConforme, gravidadePadrao
+        case normaReferencia, permiteNaoSeAplica, tipo, naoConformeQuandoSim, faixa, opcoes
+    }
+
+    /// Itens gravados antes dos tipos não têm os campos novos: entram como conformidade.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(Id.self, forKey: .id),
+            ordem: try c.decode(Int.self, forKey: .ordem),
+            bloco: try c.decode(String.self, forKey: .bloco),
+            titulo: try c.decode(String.self, forKey: .titulo),
+            texto: try c.decode(String.self, forKey: .texto),
+            exigeFotoQuandoNaoConforme: try c.decodeIfPresent(Bool.self, forKey: .exigeFotoQuandoNaoConforme) ?? true,
+            gravidadePadrao: try c.decodeIfPresent(Gravidade.self, forKey: .gravidadePadrao) ?? .media,
+            normaReferencia: try c.decodeIfPresent(String.self, forKey: .normaReferencia),
+            permiteNaoSeAplica: try c.decodeIfPresent(Bool.self, forKey: .permiteNaoSeAplica) ?? true,
+            tipo: TipoDeItem.de(codigo: try c.decodeIfPresent(String.self, forKey: .tipo)),
+            naoConformeQuandoSim: try c.decodeIfPresent(Bool.self, forKey: .naoConformeQuandoSim) ?? false,
+            faixa: try c.decodeIfPresent(FaixaNumerica.self, forKey: .faixa),
+            opcoes: try c.decodeIfPresent([OpcaoDeEscolha].self, forKey: .opcoes) ?? []
+        )
     }
 }
 
+/// Modelo de visita técnica.
+///
+/// Publicado, o modelo não muda: editar cria outra versão, com outro id, que
+/// aponta para a anterior em `substituiVersao`. A visita guarda o id da versão
+/// que usou, então a nota e o relatório de uma visita antiga não mudam.
 public struct Roteiro: Hashable, Codable, Sendable, Identifiable {
     public let id: Id
     public let nome: String
     public let segmento: Segmento?
     public let versao: Int
     public let itens: [ItemDeRoteiro]
+    public let substituiVersao: Id?
+    /// Modelo de onde este foi duplicado. Não é versão: a cópia começa nova linhagem.
+    public let origemId: Id?
+    public let situacao: SituacaoDoRoteiro
+    /// Modelo que vem com o produto, como a RDC 216. Ninguém edita.
+    public let doSistema: Bool
 
-    public init(id: Id = .novo(), nome: String, segmento: Segmento? = nil, versao: Int = 1, itens: [ItemDeRoteiro]) {
+    public init(
+        id: Id = .novo(), nome: String, segmento: Segmento? = nil, versao: Int = 1, itens: [ItemDeRoteiro],
+        substituiVersao: Id? = nil, origemId: Id? = nil, situacao: SituacaoDoRoteiro = .publicado,
+        doSistema: Bool = false
+    ) {
         self.id = id; self.nome = nome; self.segmento = segmento; self.versao = versao; self.itens = itens
+        self.substituiVersao = substituiVersao; self.origemId = origemId; self.situacao = situacao
+        self.doSistema = doSistema
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, nome, segmento, versao, itens, substituiVersao, origemId, situacao, doSistema
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(Id.self, forKey: .id),
+            nome: try c.decode(String.self, forKey: .nome),
+            segmento: try c.decodeIfPresent(Segmento.self, forKey: .segmento),
+            versao: try c.decodeIfPresent(Int.self, forKey: .versao) ?? 1,
+            itens: try c.decode([ItemDeRoteiro].self, forKey: .itens),
+            substituiVersao: try c.decodeIfPresent(Id.self, forKey: .substituiVersao),
+            origemId: try c.decodeIfPresent(Id.self, forKey: .origemId),
+            situacao: SituacaoDoRoteiro.de(codigo: try c.decodeIfPresent(String.self, forKey: .situacao)),
+            doSistema: try c.decodeIfPresent(Bool.self, forKey: .doSistema) ?? false
+        )
     }
 
     public var blocos: [String] {
         var vistos = Set<String>()
-        return itens.compactMap { vistos.insert($0.bloco).inserted ? $0.bloco : nil }
+        return itens.sorted { $0.ordem < $1.ordem }
+            .compactMap { vistos.insert($0.bloco).inserted ? $0.bloco : nil }
     }
 
     public func itens(doBloco bloco: String) -> [ItemDeRoteiro] {
         itens.filter { $0.bloco == bloco }.sorted { $0.ordem < $1.ordem }
     }
+
+    /// Itens que entram na nota: os informativos ficam de fora.
+    public var itensAvaliaveis: [ItemDeRoteiro] { itens.filter { !$0.tipo.informativo } }
 }
 
 public struct RespostaDeVisita: Hashable, Codable, Sendable {
     public let itemId: Id
     public let resposta: RespostaDeItem
+    /// Valor bruto dos itens tipados: `sim`, `4.5`, a opção marcada, o texto.
+    public let valor: String?
     public let comentario: String?
     public let anexos: [Anexo]
     public let respondidoEm: Date
 
     public init(
-        itemId: Id, resposta: RespostaDeItem, comentario: String? = nil,
+        itemId: Id, resposta: RespostaDeItem, valor: String? = nil, comentario: String? = nil,
         anexos: [Anexo] = [], respondidoEm: Date
     ) {
-        self.itemId = itemId; self.resposta = resposta; self.comentario = comentario
+        self.itemId = itemId; self.resposta = resposta; self.valor = valor; self.comentario = comentario
         self.anexos = anexos; self.respondidoEm = respondidoEm
     }
 }
@@ -536,14 +653,18 @@ public struct Visita: Hashable, Codable, Sendable, Identifiable {
     public var assinatura: Assinatura?
     public var situacao: SituacaoDaVisita
     public let scoreAnterior: Int?
+    public let roteiroVersao: Int
+    /// Problemas achados fora do roteiro: aparecem no relatório, não entram na nota.
+    public var itensExtras: [ItemDeRoteiro]
 
     public init(
         id: Id = .novo(), unidadeId: Id, nomeDaUnidade: String, roteiroId: Id,
         nomeDoRoteiro: String, donoId: Id, iniciadaEm: Date, encerradaEm: Date? = nil,
         respostas: [Id: RespostaDeVisita] = [:], naoConformidades: [NaoConformidade] = [],
         assinatura: Assinatura? = nil, situacao: SituacaoDaVisita = .emAndamento,
-        scoreAnterior: Int? = nil
+        scoreAnterior: Int? = nil, roteiroVersao: Int = 1, itensExtras: [ItemDeRoteiro] = []
     ) {
+        self.roteiroVersao = roteiroVersao; self.itensExtras = itensExtras
         self.id = id; self.unidadeId = unidadeId; self.nomeDaUnidade = nomeDaUnidade
         self.roteiroId = roteiroId; self.nomeDoRoteiro = nomeDoRoteiro; self.donoId = donoId
         self.iniciadaEm = iniciadaEm; self.encerradaEm = encerradaEm; self.respostas = respostas

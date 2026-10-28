@@ -75,6 +75,15 @@ alteração:
 7. **Quem escreve:** só RT e nutricionista. Recusa `ROTEIRO_INVALIDO` (422) para
    contrato quebrado e `PERFIL_SEM_PERMISSAO` (403) para perfil errado.
 
+**Snapshot do app** (`GET /v1/sincronizacao/snapshot`): os modelos vêm numa chave
+própria de topo, `roteiros`, e não dentro de `registros`.
+- Cada entrada é `{ id, versao, atualizadoEm, corpo }`, e a RDC 216 vem sempre.
+- O motivo: `registros` exige unidade, e apps já instalados recusam entidade
+  desconhecida ali.
+- No envio, a alteração usa `entidade: "roteiro"`, e o servidor ignora o
+  `unidadeId`.
+- Sem a chave `roteiros` (servidor antigo), o app usa a RDC 216 do domínio.
+
 **Linhagem** é a cadeia formada por `substituiVersao`. O comparativo e a série de
 conformidade só juntam visitas da mesma linhagem.
 

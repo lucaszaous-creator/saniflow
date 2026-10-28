@@ -281,14 +281,26 @@ public struct LinhaDoRelatorio: Hashable, Sendable, Identifiable {
     public let comentario: String?
     public let anexos: Int
     public let normaReferencia: String?
+    /// Valor de item tipado, pronto para ler: `4,5 °C`, `Sim`.
+    public let valor: String?
+    /// Faixa aceita em item numérico: `até 5 °C`.
+    public let faixa: String?
 
     public var id: String { titulo }
 }
+
+public let blocoDeExtras = "Itens extras"
 
 public struct BlocoDoRelatorio: Hashable, Sendable, Identifiable {
     public let nome: String
     public let itens: [LinhaDoRelatorio]
     public let score: ScoreDeConformidade
+    /// Bloco de itens extras: mostra o percentual dele, mas não conta na nota.
+    public let extra: Bool
+
+    public init(nome: String, itens: [LinhaDoRelatorio], score: ScoreDeConformidade, extra: Bool = false) {
+        self.nome = nome; self.itens = itens; self.score = score; self.extra = extra
+    }
 
     public var id: String { nome }
 }
@@ -336,22 +348,37 @@ public struct RelatorioDeVisita: Sendable {
         profissional: String,
         registroProfissional: String?
     ) -> RelatorioDeVisita {
-        let blocos = roteiro.blocos.map { nome -> BlocoDoRelatorio in
-            let itens = roteiro.itens(doBloco: nome).map { item -> LinhaDoRelatorio in
-                let resposta = visita.respostas[item.id]
-                return LinhaDoRelatorio(
-                    titulo: item.titulo,
-                    texto: item.texto,
-                    resposta: resposta?.resposta,
-                    comentario: resposta?.comentario,
-                    anexos: resposta?.anexos.count ?? 0,
-                    normaReferencia: item.normaReferencia
-                )
-            }
+        func linha(_ item: ItemDeRoteiro) -> LinhaDoRelatorio {
+            let resposta = visita.respostas[item.id]
+            let faixa = item.faixa?.rotulo()
+            return LinhaDoRelatorio(
+                titulo: item.titulo,
+                texto: item.texto,
+                resposta: resposta?.resposta,
+                comentario: resposta?.comentario,
+                anexos: resposta?.anexos.count ?? 0,
+                normaReferencia: item.normaReferencia,
+                valor: RespostaTipada.rotuloDoValor(item, resposta?.valor),
+                faixa: faixa?.isEmpty == false ? faixa : nil
+            )
+        }
+
+        var blocos = roteiro.blocos.map { nome -> BlocoDoRelatorio in
+            let itens = roteiro.itens(doBloco: nome).map(linha)
             return BlocoDoRelatorio(
                 nome: nome,
                 itens: itens,
                 score: ScoreDeConformidade.de(respostas: itens.map(\.resposta))
+            )
+        }
+        // Itens extras fecham o relatório num bloco próprio, fora da nota geral.
+        let extras = visita.itensExtras.sorted { $0.ordem < $1.ordem }.map(linha)
+        if !extras.isEmpty {
+            blocos.append(
+                BlocoDoRelatorio(
+                    nome: blocoDeExtras, itens: extras,
+                    score: ScoreDeConformidade.de(respostas: extras.map(\.resposta)), extra: true
+                )
             )
         }
 

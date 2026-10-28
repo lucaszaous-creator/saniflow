@@ -149,7 +149,7 @@ object ValidacaoDeRoteiro {
                         minInvalido || maxInvalido ->
                             erros += ErroDeRoteiro("$campo:faixa", "Os limites do item $n precisam ser números.")
                         min == null && max == null ->
-                            erros += ErroDeRoteiro("$campo:faixa", "Informe o mínimo, o máximo ou os dois no item $n.")
+                            erros += ErroDeRoteiro("$campo:faixa", "No item $n, informe o mínimo, o máximo ou os dois.")
                         min != null && max != null && min > max ->
                             erros += ErroDeRoteiro("$campo:faixa", "No item $n, o mínimo não pode passar do máximo.")
                     }

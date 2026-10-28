@@ -16,6 +16,8 @@ struct TelaVisitas: View {
     @State private var visitas: [Visita] = []
     @State private var comparativo: ComparativoDeVisitas?
     @State private var serie: [PontoDeConformidade] = []
+    @State private var modelos: [Roteiro] = []
+    @State private var escolhendoModelo = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,8 +28,15 @@ struct TelaVisitas: View {
 
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    BotaoPrimario(texto: "Iniciar visita técnica") { abrirNova() }
+                    BotaoPrimario(texto: "Iniciar visita técnica") { iniciar() }
                         .padding(Medidas.margem)
+                        .confirmationDialog("Qual modelo de visita?", isPresented: $escolhendoModelo, titleVisibility: .visible) {
+                            ForEach(modelos) { modelo in
+                                Button(modelo.versao > 1 ? "\(modelo.nome) · v\(modelo.versao)" : modelo.nome) {
+                                    abrirNova(com: modelo)
+                                }
+                            }
+                        }
 
                     Regua(forte: true)
 
@@ -87,10 +96,19 @@ struct TelaVisitas: View {
         serie = repositorio.serieDeConformidade(daUnidade: unidade)
     }
 
-    private func abrirNova() {
+    /// Com um modelo só, a visita abre direto; com mais de um, a pessoa escolhe.
+    private func iniciar() {
+        modelos = Repositorio(contexto: contexto).modelosVigentes()
+        if modelos.count == 1, let unico = modelos.first {
+            abrirNova(com: unico)
+        } else {
+            escolhendoModelo = true
+        }
+    }
+
+    private func abrirNova(com roteiro: Roteiro) {
         guard let unidade = sessao.unidadeAtual else { return }
         let repositorio = Repositorio(contexto: contexto)
-        let roteiro = repositorio.roteiro(RoteiroRdc216.roteiro().id) ?? RoteiroRdc216.roteiro()
 
         guard let visita = repositorio.abrirVisita(
             unidadeId: unidade,
@@ -181,6 +199,37 @@ struct TelaChecklist: View {
                             }
                         }
 
+                        if !visita.itensExtras.isEmpty {
+                            HStack {
+                                RotuloMono(blocoDeExtras)
+                                Spacer()
+                                Text("fora da nota")
+                                    .font(Tipografia.monoMiudo)
+                                    .foregroundStyle(cores.tinta3)
+                            }
+                            .padding(.horizontal, Medidas.margem)
+                            .padding(.vertical, Medidas.espaco)
+
+                            ForEach(visita.itensExtras.sorted { $0.ordem < $1.ordem }) { item in
+                                NavigationLink {
+                                    TelaItemDoRoteiro(visitaId: visitaId, itemId: item.id)
+                                } label: {
+                                    LinhaDeLista(
+                                        titulo: item.titulo,
+                                        detalhe: nil,
+                                        marcador: cor(de: visita.respostas[item.id]?.resposta)
+                                    ) {
+                                        Selo(
+                                            texto: rotulo(de: visita.respostas[item.id]?.resposta),
+                                            tom: tom(de: visita.respostas[item.id]?.resposta)
+                                        )
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                Regua()
+                            }
+                        }
+
                         VStack(spacing: Medidas.espacoCurto) {
                             NavigationLink {
                                 TelaEncerramento(visitaId: visitaId)
@@ -229,6 +278,7 @@ struct TelaChecklist: View {
         case .conforme: "conforme"
         case .naoConforme: "não conf."
         case .naoSeAplica: "N/A"
+        case .registrado: "registrado"
         case nil: "responder"
         }
     }
@@ -237,7 +287,7 @@ struct TelaChecklist: View {
         switch resposta {
         case .conforme: .ok
         case .naoConforme: .critico
-        case .naoSeAplica: .neutro
+        case .naoSeAplica, .registrado: .neutro
         case nil: .info
         }
     }
@@ -246,7 +296,7 @@ struct TelaChecklist: View {
         switch resposta {
         case .conforme: cores.ok
         case .naoConforme: cores.critico
-        case .naoSeAplica: cores.tinta4
+        case .naoSeAplica, .registrado: cores.tinta4
         case nil: cores.linha
         }
     }

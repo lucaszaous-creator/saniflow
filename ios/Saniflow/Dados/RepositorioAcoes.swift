@@ -19,6 +19,7 @@ private struct RespostaDeVisitaParaSync: Encodable {
     let visitaId: Id
     let itemId: Id
     let resposta: RespostaDeItem
+    let valor: String?
     let comentario: String?
     let anexos: [Anexo]
     let respondidoEm: Date
@@ -514,7 +515,8 @@ extension Repositorio {
             unidadeId: unidadeId, nomeDaUnidade: nomeDaUnidade, roteiroId: roteiro.id,
             nomeDoRoteiro: roteiro.nome, donoId: autoria.profissionalId,
             iniciadaEm: autoria.em, situacao: .emAndamento,
-            scoreAnterior: scoreDaUltimaVisita(daUnidade: unidadeId)?.percentual
+            scoreAnterior: scoreDaUltimaVisita(daUnidade: unidadeId)?.percentual,
+            roteiroVersao: roteiro.versao
         )
 
         contexto.insert(
@@ -526,6 +528,7 @@ extension Repositorio {
                 scoreAnterior: visita.scoreAnterior
             )
         )
+        if let nova = self.visita(visita.id) { nova.roteiroVersao = roteiro.versao }
 
         registrar(
             entidade: .visita,
@@ -545,6 +548,7 @@ extension Repositorio {
         visitaId: Id,
         itemId: Id,
         resposta: RespostaDeItem,
+        valor: String? = nil,
         comentario: String?,
         anexos: [Anexo],
         autoria: Autoria
@@ -557,12 +561,13 @@ extension Repositorio {
         let jaExistia = visitaLocal.respostas.contains { $0.itemId == itemChave }
         if let existente = visitaLocal.respostas.first(where: { $0.itemId == itemChave }) {
             existente.resposta = resposta.rawValue
+            existente.valor = valor
             existente.comentario = comentario
             existente.anexos = anexos.map(\.id.valor)
             existente.respondidoEm = autoria.em
         } else {
             let nova = RespostaLocal(
-                itemId: itemChave, resposta: resposta.rawValue, comentario: comentario,
+                itemId: itemChave, resposta: resposta.rawValue, valor: valor, comentario: comentario,
                 anexos: anexos.map(\.id.valor), respondidoEm: autoria.em, visita: visitaLocal
             )
             contexto.insert(nova)
@@ -577,7 +582,7 @@ extension Repositorio {
             descricao: "Item respondido · \(resposta.rotulo)",
             corpo: Serializacao.texto(
                 RespostaDeVisitaParaSync(
-                    visitaId: visitaId, itemId: itemId, resposta: resposta,
+                    visitaId: visitaId, itemId: itemId, resposta: resposta, valor: valor,
                     comentario: comentario, anexos: anexos, respondidoEm: autoria.em
                 )
             ),

@@ -49,11 +49,7 @@ enum ImportadorDeSnapshot {
                 profissional.modulosPorUnidadeJson = json(pessoa["modulosPorUnidade"] ?? [:])
                 contexto.insert(profissional)
             }
-            let roteiro = RoteiroRdc216.roteiro()
-            if try contexto.fetchCount(FetchDescriptor<RoteiroLocal>()) == 0 {
-                contexto.insert(RoteiroLocal(identificador: roteiro.id.valor, nome: roteiro.nome, versao: roteiro.versao,
-                    itensJson: Serializacao.texto(itens: roteiro.itens)))
-            }
+            try importarRoteiros(raiz["roteiros"] as? [[String: Any]], em: contexto, pendentes: chavesPendentes)
             // Removidos/revogados deixam de ser visíveis; pendências de campo continuam guardadas.
             let presentes = Set(tipos.flatMap { tipo, linhas in linhas.compactMap { linha -> String? in
                 guard let id = texto(linha, "id"), let corpo = linha["corpo"] as? [String: Any] else { return nil }
@@ -84,6 +80,77 @@ enum ImportadorDeSnapshot {
             }
             try contexto.save()
         } catch { contexto.rollback(); throw error }
+    }
+
+    /// Modelos de visita vêm fora de `registros`: valem para a organização, não
+    /// para uma unidade. Servidor antigo não manda a chave, e a RDC 216 do
+    /// domínio continua disponível. Modelo com alteração local pendente fica como está.
+    static func importarRoteiros(_ linhas: [[String: Any]]?, em contexto: ModelContext, pendentes: Set<String>) throws {
+        var recebidos: [Roteiro] = []
+        for linha in linhas ?? [] {
+            guard let corpo = linha["corpo"] as? [String: Any] else { throw Falha.formato }
+            var comId = corpo
+            if comId["id"] == nil { comId["id"] = linha["id"] }
+            guard let roteiro = roteiroDoServidor(comId) else { throw Falha.campo("roteiro") }
+            recebidos.append(roteiro)
+        }
+        if !recebidos.contains(where: { $0.id.valor == RoteiroRdc216.id }) { recebidos.append(RoteiroRdc216.roteiro()) }
+        let locais = try contexto.fetch(FetchDescriptor<RoteiroLocal>())
+        let ids = Set(recebidos.map(\.id.valor))
+        if linhas != nil {
+            for velho in locais where !ids.contains(velho.identificador) && !pendentes.contains("roteiro:" + velho.identificador) {
+                contexto.delete(velho)
+            }
+        }
+        for roteiro in recebidos where !pendentes.contains("roteiro:" + roteiro.id.valor) {
+            let chave = roteiro.id.valor
+            let local = locais.first { $0.identificador == chave } ?? {
+                let novo = RoteiroLocal(identificador: chave, nome: roteiro.nome, versao: roteiro.versao, itensJson: "[]")
+                contexto.insert(novo)
+                return novo
+            }()
+            local.nome = roteiro.nome; local.segmento = roteiro.segmento?.rawValue; local.versao = roteiro.versao
+            local.itensJson = Serializacao.texto(itens: roteiro.itens)
+            local.situacao = roteiro.situacao.rawValue; local.substituiVersao = roteiro.substituiVersao?.valor
+            local.origemId = roteiro.origemId?.valor; local.doSistema = roteiro.doSistema
+        }
+    }
+
+    static func roteiroDoServidor(_ b: [String: Any]) -> Roteiro? {
+        guard let id = texto(b, "id"), let nome = texto(b, "nome"),
+              let itens = b["itens"] as? [[String: Any]] else { return nil }
+        let convertidos = itens.compactMap(itemDoServidor)
+        guard convertidos.count == itens.count else { return nil }
+        return Roteiro(
+            id: Id(id), nome: nome, segmento: texto(b, "segmento").flatMap { Segmento(rawValue: enumSwift($0)) },
+            versao: b["versao"] as? Int ?? 1, itens: convertidos,
+            substituiVersao: texto(b, "substituiVersao").map(Id.init), origemId: texto(b, "origemId").map(Id.init),
+            situacao: SituacaoDoRoteiro.de(codigo: texto(b, "situacao")),
+            doSistema: b["doSistema"] as? Bool ?? false
+        )
+    }
+
+    static func itemDoServidor(_ b: [String: Any]) -> ItemDeRoteiro? {
+        guard let id = texto(b, "id"), let ordem = b["ordem"] as? Int,
+              let bloco = texto(b, "bloco"), let titulo = texto(b, "titulo") else { return nil }
+        let faixa = (b["faixa"] as? [String: Any]).map {
+            FaixaNumerica(minimo: ($0["minimo"] as? NSNumber)?.doubleValue, maximo: ($0["maximo"] as? NSNumber)?.doubleValue,
+                          unidade: texto($0, "unidade"))
+        }
+        let opcoes = ((b["opcoes"] as? [[String: Any]]) ?? []).compactMap { o -> OpcaoDeEscolha? in
+            guard let rotulo = texto(o, "rotulo") else { return nil }
+            return OpcaoDeEscolha(rotulo: rotulo, conforme: o["conforme"] as? Bool ?? true)
+        }
+        return ItemDeRoteiro(
+            id: Id(id), ordem: ordem, bloco: bloco, titulo: titulo, texto: texto(b, "texto") ?? titulo,
+            exigeFotoQuandoNaoConforme: b["exigeFotoQuandoNaoConforme"] as? Bool ?? true,
+            gravidadePadrao: texto(b, "gravidadePadrao").flatMap { Gravidade(rawValue: enumSwift($0)) } ?? .media,
+            normaReferencia: texto(b, "normaReferencia"),
+            permiteNaoSeAplica: b["permiteNaoSeAplica"] as? Bool ?? true,
+            tipo: TipoDeItem.de(codigo: texto(b, "tipo")),
+            naoConformeQuandoSim: texto(b, "naoConformeQuando") == "sim",
+            faixa: faixa, opcoes: opcoes
+        )
     }
 
     static func chave(entidade: String, id: String, corpo: String) -> String {
@@ -185,12 +252,14 @@ enum ImportadorDeSnapshot {
             v.nomeDoRoteiro = texto(b, "nomeDoRoteiro") ?? RoteiroRdc216.roteiro().nome; v.donoId = try exigir(b, "donoId")
             v.iniciadaEm = try data(b, "iniciadaEmMillis"); v.encerradaEm = try dataOpcional(b, "encerradaEmMillis")
             v.situacao = enumSwift(try exigir(b, "situacao")); v.scoreAnterior = (b["scoreAnterior"] ?? b["score"]) as? Int
+            v.roteiroVersao = b["roteiroVersao"] as? Int ?? 1
+            v.itensExtrasJson = Serializacao.texto(itens: ((b["itensExtras"] as? [[String: Any]]) ?? []).compactMap(itemDoServidor))
             v.assinaturaNome = texto(b, "assinaturaNome"); v.assinaturaCargo = texto(b, "assinaturaCargo"); v.assinaturaEm = try dataOpcional(b, "assinaturaEmMillis")
         case "resposta_de_visita":
             let visitaId = try exigir(b, "visitaId"), itemId = try exigir(b, "itemId")
             guard let visita = try c.fetch(FetchDescriptor<VisitaLocal>(predicate: #Predicate { $0.identificador == visitaId })).first else { throw Falha.campo("visitaId") }
             if let anterior = visita.respostas.first(where: { $0.itemId == itemId }) { c.delete(anterior) }
-            let resposta = RespostaLocal(itemId: itemId, resposta: enumSwift(try exigir(b, "resposta")), comentario: texto(b, "comentario"),
+            let resposta = RespostaLocal(itemId: itemId, resposta: enumSwift(try exigir(b, "resposta")), valor: texto(b, "valor"), comentario: texto(b, "comentario"),
                 anexos: lista(b, "anexos"), respondidoEm: try data(b, "respondidoEmMillis"), visita: visita)
             c.insert(resposta)
         case "nao_conformidade":
