@@ -9,7 +9,7 @@ a conclusão geral responde à pergunta final.
 |---|---|---|
 | 1 | Testes de integração dos fluxos críticos (estilo request spec) | Passos 1 e 2 feitos; testes (passos 4 a 8) pendentes |
 | 2 | Refatoração segura do `site/portal/portal.js` em camadas | Passos 1 a 4 feitos (mapa e plano); execução pendente |
-| 3 | _aguardando o pedido_ | — |
+| 3 | Auditoria de segurança (regras no front, segredos, RLS e policies) | Banco auditado; levantamento do front e dos segredos em andamento; nada alterado |
 | 4 | _aguardando o pedido_ | — |
 | 5 | _aguardando o pedido_ | — |
 
@@ -341,9 +341,130 @@ próximo teste da rodada, sem dar o OK. Pela regra do pedido, nenhuma linha do
 Pendente: OK do plano (ou troca do arquivo), passo 0 (testes de caracterização)
 e passos 1 a 10, um por vez, com a suíte e2e ao fim de cada um.
 
-## Teste 3
+## Teste 3 — auditoria de segurança
 
-_Aguardando o pedido._
+### Pedido
+
+Partir do princípio de que tudo que está no navegador pode ser lido e alterado.
+
+1. Listar as regras de negócio que existem só no front (preço, desconto,
+   permissão, papel de admin, limite de plano, validação) e propor levar cada
+   uma para o servidor, que recalcula.
+2. Achar segredos no front e em variáveis de ambiente públicas, classificar
+   cada um (público por design ou secreto) e dizer quais precisam de rotação.
+3. Banco: (a) tabelas com RLS desligado; (b) explicar cada policy em
+   português; (c) policies permissivas (`USING(true)`, `WITH CHECK(true)`, sem
+   `auth.uid()`); (d) propor policies mínimas, com campos sensíveis alterados
+   só pelo servidor; (e) confirmar que a chave `service_role` nunca chega ao
+   navegador.
+4. Relatório final: achado, risco (alto/médio/baixo), arquivo e linha,
+   correção proposta.
+
+Regras: primeiro só o relatório, sem alterar nada. Depois, as correções uma
+por vez, com migration separada para as policies, esperando OK em cada uma.
+Não desligar nenhuma proteção existente para "fazer funcionar".
+
+### Como foi verificado
+
+- Banco: um PostgreSQL 16 descartável com o `infra/postgres/bootstrap.sql` e
+  todas as migrations de `infra/supabase/migrations` aplicadas, consultado no
+  catálogo (`pg_class`, `pg_policies`, `pg_proc`, grants). Nada foi alterado no
+  repositório nem no banco de produção.
+- Front e segredos (`site/`, `site/portal/`, apps Android e iOS, histórico do
+  git): levantamento em andamento; entra aqui quando terminar.
+
+### Arquitetura que importa para a auditoria
+
+- O navegador só fala com a API (`api/src`). Não existe PostgREST nem acesso
+  direto ao banco: a API entra como `bopra_api` e, por pedido, assume o papel
+  `authenticated` com as claims do JWT (`api/src/postgres/backend.js:39`).
+- Só o `postgres` é superusuário ou tem `bypassrls`. Fazem login apenas
+  `bopra_api` e `bopra_auth`; `anon`, `authenticated`, `service_role`, o
+  worker de cobrança e os validadores não fazem login.
+
+### 3a · Tabelas com RLS desligado
+
+| Tabela | Quem tem acesso |
+|---|---|
+| `app_private.lot_code_claims`, `lot_ranges`, `lot_sequence_counters`, `notification_log`, `organization_trials` | ninguém exposto: sem grant a `anon` nem `authenticated`; só funções do servidor |
+| `auth.download_tickets`, `mail_outbox`, `recovery`, `sessions`, `used_refresh`, `users` | só `bopra_auth` (serviço de login) |
+| `storage.buckets` | sem grant a `anon` nem `authenticated` |
+
+RLS ligado mas sem policy (logo, ninguém lê nem escreve fora das funções do
+servidor): `app_private.billing_accounts`, `billing_events`,
+`document_approvals`, `evidence_uploads`, `member_requests`, `plan_capacity`.
+
+### 3b · Cada policy em português
+
+Todas valem só para `authenticated`. Em toda tabela exposta há ainda a
+`saniflow_active_session` (restritiva): sem sessão ativa no servidor, nenhuma
+linha passa, mesmo com JWT válido (`20261003006000_active_sessions.sql:168`).
+
+| Tabela | Policy | O que permite |
+|---|---|---|
+| `organizations` | `organizations_member_read` | ler a organização da qual a pessoa é membro |
+| `organization_memberships` | `organization_memberships_member_read` | ler o próprio vínculo e os vínculos da organização de que é membro |
+| `unit_memberships` | `unit_memberships_member_read` | ler o próprio acesso a unidades; o gestor lê o de todos |
+| `units` | `units_assigned_read` | ler só as unidades a que a pessoa tem acesso |
+| `profiles` | `profiles_self_or_manager_read` | ler o próprio perfil; o gestor lê o da equipe |
+| `profiles` | `profiles_self_name_update` | alterar só o próprio perfil, e o grant só libera a coluna `display_name` (`20260927000000_security_foundation.sql:591`) |
+| `synced_records` | `synced_records_unit_read` | leitura direta só para gestor, nas unidades que pode ler |
+| `synced_records` | `saniflow_record_parent_scope` (restritiva) | resposta de visita, não conformidade e anexo só aparecem se o registro pai estiver visível |
+| `record_versions` | `record_versions_unit_read` + `saniflow_version_parent_scope` | o mesmo, para o histórico de versões |
+| `audit_events` | `audit_events_scope_read` | só gestor, e só eventos das unidades que pode ler |
+| `storage.objects` | `saniflow_document_read/insert`, `saniflow_evidence_read/insert` | ler e enviar arquivo só no bucket certo e só se a regra de acesso ao documento ou à evidência permitir |
+| `storage.object_data` | `object_bytes_read` | ler os bytes só de um arquivo que a pessoa já consegue ver em `storage.objects` (`infra/postgres/platform.sql:29`) |
+
+Quem não é gestor lê registros pela view `public.accessible_synced_records`
+(`20261003011000_evidence_access.sql:297`): ela filtra por sessão ativa,
+permissão por unidade e entidade, evidência e registro pai, e entrega o corpo
+sem os campos de custo a quem não é gestor.
+
+Escrita: nenhuma tabela tem grant de INSERT/UPDATE/DELETE para
+`authenticated`, exceto `storage.objects` (INSERT com a policy acima) e
+`profiles.display_name`. Toda gravação passa por funções do servidor
+(`apply_portal_change`, `apply_sync_batch`, `save_*`, `reserve_lot_range`,
+`prepare_member_creation`, `finalize_member_creation`, `store_private_file`),
+e todas as que foram conferidas checam sessão ativa, membro ou gestor e
+`auth.uid()` antes de agir.
+
+### 3c · Policies permissivas
+
+Nenhuma. Não há `USING(true)` nem `WITH CHECK(true)`, e nenhuma policy vale
+para `anon`.
+
+### 3e · `service_role`
+
+O papel existe no banco (herança do bootstrap), mas não faz login e não tem
+grant nas tabelas; a API não usa chave `service_role` e não há PostgREST. A
+conferência de que nenhum valor secreto aparece no front, nos apps e no
+histórico do git faz parte do levantamento em andamento.
+
+### Preço e plano (parte do item 1 já conferida)
+
+O navegador manda só o nome do plano; o servidor traduz para o preço da Stripe
+pela `STRIPE_PRICE_MAP` e recusa plano desconhecido
+(`api/src/stripe-billing.js:93-94`, `:179`). O status de cobrança exige gestor
+(`billing_status_before_native`).
+
+### Relatório (parte do banco)
+
+| # | Achado | Risco | Arquivo e linha | Correção proposta |
+|---|---|---|---|---|
+| S1 | A view `accessible_synced_records` roda com a permissão do dono (sem `security_invoker`), então a proteção depende só do filtro escrito nela; hoje o filtro está correto | baixo | `infra/supabase/migrations/20261003011000_evidence_access.sql:297` | manter (ligar `security_invoker` cortaria a leitura de quem não é gestor); acrescentar teste que prova que membro sem acesso à unidade não vê a linha nem o custo |
+| S2 | `api_readiness()` e `api_readiness_v2()` podem ser chamadas por `anon`; devolvem só um booleano de prontidão do schema | baixo | `infra/supabase/migrations/20261003018000_lot_range_readiness.sql:39` | aceitável; opcionalmente restringir a `bopra_api` se o health check não precisar de `anon` |
+| S3 | `FORCE ROW LEVEL SECURITY` desligado; o dono das tabelas (`postgres`) passa por cima do RLS | baixo | todas as tabelas expostas | a API não conecta como dono, então hoje não é explorável; ligar `FORCE` em migration separada como defesa em profundidade |
+| S4 | 12 tabelas internas (`app_private`, `auth`, `storage.buckets`) com RLS desligado | baixo | `infra/postgres/bootstrap.sql`, migrations de `app_private` | ligar RLS sem policy (nada muda para as funções do servidor, que são `SECURITY DEFINER`); se um grant for dado por engano no futuro, continua fechado |
+
+Nenhum achado alto ou médio no banco.
+
+### Situação
+
+- Banco: auditado, relatório acima.
+- Regras só no front e segredos: levantamento em andamento; entra neste
+  relatório quando terminar.
+- Nada foi alterado. As correções (S3 e S4 em migration separada) esperam OK,
+  uma por vez.
 
 ## Teste 4
 
