@@ -322,7 +322,7 @@ correção, fora desta refatoração.
 1. Código morto: ramos `account?` que nunca rodam (1004–1005, 993, 1149, 1204).
 2. CSV de temperaturas: o escape contra fórmula transforma `-18.5` em `'-18.5` (1169, 968), justamente nos congeladores.
 3. Baixa de lote pode cair no lote errado quando o código não está no escopo (1040, 458), e o código do lote pode não ser único.
-4. "Revisões próximas" de documentos é sempre 0 com conta: o servidor nunca manda o status `Renovar…` (417).
+4. "Revisões próximas" de documentos conta um a menos que os documentos marcados "Renovar" (417). Validado com e2e: o servidor manda o status; a leitura original ("nunca manda") estava errada.
 5. Primeiros passos: "Registre a primeira temperatura" fica concluído se houver lotes (238).
 6. Duas regras diferentes para mostrar "Novo check-in" (247 e 456).
 7. Na demo, ids de ação e de NC podem colidir (`A-046`) (616, 1052).
@@ -737,6 +737,15 @@ API, Caddy e Mailpit; **PG** = PostgreSQL descartável.
 | 1 · F1 | sair encerra a sessão no servidor | local | ok (não reproduzido) | `GET /v1/web/acesso/sessao` depois de sair: 401 |
 | 2 · bug 2 | CSV de temperaturas altera leitura negativa | local | **confirmado** | a célula sai `'-18.5` |
 | 2 · bug 10 | sair deixa os dados da organização na página | local | **confirmado** | o nome da unidade continua no HTML escondido |
+| 2 · bug 3 | baixa de lote cai no lote errado | local + Jev | **confirmado** | lotes do mesmo dia em duas unidades recebem o mesmo código (`L-1108-01`); "Dar baixa" no lote da filial abre o da outra unidade |
+| 2 · bug 4 | "Revisões próximas" errado | local | **confirmado, outra causa** | o servidor manda "Renovar em N dias"; o contador mostra um a menos que os documentos a renovar (0 de 1 no desktop, 1 de 2 no celular) |
+| 2 · bug 5 | primeiros passos marca temperatura como feita só com lote | local + Jev | **confirmado** | unidade com 1 lote e 0 leituras mostra "Registre a primeira temperatura" concluído |
+| 2 · bug 6 | duas regras para "Novo check-in" | local | **confirmado** | equipe com visitas pode gravar (`canWriteVisits=true`), mas o botão fica escondido |
+| 2 · bug 7 | ids de ação e de NC colidem na demo | local | **confirmado** | as duas recebem `A-046`; "Registrar →" abre a ação errada |
+| 2 · bug 8 | data de hoje fixada no carregamento | local | **confirmado** | página aberta às 23:59; à 00:01 o compromisso ainda sugere o dia anterior e o cabeçalho também |
+| 2 · bug 9 | demo nunca mostra "Vence em 1 dia" | local + Jev | **confirmado** | lote da demo que vence amanhã aparece "No prazo" |
+| 2 · bug 11 | filtros renderizam duas vezes | local | não reproduzido | uma escolha de período gera um render |
+| 2 · bug 12 | folha de produção quebra sem etapas | local | não reproduzido | abre com "Modo de preparo não cadastrado." e nenhum erro de script |
 | 3 · T1 | avaliação "dentro da faixa" vem do cliente; alerta não sai | real + Jev | **confirmado** | 20 °C gravado como dentro, faixa inventada -100 a 300; alerta de controle (9,5 °C) saiu, o de 20 °C não; o Jev viu a leitura sem destaque |
 | 3 · T2 | membro da equipe fecha a NC sem eficácia | real | **confirmado** | sync aceito; `fechada=true`; o portal da RT mostra "Concluída" |
 | 3 · T3 | membro da equipe apaga medição e lote | real | **confirmado** | sync aceito; `medicao` e `lote` com `is_deleted=true` |
@@ -794,11 +803,13 @@ usado mais de uma vez.
 
 ### Conclusão da validação
 
-De 20 achados validados, **14 confirmados** (S2 e S3 entre eles, ambos de risco
+De 29 achados validados, **21 confirmados** (S2 e S3 entre eles, ambos de risco
 baixo e sem exploração hoje), 3 com a proteção funcionando (S1, S4 e o webhook
-repetido) e 3 não reproduzidos (F1, C4 e o duplo clique na assinatura). Prioridade das correções, pelo risco e
-pela prova: T1 e T2 (alto), C1, T3, T4 e T5 (médio), C2, `Idempotency-Key` e
-os bugs 2 e 10 do Teste 2. Cada correção, quando aprovada, roda de novo este
+repetido) e 5 não reproduzidos (F1, C4, o duplo clique na assinatura e os bugs
+11 e 12 do Teste 2). O bug 4 do Teste 2 existe, mas a causa escrita na leitura
+estava errada: o texto da lista foi corrigido abaixo. Prioridade das correções, pelo risco e
+pela prova: T1 e T2 (alto), C1, T3, T4 e T5 (médio), bug 3 do Teste 2 (baixa no
+lote errado), C2, `Idempotency-Key` e os demais bugs confirmados do Teste 2. Cada correção, quando aprovada, roda de novo este
 procedimento: o caso precisa virar "não reproduzido".
 
 ## Conclusão
