@@ -8,7 +8,7 @@ a conclusão geral responde à pergunta final.
 | # | Teste | Situação |
 |---|---|---|
 | 1 | Testes de integração dos fluxos críticos (estilo request spec) | Passos 1 e 2 feitos; testes (passos 4 a 8) pendentes |
-| 2 | Refatoração segura do `site/portal/portal.js` em camadas | Mapa e plano prontos, aguardando o OK do proprietário |
+| 2 | Refatoração segura do `site/portal/portal.js` em camadas | Passos 1 a 4 feitos (mapa e plano); execução pendente |
 | 3 | _aguardando o pedido_ | — |
 | 4 | _aguardando o pedido_ | — |
 | 5 | _aguardando o pedido_ | — |
@@ -334,7 +334,12 @@ correção, fora desta refatoração.
 
 ### Situação
 
-Plano pronto. Aguardando o OK do proprietário antes do passo 0.
+O proprietário recebeu o mapa e o plano e pediu para registrar e seguir para o
+próximo teste da rodada, sem dar o OK. Pela regra do pedido, nenhuma linha do
+`portal.js` foi movida.
+
+Pendente: OK do plano (ou troca do arquivo), passo 0 (testes de caracterização)
+e passos 1 a 10, um por vez, com a suíte e2e ao fim de cada um.
 
 ## Teste 3
 
