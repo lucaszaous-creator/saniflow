@@ -151,6 +151,18 @@ android {
         abortOnError = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // Só a tarefa de captura passa o destino; nos testes comuns a imagem vai para build/.
+            all { teste ->
+                providers.gradleProperty("bopra.capturaDaVitrine").orNull?.let {
+                    teste.systemProperty("bopra.capturaDaVitrine", it)
+                }
+            }
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -235,6 +247,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)

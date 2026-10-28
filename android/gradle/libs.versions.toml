@@ -33,6 +33,9 @@ kotlinxSerialization = "1.7.3"
 kotlinxCoroutines = "1.9.0"
 ktor = "3.0.2"
 junit = "4.13.2"
+# Robolectric desenha as telas do Compose na JVM, sem emulador: é assim que a
+# captura da vitrine da landing é gerada (CapturaDaVitrineTest).
+robolectric = "4.15.1"
 androidxTestJunit = "1.2.1"
 espresso = "3.6.1"
 turbine = "1.2.0"
@@ -50,6 +53,7 @@ androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
