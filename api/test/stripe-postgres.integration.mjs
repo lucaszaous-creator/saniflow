@@ -20,7 +20,7 @@ export async function runStripePostgresChecks({databaseUrl}){
     throw new Error('Execute pelo runner PostgreSQL localhost.');
   const pool=new pg.Pool({connectionString:url.href,max:5,connectionTimeoutMillis:5000,statement_timeout:10000});
   const cases=[],calls=[],origin='http://localhost:4173',webhookSecret='whsec_localfixture';
-  let app,hold,holdCheckout;
+  let app,hold,holdCheckout,holdPortal;
   const check=(name,condition)=>{cases.push({teste:name,passou:Boolean(condition)});assert.ok(condition,name);};
   async function asActor(number,fn){
     const client=await pool.connect();
@@ -67,7 +67,9 @@ export async function runStripePostgresChecks({databaseUrl}){
         return {...state,cancel_at_period_end:false,items:{data:[{price:{id:'price_fixture'},current_period_end:periodEnd}]}};
       }},
       invoices:{list:async params=>{calls.push({kind:'invoices',params});return {data:[{id:params.customer==='cus_LocalA'?'in_LocalA':'in_LocalB',status:'paid',total:100,currency:'brl',created:1,hosted_invoice_url:null,invoice_pdf:null,customer:params.customer,privateMarker:'must-not-leak'}]};}},
-      billingPortal:{sessions:{create:async params=>{calls.push({kind:'portal',params});return {url:'https://billing.stripe.com/p/session/fixture'};}}},
+      billingPortal:{sessions:{create:async(params,options)=>{calls.push({kind:'portal',params,options});
+        if(holdPortal){const gate=holdPortal;holdPortal=null;gate.entered.resolve();await gate.release.promise;}
+        return {url:`https://billing.stripe.com/p/session/fixture${calls.filter(call=>call.kind==='portal').length}`};}}},
       charges:{retrieve:async()=>({customer:'cus_LocalA'})}
     };
     const env={NODE_ENV:'test',STRIPE_SECRET_KEY:'rk_test_fixture',STRIPE_WEBHOOK_SECRET:webhookSecret,
@@ -121,7 +123,10 @@ export async function runStripePostgresChecks({databaseUrl}){
       await Promise.race([gate.entered.promise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Fixture timeout')),10000);})]);
       clearTimeout(timeout);
       const second=await deliver(event('evt_ConcurrentB'));
-      check('Stripe/PG lease impede webhooks simultâneos do mesmo customer',second.statusCode===500&&calls.filter(call=>call.kind==='subscription').length===1);
+      // C3: o lease ocupado responde 409 com Retry-After (antes, 500 genérico), sem efeito e sem 200.
+      check('Stripe/PG lease impede webhooks simultâneos do mesmo customer',second.statusCode===409&&Number(second.headers['retry-after'])>0
+        &&calls.filter(call=>call.kind==='subscription').length===1
+        &&(await pool.query("select count(*)::int as n from app_private.billing_events where event_id='evt_ConcurrentB'")).rows[0].n===0);
     }finally{clearTimeout(timeout);gate.release.resolve();}
     check('Stripe/PG primeiro webhook confirma estado canônico',(await first).statusCode===200);
     check('Stripe/PG assinatura ativa libera entitlement do membro correto',await asActor(2,async client=>(await client.query('select public.billing_entitled($1) as value',[uid(10)])).rows[0].value));
@@ -150,6 +155,19 @@ export async function runStripePostgresChecks({databaseUrl}){
     check('Stripe/PG conexão de worker permanece sem permissões de tabela',!workerPrivileges.rows[0].read&&!workerPrivileges.rows[0].write);
     const corePrivileges=await pool.query("select not has_function_privilege('saniflow_billing_worker','app_private.billing_worker_core(text,jsonb)','EXECUTE') and not has_function_privilege('authenticated','app_private.billing_worker_core(text,jsonb)','EXECUTE') as denied");
     check('Stripe/PG worker e JWT não contornam recuperação pelo core antigo',corePrivileges.rows[0].denied);
+
+    // C3 com Promise.all: duas entregas do mesmo evento ao mesmo tempo. Nenhuma
+    // resposta 500 nem efeito duplicado; a que encontra o lease recebe 409.
+    const readsBeforeParallel=calls.filter(call=>call.kind==='subscription').length;
+    const parallel=await Promise.all([deliver(event('evt_ParallelB','cus_LocalB','sub_LocalB')),deliver(event('evt_ParallelB','cus_LocalB','sub_LocalB'))]);
+    const parallelLedger=(await pool.query("select count(*)::int as n from app_private.billing_events where event_id='evt_ParallelB'")).rows[0].n;
+    check('Stripe/PG C3 o mesmo evento 2 vezes ao mesmo tempo: um efeito, nenhuma 500, lease ocupado vira 409 com Retry-After',
+      parallel.some(response=>response.statusCode===200)&&parallel.every(response=>response.statusCode===200||(response.statusCode===409&&Number(response.headers['retry-after'])>0))
+      &&parallelLedger===1&&calls.filter(call=>call.kind==='subscription').length===readsBeforeParallel+1);
+    const afterParallel=await deliver(event('evt_ParallelB','cus_LocalB','sub_LocalB'));
+    check('Stripe/PG C3 reenvio da Stripe depois do 409 é reconhecido sem novo efeito',afterParallel.statusCode===200
+      &&(await pool.query("select count(*)::int as n from app_private.billing_events where event_id='evt_ParallelB'")).rows[0].n===1
+      &&calls.filter(call=>call.kind==='subscription').length===readsBeforeParallel+1);
 
     // The preceding wrong-owner fixture leaves its failed delivery lease for
     // retry. Advance only that fixture lease before the independent recovery cases.
@@ -295,10 +313,63 @@ export async function runStripePostgresChecks({databaseUrl}){
     }finally{clearTimeout(delayedTimeout);delayedGate.release.resolve();}
     check('Stripe/PG ACK antigo após rotação administrativa falha CAS sem substituir a nova intenção',(await delayedCreation).statusCode===409
       &&JSON.stringify((await pool.query('select * from app_private.billing_accounts where organization_id=$1',[uid(10)])).rows[0])===beforeDelayedAck);
+
+    // Teste 4: Idempotency-Key no checkout e no portal de cobrança.
+    const keyed=(actor,key,path,payload)=>app.inject({method:'POST',url:path,headers:{...headers(actor),'idempotency-key':key},payload});
+    const keyRows=async(org,route,key)=>(await pool.query('select request_hash,response from app_private.idempotency_keys where organization_id=$1 and route=$2 and idempotency_key=$3',[org,route,key])).rows;
+    const checkoutKey='3f1c5b8e-9a2d-4c1e-8f3a-6b7d9e0a1c2b';
+    const checkoutsBeforeKey=calls.filter(call=>call.kind==='checkout').length;
+    const keyedPair=await Promise.all([0,1].map(()=>keyed('localB',checkoutKey,'/v1/portal/assinatura/checkout',{plano:'basico'})));
+    const checkoutRows=await keyRows(uid(20),'checkout',checkoutKey);
+    check('Stripe/PG Idempotency-Key: checkout 2 vezes ao mesmo tempo com a mesma chave dá uma sessão e a mesma resposta',
+      keyedPair.every(response=>response.statusCode===200)&&keyedPair[0].json().url&&keyedPair[0].json().url===keyedPair[1].json().url
+      &&calls.filter(call=>call.kind==='checkout').length<=checkoutsBeforeKey+1&&checkoutRows.length===1&&checkoutRows[0].response?.url===keyedPair[0].json().url);
+    const sessionsBeforeReplay=calls.length;
+    const keyedReplay=await keyed('localB',checkoutKey,'/v1/portal/assinatura/checkout',{plano:'basico'});
+    check('Stripe/PG Idempotency-Key: repetição devolve a resposta guardada sem chamar a Stripe',keyedReplay.statusCode===200
+      &&keyedReplay.json().url===keyedPair[0].json().url&&calls.length===sessionsBeforeReplay);
+    const keyedOtherPlan=await keyed('localB',checkoutKey,'/v1/portal/assinatura/checkout',{plano:'novo'});
+    check('Stripe/PG Idempotency-Key: mesma chave com outro plano dá 422 sem efeito',keyedOtherPlan.statusCode===422&&calls.length===sessionsBeforeReplay
+      &&(await keyRows(uid(20),'checkout',checkoutKey)).length===1);
+    const keyedForeign=await keyed('localA',checkoutKey,'/v1/portal/assinatura/checkout',{plano:'basico'});
+    check('Stripe/PG Idempotency-Key: a chave de uma empresa não devolve a resposta de outra',keyedForeign.json().url!==keyedPair[0].json().url);
+    const keyedInvalid=await keyed('localB','not-a-uuid','/v1/portal/assinatura/checkout',{plano:'basico'});
+    const keyedV1=await keyed('localB','3f1c5b8e-9a2d-1c1e-8f3a-6b7d9e0a1c2b','/v1/portal/assinatura/checkout',{plano:'basico'});
+    check('Stripe/PG Idempotency-Key fora do formato UUID v4 é recusada',keyedInvalid.statusCode===400&&keyedV1.statusCode===400);
+    const portalKey='7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d';
+    const portalsBefore=calls.filter(call=>call.kind==='portal').length;
+    const portalGate={entered:deferred(),release:deferred()};holdPortal=portalGate;
+    const firstPortal=keyed('localA',portalKey,'/v1/portal/assinatura/portal',{});let portalTimeout;
+    let secondPortal;
+    try{
+      await Promise.race([portalGate.entered.promise,new Promise((_,reject)=>{portalTimeout=setTimeout(()=>reject(new Error('Fixture portal timeout')),10000);})]);
+      clearTimeout(portalTimeout);
+      secondPortal=keyed('localA',portalKey,'/v1/portal/assinatura/portal',{});
+      await new Promise(resolve=>setTimeout(resolve,400));
+    }finally{clearTimeout(portalTimeout);portalGate.release.resolve();}
+    const portalPair=await Promise.all([firstPortal,secondPortal]);
+    const portalCalls=calls.filter(call=>call.kind==='portal');
+    check('Stripe/PG Idempotency-Key: portal de cobrança 2 vezes ao mesmo tempo dá uma sessão Stripe e a mesma resposta',
+      portalPair.every(response=>response.statusCode===200)&&portalPair[0].json().url===portalPair[1].json().url
+      &&portalCalls.length===portalsBefore+1&&(await keyRows(uid(10),'portal',portalKey))[0]?.response?.url===portalPair[0].json().url);
+    check('Stripe/PG Idempotency-Key vai à Stripe como idempotencyKey do portal de cobrança, presa à organização',
+      portalCalls.at(-1).options?.idempotencyKey===`saniflow-portal-${uid(10)}-${portalKey}`);
+    const portalReplay=await keyed('localA',portalKey,'/v1/portal/assinatura/portal',{});
+    check('Stripe/PG Idempotency-Key: repetição do portal devolve a mesma resposta sem nova sessão',portalReplay.statusCode===200
+      &&portalReplay.json().url===portalPair[0].json().url&&calls.filter(call=>call.kind==='portal').length===portalsBefore+1);
+    const noKey=await app.inject({method:'POST',url:'/v1/portal/assinatura/portal',headers:headers('localA'),payload:{}});
+    check('Stripe/PG sem Idempotency-Key o portal continua respondendo como antes',noKey.statusCode===200&&calls.filter(call=>call.kind==='portal').at(-1).options===undefined);
+    await pool.query("update app_private.idempotency_keys set created_at=now()-interval '25 hours' where organization_id=$1 and route='portal' and idempotency_key=$2",[uid(10),portalKey]);
+    const expiredKey=await keyed('localA',portalKey,'/v1/portal/assinatura/portal',{});
+    const expiredRows=await keyRows(uid(10),'portal',portalKey);
+    check('Stripe/PG Idempotency-Key vence depois de 24 h e é limpa',expiredKey.statusCode===200&&calls.filter(call=>call.kind==='portal').length===portalsBefore+3
+      &&expiredRows.length===1&&expiredRows[0].response.url===expiredKey.json().url);
+    const keyPrivileges=await pool.query("select not has_table_privilege('saniflow_billing_worker','app_private.idempotency_keys','SELECT') and not has_table_privilege('authenticated','app_private.idempotency_keys','SELECT') and not has_function_privilege('saniflow_billing_worker','app_private.billing_core_antes_idempotency_key(text,jsonb)','EXECUTE') as denied");
+    check('Stripe/PG tabela de Idempotency-Key fica fora do alcance do worker e do JWT',keyPrivileges.rows[0].denied);
   }catch(error){
     if(!cases.some(row=>!row.passou))cases.push({teste:'Stripe HTTP com PostgreSQL real',passou:false,codigo:error.code||error.name});
   }finally{
-    hold?.release.resolve();holdCheckout?.release.resolve();await app?.close();await pool.end();
+    hold?.release.resolve();holdCheckout?.release.resolve();holdPortal?.release.resolve();await app?.close();await pool.end();
   }
   return cases;
 }

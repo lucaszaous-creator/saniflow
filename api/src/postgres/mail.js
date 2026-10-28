@@ -52,7 +52,13 @@ export async function createMailer(env,pool,{transport}={}){
   }
   const timer=setInterval(drain,5000);timer.unref();
   return {
-    enqueue:async message=>{await pool.query('insert into auth.mail_outbox(payload)values($1)',[seal(message)]);},
+    // dedupeKey (opcional) identifica a operação que gerou o e-mail, nunca a
+    // pessoa: a mesma chave enfileira uma vez só, mesmo com chamadas simultâneas.
+    enqueue:async(message,{dedupeKey=null}={})=>{
+      if(dedupeKey===null){await pool.query('insert into auth.mail_outbox(payload)values($1)',[seal(message)]);return true;}
+      const r=await pool.query('insert into auth.mail_outbox(payload,dedupe_key)values($1,$2) on conflict (dedupe_key) do nothing',[seal(message),dedupeKey]);
+      return r.rowCount===1;
+    },
     // Enfileira dentro de uma transação já aberta (alertas marcados no mesmo commit).
     enqueueWith:async(client,message)=>{await client.query('insert into auth.mail_outbox(payload)values($1)',[seal(message)]);},
     drain,

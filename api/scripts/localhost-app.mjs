@@ -24,6 +24,9 @@ const entities=new Set(['produto','lote','visita','resposta_de_visita','nao_conf
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json=(data,status=200)=>Response.json(data,{status});
 const failure=(message,statusCode=400)=>Object.assign(new Error(message),{statusCode});
+const canonicalJson=value=>Array.isArray(value)?value.map(canonicalJson)
+  :value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonicalJson(value[key])])):value;
+const idempotencyKeyPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const financialKey=key=>/(pre[cç]o|price|custo|cost|margem|margin|cmv)/i.test(key);
 const withoutFinancial=value=>Array.isArray(value)?value.map(withoutFinancial):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([key])=>!financialKey(key)).map(([key,item])=>[key,withoutFinancial(item)])):value;
 const hasFinancial=value=>Array.isArray(value)?value.some(hasFinancial):Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>financialKey(key)&&item!==null||hasFinancial(item)));
@@ -126,7 +129,58 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     if(subscription.current_period_end<=Math.floor(now()/1000))return {...subscription,status:subscription.cancel_at_period_end?'canceled':'expired'};
     return {...subscription};
   };
-  function changeResult(change,actor){
+  // Campos que o servidor preenche não distinguem uma repetição (autoria; faixa
+  // e avaliação da medição a partir do equipamento).
+  const creationDigest=(entity,body)=>{
+    const ignored=new Set(['autorId','autorNome','autorRegistro',...(entity==='medicao'?['minimo','maximo','nomeDoEquipamento','dentroDaFaixa','acaoAutorId','acaoAutorNome','acaoAutorRegistro']:[])]);
+    return JSON.stringify(canonicalJson(Object.fromEntries(Object.entries(body).filter(([key])=>!ignored.has(key)))));
+  };
+  // T1 a T5 da rodada de 28/10/2026, como no banco (migrations 20261029000000 a
+  // 20261029000400): faixa e avaliação da medição conferidas, fechamento e
+  // transições da NC, exclusão só para gestor, autoria da sessão e validade do
+  // lote imutável. Devolve o motivo da recusa ou null.
+  const closedIssue=body=>[true,'true'].includes(body?.fechada)||(body?.fechadaEmMillis!==undefined&&body?.fechadaEmMillis!==null);
+  const issueTransitions=new Set(['PENDENTE>EM_ANDAMENTO','EM_ANDAMENTO>EM_VERIFICACAO','EM_VERIFICACAO>CONCLUIDA','EM_VERIFICACAO>EM_ANDAMENTO']);
+  function serverRuleError(entity,type,merged,previous,manager){
+    if(type==='exclusao')return previous&&['medicao','lote','nao_conformidade','compromisso'].includes(entity)&&!manager?'SEM_PERMISSAO':null;
+    if(entity==='medicao'&&!previous){
+      const equipment=(state.records.equipamento||[]).find(row=>row.id===merged.equipamentoId&&row.unidadeId===merged.unidadeId);
+      const ranges=equipment?[equipment.corpo,...(state.history?.[`equipamento:${equipment.id}`]||[])]:[];
+      const low=merged.minimo??null,high=merged.maximo??null;
+      if(typeof merged.leitura!=='number'||(low===null&&high===null)||[low,high].some(value=>value!==null&&typeof value!=='number')
+        ||!ranges.some(range=>(range.minimo??null)===low&&(range.maximo??null)===high))return 'MEDICAO_FAIXA_DIVERGENTE';
+      if(merged.dentroDaFaixa!==((low===null||merged.leitura>=low)&&(high===null||merged.leitura<=high)))return 'MEDICAO_AVALIACAO_DIVERGENTE';
+    }
+    if(entity==='nao_conformidade'){
+      if(closedIssue(merged)!==(previous?closedIssue(previous.corpo):false)&&!manager)return 'SEM_PERMISSAO';
+      const after=merged.situacaoAcao||'PENDENTE',before=previous?previous.corpo.situacaoAcao||'PENDENTE':null;
+      if(before===null&&!['PENDENTE','EM_ANDAMENTO'].includes(after))return 'ACAO_TRANSICAO_INVALIDA';
+      if(before!==null&&before!==after){
+        if(before==='EM_VERIFICACAO'&&!manager)return 'SEM_PERMISSAO';
+        if(!issueTransitions.has(`${before}>${after}`))return 'ACAO_TRANSICAO_INVALIDA';
+      }
+    }
+    if(entity==='lote'&&previous&&merged.venceEmIso!==previous.corpo.venceEmIso)return 'LOTE_VALIDADE_IMUTAVEL';
+    return null;
+  }
+  function serverAuthorship(entity,body,previous,actor){
+    const user=userFor(actor),name=user?.display_name?.trim()||null,registration=user?.professional_registration??null;
+    const result={...body};
+    if(previous){for(const key of ['autorId','autorNome','autorRegistro'])delete result[key];}
+    else{
+      if(result.autorId!==undefined&&result.autorId!==null)result.autorId=actor;
+      if(result.autorNome!==undefined&&result.autorNome!==null)result.autorNome=name;
+      if(result.autorRegistro!==undefined&&result.autorRegistro!==null)result.autorRegistro=registration;
+      if(entity==='medicao'){
+        if(result.acaoCorretiva!==undefined&&result.acaoCorretiva!==null)Object.assign(result,{acaoAutorId:actor,acaoAutorNome:name,acaoAutorRegistro:registration});
+        else for(const key of ['acaoAutorId','acaoAutorNome','acaoAutorRegistro'])delete result[key];
+      }
+    }
+    if(entity==='medicao'&&previous&&result.acaoCorretiva&&!previous.corpo.acaoCorretiva)
+      Object.assign(result,{acaoAutorId:actor,acaoAutorNome:name,acaoAutorRegistro:registration});
+    return result;
+  }
+  function changeResult(change,actor,{portal=false}={}){
     const entity=change.entidade.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
     const reject=motivo=>({aceitos:[],recusados:[{id:change.id,motivo}]});
     const operationKey=`${membershipFor(actor)?.organization_id}:${actor}:${change.id}`;
@@ -151,14 +205,42 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
       body=withoutFinancial(body);
     }
     const base=change.versaoBase??0;
+    // C1, como no banco (public.apply_portal_change): a repetição idêntica de
+    // uma criação, com outro id de mudança, é "já aplicada" e não grava versão.
+    // Corpo diferente continua recusado.
+    const isCreation=String(change.tipo).toLowerCase()==='criacao',creationKey=`${entity}:${recordId}`;
+    state.creations??={};
+    if(isCreation&&previous){
+      const original=state.creations[creationKey];
+      if(original&&original.actor===actor&&original.unidadeId===unitId&&original.corpo===creationDigest(entity,body)){
+        const result={aceitos:[change.id],recusados:[]};
+        state.operations[operationKey]={input:JSON.stringify(change),result};return result;
+      }
+    }
     if(base!==(previous?.versao??0))return reject('VERSAO_CONFLITANTE');
     if(previous&&previous.unidadeId!==unitId)return reject('SEM_PERMISSAO');
+    const type=change.tipo.toLowerCase();
+    // Como apply_portal_change: a medição online usa a faixa atual do equipamento.
+    if(portal&&entity==='medicao'&&!previous&&!Object.hasOwn(body,'acaoCorretiva')){
+      const equipment=(state.records.equipamento||[]).find(row=>row.id===body.equipamentoId&&row.unidadeId===unitId);
+      if(equipment&&typeof body.leitura==='number'){
+        const low=equipment.corpo.minimo??null,high=equipment.corpo.maximo??null;
+        body={...body,minimo:low,maximo:high,nomeDoEquipamento:equipment.corpo.nome,
+          dentroDaFaixa:(low===null||body.leitura>=low)&&(high===null||body.leitura<=high)};
+      }
+    }
+    body=serverAuthorship(entity,body,previous,actor);
     const merged={...previous?.corpo,...body,unidadeId:unitId};
-    if(Object.hasOwn(merged,'autorId'))merged.autorId=actor;
-    if(Object.hasOwn(merged,'autorNome'))merged.autorNome=userFor(actor).display_name;
+    const ruleError=serverRuleError(entity,type,merged,previous,isManager(membershipFor(actor).role));
+    if(ruleError)return reject(ruleError);
+    if(entity==='equipamento'&&previous){
+      state.history||={};
+      (state.history[`equipamento:${recordId}`]||=[]).push(previous.corpo);
+    }
     const row={id:recordId,unidadeId:unitId,versao:base+1,atualizadoEm:new Date(now()).toISOString(),registradoEmMillis:now(),corpo:merged};
     if(entity==='lote')row.timeZone=state.units.find(unit=>unit.id===unitId).time_zone;
     state.records[entity]=[...rows.filter(item=>item.id!==recordId),...(change.tipo.toLowerCase()==='exclusao'?[]:[row])];
+    if(isCreation&&!previous)state.creations[creationKey]={actor,unidadeId:unitId,corpo:creationDigest(entity,body)};
     const result={aceitos:[change.id],recusados:[]};
     state.operations[operationKey]={input:JSON.stringify(change),result};return result;
   }
@@ -224,7 +306,8 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     if(url.pathname==='/rest/v1/units')return json(matching(state.units.filter(unit=>permitted(actor,unit.id))));
     if(url.pathname==='/rest/v1/rpc/portal_snapshot_json')return json({geradoEm:new Date(now()).toISOString(),registros:recordSnapshot()});
     if(['/rest/v1/rpc/apply_portal_change','/rest/v1/rpc/apply_sync_batch'].includes(url.pathname)){
-      const changes=body.p_changes||[body.p_change],results=changes.map(change=>changeResult(change,actor));await persist();
+      const portal=url.pathname==='/rest/v1/rpc/apply_portal_change';
+      const changes=body.p_changes||[body.p_change],results=changes.map(change=>changeResult(change,actor,{portal}));await persist();
       return json({aceitos:results.flatMap(result=>result.aceitos),recusados:results.flatMap(result=>result.recusados)});
     }
     if(url.pathname==='/rest/v1/rpc/append_audit_events'){
@@ -365,8 +448,27 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),acesso:subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}),uso:usage(orgId)};
   });
   const empty={body:{type:'object',additionalProperties:false}};
+  // Idempotency-Key, como na API real (stripe-billing.js): a repetição recebe a
+  // mesma resposta; a mesma chave com outro corpo, 422; chaves valem 24 h.
+  const idempotent=(request,orgId,route,run)=>{
+    const header=request.headers['idempotency-key'];
+    if(header===undefined)return run();
+    if(typeof header!=='string'||!idempotencyKeyPattern.test(header))throw failure('Idempotency-Key precisa ser um UUID v4.',400);
+    return serialized(async()=>{
+      state.idempotency??={};
+      for(const [id,entry] of Object.entries(state.idempotency))if(entry.criadaEm<now()-24*3600*1000)delete state.idempotency[id];
+      const id=`${orgId}:${route}:${header.toLowerCase()}`,hash=JSON.stringify(canonicalJson(request.body??{})),existing=state.idempotency[id];
+      if(existing){if(existing.hash!==hash)throw failure('Esta Idempotency-Key já foi usada com outro pedido.',422);return existing.resposta;}
+      const resposta=await run();
+      state.idempotency[id]={hash,resposta,criadaEm:now()};await persist();return resposta;
+    });
+  };
   app.post('/v1/portal/assinatura/checkout',{schema:{body:{type:'object',additionalProperties:false,required:['plano'],properties:{plano:{type:'string',enum:localPlans.map(plan=>plan.id)}}}}},async(request,reply)=>{
-    const account=await requireManager(request,reply,true),orgId=account.organizacao.id,org=organization(orgId);
+    const account=await requireManager(request,reply,true),orgId=account.organizacao.id;
+    return idempotent(request,orgId,'checkout',()=>localCheckout(request,orgId));
+  });
+  const localCheckout=async(request,orgId)=>{
+    const org=organization(orgId);
     const plan=localPlans.find(plan=>plan.id===request.body.plano),used=usage(orgId);
     if(used.unidades>plan.unidades||used.membros>plan.membros)throw failure('O uso atual excede os limites deste plano.',409);
     const current=effectiveSubscription(orgId),seconds=Math.floor(now()/1000);
@@ -374,7 +476,7 @@ export async function buildLocalApp({globalRateLimitMax,statePath,now=()=>Date.n
     else if(['trialing','active'].includes(current.status))org.subscription={...current,plano:plan.id,cancel_at_period_end:false};
     else throw failure('O teste local expirou. Pagamento e renovação exigem a integração Stripe em sandbox; nenhum pagamento foi simulado como real.',409);
     await persist();return {simulado:true,assinatura:effectiveSubscription(orgId)};
-  });
+  };
   for(const [action,cancel] of [['cancelar',true],['reativar',false]])app.post(`/v1/portal/assinatura/${action}`,{schema:empty},async(request,reply)=>{
     const account=await requireManager(request,reply,true),org=organization(account.organizacao.id),current=effectiveSubscription(org.id);
     if(!['trialing','active'].includes(current.status))throw failure('Não há assinatura local vigente.',409);

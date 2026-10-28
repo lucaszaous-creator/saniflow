@@ -59,5 +59,65 @@ export async function runPortalChangePostgresChecks({base,origin,pool,uid}){
   const snapshotData=await snapshot.json(),projected=snapshotData.dados?.lots?.find(row=>row._recordId===lotId);
   check('Portal/PG consulta não inventa regra nem altera a validade manual',snapshot.status===200&&projected?.validityOrigin==='ORIGEM_INDISPONIVEL'
     &&projected.prepared===date&&projected.expires===date&&projected.timeZone===range.data.timeZone);
+
+  // C1: a resposta da criação se perde e o portal salva de novo com o mesmo
+  // registroId e o mesmo corpo, mas outro id de mudança. Duas ao mesmo tempo:
+  // as duas respondem 200 com o próprio id em `aceitos`, e só uma tem efeito.
+  const effects=async(entity,id)=>(await pool.query(`select
+      (select count(*)::int from public.record_versions where entity=$1 and record_id=$2) as versions,
+      (select count(*)::int from public.synced_records where entity=$1 and record_id=$2) as records,
+      (select count(*)::int from public.audit_events where entity=$1 and record_id=$2) as audit`,[entity,id])).rows[0];
+  const repeatedId=randomUUID(),repeatedBody={unidadeId:uid(12),nome:'Produto C1 repetido',ativo:true,regras:{}};
+  const pair=[change('produto',repeatedId,repeatedBody),change('produto',repeatedId,repeatedBody)];
+  const concurrent=await Promise.all(pair.map(save));
+  const once=await effects('produto',repeatedId);
+  check('Portal/PG C1 duas criações idênticas simultâneas: as duas 200 e aceitas, uma versão, um registro, uma auditoria',
+    concurrent.every((response,index)=>response.status===200&&response.data.aceitos?.includes(pair[index].id)&&!response.data.recusados?.length)
+    &&once.versions===1&&once.records===1&&once.audit===1);
+  const lost=change('produto',repeatedId,repeatedBody),again=await save(lost);
+  check('Portal/PG C1 reenvio idêntico depois da resposta perdida é "já aplicado" sem nova versão',
+    again.status===200&&again.data.aceitos?.includes(lost.id)&&JSON.stringify(await effects('produto',repeatedId))===JSON.stringify(once));
+  const differentChange=change('produto',repeatedId,{...repeatedBody,nome:'Produto C1 com outro corpo'}),different=await save(differentChange);
+  const kept=(await pool.query("select body->>'nome' as nome from public.synced_records where entity='produto' and record_id=$1",[repeatedId])).rows[0];
+  check('Portal/PG C1 mesmo registroId com corpo diferente continua recusado sem sobrescrever',
+    different.status===422&&different.data.recusados?.some(row=>row.id===differentChange.id&&row.motivo==='REGISTRO_JA_EXISTE')
+    &&kept?.nome==='Produto C1 repetido'&&JSON.stringify(await effects('produto',repeatedId))===JSON.stringify(once));
+
+  // C1 na medição, que o servidor completa com a faixa do equipamento.
+  const equipmentId=randomUUID(),equipment=change('equipamento',equipmentId,{id:equipmentId,unidadeId:uid(12),nome:'Câmara C1 PG',minimo:0,maximo:5,turnos:['MANHA'],ativo:true});
+  const equipmentSaved=await save(equipment);
+  check('Portal/PG C1 equipamento para a medição repetida é aceito',equipmentSaved.status===200&&equipmentSaved.data.aceitos?.includes(equipment.id));
+  const readingId=randomUUID(),readingBody={id:readingId,unidadeId:uid(12),equipamentoId:equipmentId,nomeDoEquipamento:'Câmara C1 PG',minimo:0,maximo:5,
+    leitura:3.3,turno:'MANHA',emMillis:Date.now(),dentroDaFaixa:true,autorId:uid(1),autorNome:'Fixture'};
+  const readings=[change('medicao',readingId,readingBody),change('medicao',readingId,readingBody)];
+  const readingResponses=await Promise.all(readings.map(save));
+  const reading=await effects('medicao',readingId);
+  check('Portal/PG C1 duas medições idênticas simultâneas: as duas aceitas, uma leitura gravada',
+    readingResponses.every((response,index)=>response.status===200&&response.data.aceitos?.includes(readings[index].id))
+    &&reading.versions===1&&reading.records===1&&reading.audit===1);
+  const otherReading=change('medicao',readingId,{...readingBody,leitura:4.4}),otherSaved=await save(otherReading);
+  check('Portal/PG C1 medição com o mesmo id e outra leitura continua recusada',otherSaved.status===422
+    &&otherSaved.data.recusados?.some(row=>row.motivo==='REGISTRO_JA_EXISTE')&&JSON.stringify(await effects('medicao',readingId))===JSON.stringify(reading));
+
+  // T1, T4 e T5 da rodada de 28/10/2026 pela rota HTTP do portal: a medição com
+  // acaoCorretiva não escapa da faixa do servidor, a autoria da ação vem da
+  // sessão e a validade do lote não é estendida.
+  const equipmentIdT=randomUUID();
+  const equipmentT=await save(change('equipamento',equipmentIdT,{unidadeId:uid(12),nome:'Câmara portal T1',ativo:true,turnos:['MANHA'],minimo:0,maximo:5}));
+  check('Portal/PG gestora cadastra equipamento 0 a 5 °C',equipmentT.status===200);
+  const readingT=(id,extra)=>change('medicao',id,{unidadeId:uid(12),equipamentoId:equipmentIdT,nomeDoEquipamento:'Câmara portal T1',leitura:20,
+    turno:'MANHA',emMillis:Date.now(),acaoCorretiva:'Porta regulada',acaoCorretivaEmMillis:Date.now(),
+    acaoAutorId:uid(4),acaoAutorNome:'Fiscal da Vigilância Sanitária',...extra});
+  const forgedRange=await save(readingT(randomUUID(),{minimo:-100,maximo:300,dentroDaFaixa:true}));
+  check('Portal/PG T1 recusa faixa inventada na medição com ação corretiva',forgedRange.status===422
+    &&forgedRange.data.recusados?.some(row=>row.motivo==='MEDICAO_FAIXA_DIVERGENTE'));
+  const readingIdT=randomUUID(),realRange=await save(readingT(readingIdT,{minimo:0,maximo:5,dentroDaFaixa:false}));
+  const reading20=(await pool.query("select body from public.synced_records where record_id=$1 and entity='medicao'",[readingIdT])).rows[0]?.body;
+  check('Portal/PG T1 e T4 aceitam a faixa real e gravam a autoria da ação pela sessão',realRange.status===200
+    &&reading20?.dentroDaFaixa===false&&reading20.acaoAutorId===uid(1)&&reading20.acaoAutorNome!=='Fiscal da Vigilância Sanitária');
+  const extended=await save(change('lote',lotId,{unidadeId:uid(12),venceEmIso:'2099-12-31'},'atualizacao',1));
+  const lotAfter=(await pool.query("select body from public.synced_records where record_id=$1 and entity='lote'",[lotId])).rows[0]?.body;
+  check('Portal/PG T5 recusa estender a validade do lote',extended.status===422
+    &&extended.data.recusados?.some(row=>row.motivo==='LOTE_VALIDADE_IMUTAVEL')&&lotAfter?.venceEmIso===date);
   return cases;
 }

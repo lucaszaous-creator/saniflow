@@ -25,6 +25,12 @@ const checkoutIdentifier=intent=>{
   return `saniflow_subscription_${intent}_${suffix}`;
 };
 const checkoutRecoveryWindow=1900; // Stripe requires 30 min; leave time for API retries.
+// Idempotency-Key do portal: UUID v4 gerado pelo navegador uma vez por clique.
+const idempotencyKeyPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const idempotencyWait=15000,idempotencyPoll=150;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const canonical=value=>Array.isArray(value)?value.map(canonical)
+  :value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 
 export function stripeConfiguration(env){
   if(!env.STRIPE_SECRET_KEY){
@@ -83,6 +89,33 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
     return context;
   }
   const body={type:'object',additionalProperties:false};
+  // Lê o header Idempotency-Key (opcional). Grava a chave antes de chamar a
+  // Stripe; a repetição recebe a resposta guardada, a mesma chave com outro
+  // corpo recebe 422 e uma repetição simultânea espera a primeira terminar.
+  // A chave fica presa à organização da sessão e à rota, nunca a dado pessoal.
+  async function idempotent(request,reply,organization,route,run){
+    const header=request.headers['idempotency-key'];
+    if(header===undefined)return run(null);
+    if(typeof header!=='string'||!idempotencyKeyPattern.test(header))throw fail(400,'Idempotency-Key precisa ser um UUID v4.');
+    const key=header.toLowerCase();
+    const reference={organization,route,key,hash:createHash('sha256').update(JSON.stringify(canonical(request.body??{}))).digest('hex')};
+    const deadline=Date.now()+idempotencyWait;
+    for(;;){
+      const begun=await store.call('idempotency_begin',reference);
+      if(begun?.estado==='divergente')throw fail(422,'Esta Idempotency-Key já foi usada com outro pedido.');
+      if(begun?.estado==='concluido')return begun.resposta;
+      if(begun?.estado==='novo')break;
+      if(begun?.estado!=='em_andamento')throw fail(503,'Não foi possível registrar a Idempotency-Key.');
+      if(Date.now()>=deadline)return reply.code(409).header('Retry-After','2')
+        .send({erro:'Um pedido com esta Idempotency-Key ainda está em andamento. Tente novamente em instantes.'});
+      await sleep(idempotencyPoll);
+    }
+    let result;
+    try{result=await run(key);}
+    catch(error){await store.call('idempotency_release',reference).catch(()=>{});throw error;}
+    await store.call('idempotency_finish',{...reference,response:result});
+    return result;
+  }
   app.get('/v1/portal/assinatura',async(request,reply)=>{
     const context=await contextFor(request,reply);
     const {data,error}=await context.supabase.rpc('billing_status',{p_organization_id:context.account.organizacao.id});
@@ -92,6 +125,9 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
   app.post('/v1/portal/assinatura/checkout',{schema:{body:{...body,required:['plano'],properties:{plano:{type:'string',pattern:'^[a-z0-9][a-z0-9_-]{0,49}$'}}}},config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async(request,reply)=>{
     const context=await contextFor(request,reply,true),organization=context.account.organizacao.id,plan=request.body.plano;
     if(!Object.hasOwn(config.prices,plan))throw fail(400,'Plano indisponível.');
+    return idempotent(request,reply,organization,'checkout',()=>startCheckout(organization,plan));
+  });
+  async function startCheckout(organization,plan){
     const billingCall=async(action,data)=>{
       try{return await store.call(action,data);}catch(error){
         if(['22023','40001'].includes(error.code))throw fail(409,'Já existe uma assinatura ou checkout em andamento. Atualize a assinatura.');
@@ -194,14 +230,18 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
       throw fail(409,'Este checkout já foi concluído ou expirou. Atualize a assinatura.');
     }
     throw fail(409,'O checkout está sendo atualizado. Tente novamente.');
-  });
+  }
   app.post('/v1/portal/assinatura/portal',{schema:{body},config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async(request,reply)=>{
-    const context=await contextFor(request,reply,true);
-    const state=await store.call('get',{organization:context.account.organizacao.id});
-    if(!state.customer_id)throw fail(409,'Esta empresa ainda não possui cadastro de cobrança.');
-    const portal=await stripe.billingPortal.sessions.create({customer:state.customer_id,return_url:config.returnUrl,
-      ...(config.portalConfiguration?{configuration:config.portalConfiguration}:{})});
-    return {url:portal.url};
+    const context=await contextFor(request,reply,true),organization=context.account.organizacao.id;
+    return idempotent(request,reply,organization,'portal',async key=>{
+      const state=await store.call('get',{organization});
+      if(!state.customer_id)throw fail(409,'Esta empresa ainda não possui cadastro de cobrança.');
+      // A mesma chave vai à Stripe, presa à organização (as chaves da Stripe valem para a conta inteira).
+      const portal=await stripe.billingPortal.sessions.create({customer:state.customer_id,return_url:config.returnUrl,
+        ...(config.portalConfiguration?{configuration:config.portalConfiguration}:{})},
+        ...(key?[{idempotencyKey:`saniflow-portal-${organization}-${key}`}]:[]));
+      return {url:portal.url};
+    });
   });
   app.get('/v1/portal/assinatura/faturas',async(request,reply)=>{
     const context=await contextFor(request,reply),state=await store.call('get',{organization:context.account.organizacao.id});
@@ -232,7 +272,16 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
       if(!customer)return {ignorado:true};
       const payload={id:event.id,type:event.type,created:event.created,customer,
         risk:['charge.dispute.created','charge.refunded','radar.early_fraud_warning.created'].includes(event.type)};
-      const reserved=await store.call('event_begin',payload);
+      let reserved;
+      try{reserved=await store.call('event_begin',payload);}
+      catch(error){
+        // C3: outra entrega do mesmo cliente segura o lease. Não é falha nem
+        // sucesso: 409 com Retry-After para a Stripe reenviar. Nunca 200 aqui,
+        // porque se a primeira entrega falhar depois o efeito se perderia.
+        if(error?.code==='55P03')return reply.code(409).header('Retry-After','5')
+          .send({erro:'Outro evento deste cliente está em processamento. Reenvie em instantes.'});
+        throw error;
+      }
       if(reserved.ignored||reserved.duplicate)return {recebido:true};
       payload.lease=reserved.lease;
       if(subscriptionId){

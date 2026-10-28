@@ -20,6 +20,7 @@ import { projectLotDates } from './lot-dates.js';
 import { registerMembers } from './member-management.js';
 import { registerOperationalMetrics } from './operational-metrics.js';
 import { subscriptionRpcError } from './subscription-access.js';
+import { cnpjValido } from './cnpj.js';
 
 export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120}={}){
 environmentValidator(env);
@@ -67,7 +68,7 @@ await app.register(helmet,{crossOriginResourcePolicy:{policy:'cross-origin'}});
 await app.register(cors,{
   credentials:true,
   methods:['GET','POST','PATCH','OPTIONS'],
-  allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente'],
+  allowedHeaders:['Content-Type','Authorization','X-CSRF-Token','X-Saniflow-Cliente','Idempotency-Key'],
   exposedHeaders:['X-Saniflow-File-Revision'],
   origin(origin,callback){
     if(!origin||webOrigins.has(origin))return callback(null,true);
@@ -780,6 +781,14 @@ app.post('/v1/portal/unidades',{
 },async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply);
+  // O2: CNPJ novo precisa ter os dígitos verificadores certos. Um CNPJ já gravado
+  // antes desta regra e reenviado sem mudança continua aceito (nada é apagado).
+  const cnpj=request.body.dados.cnpj;
+  if(cnpj&&!cnpjValido(cnpj)){
+    const atual=await context.supabase.from('units').select('cnpj').eq('id',request.body.id).maybeSingle();
+    if(atual.error||!atual.data||atual.data.cnpj!==cnpj)
+      return reply.code(400).send({erro:'CNPJ inválido: os dígitos verificadores não conferem. Confira o número ou deixe o campo vazio.'});
+  }
   const {data,error}=await context.supabase.rpc('save_portal_unit',{
     p_organization_id:context.account.organizacao.id,p_id:request.body.id,
     p_request_id:request.body.operacaoId,p_base_version:request.body.versaoBase,p_body:request.body.dados

@@ -56,8 +56,9 @@
     return operation.finally(()=>{if(lotLocks.get(key)===operation)lotLocks.delete(key);});
   }
 
-  async function request(path, {method='GET', body, csrf=true, allowConflict=false}={}) {
+  async function request(path, {method='GET', body, csrf=true, allowConflict=false, idempotencyKey}={}) {
     const headers = new Headers({Accept:'application/json'});
+    if (idempotencyKey) headers.set('Idempotency-Key',idempotencyKey);
     if (body !== undefined) headers.set('Content-Type','application/json');
     if (csrf && csrfToken) headers.set('X-CSRF-Token',csrfToken);
     let response;
@@ -107,10 +108,10 @@
     allocateLotCode,
     async loadSubscription(){return request('/v1/portal/assinatura');},
     async loadInvoices(){return request('/v1/portal/assinatura/faturas');},
-    async startCheckout(plan){return request('/v1/portal/assinatura/checkout',{method:'POST',body:{plano:plan}});},
+    async startCheckout(plan,{idempotencyKey}={}){return request('/v1/portal/assinatura/checkout',{method:'POST',body:{plano:plan},idempotencyKey});},
     async cancelLocalSubscription(){return request('/v1/portal/assinatura/cancelar',{method:'POST',body:{}});},
     async resumeLocalSubscription(){return request('/v1/portal/assinatura/reativar',{method:'POST',body:{}});},
-    async openBillingPortal(){return request('/v1/portal/assinatura/portal',{method:'POST',body:{}});},
+    async openBillingPortal({idempotencyKey}={}){return request('/v1/portal/assinatura/portal',{method:'POST',body:{},idempotencyKey});},
     async saveAccess(payload) { return request('/v1/portal/acessos',{method:'POST',body:payload}); },
     async loadMembers(){return request('/v1/portal/membros');},
     async createMember(payload){return request('/v1/portal/membros',{method:'POST',body:payload});},

@@ -277,14 +277,17 @@ UUID/nonce; o Auth Admin da API precisa escrever a prova em `raw_app_meta_data`
 antes de finalizar. `raw_user_meta_data` não autoriza adoção de uma conta.
 
 O catálogo privado `app_private.plan_capacity` define Essencial 1/3,
-Profissional 5/15 e Rede 20/50 (unidades/membros). O operador do banco deve mapear
-`price_id` aos mesmos IDs utilizados em `STRIPE_PRICE_MAP`, após revisar os preços
-do ambiente. Exemplo com IDs fictícios, a substituir antes de executar:
+Profissional 5/15 e Rede 20/50 (unidades/membros). O `price_id` de cada plano é
+preenchido pelo deploy a partir do `STRIPE_PRICE_MAP`: `infra/deploy/configurar-pagamento.sh`
+(e `instalar.sh`, numa reinstalação com pagamento já configurado) roda
+`api/scripts/sincronizar-precos-planos.mjs`, que chama
+`app_private.apply_plan_price_map` (migration `20261029002100_plan_capacity_price_map.sql`).
+Só a coluna `price_id` muda; limites e preços ficam como estão. Fora do deploy, o
+operador do banco roda o mesmo script (IDs fictícios no exemplo):
 
-```sql
-update app_private.plan_capacity set price_id='price_EXEMPLOEssencial' where plan='essencial';
-update app_private.plan_capacity set price_id='price_EXEMPLOProfissional' where plan='profissional';
-update app_private.plan_capacity set price_id='price_EXEMPLORede' where plan='rede';
+```sh
+MIGRATION_DATABASE_URL=... STRIPE_PRICE_MAP='{"essencial":"price_EXEMPLOEssencial","profissional":"price_EXEMPLOProfissional","rede":"price_EXEMPLORede"}' \
+  node api/scripts/sincronizar-precos-planos.mjs
 ```
 
 O preço canônico de `billing_accounts`, confirmado pelo worker Stripe, precisa

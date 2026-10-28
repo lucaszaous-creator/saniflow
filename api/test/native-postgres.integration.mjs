@@ -7,6 +7,7 @@ import { randomUUID,randomBytes } from 'node:crypto';
 import { buildApp } from '../src/server.js';
 import { postgresBackend } from '../src/postgres/backend.js';
 import { migrate } from '../scripts/migrate-postgres.mjs';
+import { sincronizarPrecosPlanos } from '../scripts/sincronizar-precos-planos.mjs';
 import { hashPassword,digest } from '../src/postgres/passwords.js';
 import { createMailer } from '../src/postgres/mail.js';
 const adminUrl=process.env.MIGRATION_DATABASE_URL;
@@ -39,6 +40,34 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   await admin.query('alter table public.synced_records rename column body_wire to body_wire_teste');
   try{assert.equal((await app.inject('/ready')).statusCode,503);}finally{await admin.query('alter table public.synced_records rename column body_wire_teste to body_wire');}
   assert.equal((await app.inject('/ready')).statusCode,200);
+ });
+ await t.test('S3/S4: FORCE RLS nas tabelas expostas e RLS nas internas, policies só para bopra_auth',async()=>{
+  const exposed=await admin.query(`select c.oid::regclass::text as t,c.relforcerowsecurity as force from pg_class c join pg_namespace n on n.oid=c.relnamespace
+   where c.relkind in('r','p') and n.nspname not in('pg_catalog','information_schema')
+   and (has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE') or has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE'))`);
+  assert.ok(exposed.rowCount>=10);assert.deepEqual(exposed.rows.filter(r=>!r.force),[]);
+  const internal=['app_private.lot_code_claims','app_private.lot_ranges','app_private.lot_sequence_counters','app_private.notification_log',
+   'app_private.organization_trials','auth.download_tickets','auth.mail_outbox','auth.recovery','auth.sessions','auth.used_refresh','auth.users','storage.buckets'];
+  const rls=await admin.query('select c.oid::regclass::text as t from pg_class c where c.oid::regclass::text=any($1) and c.relrowsecurity',[internal]);
+  assert.equal(rls.rowCount,12);
+  const off=await admin.query("select c.oid::regclass::text as t from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in('r','p') and not c.relrowsecurity and n.nspname in('public','auth','storage','app_private')");
+  assert.deepEqual(off.rows,[]);
+  const policies=await admin.query("select distinct unnest(roles)::text as r from pg_policies where schemaname='auth' or (schemaname='app_private' and tablename=any($1)) or (schemaname='storage' and tablename='buckets')",[['lot_code_claims','lot_ranges','lot_sequence_counters','notification_log','organization_trials']]);
+  assert.deepEqual(policies.rows.map(r=>r.r),['bopra_auth']);
+ });
+ await t.test('O1: o deploy liga os planos aos preços do STRIPE_PRICE_MAP sem mudar limites',async()=>{
+  const capacity=async()=>(await admin.query('select plan,price_id,units,members from app_private.plan_capacity order by units')).rows;
+  const before=await capacity();
+  const map={essencial:'price_NativeEssencial',profissional:'price_NativeProfissional',rede:'price_NativeRede'};
+  await sincronizarPrecosPlanos(adminUrl,JSON.stringify(map),{ssl:false});
+  await sincronizarPrecosPlanos(adminUrl,JSON.stringify(map),{ssl:false});
+  const after=await capacity();
+  assert.deepEqual(after.map(r=>[r.plan,r.price_id]),Object.entries(map));
+  assert.deepEqual(after.map(r=>[r.plan,r.units,r.members]),before.map(r=>[r.plan,r.units,r.members]));
+  await assert.rejects(sincronizarPrecosPlanos(adminUrl,'{"premium":"price_X"}',{ssl:false}),/plano desconhecido/);
+  await assert.rejects(sincronizarPrecosPlanos(adminUrl,'{"rede":"preco"}',{ssl:false}),/inválido/);
+  assert.deepEqual(await capacity(),after);
+  await admin.query('update app_private.plan_capacity set price_id=null');
  });
  const login=async i=>{const c=backend.createClient();const r=await c.auth.signInWithPassword({email:'native'+i+'@example.invalid',password});assert.equal(r.error,null);return {c,session:r.data.session};};
  let first=await login(0),other=await login(1),downloadTicket;
@@ -78,6 +107,19 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.equal(link.statusCode,200,link.body);downloadTicket=new URL(link.json().url).pathname;
   const response=await app.inject(downloadTicket);assert.equal(response.statusCode,200);assert.deepEqual(response.rawPayload,bytes);
   assert.equal(response.headers['cache-control'],'no-store');
+  // F10 (d): o ticket é de uso único; a segunda vez é recusada e não entrega bytes.
+  const reuse=await app.inject(downloadTicket);assert.equal(reuse.statusCode,403);assert.ok(!reuse.rawPayload.includes(bytes));
+  const newTicket=async()=>{const r=await app.inject({method:'POST',url:'/v1/portal/documentos/'+doc+'/download',headers,payload:{}});assert.equal(r.statusCode,200,r.body);return new URL(r.json().url).pathname;};
+  // Dois pedidos ao mesmo tempo com o mesmo ticket: só um recebe o arquivo.
+  const race=await newTicket();
+  const statuses=(await Promise.all([app.inject(race),app.inject(race)])).map(r=>r.statusCode).sort();
+  assert.deepEqual(statuses,[200,403]);
+  // Ticket vencido é recusado (a limpeza periódica o apaga depois).
+  const expired=await newTicket();
+  await admin.query("update auth.download_tickets set expires_at=now()-interval '1 second' where token_hash=$1",[digest(expired.split('/').pop())]);
+  assert.equal((await app.inject(expired)).statusCode,403);
+  // Este fica sem uso: a troca de senha mais abaixo precisa revogá-lo.
+  downloadTicket=await newTicket();
  });
 
  await t.test('snapshot preserva ordem por atualização e desempate UUID em entidades diferentes',async()=>{

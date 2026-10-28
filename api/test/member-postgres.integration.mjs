@@ -1,5 +1,9 @@
 import pg from 'pg';
-import { randomUUID } from 'node:crypto';
+import Fastify from 'fastify';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { registerMembers } from '../src/member-management.js';
+import { createMailer } from '../src/postgres/mail.js';
 
 // Real PostgreSQL authorization/transactions. Auth Admin HTTP has independent
 // SDK mocks; this test writes only fictional auth rows in the disposable DB.
@@ -89,6 +93,53 @@ export async function runMemberPostgresChecks({databaseUrl}){
     check('Membros/PG preço desconhecido nunca amplia capacidade via checkout_plan',unknown.limites.membros===3&&unknown.limites.unidades===1);
     const audit=(await pool.query("select count(*)::int as n from public.audit_events where organization_id=$1 and entity='profissional' and actor_id=$2",[a.org,a.admin])).rows[0].n;
     check('Membros/PG criação e alterações têm auditoria sem duplicação de replay',audit===3);
+
+    // C2: duas criações simultâneas do mesmo membro, com o mesmo operacaoId,
+    // pela rota HTTP real e com a fila de e-mail real (auth.mail_outbox, criada
+    // como em infra/postgres/platform.sql e com a migration nativa do C2).
+    if(!(await pool.query("select to_regclass('auth.mail_outbox') is not null as present")).rows[0].present){
+      const platform=await readFile(new URL('../../infra/postgres/platform.sql',import.meta.url),'utf8');
+      await pool.query(platform.match(/create table auth\.mail_outbox\([\s\S]*?\n\);/)[0]);
+    }
+    if(!(await pool.query("select exists(select 1 from information_schema.columns where table_schema='auth' and table_name='mail_outbox' and column_name='dedupe_key') as present")).rows[0].present)
+      await pool.query(await readFile(new URL('../../infra/postgres/migrations/20261029001100_c2_boas_vindas_sem_duplicar.sql',import.meta.url),'utf8'));
+    const d=await seedOrg();
+    const rpc=async(name,args)=>{
+      const keys=Object.keys(args||{}),values=keys.map(key=>args[key]!==null&&typeof args[key]==='object'?JSON.stringify(args[key]):args[key]);
+      try{return {data:await asActor(d.admin,`select public.${name}(${keys.map((key,index)=>`${key}=>$${index+1}`).join(',')}) as value`,values),error:null};}
+      catch(error){return {data:null,error:{code:error.code}};}
+    };
+    const users=async id=>(await pool.query('select id,email,raw_app_meta_data as app_metadata from auth.users where id=$1',[id])).rows[0];
+    const authAdmin=()=>({
+      getUserById:async id=>{const user=await users(id);return user?{data:{user},error:null}:{data:{user:null},error:{status:404}};},
+      createUser:async({id,email,app_metadata})=>{
+        const inserted=await pool.query('insert into auth.users(id,email,raw_app_meta_data)values($1,$2,$3::jsonb) on conflict do nothing',[id,email,JSON.stringify(app_metadata)]);
+        return inserted.rowCount?{data:{user:await users(id)},error:null}:{data:{user:null},error:{status:422}};
+      }
+    });
+    const mailer=await createMailer({MAIL_ENCRYPTION_KEY:randomBytes(32).toString('base64'),SMTP_FROM:'Bopra <test@example.invalid>'},pool,{transport:{sendMail:async()=>{},close(){}}});
+    const app=Fastify({logger:false,ajv:{customOptions:{removeAdditional:false}}});
+    try{
+      await registerMembers(app,{env:{},authAdmin,requireWebOrigin:()=>{},requireCsrf:()=>{},
+        requireWebSession:async()=>({account:{id:d.admin,perfil:'responsavelTecnica',organizacao:{id:d.org,nome:'Empresa PG fictícia'}},supabase:{rpc}}),
+        notify:(message,options)=>mailer.enqueue(message,options)});
+      const operation=randomUUID(),payload={operacaoId:operation,nome:'Membro C2',email:randomUUID()+'@example.invalid',senha:'SenhaLocalSegura123!',perfil:'equipeCozinha',unidades:[{unidadeId:d.unit,modulos:['temperaturas']}]};
+      const before=(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n;
+      const both=await Promise.all([0,1].map(()=>app.inject({method:'POST',url:'/v1/portal/membros',payload})));
+      const welcome=await pool.query('select dedupe_key from auth.mail_outbox where dedupe_key=$1',['boas_vindas:'+operation]);
+      const after=(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n;
+      check('Membros/PG C2 duas criações simultâneas com o mesmo operacaoId: as duas 200, mesmo membro, uma boas-vindas na fila',
+        both.every(response=>response.statusCode===200)&&both[0].json().membro.id===both[1].json().membro.id
+        &&welcome.rowCount===1&&after===before+1);
+      const replay=await app.inject({method:'POST',url:'/v1/portal/membros',payload});
+      check('Membros/PG C2 reentrega depois da conclusão não enfileira outra boas-vindas',replay.statusCode===200
+        &&(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n===after);
+      check('Membros/PG C2 chave de deduplicação usa só a operação, sem dado pessoal',welcome.rows[0]?.dedupe_key==='boas_vindas:'+operation
+        &&!welcome.rows[0].dedupe_key.includes('@')&&!welcome.rows[0].dedupe_key.includes('Membro'));
+      await mailer.enqueue({email:'outro@example.invalid',url:'https://app.bopra.example/#recovery_token=fixture'});
+      await mailer.enqueue({email:'outro@example.invalid',url:'https://app.bopra.example/#recovery_token=fixture'});
+      check('Membros/PG C2 e-mails sem chave (recuperação) continuam enfileirando normalmente',(await pool.query('select count(*)::int as n from auth.mail_outbox where dedupe_key is null')).rows[0].n>=2);
+    }finally{await app.close();await mailer.close();}
   }catch(error){check('Membros/PG integração encerra sem erro inesperado '+(error.code||error.name),false);}
   finally{await pool.end();}
   return cases;

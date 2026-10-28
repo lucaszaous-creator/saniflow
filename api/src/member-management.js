@@ -58,7 +58,10 @@ export async function registerMembers(app,{env,authAdmin,requireWebOrigin,requir
     // Boas-vindas por e-mail: falha no envio não desfaz o cadastro (a fila reenvia).
     if(notify)await notify({tipo:'boas_vindas',email,nome:body.nome.trim(),organizacao:context.account.organizacao.nome||'sua organização',
       perfil:{responsavelTecnica:'Responsável técnica',nutricionista:'Nutricionista',equipeCozinha:'Equipe da cozinha',cliente:'Cliente'}[body.perfil]||body.perfil,
-      url:String(env.PASSWORD_RECOVERY_URL||'').replace(/#.*$/,'')}).catch(error=>request.log.warn({err:{message:error.message}},'boas-vindas não enfileirada'));
+      url:String(env.PASSWORD_RECOVERY_URL||'').replace(/#.*$/,'')},
+      // C2: duas conclusões simultâneas da mesma operação recebem o mesmo
+      // resultado; a chave da operação (UUID, sem dado pessoal) enfileira uma vez só.
+      {dedupeKey:`boas_vindas:${body.operacaoId.toLowerCase().replace(/^urn:uuid:/,'')}`}).catch(error=>request.log.warn({err:{message:error.message}},'boas-vindas não enfileirada'));
     return created;
   });
   app.patch('/v1/portal/membros/:id',{schema:editMemberSchema,config:{rateLimit:{max:30,timeWindow:'15 minutes'}}},async(request,reply)=>{

@@ -40,6 +40,10 @@ mv "$ETC/pagamento.env.novo" "$ETC/pagamento.env"
 # api.env = configuração sem Stripe + pagamento.env (o instalador faz o mesmo).
 grep -v '^STRIPE_' "$ETC/api.env" > "$ETC/api.env.novo"; cat "$ETC/pagamento.env" >> "$ETC/api.env.novo"; mv "$ETC/api.env.novo" "$ETC/api.env"
 chmod 600 "$ETC"/*.env
+# Liga cada plano ao seu preço na Stripe (app_private.plan_capacity.price_id);
+# sem isso toda organização ficaria com o limite do Essencial. Só o price_id muda.
+MAPA="$(grep -E '^STRIPE_PRICE_MAP=' "$ETC/pagamento.env" | cut -d= -f2-)"
+"${COMPOSE[@]}" --profile tools run --rm -e "STRIPE_PRICE_MAP=$MAPA" operations scripts/sincronizar-precos-planos.mjs
 "${COMPOSE[@]}" up -d --wait --force-recreate api
 echo "Pagamentos ligados. Webhook: https://api.$DOMINIO/v1/stripe/webhook"
 grep -q '_live_' "$ETC/pagamento.env" || echo "Atenção: chave de TESTE. Para cobrar de verdade, rode de novo com a chave sk_live_."
