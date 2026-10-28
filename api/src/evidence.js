@@ -7,8 +7,8 @@ const idField={type:'string',pattern:uuid};
 const params={type:'object',additionalProperties:false,required:['id'],properties:{id:idField}};
 const unavailable=()=>Object.assign(new Error('O armazenamento de evidências está indisponível.'),{statusCode:503});
 function sessionId(context){
-  let id;
-  try{id=JSON.parse(Buffer.from((context.token||context.session?.access_token||'').split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
+  let id=context.sessionId||context.session?.session_id;
+  try{id ||=JSON.parse(Buffer.from((context.token||context.session?.access_token||'').split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
   if(typeof id!=='string'||!new RegExp(uuid).test(id))throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});
   return id;
 }

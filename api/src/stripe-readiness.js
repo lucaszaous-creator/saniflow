@@ -1,3 +1,4 @@
+import { databaseConfiguration } from './postgres/database.js';
 import pg from 'pg';
 import { stripeConfiguration } from './stripe-billing.js';
 
@@ -6,7 +7,7 @@ export function postgresStripeReadiness(env,{poolFactory=options=>new pg.Pool(op
   if(!config)return null;
   const pool=poolFactory({connectionString:config.databaseUrl,max:1,
     connectionTimeoutMillis:2500,idleTimeoutMillis:10000,query_timeout:3000,statement_timeout:2500,
-    ssl:config.production?{rejectUnauthorized:true,...(env.STRIPE_DATABASE_CA_PEM?{ca:env.STRIPE_DATABASE_CA_PEM}:{})}:false});
+    ssl:databaseConfiguration(config.databaseUrl,{...env,DATABASE_TLS:env.DATABASE_TLS??(config.production?'true':'false'),DATABASE_CA_PEM:env.STRIPE_DATABASE_CA_PEM||env.DATABASE_CA_PEM},{role:'saniflow_billing_worker'}).ssl});
   pool.on('error',()=>{});
   return {
     async check(){

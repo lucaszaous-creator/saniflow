@@ -3,11 +3,11 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import { createClient } from '@supabase/supabase-js';
+import { postgresBackend } from './postgres/backend.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { validateEnvironment } from './environment.js';
-import { bindRequestSignal, scopedFetch } from './network.js';
+import { bindRequestSignal } from './network.js';
 import { accountLimiter } from './account-limit.js';
 import { validatedPdf } from './pdf-validation.js';
 import { registerStripe } from './stripe-billing.js';
@@ -21,10 +21,9 @@ import { registerMembers } from './member-management.js';
 import { registerOperationalMetrics } from './operational-metrics.js';
 import { subscriptionRpcError } from './subscription-access.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,globalRateLimitMax=120}={}){
-validateEnvironment(env);
-const supabaseUrl=env.SUPABASE_URL?.replace(/\/+$/,'');
-const publicKey=env.SUPABASE_PUBLIC_KEY;
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120}={}){
+environmentValidator(env);
+const backend=backendImplementation??await postgresBackend(env);
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim()).filter(Boolean));
 const port=Number(env.API_PORT||8080);
 const host=env.API_HOST||'0.0.0.0';
@@ -37,26 +36,20 @@ const recoveryUrl=new URL(env.PASSWORD_RECOVERY_URL||'https://app.bopra.example/
 if(!webOrigins.has(recoveryUrl.origin)||recoveryUrl.hash||recoveryUrl.search||recoveryUrl.username||recoveryUrl.password||
    (env.NODE_ENV==='production'&&recoveryUrl.protocol!=='https:'))throw new Error('PASSWORD_RECOVERY_URL precisa ser uma URL do portal autorizada, sem parâmetros.');
 
-if(!supabaseUrl||!publicKey)throw new Error('Configure SUPABASE_URL e SUPABASE_PUBLIC_KEY.');
-if(env.SUPABASE_SERVICE_ROLE_KEY||publicKey.startsWith('sb_secret_'))throw new Error('A API aceita somente a chave pública do Supabase; nunca configure service_role.');
 if(!secureCookies&&env.NODE_ENV==='production')throw new Error('COOKIE_SECURE precisa ser true em produção.');
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('API_PORT inválida.');
 
-function client(headers={},signal){
-  return createClient(supabaseUrl,publicKey,{
-    auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
-    global:{headers,fetch:scopedFetch(supabaseUrl,fetchImplementation,{signal})}
-  });
-}
+const client=backend.createClient;
 
 const app=Fastify({
   bodyLimit:512*1024,
   ajv:{customOptions:{removeAdditional:false,coerceTypes:false}},
-  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0],remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
+  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0]?.replace(/(\/v1\/files\/ticket\/).*/, '$1[redacted]'),remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
   requestTimeout:30000,
   handlerTimeout:30000,
   trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false
 });
+app.addHook('onClose',async()=>backend.close?.());
 registerOperationalMetrics(app,env);
 const documentStore=documentStoreImplementation??postgresDocumentStore(env);
 if(documentStore)app.addHook('onClose',async()=>documentStore.close?.());
@@ -97,7 +90,7 @@ function unitTimeZone(unit){
 const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'},senha:{type:'string',minLength:8,maxLength:128}}}};
 const limitLoginAccount=accountLimiter();
 const loginPreHandler=async(request,reply)=>limitLoginAccount(request,reply);
-// GoTrue supports legacy 12-character tokens as well as its newer format.
+// Accept existing client refresh-token contracts; the backend validates token format.
 const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:12,maxLength:4096}}}};
 const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};
 
@@ -166,7 +159,7 @@ async function requireBearer(request){
   const supabase=client({Authorization:`Bearer ${token}`},request.serviceSignal);
   const {data,error}=await supabase.auth.getUser(token);
   if(error||!data?.user)throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
-  return {supabase,user:data.user,token};
+  return {supabase,user:data.user,token,sessionId:data.sessionId};
 }
 
 async function requireWebSession(request,reply){
@@ -181,7 +174,7 @@ async function requireWebSession(request,reply){
   if(verifyError||!verified?.user){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   authCookies(reply,session);
   const account=await accountFor(supabase,verified.user);
-  return {supabase,user:verified.user,session,account};
+  return {supabase,user:verified.user,session,account,sessionId:verified.sessionId||session.session_id};
 }
 
 function mobileSessionBody(session,account){
@@ -510,16 +503,17 @@ async function projectPortalData(supabase,account,snapshot){
   return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,models,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null};
 }
 
+if(backend.downloadTicket)app.get('/v1/files/ticket/:token',async(request,reply)=>{
+  const blob=await backend.downloadTicket(request.params.token);
+  reply.header('Cache-Control','no-store').header('Referrer-Policy','no-referrer')
+    .header('Content-Disposition','attachment; filename="arquivo"').type(blob.type||'application/octet-stream');
+  return reply.send(Buffer.from(await blob.arrayBuffer()));
+});
 app.get('/health',async()=>({status:'ok'}));
 app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_request,reply)=>{
   try{
-    const [database,auth,billing]=await Promise.all([
-      client({},_request.serviceSignal).rpc('api_readiness_v2'),
-      scopedFetch(supabaseUrl,fetchImplementation,{signal:_request.serviceSignal})(`${supabaseUrl}/auth/v1/settings`,{headers:{apikey:publicKey}}),
-      stripeReadiness?stripeReadiness.check():true
-    ]);
-    await auth.body?.cancel();
-    if(database.error||database.data!==true||!auth.ok||billing!==true)return reply.code(503).send({status:'unavailable'});
+    const [database,billing]=await Promise.all([backend.ready(_request.serviceSignal),stripeReadiness?stripeReadiness.check():true]);
+    if(database!==true||billing!==true)return reply.code(503).send({status:'unavailable'});
     return {status:'ready'};
   }catch{return reply.code(503).send({status:'unavailable'});}
 });
@@ -568,7 +562,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
 });
 
 await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
-if(!localMemberRoutes)await registerMembers(app,{env,fetchImplementation,requireWebSession,requireWebOrigin,requireCsrf});
+if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);
@@ -873,8 +867,8 @@ app.post('/v1/portal/documentos/:id/arquivo',{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply),document=await documentFor(context,request.params.id);
   if(!documentStore)return reply.code(503).send({erro:'O envio de documentos está indisponível. Tente novamente em alguns minutos.'});
-  let sessionId;
-  try{sessionId=JSON.parse(Buffer.from(context.session.access_token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
+  let sessionId=context.sessionId||context.session?.session_id;
+  try{sessionId ||=JSON.parse(Buffer.from(context.session.access_token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
   if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   const content=await validatedPdf(request.body.conteudo,request.body.nome);
   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString('hex')}.pdf`;

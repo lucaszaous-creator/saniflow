@@ -10,18 +10,24 @@
     "start": "node src/server.js",
     "check": "node --check src/server.js && node --check src/environment.js && node --check src/member-management.js && node --check src/member-contracts.js && node --check scripts/local-members.mjs && node --check scripts/localhost-app.mjs && node --check scripts/localhost-server.mjs && node --check scripts/test-members-postgres.mjs && node --check test/member-postgres.integration.mjs",
     "test": "node --test test/*.test.js",
-    "local:simulado": "node scripts/localhost-server.mjs"
+    "local:simulado": "node scripts/localhost-server.mjs",
+    "db:migrate": "node scripts/migrate-postgres.mjs",
+    "account:create": "node scripts/provision-postgres.mjs",
+    "test:native": "node --test test/native-postgres.integration.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.1.0",
     "@fastify/helmet": "^13.0.2",
     "@fastify/rate-limit": "^10.3.0",
-    "@supabase/supabase-js": "^2.95.0",
     "fastify": "^5.12.5",
     "jpeg-js": "^0.4.4",
     "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
-    "stripe": "^23.0.0"
+    "stripe": "^23.0.0",
+    "nodemailer": "10.1.1"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.95.0"
   }
 }

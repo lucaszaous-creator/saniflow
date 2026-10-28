@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import jpeg from 'jpeg-js';
-import { buildApp } from '../src/server.js';
+import { buildApp } from './support/legacy-server.js';
 import { validatedJpeg } from '../src/image-validation.js';
 import { evidenceStoreConfiguration, postgresEvidenceStore } from '../src/evidence-store.js';
 

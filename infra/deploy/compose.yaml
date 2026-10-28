@@ -30,7 +30,9 @@ services:
     logging:
       driver: json-file
       options: {max-size: 10m, max-file: '3'}
-    networks: [front]
+    networks: [front, database]
+    depends_on:
+      postgres: {condition: service_healthy}
   proxy:
     build: ./caddy
     image: bopra-proxy:2.11.7
@@ -59,10 +61,42 @@ services:
     networks:
       front:
         ipv4_address: 172.31.50.10
+  postgres:
+    command: [postgres, -c, shared_buffers=256MB]
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    env_file:
+      - path: ${BOPRA_POSTGRES_ENV_FILE:?Informe arquivo externo do PostgreSQL}
+        required: true
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [database]
+  operations:
+    profiles: [tools]
+    build:
+      context: ../..
+      dockerfile: infra/postgres/Dockerfile
+    env_file:
+      - path: ${BOPRA_OPERATIONS_ENV_FILE:?Informe arquivo externo de operações}
+        required: true
+    depends_on:
+      postgres: {condition: service_healthy}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [database]
 networks:
+  database:
+    internal: true
   front:
     ipam:
       config: [{subnet: 172.31.50.0/24}]
 volumes:
+  postgres_data:
   caddy_data:
   caddy_config:

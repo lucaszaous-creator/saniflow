@@ -4,7 +4,7 @@ import { PDFDocument, PDFDict, PDFName, PDFString } from 'pdf-lib';
 import { scopedFetch } from '../src/network.js';
 import { accountLimiter } from '../src/account-limit.js';
 import { validatedPdf } from '../src/pdf-validation.js';
-import { buildApp } from '../src/server.js';
+import { buildApp } from './support/legacy-server.js';
 
 test('fetch aceita somente destino fixo e proíbe redirects',async()=>{
   let calls=0;

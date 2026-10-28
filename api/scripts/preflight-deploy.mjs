@@ -1,5 +1,6 @@
 // Offline configuration gate. No network requests, deployment or purchases.
 import { validateEnvironment } from '../src/environment.js';
+import { databaseConfiguration } from '../src/postgres/database.js';
 import { lstat } from 'node:fs/promises';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,9 +9,9 @@ export function deploymentChecks(env) {
   const checks=[];
   const check=(id,ok)=>checks.push({id,ok:Boolean(ok)});
   let environment=false;try {validateEnvironment(env);environment=true;}catch{}
-  check('api_origins_public_key_tls',environment&&env.NODE_ENV==='production');
+  check('api_origins_postgres_tls',environment&&env.NODE_ENV==='production');
   check('secure_cookies',env.COOKIE_SECURE!=='false');
-  check('dedicated_auth_admin',Boolean(env.SUPABASE_AUTH_ADMIN_KEY)&&env.SUPABASE_AUTH_ADMIN_KEY!==env.SUPABASE_PUBLIC_KEY);
+  check('encrypted_recovery_mail',Boolean(env.SMTP_HOST&&env.SMTP_FROM)&&Buffer.from(env.MAIL_ENCRYPTION_KEY||'','base64').length===32);
   try {const recovery=new URL(env.PASSWORD_RECOVERY_URL);check('recovery_url',recovery.protocol==='https:'&&!recovery.search&&!recovery.hash&&!recovery.username&&!recovery.password&&(env.WEB_ORIGINS||'').split(',').map(x=>x.trim()).includes(recovery.origin));}catch{check('recovery_url',false);}
   check('restricted_stripe_live_key',/^rk_live_[A-Za-z0-9]{20,}$/.test(env.STRIPE_SECRET_KEY||''));
   check('stripe_webhook_secret',/^whsec_[A-Za-z0-9]{20,}$/.test(env.STRIPE_WEBHOOK_SECRET||''));
@@ -18,8 +19,10 @@ export function deploymentChecks(env) {
   let prices=false;try {const map=JSON.parse(env.STRIPE_PRICE_MAP);prices=['essencial','profissional','rede'].every(id=>/^price_[A-Za-z0-9]+$/.test(map[id]))&&new Set(Object.values(map)).size===3&&Object.keys(map).length===3;}catch{}
   check('commercial_price_catalog',prices);
   check('stripe_portal_configuration',/^bpc_[A-Za-z0-9]+$/.test(env.STRIPE_PORTAL_CONFIGURATION_ID||''));
-  let database=false;try{const u=new URL(env.STRIPE_DATABASE_URL);database=['postgres:','postgresql:'].includes(u.protocol)&&u.username==='saniflow_billing_worker'&&u.password&&u.hostname&&!['localhost','127.0.0.1'].includes(u.hostname)&&env.STRIPE_DATABASE_CA_PEM;}catch{}
-  check('dedicated_billing_worker_tls',database);
+  for(const [key,role] of Object.entries({DATABASE_URL:'bopra_api',AUTH_DATABASE_URL:'bopra_auth',DOCUMENT_DATABASE_URL:'saniflow_document_validator',EVIDENCE_DATABASE_URL:'saniflow_evidence_validator',STRIPE_DATABASE_URL:'saniflow_billing_worker'})){
+    let valid=false;try{databaseConfiguration(env[key],env,{role});valid=true;}catch{}
+    check('dedicated_'+key.toLowerCase(),valid);
+  }
   check('private_metrics_token',/^[A-Za-z0-9_-]{32,256}$/.test(env.METRICS_TOKEN||''));
   // Human operational proofs belong to the release manifest; configuration alone
   // cannot prove SMTP, DNS, backup restoration, store approval or VPS capacity.
