@@ -3,9 +3,9 @@
 O FAQ visível e o JSON-LD saem da mesma lista, por isso edite o conteúdo aqui
 e rode `python3 ferramentas/gerar-guias.py`.
 
-Autoria: defina BOPRA_AUTOR (nome real de quem assina os guias) no ambiente
-ao gerar. Sem a variável, os guias saem assinados pela "Equipe Bopra"
-(Organization). Nunca invente nome, credencial ou registro profissional."""
+Autoria: os guias são sempre assinados pela "Equipe Bopra" (Organization).
+O site não publica nome nem dados pessoais do dono do produto; nunca invente
+nome, credencial ou registro profissional."""
 import html, json, os, re
 from pathlib import Path
 
@@ -16,12 +16,8 @@ DATE = '2026-10-27'        # última revisão do conteúdo (dateModified)
 DATE_BR = '27/10/2026'
 e = html.escape
 
-# Autor único dos guias. O nome vem do ambiente; o papel é curto e verdadeiro.
-AUTOR = {
-    'nome': os.environ.get('BOPRA_AUTOR', '').strip(),
-    'papel': {'pt': 'fundador do Bopra', 'es': 'fundador de Bopra'},
-    'equipe': {'pt': 'Equipe Bopra', 'es': 'Equipo Bopra'},
-}
+# Autoria institucional: sem nome nem dados pessoais do dono do produto.
+AUTOR = {'equipe': {'pt': 'Equipe Bopra', 'es': 'Equipo Bopra'}}
 
 # Mesmo @id da Organization declarada na landing (site/index.html), para que
 # guias e landing descrevam uma entidade só. Sem sameAs: não há perfis oficiais.
@@ -40,15 +36,10 @@ BOPRA_PT = ('O Bopra é um software brasileiro de gestão de boas práticas e se
 
 
 def author_jsonld(lang):
-    if AUTOR['nome']:
-        return {'@type': 'Person', 'name': AUTOR['nome'], 'jobTitle': AUTOR['papel'][lang],
-                'worksFor': {'@id': ORG_ID}}
     return {'@type': 'Organization', '@id': ORG_ID, 'name': 'Bopra', 'url': BASE}
 
 
 def byline(lang):
-    if AUTOR['nome']:
-        return 'Por ' + AUTOR['nome'] + ', ' + AUTOR['papel'][lang]
     return AUTOR['equipe'][lang]
 
 
