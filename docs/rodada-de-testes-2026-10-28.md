@@ -11,7 +11,7 @@ a conclusão geral responde à pergunta final.
 | 2 | Refatoração segura do `site/portal/portal.js` em camadas | Passos 1 a 4 feitos (mapa e plano); execução pendente |
 | 3 | Auditoria de segurança (regras no front, segredos, RLS e policies) | Relatório completo (2 altos, 3 médios); correções esperam OK, uma por vez |
 | 4 | Idempotência de webhooks e pagamentos | Mapa e plano feitos; espera OK antes de alterar código |
-| 5 | _aguardando o pedido_ | — |
+| 5 | Condições de corrida (ler, decidir, gravar) | Lista e plano feitos; 2 corridas reais e 2 menores; espera OK e revisão das migrations |
 
 ## Teste 1 — testes de integração dos fluxos críticos
 
@@ -611,9 +611,99 @@ Não muda preço, valor, plano nem regra de cobrança. A fila de e-mail continua
 
 Mapa e plano feitos. Esperando OK antes do passo 1.
 
-## Teste 5
+## Teste 5 — condições de corrida
 
-_Aguardando o pedido._
+### Pedido
+
+Achar e corrigir race conditions. (1) listar todo "ler, decidir e gravar"
+(pedido, estoque, cupom, saldo, créditos, vagas, convites, contadores, recurso
+limitado); (2) dizer em uma frase o que acontece com 2 requisições iguais no
+mesmo milissegundo; (3) corrigir no banco, nesta ordem: constraint única,
+operação atômica, transação com lock da linha; (4) no front, desabilitar o
+botão durante o envio, só como conforto; (5) para cada correção, um teste com
+2 requisições simultâneas provando um só efeito.
+
+Regras: sem Redis, fila, lock em memória ou infraestrutura nova se o banco
+resolve; lista completa e plano antes de alterar; toda migration nova revisada
+pelo proprietário antes de rodar; se houver duplicados que impeçam a
+constraint, avisar e propor limpeza sem apagar nada.
+
+### Como foi mapeado
+
+Catálogo do PostgreSQL descartável (todas as funções que gravam, com o tipo de
+trava que usam), leitura das rotas da API (`api/src`) e dos formulários do
+portal (`site/portal`). Nada foi alterado.
+
+### Já protegidos (não precisam de correção)
+
+| # | Onde | Se 2 iguais chegarem juntas | Proteção que já existe |
+|---|---|---|---|
+| P1 | Faixa e código de lote (`reserve_lot_range`, `claim_lot_code`) | a segunda espera e recebe a mesma faixa ou o próximo código | lock da organização no banco + chave única dos códigos; teste `api/test/lot-range-postgres.integration.mjs:12`, `:20` |
+| P2 | Limite de membros do plano (`prepare_member_creation`, `finalize_member_creation`) | a segunda espera e é recusada se passar do limite | lock da organização + `member_requests` com `for update`; testes `member-postgres.integration.mjs:56`, `local-members.test.js:144` |
+| P3 | Limite de unidades (`save_portal_unit`) | a segunda espera; a mesma `request_id` não cria outra | lock da organização e do pedido |
+| P4 | Checkout (`billing_worker`) | as duas recebem a mesma sessão | `billing_accounts` com `for update` + intenção única; testes `stripe-postgres.integration.mjs:159`, `:209` |
+| P5 | Cliente na Stripe | a Stripe devolve o mesmo cliente | chave de idempotência por organização |
+| P6 | Webhook | um só efeito | lease por cliente + `billing_events` com o ID do evento como chave |
+| P7 | Gravação de registros (portal e sync) | a segunda é recusada por versão desatualizada | lock da organização + `versaoBase` + chave `(organização, entidade, id)` |
+| P8 | Troca do token de renovação (`api/src/postgres/auth.js:132`) | a segunda vê o token já usado | `for update` + `used_refresh` com chave única |
+| P9 | Uso do link de recuperação de senha (`auth.js:108`) | só uma redefine | `delete … returning` (atômico) |
+| P10 | Alertas de temperatura e resumo de validades | um e-mail só | `notification_log` com chave + `on conflict do nothing returning` |
+| P11 | Fila de e-mail (`api/src/postgres/mail.js:31`) | cada e-mail sai por um só worker | `for update skip locked` |
+| P12 | Envio de evidência e documento | um arquivo só | lock da organização + chaves únicas de caminho; `storage.objects (bucket, nome)` único |
+| P13 | Trial de 14 dias (`provision_organization`) | um trial só | lock da organização |
+
+Os locks são `pg_advisory_xact_lock` do próprio PostgreSQL, presos à
+transação: não são lock em memória da aplicação.
+
+### Corridas encontradas
+
+| # | Onde | Se 2 iguais chegarem juntas | Risco | Correção proposta (ordem pedida) |
+|---|---|---|---|---|
+| C1 | Portal: medição, lote, NC, compromisso, check-in e produto geram o ID do registro **dentro** do envio (`site/portal/portal.js:1005`, `:1022`, e os demais formulários de criação) | o botão desabilita o duplo clique, mas se a resposta se perder e a pessoa tentar de novo sai um **registro duplicado** (duas medições, dois lotes) | médio | (a) gerar o ID quando o formulário abre (como o equipamento já faz, `portal.js:695`); a chave `(organização, entidade, id)` já existente barra o segundo; e o servidor passa a responder "já aplicado" quando a repetição tiver o mesmo corpo, em vez de conflito |
+| C2 | E-mail de boas-vindas (`api/src/member-management.js:59`) | as duas chamadas com o mesmo `operacaoId` recebem o resultado guardado e **as duas enfileiram o e-mail** (`finalize_member_creation` devolve `req.result` para a segunda) | baixo | (a) coluna `dedupe_key` única (nula para os demais e-mails) em `auth.mail_outbox`, com `boas_vindas:<operacaoId>`, e `insert … on conflict do nothing`. Sem dado pessoal na chave |
+| C3 | Webhook do mesmo cliente ao mesmo tempo (do Teste 4) | efeito único, mas a segunda recebe **500** | baixo | responder `409` com `Retry-After` (sem mudar a trava) |
+| C4 | Duas abas renovando a sessão com o mesmo token ao mesmo tempo (`auth.js:132-135`) | a segunda pode ser lida como reuso de token e **encerrar a sessão** | baixo, a confirmar | confirmar com teste antes; a detecção de reuso é proteção e não será desligada. Se confirmar, a correção fica no front (uma renovação por vez entre abas), não no banco |
+
+Fora do escopo do banco: o limite de tentativas de login por conta é guardado
+na memória do processo (`api/src/account-limit.js`), o que vale enquanto a API
+roda numa instância só (é o caso da VPS). Se um dia houver réplicas, ele vai
+para uma tabela no Postgres, sem Redis.
+
+### Front (item 4)
+
+Já existe: o formulário genérico do portal desabilita o botão e mostra
+"Salvando…" (`site/portal/portal.js:602`); assinatura (`billing.js:36`) e
+membros (`members.js:57`, `:78`) também. Fica como conforto; a proteção é a do
+banco.
+
+### Plano
+
+1. **Testes primeiro**, com 2 requisições simultâneas no Postgres real:
+   - C1: duas `POST /v1/portal/alteracao` com o mesmo ID e corpo → 1 registro,
+     as duas com sucesso; mesmo ID com corpo diferente → a segunda recusada;
+   - C2: duas criações do mesmo membro com o mesmo `operacaoId` → 1 e-mail na
+     fila (`api/test/member-postgres.integration.mjs`);
+   - C3: duas entregas simultâneas do mesmo evento → 1 efeito, nenhuma 500;
+   - C4: duas renovações simultâneas com o mesmo token → registrar o que
+     acontece (sessão viva ou encerrada);
+   - regressão dos já protegidos que ainda não têm teste concorrente: P3
+     (limite de unidades), P8 (renovação) e P9 (link de recuperação).
+2. **Migration C2** (`dedupe_key` em `auth.mail_outbox`) — mostrada para
+   revisão antes de rodar. Coluna nova e nula, então nenhum dado existente
+   impede o índice único.
+3. **C1 no servidor**: repetição idêntica de criação vira "já aplicado" (pode
+   precisar de migration na função de gravação; também passa por revisão).
+4. **C1 no portal**: ID gerado quando o formulário abre; e2e com o Jev
+   cobrindo "salvar, perder a resposta, salvar de novo" → um registro só.
+5. **C3** na rota do webhook.
+6. **C4** só depois do teste do passo 1, com proposta separada.
+7. Rodar a suíte da API, as integrações com Postgres, o `npx e2e run` e o CI.
+
+Nenhuma infraestrutura nova: tudo resolve no PostgreSQL.
+
+### Situação
+
+Lista e plano feitos. Esperando OK; cada migration é mostrada antes de rodar.
 
 ## Conclusão
 
