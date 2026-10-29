@@ -7,12 +7,15 @@ export function authService(pool,{sendRecovery,origin}={}){
   async function active(c,id){
     return (await c.query('select auth.account_enabled($1::uuid) as enabled',[id])).rows[0]?.enabled===true;
   }
-  async function mint(c,user,purpose='access',sessionId=randomUUID()){
+  // Sessão por PIN (item 9): vida total menor e o aparelho da cozinha gravado,
+  // para revogar o aparelho derrubar a sessão. Sem essas opções, nada muda.
+  async function mint(c,user,purpose='access',sessionId=randomUUID(),{lifetimeMinutes,sharedDeviceId}={}){
     const access=token(),refresh=token(),minutes=purpose==='recovery'?5:15;
-    const r=await c.query(`insert into auth.sessions(id,user_id,not_after,access_hash,access_expires_at,refresh_hash,purpose)
-      values($1,$2,now()+($7::int*interval '1 minute'),$3,now()+($6::int*interval '1 minute'),$4,$5)
+    const device=sharedDeviceId?{column:',shared_device_id',value:',$8',params:[sharedDeviceId]}:{column:'',value:'',params:[]};
+    const r=await c.query(`insert into auth.sessions(id,user_id,not_after,access_hash,access_expires_at,refresh_hash,purpose${device.column})
+      values($1,$2,now()+($7::int*interval '1 minute'),$3,now()+($6::int*interval '1 minute'),$4,$5${device.value})
       returning extract(epoch from access_expires_at)::bigint as expires_at`,
-      [sessionId,user.id,digest(access),digest(refresh),purpose,minutes,purpose==='recovery'?5:43200]);
+      [sessionId,user.id,digest(access),digest(refresh),purpose,minutes,purpose==='recovery'?5:(lifetimeMinutes??43200),...device.params]);
     return {access_token:access,refresh_token:refresh,expires_in:minutes*60,expires_at:Number(r.rows[0].expires_at),
       token_type:'bearer',session_id:sessionId,user:publicUser(user)};
   }
@@ -151,5 +154,5 @@ export function authService(pool,{sendRecovery,origin}={}){
       return out;
     }
   }
-  return {client,validate,admin};
+  return {client,validate,admin,mint,active};
 }

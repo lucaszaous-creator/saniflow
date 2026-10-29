@@ -302,7 +302,12 @@ data class NaoConformidadeEntidade(
     val verificacaoDescricao: String? = null,
     val verificacaoEm: Instant? = null,
     /** Última versão confirmada pelo servidor para detectar edição concorrente. */
-    val versaoNoServidor: Long? = null
+    val versaoNoServidor: Long? = null,
+    /** 5W2H do plano de ação (G17), opcionais; migração 16 → 17. */
+    val porQue: String? = null,
+    val onde: String? = null,
+    val como: String? = null,
+    val custoEstimadoCentavos: Long? = null
 )
 
 @Entity(

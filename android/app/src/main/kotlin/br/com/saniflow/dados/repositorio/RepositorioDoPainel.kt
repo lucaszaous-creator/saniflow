@@ -12,6 +12,8 @@ import br.com.saniflow.core.painel.AlertaDoPainel
 import br.com.saniflow.core.painel.Carteira
 import br.com.saniflow.core.painel.CompromissoNoPainel
 import br.com.saniflow.core.painel.ConformidadeDaUnidade
+import br.com.saniflow.core.painel.ContagemDoDia
+import br.com.saniflow.core.painel.TendenciaDaNota
 import br.com.saniflow.core.painel.EquipeDaSemana
 import br.com.saniflow.core.painel.EstadoDosModulos
 import br.com.saniflow.core.painel.ItemDoDia
@@ -25,6 +27,7 @@ import br.com.saniflow.core.painel.TipoDeResultado
 import br.com.saniflow.core.painel.TurnoDaCozinha
 import br.com.saniflow.core.painel.UnidadeNaCarteira
 import br.com.saniflow.core.painel.VisitaNoPainel
+import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.dados.local.CadastroDao
 import br.com.saniflow.dados.local.LoteDao
 import br.com.saniflow.dados.local.TemperaturaDao
@@ -57,7 +60,9 @@ class RepositorioDoPainel(
     private val temperaturaDao: TemperaturaDao,
     private val visitaDao: VisitaDao,
     private val repositorioDeCadastro: RepositorioDeCadastro,
-    private val fuso: ZoneId = ZoneId.systemDefault()
+    private val fuso: ZoneId = ZoneId.systemDefault(),
+    /** Ocorrências sem encerramento entram no «Precisa de atenção» (G8). */
+    private val ocorrenciaDao: br.com.saniflow.dados.local.OcorrenciaDao? = null
 ) {
 
     /** O Início da responsável técnica e da nutricionista. */
@@ -66,7 +71,9 @@ class RepositorioDoPainel(
         val alertas: List<AlertaDoPainel>,
         val conformidade: ConformidadeDaUnidade?,
         val carteira: List<UnidadeNaCarteira>,
-        val equipe: EquipeDaSemana?
+        val equipe: EquipeDaSemana?,
+        /** Nota do dia da unidade atual com os últimos 30 dias (item 3 do plano). */
+        val notaDoDia: TendenciaDaNota? = null
     )
 
     /** O Início da equipe da cozinha. */
@@ -105,14 +112,19 @@ class RepositorioDoPainel(
         val minhas = (emAndamento.filter { it.donoId == eu.valor } + encerradasHoje).map { visitaNoPainel(it) }
 
         val abertasPorUnidade = visitaDao.todasAbertasAgora().groupingBy { it.unidadeId }.eachCount()
+        val validadesPorUnidade = loteDao.todosAtivos().groupBy { it.unidadeId }
+            .mapValues { (_, lotes) -> ResumoDeValidades.de(lotes.map { it.venceEm }, agora) }
+        val historico = historicoDeVisitas(unidades.map { it.id }, hoje)
         val carteira = unidades.map { unidade ->
-            val ultima = visitaDao.ultimaEncerrada(unidade.id)
+            val validades = validadesPorUnidade[unidade.id]
             UnidadeNaCarteira(
                 unidadeId = Id(unidade.id),
                 nome = unidade.nome,
-                ultimoPercentual = ultima?.let { notaDa(it) },
+                ultimoPercentual = historico[unidade.id]?.ultimoPercentual,
                 acoesAbertas = abertasPorUnidade[unidade.id] ?: 0,
-                diasSemVisita = ultima?.encerradaEm?.let { ChronoUnit.DAYS.between(it.atZone(fuso).toLocalDate(), hoje) },
+                diasSemVisita = historico[unidade.id]?.diasSemVisita,
+                lotesVencidos = validades?.vencidos ?: 0,
+                lotesVencemEm48h = validades?.vencemEm48h ?: 0,
                 visitaEmAndamento = emAndamento.any { it.unidadeId == unidade.id },
                 compromissoDeHoje = compromissos.firstOrNull {
                     it.unidadeId.valor == unidade.id && it.quando.toLocalDate() == hoje &&
@@ -130,7 +142,8 @@ class RepositorioDoPainel(
                 }
             },
             carteira = Carteira.porRisco(carteira),
-            equipe = EquipeDaSemana.de(eu, compromissos, hoje)
+            equipe = EquipeDaSemana.de(eu, compromissos, hoje),
+            notaDoDia = unidadeAtual?.let { tendenciaDaNota(it, agora) }
         )
     }
 
@@ -227,6 +240,24 @@ class RepositorioDoPainel(
         }
     }
 
+    /**
+     * Nota do dia e os 30 dias anteriores, contados com a mesma regra do portal
+     * ([ContagemDoDia]). Lotes: os 500 mais recentes da unidade, que cobrem com
+     * folga um mês de produção.
+     */
+    suspend fun tendenciaDaNota(unidade: Id, agora: LocalDateTime): TendenciaDaNota {
+        val inicio = agora.toLocalDate().minusDays(30)
+        return ContagemDoDia.tendencia(
+            agora = agora,
+            zona = fuso,
+            equipamentos = cadastroDao.equipamentosAgora(unidade.valor).map { it.paraDominio() },
+            medicoes = temperaturaDao.doPeriodoAgora(unidade.valor, inicio.atStartOfDay(fuso).toInstant(), agora.atZone(fuso).toInstant())
+                .map { it.paraDominio() },
+            lotes = loteDao.recentesAgora(unidade.valor, 500).map { it.paraDominio() },
+            naoConformidades = visitaDao.todasDaUnidade(unidade.valor).first().map { it.paraDominio() }
+        )
+    }
+
     // ── Partes ────────────────────────────────────────────────────────────
 
     private suspend fun alertas(unidade: Id, agora: LocalDateTime): List<AlertaDoPainel> = PrecisaDeAtencao.alertas(
@@ -234,7 +265,10 @@ class RepositorioDoPainel(
         medicoes = medicoesDeHoje(unidade, agora.toLocalDate()),
         lotesAtivos = loteDao.ativosAgora(unidade.valor).map { it.paraDominio() },
         documentos = cadastroDao.documentosAgora(unidade.valor).map { it.paraDominio() },
-        agora = agora
+        agora = agora,
+        ocorrenciasAbertas = ocorrenciaDao?.categoriasSemEncerramento(unidade.valor).orEmpty().mapNotNull { categoria ->
+            br.com.saniflow.core.ocorrencia.CategoriaDeOcorrencia.entries.firstOrNull { it.name == categoria }
+        }
     )
 
     private suspend fun medicoesDeHoje(unidade: Id, hoje: LocalDate) = temperaturaDao.doPeriodoAgora(
@@ -288,6 +322,22 @@ class RepositorioDoPainel(
             percentual = if (linha.encerradaEm != null) notaDa(linha) else null
         )
     }
+
+    /** Nota e tempo desde a última visita encerrada de cada unidade. */
+    data class HistoricoDeVisitas(val ultimoPercentual: Int?, val diasSemVisita: Long?)
+
+    /**
+     * A parte da carteira que vem das visitas encerradas. A troca de unidade usa a
+     * mesma conta do Início, para as duas telas ordenarem igual.
+     */
+    suspend fun historicoDeVisitas(unidades: Collection<String>, hoje: LocalDate): Map<String, HistoricoDeVisitas> =
+        unidades.associateWith { id ->
+            val ultima = visitaDao.ultimaEncerrada(id)
+            HistoricoDeVisitas(
+                ultimoPercentual = ultima?.let { notaDa(it) },
+                diasSemVisita = ultima?.encerradaEm?.let { ChronoUnit.DAYS.between(it.atZone(fuso).toLocalDate(), hoje) }
+            )
+        }
 
     /** Nota recalculada das respostas, pelo modelo que a visita usou — como no comparativo. */
     private suspend fun notaDa(linha: VisitaEntidade): Int? {

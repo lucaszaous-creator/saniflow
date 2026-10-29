@@ -1,0 +1,119 @@
+{
+  "comentario": "Manutenção, chamados e calibração (G9). Conferidos por ManutencaoTest (núcleo) e por api/test/manutencao.test.js (api/src/manutencao.js). O servidor (20261030130000_manutencao_e_calibracao.sql) usa os mesmos códigos e a mesma conta de tolerância e de próxima calibração.",
+  "hoje": "2026-10-29",
+  "proximasPreventivas": [
+    { "nome": "sem realização, vale o início", "inicio": "2026-11-03", "ultima": null, "periodicidade": "MENSAL", "proxima": "2026-11-03" },
+    { "nome": "mês curto não estoura", "inicio": "2026-01-10", "ultima": "2026-01-31", "periodicidade": "MENSAL", "proxima": "2026-02-28" },
+    { "nome": "29 de fevereiro mais um ano", "inicio": "2023-01-01", "ultima": "2024-02-29", "periodicidade": "ANUAL", "proxima": "2025-02-28" },
+    { "nome": "quinzenal conta da última", "inicio": "2026-10-01", "ultima": "2026-10-20", "periodicidade": "QUINZENAL", "proxima": "2026-11-03" },
+    { "nome": "semanal", "inicio": "2026-10-01", "ultima": "2026-10-27", "periodicidade": "SEMANAL", "proxima": "2026-11-03" },
+    { "nome": "semestral no fim do mês", "inicio": "2026-01-01", "ultima": "2026-08-31", "periodicidade": "SEMESTRAL", "proxima": "2027-02-28" },
+    { "nome": "trimestral", "inicio": "2026-01-01", "ultima": "2026-07-15", "periodicidade": "TRIMESTRAL", "proxima": "2026-10-15" },
+    { "nome": "bimestral vira o ano", "inicio": "2025-01-01", "ultima": "2025-12-31", "periodicidade": "BIMESTRAL", "proxima": "2026-02-28" }
+  ],
+  "prazos": [
+    { "vencimento": "2026-10-15", "aviso": 7, "codigo": "ATRASADO", "texto": "Venceu em 15/10/2026" },
+    { "vencimento": "2026-10-29", "aviso": 7, "codigo": "VENCE_EM_BREVE", "texto": "Vence hoje" },
+    { "vencimento": "2026-10-30", "aviso": 7, "codigo": "VENCE_EM_BREVE", "texto": "Vence em 1 dia" },
+    { "vencimento": "2026-11-05", "aviso": 7, "codigo": "VENCE_EM_BREVE", "texto": "Vence em 7 dias" },
+    { "vencimento": "2026-11-06", "aviso": 7, "codigo": "EM_DIA", "texto": "Em dia até 06/11/2026" },
+    { "vencimento": "2026-11-28", "aviso": 30, "codigo": "VENCE_EM_BREVE", "texto": "Vence em 30 dias" }
+  ],
+  "tolerancias": [
+    { "desvio": 0.3, "tolerancia": 0.5, "dentro": true },
+    { "desvio": 1.0, "tolerancia": 1.0, "dentro": true },
+    { "desvio": -1.0, "tolerancia": 1.0, "dentro": true },
+    { "desvio": -1.01, "tolerancia": 1.0, "dentro": false },
+    { "desvio": 1.5, "tolerancia": 1.0, "dentro": false },
+    { "desvio": 0.05, "tolerancia": 0.1, "dentro": true },
+    { "desvio": 0.15, "tolerancia": 0.1, "dentro": false }
+  ],
+  "proximasCalibracoes": [
+    { "calibradoEm": "2026-08-31", "meses": 6, "proxima": "2027-02-28" },
+    { "calibradoEm": "2026-02-28", "meses": 12, "proxima": "2027-02-28" },
+    { "calibradoEm": "2025-10-29", "meses": 12, "proxima": "2026-10-29" }
+  ],
+  "graus": [
+    { "valor": 1.5, "texto": "1,5 °C" },
+    { "valor": -0.25, "texto": "-0,25 °C" },
+    { "valor": 2, "texto": "2,0 °C" },
+    { "valor": 0, "texto": "0,0 °C" },
+    { "valor": -0.004, "texto": "0,0 °C" }
+  ],
+  "aberturas": [
+    { "descricao": "Porta não fecha direito", "urgencia": "ALTA", "motivo": null },
+    { "descricao": "curta", "urgencia": "ALTA", "motivo": "CHAMADO_DESCRICAO_CURTA" },
+    { "descricao": "   Ruído alto   ", "urgencia": "BAIXA", "motivo": null },
+    { "descricao": "Compressor desligando sozinho", "urgencia": "URGENTE", "motivo": "CHAMADO_URGENCIA_INVALIDA" },
+    { "descricao": "Compressor desligando sozinho", "urgencia": null, "motivo": "CHAMADO_URGENCIA_INVALIDA" }
+  ],
+  "transicoes": [
+    { "antes": "ABERTO", "depois": "EM_ATENDIMENTO", "gestao": true, "resolucao": null, "motivo": null },
+    { "antes": "ABERTO", "depois": "EM_ATENDIMENTO", "gestao": false, "resolucao": null, "motivo": "SEM_PERMISSAO" },
+    { "antes": "ABERTO", "depois": "RESOLVIDO", "gestao": true, "resolucao": "Borracha da porta trocada", "motivo": null },
+    { "antes": "EM_ATENDIMENTO", "depois": "RESOLVIDO", "gestao": true, "resolucao": "  curta  ", "motivo": "CHAMADO_RESOLUCAO_OBRIGATORIA" },
+    { "antes": "EM_ATENDIMENTO", "depois": "ABERTO", "gestao": true, "resolucao": null, "motivo": "CHAMADO_TRANSICAO_INVALIDA" },
+    { "antes": "RESOLVIDO", "depois": "ABERTO", "gestao": true, "resolucao": null, "motivo": "CHAMADO_RESOLVIDO" },
+    { "antes": "ABERTO", "depois": "ABERTO", "gestao": false, "resolucao": null, "motivo": null }
+  ],
+  "proximasSituacoes": [
+    { "atual": "ABERTO", "gestao": true, "situacoes": ["EM_ATENDIMENTO", "RESOLVIDO"] },
+    { "atual": "EM_ATENDIMENTO", "gestao": true, "situacoes": ["RESOLVIDO"] },
+    { "atual": "RESOLVIDO", "gestao": true, "situacoes": [] },
+    { "atual": "ABERTO", "gestao": false, "situacoes": [] }
+  ],
+  "pendencias": {
+    "planos": [
+      { "id": "p1", "unidadeId": "u1", "equipamentoId": "e1", "equipamentoNome": "Câmara fria", "titulo": "Limpeza do condensador", "periodicidade": "MENSAL", "inicio": "2026-01-01", "ultimaRealizacao": "2026-09-20", "ativo": true },
+      { "id": "p2", "unidadeId": "u1", "equipamentoId": "e2", "equipamentoNome": "Freezer", "titulo": "Troca da borracha", "periodicidade": "ANUAL", "inicio": "2026-01-01", "ultimaRealizacao": "2026-03-01", "ativo": true },
+      { "id": "p3", "unidadeId": "u1", "equipamentoId": "e1", "equipamentoNome": "Câmara fria", "titulo": "Plano desativado", "periodicidade": "SEMANAL", "inicio": "2026-01-01", "ultimaRealizacao": null, "ativo": false },
+      { "id": "p4", "unidadeId": "u1", "equipamentoId": "e2", "equipamentoNome": "Freezer", "titulo": "Degelo", "periodicidade": "SEMANAL", "inicio": "2026-10-25", "ultimaRealizacao": null, "ativo": true }
+    ],
+    "calibracoes": [
+      { "id": "c1", "unidadeId": "u1", "equipamentoId": "e1", "equipamentoNome": "Câmara fria", "calibradoEm": "2025-09-01", "desvioC": 0.4, "toleranciaC": 1.0, "validadeMeses": 12, "registradaEmMillis": 1 },
+      { "id": "c2", "unidadeId": "u1", "equipamentoId": "e1", "equipamentoNome": "Câmara fria", "calibradoEm": "2026-10-01", "desvioC": 1.5, "toleranciaC": 1.0, "validadeMeses": 12, "registradaEmMillis": 2 },
+      { "id": "c3", "unidadeId": "u1", "equipamentoId": "e2", "equipamentoNome": "Freezer", "calibradoEm": "2025-10-10", "desvioC": -0.3, "toleranciaC": 0.5, "validadeMeses": 12, "registradaEmMillis": 3 },
+      { "id": "c4", "unidadeId": "u1", "equipamentoId": "e3", "equipamentoNome": "Balcão", "calibradoEm": "2026-05-01", "desvioC": 0, "toleranciaC": 1.0, "validadeMeses": 6, "registradaEmMillis": 4 }
+    ],
+    "chamados": [
+      { "id": "t1", "unidadeId": "u1", "equipamentoId": "e3", "equipamentoNome": "Balcão", "urgencia": "ALTA", "situacao": "ABERTO" },
+      { "id": "t2", "unidadeId": "u1", "equipamentoId": "e1", "equipamentoNome": "Câmara fria", "urgencia": "ALTA", "situacao": "RESOLVIDO" },
+      { "id": "t3", "unidadeId": "u1", "equipamentoId": "e2", "equipamentoNome": "Freezer", "urgencia": "MEDIA", "situacao": "ABERTO" },
+      { "id": "t4", "unidadeId": "u1", "equipamentoId": "e1", "equipamentoNome": "Câmara fria", "urgencia": "ALTA", "situacao": "EM_ATENDIMENTO" }
+    ],
+    "esperado": [
+      { "tipo": "CHAMADO_URGENTE", "equipamentoId": "e3", "titulo": "Balcão: chamado urgente", "detalhe": "Aberto", "critica": true },
+      { "tipo": "CHAMADO_URGENTE", "equipamentoId": "e1", "titulo": "Câmara fria: chamado urgente", "detalhe": "Em atendimento", "critica": true },
+      { "tipo": "CALIBRACAO_REPROVADA", "equipamentoId": "e1", "titulo": "Câmara fria: termômetro fora da tolerância", "detalhe": "Desvio de 1,5 °C na calibração de 01/10/2026", "critica": true },
+      { "tipo": "CALIBRACAO_VENCIDA", "equipamentoId": "e2", "titulo": "Freezer: calibração vencida", "detalhe": "Venceu em 10/10/2026", "critica": false },
+      { "tipo": "PREVENTIVA_ATRASADA", "equipamentoId": "e1", "titulo": "Câmara fria: Limpeza do condensador", "detalhe": "Preventiva atrasada desde 20/10/2026", "critica": false },
+      { "tipo": "PREVENTIVA_ATRASADA", "equipamentoId": "e2", "titulo": "Freezer: Degelo", "detalhe": "Preventiva atrasada desde 25/10/2026", "critica": false }
+    ]
+  },
+  "mensagens": {
+    "CHAMADO_DESCRICAO_CURTA": "Descreva o problema com pelo menos 10 caracteres.",
+    "CHAMADO_URGENCIA_INVALIDA": "Escolha a urgência: baixa, média ou alta.",
+    "CHAMADO_TRANSICAO_INVALIDA": "Esta mudança de situação não é permitida.",
+    "CHAMADO_RESOLVIDO": "Este chamado já foi resolvido e não muda mais.",
+    "CHAMADO_RESOLUCAO_OBRIGATORIA": "Conte o que foi feito para resolver (pelo menos 10 caracteres).",
+    "CHAMADO_LEITURA_INVALIDA": "A leitura escolhida não é deste equipamento ou não está fora da faixa.",
+    "CHAMADO_IMUTAVEL": "Equipamento, descrição e leitura não mudam depois que o chamado é aberto.",
+    "SEM_PERMISSAO": "Só a responsável técnica ou a nutricionista muda a situação do chamado.",
+    "EQUIPAMENTO_INVALIDO": "Escolha um equipamento desta unidade.",
+    "PLANO_TITULO_OBRIGATORIO": "Diga o que a preventiva faz (2 a 160 caracteres).",
+    "PLANO_PERIODICIDADE_INVALIDA": "Escolha de quanto em quanto tempo a preventiva se repete.",
+    "PLANO_INICIO_OBRIGATORIO": "Informe a data da primeira realização.",
+    "PLANO_REALIZACAO_INVALIDA": "A data da realização vai até hoje.",
+    "PLANO_IMUTAVEL": "O equipamento do plano não muda. Crie outro plano.",
+    "CALIBRACAO_DATA_INVALIDA": "Informe a data da calibração: até hoje e nos últimos 5 anos.",
+    "CALIBRACAO_PADRAO_OBRIGATORIO": "Informe o padrão de referência usado na calibração.",
+    "CALIBRACAO_DESVIO_INVALIDO": "Informe o desvio medido, entre -10 e 10 °C.",
+    "CALIBRACAO_TOLERANCIA_INVALIDA": "Informe a tolerância aceita, entre 0,1 e 5 °C.",
+    "CALIBRACAO_VALIDADE_INVALIDA": "A validade da calibração vai de 1 a 36 meses.",
+    "CALIBRACAO_CERTIFICADO_INVALIDO": "Escolha um documento desta unidade como certificado.",
+    "CALIBRACAO_IMUTAVEL": "Os dados medidos não mudam depois de gravados. Registre uma nova calibração.",
+    "TEXTO_INVALIDO": "Remova caracteres especiais do texto.",
+    "TEXTO_LONGO": "Um dos textos passou do limite.",
+    "DATA_INVALIDA": "Informe uma data válida."
+  }
+}

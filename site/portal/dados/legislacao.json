@@ -1,0 +1,1080 @@
+{
+  "versao": 1,
+  "conferidaEm": "2026-10-28",
+  "aviso": "Resumos próprios do Bopra para consulta rápida. Vale sempre o texto publicado no Diário Oficial.",
+  "temas": [
+    {
+      "id": "boas-praticas",
+      "nome": "Boas práticas"
+    },
+    {
+      "id": "rotulagem",
+      "nome": "Rotulagem e alergênicos"
+    },
+    {
+      "id": "alimentacao-escolar",
+      "nome": "Alimentação escolar"
+    },
+    {
+      "id": "agua",
+      "nome": "Água"
+    },
+    {
+      "id": "transporte",
+      "nome": "Transporte"
+    },
+    {
+      "id": "appcc",
+      "nome": "APPCC"
+    }
+  ],
+  "normas": [
+    {
+      "id": "rdc-216-2004",
+      "sigla": "RDC 216/2004",
+      "titulo": "Regulamento Técnico de Boas Práticas para Serviços de Alimentação",
+      "orgao": "ANVISA",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [
+        "RDC 52/2014"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "boas-praticas",
+        "agua",
+        "transporte"
+      ],
+      "paraQuem": "Serviços de alimentação: restaurantes, lanchonetes, padarias, cantinas, bufês, cozinhas industriais e institucionais, incluindo as de serviços de saúde.",
+      "resumo": "É a regra nacional de boas práticas para quem prepara e serve comida: restaurantes, lanchonetes, padarias, cantinas, bufês, cozinhas industriais e institucionais. A RDC 52/2014 ajustou o objetivo e ampliou o alcance para incluir as unidades de alimentação e nutrição de serviços de saúde. Estados e municípios podem ter normas mais detalhadas, que se somam a esta. A Anvisa colocou a revisão desta RDC na Agenda Regulatória 2026/2027 (Tema 3.27), mas até a data deste catálogo não há norma substituta publicada.",
+      "pontosChave": [
+        {
+          "texto": "Na cocção, todas as partes do alimento precisam chegar a pelo menos 70 °C; valores menores só valem se a combinação de tempo e temperatura comprovadamente garantir a segurança.",
+          "referencia": "item 4.8.8"
+        },
+        {
+          "texto": "Comida pronta mantida quente deve ficar acima de 60 °C e por no máximo 6 horas.",
+          "referencia": "item 4.8.15"
+        },
+        {
+          "texto": "No resfriamento, o alimento cozido deve cair de 60 °C para 10 °C em até 2 horas; depois vai para refrigeração abaixo de 5 °C ou congelamento a -18 °C ou menos.",
+          "referencia": "item 4.8.16"
+        },
+        {
+          "texto": "Preparação pronta guardada a 4 °C ou menos pode ser usada por no máximo 5 dias; o recipiente deve trazer nome do produto, data de preparo e validade.",
+          "referencia": "itens 4.8.17 e 4.8.18"
+        },
+        {
+          "texto": "Descongelar sob refrigeração abaixo de 5 °C (ou no micro-ondas se for cozinhar em seguida) e nunca recongelar o que foi descongelado.",
+          "referencia": "itens 4.8.12 a 4.8.14"
+        },
+        {
+          "texto": "Óleo de fritura não pode passar de 180 °C e deve ser trocado assim que apresentar alteração evidente.",
+          "referencia": "item 4.8.11"
+        },
+        {
+          "texto": "Reservatório de água higienizado no máximo a cada 6 meses, com registro. Se a água vier de poço ou outra solução alternativa, a potabilidade precisa de laudo laboratorial semestral.",
+          "referencia": "itens 4.4.1 e 4.4.4"
+        },
+        {
+          "texto": "Manter Manual de Boas Práticas e quatro POPs obrigatórios: higienização de instalações/equipamentos/móveis, controle de pragas, higienização do reservatório e higiene e saúde dos manipuladores. Os POPs devem ser aprovados, datados e assinados.",
+          "referencia": "itens 4.11.1, 4.11.2, 4.11.4 e 4.11.5"
+        },
+        {
+          "texto": "Registros de controle devem ser guardados por pelo menos 30 dias contados da data de preparação.",
+          "referencia": "item 4.11.3"
+        },
+        {
+          "texto": "O responsável pela manipulação (dono ou funcionário designado) precisa de curso que cubra contaminantes, doenças transmitidas por alimentos, manipulação higiênica e boas práticas; manipuladores devem ser capacitados e supervisionados periodicamente, com comprovação documental.",
+          "referencia": "itens 4.6.7, 4.12.1 e 4.12.2"
+        },
+        {
+          "texto": "Quando as medidas preventivas não bastarem, o controle químico deve ser feito por empresa especializada, e o comprovante de execução fica arquivado.",
+          "referencia": "itens 4.3.2 e 4.11.6"
+        },
+        {
+          "texto": "Alimento preparado transportado com identificação e em condições de tempo e temperatura que não comprometam a segurança.",
+          "referencia": "itens 4.9.2 e 4.9.3"
+        }
+      ],
+      "modulos": [
+        "temperaturas",
+        "validades",
+        "documentos",
+        "visitas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Biblioteca Virtual em Saúde do Ministério da Saúde: texto da RDC 216/2004",
+          "url": "https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2004/res0216_15_09_2004.html"
+        },
+        {
+          "rotulo": "AnvisaLegis: texto da RDC 216/2004 (Vigente com Alterações)",
+          "url": "https://anvisalegis.datalegis.net/action/ActionDatalegis.php?acao=abrirTextoAto&tipo=RDC&numeroAto=00000216&seqAto=000&valorAno=2004&orgao=RDC%2FDC%2FANVISA%2FMS&codTipo=&desItem=&desItemFim=&cod_menu=1696&cod_modulo=134&pesquisa=true"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seção 3.2",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "Publicada no DOU de 16/09/2004. Não se aplica a lactários, unidades de terapia de nutrição enteral, bancos de leite humano nem à indústria. Normas estaduais e municipais podem ser mais rigorosas e valem junto com esta: em São Paulo, por exemplo, a CVS 3/2026 exigirá cocção a 75 °C e guarda de registros por 180 dias a partir de 01/02/2027."
+    },
+    {
+      "id": "rdc-275-2002",
+      "sigla": "RDC 275/2002",
+      "titulo": "POPs para estabelecimentos produtores/industrializadores de alimentos e Lista de Verificação das Boas Práticas de Fabricação",
+      "orgao": "ANVISA",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2002-10-23",
+      "alteradaPor": [],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "boas-praticas"
+      ],
+      "paraQuem": "Indústrias e produtores de alimentos. Muito usada por consultorias como modelo de lista de verificação.",
+      "resumo": "Complementa a Portaria SVS/MS 326/1997 para a indústria de alimentos: define quais POPs a fábrica precisa ter e traz a lista de verificação usada pela vigilância sanitária nas inspeções. Também é muito usada como modelo de checklist por consultores e RTs de cozinhas, embora formalmente seja voltada a produtores/industrializadores. Continua vigente; a Anvisa tem a revisão como Tema 3.28 da Agenda Regulatória 2026/2027.",
+      "pontosChave": [
+        {
+          "texto": "Oito POPs obrigatórios: higienização de instalações e equipamentos; potabilidade da água; higiene e saúde dos manipuladores; manejo de resíduos; manutenção preventiva e calibração; controle de pragas; seleção de matérias-primas, ingredientes e embalagens; e recolhimento de alimentos.",
+          "referencia": "Anexo I, item 4.1.1"
+        },
+        {
+          "texto": "O POP de água deve dizer pontos de coleta, frequência, análises, metodologia e responsáveis; se a análise for terceirizada, guardar o laudo do laboratório.",
+          "referencia": "Anexo I, item 4.2.2"
+        },
+        {
+          "texto": "O POP de saúde dos manipuladores deve listar os exames e a periodicidade, e como agir com quem tem lesões ou sintomas de doença.",
+          "referencia": "Anexo I, item 4.2.3"
+        },
+        {
+          "texto": "Registros dos POPs datados e assinados, guardados por prazo maior que a validade do produto; o POP precisa ser monitorado, avaliado e revisado quando a operação mudar.",
+          "referencia": "Anexo I, itens 5.1 a 5.4"
+        },
+        {
+          "texto": "A lista de verificação (Anexo II) classifica o estabelecimento pelo percentual de itens atendidos: Grupo 1 (76 a 100%), Grupo 2 (51 a 75%) e Grupo 3 (0 a 50%).",
+          "referencia": "Anexo II, seção D"
+        }
+      ],
+      "modulos": [
+        "visitas",
+        "documentos"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Biblioteca Virtual em Saúde do Ministério da Saúde: texto da RDC 275/2002",
+          "url": "https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2002/rdc0275_21_10_2002.html"
+        },
+        {
+          "rotulo": "AnvisaLegis: texto da RDC 275/2002 (Vigente)",
+          "url": "https://anvisalegis.datalegis.net/action/ActionDatalegis.php?acao=abrirTextoAto&tipo=RDC&numeroAto=00000275&seqAto=000&valorAno=2002&orgao=RDC%2FDC%2FANVISA%2FMS&codTipo=&desItem=&desItemFim=&cod_menu=1696&cod_modulo=134&pesquisa=true"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seção 3.1",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "DOU de 23/10/2002, republicada em 06/11/2002 por erro no Anexo II. A Anvisa tem a revisão desta norma na Agenda Regulatória 2026/2027 (Tema 3.28); até 28/10/2026 não localizamos norma substituta publicada."
+    },
+    {
+      "id": "portaria-svs-326-1997",
+      "sigla": "Portaria SVS/MS 326/1997",
+      "titulo": "Regulamento Técnico sobre as Condições Higiênico-Sanitárias e de Boas Práticas de Fabricação para Estabelecimentos Produtores/Industrializadores de Alimentos",
+      "orgao": "Ministério da Saúde (SVS)",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "boas-praticas",
+        "agua",
+        "transporte"
+      ],
+      "paraQuem": "Quem produz, industrializa, fraciona, armazena ou transporta alimentos industrializados, inclusive cozinhas que produzem para venda a terceiros.",
+      "resumo": "Norma-base de Boas Práticas de Fabricação para quem produz, industrializa, fraciona, armazena ou transporta alimentos industrializados, internalizando uma resolução do Mercosul. Trata de instalações, água, controle de pragas, higiene pessoal, limpeza, armazenamento, transporte e controle de qualidade. É a referência para cozinhas que funcionam como pequena indústria (ex.: produção de congelados para venda).",
+      "pontosChave": [
+        {
+          "texto": "Exige abastecimento de água potável e controle da água usada no processo.",
+          "referencia": "itens 4.3, 5.3.12 e 8.3"
+        },
+        {
+          "texto": "Exige um sistema de controle de pragas aplicado de forma contínua no estabelecimento e no entorno.",
+          "referencia": "itens 4.4 e 6.7"
+        },
+        {
+          "texto": "Pessoas com doença transmissível ou feridas não podem manipular alimentos; o pessoal deve receber treinamento em higiene.",
+          "referencia": "itens 7.1 a 7.4"
+        },
+        {
+          "texto": "Exige programa escrito de limpeza e desinfecção, com controle de sua execução.",
+          "referencia": "itens 6.2 e 6.3"
+        },
+        {
+          "texto": "Prevê documentação e registros dos controles de produção, disponíveis para a fiscalização.",
+          "referencia": "item 8.7"
+        },
+        {
+          "texto": "Veículos de transporte limpos, adequados ao tipo de alimento e, quando preciso, com controle de temperatura.",
+          "referencia": "itens 4.7 e 8.8"
+        }
+      ],
+      "modulos": [
+        "documentos",
+        "visitas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Biblioteca Virtual em Saúde do Ministério da Saúde: Portaria nº 326, de 30 de julho de 1997",
+          "url": "https://bvsms.saude.gov.br/bvs/saudelegis/svs1/1997/prt0326_30_07_1997.html"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seção 3.1",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "A cópia da Biblioteca Virtual em Saúde tem erros na numeração de alguns itens; confira o número do item no DOU antes de citar.",
+      "observacao": "Em revisão pela Anvisa junto com a RDC 275/2002 (Tema 3.28 da Agenda Regulatória 2026/2027)."
+    },
+    {
+      "id": "portaria-ms-1428-1993",
+      "sigla": "Portaria MS 1.428/1993",
+      "titulo": "Regulamento Técnico para Inspeção Sanitária de Alimentos, diretrizes de Boas Práticas e Padrões de Identidade e Qualidade (inclui APPCC)",
+      "orgao": "Ministério da Saúde",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "boas-praticas",
+        "appcc"
+      ],
+      "paraQuem": "Estabelecimentos da área de alimentos, de produção e de prestação de serviços.",
+      "resumo": "É a norma federal de saúde que introduziu o APPCC (Análise de Perigos e Pontos Críticos de Controle) como método de garantia da qualidade em estabelecimentos da área de alimentos, tanto produção quanto prestação de serviços. Também define como a vigilância sanitária inspeciona e traz diretrizes para que cada estabelecimento crie suas próprias Boas Práticas. Não há, no âmbito da Anvisa, norma específica mais recente que torne o APPCC obrigatório para serviços de alimentação.",
+      "pontosChave": [
+        {
+          "texto": "O estabelecimento deve ter Boas Práticas e programa de qualidade próprios, sob responsabilidade técnica.",
+          "referencia": "art. 2º"
+        },
+        {
+          "texto": "O responsável técnico deve usar o método APPCC para identificar, avaliar e controlar perigos; a vigilância avalia o APPCC na inspeção.",
+          "referencia": null
+        },
+        {
+          "texto": "O Anexo I é o regulamento técnico de inspeção sanitária de alimentos, útil como referência para estruturar auditorias internas.",
+          "referencia": "Anexo I"
+        }
+      ],
+      "modulos": [
+        "visitas",
+        "documentos"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Biblioteca Virtual em Saúde do Ministério da Saúde: Portaria nº 1.428, de 26 de novembro de 1993",
+          "url": "https://bvsms.saude.gov.br/bvs/saudelegis/gm/1993/prt1428_26_11_1993.html"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seção 3.1",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "É a referência oficial do setor saúde para o APPCC. Não há RDC da Anvisa dedicada ao APPCC em serviços de alimentação; produtos de origem animal sob inspeção do MAPA seguem normas próprias."
+    },
+    {
+      "id": "rdc-727-2022",
+      "sigla": "RDC 727/2022",
+      "titulo": "Rotulagem dos alimentos embalados (inclui alergênicos e lactose)",
+      "orgao": "ANVISA",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2022-09-01",
+      "alteradaPor": [],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "rotulagem"
+      ],
+      "paraQuem": "Quem fabrica, embala ou vende alimentos embalados sem a presença do consumidor. Na cozinha, vale no recebimento de insumos e quando ela embala para venda a terceiros.",
+      "resumo": "Reúne num só texto as regras gerais de rotulagem de alimentos embalados sem a presença do consumidor, incluindo a declaração de alergênicos e de lactose. Consolidou e revogou, entre outras, a RDC 259/2002 (rotulagem geral), a RDC 26/2015 (alergênicos) e a RDC 136/2017 (lactose). Para a cozinha, importa no recebimento (conferir rótulos de insumos) e quando ela embala produtos para venda fora do próprio estabelecimento.",
+      "pontosChave": [
+        {
+          "texto": "Alimentos que contêm ou derivam de alergênicos da lista do Anexo III devem trazer a advertência no formato 'ALÉRGICOS: CONTÉM ...' ou 'CONTÉM DERIVADOS DE ...'.",
+          "referencia": "art. 13"
+        },
+        {
+          "texto": "O aviso de possível contaminação cruzada ('PODE CONTER') só pode ser usado com base em um Programa de Controle de Alergênicos.",
+          "referencia": "art. 14"
+        },
+        {
+          "texto": "A advertência de alergênicos deve vir em caixa alta, negrito, cor contrastante e altura mínima de 2 mm, logo após a lista de ingredientes.",
+          "referencia": "art. 15"
+        },
+        {
+          "texto": "Produtos com mais de 100 mg de lactose por 100 g ou 100 mL devem informar 'CONTÉM LACTOSE'.",
+          "referencia": "arts. 18 e 19"
+        },
+        {
+          "texto": "Prazo de validade com dia e mês para produtos de até 3 meses de validade, e mês e ano para os demais; o lote pode ser um código ou a própria data.",
+          "referencia": "arts. 30 e 31"
+        },
+        {
+          "texto": "Quando o produto exige cuidado após aberto, o rótulo deve indicar as temperaturas de conservação e por quanto tempo ele se mantém; a etiqueta interna da cozinha deve respeitar esse dado.",
+          "referencia": "art. 32"
+        }
+      ],
+      "modulos": [
+        "fichas",
+        "validades"
+      ],
+      "fontes": [
+        {
+          "rotulo": "AnvisaLegis: texto da RDC 727/2022",
+          "url": "https://anvisalegis.datalegis.net/action/ActionDatalegis.php?acao=abrirTextoAto&tipo=RDC&numeroAto=00000727&seqAto=002&valorAno=2022&orgao=RDC%2FDC%2FANVISA%2FMS&codTipo=&desItem=&desItemFim=&cod_menu=9434&cod_modulo=310&pesquisa=true"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seções 2.1 e 4.2",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "Alcance exato das dispensas para alimentos preparados e vendidos no próprio estabelecimento (art. 7º): confira no texto oficial antes de dispensar avisos de alergênicos ou lactose.",
+      "observacao": "DOU de 06/07/2022, em vigor desde 01/09/2022. Revogou, entre outras, as RDCs 259/2002 (rotulagem geral), 26/2015 (alergênicos) e 136/2017 (lactose). A Anvisa tem revisões em andamento (Temas 3.24 e 3.25)."
+    },
+    {
+      "id": "rdc-429-2020",
+      "sigla": "RDC 429/2020",
+      "titulo": "Rotulagem nutricional dos alimentos embalados",
+      "orgao": "ANVISA",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2022-10-09",
+      "alteradaPor": [
+        "RDC 729/2022",
+        "RDC 819/2023",
+        "RDC 976/2025"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "rotulagem"
+      ],
+      "paraQuem": "Quem fabrica ou embala alimentos para venda a terceiros. O que é preparado e vendido no próprio local tem regras mais leves.",
+      "resumo": "Define a tabela de informação nutricional e a rotulagem nutricional frontal (a lupa) dos alimentos embalados. Os detalhes técnicos (valores, modelos, limites) estão na IN 75/2020. Para serviços de alimentação, a principal consequência é a dispensa para o que é preparado e vendido no próprio local, e a obrigação para quem fornece produtos embalados a terceiros.",
+      "pontosChave": [
+        {
+          "texto": "A rotulagem frontal é obrigatória quando o alimento embalado atinge os limites de açúcares adicionados, gorduras saturadas ou sódio definidos na IN 75/2020.",
+          "referencia": "art. 18"
+        },
+        {
+          "texto": "A rotulagem frontal é opcional para alimentos preparados ou fracionados e vendidos no próprio estabelecimento, para os embalados a pedido do consumidor e para embalagens com painel principal menor que 35 cm².",
+          "referencia": "art. 18, § 3º"
+        },
+        {
+          "texto": "Produtos destinados exclusivamente a processamento industrial ou a serviços de alimentação já tinham de cumprir a norma desde a entrada em vigor (sem prazo extra de adequação).",
+          "referencia": "art. 50, § 1º"
+        },
+        {
+          "texto": "No recebimento de insumos embalados, a ausência de tabela nutricional ou de lupa exigível é não conformidade a registrar com o fornecedor.",
+          "referencia": null
+        }
+      ],
+      "modulos": [
+        "fichas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "AnvisaLegis: texto da RDC 429/2020 (Vigente com Alterações)",
+          "url": "https://anvisalegis.datalegis.net/action/ActionDatalegis.php?acao=abrirTextoAto&tipo=RDC&numeroAto=00000429&seqAto=000&valorAno=2020&orgao=RDC%2FDC%2FANVISA%2FMS&codTipo=&desItem=&desItemFim=&cod_menu=1696&cod_modulo=134&pesquisa=true"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seção 2.1",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "DOU de 09/10/2020, em vigor 24 meses depois (09/10/2022). Os detalhes técnicos estão na IN 75/2020. Revisão em andamento na Anvisa (Tema 3.26)."
+    },
+    {
+      "id": "in-75-2020",
+      "sigla": "IN 75/2020",
+      "titulo": "Requisitos técnicos para declaração da rotulagem nutricional nos alimentos embalados",
+      "orgao": "ANVISA",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2022-10-09",
+      "alteradaPor": [],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "rotulagem"
+      ],
+      "paraQuem": "Quem calcula a informação nutricional de alimentos embalados, inclusive a partir de fichas técnicas.",
+      "resumo": "Instrução normativa que acompanha a RDC 429/2020 e traz a parte técnica: modelos da tabela, valores diários de referência, porções e os limites que disparam a lupa frontal. É a referência para quem calcula informação nutricional de produtos embalados, inclusive a partir das fichas técnicas.",
+      "pontosChave": [
+        {
+          "texto": "Lupa de 'alto em açúcar adicionado' a partir de 15 g por 100 g (sólidos/semissólidos) ou 7,5 g por 100 mL (líquidos).",
+          "referencia": "Anexo XV"
+        },
+        {
+          "texto": "Lupa de 'alto em gordura saturada' a partir de 6 g por 100 g ou 3 g por 100 mL.",
+          "referencia": "Anexo XV"
+        },
+        {
+          "texto": "Lupa de 'alto em sódio' a partir de 600 mg por 100 g ou 300 mg por 100 mL.",
+          "referencia": "Anexo XV"
+        },
+        {
+          "texto": "Use as fichas técnicas padronizadas como base para o cálculo nutricional do produto embalado, conferindo porção e valores de referência desta IN.",
+          "referencia": null
+        }
+      ],
+      "modulos": [
+        "fichas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Diário Oficial da União: IN 75/2020 (09/10/2020)",
+          "url": "https://www.in.gov.br/en/web/dou/-/instrucao-normativa-in-n-75-de-8-de-outubro-de-2020-282071143"
+        },
+        {
+          "rotulo": "AnvisaLegis: texto da IN 75/2020 (Vigente com Alterações)",
+          "url": "https://anvisalegis.datalegis.net/action/ActionDatalegis.php?acao=abrirTextoAto&tipo=INM&numeroAto=00000075&seqAto=000&valorAno=2020&orgao=DC/ANVISA/MS&codTipo=&desItem=&desItemFim=&cod_menu=1696&cod_modulo=134&pesquisa=true"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "O sistema AnvisaLegis indica \"vigente com alterações\", mas não confirmamos quais atos a alteraram.",
+      "observacao": "DOU de 09/10/2020, em vigor 24 meses depois. Aplica-se junto com a RDC 429/2020."
+    },
+    {
+      "id": "lei-10674-2003",
+      "sigla": "Lei 10.674/2003",
+      "titulo": "Obrigatoriedade de informar a presença de glúten em alimentos (doença celíaca)",
+      "orgao": "Congresso Nacional / Presidência da República",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2003-05-19",
+      "alteradaPor": [
+        "Lei 10.700/2003"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "rotulagem"
+      ],
+      "paraQuem": "Fabricantes de alimentos industrializados. Para a cozinha, serve de base para conferir insumos de dietas sem glúten.",
+      "resumo": "Lei que obriga os alimentos industrializados a informarem se contêm ou não glúten, como medida de proteção a pessoas com doença celíaca. A RDC 727/2022 remete a esta lei para a declaração de glúten. Para a cozinha, serve de base para conferir insumos no recebimento e para orientar cardápios de dietas sem glúten.",
+      "pontosChave": [
+        {
+          "texto": "Todo alimento industrializado deve trazer no rótulo a indicação 'contém glúten' ou 'não contém glúten', conforme o caso.",
+          "referencia": "art. 1º"
+        },
+        {
+          "texto": "O aviso deve ser destacado e legível também em cartazes e materiais de divulgação do produto.",
+          "referencia": "art. 1º, § 1º"
+        },
+        {
+          "texto": "No recebimento de insumos para dietas sem glúten, conferir e registrar a declaração no rótulo junto com a advertência de alergênicos.",
+          "referencia": null
+        }
+      ],
+      "modulos": [
+        "fichas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Planalto: Lei nº 10.674, de 16 de maio de 2003",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.674.htm"
+        },
+        {
+          "rotulo": "Anvisa: Biblioteca de Alimentos (atualizada em 20/03/2026), seção 2.1",
+          "url": "https://anexosportal.datalegis.net/arquivos/1927057.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "DOU de 19/05/2003. A Anvisa tem na agenda a regulamentação da rotulagem de ausência de glúten (Tema 3.2 da Agenda 2026/2027), ainda não publicada."
+    },
+    {
+      "id": "portaria-gm-ms-888-2021",
+      "sigla": "Portaria GM/MS 888/2021",
+      "titulo": "Procedimentos de controle e vigilância da qualidade da água para consumo humano e padrão de potabilidade (Anexo XX da Portaria de Consolidação nº 5/2017)",
+      "orgao": "Ministério da Saúde",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [
+        "Portaria GM/MS 2.472/2021"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "agua"
+      ],
+      "paraQuem": "Todo estabelecimento que usa água para consumo humano; é a régua para ler os laudos de potabilidade.",
+      "resumo": "Define o que é água potável no Brasil e os parâmetros que o laudo de análise deve atender. As normas de boas práticas (RDC 216, CVS 3/2026, SMS 2619 e outras) remetem a ela quando exigem água potável e laudos de potabilidade. É a régua para o RT interpretar os laudos de água da unidade.",
+      "pontosChave": [
+        {
+          "texto": "Escherichia coli deve estar ausente em 100 mL; coliformes totais também têm de estar ausentes em 100 mL, com tolerância estatística apenas para sistemas de abastecimento.",
+          "referencia": "art. 27 e Anexo 1"
+        },
+        {
+          "texto": "Cloro residual livre mínimo de 0,2 mg/L em toda a rede e nos pontos de consumo; valor máximo permitido de 5 mg/L.",
+          "referencia": "art. 32 e Anexo 9"
+        },
+        {
+          "texto": "Água entregue por caminhão-pipa deve chegar com no mínimo 0,5 mg/L de cloro residual livre.",
+          "referencia": "art. 16, VI"
+        },
+        {
+          "texto": "Turbidez de até 5,0 uT no reservatório, na rede e nos pontos de consumo.",
+          "referencia": "art. 28, § 2º"
+        },
+        {
+          "texto": "Guarde os laudos de potabilidade e compare cada parâmetro com os limites desta portaria; laudo fora do padrão exige ação corretiva registrada (ex.: nova higienização do reservatório e nova coleta).",
+          "referencia": null
+        }
+      ],
+      "modulos": [
+        "documentos"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Biblioteca Virtual em Saúde do Ministério da Saúde: Portaria GM/MS nº 888, de 4 de maio de 2021 (republicada)",
+          "url": "https://bvsms.saude.gov.br/bvs/saudelegis/gm/2021/prt0888_24_05_2021_rep.html"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "Assinada em 04/05/2021 e publicada no DOU de 07/05/2021; altera o Anexo XX da Portaria de Consolidação nº 5/2017. A frequência mínima de análise na unidade vem das normas de boas práticas de cada lugar."
+    },
+    {
+      "id": "portaria-cvs-3-2026-sp",
+      "sigla": "Portaria CVS 3/2026",
+      "titulo": "Regulamento Técnico de Boas Práticas para Estabelecimentos Comerciais de Alimentos e para Serviços de Alimentação",
+      "orgao": "Centro de Vigilância Sanitária - SES/SP",
+      "esfera": "estadual",
+      "uf": "SP",
+      "municipio": null,
+      "situacao": "aguardando-vigencia",
+      "vigenciaDesde": "2027-02-01",
+      "alteradaPor": [
+        "Portaria CVS 9/2026"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": {
+        "data": "2027-02-01",
+        "tipo": "entra-em-vigor",
+        "texto": "Passa a valer em todo o estado de São Paulo, no lugar da Portaria CVS 5/2013."
+      },
+      "temas": [
+        "boas-praticas",
+        "agua",
+        "rotulagem"
+      ],
+      "paraQuem": "Estabelecimentos comerciais de alimentos e serviços de alimentação do estado de São Paulo.",
+      "resumo": "Novo regulamento paulista de boas práticas, que substitui a CVS 5/2013. Publicado em 06/07/2026 e republicado com alterações em 28/09/2026, teve a entrada em vigor adiada pela Portaria CVS 9/2026 para 01/02/2027. Até 31/01/2027 continua valendo a CVS 5/2013. É mais detalhado que a RDC 216: traz tabela de validades por tipo de alimento, guarda de amostras e guarda de registros por 180 dias.",
+      "pontosChave": [
+        {
+          "texto": "Conferir e registrar a temperatura no recebimento: congelados a -12 °C ou menos; pescados refrigerados de 2 a 3 °C; carnes de 4 a 7 °C; demais refrigerados de 4 a 10 °C; quentes acima de 60 °C (ou conforme o fabricante).",
+          "referencia": "art. 30"
+        },
+        {
+          "texto": "Sem indicação do fabricante, a validade depende da temperatura: congelados de 10 dias (0 a -5 °C) até 90 dias (abaixo de -18 °C); refrigerados prontos e carnes cruas até 3 dias a 4 °C; pescado cozido 1 dia a 2 °C; maionese e carne moída temperada 2 dias. É proibido revalidar prazos.",
+          "referencia": "arts. 44 a 46"
+        },
+        {
+          "texto": "Registrar a temperatura dos equipamentos de frio pelo menos duas vezes ao dia, e a dos alimentos expostos no início e a cada 2 horas da distribuição.",
+          "referencia": "arts. 48 e 73"
+        },
+        {
+          "texto": "Cocção a 75 °C no centro geométrico; reaquecimento a 75 °C em todas as partes; resfriamento de 60 °C para 10 °C em até 2 horas e depois abaixo de 5 °C (ou -18 °C se congelar).",
+          "referencia": "arts. 59, 67 e 68"
+        },
+        {
+          "texto": "Na distribuição: quentes a 60 °C ou mais por até 6 h (abaixo de 60 °C, até 1 h); frios até 10 °C por até 4 h (entre 10 e 21 °C, até 2 h); preparações com carne ou pescado crus até 5 °C por até 2 h. Fora disso, descartar.",
+          "referencia": "arts. 60 e 72"
+        },
+        {
+          "texto": "Manipular perecíveis de origem animal em área climatizada até 16 °C por no máximo 2 h por lote, ou em temperatura ambiente por no máximo 30 min. Descongelar sob refrigeração abaixo de 5 °C, com etiqueta de início e validade.",
+          "referencia": "arts. 53 e 55"
+        },
+        {
+          "texto": "Cozinhas coletivas (industriais, por quilo, self-service, bufê, escolas, creches, ILPIs, hospitais) devem guardar pelo menos 100 g de cada preparação, coletada no último terço da distribuição, por 96 horas entre -18 °C e 4 °C (líquidos só refrigerados até 4 °C).",
+          "referencia": "art. 99"
+        },
+        {
+          "texto": "Coprocultura e parasitológico na admissão e anualmente para quem manipula ou distribui refeições; atestados disponíveis no local. Todo manipulador precisa de curso de boas práticas de no mínimo 8 horas.",
+          "referencia": "arts. 8º a 10 e 22"
+        },
+        {
+          "texto": "Reservatório tampado e higienizado no máximo a cada 6 meses (ou após qualquer evento de contaminação); água de caminhão-pipa com laudo a cada entrega.",
+          "referencia": "arts. 121 e 122"
+        },
+        {
+          "texto": "Manual de Boas Práticas e POPs datados e assinados pelo responsável; documentos e registros guardados por no mínimo 180 dias. Em cardápios, advertir sobre alergênicos (Anexo II), glúten, lactose e álcool, e sobre itens crus ou malpassados.",
+          "referencia": "arts. 65, 170, 181 a 186"
+        }
+      ],
+      "modulos": [
+        "temperaturas",
+        "validades",
+        "documentos",
+        "visitas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Centro de Vigilância Sanitária de SP: legislação (CVS 3/2026 e Portaria CVS 9/2026, DOE de 05/10/2026)",
+          "url": "https://cvs.saude.sp.gov.br/Legislacao"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "A republicação de 28/09/2026 previa as advertências sobre alergênicos em cardápio (arts. 182 a 186) para 04/01/2027; a CVS 9/2026 fixou só a data de 01/02/2027. Não está claro se o prazo próprio dos alergênicos continua valendo.",
+      "observacao": "Os artigos citados seguem a versão republicada em 28/09/2026. Planeje a adequação das rotinas e dos checklists antes de 01/02/2027."
+    },
+    {
+      "id": "portaria-cvs-5-2013-sp",
+      "sigla": "Portaria CVS 5/2013",
+      "titulo": "Regulamento técnico sobre boas práticas para estabelecimentos comerciais de alimentos e serviços de alimentação, e roteiro de inspeção",
+      "orgao": "Centro de Vigilância Sanitária - SES/SP",
+      "esfera": "estadual",
+      "uf": "SP",
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [],
+      "substituidaPor": "Portaria CVS 3/2026",
+      "revogadaPor": null,
+      "mudanca": {
+        "data": "2027-02-01",
+        "tipo": "deixa-de-valer",
+        "texto": "Deixa de valer; a Portaria CVS 3/2026 passa a valer em seu lugar."
+      },
+      "temas": [
+        "boas-praticas"
+      ],
+      "paraQuem": "Estabelecimentos comerciais de alimentos e serviços de alimentação do estado de São Paulo.",
+      "resumo": "Regulamento paulista de boas práticas que continua valendo no estado de São Paulo até 31/01/2027. A Portaria CVS 9/2026 fixou sua revogação para 01/02/2027, quando passa a valer a CVS 3/2026. Até lá, é a norma usada nas inspeções da vigilância estadual e das municipais paulistas.",
+      "pontosChave": [
+        {
+          "texto": "Até 31/01/2027, auditorias e checklists em SP devem seguir a CVS 5/2013; planeje a adequação à CVS 3/2026 antes de 01/02/2027.",
+          "referencia": "Portaria CVS 9/2026, art. 2º"
+        },
+        {
+          "texto": "Traz roteiro de inspeção anexo, útil como checklist de visita técnica enquanto estiver vigente.",
+          "referencia": "Anexo"
+        }
+      ],
+      "modulos": [
+        "visitas",
+        "documentos"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Centro de Vigilância Sanitária de SP: legislação (Portaria CVS 9/2026 fixa a revogação da CVS 5/2013 em 01/02/2027)",
+          "url": "https://cvs.saude.sp.gov.br/Legislacao"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "Não conseguimos abrir o texto oficial na consulta de 28/10/2026; por isso não listamos limites numéricos desta portaria. Confira no texto antes de usar valores específicos.",
+      "observacao": "Publicada no DOE-SP de 19/04/2013."
+    },
+    {
+      "id": "portaria-sms-2619-2011-sp",
+      "sigla": "Portaria SMS 2.619/2011",
+      "titulo": "Regulamento de Boas Práticas e de Controle das atividades com alimentos no Município de São Paulo",
+      "orgao": "Secretaria Municipal da Saúde de São Paulo",
+      "esfera": "municipal",
+      "uf": "SP",
+      "municipio": "São Paulo",
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [
+        "Portaria SMS 328/2024",
+        "Portaria SMS 266/2025"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "boas-praticas",
+        "agua",
+        "transporte"
+      ],
+      "paraQuem": "Todas as atividades com alimentos na cidade de São Paulo, junto com a norma estadual e a RDC 216.",
+      "resumo": "Norma da capital paulista para todas as atividades com alimentos, mais detalhada que a federal. Para quem está na cidade de São Paulo, vale junto com a norma estadual (CVS) e a RDC 216, devendo-se cumprir a exigência mais rigorosa entre elas. Destaque para exames semestrais dos manipuladores e regras de guarda de registros por tipo de documento.",
+      "pontosChave": [
+        {
+          "texto": "Cocção a no mínimo 74 °C em todas as partes (ou 70 °C por 2 min, ou 65 °C por 15 min); reaquecimento a 74 °C; resfriamento de 60 °C para 10 °C em até 2 h.",
+          "referencia": "itens 7.21, 7.22 e 7.28"
+        },
+        {
+          "texto": "Distribuição: quentes acima de 60 °C por até 6 h (abaixo disso, 1 h); frios até 10 °C por até 4 h ou entre 10 e 21 °C por até 2 h; carne/pescado cru até 5 °C por até 2 h. Água do banho-maria entre 80 e 90 °C.",
+          "referencia": "itens 9.22 a 9.25"
+        },
+        {
+          "texto": "Sem informação do fabricante: congelados de 10 dias (0 a -5 °C) a 90 dias (abaixo de -18 °C); carnes cruas e alimentos cozidos 3 dias a 4 °C; pescado cru 3 dias a 2 °C; pescado cozido 1 dia a 2 °C; laticínios 5 dias a 7 °C.",
+          "referencia": "itens 6.29 e 6.30"
+        },
+        {
+          "texto": "Registrar temperatura dos equipamentos de frio no mínimo duas vezes ao dia e dos alimentos expostos a cada 2 horas; calibrar instrumentos anualmente.",
+          "referencia": "itens 3.4, 14.3.1 e 14.3.2"
+        },
+        {
+          "texto": "Guardar no mínimo 100 g de cada preparação por 96 horas, refrigerada até 4 °C ou congelada a -18 °C.",
+          "referencia": "itens 14.5.2 e 14.5.3"
+        },
+        {
+          "texto": "Coprocultura e coproparasitológico na admissão e a cada seis meses para quem manipula ou distribui alimentos (anual para quem só lida com embalados). Curso de boas práticas de no mínimo 8 horas.",
+          "referencia": "itens 15.34.1, 15.34.2 e 16.1.4"
+        },
+        {
+          "texto": "Reservatório lavado e desinfetado a cada 6 meses e após qualquer incidente.",
+          "referencia": "item 11.5"
+        },
+        {
+          "texto": "Óleo de fritura até 180 °C, reutilizado só enquanto não houver fumaça, espuma ou alteração de cor, cheiro ou sabor.",
+          "referencia": "itens 7.24 e 7.25"
+        },
+        {
+          "texto": "Cada documento tem prazo próprio de guarda (validade, mês atual e anterior, permanente etc.) conforme o item 17; POPs mínimos incluem rastreabilidade, recolhimento e higienização de hortifrutícolas.",
+          "referencia": "itens 17.2 e 17.5 a 17.10"
+        },
+        {
+          "texto": "Transporte de alimentos com regras próprias de veículo, higiene e temperatura.",
+          "referencia": "itens 10.1 a 10.16"
+        }
+      ],
+      "modulos": [
+        "temperaturas",
+        "validades",
+        "documentos",
+        "visitas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Prefeitura de São Paulo: Catálogo de Legislação Municipal (texto compilado)",
+          "url": "https://legislacao.prefeitura.sp.gov.br/portaria-secretaria-municipal-da-saude-2619-de-6-de-dezembro-de-2011"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "O catálogo municipal não mostra a situação da norma; não há notícia de revogação. A Portaria SMS 328/2024 alterou o item 9.9, cujo novo texto não conferimos.",
+      "observacao": "Portaria de 05/12/2011. A Portaria SMS 266/2025 revogou o item 16.1.2 (dispensa de responsável técnico para ME e EPP)."
+    },
+    {
+      "id": "portaria-ses-rs-799-2023",
+      "sigla": "Portaria SES/RS 799/2023",
+      "titulo": "Procedimentos de boas práticas para serviços de alimentação complementares à RDC 216/2004 e Lista de Verificação",
+      "orgao": "Secretaria da Saúde do Rio Grande do Sul",
+      "esfera": "estadual",
+      "uf": "RS",
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": null,
+      "alteradaPor": [],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "boas-praticas",
+        "agua",
+        "transporte"
+      ],
+      "paraQuem": "Serviços de alimentação do Rio Grande do Sul.",
+      "resumo": "Norma gaúcha que complementa a RDC 216 e aprova a lista de verificação usada pela vigilância no RS. Substituiu as Portarias SES 78/2009 e 325/2010. Destaca-se por exigir análise anual de água mesmo com abastecimento público e curso de 12 horas para o responsável.",
+      "pontosChave": [
+        {
+          "texto": "Análise de potabilidade no mínimo anual com água da rede pública e semestral com solução alternativa coletiva, coletada na área de manipulação e feita por laboratório licenciado.",
+          "referencia": "item 6.2"
+        },
+        {
+          "texto": "Reservatório com capacidade para um dia de operação, higienizado por empresa licenciada no mínimo a cada seis meses, antes da análise de água.",
+          "referencia": "itens 6.4 e 6.5"
+        },
+        {
+          "texto": "Cocção a no mínimo 70 °C; reaquecimento para manter quente a 75 °C; resfriamento de 60 °C a 10 °C em até 2 h, distribuindo só depois de chegar a 5 °C ou menos.",
+          "referencia": "itens 10.3, 10.5 e 10.8"
+        },
+        {
+          "texto": "Pré-preparados e preparados refrigerados a 5 °C ou menos por até 3 dias; congelados a -18 °C ou menos por até 90 dias, sempre etiquetados.",
+          "referencia": "itens 10.09 e 10.10"
+        },
+        {
+          "texto": "Na exposição: frios a 5 °C ou menos e quentes a 60 °C ou mais, ambos por até 6 h, com registro rubricado.",
+          "referencia": "itens 12.2 e 12.3"
+        },
+        {
+          "texto": "UANs de hospitais, cozinhas institucionais e industriais guardam 100 g ou 100 mL de cada preparação por 72 h abaixo de 5 °C.",
+          "referencia": "item 10.17"
+        },
+        {
+          "texto": "Manipuladores capacitados na admissão e anualmente; responsável pela manipulação com curso de no mínimo 12 horas e atualização anual.",
+          "referencia": "itens 8.7, 8.8, 14.1 e 14.3"
+        },
+        {
+          "texto": "Transporte de preparados: quentes a 60 °C ou mais, refrigerados a 5 °C ou menos e congelados a -18 °C ou menos, com registro na saída e na chegada.",
+          "referencia": "itens 11.2 e 11.3"
+        }
+      ],
+      "modulos": [
+        "temperaturas",
+        "validades",
+        "documentos",
+        "visitas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Governo do RS: Portaria SES nº 799/2023 (PDF)",
+          "url": "https://www.estado.rs.gov.br/upload/arquivos/portaria-ses-799-2023.pdf"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": "Data exata de publicação no DOE-RS (setembro de 2023) e o endereço do PDF oficial, que não respondeu na consulta de 28/10/2026.",
+      "observacao": "Substituiu as Portarias SES 78/2009 e 325/2010. Entrou em vigor 180 dias após a publicação."
+    },
+    {
+      "id": "lei-11947-2009",
+      "sigla": "Lei 11.947/2009",
+      "titulo": "Lei da Alimentação Escolar (PNAE)",
+      "orgao": "Congresso Nacional / Presidência da República",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2009-06-16",
+      "alteradaPor": [
+        "Lei 12.982/2014",
+        "Lei 14.660/2023",
+        "Lei 14.734/2023",
+        "Lei 15.178/2025",
+        "Lei 15.226/2025",
+        "Lei 15.255/2025",
+        "Lei 15.276/2025"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "alimentacao-escolar"
+      ],
+      "paraQuem": "Escolas públicas atendidas pelo PNAE, suas entidades executoras e nutricionistas responsáveis.",
+      "resumo": "Lei que organiza o Programa Nacional de Alimentação Escolar. Atribui ao nutricionista a responsabilidade técnica pela alimentação escolar e pelos cardápios, garante cardápio especial a quem precisa, e fixa a compra mínima da agricultura familiar. Uma alteração de 2025 criou regra de validade mínima no recebimento, diretamente útil ao controle de fornecedores.",
+      "pontosChave": [
+        {
+          "texto": "No recebimento, alimentos com prazo de validade obrigatório devem ter pelo menos metade da vida útil restante (entre fabricação e vencimento); produtos da agricultura familiar são dispensados. Editais e contratos devem prever essa regra.",
+          "referencia": "art. 13, §§ 1º e 2º"
+        },
+        {
+          "texto": "No mínimo 45% dos recursos federais do PNAE devem ir para compras da agricultura familiar.",
+          "referencia": "art. 14"
+        },
+        {
+          "texto": "A responsabilidade técnica pela alimentação escolar é do nutricionista responsável, que elabora os cardápios.",
+          "referencia": "arts. 11 e 12"
+        },
+        {
+          "texto": "Alunos com condição de saúde específica têm direito a cardápio especial baseado em recomendação médica e nutricional.",
+          "referencia": "art. 12, § 2º"
+        }
+      ],
+      "modulos": [
+        "fichas",
+        "documentos"
+      ],
+      "fontes": [
+        {
+          "rotulo": "Planalto: Lei nº 11.947, de 16 de junho de 2009 (texto compilado)",
+          "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11947.htm"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "As leis alteradoras listadas são as do texto compilado do Planalto. O percentual mínimo da agricultura familiar passou de 30% para 45% com a Lei 15.226/2025."
+    },
+    {
+      "id": "resolucao-cd-fnde-4-2026",
+      "sigla": "Resolução CD/FNDE 4/2026",
+      "titulo": "Gestão e oferta da alimentação escolar no âmbito do PNAE",
+      "orgao": "FNDE / MEC",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "vigente",
+      "vigenciaDesde": "2026-03-02",
+      "alteradaPor": [
+        "Resolução CD/FNDE 17/2026"
+      ],
+      "substituidaPor": null,
+      "revogadaPor": null,
+      "mudanca": null,
+      "temas": [
+        "alimentacao-escolar",
+        "boas-praticas"
+      ],
+      "paraQuem": "Escolas públicas atendidas pelo PNAE, entidades executoras e nutricionistas responsáveis técnicas.",
+      "resumo": "Nova norma operacional do PNAE, que substituiu a antiga Resolução CD/FNDE 6/2020 e várias alterações posteriores. Define cardápios, limites a ultraprocessados, compras e controle higiênico-sanitário nas escolas públicas. Exige Manual de Boas Práticas e POPs específicos por unidade escolar e guarda de registros por cinco anos.",
+      "pontosChave": [
+        {
+          "texto": "Cada unidade escolar deve ter Manual de Boas Práticas e POPs próprios, seguindo a Anvisa e a vigilância local.",
+          "referencia": "art. 42, § 1º"
+        },
+        {
+          "texto": "Capacitação periódica dos merendeiros em boas práticas e POPs.",
+          "referencia": "art. 42, § 2º"
+        },
+        {
+          "texto": "Registros de capacitação, de monitoramento do MBP/POPs e relatórios de inspeção sanitária devem ficar disponíveis ao CAE e ao FNDE por cinco anos.",
+          "referencia": "arts. 40, § 2º e 42, § 3º"
+        },
+        {
+          "texto": "Cardápios elaborados pelo nutricionista RT, com informação nutricional, assinatura, adaptação para alergias, intolerâncias e outras condições, e fichas técnicas para todas as preparações.",
+          "referencia": "art. 17"
+        },
+        {
+          "texto": "Oferta mínima semanal de frutas e hortaliças (280 g por estudante em período parcial; 520 g em integral), proibição de gordura trans industrializada e de ultraprocessados e açúcar em situações definidas.",
+          "referencia": "art. 18"
+        },
+        {
+          "texto": "Aplicar teste de aceitabilidade ao introduzir alimento novo ou mudança relevante de preparo, conforme metodologia do FNDE.",
+          "referencia": "art. 20"
+        },
+        {
+          "texto": "No mínimo 45% dos recursos federais em compras diretas da agricultura familiar; editais podem exigir amostras para análise.",
+          "referencia": "arts. 29 e 41"
+        }
+      ],
+      "modulos": [
+        "documentos",
+        "fichas",
+        "visitas"
+      ],
+      "fontes": [
+        {
+          "rotulo": "FNDE: Resolução CD/FNDE nº 4, de 26 de fevereiro de 2026 (DOU 02/03/2026)",
+          "url": "https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026/resolucao-cd_fnde-no-4-de-26-de-fevereiro-de-2026.pdf/@@display-file/file"
+        },
+        {
+          "rotulo": "FNDE: Resoluções de 2026 (inclui a Resolução CD/FNDE 17/2026, que altera a 4/2026)",
+          "url": "https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": "DOU de 02/03/2026, em vigor na publicação. Revogou a Resolução CD/FNDE 6/2020 e as que a alteravam. A Resolução CD/FNDE 17/2026 (DOU de 23/10/2026) mudou regras de compra da agricultura familiar; o detalhe dessas mudanças não está resumido aqui."
+    },
+    {
+      "id": "resolucao-cd-fnde-6-2020",
+      "sigla": "Resolução CD/FNDE 6/2020",
+      "titulo": "Atendimento da alimentação escolar no âmbito do PNAE (norma anterior)",
+      "orgao": "FNDE / MEC",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "revogada",
+      "vigenciaDesde": null,
+      "alteradaPor": [],
+      "substituidaPor": "Resolução CD/FNDE 4/2026",
+      "revogadaPor": "Resolução CD/FNDE 4/2026",
+      "mudanca": null,
+      "temas": [
+        "alimentacao-escolar"
+      ],
+      "paraQuem": "Escolas públicas atendidas pelo PNAE.",
+      "resumo": "Foi a norma operacional do PNAE de 2020 até março de 2026. Foi revogada pela Resolução CD/FNDE 4/2026, publicada em 02/03/2026. Editais, manuais e checklists que ainda citam a 6/2020 precisam ser atualizados.",
+      "pontosChave": [
+        {
+          "texto": "Não use mais como referência. Cardápios, boas práticas e compras do PNAE seguem a Resolução CD/FNDE 4/2026.",
+          "referencia": null
+        }
+      ],
+      "modulos": [],
+      "fontes": [
+        {
+          "rotulo": "FNDE: Resolução CD/FNDE nº 4/2026, art. 92 (revoga a 6/2020)",
+          "url": "https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026/resolucao-cd_fnde-no-4-de-26-de-fevereiro-de-2026.pdf/@@display-file/file"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": null
+    },
+    {
+      "id": "rdc-26-2015",
+      "sigla": "RDC 26/2015",
+      "titulo": "Rotulagem obrigatória dos principais alimentos que causam alergias (norma anterior)",
+      "orgao": "ANVISA",
+      "esfera": "federal",
+      "uf": null,
+      "municipio": null,
+      "situacao": "revogada",
+      "vigenciaDesde": null,
+      "alteradaPor": [],
+      "substituidaPor": "RDC 727/2022",
+      "revogadaPor": "RDC 727/2022",
+      "mudanca": null,
+      "temas": [
+        "rotulagem"
+      ],
+      "paraQuem": "Fabricantes de alimentos embalados.",
+      "resumo": "Era a norma das advertências de alergênicos (\"ALÉRGICOS: CONTÉM...\"). Foi revogada e incorporada à RDC 727/2022, em vigor desde 01/09/2022. As regras de alergênicos continuam, agora no texto da RDC 727.",
+      "pontosChave": [
+        {
+          "texto": "Não use mais como referência. Para alergênicos no rótulo, consulte a RDC 727/2022.",
+          "referencia": null
+        }
+      ],
+      "modulos": [],
+      "fontes": [
+        {
+          "rotulo": "AnvisaLegis: texto da RDC 727/2022, que revoga a RDC 26/2015 (art. 40)",
+          "url": "https://anvisalegis.datalegis.net/action/ActionDatalegis.php?acao=abrirTextoAto&tipo=RDC&numeroAto=00000727&seqAto=002&valorAno=2022&orgao=RDC%2FDC%2FANVISA%2FMS&codTipo=&desItem=&desItemFim=&cod_menu=9434&cod_modulo=310&pesquisa=true"
+        }
+      ],
+      "conferidaEm": "2026-10-28",
+      "conferir": null,
+      "observacao": null
+    }
+  ]
+}

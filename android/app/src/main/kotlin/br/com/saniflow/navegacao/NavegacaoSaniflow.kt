@@ -72,6 +72,7 @@ import br.com.saniflow.dados.repositorio.RepositorioDoPainel
 import br.com.saniflow.telas.AcoesDoInicio
 import br.com.saniflow.telas.DestinoDeMais
 import br.com.saniflow.telas.TelaMais
+import br.com.saniflow.telas.TelaLegislacao
 import br.com.saniflow.telas.lembrarModelo
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.MarcaSaniflow
@@ -189,7 +190,12 @@ fun NavegacaoSaniflow(
                             aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
                             aoNovoCompromisso = { controlador.navigate(Rotas.compromisso(null)) },
                             aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) },
-                            aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
+                            aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
+                            aoAbrirMural = { controlador.navigate(Rotas.MURAL) },
+                            aoAbrirTreinamentos = { controlador.navigate(Rotas.TREINAMENTOS) },
+                            aoAbrirEscala = { controlador.navigate(Rotas.MINHA_ESCALA) },
+                            aoAbrirOcorrencias = { controlador.navigate(Rotas.OCORRENCIAS) },
+                            aoAbrirManutencao = { id -> controlador.navigate(id?.let(Rotas::manutencao) ?: Rotas.EQUIPAMENTOS) }
                         )
                     )
                 }
@@ -233,6 +239,16 @@ fun NavegacaoSaniflow(
                                 DestinoDeMais.FICHAS -> controlador.navigate(Rotas.FICHAS)
                                 DestinoDeMais.PRODUTOS -> controlador.navigate(Rotas.PRODUTOS)
                                 DestinoDeMais.EQUIPAMENTOS -> controlador.navigate(Rotas.EQUIPAMENTOS)
+                                DestinoDeMais.LEGISLACAO -> controlador.navigate(Rotas.LEGISLACAO)
+                                DestinoDeMais.FORNECEDORES -> controlador.navigate(Rotas.FORNECEDORES)
+                                DestinoDeMais.MURAL -> controlador.navigate(Rotas.MURAL)
+                                DestinoDeMais.ESCALA -> controlador.navigate(Rotas.MINHA_ESCALA)
+                                DestinoDeMais.PLANO_APPCC -> controlador.navigate(Rotas.PLANO_APPCC)
+                                DestinoDeMais.ALERGENOS -> controlador.navigate(Rotas.ALERGENOS)
+                                DestinoDeMais.MANUAL_E_POPS -> controlador.navigate(Rotas.MANUAL_E_POPS)
+                                DestinoDeMais.TREINAMENTOS -> controlador.navigate(Rotas.TREINAMENTOS)
+                                DestinoDeMais.RECOLHIMENTO -> controlador.navigate(Rotas.recolhimento())
+                                DestinoDeMais.OCORRENCIAS -> controlador.navigate(Rotas.OCORRENCIAS)
                                 DestinoDeMais.CONTA -> controlador.navigate(Rotas.MINHA_CONTA)
                             }
                         },
@@ -314,6 +330,18 @@ fun NavegacaoSaniflow(
                 composable(Rotas.EQUIPAMENTOS) {
                     TelaEquipamentos(
                         aoAbrir = { controlador.navigate(Rotas.equipamento(it)) },
+                        aoAbrirManutencao = { controlador.navigate(Rotas.manutencao(it)) },
+                        aoVoltar = { controlador.popBackStack() }
+                    )
+                }
+
+                composable(
+                    Rotas.MANUTENCAO,
+                    arguments = listOf(navArgument(Rotas.ARG_EQUIPAMENTO) { type = NavType.StringType })
+                ) { entrada ->
+                    br.com.saniflow.telas.TelaManutencao(
+                        equipamentoId = Id(entrada.arguments?.getString(Rotas.ARG_EQUIPAMENTO).orEmpty()),
+                        aoEditarEquipamento = { controlador.navigate(Rotas.equipamento(it)) },
                         aoVoltar = { controlador.popBackStack() }
                     )
                 }
@@ -430,8 +458,58 @@ fun NavegacaoSaniflow(
                     TelaEquipe(aoVoltar = { controlador.popBackStack() })
                 }
 
+                composable(Rotas.LEGISLACAO) {
+                    TelaLegislacao(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.FORNECEDORES) {
+                    br.com.saniflow.telas.TelaFornecedores(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.TREINAMENTOS) {
+                    br.com.saniflow.telas.TelaTreinamentos(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.MURAL) {
+                    br.com.saniflow.telas.TelaMural(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.MINHA_ESCALA) {
+                    br.com.saniflow.telas.TelaMinhaEscala(aoVoltar = { controlador.popBackStack() })
+                }
+
                 composable(Rotas.PERDAS) {
                     TelaPerdas(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(
+                    Rotas.RECOLHIMENTO_COM_LOTE,
+                    arguments = listOf(navArgument(Rotas.ARG_LOTE) { type = NavType.StringType; nullable = true; defaultValue = null })
+                ) { entrada ->
+                    br.com.saniflow.telas.TelaRecolhimento(
+                        loteId = entrada.arguments?.getString(Rotas.ARG_LOTE)?.takeIf { it.isNotBlank() }?.let(::Id),
+                        aoVoltar = { controlador.popBackStack() },
+                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
+                    )
+                }
+
+                composable(Rotas.OCORRENCIAS) {
+                    br.com.saniflow.telas.TelaOcorrencias(
+                        aoVoltar = { controlador.popBackStack() },
+                        aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) }
+                    )
+                }
+
+                composable(Rotas.ALERGENOS) {
+                    br.com.saniflow.telas.TelaAlergenos(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.PLANO_APPCC) {
+                    br.com.saniflow.telas.TelaPlanoAppcc(aoVoltar = { controlador.popBackStack() })
+                }
+
+                composable(Rotas.MANUAL_E_POPS) {
+                    br.com.saniflow.telas.TelaManualEPops(aoVoltar = { controlador.popBackStack() })
                 }
 
                 composable(
@@ -471,7 +549,8 @@ fun NavegacaoSaniflow(
                 ) { entrada ->
                     TelaRastreio(
                         loteId = entrada.id(Rotas.ARG_LOTE),
-                        aoVoltar = { controlador.popBackStack() }
+                        aoVoltar = { controlador.popBackStack() },
+                        aoAbrirRecolhimento = { controlador.navigate(Rotas.recolhimento(it)) }
                     )
                 }
 

@@ -1,0 +1,54 @@
+{
+  "comentario": "Casos da ocorrência (G8). Conferidos por OcorrenciaTest (núcleo) e por api/test/ocorrencias.test.js contra site/portal/ocorrencias.js. O servidor (20261030120000_ocorrencias.sql) usa os mesmos códigos.",
+  "agoraMillis": 1793271600000,
+  "registros": [
+    { "nome": "registro completo", "categoria": "CORPO_ESTRANHO", "descricao": "Cliente achou fio de cabelo na salada", "ocorridoEmMillis": 1793268000000, "lotes": ["a"], "motivo": null },
+    { "nome": "sem categoria", "categoria": null, "descricao": "Cliente achou fio de cabelo na salada", "ocorridoEmMillis": 1793268000000, "lotes": [], "motivo": "OCORRENCIA_CATEGORIA_OBRIGATORIA" },
+    { "nome": "categoria fora da lista", "categoria": "BARULHO", "descricao": "Cliente achou fio de cabelo na salada", "ocorridoEmMillis": 1793268000000, "lotes": [], "motivo": "OCORRENCIA_CATEGORIA_OBRIGATORIA" },
+    { "nome": "descrição curta, mesmo com espaços", "categoria": "OUTRO", "descricao": "   curta    ", "ocorridoEmMillis": 1793268000000, "lotes": [], "motivo": "OCORRENCIA_DESCRICAO_CURTA" },
+    { "nome": "dez caracteres bastam", "categoria": "OUTRO", "descricao": "Sem água.!", "ocorridoEmMillis": 1793268000000, "lotes": [], "motivo": null },
+    { "nome": "data no futuro", "categoria": "FALTA_ENERGIA_AGUA", "descricao": "Queda de energia na câmara fria", "ocorridoEmMillis": 1793272000001, "lotes": [], "motivo": "OCORRENCIA_DATA_NO_FUTURO" },
+    { "nome": "relógio cinco minutos à frente é tolerado", "categoria": "FALTA_ENERGIA_AGUA", "descricao": "Queda de energia na câmara fria", "ocorridoEmMillis": 1793271900000, "lotes": [], "motivo": null },
+    { "nome": "lote repetido", "categoria": "SUSPEITA_DTA", "descricao": "Dois clientes com mal-estar depois do almoço", "ocorridoEmMillis": 1793268000000, "lotes": ["a", "a"], "motivo": "OCORRENCIA_LOTE_INVALIDO" }
+  ],
+  "transicoes": [
+    { "antes": "ABERTA", "depois": "EM_INVESTIGACAO", "gestao": true, "conclusao": null, "motivo": null },
+    { "antes": "ABERTA", "depois": "EM_INVESTIGACAO", "gestao": false, "conclusao": null, "motivo": "SEM_PERMISSAO" },
+    { "antes": "ABERTA", "depois": "ENCERRADA", "gestao": true, "conclusao": "Equipe treinada e lote descartado", "motivo": "OCORRENCIA_TRANSICAO_INVALIDA" },
+    { "antes": "EM_INVESTIGACAO", "depois": "ABERTA", "gestao": true, "conclusao": null, "motivo": null },
+    { "antes": "EM_INVESTIGACAO", "depois": "ENCERRADA", "gestao": true, "conclusao": "   curta  ", "motivo": "OCORRENCIA_CONCLUSAO_OBRIGATORIA" },
+    { "antes": "EM_INVESTIGACAO", "depois": "ENCERRADA", "gestao": true, "conclusao": "Equipe treinada e lote descartado", "motivo": null },
+    { "antes": "EM_INVESTIGACAO", "depois": "ENCERRADA", "gestao": false, "conclusao": "Equipe treinada e lote descartado", "motivo": "SEM_PERMISSAO" },
+    { "antes": "ENCERRADA", "depois": "EM_INVESTIGACAO", "gestao": true, "conclusao": null, "motivo": "OCORRENCIA_ENCERRADA" },
+    { "antes": "ABERTA", "depois": "ABERTA", "gestao": false, "conclusao": null, "motivo": null }
+  ],
+  "proximas": [
+    { "atual": "ABERTA", "gestao": true, "situacoes": ["EM_INVESTIGACAO"] },
+    { "atual": "EM_INVESTIGACAO", "gestao": true, "situacoes": ["ABERTA", "ENCERRADA"] },
+    { "atual": "ENCERRADA", "gestao": true, "situacoes": [] },
+    { "atual": "EM_INVESTIGACAO", "gestao": false, "situacoes": [] }
+  ],
+  "categorias": {
+    "RECLAMACAO_CLIENTE": "Reclamação de cliente",
+    "SUSPEITA_DTA": "Suspeita de DTA",
+    "CORPO_ESTRANHO": "Corpo estranho",
+    "FALTA_ENERGIA_AGUA": "Falta de energia ou água",
+    "OUTRO": "Outro"
+  },
+  "mensagens": {
+    "OCORRENCIA_CATEGORIA_OBRIGATORIA": "Escolha a categoria da ocorrência.",
+    "OCORRENCIA_DESCRICAO_CURTA": "Descreva o que aconteceu com pelo menos 10 caracteres.",
+    "OCORRENCIA_DATA_NO_FUTURO": "A data e a hora não podem estar no futuro.",
+    "OCORRENCIA_INVALIDA": "Confira a categoria, a descrição e a data da ocorrência.",
+    "OCORRENCIA_LOTE_INVALIDO": "Um dos lotes não é desta unidade ou foi excluído. Escolha de novo.",
+    "OCORRENCIA_TRANSICAO_INVALIDA": "Essa mudança de situação não é permitida. A ocorrência só encerra depois da investigação.",
+    "OCORRENCIA_CONCLUSAO_OBRIGATORIA": "Escreva a conclusão da investigação, com pelo menos 10 caracteres, para encerrar.",
+    "OCORRENCIA_ENCERRADA": "Esta ocorrência está encerrada e não muda mais.",
+    "OCORRENCIA_IMUTAVEL": "O que foi registrado não muda. Acrescente uma nota com a correção.",
+    "SEM_PERMISSAO": "Só a responsável técnica ou a nutricionista muda a situação, os lotes e a ação corretiva.",
+    "VERSAO_CONFLITANTE": "A ocorrência mudou enquanto você editava. Atualize e tente de novo.",
+    "REGISTRO_JA_EXISTE": "Já existe uma ocorrência com este registro e outro conteúdo. Abra o formulário de novo.",
+    "ASSINATURA_NECESSARIA": "A assinatura da consultoria precisa estar em dia para registrar.",
+    "DESCONHECIDO": "O servidor recusou a alteração. Atualize e tente de novo."
+  }
+}

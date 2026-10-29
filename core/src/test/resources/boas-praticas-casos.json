@@ -1,0 +1,3377 @@
+{
+  "catalogo": "2026-10-30",
+  "descricao": "Casos compartilhados do Manual de Boas Práticas e POPs: site/portal/boas-praticas.js (api/test/boas-praticas.test.js) e core/boaspraticas/ManualDeBoasPraticas.kt (ManualDeBoasPraticasTest.kt) têm de dar o mesmo resultado. Gerado pelo gerador do portal; ao mudar o catálogo, gere de novo e confira a diferença.",
+  "casos": [
+    {
+      "nome": "SP interior antes da CVS 3/2026, cadastro quase completo",
+      "data": "2026-10-30",
+      "entrada": {
+        "unidade": {
+          "id": "u-sp",
+          "nome": "Restaurante Sabor",
+          "cnpj": "11222333000181",
+          "endereco": "Rua das Flores, 120",
+          "municipio": "Campinas",
+          "uf": "sp",
+          "segmento": "restaurante",
+          "responsavelLocal": "Marcos Lima"
+        },
+        "responsavelTecnica": {
+          "nome": "Ana Souza",
+          "registro": "CRN-3 12345"
+        },
+        "consultoria": "Consultoria Nutri+",
+        "equipamentos": [
+          {
+            "id": "e1",
+            "nome": "Câmara fria",
+            "minimo": 0,
+            "maximo": 5,
+            "turnos": [
+              "TARDE",
+              "MANHA"
+            ]
+          },
+          {
+            "id": "e2",
+            "nome": "Freezer",
+            "minimo": -22,
+            "maximo": -18,
+            "turnos": [
+              "MANHA"
+            ]
+          },
+          {
+            "id": "e3",
+            "nome": "Estufa",
+            "minimo": null,
+            "maximo": null,
+            "turnos": []
+          },
+          {
+            "id": "e4",
+            "nome": "Geladeira antiga",
+            "minimo": 2,
+            "maximo": 8,
+            "turnos": [
+              "NOITE"
+            ],
+            "ativo": false
+          }
+        ],
+        "fornecedores": [
+          {
+            "id": "f1",
+            "nome": "Laticínios Serra Azul",
+            "categorias": [
+              "Laticínios",
+              "Refrigerados"
+            ],
+            "documentos": [
+              {
+                "tipo": "Licença sanitária",
+                "validade": "2027-06-30"
+              },
+              {
+                "tipo": "Laudo da água",
+                "validade": "2026-09-01"
+              }
+            ]
+          },
+          {
+            "id": "f2",
+            "nome": "Hortifruti Vale Verde",
+            "categorias": [],
+            "documentos": []
+          }
+        ],
+        "fichas": [
+          {
+            "id": "fi1",
+            "nome": "Frango assado",
+            "conservacao": "RESFRIADO",
+            "passosCriticos": [
+              "Asse até o centro atingir 75 °C"
+            ]
+          },
+          {
+            "id": "fi2",
+            "nome": "Arroz branco",
+            "conservacao": null,
+            "passosCriticos": []
+          }
+        ],
+        "insumos": [
+          {
+            "id": "i1",
+            "nome": "Leite",
+            "alergenicos": [
+              "LEITE"
+            ]
+          },
+          {
+            "id": "i2",
+            "nome": "Farinha",
+            "alergenicos": [
+              "TRIGO",
+              "LEITE"
+            ]
+          }
+        ],
+        "documentos": [
+          {
+            "id": "d1",
+            "titulo": "Limpeza da caixa d’água",
+            "tipo": "LAUDO_LIMPEZA_CAIXA",
+            "versao": 1,
+            "emitidoEm": "2026-08-10",
+            "venceEm": "2027-02-10"
+          },
+          {
+            "id": "d2",
+            "titulo": "Dedetização agosto",
+            "tipo": "LAUDO_PRAGAS",
+            "versao": 1,
+            "emitidoEm": "2026-08-01",
+            "venceEm": "2026-10-01"
+          },
+          {
+            "id": "d3",
+            "titulo": "Plano APPCC · Restaurante Sabor",
+            "tipo": "OUTRO",
+            "versao": 2,
+            "emitidoEm": "2026-10-20",
+            "venceEm": "2027-10-20"
+          },
+          {
+            "id": "d4",
+            "titulo": "Alvará 2026",
+            "tipo": "ALVARA",
+            "versao": 1,
+            "emitidoEm": "2026-01-15",
+            "venceEm": null
+          }
+        ],
+        "turnos": [],
+        "complementos": {
+          "MANUAL.funcionamento": "  Segunda a sábado, 11h às 15h; 300 refeições por dia.  ",
+          "POP_HIGIENIZACAO.saneantes": "Hipoclorito de sódio 200 ppm, 15 minutos.",
+          "POP_PRAGAS.empresa": "   "
+        }
+      },
+      "esperado": {
+        "normaSp": "Portaria CVS 5/2013, até 31/01/2027; a CVS 3/2026 passa a valer em 01/02/2027",
+        "normas": [
+          "RDC216 | RDC 216/2004 (Anvisa) | ",
+          "CVS5 | Portaria CVS 5/2013 (SP) | até 31/01/2027",
+          "CVS3 | Portaria CVS 3/2026 (SP) | a partir de 01/02/2027"
+        ],
+        "pendencias": [
+          "EQUIPAMENTO_SEM_FAIXA | dado | equipamento:e3 | «Estufa» não tem faixa de temperatura. Informe o mínimo e o máximo para ele entrar no manual.",
+          "FORNECEDOR_DOCUMENTO_VENCIDO | dado | fornecedor:f1 | «Laticínios Serra Azul» tem documento vencido (Laudo da água). Atualize em Fornecedores.",
+          "LAUDO_PRAGAS_VENCIDO | dado | documento:d2 | O comprovante de controle de pragas «Dedetização agosto» venceu em 01/10/2026. Anexe o novo em Documentos.",
+          "SEM_LAUDO_AGUA | conferir | documento: | Nenhum laudo de potabilidade em Documentos. Ele é obrigatório quando a água vem de poço ou outra solução alternativa (RDC 216/2004, item 4.4.4); confira a origem da água da unidade.",
+          "COMPLEMENTO_VAZIO | conferir | complemento:MANUAL | Manual de Boas Práticas: falta preencher «Substituto nas ausências», «Áreas da unidade», «Calibração dos termômetros», «Coleta e destinação», «Transporte de refeições» e «Equipamentos e rotina de distribuição».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_HIGIENIZACAO | POP 1 · Higienização de instalações, equipamentos e móveis: falta preencher «Superfícies e equipamentos com rotina própria» e «Nome e cargo dos responsáveis».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_PRAGAS | POP 2 · Controle integrado de vetores e pragas urbanas: falta preencher «Empresa especializada» e «Pontos de atenção da unidade».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_RESERVATORIO | POP 3 · Higienização do reservatório de água: falta preencher «Reservatórios da unidade» e «Origem da água».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_MANIPULADORES | POP 4 · Higiene e saúde dos manipuladores: falta preencher «Produto para antissepsia das mãos», «Exames adotados pela unidade» e «Programa de capacitação»."
+        ],
+        "documentos": [
+          {
+            "id": "MANUAL",
+            "tipo": "MANUAL_BOAS_PRATICAS",
+            "numero": "0",
+            "titulo": "Manual de Boas Práticas",
+            "impressao": "94ccc804",
+            "secoes": [
+              {
+                "id": "identificacao",
+                "titulo": "1. Identificação do estabelecimento",
+                "numerada": false,
+                "paragrafos": [
+                  "Este Manual de Boas Práticas descreve as operações de Restaurante Sabor e os requisitos higiênico-sanitários adotados para garantir a segurança dos alimentos, conforme RDC 216/2004 (Anvisa), Portaria CVS 5/2013 (SP) até 31/01/2027 e Portaria CVS 3/2026 (SP) a partir de 01/02/2027."
+                ],
+                "tabela": [
+                  "Campo | Informação",
+                  "Estabelecimento | Restaurante Sabor",
+                  "CNPJ | 11.222.333/0001-81",
+                  "Endereço | Rua das Flores, 120, Campinas/SP",
+                  "Segmento | Restaurante",
+                  "Responsável local | Marcos Lima",
+                  "Responsável técnica | Ana Souza (CRN-3 12345)",
+                  "Consultoria | Consultoria Nutri+",
+                  "vazio: "
+                ],
+                "complementos": [
+                  "MANUAL.funcionamento | Funcionamento e capacidade | Segunda a sábado, 11h às 15h; 300 refeições por dia."
+                ]
+              },
+              {
+                "id": "responsabilidade",
+                "titulo": "2. Responsabilidade técnica",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica é Ana Souza (CRN-3 12345). Ela responde pela implantação deste manual e dos POPs, pela capacitação dos manipuladores e pela verificação dos registros (RDC 216/2004, itens 4.12.1 e 4.12.2).",
+                  "Responsável local pela unidade: Marcos Lima. Ele aprova os POPs e garante os recursos para cumpri-los."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.substituto | Substituto nas ausências | "
+                ]
+              },
+              {
+                "id": "edificacao",
+                "titulo": "3. Edificação, instalações, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A edificação e as instalações seguem fluxo ordenado, sem cruzamento entre etapas, com áreas separadas por meios físicos ou outros que evitem contaminação cruzada.",
+                  "Pisos, paredes e teto têm revestimento liso, impermeável e lavável, em bom estado de conservação. Portas e janelas são ajustadas aos batentes, e as aberturas externas têm telas removíveis.",
+                  "Instalações sanitárias e vestiários não se comunicam diretamente com as áreas de preparo. Há lavatórios exclusivos para as mãos na área de manipulação, com sabonete, produto antisséptico e papel toalha.",
+                  "Móveis e utensílios em contato com alimentos são de material liso, resistente e fácil de higienizar, mantidos em bom estado."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.areas | Áreas da unidade | "
+                ]
+              },
+              {
+                "id": "equipamentos",
+                "titulo": "4. Equipamentos de conservação e controle de temperatura",
+                "numerada": false,
+                "paragrafos": [
+                  "Os equipamentos abaixo estão cadastrados no Bopra com a faixa de temperatura e os turnos de medição. A temperatura é medida e registrada nos turnos de manhã e tarde; leitura fora da faixa exige ação corretiva registrada.",
+                  "Equipamentos e instrumentos de medição recebem manutenção preventiva e calibração periódica, com registro."
+                ],
+                "tabela": [
+                  "Equipamento | Faixa | Medição",
+                  "Câmara fria | 0 a 5 °C | manhã e tarde",
+                  "Freezer | -22 a -18 °C | manhã",
+                  "Estufa | sem faixa | sem turno definido",
+                  "vazio: Nenhum equipamento de conservação ativo nesta unidade."
+                ],
+                "complementos": [
+                  "MANUAL.calibracao | Calibração dos termômetros | "
+                ]
+              },
+              {
+                "id": "higienizacao",
+                "titulo": "5. Higienização de instalações, equipamentos, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A higienização segue o POP 1, com frequência, produtos, diluição e responsáveis definidos. Os saneantes são regularizados na Anvisa e usados conforme o fabricante.",
+                  "Os produtos de limpeza ficam identificados e guardados em local próprio, separados dos alimentos. Os utensílios de limpeza da área de preparo não são usados em outras áreas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "pragas",
+                "titulo": "6. Controle integrado de vetores e pragas urbanas",
+                "numerada": false,
+                "paragrafos": [
+                  "O controle de pragas segue o POP 2: medidas preventivas para impedir atração, abrigo, acesso e proliferação e, quando necessário, controle químico por empresa especializada (RDC 216/2004, item 4.3.2).",
+                  "Último registro em Documentos: «Dedetização agosto», emitido em 01/08/2026, vencido em 01/10/2026: providenciar o novo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "agua",
+                "titulo": "7. Abastecimento de água",
+                "numerada": false,
+                "paragrafos": [
+                  "A água usada no preparo e na higienização é potável. O reservatório é tampado, conservado e higienizado no máximo a cada 6 meses, conforme o POP 3 (RDC 216/2004, itens 4.4.1 e 4.4.4).",
+                  "Higienização do reservatório: Último registro em Documentos: «Limpeza da caixa d’água», emitido em 10/08/2026, válido até 10/02/2027.",
+                  "Potabilidade: Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "residuos",
+                "titulo": "8. Manejo dos resíduos",
+                "numerada": false,
+                "paragrafos": [
+                  "Os resíduos ficam em coletores com tampa acionada sem contato manual, identificados e higienizados, e são retirados da área de preparo sempre que necessário.",
+                  "A área de guarda dos resíduos é separada das áreas de preparo e armazenamento, para evitar contaminação e atração de pragas."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.destinacao | Coleta e destinação | "
+                ]
+              },
+              {
+                "id": "manipuladores",
+                "titulo": "9. Manipuladores",
+                "numerada": false,
+                "paragrafos": [
+                  "A higiene e a saúde dos manipuladores seguem o POP 4: uniforme limpo e exclusivo, cabelos presos e protegidos, unhas curtas e sem esmalte, sem adornos, lavagem e antissepsia das mãos nos momentos definidos.",
+                  "Em São Paulo, até 31/01/2027, os exames seguem a Portaria CVS 5/2013 (conferir a periodicidade no texto da portaria). A partir de 01/02/2027, a Portaria CVS 3/2026 exige coprocultura e parasitológico na admissão e anualmente para quem manipula ou distribui refeições, com os atestados disponíveis no local (arts. 8º a 10).",
+                  "Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2). A partir de 01/02/2027, a Portaria CVS 3/2026 exige curso de boas práticas de no mínimo 8 horas para todo manipulador (art. 22)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "recebimento",
+                "titulo": "10. Matérias-primas, ingredientes e embalagens",
+                "numerada": false,
+                "paragrafos": [
+                  "Os fornecedores são avaliados e cadastrados com documentos e validade. A lista abaixo é a dos fornecedores ativos da consultoria no Bopra.",
+                  "No recebimento, conferem-se a integridade da embalagem, a rotulagem, a validade e a temperatura dos perecíveis, conforme o fabricante; o que estiver fora do padrão é recusado ou identificado e separado até a devolução. Em São Paulo, até 31/01/2027: congelados a -12 °C ou menos, pescados refrigerados de 2 a 3 °C, carnes de 4 a 7 °C e demais refrigerados de 4 a 10 °C, ou conforme o fabricante (Portaria CVS 5/2013, art. 24). A partir de 01/02/2027, a Portaria CVS 3/2026 mantém esses limites e acrescenta preparações com carne ou pescado crus de 0 a 5 °C e alimentos recebidos quentes acima de 60 °C, com registro da temperatura (art. 30).",
+                  "Os insumos são armazenados sobre estrados ou prateleiras, afastados de paredes e piso, em ordem de vencimento (o primeiro que vence é o primeiro que sai). Alergênicos cadastrados nos insumos desta unidade: trigo e leite."
+                ],
+                "tabela": [
+                  "Fornecedor | Categorias | Documentos",
+                  "Laticínios Serra Azul | Laticínios, Refrigerados | Licença sanitária: Válido até 30/06/2027; Laudo da água: Vencido em 01/09/2026",
+                  "Hortifruti Vale Verde | sem categoria | nenhum documento cadastrado",
+                  "vazio: Nenhum fornecedor ativo cadastrado."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "preparo",
+                "titulo": "11. Preparação do alimento",
+                "numerada": false,
+                "paragrafos": [
+                  "As preparações seguem as fichas técnicas cadastradas no Bopra (2 fichas), com os passos críticos destacados.",
+                  "Na cocção, todas as partes do alimento atingem no mínimo 70 °C; temperaturas menores só valem com combinação de tempo e temperatura que comprovadamente garanta a segurança (RDC 216/2004, item 4.8.8). Em São Paulo, até 31/01/2027, a cocção atinge 74 °C ou mais no centro geométrico (Portaria CVS 5/2013, art. 41). A partir de 01/02/2027, a Portaria CVS 3/2026 pede cocção a 75 °C no centro geométrico e reaquecimento a 75 °C em todas as partes (arts. 59 e 68).",
+                  "No resfriamento, o alimento cozido vai de 60 °C a 10 °C em até 2 horas e depois para refrigeração abaixo de 5 °C ou congelamento a -18 °C ou menos (RDC 216/2004, item 4.8.16). O descongelamento é feito sob refrigeração abaixo de 5 °C, e o alimento descongelado não volta ao congelamento (itens 4.8.12 a 4.8.14).",
+                  "O Plano APPCC da unidade foi validado em 20/10/2026 (versão 2) e está em Documentos; os pontos críticos de controle seguem esse plano."
+                ],
+                "tabela": [
+                  "Preparação | Conservação | Passos críticos",
+                  "Frango assado | Resfriada | Asse até o centro atingir 75 °C",
+                  "Arroz branco | - | nenhum passo marcado como crítico",
+                  "vazio: Nenhuma ficha técnica ativa nesta unidade."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "armazenamento",
+                "titulo": "12. Armazenamento e transporte do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimento preparado guardado sob refrigeração fica abaixo de 5 °C, e congelado, a -18 °C ou menos (RDC 216/2004, itens 4.8.15 e 4.8.16). Preparação pronta guardada a 4 °C ou menos é usada em até 5 dias, com etiqueta de nome, data de preparo e validade (itens 4.8.17 e 4.8.18).",
+                  "No transporte, o alimento preparado vai identificado e em condições de tempo e temperatura que não comprometam a segurança (itens 4.9.2 e 4.9.3)."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.transporte | Transporte de refeições | "
+                ]
+              },
+              {
+                "id": "exposicao",
+                "titulo": "13. Exposição ao consumo do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimentos preparados mantidos quentes ficam acima de 60 °C por no máximo 6 horas (RDC 216/2004, item 4.8.15). Os equipamentos de exposição têm temperatura controlada e protegem o alimento contra contaminação. Em São Paulo, quentes a 60 °C ou mais por até 6 horas (abaixo de 60 °C, até 1 hora) e frios até 10 °C por até 4 horas (entre 10 e 21 °C, até 2 horas) (Portaria CVS 5/2013, art. 47; Portaria CVS 3/2026, art. 60)."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.distribuicao | Equipamentos e rotina de distribuição | "
+                ]
+              },
+              {
+                "id": "documentacao",
+                "titulo": "14. Documentação e registro",
+                "numerada": false,
+                "paragrafos": [
+                  "Este manual e os POPs ficam acessíveis aos funcionários envolvidos e disponíveis à autoridade sanitária quando solicitados (RDC 216/2004, item 4.11.1). Os POPs são aprovados, datados e assinados (item 4.11.2).",
+                  "Os registros de controle são guardados por no mínimo 30 dias contados da data de preparação dos alimentos (RDC 216/2004, item 4.11.3). Em São Paulo, a partir de 01/02/2027, documentos e registros passam a ser guardados por no mínimo 180 dias (Portaria CVS 3/2026).",
+                  "O manual e os POPs são revisados a cada 12 meses ou antes, quando mudarem processos, equipamentos, cardápio ou a legislação."
+                ],
+                "tabela": [
+                  "Documento | Tipo | Situação",
+                  "Alvará 2026 | Alvará sanitário | Sem vencimento",
+                  "- | Laudo de potabilidade da água | Não cadastrado",
+                  "Limpeza da caixa d’água | Limpeza do reservatório de água | Válido até 10/02/2027",
+                  "Dedetização agosto | Controle de pragas | Vencido em 01/10/2026",
+                  "- | Registro de treinamento | Não cadastrado",
+                  "Plano APPCC · Restaurante Sabor | Plano APPCC | Válido até 20/10/2027",
+                  "vazio: "
+                ],
+                "complementos": []
+              }
+            ]
+          },
+          {
+            "id": "POP_HIGIENIZACAO",
+            "tipo": "POP",
+            "numero": "1",
+            "titulo": "POP 1 · Higienização de instalações, equipamentos e móveis",
+            "impressao": "653faa3a",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que instalações, equipamentos, móveis e utensílios de Restaurante Sabor estejam limpos e desinfetados, sem resíduos de produtos, para evitar a contaminação dos alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as áreas de recebimento, armazenamento, preparo, distribuição e higienização de Restaurante Sabor, e os equipamentos, móveis e utensílios em contato com alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe de cozinha e de limpeza da unidade, em cada turno (manhã e tarde). Supervisão: Marcos Lima. Aprovação e verificação: Ana Souza (CRN-3 12345)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfícies de preparo, utensílios e equipamentos em uso: antes de começar, sempre que mudar de alimento e ao fim de cada turno.",
+                  "Pisos e ralos das áreas de preparo: ao fim de cada turno, ou mais vezes se necessário. Paredes, portas e janelas: semanalmente.",
+                  "Geladeiras, câmaras e freezers: semanalmente por dentro e diariamente nas maçanetas e partes externas. Coifas, luminárias e forro: mensalmente."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Retirar os resíduos e os alimentos da superfície ou do equipamento; desmontar o que for desmontável.",
+                  "Pré-lavar com água para remover a sujeira solta.",
+                  "Lavar com detergente e esponja ou escova próprias da área, esfregando todas as partes.",
+                  "Enxaguar com água potável até retirar todo o detergente.",
+                  "Desinfetar com o saneante indicado, na diluição e no tempo de contato do fabricante (ou por calor, quando aplicável).",
+                  "Enxaguar, se o fabricante pedir, e deixar secar naturalmente; não usar panos para secar utensílios.",
+                  "Remontar o equipamento e guardar os utensílios protegidos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "O responsável do turno confere visualmente o resultado e registra a execução na planilha de higienização ou no checklist da rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfície ou equipamento com sujeira visível, resíduo ou odor é higienizado de novo antes do uso. Se a falha se repetir, a equipe é orientada e o fato fica registrado."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros e a condição das áreas nas visitas técnicas, e revisa este POP quando mudar produto, equipamento ou rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Planilha ou checklist de higienização por área e turno; ficha técnica dos saneantes; registro de orientação da equipe."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.11.4 e 4.11.5. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 5/2013 (SP) até 31/01/2027 e Portaria CVS 3/2026 (SP) a partir de 01/02/2027."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_HIGIENIZACAO.saneantes | Saneantes usados | Hipoclorito de sódio 200 ppm, 15 minutos.",
+                  "POP_HIGIENIZACAO.areas | Superfícies e equipamentos com rotina própria | ",
+                  "POP_HIGIENIZACAO.responsaveis | Nome e cargo dos responsáveis | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_PRAGAS",
+            "tipo": "POP",
+            "numero": "2",
+            "titulo": "POP 2 · Controle integrado de vetores e pragas urbanas",
+            "impressao": "b14d5a1f",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Impedir a atração, o abrigo, o acesso e a proliferação de vetores e pragas urbanas em Restaurante Sabor."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Áreas internas e externas de Restaurante Sabor, incluindo depósitos, áreas de resíduos, ralos e entradas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Medidas preventivas: equipe da unidade. Contratação e acompanhamento da empresa especializada: Marcos Lima. Verificação: Ana Souza (CRN-3 12345)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção das áreas e das medidas preventivas: diariamente, pela equipe, na abertura.",
+                  "Controle químico, quando necessário: na frequência definida pela empresa especializada contratada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Manter portas fechadas, telas íntegras nas aberturas e ralos sifonados com tampa.",
+                  "Manter as áreas limpas, sem acúmulo de resíduos, materiais em desuso ou água parada.",
+                  "Guardar alimentos e embalagens fechados, sobre estrados ou prateleiras, afastados das paredes.",
+                  "Registrar qualquer sinal de praga (fezes, roeduras, insetos) e avisar o responsável local no mesmo dia.",
+                  "Quando houver controle químico, acompanhar a aplicação, proteger alimentos e utensílios e higienizar as superfícies antes de voltar a usar.",
+                  "Arquivar o comprovante de execução emitido pela empresa especializada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção diária registrada no checklist de abertura; conferência do comprovante a cada aplicação.",
+                  "Último registro em Documentos: «Dedetização agosto», emitido em 01/08/2026, vencido em 01/10/2026: providenciar o novo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Sinal de praga: isolar a área, descartar alimentos atingidos, reforçar a limpeza e chamar a empresa especializada. Comprovante vencido: agendar nova aplicação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros de inspeção e o comprovante vigente nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Checklist de inspeção; comprovante de execução do serviço da empresa especializada, guardado em Documentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.3.2, 4.11.4 e 4.11.6. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 5/2013 (SP) até 31/01/2027 e Portaria CVS 3/2026 (SP) a partir de 01/02/2027."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_PRAGAS.empresa | Empresa especializada | ",
+                  "POP_PRAGAS.pontos | Pontos de atenção da unidade | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_RESERVATORIO",
+            "tipo": "POP",
+            "numero": "3",
+            "titulo": "POP 3 · Higienização do reservatório de água",
+            "impressao": "fe6ce1b6",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir a potabilidade da água usada em Restaurante Sabor pela higienização periódica do reservatório."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Reservatórios de água de Restaurante Sabor que abastecem as áreas de preparo e higienização."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe treinada ou empresa contratada. Acompanhamento: Marcos Lima. Verificação: Ana Souza (CRN-3 12345)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "No máximo a cada 6 meses e sempre depois de qualquer incidente que possa contaminar a água (RDC 216/2004, itens 4.4.1 e 4.4.4)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Avisar a unidade e fechar a entrada de água; usar a água restante para a limpeza.",
+                  "Esvaziar o reservatório, deixando um pouco de água no fundo.",
+                  "Esfregar paredes e fundo com escova de uso exclusivo, sem sabão ou detergente.",
+                  "Retirar a água suja e os resíduos, sem deixar resíduo descer pela tubulação.",
+                  "Desinfetar com solução clorada na concentração e no tempo indicados pelo fabricante do produto, mantendo a superfície molhada durante o contato.",
+                  "Esvaziar, enxaguar com água limpa e abrir a entrada de água.",
+                  "Tampar bem o reservatório e registrar a data da higienização e a próxima."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Conferência da data da última higienização a cada visita e das condições da tampa e da estrutura.",
+                  "Último registro em Documentos: «Limpeza da caixa d’água», emitido em 10/08/2026, válido até 10/02/2027.",
+                  "Potabilidade: Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Higienização atrasada ou sinal de contaminação (cor, cheiro, sujeira): suspender o uso da água para preparo e providenciar a higienização imediata."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere o registro ou o certificado da higienização e o laudo de potabilidade, quando exigido."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Registro de higienização do reservatório ou certificado da empresa, guardado em Documentos; laudo de potabilidade, quando aplicável."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.4.1, 4.4.4 e 4.11.4. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 5/2013 (SP) até 31/01/2027 e Portaria CVS 3/2026 (SP) a partir de 01/02/2027."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_RESERVATORIO.reservatorios | Reservatórios da unidade | ",
+                  "POP_RESERVATORIO.origem | Origem da água | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_MANIPULADORES",
+            "tipo": "POP",
+            "numero": "4",
+            "titulo": "POP 4 · Higiene e saúde dos manipuladores",
+            "impressao": "2ab9011d",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que os manipuladores de Restaurante Sabor trabalhem com higiene pessoal adequada, saúde controlada e capacitação em boas práticas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as pessoas que manipulam alimentos em Restaurante Sabor, inclusive temporários e visitantes que entrem nas áreas de preparo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Cumprimento: cada manipulador. Supervisão diária: Marcos Lima. Capacitação e verificação: Ana Souza (CRN-3 12345)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Lavagem e antissepsia das mãos: ao chegar, ao trocar de tarefa, depois de usar o sanitário, tossir, espirrar ou tocar em resíduos, e sempre que necessário.",
+                  "Conferência de uniforme e higiene pessoal: no início de cada turno (manhã e tarde).",
+                  "Exames de saúde: Em São Paulo, até 31/01/2027, os exames seguem a Portaria CVS 5/2013 (conferir a periodicidade no texto da portaria). A partir de 01/02/2027, a Portaria CVS 3/2026 exige coprocultura e parasitológico na admissão e anualmente para quem manipula ou distribui refeições, com os atestados disponíveis no local (arts. 8º a 10).",
+                  "Capacitação: Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2). A partir de 01/02/2027, a Portaria CVS 3/2026 exige curso de boas práticas de no mínimo 8 horas para todo manipulador (art. 22)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Molhar as mãos e os antebraços com água corrente.",
+                  "Aplicar sabonete líquido e esfregar palmas, dorsos, entre os dedos, polegares, unhas e punhos por pelo menos 20 segundos.",
+                  "Enxaguar bem e secar com papel toalha descartável.",
+                  "Aplicar o produto antisséptico e deixar secar naturalmente.",
+                  "Usar uniforme limpo e exclusivo, sapato fechado, cabelos presos e protegidos; manter unhas curtas e sem esmalte, sem adornos.",
+                  "Não fumar, comer, falar sobre os alimentos ou manusear dinheiro durante o preparo.",
+                  "Manipulador com lesão nas mãos, diarreia, vômito, febre ou outro sintoma de doença avisa o responsável e é afastado da manipulação até a liberação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Observação diária do responsável do turno; conferência dos atestados de saúde e dos registros de capacitação a cada visita técnica."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Falha de higiene: corrigir na hora e reorientar o manipulador. Sintoma de doença: afastar da manipulação e registrar. Exame ou capacitação vencidos: agendar e registrar."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os atestados, os registros de capacitação e as condições de higiene nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Atestados de saúde; lista de presença dos treinamentos (registro nominal); registro de afastamentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, seção 4.6 e itens 4.11.4 e 4.12. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 5/2013 (SP) até 31/01/2027 e Portaria CVS 3/2026 (SP) a partir de 01/02/2027."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_MANIPULADORES.antissepsia | Produto para antissepsia das mãos | ",
+                  "POP_MANIPULADORES.exames | Exames adotados pela unidade | ",
+                  "POP_MANIPULADORES.programa | Programa de capacitação | "
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nome": "Capital de SP depois da virada para a CVS 3/2026",
+      "data": "2027-03-01",
+      "entrada": {
+        "unidade": {
+          "id": "u-cap",
+          "nome": "Cozinha Paulista",
+          "cnpj": "12.345.678/0001-95",
+          "municipio": "São Paulo",
+          "uf": "SP",
+          "segmento": "COZINHA_INDUSTRIAL",
+          "responsavelLocal": "Joana Reis"
+        },
+        "responsavelTecnica": {
+          "nome": "Bia Lima",
+          "registro": ""
+        },
+        "equipamentos": [
+          {
+            "id": "e1",
+            "nome": "Balcão térmico",
+            "minimo": 65,
+            "maximo": 90,
+            "turnos": [
+              "MANHA",
+              "TARDE"
+            ]
+          }
+        ],
+        "fornecedores": [],
+        "fichas": [],
+        "insumos": [],
+        "documentos": [
+          {
+            "id": "d1",
+            "titulo": "Laudo potabilidade",
+            "tipo": "LAUDO_AGUA",
+            "versao": 1,
+            "emitidoEm": "2026-01-10",
+            "venceEm": "2027-01-10"
+          },
+          {
+            "id": "d2",
+            "titulo": "Plano APPCC · Cozinha Paulista",
+            "tipo": "OUTRO",
+            "versao": 1,
+            "emitidoEm": "2026-01-10",
+            "venceEm": "2027-01-10"
+          }
+        ],
+        "turnos": [],
+        "complementos": {}
+      },
+      "esperado": {
+        "normaSp": "Portaria CVS 3/2026, desde 01/02/2027",
+        "normas": [
+          "RDC216 | RDC 216/2004 (Anvisa) | ",
+          "CVS3 | Portaria CVS 3/2026 (SP) | ",
+          "SMS2619 | Portaria SMS 2.619/2011 (Município de São Paulo) | "
+        ],
+        "pendencias": [
+          "RT_SEM_REGISTRO | dado | assinatura: | Falta o registro profissional da responsável técnica (ex.: CRN-3 12345). Ele entra ao validar e assinar.",
+          "SEM_FORNECEDORES | dado | fornecedor: | Nenhum fornecedor ativo cadastrado. Cadastre quem entrega para a unidade, com licença e laudos.",
+          "SEM_FICHAS | dado | ficha: | Nenhuma ficha técnica ativa em «Cozinha Paulista». O capítulo de preparo sai só com as regras gerais.",
+          "SEM_LIMPEZA_RESERVATORIO | dado | documento: | Nenhum registro de higienização do reservatório em Documentos. A RDC 216/2004 pede higienização no máximo a cada 6 meses, com registro (itens 4.4.1 e 4.4.4).",
+          "LAUDO_AGUA_VENCIDO | dado | documento:d1 | O laudo de potabilidade «Laudo potabilidade» venceu em 10/01/2027. Anexe o novo em Documentos.",
+          "SEM_LAUDO_PRAGAS | conferir | documento: | Nenhum comprovante de controle de pragas em Documentos. Se houve controle químico, anexe o comprovante da empresa especializada (RDC 216/2004, itens 4.3.2 e 4.11.6).",
+          "SEM_PLANO_APPCC | conferir | appcc: | A unidade ainda não tem Plano APPCC validado. O manual cita só os pré-requisitos; valide o plano em Plano APPCC se a unidade adotar o sistema.",
+          "COMPLEMENTO_VAZIO | conferir | complemento:MANUAL | Manual de Boas Práticas: falta preencher «Funcionamento e capacidade», «Substituto nas ausências», «Áreas da unidade», «Calibração dos termômetros», «Coleta e destinação», «Transporte de refeições» e «Equipamentos e rotina de distribuição».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_HIGIENIZACAO | POP 1 · Higienização de instalações, equipamentos e móveis: falta preencher «Saneantes usados», «Superfícies e equipamentos com rotina própria» e «Nome e cargo dos responsáveis».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_PRAGAS | POP 2 · Controle integrado de vetores e pragas urbanas: falta preencher «Empresa especializada» e «Pontos de atenção da unidade».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_RESERVATORIO | POP 3 · Higienização do reservatório de água: falta preencher «Reservatórios da unidade» e «Origem da água».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_MANIPULADORES | POP 4 · Higiene e saúde dos manipuladores: falta preencher «Produto para antissepsia das mãos», «Exames adotados pela unidade» e «Programa de capacitação»."
+        ],
+        "documentos": [
+          {
+            "id": "MANUAL",
+            "tipo": "MANUAL_BOAS_PRATICAS",
+            "numero": "0",
+            "titulo": "Manual de Boas Práticas",
+            "impressao": "455de812",
+            "secoes": [
+              {
+                "id": "identificacao",
+                "titulo": "1. Identificação do estabelecimento",
+                "numerada": false,
+                "paragrafos": [
+                  "Este Manual de Boas Práticas descreve as operações de Cozinha Paulista e os requisitos higiênico-sanitários adotados para garantir a segurança dos alimentos, conforme RDC 216/2004 (Anvisa), Portaria CVS 3/2026 (SP) e Portaria SMS 2.619/2011 (Município de São Paulo)."
+                ],
+                "tabela": [
+                  "Campo | Informação",
+                  "Estabelecimento | Cozinha Paulista",
+                  "CNPJ | 12.345.678/0001-95",
+                  "Endereço | São Paulo/SP",
+                  "Segmento | Cozinha industrial",
+                  "Responsável local | Joana Reis",
+                  "Responsável técnica | Bia Lima",
+                  "vazio: "
+                ],
+                "complementos": [
+                  "MANUAL.funcionamento | Funcionamento e capacidade | "
+                ]
+              },
+              {
+                "id": "responsabilidade",
+                "titulo": "2. Responsabilidade técnica",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica é Bia Lima ([registro profissional]). Ela responde pela implantação deste manual e dos POPs, pela capacitação dos manipuladores e pela verificação dos registros (RDC 216/2004, itens 4.12.1 e 4.12.2).",
+                  "Responsável local pela unidade: Joana Reis. Ele aprova os POPs e garante os recursos para cumpri-los."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.substituto | Substituto nas ausências | "
+                ]
+              },
+              {
+                "id": "edificacao",
+                "titulo": "3. Edificação, instalações, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A edificação e as instalações seguem fluxo ordenado, sem cruzamento entre etapas, com áreas separadas por meios físicos ou outros que evitem contaminação cruzada.",
+                  "Pisos, paredes e teto têm revestimento liso, impermeável e lavável, em bom estado de conservação. Portas e janelas são ajustadas aos batentes, e as aberturas externas têm telas removíveis.",
+                  "Instalações sanitárias e vestiários não se comunicam diretamente com as áreas de preparo. Há lavatórios exclusivos para as mãos na área de manipulação, com sabonete, produto antisséptico e papel toalha.",
+                  "Móveis e utensílios em contato com alimentos são de material liso, resistente e fácil de higienizar, mantidos em bom estado."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.areas | Áreas da unidade | "
+                ]
+              },
+              {
+                "id": "equipamentos",
+                "titulo": "4. Equipamentos de conservação e controle de temperatura",
+                "numerada": false,
+                "paragrafos": [
+                  "Os equipamentos abaixo estão cadastrados no Bopra com a faixa de temperatura e os turnos de medição. A temperatura é medida e registrada nos turnos de manhã e tarde; leitura fora da faixa exige ação corretiva registrada.",
+                  "Equipamentos e instrumentos de medição recebem manutenção preventiva e calibração periódica, com registro."
+                ],
+                "tabela": [
+                  "Equipamento | Faixa | Medição",
+                  "Balcão térmico | 65 a 90 °C | manhã e tarde",
+                  "vazio: Nenhum equipamento de conservação ativo nesta unidade."
+                ],
+                "complementos": [
+                  "MANUAL.calibracao | Calibração dos termômetros | "
+                ]
+              },
+              {
+                "id": "higienizacao",
+                "titulo": "5. Higienização de instalações, equipamentos, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A higienização segue o POP 1, com frequência, produtos, diluição e responsáveis definidos. Os saneantes são regularizados na Anvisa e usados conforme o fabricante.",
+                  "Os produtos de limpeza ficam identificados e guardados em local próprio, separados dos alimentos. Os utensílios de limpeza da área de preparo não são usados em outras áreas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "pragas",
+                "titulo": "6. Controle integrado de vetores e pragas urbanas",
+                "numerada": false,
+                "paragrafos": [
+                  "O controle de pragas segue o POP 2: medidas preventivas para impedir atração, abrigo, acesso e proliferação e, quando necessário, controle químico por empresa especializada (RDC 216/2004, item 4.3.2).",
+                  "Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "agua",
+                "titulo": "7. Abastecimento de água",
+                "numerada": false,
+                "paragrafos": [
+                  "A água usada no preparo e na higienização é potável. O reservatório é tampado, conservado e higienizado no máximo a cada 6 meses, conforme o POP 3 (RDC 216/2004, itens 4.4.1 e 4.4.4).",
+                  "Higienização do reservatório: Nenhum registro em Documentos até a data deste documento.",
+                  "Potabilidade: Último registro em Documentos: «Laudo potabilidade», emitido em 10/01/2026, vencido em 10/01/2027: providenciar o novo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "residuos",
+                "titulo": "8. Manejo dos resíduos",
+                "numerada": false,
+                "paragrafos": [
+                  "Os resíduos ficam em coletores com tampa acionada sem contato manual, identificados e higienizados, e são retirados da área de preparo sempre que necessário.",
+                  "A área de guarda dos resíduos é separada das áreas de preparo e armazenamento, para evitar contaminação e atração de pragas."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.destinacao | Coleta e destinação | "
+                ]
+              },
+              {
+                "id": "manipuladores",
+                "titulo": "9. Manipuladores",
+                "numerada": false,
+                "paragrafos": [
+                  "A higiene e a saúde dos manipuladores seguem o POP 4: uniforme limpo e exclusivo, cabelos presos e protegidos, unhas curtas e sem esmalte, sem adornos, lavagem e antissepsia das mãos nos momentos definidos.",
+                  "No Município de São Paulo, coprocultura e coproparasitológico são feitos na admissão e a cada seis meses por quem manipula ou distribui alimentos (anualmente por quem só lida com embalados), conforme a Portaria SMS 2.619/2011, itens 15.34.1 e 15.34.2.",
+                  "Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2). No Município de São Paulo, o curso de boas práticas tem no mínimo 8 horas (Portaria SMS 2.619/2011, item 16.1.4)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "recebimento",
+                "titulo": "10. Matérias-primas, ingredientes e embalagens",
+                "numerada": false,
+                "paragrafos": [
+                  "Os fornecedores são avaliados e cadastrados com documentos e validade. A lista abaixo é a dos fornecedores ativos da consultoria no Bopra.",
+                  "No recebimento, conferem-se a integridade da embalagem, a rotulagem, a validade e a temperatura dos perecíveis, conforme o fabricante; o que estiver fora do padrão é recusado ou identificado e separado até a devolução. Em São Paulo: congelados a -12 °C ou menos, pescados refrigerados de 2 a 3 °C, carnes de 4 a 7 °C, demais refrigerados de 4 a 10 °C, preparações com carne ou pescado crus de 0 a 5 °C e alimentos recebidos quentes acima de 60 °C, ou conforme o fabricante, com registro da temperatura (Portaria CVS 3/2026, art. 30).",
+                  "Os insumos são armazenados sobre estrados ou prateleiras, afastados de paredes e piso, em ordem de vencimento (o primeiro que vence é o primeiro que sai). Alergênicos cadastrados nos insumos desta unidade: nenhum alergênico cadastrado nos insumos."
+                ],
+                "tabela": [
+                  "Fornecedor | Categorias | Documentos",
+                  "vazio: Nenhum fornecedor ativo cadastrado."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "preparo",
+                "titulo": "11. Preparação do alimento",
+                "numerada": false,
+                "paragrafos": [
+                  "As preparações seguem as fichas técnicas cadastradas no Bopra (nenhuma ficha), com os passos críticos destacados.",
+                  "Na cocção, todas as partes do alimento atingem no mínimo 70 °C; temperaturas menores só valem com combinação de tempo e temperatura que comprovadamente garanta a segurança (RDC 216/2004, item 4.8.8). Em São Paulo, a cocção atinge 75 °C no centro geométrico e o reaquecimento, 75 °C em todas as partes (Portaria CVS 3/2026, arts. 59 e 68). No Município de São Paulo, a cocção atinge no mínimo 74 °C em todas as partes (ou 70 °C por 2 minutos, ou 65 °C por 15 minutos), e o reaquecimento, 74 °C (Portaria SMS 2.619/2011, itens 7.21, 7.22 e 7.28).",
+                  "No resfriamento, o alimento cozido vai de 60 °C a 10 °C em até 2 horas e depois para refrigeração abaixo de 5 °C ou congelamento a -18 °C ou menos (RDC 216/2004, item 4.8.16). O descongelamento é feito sob refrigeração abaixo de 5 °C, e o alimento descongelado não volta ao congelamento (itens 4.8.12 a 4.8.14).",
+                  "A unidade ainda não tem Plano APPCC validado no Bopra; os controles deste capítulo são os pré-requisitos de Boas Práticas."
+                ],
+                "tabela": [
+                  "Preparação | Conservação | Passos críticos",
+                  "vazio: Nenhuma ficha técnica ativa nesta unidade."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "armazenamento",
+                "titulo": "12. Armazenamento e transporte do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimento preparado guardado sob refrigeração fica abaixo de 5 °C, e congelado, a -18 °C ou menos (RDC 216/2004, itens 4.8.15 e 4.8.16). Preparação pronta guardada a 4 °C ou menos é usada em até 5 dias, com etiqueta de nome, data de preparo e validade (itens 4.8.17 e 4.8.18).",
+                  "No transporte, o alimento preparado vai identificado e em condições de tempo e temperatura que não comprometam a segurança (itens 4.9.2 e 4.9.3)."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.transporte | Transporte de refeições | "
+                ]
+              },
+              {
+                "id": "exposicao",
+                "titulo": "13. Exposição ao consumo do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimentos preparados mantidos quentes ficam acima de 60 °C por no máximo 6 horas (RDC 216/2004, item 4.8.15). Os equipamentos de exposição têm temperatura controlada e protegem o alimento contra contaminação. Em São Paulo, quentes a 60 °C ou mais por até 6 horas (abaixo de 60 °C, até 1 hora) e frios até 10 °C por até 4 horas (entre 10 e 21 °C, até 2 horas) (Portaria CVS 5/2013, art. 47; Portaria CVS 3/2026, art. 60). No Município de São Paulo, a água do balcão térmico fica entre 80 e 90 °C (Portaria SMS 2.619/2011, itens 9.22 a 9.25)."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.distribuicao | Equipamentos e rotina de distribuição | "
+                ]
+              },
+              {
+                "id": "documentacao",
+                "titulo": "14. Documentação e registro",
+                "numerada": false,
+                "paragrafos": [
+                  "Este manual e os POPs ficam acessíveis aos funcionários envolvidos e disponíveis à autoridade sanitária quando solicitados (RDC 216/2004, item 4.11.1). Os POPs são aprovados, datados e assinados (item 4.11.2).",
+                  "Os registros de controle são guardados por no mínimo 30 dias contados da data de preparação dos alimentos (RDC 216/2004, item 4.11.3). Em São Paulo, documentos e registros são guardados por no mínimo 180 dias (Portaria CVS 3/2026). No Município de São Paulo, cada documento tem prazo próprio de guarda (Portaria SMS 2.619/2011, item 17).",
+                  "No Município de São Paulo, a Portaria SMS 2.619/2011 pede também POPs de rastreabilidade, recolhimento e higienização de hortifrutícolas (item 17); eles não fazem parte deste conjunto e precisam ser elaborados pela responsável técnica.",
+                  "O manual e os POPs são revisados a cada 12 meses ou antes, quando mudarem processos, equipamentos, cardápio ou a legislação."
+                ],
+                "tabela": [
+                  "Documento | Tipo | Situação",
+                  "- | Alvará sanitário | Não cadastrado",
+                  "Laudo potabilidade | Laudo de potabilidade da água | Vencido em 10/01/2027",
+                  "- | Limpeza do reservatório de água | Não cadastrado",
+                  "- | Controle de pragas | Não cadastrado",
+                  "- | Registro de treinamento | Não cadastrado",
+                  "Plano APPCC · Cozinha Paulista | Plano APPCC | Vencido em 10/01/2027",
+                  "vazio: "
+                ],
+                "complementos": []
+              }
+            ]
+          },
+          {
+            "id": "POP_HIGIENIZACAO",
+            "tipo": "POP",
+            "numero": "1",
+            "titulo": "POP 1 · Higienização de instalações, equipamentos e móveis",
+            "impressao": "29b7f077",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que instalações, equipamentos, móveis e utensílios de Cozinha Paulista estejam limpos e desinfetados, sem resíduos de produtos, para evitar a contaminação dos alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as áreas de recebimento, armazenamento, preparo, distribuição e higienização de Cozinha Paulista, e os equipamentos, móveis e utensílios em contato com alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe de cozinha e de limpeza da unidade, em cada turno (manhã e tarde). Supervisão: Joana Reis. Aprovação e verificação: Bia Lima ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfícies de preparo, utensílios e equipamentos em uso: antes de começar, sempre que mudar de alimento e ao fim de cada turno.",
+                  "Pisos e ralos das áreas de preparo: ao fim de cada turno, ou mais vezes se necessário. Paredes, portas e janelas: semanalmente.",
+                  "Geladeiras, câmaras e freezers: semanalmente por dentro e diariamente nas maçanetas e partes externas. Coifas, luminárias e forro: mensalmente."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Retirar os resíduos e os alimentos da superfície ou do equipamento; desmontar o que for desmontável.",
+                  "Pré-lavar com água para remover a sujeira solta.",
+                  "Lavar com detergente e esponja ou escova próprias da área, esfregando todas as partes.",
+                  "Enxaguar com água potável até retirar todo o detergente.",
+                  "Desinfetar com o saneante indicado, na diluição e no tempo de contato do fabricante (ou por calor, quando aplicável).",
+                  "Enxaguar, se o fabricante pedir, e deixar secar naturalmente; não usar panos para secar utensílios.",
+                  "Remontar o equipamento e guardar os utensílios protegidos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "O responsável do turno confere visualmente o resultado e registra a execução na planilha de higienização ou no checklist da rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfície ou equipamento com sujeira visível, resíduo ou odor é higienizado de novo antes do uso. Se a falha se repetir, a equipe é orientada e o fato fica registrado."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros e a condição das áreas nas visitas técnicas, e revisa este POP quando mudar produto, equipamento ou rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Planilha ou checklist de higienização por área e turno; ficha técnica dos saneantes; registro de orientação da equipe."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.11.4 e 4.11.5. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 3/2026 (SP) e Portaria SMS 2.619/2011 (Município de São Paulo)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_HIGIENIZACAO.saneantes | Saneantes usados | ",
+                  "POP_HIGIENIZACAO.areas | Superfícies e equipamentos com rotina própria | ",
+                  "POP_HIGIENIZACAO.responsaveis | Nome e cargo dos responsáveis | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_PRAGAS",
+            "tipo": "POP",
+            "numero": "2",
+            "titulo": "POP 2 · Controle integrado de vetores e pragas urbanas",
+            "impressao": "a64e3a19",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Impedir a atração, o abrigo, o acesso e a proliferação de vetores e pragas urbanas em Cozinha Paulista."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Áreas internas e externas de Cozinha Paulista, incluindo depósitos, áreas de resíduos, ralos e entradas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Medidas preventivas: equipe da unidade. Contratação e acompanhamento da empresa especializada: Joana Reis. Verificação: Bia Lima ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção das áreas e das medidas preventivas: diariamente, pela equipe, na abertura.",
+                  "Controle químico, quando necessário: na frequência definida pela empresa especializada contratada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Manter portas fechadas, telas íntegras nas aberturas e ralos sifonados com tampa.",
+                  "Manter as áreas limpas, sem acúmulo de resíduos, materiais em desuso ou água parada.",
+                  "Guardar alimentos e embalagens fechados, sobre estrados ou prateleiras, afastados das paredes.",
+                  "Registrar qualquer sinal de praga (fezes, roeduras, insetos) e avisar o responsável local no mesmo dia.",
+                  "Quando houver controle químico, acompanhar a aplicação, proteger alimentos e utensílios e higienizar as superfícies antes de voltar a usar.",
+                  "Arquivar o comprovante de execução emitido pela empresa especializada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção diária registrada no checklist de abertura; conferência do comprovante a cada aplicação.",
+                  "Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Sinal de praga: isolar a área, descartar alimentos atingidos, reforçar a limpeza e chamar a empresa especializada. Comprovante vencido: agendar nova aplicação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros de inspeção e o comprovante vigente nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Checklist de inspeção; comprovante de execução do serviço da empresa especializada, guardado em Documentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.3.2, 4.11.4 e 4.11.6. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 3/2026 (SP) e Portaria SMS 2.619/2011 (Município de São Paulo)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_PRAGAS.empresa | Empresa especializada | ",
+                  "POP_PRAGAS.pontos | Pontos de atenção da unidade | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_RESERVATORIO",
+            "tipo": "POP",
+            "numero": "3",
+            "titulo": "POP 3 · Higienização do reservatório de água",
+            "impressao": "4084fb6f",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir a potabilidade da água usada em Cozinha Paulista pela higienização periódica do reservatório."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Reservatórios de água de Cozinha Paulista que abastecem as áreas de preparo e higienização."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe treinada ou empresa contratada. Acompanhamento: Joana Reis. Verificação: Bia Lima ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "No máximo a cada 6 meses e sempre depois de qualquer incidente que possa contaminar a água (RDC 216/2004, itens 4.4.1 e 4.4.4)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Avisar a unidade e fechar a entrada de água; usar a água restante para a limpeza.",
+                  "Esvaziar o reservatório, deixando um pouco de água no fundo.",
+                  "Esfregar paredes e fundo com escova de uso exclusivo, sem sabão ou detergente.",
+                  "Retirar a água suja e os resíduos, sem deixar resíduo descer pela tubulação.",
+                  "Desinfetar com solução clorada na concentração e no tempo indicados pelo fabricante do produto, mantendo a superfície molhada durante o contato.",
+                  "Esvaziar, enxaguar com água limpa e abrir a entrada de água.",
+                  "Tampar bem o reservatório e registrar a data da higienização e a próxima."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Conferência da data da última higienização a cada visita e das condições da tampa e da estrutura.",
+                  "Nenhum registro em Documentos até a data deste documento.",
+                  "Potabilidade: Último registro em Documentos: «Laudo potabilidade», emitido em 10/01/2026, vencido em 10/01/2027: providenciar o novo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Higienização atrasada ou sinal de contaminação (cor, cheiro, sujeira): suspender o uso da água para preparo e providenciar a higienização imediata."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere o registro ou o certificado da higienização e o laudo de potabilidade, quando exigido."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Registro de higienização do reservatório ou certificado da empresa, guardado em Documentos; laudo de potabilidade, quando aplicável."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.4.1, 4.4.4 e 4.11.4. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 3/2026 (SP) e Portaria SMS 2.619/2011 (Município de São Paulo)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_RESERVATORIO.reservatorios | Reservatórios da unidade | ",
+                  "POP_RESERVATORIO.origem | Origem da água | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_MANIPULADORES",
+            "tipo": "POP",
+            "numero": "4",
+            "titulo": "POP 4 · Higiene e saúde dos manipuladores",
+            "impressao": "ce3eaa93",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que os manipuladores de Cozinha Paulista trabalhem com higiene pessoal adequada, saúde controlada e capacitação em boas práticas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as pessoas que manipulam alimentos em Cozinha Paulista, inclusive temporários e visitantes que entrem nas áreas de preparo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Cumprimento: cada manipulador. Supervisão diária: Joana Reis. Capacitação e verificação: Bia Lima ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Lavagem e antissepsia das mãos: ao chegar, ao trocar de tarefa, depois de usar o sanitário, tossir, espirrar ou tocar em resíduos, e sempre que necessário.",
+                  "Conferência de uniforme e higiene pessoal: no início de cada turno (manhã e tarde).",
+                  "Exames de saúde: No Município de São Paulo, coprocultura e coproparasitológico são feitos na admissão e a cada seis meses por quem manipula ou distribui alimentos (anualmente por quem só lida com embalados), conforme a Portaria SMS 2.619/2011, itens 15.34.1 e 15.34.2.",
+                  "Capacitação: Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2). No Município de São Paulo, o curso de boas práticas tem no mínimo 8 horas (Portaria SMS 2.619/2011, item 16.1.4)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Molhar as mãos e os antebraços com água corrente.",
+                  "Aplicar sabonete líquido e esfregar palmas, dorsos, entre os dedos, polegares, unhas e punhos por pelo menos 20 segundos.",
+                  "Enxaguar bem e secar com papel toalha descartável.",
+                  "Aplicar o produto antisséptico e deixar secar naturalmente.",
+                  "Usar uniforme limpo e exclusivo, sapato fechado, cabelos presos e protegidos; manter unhas curtas e sem esmalte, sem adornos.",
+                  "Não fumar, comer, falar sobre os alimentos ou manusear dinheiro durante o preparo.",
+                  "Manipulador com lesão nas mãos, diarreia, vômito, febre ou outro sintoma de doença avisa o responsável e é afastado da manipulação até a liberação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Observação diária do responsável do turno; conferência dos atestados de saúde e dos registros de capacitação a cada visita técnica."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Falha de higiene: corrigir na hora e reorientar o manipulador. Sintoma de doença: afastar da manipulação e registrar. Exame ou capacitação vencidos: agendar e registrar."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os atestados, os registros de capacitação e as condições de higiene nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Atestados de saúde; lista de presença dos treinamentos (registro nominal); registro de afastamentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, seção 4.6 e itens 4.11.4 e 4.12. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa), Portaria CVS 3/2026 (SP) e Portaria SMS 2.619/2011 (Município de São Paulo)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_MANIPULADORES.antissepsia | Produto para antissepsia das mãos | ",
+                  "POP_MANIPULADORES.exames | Exames adotados pela unidade | ",
+                  "POP_MANIPULADORES.programa | Programa de capacitação | "
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nome": "Fora de SP com cadastro vazio",
+      "data": "2026-10-30",
+      "entrada": {
+        "unidade": {
+          "id": "u-vazia",
+          "nome": "Unidade Nova",
+          "segmento": null
+        },
+        "equipamentos": [],
+        "fornecedores": [],
+        "fichas": [],
+        "insumos": [],
+        "documentos": [],
+        "turnos": [],
+        "complementos": {}
+      },
+      "esperado": {
+        "normaSp": null,
+        "normas": [
+          "RDC216 | RDC 216/2004 (Anvisa) | "
+        ],
+        "pendencias": [
+          "UNIDADE_SEM_CNPJ | dado | unidade:u-vazia | Informe o CNPJ de «Unidade Nova»: ele identifica o estabelecimento no manual.",
+          "UNIDADE_SEM_ENDERECO | dado | unidade:u-vazia | Informe o município e a UF de «Unidade Nova»: sem a UF o manual usa só a norma federal.",
+          "UNIDADE_SEM_RESPONSAVEL | dado | unidade:u-vazia | Informe o responsável local de «Unidade Nova» (gerente ou proprietário): ele aprova os POPs junto com a responsável técnica.",
+          "RT_SEM_NOME | dado | assinatura: | Falta o nome da responsável técnica. Ele entra ao validar e assinar.",
+          "RT_SEM_REGISTRO | dado | assinatura: | Falta o registro profissional da responsável técnica (ex.: CRN-3 12345). Ele entra ao validar e assinar.",
+          "SEM_TURNOS | dado | equipamento: | Nenhum equipamento ativo tem turno de medição. Cadastre os equipamentos em Temperaturas com os turnos em que a cozinha mede.",
+          "SEM_EQUIPAMENTOS | dado | equipamento: | Nenhum equipamento de conservação ativo em «Unidade Nova». Cadastre geladeiras, câmaras, freezers e balcões em Temperaturas.",
+          "SEM_FORNECEDORES | dado | fornecedor: | Nenhum fornecedor ativo cadastrado. Cadastre quem entrega para a unidade, com licença e laudos.",
+          "SEM_FICHAS | dado | ficha: | Nenhuma ficha técnica ativa em «Unidade Nova». O capítulo de preparo sai só com as regras gerais.",
+          "SEM_LIMPEZA_RESERVATORIO | dado | documento: | Nenhum registro de higienização do reservatório em Documentos. A RDC 216/2004 pede higienização no máximo a cada 6 meses, com registro (itens 4.4.1 e 4.4.4).",
+          "SEM_LAUDO_PRAGAS | conferir | documento: | Nenhum comprovante de controle de pragas em Documentos. Se houve controle químico, anexe o comprovante da empresa especializada (RDC 216/2004, itens 4.3.2 e 4.11.6).",
+          "SEM_LAUDO_AGUA | conferir | documento: | Nenhum laudo de potabilidade em Documentos. Ele é obrigatório quando a água vem de poço ou outra solução alternativa (RDC 216/2004, item 4.4.4); confira a origem da água da unidade.",
+          "SEM_PLANO_APPCC | conferir | appcc: | A unidade ainda não tem Plano APPCC validado. O manual cita só os pré-requisitos; valide o plano em Plano APPCC se a unidade adotar o sistema.",
+          "COMPLEMENTO_VAZIO | conferir | complemento:MANUAL | Manual de Boas Práticas: falta preencher «Funcionamento e capacidade», «Substituto nas ausências», «Áreas da unidade», «Calibração dos termômetros», «Coleta e destinação», «Transporte de refeições» e «Equipamentos e rotina de distribuição».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_HIGIENIZACAO | POP 1 · Higienização de instalações, equipamentos e móveis: falta preencher «Saneantes usados», «Superfícies e equipamentos com rotina própria» e «Nome e cargo dos responsáveis».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_PRAGAS | POP 2 · Controle integrado de vetores e pragas urbanas: falta preencher «Empresa especializada» e «Pontos de atenção da unidade».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_RESERVATORIO | POP 3 · Higienização do reservatório de água: falta preencher «Reservatórios da unidade» e «Origem da água».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_MANIPULADORES | POP 4 · Higiene e saúde dos manipuladores: falta preencher «Produto para antissepsia das mãos», «Exames adotados pela unidade» e «Programa de capacitação»."
+        ],
+        "documentos": [
+          {
+            "id": "MANUAL",
+            "tipo": "MANUAL_BOAS_PRATICAS",
+            "numero": "0",
+            "titulo": "Manual de Boas Práticas",
+            "impressao": "757b3bd6",
+            "secoes": [
+              {
+                "id": "identificacao",
+                "titulo": "1. Identificação do estabelecimento",
+                "numerada": false,
+                "paragrafos": [
+                  "Este Manual de Boas Práticas descreve as operações de Unidade Nova e os requisitos higiênico-sanitários adotados para garantir a segurança dos alimentos, conforme RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": [
+                  "Campo | Informação",
+                  "Estabelecimento | Unidade Nova",
+                  "CNPJ | [informar o CNPJ]",
+                  "Endereço | [informar município e UF]",
+                  "Segmento | não informado",
+                  "Responsável local | [informar o responsável local]",
+                  "Responsável técnica | [nome da responsável técnica]",
+                  "vazio: "
+                ],
+                "complementos": [
+                  "MANUAL.funcionamento | Funcionamento e capacidade | "
+                ]
+              },
+              {
+                "id": "responsabilidade",
+                "titulo": "2. Responsabilidade técnica",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica é [nome da responsável técnica] ([registro profissional]). Ela responde pela implantação deste manual e dos POPs, pela capacitação dos manipuladores e pela verificação dos registros (RDC 216/2004, itens 4.12.1 e 4.12.2).",
+                  "Responsável local pela unidade: [informar o responsável local]. Ele aprova os POPs e garante os recursos para cumpri-los."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.substituto | Substituto nas ausências | "
+                ]
+              },
+              {
+                "id": "edificacao",
+                "titulo": "3. Edificação, instalações, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A edificação e as instalações seguem fluxo ordenado, sem cruzamento entre etapas, com áreas separadas por meios físicos ou outros que evitem contaminação cruzada.",
+                  "Pisos, paredes e teto têm revestimento liso, impermeável e lavável, em bom estado de conservação. Portas e janelas são ajustadas aos batentes, e as aberturas externas têm telas removíveis.",
+                  "Instalações sanitárias e vestiários não se comunicam diretamente com as áreas de preparo. Há lavatórios exclusivos para as mãos na área de manipulação, com sabonete, produto antisséptico e papel toalha.",
+                  "Móveis e utensílios em contato com alimentos são de material liso, resistente e fácil de higienizar, mantidos em bom estado."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.areas | Áreas da unidade | "
+                ]
+              },
+              {
+                "id": "equipamentos",
+                "titulo": "4. Equipamentos de conservação e controle de temperatura",
+                "numerada": false,
+                "paragrafos": [
+                  "Os equipamentos abaixo estão cadastrados no Bopra com a faixa de temperatura e os turnos de medição. A temperatura é medida e registrada nos turnos de [informar os turnos de medição]; leitura fora da faixa exige ação corretiva registrada.",
+                  "Equipamentos e instrumentos de medição recebem manutenção preventiva e calibração periódica, com registro."
+                ],
+                "tabela": [
+                  "Equipamento | Faixa | Medição",
+                  "vazio: Nenhum equipamento de conservação ativo nesta unidade."
+                ],
+                "complementos": [
+                  "MANUAL.calibracao | Calibração dos termômetros | "
+                ]
+              },
+              {
+                "id": "higienizacao",
+                "titulo": "5. Higienização de instalações, equipamentos, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A higienização segue o POP 1, com frequência, produtos, diluição e responsáveis definidos. Os saneantes são regularizados na Anvisa e usados conforme o fabricante.",
+                  "Os produtos de limpeza ficam identificados e guardados em local próprio, separados dos alimentos. Os utensílios de limpeza da área de preparo não são usados em outras áreas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "pragas",
+                "titulo": "6. Controle integrado de vetores e pragas urbanas",
+                "numerada": false,
+                "paragrafos": [
+                  "O controle de pragas segue o POP 2: medidas preventivas para impedir atração, abrigo, acesso e proliferação e, quando necessário, controle químico por empresa especializada (RDC 216/2004, item 4.3.2).",
+                  "Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "agua",
+                "titulo": "7. Abastecimento de água",
+                "numerada": false,
+                "paragrafos": [
+                  "A água usada no preparo e na higienização é potável. O reservatório é tampado, conservado e higienizado no máximo a cada 6 meses, conforme o POP 3 (RDC 216/2004, itens 4.4.1 e 4.4.4).",
+                  "Higienização do reservatório: Nenhum registro em Documentos até a data deste documento.",
+                  "Potabilidade: Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "residuos",
+                "titulo": "8. Manejo dos resíduos",
+                "numerada": false,
+                "paragrafos": [
+                  "Os resíduos ficam em coletores com tampa acionada sem contato manual, identificados e higienizados, e são retirados da área de preparo sempre que necessário.",
+                  "A área de guarda dos resíduos é separada das áreas de preparo e armazenamento, para evitar contaminação e atração de pragas."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.destinacao | Coleta e destinação | "
+                ]
+              },
+              {
+                "id": "manipuladores",
+                "titulo": "9. Manipuladores",
+                "numerada": false,
+                "paragrafos": [
+                  "A higiene e a saúde dos manipuladores seguem o POP 4: uniforme limpo e exclusivo, cabelos presos e protegidos, unhas curtas e sem esmalte, sem adornos, lavagem e antissepsia das mãos nos momentos definidos.",
+                  "O controle de saúde dos manipuladores é registrado conforme a legislação específica (RDC 216/2004, seção 4.6); a periodicidade dos exames segue a norma estadual ou municipal e o programa de saúde ocupacional da empresa.",
+                  "Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "recebimento",
+                "titulo": "10. Matérias-primas, ingredientes e embalagens",
+                "numerada": false,
+                "paragrafos": [
+                  "Os fornecedores são avaliados e cadastrados com documentos e validade. A lista abaixo é a dos fornecedores ativos da consultoria no Bopra.",
+                  "No recebimento, conferem-se a integridade da embalagem, a rotulagem, a validade e a temperatura dos perecíveis, conforme o fabricante; o que estiver fora do padrão é recusado ou identificado e separado até a devolução.",
+                  "Os insumos são armazenados sobre estrados ou prateleiras, afastados de paredes e piso, em ordem de vencimento (o primeiro que vence é o primeiro que sai). Alergênicos cadastrados nos insumos desta unidade: nenhum alergênico cadastrado nos insumos."
+                ],
+                "tabela": [
+                  "Fornecedor | Categorias | Documentos",
+                  "vazio: Nenhum fornecedor ativo cadastrado."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "preparo",
+                "titulo": "11. Preparação do alimento",
+                "numerada": false,
+                "paragrafos": [
+                  "As preparações seguem as fichas técnicas cadastradas no Bopra (nenhuma ficha), com os passos críticos destacados.",
+                  "Na cocção, todas as partes do alimento atingem no mínimo 70 °C; temperaturas menores só valem com combinação de tempo e temperatura que comprovadamente garanta a segurança (RDC 216/2004, item 4.8.8).",
+                  "No resfriamento, o alimento cozido vai de 60 °C a 10 °C em até 2 horas e depois para refrigeração abaixo de 5 °C ou congelamento a -18 °C ou menos (RDC 216/2004, item 4.8.16). O descongelamento é feito sob refrigeração abaixo de 5 °C, e o alimento descongelado não volta ao congelamento (itens 4.8.12 a 4.8.14).",
+                  "A unidade ainda não tem Plano APPCC validado no Bopra; os controles deste capítulo são os pré-requisitos de Boas Práticas."
+                ],
+                "tabela": [
+                  "Preparação | Conservação | Passos críticos",
+                  "vazio: Nenhuma ficha técnica ativa nesta unidade."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "armazenamento",
+                "titulo": "12. Armazenamento e transporte do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimento preparado guardado sob refrigeração fica abaixo de 5 °C, e congelado, a -18 °C ou menos (RDC 216/2004, itens 4.8.15 e 4.8.16). Preparação pronta guardada a 4 °C ou menos é usada em até 5 dias, com etiqueta de nome, data de preparo e validade (itens 4.8.17 e 4.8.18).",
+                  "No transporte, o alimento preparado vai identificado e em condições de tempo e temperatura que não comprometam a segurança (itens 4.9.2 e 4.9.3)."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.transporte | Transporte de refeições | "
+                ]
+              },
+              {
+                "id": "exposicao",
+                "titulo": "13. Exposição ao consumo do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimentos preparados mantidos quentes ficam acima de 60 °C por no máximo 6 horas (RDC 216/2004, item 4.8.15). Os equipamentos de exposição têm temperatura controlada e protegem o alimento contra contaminação."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.distribuicao | Equipamentos e rotina de distribuição | "
+                ]
+              },
+              {
+                "id": "documentacao",
+                "titulo": "14. Documentação e registro",
+                "numerada": false,
+                "paragrafos": [
+                  "Este manual e os POPs ficam acessíveis aos funcionários envolvidos e disponíveis à autoridade sanitária quando solicitados (RDC 216/2004, item 4.11.1). Os POPs são aprovados, datados e assinados (item 4.11.2).",
+                  "Os registros de controle são guardados por no mínimo 30 dias contados da data de preparação dos alimentos (RDC 216/2004, item 4.11.3).",
+                  "O manual e os POPs são revisados a cada 12 meses ou antes, quando mudarem processos, equipamentos, cardápio ou a legislação."
+                ],
+                "tabela": [
+                  "Documento | Tipo | Situação",
+                  "- | Alvará sanitário | Não cadastrado",
+                  "- | Laudo de potabilidade da água | Não cadastrado",
+                  "- | Limpeza do reservatório de água | Não cadastrado",
+                  "- | Controle de pragas | Não cadastrado",
+                  "- | Registro de treinamento | Não cadastrado",
+                  "- | Plano APPCC | Não cadastrado",
+                  "vazio: "
+                ],
+                "complementos": []
+              }
+            ]
+          },
+          {
+            "id": "POP_HIGIENIZACAO",
+            "tipo": "POP",
+            "numero": "1",
+            "titulo": "POP 1 · Higienização de instalações, equipamentos e móveis",
+            "impressao": "d341c1de",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que instalações, equipamentos, móveis e utensílios de Unidade Nova estejam limpos e desinfetados, sem resíduos de produtos, para evitar a contaminação dos alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as áreas de recebimento, armazenamento, preparo, distribuição e higienização de Unidade Nova, e os equipamentos, móveis e utensílios em contato com alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe de cozinha e de limpeza da unidade, em cada turno ([informar os turnos de medição]). Supervisão: [informar o responsável local]. Aprovação e verificação: [nome da responsável técnica] ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfícies de preparo, utensílios e equipamentos em uso: antes de começar, sempre que mudar de alimento e ao fim de cada turno.",
+                  "Pisos e ralos das áreas de preparo: ao fim de cada turno, ou mais vezes se necessário. Paredes, portas e janelas: semanalmente.",
+                  "Geladeiras, câmaras e freezers: semanalmente por dentro e diariamente nas maçanetas e partes externas. Coifas, luminárias e forro: mensalmente."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Retirar os resíduos e os alimentos da superfície ou do equipamento; desmontar o que for desmontável.",
+                  "Pré-lavar com água para remover a sujeira solta.",
+                  "Lavar com detergente e esponja ou escova próprias da área, esfregando todas as partes.",
+                  "Enxaguar com água potável até retirar todo o detergente.",
+                  "Desinfetar com o saneante indicado, na diluição e no tempo de contato do fabricante (ou por calor, quando aplicável).",
+                  "Enxaguar, se o fabricante pedir, e deixar secar naturalmente; não usar panos para secar utensílios.",
+                  "Remontar o equipamento e guardar os utensílios protegidos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "O responsável do turno confere visualmente o resultado e registra a execução na planilha de higienização ou no checklist da rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfície ou equipamento com sujeira visível, resíduo ou odor é higienizado de novo antes do uso. Se a falha se repetir, a equipe é orientada e o fato fica registrado."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros e a condição das áreas nas visitas técnicas, e revisa este POP quando mudar produto, equipamento ou rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Planilha ou checklist de higienização por área e turno; ficha técnica dos saneantes; registro de orientação da equipe."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.11.4 e 4.11.5. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_HIGIENIZACAO.saneantes | Saneantes usados | ",
+                  "POP_HIGIENIZACAO.areas | Superfícies e equipamentos com rotina própria | ",
+                  "POP_HIGIENIZACAO.responsaveis | Nome e cargo dos responsáveis | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_PRAGAS",
+            "tipo": "POP",
+            "numero": "2",
+            "titulo": "POP 2 · Controle integrado de vetores e pragas urbanas",
+            "impressao": "07506f21",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Impedir a atração, o abrigo, o acesso e a proliferação de vetores e pragas urbanas em Unidade Nova."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Áreas internas e externas de Unidade Nova, incluindo depósitos, áreas de resíduos, ralos e entradas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Medidas preventivas: equipe da unidade. Contratação e acompanhamento da empresa especializada: [informar o responsável local]. Verificação: [nome da responsável técnica] ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção das áreas e das medidas preventivas: diariamente, pela equipe, na abertura.",
+                  "Controle químico, quando necessário: na frequência definida pela empresa especializada contratada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Manter portas fechadas, telas íntegras nas aberturas e ralos sifonados com tampa.",
+                  "Manter as áreas limpas, sem acúmulo de resíduos, materiais em desuso ou água parada.",
+                  "Guardar alimentos e embalagens fechados, sobre estrados ou prateleiras, afastados das paredes.",
+                  "Registrar qualquer sinal de praga (fezes, roeduras, insetos) e avisar o responsável local no mesmo dia.",
+                  "Quando houver controle químico, acompanhar a aplicação, proteger alimentos e utensílios e higienizar as superfícies antes de voltar a usar.",
+                  "Arquivar o comprovante de execução emitido pela empresa especializada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção diária registrada no checklist de abertura; conferência do comprovante a cada aplicação.",
+                  "Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Sinal de praga: isolar a área, descartar alimentos atingidos, reforçar a limpeza e chamar a empresa especializada. Comprovante vencido: agendar nova aplicação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros de inspeção e o comprovante vigente nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Checklist de inspeção; comprovante de execução do serviço da empresa especializada, guardado em Documentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.3.2, 4.11.4 e 4.11.6. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_PRAGAS.empresa | Empresa especializada | ",
+                  "POP_PRAGAS.pontos | Pontos de atenção da unidade | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_RESERVATORIO",
+            "tipo": "POP",
+            "numero": "3",
+            "titulo": "POP 3 · Higienização do reservatório de água",
+            "impressao": "71348231",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir a potabilidade da água usada em Unidade Nova pela higienização periódica do reservatório."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Reservatórios de água de Unidade Nova que abastecem as áreas de preparo e higienização."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe treinada ou empresa contratada. Acompanhamento: [informar o responsável local]. Verificação: [nome da responsável técnica] ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "No máximo a cada 6 meses e sempre depois de qualquer incidente que possa contaminar a água (RDC 216/2004, itens 4.4.1 e 4.4.4)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Avisar a unidade e fechar a entrada de água; usar a água restante para a limpeza.",
+                  "Esvaziar o reservatório, deixando um pouco de água no fundo.",
+                  "Esfregar paredes e fundo com escova de uso exclusivo, sem sabão ou detergente.",
+                  "Retirar a água suja e os resíduos, sem deixar resíduo descer pela tubulação.",
+                  "Desinfetar com solução clorada na concentração e no tempo indicados pelo fabricante do produto, mantendo a superfície molhada durante o contato.",
+                  "Esvaziar, enxaguar com água limpa e abrir a entrada de água.",
+                  "Tampar bem o reservatório e registrar a data da higienização e a próxima."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Conferência da data da última higienização a cada visita e das condições da tampa e da estrutura.",
+                  "Nenhum registro em Documentos até a data deste documento.",
+                  "Potabilidade: Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Higienização atrasada ou sinal de contaminação (cor, cheiro, sujeira): suspender o uso da água para preparo e providenciar a higienização imediata."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere o registro ou o certificado da higienização e o laudo de potabilidade, quando exigido."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Registro de higienização do reservatório ou certificado da empresa, guardado em Documentos; laudo de potabilidade, quando aplicável."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.4.1, 4.4.4 e 4.11.4. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_RESERVATORIO.reservatorios | Reservatórios da unidade | ",
+                  "POP_RESERVATORIO.origem | Origem da água | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_MANIPULADORES",
+            "tipo": "POP",
+            "numero": "4",
+            "titulo": "POP 4 · Higiene e saúde dos manipuladores",
+            "impressao": "c13cdac9",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que os manipuladores de Unidade Nova trabalhem com higiene pessoal adequada, saúde controlada e capacitação em boas práticas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as pessoas que manipulam alimentos em Unidade Nova, inclusive temporários e visitantes que entrem nas áreas de preparo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Cumprimento: cada manipulador. Supervisão diária: [informar o responsável local]. Capacitação e verificação: [nome da responsável técnica] ([registro profissional])."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Lavagem e antissepsia das mãos: ao chegar, ao trocar de tarefa, depois de usar o sanitário, tossir, espirrar ou tocar em resíduos, e sempre que necessário.",
+                  "Conferência de uniforme e higiene pessoal: no início de cada turno ([informar os turnos de medição]).",
+                  "Exames de saúde: O controle de saúde dos manipuladores é registrado conforme a legislação específica (RDC 216/2004, seção 4.6); a periodicidade dos exames segue a norma estadual ou municipal e o programa de saúde ocupacional da empresa.",
+                  "Capacitação: Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Molhar as mãos e os antebraços com água corrente.",
+                  "Aplicar sabonete líquido e esfregar palmas, dorsos, entre os dedos, polegares, unhas e punhos por pelo menos 20 segundos.",
+                  "Enxaguar bem e secar com papel toalha descartável.",
+                  "Aplicar o produto antisséptico e deixar secar naturalmente.",
+                  "Usar uniforme limpo e exclusivo, sapato fechado, cabelos presos e protegidos; manter unhas curtas e sem esmalte, sem adornos.",
+                  "Não fumar, comer, falar sobre os alimentos ou manusear dinheiro durante o preparo.",
+                  "Manipulador com lesão nas mãos, diarreia, vômito, febre ou outro sintoma de doença avisa o responsável e é afastado da manipulação até a liberação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Observação diária do responsável do turno; conferência dos atestados de saúde e dos registros de capacitação a cada visita técnica."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Falha de higiene: corrigir na hora e reorientar o manipulador. Sintoma de doença: afastar da manipulação e registrar. Exame ou capacitação vencidos: agendar e registrar."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os atestados, os registros de capacitação e as condições de higiene nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Atestados de saúde; lista de presença dos treinamentos (registro nominal); registro de afastamentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, seção 4.6 e itens 4.11.4 e 4.12. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_MANIPULADORES.antissepsia | Produto para antissepsia das mãos | ",
+                  "POP_MANIPULADORES.exames | Exames adotados pela unidade | ",
+                  "POP_MANIPULADORES.programa | Programa de capacitação | "
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nome": "MG com escala, versões substituídas e códigos desconhecidos",
+      "data": "2026-10-30",
+      "entrada": {
+        "unidade": {
+          "id": "u-mg",
+          "nome": "Hospital Serra",
+          "cnpj": "123",
+          "endereco": "Av. Central, 900",
+          "municipio": "Belo Horizonte",
+          "uf": "MG",
+          "segmento": "hospital",
+          "responsavelLocal": "Paulo Dias"
+        },
+        "responsavelTecnica": {
+          "nome": "Carla Melo",
+          "registro": "CRN-9 555"
+        },
+        "consultoria": "",
+        "equipamentos": [
+          {
+            "id": "e1",
+            "nome": "Geladeira",
+            "minimo": 1.5,
+            "maximo": 4,
+            "turnos": [
+              "MANHA"
+            ]
+          },
+          {
+            "id": "e2",
+            "nome": "Pass through",
+            "minimo": null,
+            "maximo": 10,
+            "turnos": [
+              "MADRUGADA",
+              "NOITE"
+            ]
+          }
+        ],
+        "fornecedores": [
+          {
+            "id": "f1",
+            "nome": "Distribuidora Ok",
+            "categorias": [
+              "Secos"
+            ],
+            "documentos": [
+              {
+                "tipo": "Alvará",
+                "validade": null
+              }
+            ]
+          },
+          {
+            "id": "f2",
+            "nome": "Inativo Ltda",
+            "categorias": [],
+            "documentos": [
+              {
+                "tipo": "Licença",
+                "validade": "2020-01-01"
+              }
+            ],
+            "ativo": false
+          }
+        ],
+        "fichas": [
+          {
+            "id": "fi1",
+            "nome": "Sopa",
+            "conservacao": "CONGELADO",
+            "passosCriticos": [
+              "Ferva por 10 minutos",
+              "Resfrie em até 2 h"
+            ]
+          },
+          {
+            "id": "fi2",
+            "nome": "Arquivada",
+            "conservacao": "AMBIENTE",
+            "passosCriticos": [],
+            "ativa": false
+          }
+        ],
+        "insumos": [
+          {
+            "id": "i1",
+            "nome": "Gergelim",
+            "alergenicos": [
+              "GERGELIM",
+              "SOJA"
+            ]
+          }
+        ],
+        "documentos": [
+          {
+            "id": "d1",
+            "titulo": "Caixa d’água 2025",
+            "tipo": "LAUDO_LIMPEZA_CAIXA",
+            "versao": 1,
+            "emitidoEm": "2025-01-10",
+            "venceEm": "2025-07-10",
+            "substituido": true
+          },
+          {
+            "id": "d2",
+            "titulo": "Caixa d’água 2026",
+            "tipo": "LAUDO_LIMPEZA_CAIXA",
+            "versao": 2,
+            "emitidoEm": "2026-03-10",
+            "venceEm": "2026-09-10"
+          },
+          {
+            "id": "d3",
+            "titulo": "Pragas",
+            "tipo": "LAUDO_PRAGAS",
+            "versao": 1,
+            "emitidoEm": "2026-09-01",
+            "venceEm": null
+          },
+          {
+            "id": "d4",
+            "titulo": "Plano APPCC · Hospital Serra",
+            "tipo": "OUTRO",
+            "versao": 1,
+            "emitidoEm": "2025-01-01",
+            "venceEm": "2026-01-01"
+          }
+        ],
+        "turnos": [
+          "NOITE",
+          "MANHA"
+        ],
+        "complementos": {
+          "POP_MANIPULADORES.antissepsia": "Álcool 70%",
+          "POP_MANIPULADORES.exames": "Admissional e anual",
+          "POP_MANIPULADORES.programa": "Boas práticas, 8 h, anual"
+        }
+      },
+      "esperado": {
+        "normaSp": null,
+        "normas": [
+          "RDC216 | RDC 216/2004 (Anvisa) | "
+        ],
+        "pendencias": [
+          "LIMPEZA_RESERVATORIO_VENCIDA | dado | documento:d2 | O registro de higienização do reservatório «Caixa d’água 2026» venceu em 10/09/2026. Anexe o novo em Documentos.",
+          "SEM_LAUDO_AGUA | conferir | documento: | Nenhum laudo de potabilidade em Documentos. Ele é obrigatório quando a água vem de poço ou outra solução alternativa (RDC 216/2004, item 4.4.4); confira a origem da água da unidade.",
+          "SEM_PLANO_APPCC | conferir | appcc: | A unidade ainda não tem Plano APPCC validado. O manual cita só os pré-requisitos; valide o plano em Plano APPCC se a unidade adotar o sistema.",
+          "COMPLEMENTO_VAZIO | conferir | complemento:MANUAL | Manual de Boas Práticas: falta preencher «Funcionamento e capacidade», «Substituto nas ausências», «Áreas da unidade», «Calibração dos termômetros», «Coleta e destinação», «Transporte de refeições» e «Equipamentos e rotina de distribuição».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_HIGIENIZACAO | POP 1 · Higienização de instalações, equipamentos e móveis: falta preencher «Saneantes usados», «Superfícies e equipamentos com rotina própria» e «Nome e cargo dos responsáveis».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_PRAGAS | POP 2 · Controle integrado de vetores e pragas urbanas: falta preencher «Empresa especializada» e «Pontos de atenção da unidade».",
+          "COMPLEMENTO_VAZIO | conferir | complemento:POP_RESERVATORIO | POP 3 · Higienização do reservatório de água: falta preencher «Reservatórios da unidade» e «Origem da água»."
+        ],
+        "documentos": [
+          {
+            "id": "MANUAL",
+            "tipo": "MANUAL_BOAS_PRATICAS",
+            "numero": "0",
+            "titulo": "Manual de Boas Práticas",
+            "impressao": "edf38e76",
+            "secoes": [
+              {
+                "id": "identificacao",
+                "titulo": "1. Identificação do estabelecimento",
+                "numerada": false,
+                "paragrafos": [
+                  "Este Manual de Boas Práticas descreve as operações de Hospital Serra e os requisitos higiênico-sanitários adotados para garantir a segurança dos alimentos, conforme RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": [
+                  "Campo | Informação",
+                  "Estabelecimento | Hospital Serra",
+                  "CNPJ | 123",
+                  "Endereço | Av. Central, 900, Belo Horizonte/MG",
+                  "Segmento | Hospital",
+                  "Responsável local | Paulo Dias",
+                  "Responsável técnica | Carla Melo (CRN-9 555)",
+                  "vazio: "
+                ],
+                "complementos": [
+                  "MANUAL.funcionamento | Funcionamento e capacidade | "
+                ]
+              },
+              {
+                "id": "responsabilidade",
+                "titulo": "2. Responsabilidade técnica",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica é Carla Melo (CRN-9 555). Ela responde pela implantação deste manual e dos POPs, pela capacitação dos manipuladores e pela verificação dos registros (RDC 216/2004, itens 4.12.1 e 4.12.2).",
+                  "Responsável local pela unidade: Paulo Dias. Ele aprova os POPs e garante os recursos para cumpri-los."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.substituto | Substituto nas ausências | "
+                ]
+              },
+              {
+                "id": "edificacao",
+                "titulo": "3. Edificação, instalações, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A edificação e as instalações seguem fluxo ordenado, sem cruzamento entre etapas, com áreas separadas por meios físicos ou outros que evitem contaminação cruzada.",
+                  "Pisos, paredes e teto têm revestimento liso, impermeável e lavável, em bom estado de conservação. Portas e janelas são ajustadas aos batentes, e as aberturas externas têm telas removíveis.",
+                  "Instalações sanitárias e vestiários não se comunicam diretamente com as áreas de preparo. Há lavatórios exclusivos para as mãos na área de manipulação, com sabonete, produto antisséptico e papel toalha.",
+                  "Móveis e utensílios em contato com alimentos são de material liso, resistente e fácil de higienizar, mantidos em bom estado."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.areas | Áreas da unidade | "
+                ]
+              },
+              {
+                "id": "equipamentos",
+                "titulo": "4. Equipamentos de conservação e controle de temperatura",
+                "numerada": false,
+                "paragrafos": [
+                  "Os equipamentos abaixo estão cadastrados no Bopra com a faixa de temperatura e os turnos de medição. A temperatura é medida e registrada nos turnos de manhã e noite; leitura fora da faixa exige ação corretiva registrada.",
+                  "Equipamentos e instrumentos de medição recebem manutenção preventiva e calibração periódica, com registro."
+                ],
+                "tabela": [
+                  "Equipamento | Faixa | Medição",
+                  "Geladeira | 1,5 a 4 °C | manhã",
+                  "Pass through | máximo 10 °C | noite e madrugada",
+                  "vazio: Nenhum equipamento de conservação ativo nesta unidade."
+                ],
+                "complementos": [
+                  "MANUAL.calibracao | Calibração dos termômetros | "
+                ]
+              },
+              {
+                "id": "higienizacao",
+                "titulo": "5. Higienização de instalações, equipamentos, móveis e utensílios",
+                "numerada": false,
+                "paragrafos": [
+                  "A higienização segue o POP 1, com frequência, produtos, diluição e responsáveis definidos. Os saneantes são regularizados na Anvisa e usados conforme o fabricante.",
+                  "Os produtos de limpeza ficam identificados e guardados em local próprio, separados dos alimentos. Os utensílios de limpeza da área de preparo não são usados em outras áreas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "pragas",
+                "titulo": "6. Controle integrado de vetores e pragas urbanas",
+                "numerada": false,
+                "paragrafos": [
+                  "O controle de pragas segue o POP 2: medidas preventivas para impedir atração, abrigo, acesso e proliferação e, quando necessário, controle químico por empresa especializada (RDC 216/2004, item 4.3.2).",
+                  "Último registro em Documentos: «Pragas», emitido em 01/09/2026, sem vencimento informado."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "agua",
+                "titulo": "7. Abastecimento de água",
+                "numerada": false,
+                "paragrafos": [
+                  "A água usada no preparo e na higienização é potável. O reservatório é tampado, conservado e higienizado no máximo a cada 6 meses, conforme o POP 3 (RDC 216/2004, itens 4.4.1 e 4.4.4).",
+                  "Higienização do reservatório: Último registro em Documentos: «Caixa d’água 2026», emitido em 10/03/2026, vencido em 10/09/2026: providenciar o novo.",
+                  "Potabilidade: Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "residuos",
+                "titulo": "8. Manejo dos resíduos",
+                "numerada": false,
+                "paragrafos": [
+                  "Os resíduos ficam em coletores com tampa acionada sem contato manual, identificados e higienizados, e são retirados da área de preparo sempre que necessário.",
+                  "A área de guarda dos resíduos é separada das áreas de preparo e armazenamento, para evitar contaminação e atração de pragas."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.destinacao | Coleta e destinação | "
+                ]
+              },
+              {
+                "id": "manipuladores",
+                "titulo": "9. Manipuladores",
+                "numerada": false,
+                "paragrafos": [
+                  "A higiene e a saúde dos manipuladores seguem o POP 4: uniforme limpo e exclusivo, cabelos presos e protegidos, unhas curtas e sem esmalte, sem adornos, lavagem e antissepsia das mãos nos momentos definidos.",
+                  "O controle de saúde dos manipuladores é registrado conforme a legislação específica (RDC 216/2004, seção 4.6); a periodicidade dos exames segue a norma estadual ou municipal e o programa de saúde ocupacional da empresa.",
+                  "Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "recebimento",
+                "titulo": "10. Matérias-primas, ingredientes e embalagens",
+                "numerada": false,
+                "paragrafos": [
+                  "Os fornecedores são avaliados e cadastrados com documentos e validade. A lista abaixo é a dos fornecedores ativos da consultoria no Bopra.",
+                  "No recebimento, conferem-se a integridade da embalagem, a rotulagem, a validade e a temperatura dos perecíveis, conforme o fabricante; o que estiver fora do padrão é recusado ou identificado e separado até a devolução.",
+                  "Os insumos são armazenados sobre estrados ou prateleiras, afastados de paredes e piso, em ordem de vencimento (o primeiro que vence é o primeiro que sai). Alergênicos cadastrados nos insumos desta unidade: soja e gergelim."
+                ],
+                "tabela": [
+                  "Fornecedor | Categorias | Documentos",
+                  "Distribuidora Ok | Secos | Alvará: Sem vencimento",
+                  "vazio: Nenhum fornecedor ativo cadastrado."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "preparo",
+                "titulo": "11. Preparação do alimento",
+                "numerada": false,
+                "paragrafos": [
+                  "As preparações seguem as fichas técnicas cadastradas no Bopra (1 ficha), com os passos críticos destacados.",
+                  "Na cocção, todas as partes do alimento atingem no mínimo 70 °C; temperaturas menores só valem com combinação de tempo e temperatura que comprovadamente garanta a segurança (RDC 216/2004, item 4.8.8).",
+                  "No resfriamento, o alimento cozido vai de 60 °C a 10 °C em até 2 horas e depois para refrigeração abaixo de 5 °C ou congelamento a -18 °C ou menos (RDC 216/2004, item 4.8.16). O descongelamento é feito sob refrigeração abaixo de 5 °C, e o alimento descongelado não volta ao congelamento (itens 4.8.12 a 4.8.14).",
+                  "A unidade ainda não tem Plano APPCC validado no Bopra; os controles deste capítulo são os pré-requisitos de Boas Práticas."
+                ],
+                "tabela": [
+                  "Preparação | Conservação | Passos críticos",
+                  "Sopa | Congelada | Ferva por 10 minutos; Resfrie em até 2 h",
+                  "vazio: Nenhuma ficha técnica ativa nesta unidade."
+                ],
+                "complementos": []
+              },
+              {
+                "id": "armazenamento",
+                "titulo": "12. Armazenamento e transporte do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimento preparado guardado sob refrigeração fica abaixo de 5 °C, e congelado, a -18 °C ou menos (RDC 216/2004, itens 4.8.15 e 4.8.16). Preparação pronta guardada a 4 °C ou menos é usada em até 5 dias, com etiqueta de nome, data de preparo e validade (itens 4.8.17 e 4.8.18).",
+                  "No transporte, o alimento preparado vai identificado e em condições de tempo e temperatura que não comprometam a segurança (itens 4.9.2 e 4.9.3)."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.transporte | Transporte de refeições | "
+                ]
+              },
+              {
+                "id": "exposicao",
+                "titulo": "13. Exposição ao consumo do alimento preparado",
+                "numerada": false,
+                "paragrafos": [
+                  "Alimentos preparados mantidos quentes ficam acima de 60 °C por no máximo 6 horas (RDC 216/2004, item 4.8.15). Os equipamentos de exposição têm temperatura controlada e protegem o alimento contra contaminação."
+                ],
+                "tabela": null,
+                "complementos": [
+                  "MANUAL.distribuicao | Equipamentos e rotina de distribuição | "
+                ]
+              },
+              {
+                "id": "documentacao",
+                "titulo": "14. Documentação e registro",
+                "numerada": false,
+                "paragrafos": [
+                  "Este manual e os POPs ficam acessíveis aos funcionários envolvidos e disponíveis à autoridade sanitária quando solicitados (RDC 216/2004, item 4.11.1). Os POPs são aprovados, datados e assinados (item 4.11.2).",
+                  "Os registros de controle são guardados por no mínimo 30 dias contados da data de preparação dos alimentos (RDC 216/2004, item 4.11.3).",
+                  "O manual e os POPs são revisados a cada 12 meses ou antes, quando mudarem processos, equipamentos, cardápio ou a legislação."
+                ],
+                "tabela": [
+                  "Documento | Tipo | Situação",
+                  "- | Alvará sanitário | Não cadastrado",
+                  "- | Laudo de potabilidade da água | Não cadastrado",
+                  "Caixa d’água 2026 | Limpeza do reservatório de água | Vencido em 10/09/2026",
+                  "Pragas | Controle de pragas | Sem vencimento",
+                  "- | Registro de treinamento | Não cadastrado",
+                  "Plano APPCC · Hospital Serra | Plano APPCC | Vencido em 01/01/2026",
+                  "vazio: "
+                ],
+                "complementos": []
+              }
+            ]
+          },
+          {
+            "id": "POP_HIGIENIZACAO",
+            "tipo": "POP",
+            "numero": "1",
+            "titulo": "POP 1 · Higienização de instalações, equipamentos e móveis",
+            "impressao": "3e38035a",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que instalações, equipamentos, móveis e utensílios de Hospital Serra estejam limpos e desinfetados, sem resíduos de produtos, para evitar a contaminação dos alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as áreas de recebimento, armazenamento, preparo, distribuição e higienização de Hospital Serra, e os equipamentos, móveis e utensílios em contato com alimentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe de cozinha e de limpeza da unidade, em cada turno (manhã e noite). Supervisão: Paulo Dias. Aprovação e verificação: Carla Melo (CRN-9 555)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfícies de preparo, utensílios e equipamentos em uso: antes de começar, sempre que mudar de alimento e ao fim de cada turno.",
+                  "Pisos e ralos das áreas de preparo: ao fim de cada turno, ou mais vezes se necessário. Paredes, portas e janelas: semanalmente.",
+                  "Geladeiras, câmaras e freezers: semanalmente por dentro e diariamente nas maçanetas e partes externas. Coifas, luminárias e forro: mensalmente."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Retirar os resíduos e os alimentos da superfície ou do equipamento; desmontar o que for desmontável.",
+                  "Pré-lavar com água para remover a sujeira solta.",
+                  "Lavar com detergente e esponja ou escova próprias da área, esfregando todas as partes.",
+                  "Enxaguar com água potável até retirar todo o detergente.",
+                  "Desinfetar com o saneante indicado, na diluição e no tempo de contato do fabricante (ou por calor, quando aplicável).",
+                  "Enxaguar, se o fabricante pedir, e deixar secar naturalmente; não usar panos para secar utensílios.",
+                  "Remontar o equipamento e guardar os utensílios protegidos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "O responsável do turno confere visualmente o resultado e registra a execução na planilha de higienização ou no checklist da rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Superfície ou equipamento com sujeira visível, resíduo ou odor é higienizado de novo antes do uso. Se a falha se repetir, a equipe é orientada e o fato fica registrado."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros e a condição das áreas nas visitas técnicas, e revisa este POP quando mudar produto, equipamento ou rotina."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Planilha ou checklist de higienização por área e turno; ficha técnica dos saneantes; registro de orientação da equipe."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.11.4 e 4.11.5. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_HIGIENIZACAO.saneantes | Saneantes usados | ",
+                  "POP_HIGIENIZACAO.areas | Superfícies e equipamentos com rotina própria | ",
+                  "POP_HIGIENIZACAO.responsaveis | Nome e cargo dos responsáveis | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_PRAGAS",
+            "tipo": "POP",
+            "numero": "2",
+            "titulo": "POP 2 · Controle integrado de vetores e pragas urbanas",
+            "impressao": "b81cd8b2",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Impedir a atração, o abrigo, o acesso e a proliferação de vetores e pragas urbanas em Hospital Serra."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Áreas internas e externas de Hospital Serra, incluindo depósitos, áreas de resíduos, ralos e entradas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Medidas preventivas: equipe da unidade. Contratação e acompanhamento da empresa especializada: Paulo Dias. Verificação: Carla Melo (CRN-9 555)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção das áreas e das medidas preventivas: diariamente, pela equipe, na abertura.",
+                  "Controle químico, quando necessário: na frequência definida pela empresa especializada contratada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Manter portas fechadas, telas íntegras nas aberturas e ralos sifonados com tampa.",
+                  "Manter as áreas limpas, sem acúmulo de resíduos, materiais em desuso ou água parada.",
+                  "Guardar alimentos e embalagens fechados, sobre estrados ou prateleiras, afastados das paredes.",
+                  "Registrar qualquer sinal de praga (fezes, roeduras, insetos) e avisar o responsável local no mesmo dia.",
+                  "Quando houver controle químico, acompanhar a aplicação, proteger alimentos e utensílios e higienizar as superfícies antes de voltar a usar.",
+                  "Arquivar o comprovante de execução emitido pela empresa especializada."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Inspeção diária registrada no checklist de abertura; conferência do comprovante a cada aplicação.",
+                  "Último registro em Documentos: «Pragas», emitido em 01/09/2026, sem vencimento informado."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Sinal de praga: isolar a área, descartar alimentos atingidos, reforçar a limpeza e chamar a empresa especializada. Comprovante vencido: agendar nova aplicação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os registros de inspeção e o comprovante vigente nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Checklist de inspeção; comprovante de execução do serviço da empresa especializada, guardado em Documentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.3.2, 4.11.4 e 4.11.6. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_PRAGAS.empresa | Empresa especializada | ",
+                  "POP_PRAGAS.pontos | Pontos de atenção da unidade | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_RESERVATORIO",
+            "tipo": "POP",
+            "numero": "3",
+            "titulo": "POP 3 · Higienização do reservatório de água",
+            "impressao": "0fd11277",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir a potabilidade da água usada em Hospital Serra pela higienização periódica do reservatório."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Reservatórios de água de Hospital Serra que abastecem as áreas de preparo e higienização."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Execução: equipe treinada ou empresa contratada. Acompanhamento: Paulo Dias. Verificação: Carla Melo (CRN-9 555)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "No máximo a cada 6 meses e sempre depois de qualquer incidente que possa contaminar a água (RDC 216/2004, itens 4.4.1 e 4.4.4)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Avisar a unidade e fechar a entrada de água; usar a água restante para a limpeza.",
+                  "Esvaziar o reservatório, deixando um pouco de água no fundo.",
+                  "Esfregar paredes e fundo com escova de uso exclusivo, sem sabão ou detergente.",
+                  "Retirar a água suja e os resíduos, sem deixar resíduo descer pela tubulação.",
+                  "Desinfetar com solução clorada na concentração e no tempo indicados pelo fabricante do produto, mantendo a superfície molhada durante o contato.",
+                  "Esvaziar, enxaguar com água limpa e abrir a entrada de água.",
+                  "Tampar bem o reservatório e registrar a data da higienização e a próxima."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Conferência da data da última higienização a cada visita e das condições da tampa e da estrutura.",
+                  "Último registro em Documentos: «Caixa d’água 2026», emitido em 10/03/2026, vencido em 10/09/2026: providenciar o novo.",
+                  "Potabilidade: Nenhum registro em Documentos até a data deste documento."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Higienização atrasada ou sinal de contaminação (cor, cheiro, sujeira): suspender o uso da água para preparo e providenciar a higienização imediata."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere o registro ou o certificado da higienização e o laudo de potabilidade, quando exigido."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Registro de higienização do reservatório ou certificado da empresa, guardado em Documentos; laudo de potabilidade, quando aplicável."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, itens 4.4.1, 4.4.4 e 4.11.4. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_RESERVATORIO.reservatorios | Reservatórios da unidade | ",
+                  "POP_RESERVATORIO.origem | Origem da água | "
+                ]
+              }
+            ]
+          },
+          {
+            "id": "POP_MANIPULADORES",
+            "tipo": "POP",
+            "numero": "4",
+            "titulo": "POP 4 · Higiene e saúde dos manipuladores",
+            "impressao": "92179ee7",
+            "secoes": [
+              {
+                "id": "objetivo",
+                "titulo": "Objetivo",
+                "numerada": false,
+                "paragrafos": [
+                  "Garantir que os manipuladores de Hospital Serra trabalhem com higiene pessoal adequada, saúde controlada e capacitação em boas práticas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "campo",
+                "titulo": "Campo de aplicação",
+                "numerada": false,
+                "paragrafos": [
+                  "Todas as pessoas que manipulam alimentos em Hospital Serra, inclusive temporários e visitantes que entrem nas áreas de preparo."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "responsaveis",
+                "titulo": "Responsáveis",
+                "numerada": false,
+                "paragrafos": [
+                  "Cumprimento: cada manipulador. Supervisão diária: Paulo Dias. Capacitação e verificação: Carla Melo (CRN-9 555)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "frequencia",
+                "titulo": "Frequência",
+                "numerada": false,
+                "paragrafos": [
+                  "Lavagem e antissepsia das mãos: ao chegar, ao trocar de tarefa, depois de usar o sanitário, tossir, espirrar ou tocar em resíduos, e sempre que necessário.",
+                  "Conferência de uniforme e higiene pessoal: no início de cada turno (manhã e noite).",
+                  "Exames de saúde: O controle de saúde dos manipuladores é registrado conforme a legislação específica (RDC 216/2004, seção 4.6); a periodicidade dos exames segue a norma estadual ou municipal e o programa de saúde ocupacional da empresa.",
+                  "Capacitação: Os manipuladores são capacitados periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com registro nominal da participação; o responsável pela manipulação comprova curso que cubra esses temas (RDC 216/2004, itens 4.6.7, 4.12.1 e 4.12.2)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "procedimento",
+                "titulo": "Procedimento passo a passo",
+                "numerada": true,
+                "paragrafos": [
+                  "Molhar as mãos e os antebraços com água corrente.",
+                  "Aplicar sabonete líquido e esfregar palmas, dorsos, entre os dedos, polegares, unhas e punhos por pelo menos 20 segundos.",
+                  "Enxaguar bem e secar com papel toalha descartável.",
+                  "Aplicar o produto antisséptico e deixar secar naturalmente.",
+                  "Usar uniforme limpo e exclusivo, sapato fechado, cabelos presos e protegidos; manter unhas curtas e sem esmalte, sem adornos.",
+                  "Não fumar, comer, falar sobre os alimentos ou manusear dinheiro durante o preparo.",
+                  "Manipulador com lesão nas mãos, diarreia, vômito, febre ou outro sintoma de doença avisa o responsável e é afastado da manipulação até a liberação."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "monitoramento",
+                "titulo": "Monitoramento",
+                "numerada": false,
+                "paragrafos": [
+                  "Observação diária do responsável do turno; conferência dos atestados de saúde e dos registros de capacitação a cada visita técnica."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "acaoCorretiva",
+                "titulo": "Ação corretiva",
+                "numerada": false,
+                "paragrafos": [
+                  "Falha de higiene: corrigir na hora e reorientar o manipulador. Sintoma de doença: afastar da manipulação e registrar. Exame ou capacitação vencidos: agendar e registrar."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "verificacao",
+                "titulo": "Verificação",
+                "numerada": false,
+                "paragrafos": [
+                  "A responsável técnica confere os atestados, os registros de capacitação e as condições de higiene nas visitas técnicas."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "registros",
+                "titulo": "Registros",
+                "numerada": false,
+                "paragrafos": [
+                  "Atestados de saúde; lista de presença dos treinamentos (registro nominal); registro de afastamentos."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "normas",
+                "titulo": "Base legal",
+                "numerada": false,
+                "paragrafos": [
+                  "RDC 216/2004, seção 4.6 e itens 4.11.4 e 4.12. Normas aplicadas a esta unidade: RDC 216/2004 (Anvisa)."
+                ],
+                "tabela": null,
+                "complementos": []
+              },
+              {
+                "id": "complementos",
+                "titulo": "Informações da unidade",
+                "numerada": false,
+                "paragrafos": [],
+                "tabela": null,
+                "complementos": [
+                  "POP_MANIPULADORES.antissepsia | Produto para antissepsia das mãos | Álcool 70%",
+                  "POP_MANIPULADORES.exames | Exames adotados pela unidade | Admissional e anual",
+                  "POP_MANIPULADORES.programa | Programa de capacitação | Boas práticas, 8 h, anual"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

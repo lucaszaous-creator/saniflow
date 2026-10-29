@@ -1,0 +1,481 @@
+{
+  "versao": "2026-10-28",
+  "descricao": "Catálogo do Plano APPCC (docs/plano-ondas-1-4.md, item 16). Fonte única: o portal lê este arquivo (site/portal/appcc.js) e o núcleo o empacota como recurso (core/build.gradle.kts → /appcc/appcc.json, lido por core/appcc/CatalogoAppcc.kt). Os dois geradores são conferidos com os mesmos casos (core/src/test/resources/appcc-casos.json).",
+  "normas": {
+    "RDC216": { "rotulo": "RDC 216/2004 (Anvisa)", "citacao": "RDC 216/2004, ", "ambito": "federal", "url": "https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2004/res0216_15_09_2004.html" },
+    "CVS5": { "rotulo": "Portaria CVS 5/2013 (SP)", "citacao": "Portaria CVS 5/2013, ", "ambito": "SP", "vigenteAte": "2027-01-31", "url": "https://cvs.saude.sp.gov.br/zip/PORTARIA%20CVS-5_2013.pdf" },
+    "CVS3": { "rotulo": "Portaria CVS 3/2026 (SP)", "citacao": "Portaria CVS 3/2026, ", "ambito": "SP", "vigenteDe": "2027-02-01", "url": "https://www.legisweb.com.br/legislacao/?id=497703" },
+    "CVS5_CVS3": { "rotulo": "Portarias CVS 5/2013 e CVS 3/2026 (SP)", "citacao": "Portarias ", "ambito": "SP", "url": "https://cvs.saude.sp.gov.br/zip/PORTARIA%20CVS-5_2013.pdf" }
+  },
+  "alergenicos": {
+    "TRIGO": "trigo", "CENTEIO": "centeio", "CEVADA": "cevada", "AVEIA": "aveia", "TRITICALE": "triticale",
+    "CRUSTACEOS": "crustáceos", "OVOS": "ovos", "PEIXES": "peixes", "AMENDOIM": "amendoim", "SOJA": "soja",
+    "LEITE": "leite", "AMENDOA": "amêndoa", "AVELA": "avelã", "CASTANHA_DE_CAJU": "castanha-de-caju",
+    "CASTANHA_DO_BRASIL": "castanha-do-brasil", "MACADAMIA": "macadâmia", "NOZES": "nozes", "PECA": "pecã",
+    "PISTACHE": "pistache", "PINOLI": "pinoli", "CASTANHAS": "castanhas", "LATEX_NATURAL": "látex natural"
+  },
+  "palavras": {
+    "_como": "Termos procurados no modo de preparo (e, para hortifrúti, no nome dos ingredientes), sem acento e em minúsculas. Termo com * casa com o começo da palavra; termo com espaço é uma sequência de palavras.",
+    "coccao": ["cozinh*", "cozer", "cozid*", "cozimento", "coccao", "assar", "asse", "assad*", "assando", "asso", "frit*", "grelh*", "refog*", "ferv*", "brase*", "dour*", "saltea*", "saltei*", "forno", "gratin*", "escald*"],
+    "resfriamento": ["resfri*", "esfri*", "ultracongel*", "abatedor", "banho de gelo", "choque termico"],
+    "servidoQuente": ["servir quente", "sirva quente", "servido quente", "servida quente", "manter aquecid*", "mantenha aquecid*", "balcao termico", "banho maria", "rechaud*"],
+    "servidoFrio": ["servir fri*", "sirva fri*", "servido fri*", "servida fri*", "servir gelad*", "sirva gelad*", "balcao refrigerado", "manter refrigerad*", "mantenha refrigerad*"],
+    "higienizacao": ["higieniz*", "sanitiz*", "desinfec*", "clorad*", "hipoclorito", "agua sanitaria"],
+    "hortifruti": ["alface", "rucula", "agriao", "tomate*", "pepino*", "cenoura*", "repolho", "couve", "acelga", "espinafre", "folha*", "cheiro verde", "salsa", "salsinha", "cebolinha", "coentro", "hortela", "manjericao", "rabanete", "beterraba", "pimentao", "cebola", "broto*", "morango*", "fruta*", "banana*", "maca", "mamao", "manga", "abacaxi", "laranja*", "limao", "uva*", "melao", "melancia", "kiwi"]
+  },
+  "regras": [
+    { "quando": { "coccao": false, "conservacao": ["RESFRIADO"] }, "incluir": ["recebimento_refrigerados", "armazenamento_refrigerado"] },
+    { "quando": { "coccao": false, "conservacao": ["CONGELADO", "DESCONGELAMENTO"] }, "incluir": ["recebimento_congelados", "armazenamento_congelado", "descongelamento"] },
+    { "quando": { "conservacao": ["AMBIENTE"] }, "incluir": ["recebimento_secos", "armazenamento_seco"] },
+    { "quando": { "coccao": true }, "incluir": ["coccao"] },
+    { "quando": { "resfriamento": true }, "incluir": ["resfriamento"] },
+    { "quando": { "resfriamento": true, "conservacao": ["RESFRIADO"] }, "incluir": ["armazenamento_refrigerado"] },
+    { "quando": { "resfriamento": true, "conservacao": ["CONGELADO", "DESCONGELAMENTO"] }, "incluir": ["armazenamento_congelado", "descongelamento"] },
+    { "quando": { "resfriamento": true, "servidoQuente": true }, "incluir": ["reaquecimento"] },
+    { "quando": { "servidoQuente": true }, "incluir": ["porcionamento", "manutencao_quente", "sobras"] },
+    { "quando": { "servidoFrio": true }, "incluir": ["porcionamento", "manutencao_fria", "sobras"] },
+    { "quando": { "hortifrutiCru": true }, "incluir": ["higienizacao_hortifruti"] }
+  ],
+  "familias": [
+    { "chave": "COZIDA_REAQUECIDA", "nome": "Cozidas, resfriadas e reaquecidas" },
+    { "chave": "COZIDA_QUENTE", "nome": "Cozidas e servidas quentes" },
+    { "chave": "COZIDA_FRIA", "nome": "Cozidas e servidas frias" },
+    { "chave": "COZIDA_GUARDADA", "nome": "Cozidas e guardadas" },
+    { "chave": "CRUA_HORTIFRUTI", "nome": "Servidas cruas, com hortifrúti" },
+    { "chave": "PRONTA_FRIA", "nome": "Prontas, servidas frias" },
+    { "chave": "ARMAZENADA", "nome": "Recebidas e armazenadas" }
+  ],
+  "sempre": ["recebimento_secos", "armazenamento_seco"],
+  "transporteNosSegmentos": ["CATERING"],
+  "etapasQueEliminam": ["higienizacao_hortifruti", "coccao", "reaquecimento"],
+  "depoisDoResfriamento": ["armazenamento_refrigerado", "armazenamento_congelado", "descongelamento"],
+  "equipamentos": [
+    { "uso": "CONGELAMENTO", "rotulo": "Congelamento", "maximoAte": -5, "etapas": ["recebimento_congelados", "armazenamento_congelado"],
+      "limite": { "tipo": "maximo", "valor": -18, "norma": "RDC216", "texto": "alimento congelado a -18 °C ou menos (RDC 216/2004, item 4.8.16)" } },
+    { "uso": "QUENTE", "rotulo": "Manutenção a quente", "minimoDe": 50, "etapas": ["manutencao_quente"],
+      "limite": { "tipo": "minimo", "valor": 60, "norma": "RDC216", "texto": "conservação a quente acima de 60 °C (RDC 216/2004, item 4.8.15)" } },
+    { "uso": "EXPOSICAO_FRIA", "rotulo": "Exposição fria", "maximoAte": 12, "nomes": ["balcao*", "buffet*", "bufe*", "vitrine*", "expositor*", "pass through", "self service", "saladeira*"], "etapas": ["manutencao_fria"],
+      "limite": { "tipo": "maximo", "valor": 10, "norma": "CVS5_CVS3", "texto": "distribuição de frios até 10 °C (Portarias CVS 5/2013 e CVS 3/2026)" } },
+    { "uso": "REFRIGERACAO", "rotulo": "Refrigeração", "maximoAte": 12, "etapas": ["recebimento_refrigerados", "armazenamento_refrigerado"],
+      "limite": { "tipo": "maximo", "valor": 5, "norma": "RDC216", "texto": "alimento preparado sob refrigeração abaixo de 5 °C (RDC 216/2004, item 4.8.15)" } }
+  ],
+  "validade": {
+    "resfriadoDiasFederal": 5, "fonteFederal": "RDC 216/2004, item 4.8.17",
+    "resfriadoDiasSpPosCoccao": 3, "fonteSp": "Portaria CVS 5/2013, art. 34, e CVS 3/2026, art. 44"
+  },
+  "etapas": [
+    {
+      "id": "recebimento_refrigerados",
+      "nome": "Recebimento de refrigerados",
+      "medidaDeControle": "Critério de aceite na entrega: temperatura, validade, embalagem íntegra e fornecedor qualificado.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação de bactérias (Salmonella, Listeria monocytogenes, S. aureus) quando o produto chega acima da temperatura ou com a cadeia de frio rompida." },
+        { "tipo": "quimico", "descricao": "Histamina em pescado mal conservado; produto de fornecedor sem licença sanitária." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: rótulo sem a declaração ou produto trocado." },
+        { "tipo": "fisico", "descricao": "Corpos estranhos e embalagem violada." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": "etapaSeguinte" },
+      "porque": "A etapa não elimina o perigo; o que chega fora do critério é recusado. Para o que vai ser cozido ou higienizado depois, a etapa seguinte reduz o perigo a nível aceitável.",
+      "limites": [
+        { "descricao": "Conferir a temperatura das matérias-primas que exigem condição especial e recusar embalagem não íntegra.", "valor": "conforme o rótulo ou o fabricante", "fonte": "item 4.7.3", "norma": "RDC216" },
+        { "descricao": "Prazo de validade.", "valor": "dentro da validade", "fonte": "item 4.7.5", "norma": "RDC216" },
+        { "descricao": "Pescados refrigerados.", "valor": "2 a 3 °C ou conforme o fabricante", "fonte": "CVS 5/2013 art. 24; CVS 3/2026 art. 30", "norma": "CVS5_CVS3" },
+        { "descricao": "Carnes e derivados refrigerados.", "valor": "4 a 7 °C ou conforme o fabricante", "fonte": "CVS 5/2013 art. 24; CVS 3/2026 art. 30", "norma": "CVS5_CVS3" },
+        { "descricao": "Demais refrigerados.", "valor": "4 a 10 °C ou conforme o fabricante", "fonte": "CVS 5/2013 art. 24; CVS 3/2026 art. 30", "norma": "CVS5_CVS3" },
+        { "descricao": "Preparações com pescado cru ou carne crua.", "valor": "0 a 5 °C ou conforme o fabricante", "fonte": "art. 30", "norma": "CVS3" },
+        { "descricao": "Alimentos recebidos aquecidos.", "valor": "acima de 60 °C", "fonte": "art. 30", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura do produto, validade, embalagem, aspecto, lote e fornecedor.", "como": "Termômetro calibrado entre as embalagens, sem perfurar; inspeção visual e conferência do rótulo.", "frequencia": "Toda entrega.", "responsavel": "Quem recebe a mercadoria (estoquista ou cozinheiro designado)." },
+      "equipamento": null,
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "registro": "Planilha de recebimento; Validades e lotes",
+      "acaoCorretiva": "Recusar e devolver o que estiver fora do critério, ou separar e identificar até a decisão; registrar a não conformidade e avisar o fornecedor; reavaliar o fornecedor se repetir.",
+      "verificacao": "A RT revisa os registros de recebimento toda semana, confere a calibração do termômetro e avalia os fornecedores periodicamente.",
+      "aConfirmar": ["Valores de recebimento da CVS 5/2013 (art. 24): conferir no PDF oficial.", "Para pronto para consumo sem etapa posterior (frios fatiados, sobremesas prontas), a RT pode classificar o recebimento como PCC."]
+    },
+    {
+      "id": "recebimento_congelados",
+      "nome": "Recebimento de congelados",
+      "medidaDeControle": "Critério de aceite: temperatura de congelado, sem sinal de descongelamento, validade e embalagem íntegra.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação microbiana após descongelamento parcial e recongelamento no transporte." },
+        { "tipo": "quimico", "descricao": "Produto de origem não inspecionada." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: rótulo sem a declaração." },
+        { "tipo": "fisico", "descricao": "Corpos estranhos; embalagem rompida." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": "etapaSeguinte" },
+      "porque": "A etapa não elimina o perigo; em regra há descongelamento controlado e cocção depois.",
+      "limites": [
+        { "descricao": "Conferir a temperatura na recepção.", "valor": "conforme o rótulo ou o fabricante", "fonte": "item 4.7.3", "norma": "RDC216" },
+        { "descricao": "Congelados.", "valor": "-12 °C ou menos, ou conforme o fabricante", "fonte": "CVS 5/2013 art. 24; CVS 3/2026 art. 30", "norma": "CVS5_CVS3" },
+        { "descricao": "Sem sinal de descongelamento ou recongelamento (amolecimento, cristais de gelo, líquido acumulado, embalagem molhada).", "valor": "nenhum sinal", "fonte": "art. 29", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura, sinais de recongelamento, validade, embalagem e lote.", "como": "Termômetro calibrado e inspeção visual.", "frequencia": "Toda entrega.", "responsavel": "Quem recebe a mercadoria." },
+      "equipamento": null,
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "registro": "Planilha de recebimento; Validades e lotes",
+      "acaoCorretiva": "Recusar e devolver, ou separar e identificar; registrar a não conformidade e avisar o fornecedor.",
+      "verificacao": "A RT revisa os registros toda semana e confere a calibração do termômetro.",
+      "aConfirmar": ["Valor de -12 °C da CVS 5/2013 (art. 24): conferir no PDF oficial."]
+    },
+    {
+      "id": "recebimento_secos",
+      "nome": "Recebimento de secos (temperatura ambiente)",
+      "medidaDeControle": "Inspeção na entrega: embalagem íntegra e limpa, validade, rótulo e ausência de pragas.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Pragas e fungos em embalagem danificada ou úmida." },
+        { "tipo": "quimico", "descricao": "Micotoxinas em grãos mal conservados; contato com produto de limpeza no transporte." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: rótulo sem a advertência de alergênicos ou de glúten." },
+        { "tipo": "fisico", "descricao": "Pedras, fragmentos, lata amassada, enferrujada ou estufada." }
+      ],
+      "arvore": { "significativo": false },
+      "porque": "Perigos controlados pela qualificação do fornecedor e pela inspeção na entrega, que são pré-requisitos.",
+      "limites": [
+        { "descricao": "Embalagem primária íntegra; produto inspecionado e aprovado na recepção.", "valor": "embalagem íntegra", "fonte": "item 4.7.3", "norma": "RDC216" },
+        { "descricao": "Prazo de validade.", "valor": "dentro da validade", "fonte": "item 4.7.5", "norma": "RDC216" }
+      ],
+      "monitoramento": { "oque": "Embalagem, validade, rótulo e sinais de pragas.", "como": "Inspeção visual.", "frequencia": "Toda entrega.", "responsavel": "Quem recebe a mercadoria." },
+      "equipamento": null,
+      "noBopra": "Planilha de recebimento da unidade; a RT confere no roteiro de visita.",
+      "registro": "Planilha de recebimento; roteiro de visita",
+      "acaoCorretiva": "Recusar e devolver; separar e identificar o item suspeito; registrar.",
+      "verificacao": "A RT revisa os registros e aplica o checklist de Boas Práticas periodicamente.",
+      "aConfirmar": []
+    },
+    {
+      "id": "armazenamento_refrigerado",
+      "nome": "Armazenamento refrigerado",
+      "medidaDeControle": "Equipamento na faixa, alimento etiquetado e dentro da validade, pronto para consumo acima do cru.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação de patógenos (inclusive Listeria monocytogenes, que cresce na refrigeração) por temperatura inadequada ou prazo vencido; contaminação cruzada do cru para o pronto." },
+        { "tipo": "quimico", "descricao": "Contato com produto de limpeza." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado por recipiente aberto ou gotejamento." },
+        { "tipo": "fisico", "descricao": "Corpos estranhos em recipiente sem tampa." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": "etapaSeguinte" },
+      "porque": "A refrigeração impede a multiplicação, mas não elimina o perigo. Quando a preparação ainda vai ser cozida, reaquecida ou higienizada, essa etapa seguinte controla o perigo; quando é servida como está, a guarda passa a ser PCC.",
+      "limites": [
+        { "descricao": "Alimento preparado conservado sob refrigeração.", "valor": "abaixo de 5 °C", "fonte": "itens 4.8.15 e 4.8.16", "norma": "RDC216" },
+        { "descricao": "Prazo do preparado refrigerado a 4 °C; reduzir quando entre 4 e 5 °C.", "valor": "até 5 dias", "fonte": "item 4.8.17", "norma": "RDC216" },
+        { "descricao": "Alimentos pós-cocção (exceto pescados), sem orientação do fabricante.", "valor": "até 4 °C por até 3 dias", "fonte": "CVS 5/2013 art. 34; CVS 3/2026 art. 44", "norma": "CVS5_CVS3" },
+        { "descricao": "Pescado cru manipulado / pescado pós-cocção.", "valor": "até 2 °C; 3 dias / 1 dia", "fonte": "CVS 5/2013 art. 34; CVS 3/2026 art. 44", "norma": "CVS5_CVS3" },
+        { "descricao": "Carnes cruas temperadas, moídas ou em espeto.", "valor": "até 4 °C por até 2 dias", "fonte": "art. 44", "norma": "CVS3" },
+        { "descricao": "Maionese e misturas com maionese.", "valor": "até 4 °C por até 2 dias", "fonte": "art. 44", "norma": "CVS3" },
+        { "descricao": "Temperatura dos equipamentos medida e registrada.", "valor": "no mínimo 2 vezes ao dia", "fonte": "art. 48", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura do equipamento (e do alimento, por amostragem); etiquetas com data de preparo e validade.", "como": "Termômetro do equipamento ou de espeto; conferência das etiquetas.", "frequencia": "No mínimo 2 vezes ao dia (abertura e fechamento).", "responsavel": "Cozinheiro ou encarregado do turno." },
+      "equipamento": "REFRIGERACAO",
+      "noBopra": "Cadastre a geladeira ou a câmara em Temperaturas para a medição entrar na rotina; etiquetas e validade em Validades e lotes.",
+      "registro": "Temperaturas; Validades e lotes",
+      "acaoCorretiva": "Equipamento fora da faixa: medir o alimento; dentro do limite, transferir para outro equipamento e chamar a manutenção; fora do limite pelo tempo que a RT definir, descartar. Alimento vencido ou sem etiqueta: descartar. Registrar a ação na medição.",
+      "verificacao": "A RT revisa as medições e as validades, confere a calibração dos termômetros (frequência definida pela RT) e aplica o checklist de Boas Práticas.",
+      "aConfirmar": ["Tempo tolerado fora da faixa antes do descarte: não há valor normativo único; a RT define."]
+    },
+    {
+      "id": "armazenamento_congelado",
+      "nome": "Armazenamento congelado",
+      "medidaDeControle": "Equipamento na faixa de congelado, etiqueta com validade, primeiro que vence é o primeiro que sai.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação depois de descongelamento acidental; recongelamento." },
+        { "tipo": "quimico", "descricao": "Contato com produto de limpeza." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado por embalagem aberta." },
+        { "tipo": "fisico", "descricao": "Corpos estranhos; gelo acumulado." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": false },
+      "porque": "No congelamento os microrganismos não se multiplicam; o perigo volta a crescer só depois, no descongelamento, que tem controle próprio.",
+      "limites": [
+        { "descricao": "Alimento preparado congelado depois do resfriamento.", "valor": "-18 °C ou menos", "fonte": "item 4.8.16", "norma": "RDC216" },
+        { "descricao": "Prazo conforme a temperatura, sem orientação do fabricante.", "valor": "0 a -5 °C: 10 dias; -6 a -10 °C: 20 dias; -11 a -18 °C: 30 dias; abaixo de -18 °C: 90 dias", "fonte": "CVS 5/2013 art. 34; CVS 3/2026 art. 44", "norma": "CVS5_CVS3" },
+        { "descricao": "Descartar produto com sinal de descongelamento ou recongelamento.", "valor": "nenhum sinal", "fonte": "art. 47", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura do freezer ou da câmara; validade e etiquetas.", "como": "Termômetro do equipamento; conferência das etiquetas.", "frequencia": "No mínimo 2 vezes ao dia.", "responsavel": "Cozinheiro ou encarregado do turno." },
+      "equipamento": "CONGELAMENTO",
+      "noBopra": "Cadastre o freezer ou a câmara de congelados em Temperaturas para a medição entrar na rotina; etiquetas e validade em Validades e lotes.",
+      "registro": "Temperaturas; Validades e lotes",
+      "acaoCorretiva": "Transferir para outro equipamento; avaliar sinais de descongelamento; descartar o que descongelou e não vai para cocção imediata; chamar a manutenção; registrar a ação na medição.",
+      "verificacao": "A RT revisa as medições e confere a calibração dos termômetros.",
+      "aConfirmar": []
+    },
+    {
+      "id": "armazenamento_seco",
+      "nome": "Armazenamento seco (temperatura ambiente)",
+      "medidaDeControle": "Estoque organizado: sobre estrados, afastado da parede, separado de produto de limpeza, validade conferida.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Pragas; fungos por umidade." },
+        { "tipo": "quimico", "descricao": "Saneantes guardados junto; micotoxinas." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado em recipiente transferido sem identificação." },
+        { "tipo": "fisico", "descricao": "Fragmentos e sujidades." }
+      ],
+      "arvore": { "significativo": false },
+      "porque": "Perigos controlados por pré-requisitos: controle de pragas (POP), primeiro que vence é o primeiro que sai, saneantes separados e produtos afastados de parede e piso.",
+      "limites": [
+        { "descricao": "Produtos sobre estrados ou prateleiras, afastados do piso, da parede e do forro, e separados de produtos de limpeza.", "valor": "conforme o Manual de Boas Práticas", "fonte": "itens 4.7.6 e 4.7.7", "norma": "RDC216" },
+        { "descricao": "Produtos afastados de paredes e forro.", "valor": "10 cm das paredes e 60 cm do forro", "fonte": "art. 33", "norma": "CVS3" },
+        { "descricao": "Produto tirado da embalagem original identificado (nome, fornecedor, validade depois de aberto, data da transferência).", "valor": "etiqueta completa", "fonte": "art. 37", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Validade, organização e sinais de pragas.", "como": "Inspeção visual ou checklist.", "frequencia": "Semanal; validades conforme a rotina do estoque.", "responsavel": "Estoquista." },
+      "equipamento": null,
+      "noBopra": "Roteiro de visita da RT e etiquetas em Validades e lotes.",
+      "registro": "Roteiro de visita; Validades e lotes",
+      "acaoCorretiva": "Separar e descartar o que estiver vencido ou danificado; acionar o controle de pragas; reorganizar; registrar.",
+      "verificacao": "A RT aplica o checklist de Boas Práticas e confere o certificado do controle de pragas em Documentos.",
+      "aConfirmar": ["Itens 4.7.6 e 4.7.7 da RDC 216/2004: conferir a redação antes de citar no Manual."]
+    },
+    {
+      "id": "descongelamento",
+      "nome": "Descongelamento",
+      "medidaDeControle": "Descongelar sob refrigeração (ou no micro-ondas com cocção imediata), com etiqueta de início; nunca recongelar.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação na superfície enquanto o centro descongela (S. aureus, Salmonella); descongelamento incompleto compromete a cocção." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: gotejamento sobre outros alimentos no refrigerador." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": "etapaSeguinte" },
+      "porque": "Há perigo de multiplicação, mas a cocção ou o reaquecimento seguinte elimina as formas vegetativas. Toxinas termoestáveis (S. aureus, B. cereus) não são destruídas pelo calor: por isso o descongelamento sob refrigeração é pré-requisito obrigatório.",
+      "limites": [
+        { "descricao": "Descongelar sob refrigeração, ou em micro-ondas quando a cocção for imediata; não recongelar.", "valor": "abaixo de 5 °C", "fonte": "itens 4.8.13 e 4.8.14", "norma": "RDC216" },
+        { "descricao": "Proibido descongelar em temperatura ambiente.", "valor": "abaixo de 5 °C", "fonte": "art. 37", "norma": "CVS5" },
+        { "descricao": "Aceita também forno de convecção com cocção imediata; identificar produto, data de início e validade.", "valor": "abaixo de 5 °C", "fonte": "art. 53", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Local e temperatura do descongelamento; etiqueta com início e validade.", "como": "Leitura do termômetro do refrigerador e conferência da etiqueta.", "frequencia": "Cada lote em descongelamento.", "responsavel": "Cozinheiro." },
+      "equipamento": "REFRIGERACAO",
+      "noBopra": "Etiqueta de descongelamento em Validades e lotes (o prazo conta do fim do descongelamento); cadastre o refrigerador em Temperaturas para medir no Bopra.",
+      "registro": "Validades e lotes; Temperaturas",
+      "acaoCorretiva": "Descongelado em temperatura ambiente ou recongelado: descartar (ou cocção imediata, a critério da RT, se ainda dentro de tempo seguro); registrar e reorientar a equipe.",
+      "verificacao": "A RT confere etiquetas e registros no roteiro de visita e observa o procedimento no local.",
+      "aConfirmar": ["Prazo máximo do descongelado sob refrigeração antes da cocção: a RDC 216 não fixa; seguir o fabricante ou a RT."]
+    },
+    {
+      "id": "higienizacao_hortifruti",
+      "nome": "Higienização de hortifrúti consumido cru",
+      "medidaDeControle": "Lavar em água corrente, desinfetar por imersão com produto regularizado na diluição e no tempo do rótulo e enxaguar com água potável.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Patógenos e parasitas de origem ambiental ou fecal (E. coli patogênica, Salmonella, hepatite A, norovírus, ovos de helmintos, protozoários)." },
+        { "tipo": "quimico", "descricao": "Resíduo de desinfetante por enxágue insuficiente; resíduo de agrotóxico." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado em bancada compartilhada." },
+        { "tipo": "fisico", "descricao": "Terra, pedras e insetos." }
+      ],
+      "arvore": { "significativo": true, "p2": true },
+      "porque": "Para o que é consumido cru, a desinfecção é a única etapa feita para reduzir o perigo biológico, e nada depois o elimina. A desinfecção reduz, não zera: fornecedor e higiene do manipulador continuam essenciais.",
+      "limites": [
+        { "descricao": "Alimento consumido cru higienizado com produto regularizado, aplicado sem deixar resíduo.", "valor": "produto regularizado, uso conforme o rótulo", "fonte": "item 4.8.19", "norma": "RDC216" },
+        { "descricao": "Imersão em solução clorada e enxágue com água potável.", "valor": "15 a 30 min; 10 mL de hipoclorito de sódio a 2,0-2,5% por litro", "fonte": "art. 39", "norma": "CVS5" },
+        { "descricao": "Remoção mecânica em água corrente, desinfecção com produto regularizado na Anvisa conforme o fabricante e enxágue.", "valor": "conforme o fabricante do desinfetante", "fonte": "art. 57", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Diluição da solução e tempo de imersão.", "como": "Medida padrão para preparar a solução e cronômetro; fita de cloro quando houver.", "frequencia": "Cada solução preparada e cada lote.", "responsavel": "Quem faz o pré-preparo." },
+      "equipamento": null,
+      "noBopra": "Item de higienização no roteiro de visita da RT; a unidade mantém a planilha diária.",
+      "registro": "Planilha de higienização; roteiro de visita",
+      "acaoCorretiva": "Solução fora da diluição ou tempo insuficiente: refazer a solução e repetir a desinfecção do lote; registrar.",
+      "verificacao": "A RT observa o procedimento, revisa os registros e, a critério dela, pede análise microbiológica.",
+      "aConfirmar": ["Diluição e tempo seguem o rótulo do desinfetante usado; o tempo de 15 a 30 min da CVS 5/2013 (art. 39) deve ser conferido no PDF oficial."]
+    },
+    {
+      "id": "coccao",
+      "nome": "Cocção",
+      "medidaDeControle": "Cozinhar até o centro da peça mais grossa atingir o limite; medir com termômetro de espeto calibrado.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Sobrevivência de patógenos (Salmonella, E. coli patogênica, Listeria, Campylobacter) por tempo ou temperatura insuficiente no centro." },
+        { "tipo": "quimico", "descricao": "Compostos de degradação do óleo superaquecido ou reutilizado em frituras." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado por utensílio ou óleo compartilhado (empanado com glúten, crustáceos)." },
+        { "tipo": "fisico", "descricao": "Fragmentos de utensílios." }
+      ],
+      "arvore": { "significativo": true, "p2": true },
+      "porque": "É a etapa feita para eliminar ou reduzir o perigo biológico, e nenhuma etapa depois compensa uma cocção insuficiente.",
+      "limites": [
+        { "descricao": "Todas as partes do alimento; combinações menores de tempo e temperatura só se validadas.", "valor": "70 °C ou mais", "fonte": "item 4.8.8", "norma": "RDC216" },
+        { "descricao": "Centro geométrico; outras combinações de tempo e temperatura se seguras.", "valor": "74 °C ou mais", "fonte": "art. 41", "norma": "CVS5" },
+        { "descricao": "Centro geométrico; outras combinações se seguras.", "valor": "75 °C ou mais", "fonte": "art. 59", "norma": "CVS3" },
+        { "descricao": "Óleo de fritura; descartar com alteração de cor, cheiro, espuma ou fumaça.", "valor": "até 180 °C", "fonte": "item 4.8.11", "norma": "RDC216" }
+      ],
+      "monitoramento": { "oque": "Temperatura no centro da peça mais grossa de cada lote (e do óleo, nas frituras).", "como": "Termômetro de espeto calibrado e higienizado, inserido no centro.", "frequencia": "Cada lote ou preparação.", "responsavel": "Cozinheiro da preparação." },
+      "equipamento": null,
+      "noBopra": "Planilha de cocção da unidade; a RT confere as leituras no roteiro de visita.",
+      "registro": "Planilha de cocção; roteiro de visita",
+      "acaoCorretiva": "Prolongar a cocção até atingir o limite e medir de novo; se não for possível, descartar. Óleo fora do limite ou alterado: descartar. Registrar.",
+      "verificacao": "A RT revisa os registros, confere a calibração do termômetro e acompanha medições no local.",
+      "aConfirmar": ["74 °C da CVS 5/2013 (art. 41): conferir no PDF oficial."]
+    },
+    {
+      "id": "resfriamento",
+      "nome": "Resfriamento",
+      "medidaDeControle": "Resfriar de 60 °C a 10 °C em até 2 horas (porções menores, recipiente raso, banho de gelo ou ultracongelador) e depois refrigerar ou congelar.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Germinação de esporos e multiplicação de Clostridium perfringens e Bacillus cereus na faixa de risco durante o resfriamento lento." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado quando resfriado sem proteção junto de outros alimentos." }
+      ],
+      "arvore": { "significativo": true, "p2": true },
+      "porque": "Esporos sobrevivem à cocção; o resfriamento rápido é a etapa feita para impedir que se multipliquem, e o reaquecimento não destrói toxinas termoestáveis (B. cereus emético).",
+      "limites": [
+        { "descricao": "Reduzir a temperatura do alimento preparado; depois conservar sob refrigeração ou congelar.", "valor": "de 60 °C a 10 °C em até 2 h; depois abaixo de 5 °C ou a -18 °C", "fonte": "item 4.8.16", "norma": "RDC216" },
+        { "descricao": "Mesmo critério.", "valor": "de 60 °C a 10 °C em até 2 h", "fonte": "CVS 5/2013 art. 45; CVS 3/2026 art. 67", "norma": "CVS5_CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura no centro do alimento no início (60 °C) e ao fim de 2 h (10 °C ou menos).", "como": "Termômetro de espeto e cronômetro de resfriamento do app.", "frequencia": "Cada lote resfriado.", "responsavel": "Cozinheiro." },
+      "equipamento": null,
+      "noBopra": "Registro de resfriamento no app Bopra (leitura no início e ao fim das 2 horas).",
+      "registro": "Resfriamento (app Bopra)",
+      "acaoCorretiva": "Não chegou a 10 °C em 2 h: descartar o lote (ou, a critério da RT, reaquecer na hora e servir). Rever o método (porções menores, recipiente raso, banho de gelo, ultracongelador). Registrar.",
+      "verificacao": "A RT revisa os registros de resfriamento e valida o método com medições de teste.",
+      "aConfirmar": ["Ação para lote fora do limite (descarte ou reaquecimento imediato): decisão da RT.", "Critério da CVS 5/2013 (art. 45): conferir no PDF oficial."]
+    },
+    {
+      "id": "reaquecimento",
+      "nome": "Reaquecimento",
+      "medidaDeControle": "Reaquecer até todas as partes atingirem o limite, uma vez só, e medir com termômetro de espeto.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Sobrevivência de bactérias que se multiplicaram no resfriamento ou na guarda; toxinas termoestáveis não são destruídas." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado em equipamento compartilhado." }
+      ],
+      "arvore": { "significativo": true, "p2": true },
+      "porque": "Para o que foi resfriado, o reaquecimento é a última etapa feita para reduzir o perigo antes do consumo. Não substitui um resfriamento correto.",
+      "limites": [
+        { "descricao": "A RDC 216/2004 não fixa temperatura de reaquecimento; por coerência, aplicar ao menos o limite de cocção.", "valor": "70 °C ou mais em todas as partes", "fonte": "item 4.8.8, por analogia", "norma": "RDC216" },
+        { "descricao": "Todas as partes do alimento.", "valor": "75 °C ou mais", "fonte": "art. 68", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura no centro do alimento reaquecido.", "como": "Termômetro de espeto calibrado.", "frequencia": "Cada lote reaquecido.", "responsavel": "Cozinheiro." },
+      "equipamento": null,
+      "noBopra": "Planilha de cocção e reaquecimento da unidade; a RT confere no roteiro de visita.",
+      "registro": "Planilha de reaquecimento; roteiro de visita",
+      "acaoCorretiva": "Continuar aquecendo até o limite; se não atingir, descartar. Não reaquecer mais de uma vez. Registrar.",
+      "verificacao": "A RT revisa os registros e confere a calibração do termômetro.",
+      "aConfirmar": ["A CVS 5/2013 não teve limite de reaquecimento localizado; conferir no PDF oficial antes de 01/02/2027.", "Os 70 °C por analogia fora de SP são escolha técnica, não exigência literal da RDC 216."]
+    },
+    {
+      "id": "porcionamento",
+      "nome": "Porcionamento e manipulação depois da cocção",
+      "medidaDeControle": "Mãos higienizadas, utensílios exclusivos e limpos, tempo mínimo fora da temperatura.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Recontaminação por mãos e utensílios (S. aureus, norovírus) e multiplicação pelo tempo em temperatura ambiente." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: contato cruzado por utensílio e superfície compartilhados; troca de porções." },
+        { "tipo": "fisico", "descricao": "Adornos, cabelos e fragmentos." }
+      ],
+      "arvore": { "significativo": false },
+      "porque": "Perigos controlados por pré-requisitos: higiene e saúde dos manipuladores, higienização de utensílios e controle do tempo em temperatura ambiente.",
+      "limites": [
+        { "descricao": "Perecível exposto à temperatura ambiente só pelo tempo mínimo necessário.", "valor": "tempo mínimo", "fonte": "item 4.8.5", "norma": "RDC216" },
+        { "descricao": "Manipulação de perecível de origem animal em área climatizada ou, na falta, em ambiente.", "valor": "até 16 °C por até 2 h por lote, ou ambiente por até 30 min por lote", "fonte": "art. 55", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Tempo de manipulação por lote; temperatura da sala, quando climatizada.", "como": "Horário de início e fim; termômetro ambiente; observação.", "frequencia": "Cada lote.", "responsavel": "Encarregado do turno." },
+      "equipamento": null,
+      "noBopra": "Roteiro de visita da RT (higiene e manipulação).",
+      "registro": "Roteiro de visita",
+      "acaoCorretiva": "Tempo excedido: refrigerar na hora ou descartar, conforme a regra da RT; reorientar o manipulador; registrar.",
+      "verificacao": "A RT aplica o checklist de Boas Práticas e observa no local.",
+      "aConfirmar": ["Se o art. 55 da CVS 3/2026 vale para porcionar preparação já cozida (o texto fala em perecível de origem animal)."]
+    },
+    {
+      "id": "manutencao_quente",
+      "nome": "Manutenção e distribuição a quente",
+      "medidaDeControle": "Balcão ou estufa acima de 60 °C, preparação exposta por no máximo 6 horas, utensílio próprio por preparação.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação de C. perfringens e B. cereus quando a temperatura cai abaixo de 60 °C ou o tempo passa do limite; contaminação pelo cliente ou pelo manipulador no balcão." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: troca de utensílio de servir entre preparações." },
+        { "tipo": "fisico", "descricao": "Objetos caídos no balcão." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": false },
+      "porque": "Depois da distribuição não há etapa que elimine o perigo antes do consumo; o controle é tempo e temperatura.",
+      "limites": [
+        { "descricao": "Conservação a quente.", "valor": "acima de 60 °C por no máximo 6 h", "fonte": "item 4.8.15", "norma": "RDC216" },
+        { "descricao": "Distribuição de quentes.", "valor": "60 °C ou mais por até 6 h; abaixo de 60 °C por até 1 h", "fonte": "CVS 5/2013 art. 47; CVS 3/2026 art. 60", "norma": "CVS5_CVS3" },
+        { "descricao": "Água do balcão térmico, trocada todo dia.", "valor": "80 a 90 °C", "fonte": "art. 48", "norma": "CVS5" },
+        { "descricao": "Registro da temperatura dos alimentos expostos.", "valor": "no início e a cada 2 h até o fim da distribuição", "fonte": "art. 73", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura no centro das preparações expostas e horário de início da exposição.", "como": "Termômetro de espeto; anotação do horário.", "frequencia": "No início e a cada 2 h.", "responsavel": "Responsável pela distribuição." },
+      "equipamento": "QUENTE",
+      "noBopra": "Planilha de distribuição da unidade; cadastre o balcão térmico em Temperaturas para medir no Bopra.",
+      "registro": "Temperaturas; planilha de distribuição",
+      "acaoCorretiva": "Abaixo de 60 °C: reaquecer (em SP, até 1 h abaixo de 60 °C) ou descartar; tempo máximo excedido: descartar; ajustar o equipamento; registrar.",
+      "verificacao": "A RT revisa os registros e, quando aplicável, confere a guarda de amostras.",
+      "aConfirmar": []
+    },
+    {
+      "id": "manutencao_fria",
+      "nome": "Manutenção e distribuição fria",
+      "medidaDeControle": "Balcão refrigerado na faixa, tempo de exposição controlado, volume exposto reduzido.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação de Listeria, Salmonella e S. aureus em preparação fria pronta para consumo acima da temperatura ou por tempo excessivo; contaminação no balcão." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: troca de utensílio de servir; contato entre preparações no balcão." },
+        { "tipo": "fisico", "descricao": "Objetos caídos no balcão." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": false },
+      "porque": "Preparação fria pronta para consumo não tem etapa seguinte que elimine o perigo; o controle é tempo e temperatura.",
+      "limites": [
+        { "descricao": "Equipamento de exposição sob temperatura controlada, monitorado (a RDC não fixa valor para exposição fria).", "valor": "monitoramento regular", "fonte": "item 4.10.3", "norma": "RDC216" },
+        { "descricao": "Distribuição de frios.", "valor": "até 10 °C por até 4 h; entre 10 e 21 °C por até 2 h", "fonte": "CVS 5/2013 art. 47; CVS 3/2026 art. 60", "norma": "CVS5_CVS3" },
+        { "descricao": "Preparações com pescado ou carne crua (sushi, carpaccio).", "valor": "até 5 °C por até 2 h", "fonte": "art. 60", "norma": "CVS3" },
+        { "descricao": "Registro da temperatura dos alimentos expostos.", "valor": "no início e a cada 2 h", "fonte": "art. 73", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura das preparações expostas e horário de início.", "como": "Termômetro de espeto; anotação do horário.", "frequencia": "No início e a cada 2 h.", "responsavel": "Responsável pela distribuição." },
+      "equipamento": "EXPOSICAO_FRIA",
+      "noBopra": "Planilha de distribuição da unidade; cadastre o balcão refrigerado em Temperaturas para medir no Bopra.",
+      "registro": "Temperaturas; planilha de distribuição",
+      "acaoCorretiva": "Fora da faixa ou tempo excedido: descartar; ajustar o equipamento; reduzir o volume exposto; registrar.",
+      "verificacao": "A RT revisa os registros e, quando aplicável, confere a guarda de amostras.",
+      "aConfirmar": ["Fora de SP não há limite federal numérico para exposição fria: o critério paulista entra como referência técnica e a RT decide."]
+    },
+    {
+      "id": "transporte",
+      "nome": "Transporte de refeições prontas",
+      "medidaDeControle": "Caixas térmicas ou veículo com controle de temperatura; leitura na saída e na chegada; tempo total dentro do limite de distribuição.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação microbiana por perda de temperatura e tempo prolongado; contaminação por recipiente ou veículo sujo." },
+        { "tipo": "quimico", "descricao": "Transporte junto de produto tóxico ou de limpeza." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: troca de identificação de dietas especiais." },
+        { "tipo": "fisico", "descricao": "Recipiente sem tampa." }
+      ],
+      "arvore": { "significativo": true, "p2": false, "p3": true, "p4": false },
+      "porque": "Refeição pronta não tem etapa seguinte que elimine o perigo; o tempo de transporte soma ao tempo de distribuição.",
+      "limites": [
+        { "descricao": "Temperatura do alimento preparado monitorada da distribuição até a entrega.", "valor": "monitoramento obrigatório", "fonte": "item 4.9.2", "norma": "RDC216" },
+        { "descricao": "Espera, transporte e distribuição somados dentro dos limites de quentes e frios.", "valor": "quentes a 60 °C ou mais até 6 h; frios até 10 °C até 4 h", "fonte": "CVS 5/2013 art. 47; CVS 3/2026 art. 60", "norma": "CVS5_CVS3" }
+      ],
+      "monitoramento": { "oque": "Temperatura na saída e na chegada; horários.", "como": "Termômetro de espeto em amostra de cada recipiente.", "frequencia": "Cada envio.", "responsavel": "Quem expede e quem recebe no destino." },
+      "equipamento": null,
+      "noBopra": "Planilha de expedição e recebimento da unidade; a RT confere no roteiro de visita.",
+      "registro": "Planilha de expedição; roteiro de visita",
+      "acaoCorretiva": "Fora do limite na chegada: reaquecer (quentes) se a regra de tempo permitir, ou descartar; registrar e rever a embalagem térmica ou a rota.",
+      "verificacao": "A RT revisa os registros de saída e chegada e inspeciona o veículo e as caixas térmicas.",
+      "aConfirmar": ["O Bopra ainda não tem o campo «transporta refeições» na unidade; a etapa entra para unidades de catering."]
+    },
+    {
+      "id": "sobras",
+      "nome": "Sobras",
+      "medidaDeControle": "Regra escrita da RT: só aproveitar o que cumpriu tempo e temperatura comprovados; resto de prato sempre descartado.",
+      "perigos": [
+        { "tipo": "biologico", "descricao": "Multiplicação microbiana no que ficou exposto; contaminação pelo cliente no balcão." },
+        { "tipo": "quimico", "alergenico": true, "descricao": "Alergênicos: mistura de sobras perde a rastreabilidade dos ingredientes." }
+      ],
+      "arvore": { "significativo": false },
+      "porque": "Não é uma etapa com limite próprio: é a decisão de destino (aproveitar, doar ou descartar) a partir dos limites de distribuição, resfriamento e guarda, numa regra escrita da RT.",
+      "limites": [
+        { "descricao": "Prazo do preparado refrigerado a 4 °C.", "valor": "até 5 dias", "fonte": "item 4.8.17", "norma": "RDC216" },
+        { "descricao": "Pós-cocção refrigerado, sem orientação do fabricante.", "valor": "até 4 °C por até 3 dias", "fonte": "CVS 5/2013 art. 34; CVS 3/2026 art. 44", "norma": "CVS5_CVS3" },
+        { "descricao": "Doação de sobras só quando o tempo de exposição não passou e as temperaturas foram mantidas.", "valor": "dentro dos limites de distribuição", "fonte": "art. 86", "norma": "CVS3" }
+      ],
+      "monitoramento": { "oque": "Tempo e temperatura da preparação na distribuição; etiqueta de aproveitamento.", "como": "Consulta aos registros do dia; etiqueta.", "frequencia": "Ao fim de cada distribuição.", "responsavel": "Encarregado do turno." },
+      "equipamento": null,
+      "noBopra": "Etiqueta do aproveitamento e baixa por descarte em Validades e lotes.",
+      "registro": "Validades e lotes",
+      "acaoCorretiva": "Sem registro que comprove tempo e temperatura: descartar. Resto de prato: sempre descartar.",
+      "verificacao": "A RT revisa as baixas por descarte e os aproveitamentos.",
+      "aConfirmar": ["Aproveitamento interno de sobras: a norma trata de doação; a regra de aproveitamento é da RT."]
+    }
+  ],
+  "registrosGerais": "Guardar os registros por no mínimo 30 dias a partir da data de preparo (RDC 216/2004, item 4.11.3); a RT pode definir prazo maior.",
+  "revisao": "Revisar o plano a cada 12 meses e sempre que mudar cardápio, equipamento, fornecedor ou processo.",
+  "mesesDeValidade": 12,
+  "avisos": [
+    "Este plano é uma proposta montada pelo Bopra a partir das fichas técnicas, dos equipamentos e dos produtos cadastrados. Só vale como plano APPCC depois de conferido no local, validado e assinado pela responsável técnica.",
+    "A RT decide a classificação de PCC, os limites críticos, as ações corretivas e a verificação.",
+    "Os limites vêm das normas citadas. Legislação estadual ou municipal mais restritiva prevalece; o plano usa a UF da unidade, e a RT confirma a norma vigente.",
+    "São Paulo: a Portaria CVS 3/2026 substitui a CVS 5/2013 a partir de 01/02/2027 (adiamento da Portaria CVS 9/2026). Até 31/01/2027 vale a CVS 5/2013. Confirmar no Diário Oficial antes de aplicar.",
+    "APPCC pressupõe os pré-requisitos implantados (Boas Práticas e POP da RDC 216/2004: higienização, controle de pragas, água, saúde dos manipuladores).",
+    "Alergênicos: o plano mostra os que estão cadastrados nos insumos; o controle de contato cruzado e a informação ao consumidor são da unidade e da RT."
+  ],
+  "fontes": [
+    { "rotulo": "Codex Alimentarius CXC 1-1969 (rev. 2020 e 2022): princípios gerais de higiene dos alimentos, 7 princípios do APPCC e árvore decisória", "url": "https://www.fao.org/fao-who-codexalimentarius/codex-texts/codes-of-practice/en/" },
+    { "rotulo": "Anvisa, RDC 216/2004: Boas Práticas para Serviços de Alimentação", "url": "https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2004/res0216_15_09_2004.html" },
+    { "rotulo": "Portaria CVS 5/2013 (SP), PDF oficial", "url": "https://cvs.saude.sp.gov.br/zip/PORTARIA%20CVS-5_2013.pdf" },
+    { "rotulo": "Portaria CVS 3/2026 (SP), texto reproduzido; conferir no Diário Oficial de SP", "url": "https://www.legisweb.com.br/legislacao/?id=497703" },
+    { "rotulo": "Portaria MS 1428/1993: diretrizes de Boas Práticas e APPCC", "url": "https://bvsms.saude.gov.br/bvs/saudelegis/gm/1993/prt1428_26_11_1993.html" }
+  ]
+}

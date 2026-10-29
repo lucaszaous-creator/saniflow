@@ -25,6 +25,19 @@ class PermissaoDeEscrita(private val sessao: Sessao, private val banco: () -> br
     }
 
 
+    /**
+     * Ocorrência (G8): basta ter a unidade, sem módulo na liberação de acesso,
+     * como no servidor (`can_write_unit` com o módulo implícito `ocorrencias`).
+     */
+    suspend fun exigirUnidade(unidadeId: br.com.saniflow.core.modelo.Id) {
+        val estado = sessao.estado.first()
+        if (!estado.autenticado || estado.perfil.somenteLeitura) throw SecurityException("Entre com uma conta autorizada para registrar operações.")
+        if (estado.emDemonstracao) return
+        val pessoa = banco().cadastroDao().profissional(requireNotNull(estado.profissionalId).valor)
+            ?: throw SecurityException("Sincronize os acessos da conta antes de registrar operações.")
+        if (!pessoa.ativo || unidadeId.valor !in pessoa.unidades) throw SecurityException("Sua conta não possui acesso a esta unidade.")
+    }
+
     suspend fun exigirAutoria(id: br.com.saniflow.core.modelo.Id) {
         val estado = sessao.estado.first()
         if (!estado.autenticado || estado.perfil.somenteLeitura || estado.profissionalId != id) {

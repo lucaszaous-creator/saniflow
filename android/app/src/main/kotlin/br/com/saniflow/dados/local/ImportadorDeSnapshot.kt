@@ -94,6 +94,7 @@ object ImportadorDeSnapshot {
             visitas.limparVisitasConfirmadas()
             visitas.limparRespostasConfirmadas()
             visitas.limparNaoConformidadesConfirmadas()
+            banco.ocorrenciaDao().limparConfirmadas()
 
             cadastro.salvarUnidades(snapshot.unidades.map { unidade ->
                 UnidadeEntidade(
@@ -168,6 +169,7 @@ object ImportadorDeSnapshot {
                             "nao_conformidade" -> { visitas.salvarNaoConformidade(naoConformidade(registro, quando)); true }
                             "documento" -> { cadastro.salvarDocumentos(listOf(documento(registro, quando))); true }
                             "compromisso" -> { cadastro.salvarCompromissos(listOf(compromisso(registro, quando, unidadesPorId))); true }
+                            "ocorrencia" -> { banco.ocorrenciaDao().salvar(ocorrencia(registro)); true }
                             "anexo" -> {
                                 val antigo = banco.anexoDao().buscarUm(registro.id)
                                 val hash = requireNotNull(texto(corpo, "sha256"))
@@ -439,7 +441,11 @@ object ImportadorDeSnapshot {
             resultadoEficacia = texto(body, "resultadoEficacia"),
             verificacaoDescricao = texto(body, "verificacaoDescricao"),
             verificacaoEm = instanteOpcional(body, "verificacaoEmMillis"),
-            versaoNoServidor = row.versao
+            versaoNoServidor = row.versao,
+            porQue = texto(body, "porQue"),
+            onde = texto(body, "onde"),
+            como = texto(body, "como"),
+            custoEstimadoCentavos = longo(body, "custoEstimadoCentavos")
         )
     }
 
@@ -533,6 +539,26 @@ object ImportadorDeSnapshot {
             pendente = false,
             versaoNoServidor = row.versao,
             arquivado = booleano(body, "arquivado") ?: false
+        )
+    }
+
+    /** Ocorrência (G8): a linha do tempo vem pronta do servidor, com a autoria da sessão. */
+    private fun ocorrencia(row: ApiSaniflow.RegistroDoSnapshot): OcorrenciaEntidade {
+        val corpo = row.corpo
+        return OcorrenciaEntidade(
+            id = row.id, unidadeId = row.unidadeId,
+            categoria = requireNotNull(texto(corpo, "categoria")),
+            descricao = requireNotNull(texto(corpo, "descricao")),
+            ocorridoEmMillis = requireNotNull(longo(corpo, "ocorridoEmMillis")),
+            registradoEmMillis = requireNotNull(longo(corpo, "registradoEmMillis")),
+            autorId = texto(corpo, "autorId"), autorNome = texto(corpo, "autorNome"),
+            situacao = requireNotNull(texto(corpo, "situacao")),
+            lotesJson = (corpo["lotesIds"] as? JsonArray)?.toString() ?: "[]",
+            notasJson = (corpo["notas"] as? JsonArray)?.toString() ?: "[]",
+            conclusao = texto(corpo, "conclusao"), acaoCorretiva = texto(corpo, "acaoCorretiva"),
+            acaoPrazoIso = texto(corpo, "acaoPrazoIso"), encerradaPorNome = texto(corpo, "encerradaPorNome"),
+            encerradaEmMillis = longo(corpo, "encerradaEmMillis"),
+            pendente = false, versaoNoServidor = row.versao
         )
     }
 

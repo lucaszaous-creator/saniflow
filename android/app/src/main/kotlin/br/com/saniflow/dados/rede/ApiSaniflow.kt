@@ -152,8 +152,156 @@ class ApiSaniflow(
         val profissionais: List<ProfissionalDoSnapshot> = emptyList(),
         val registros: Map<String, List<RegistroDoSnapshot>> = emptyMap(),
         /** Ausente em servidor antigo: aí a RDC 216 do núcleo continua valendo. */
-        val roteiros: List<RoteiroDoSnapshot>? = null
+        val roteiros: List<RoteiroDoSnapshot>? = null,
+        /** Identidade da consultoria nos PDFs; ausente em servidor antigo. */
+        val identidade: IdentidadeJson? = null
     )
+
+    @Serializable
+    data class IdentidadeJson(
+        val nomeDeExibicao: String = "",
+        val registro: String = "",
+        val contato: String = "",
+        val rodape: String = "",
+        val logoSha256: String? = null,
+        val versao: Long = 0
+    )
+
+    /** O que a pessoa recebe por e-mail; `recebe` diz se o perfil dela recebe avisos. */
+    @Serializable
+    data class AvisosJson(
+        val temperatura: Boolean = true,
+        val validades: Boolean = true,
+        val semanal: Boolean = true,
+        val recebe: Boolean = false
+    )
+
+    @Serializable
+    private data class RespostaDeAvisos(val avisos: AvisosJson)
+
+    @Serializable
+    private data class PedidoDeAvisos(val temperatura: Boolean, val validades: Boolean, val semanal: Boolean)
+
+    /** Resposta recusada pelo servidor; 401 quer dizer sessão vencida neste aparelho. */
+    class FalhaDeAvisos(val status: Int) : Exception("O servidor respondeu $status")
+
+    suspend fun lerAvisos(credencial: Credencial): Result<AvisosJson> = runCatching {
+        val resposta = cliente.get("$base/v1/avisos") { header(HttpHeaders.Authorization, "Bearer ${credencial.token}") }
+        if (resposta.status != HttpStatusCode.OK) throw FalhaDeAvisos(resposta.status.value)
+        resposta.body<RespostaDeAvisos>().avisos
+    }
+
+    suspend fun salvarAvisos(credencial: Credencial, avisos: AvisosJson): Result<AvisosJson> = runCatching {
+        val resposta = cliente.post("$base/v1/avisos") {
+            header(HttpHeaders.Authorization, "Bearer ${credencial.token}")
+            contentType(ContentType.Application.Json)
+            setBody(PedidoDeAvisos(avisos.temperatura, avisos.validades, avisos.semanal))
+        }
+        if (resposta.status != HttpStatusCode.OK) throw FalhaDeAvisos(resposta.status.value)
+        resposta.body<RespostaDeAvisos>().avisos
+    }
+
+    /** Decisão da gestão sobre a ação corretiva de uma leitura (item 10). */
+    @Serializable
+    data class RevisaoJson(
+        val registroId: String,
+        val decisao: String,
+        val motivo: String = "",
+        val decididoPorNome: String = "",
+        val decididoEmMillis: Long = 0,
+        val versao: Long = 0
+    )
+    @Serializable private data class RespostaDeRevisoes(val revisoes: List<RevisaoJson> = emptyList())
+    @Serializable private data class RespostaDeRevisao(val revisao: RevisaoJson)
+    @Serializable private data class PedidoDeRevisao(val registroId: String, val versaoBase: Long, val decisao: String, val motivo: String)
+
+    suspend fun lerRevisoes(credencial: Credencial): Result<List<RevisaoJson>> = runCatching {
+        val resposta = cliente.get("$base/v1/revisoes-de-acao") { header(HttpHeaders.Authorization, "Bearer ${credencial.token}") }
+        if (resposta.status != HttpStatusCode.OK) throw FalhaDeAvisos(resposta.status.value)
+        resposta.body<RespostaDeRevisoes>().revisoes
+    }
+
+    suspend fun revisarAcao(credencial: Credencial, registroId: String, versaoBase: Long, decisao: String, motivo: String): Result<RevisaoJson> = runCatching {
+        val resposta = cliente.post("$base/v1/revisoes-de-acao") {
+            header(HttpHeaders.Authorization, "Bearer ${credencial.token}")
+            contentType(ContentType.Application.Json)
+            setBody(PedidoDeRevisao(registroId, versaoBase, decisao, motivo))
+        }
+        if (resposta.status != HttpStatusCode.OK) throw FalhaDeAvisos(resposta.status.value)
+        resposta.body<RespostaDeRevisao>().revisao
+    }
+
+    @Serializable
+    private data class RespostaDeFornecedores(val fornecedores: List<br.com.saniflow.dados.FornecedoresLocal.Fornecedor> = emptyList())
+
+    /** Fornecedores ativos da organização (onda 2, item 7), para guardar no aparelho. */
+    suspend fun baixarFornecedores(credencial: Credencial): Result<List<br.com.saniflow.dados.FornecedoresLocal.Fornecedor>> = runCatching {
+        val resposta = cliente.get("$base/v1/fornecedores") { header(HttpHeaders.Authorization, "Bearer ${credencial.token}") }
+        check(resposta.status == HttpStatusCode.OK) { "O servidor respondeu ${resposta.status.value}" }
+        resposta.body<RespostaDeFornecedores>().fornecedores
+    }
+
+    // ── Mural de avisos e escala de turnos (itens 11 e 13) ────────────────
+
+    /** Recusa do servidor com a frase pronta para a tela (`erro`); 401 é sessão vencida, 409 é aviso alterado. */
+    class FalhaComMensagem(val status: Int, val mensagem: String?) : Exception(mensagem ?: "O servidor respondeu $status")
+
+    @Serializable private data class RespostaDeErro(val erro: String? = null)
+    @Serializable private data class RespostaDoMural(val mural: br.com.saniflow.dados.MuralLocal.MuralJson)
+    @Serializable private data class PedidoDeLeitura(val id: String, val versao: Long)
+    @Serializable private data class RespostaDeLeitura(val leitura: br.com.saniflow.dados.MuralLocal.Leitura)
+    @Serializable private data class RespostaDaEscala(val escala: br.com.saniflow.dados.EscalaLocal.EscalaJson)
+    @Serializable private data class PedidoDePresenca(val id: String)
+    @Serializable private data class RespostaDePresenca(val presenca: br.com.saniflow.dados.EscalaLocal.Presenca)
+
+    private suspend fun falhaDe(resposta: HttpResponse) =
+        FalhaComMensagem(resposta.status.value, runCatching { resposta.body<RespostaDeErro>().erro }.getOrNull())
+
+    suspend fun baixarMural(credencial: Credencial): Result<br.com.saniflow.dados.MuralLocal.MuralJson> = runCatching {
+        val resposta = cliente.get("$base/v1/mural") { header(HttpHeaders.Authorization, "Bearer ${credencial.token}") }
+        if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
+        resposta.body<RespostaDoMural>().mural
+    }
+
+    /** "Li e entendi" na versão que a pessoa leu; o servidor grava a hora. */
+    suspend fun confirmarLeitura(credencial: Credencial, id: String, versao: Long): Result<br.com.saniflow.dados.MuralLocal.Leitura> = runCatching {
+        val resposta = cliente.post("$base/v1/mural/lido") {
+            header(HttpHeaders.Authorization, "Bearer ${credencial.token}")
+            contentType(ContentType.Application.Json)
+            setBody(PedidoDeLeitura(id, versao))
+        }
+        if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
+        resposta.body<RespostaDeLeitura>().leitura
+    }
+
+    suspend fun baixarEscala(credencial: Credencial): Result<br.com.saniflow.dados.EscalaLocal.EscalaJson> = runCatching {
+        val resposta = cliente.get("$base/v1/escala") { header(HttpHeaders.Authorization, "Bearer ${credencial.token}") }
+        if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
+        resposta.body<RespostaDaEscala>().escala
+    }
+
+    /** "Estou no turno": o servidor confere dia e janela e grava a hora dele. Não é registro de ponto. */
+    suspend fun confirmarPresenca(credencial: Credencial, id: String): Result<br.com.saniflow.dados.EscalaLocal.Presenca> = runCatching {
+        val resposta = cliente.post("$base/v1/escala/presenca") {
+            header(HttpHeaders.Authorization, "Bearer ${credencial.token}")
+            contentType(ContentType.Application.Json)
+            setBody(PedidoDePresenca(id))
+        }
+        if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
+        resposta.body<RespostaDePresenca>().presenca
+    }
+
+    /** Bytes do logo da consultoria; nulo quando a conta não tem logo. */
+    suspend fun baixarLogo(credencial: Credencial): Result<ByteArray?> = runCatching {
+        val resposta = cliente.get("$base/v1/identidade/logo") {
+            header(HttpHeaders.Authorization, "Bearer ${credencial.token}")
+        }
+        when (resposta.status) {
+            HttpStatusCode.OK -> resposta.body<ByteArray>()
+            HttpStatusCode.NotFound -> null
+            else -> error("O servidor respondeu ${resposta.status.value}")
+        }
+    }
 
     internal val cliente = HttpClient(OkHttp) {
         expectSuccess = false

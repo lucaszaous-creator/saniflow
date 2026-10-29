@@ -1,5 +1,7 @@
 package br.com.saniflow.core.cadastro
 
+import br.com.saniflow.core.checklist.CondicoesDoRoteiro
+import br.com.saniflow.core.modelo.CondicaoDoItem
 import br.com.saniflow.core.modelo.FaixaNumerica
 import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.Id
@@ -48,15 +50,23 @@ data class RascunhoDeRoteiro(
             substitui: Id?,
             origem: Id?,
             manterIds: Boolean
-        ) = RascunhoDeRoteiro(
-            id = id,
-            nome = roteiro.nome,
-            segmento = roteiro.segmento,
-            versao = versao,
-            substituiVersao = substitui,
-            origemId = origem,
-            itens = roteiro.itens.sortedBy { it.ordem }.map { RascunhoDeItem.de(it, manterIds) }
-        )
+        ): RascunhoDeRoteiro {
+            val originais = roteiro.itens.sortedBy { it.ordem }
+            val itens = originais.map { RascunhoDeItem.de(it, manterIds) }
+            // Na cópia os ids mudam: as regras passam a apontar para os sub-itens novos.
+            val novoId = originais.map { it.id }.zip(itens.map { it.id }).toMap()
+            return RascunhoDeRoteiro(
+                id = id,
+                nome = roteiro.nome,
+                segmento = roteiro.segmento,
+                versao = versao,
+                substituiVersao = substitui,
+                origemId = origem,
+                itens = if (manterIds) itens else itens.map { item ->
+                    item.copy(condicoes = item.condicoes.map { c -> c.copy(mostrarItens = c.mostrarItens.map { novoId[it] ?: it }) })
+                }
+            )
+        }
     }
 }
 
@@ -75,7 +85,13 @@ data class RascunhoDeItem(
     val maximo: String = "",
     val unidade: String = "",
     /** Uma opção por linha; `*` no fim marca a opção não conforme: `Desligado *`. */
-    val opcoes: String = ""
+    val opcoes: String = "",
+    /** Peso, item crítico e regras passam intactos pelo editor do app (o portal os edita). */
+    val peso: Int = 1,
+    val critico: Boolean = false,
+    val condicoes: List<CondicaoDoItem> = emptyList(),
+    /** Orientação para quem responde (G15): passa intacta pelo editor do app. */
+    val referencia: String? = null
 ) {
     companion object {
         fun de(item: ItemDeRoteiro, manterId: Boolean) = RascunhoDeItem(
@@ -92,7 +108,11 @@ data class RascunhoDeItem(
             minimo = item.faixa?.minimo?.let(::decimal).orEmpty(),
             maximo = item.faixa?.maximo?.let(::decimal).orEmpty(),
             unidade = item.faixa?.unidade.orEmpty(),
-            opcoes = item.opcoes.joinToString("\n") { if (it.conforme) it.rotulo else "${it.rotulo} *" }
+            opcoes = item.opcoes.joinToString("\n") { if (it.conforme) it.rotulo else "${it.rotulo} *" },
+            peso = item.peso,
+            critico = item.critico,
+            condicoes = item.condicoes,
+            referencia = item.referencia
         )
 
         private fun decimal(v: Double) =
@@ -170,6 +190,10 @@ object ValidacaoDeRoteiro {
                 else -> Unit
             }
         }
+        // Peso e regras: as mesmas checagens do servidor (item removido, ciclo, peso fora de 1 a 5).
+        if (erros.isEmpty()) {
+            CondicoesDoRoteiro.problemas(itensDe(rascunho)).forEach { erros += ErroDeRoteiro("regras", it.mensagem) }
+        }
         return erros
     }
 
@@ -187,7 +211,12 @@ object ValidacaoDeRoteiro {
             substituiVersao = rascunho.substituiVersao,
             origemId = rascunho.origemId,
             situacao = situacao,
-            itens = rascunho.itens.mapIndexed { indice, item ->
+            itens = itensDe(rascunho)
+        )
+    }
+
+    private fun itensDe(rascunho: RascunhoDeRoteiro): List<ItemDeRoteiro> =
+            rascunho.itens.mapIndexed { indice, item ->
                 ItemDeRoteiro(
                     id = item.id,
                     ordem = indice + 1,
@@ -203,11 +232,13 @@ object ValidacaoDeRoteiro {
                     faixa = if (item.tipo == TipoDeItem.NUMERO) {
                         FaixaNumerica(numero(item.minimo), numero(item.maximo), item.unidade.trim().ifBlank { null })
                     } else null,
-                    opcoes = if (item.tipo == TipoDeItem.MULTIPLA_ESCOLHA) opcoes(item.opcoes) else emptyList()
+                    opcoes = if (item.tipo == TipoDeItem.MULTIPLA_ESCOLHA) opcoes(item.opcoes) else emptyList(),
+                    peso = item.peso,
+                    critico = item.critico,
+                    condicoes = item.condicoes,
+                    referencia = item.referencia
                 )
             }
-        )
-    }
 
     fun opcoes(texto: String): List<OpcaoDeEscolha> = texto.lineSequence()
         .map(String::trim)

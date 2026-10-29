@@ -1,5 +1,6 @@
 package br.com.saniflow.core.relatorio
 
+import br.com.saniflow.core.checklist.CondicoesDoRoteiro
 import br.com.saniflow.core.checklist.RespostaTipada
 import br.com.saniflow.core.checklist.ScoreDeConformidade
 import br.com.saniflow.core.modelo.Assinatura
@@ -67,16 +68,21 @@ data class RelatorioDeVisita(
                     anexos = resposta?.anexos?.size ?: 0,
                     normaReferencia = item.normaReferencia,
                     valor = RespostaTipada.rotuloDoValor(item, resposta?.valor),
-                    faixa = item.faixa?.rotulo()?.takeIf { it.isNotEmpty() }
+                    faixa = item.faixa?.rotulo()?.takeIf { it.isNotEmpty() },
+                    critico = item.critico
                 )
             }
 
-            val blocos = roteiro.blocos.map { nome ->
-                val itens = roteiro.itensDoBloco(nome).map(::linha)
+            // Sub-item que nenhuma regra abriu fica fora do relatório, como fica da visita.
+            val respostas = visita.respostas.mapValues { it.value.resposta }
+            val avaliacao = CondicoesDoRoteiro.avaliar(roteiro.itens, respostas)
+            val blocos = roteiro.blocos.mapNotNull { nome ->
+                val doBloco = roteiro.itensDoBloco(nome).filter { avaliacao.visivel(it.id) }
+                if (doBloco.isEmpty()) return@mapNotNull null
                 BlocoDoRelatorio(
                     nome = nome,
-                    itens = itens,
-                    score = ScoreDeConformidade.de(itens.map { it.resposta })
+                    itens = doBloco.map(::linha),
+                    score = ScoreDeConformidade.de(doBloco, respostas, avaliacao)
                 )
             }
             // Itens extras fecham o relatório num bloco próprio, fora da nota geral.
@@ -122,7 +128,9 @@ data class LinhaDoRelatorio(
     /** Valor de item tipado, pronto para ler: `4,5 °C`, `Sim`. */
     val valor: String? = null,
     /** Faixa aceita em item numérico: `até 5 °C`. */
-    val faixa: String? = null
+    val faixa: String? = null,
+    /** Item crítico do modelo: não conforme reprova a visita. */
+    val critico: Boolean = false
 )
 
 /**

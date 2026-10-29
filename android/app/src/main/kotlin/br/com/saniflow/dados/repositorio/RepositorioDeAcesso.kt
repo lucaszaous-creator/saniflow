@@ -34,7 +34,8 @@ class RepositorioDeAcesso(
     private val cofre: CofreDeCredencial,
     private val sessao: Sessao,
     private val bancoAtual: () -> BancoLocal,
-    private val prepararFaixas: () -> Unit = {}
+    private val prepararFaixas: () -> Unit = {},
+    private val guardarIdentidade: suspend (ApiSaniflow.IdentidadeJson?, Credencial) -> Unit = { _, _ -> }
 ) {
 
     /** O que a tela de entrada recebe de volta. */
@@ -105,6 +106,8 @@ class RepositorioDeAcesso(
                 estado.nome, pessoa?.email ?: emailDaEntrada ?: anterior?.email.orEmpty(), estado.perfil, estado.registroProfissional)
             sessao.registrarSincronizacao(Instant.now(), credencial.profissionalId)
             prepararFaixas()
+            // Cabeçalho dos PDFs; falha aqui não invalida a carteira já importada.
+            runCatching { guardarIdentidade(snapshot.identidade, credencial) }.onFailure { if (it is CancellationException) throw it }
             Result.success(Unit)
         } catch (erro: Exception) {
             if (erro is CancellationException) throw erro

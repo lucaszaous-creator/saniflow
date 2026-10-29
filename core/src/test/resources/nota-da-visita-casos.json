@@ -1,0 +1,102 @@
+{
+  "sobre": "Nota da visita com peso, item crítico e sub-itens. Conferido por core (NotaDaVisitaTest.kt) e pela API (api/test/nota-da-visita.test.js). Itens no formato do contrato do modelo; respostas por id do item.",
+  "casos": [
+    {
+      "nome": "modelo sem peso dá a conta de sempre",
+      "itens": [{ "id": "a", "ordem": 1 }, { "id": "b", "ordem": 2 }, { "id": "c", "ordem": 3 }, { "id": "d", "ordem": 4 }],
+      "respostas": { "a": "CONFORME", "b": "CONFORME", "c": "CONFORME", "d": "NAO_CONFORME" },
+      "esperado": { "percentual": 75, "faixa": "ATENCAO", "conformes": 3, "naoConformes": 1, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "item de peso 3 não conforme pesa três vezes",
+      "itens": [{ "id": "a", "ordem": 1, "peso": 3 }, { "id": "b", "ordem": 2 }, { "id": "c", "ordem": 3 }, { "id": "d", "ordem": 4 }],
+      "respostas": { "a": "NAO_CONFORME", "b": "CONFORME", "c": "CONFORME", "d": "CONFORME" },
+      "esperado": { "percentual": 50, "faixa": "CRITICA", "conformes": 3, "naoConformes": 1, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": true, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "item de peso 5 conforme segura a nota",
+      "itens": [{ "id": "a", "ordem": 1, "peso": 5 }, { "id": "b", "ordem": 2, "peso": 1 }],
+      "respostas": { "a": "CONFORME", "b": "NAO_CONFORME" },
+      "esperado": { "percentual": 83, "faixa": "ATENCAO", "conformes": 1, "naoConformes": 1, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": true, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "N/A continua fora do denominador, com qualquer peso",
+      "itens": [{ "id": "a", "ordem": 1, "peso": 4 }, { "id": "b", "ordem": 2 }, { "id": "c", "ordem": 3 }],
+      "respostas": { "a": "NAO_SE_APLICA", "b": "CONFORME", "c": "NAO_CONFORME" },
+      "esperado": { "percentual": 50, "faixa": "CRITICA", "conformes": 1, "naoConformes": 1, "naoSeAplica": 1, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "item crítico não conforme reprova mesmo com 95%",
+      "itens": [{ "id": "a", "ordem": 1, "critico": true }, { "id": "b", "ordem": 2, "peso": 5 }, { "id": "c", "ordem": 3, "peso": 5 }, { "id": "d", "ordem": 4, "peso": 5 }, { "id": "e", "ordem": 5, "peso": 5 }],
+      "respostas": { "a": "NAO_CONFORME", "b": "CONFORME", "c": "CONFORME", "d": "CONFORME", "e": "CONFORME" },
+      "esperado": { "percentual": 95, "faixa": "CRITICA", "conformes": 4, "naoConformes": 1, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": true, "itensCriticosReprovados": ["a"] }
+    },
+    {
+      "nome": "dois itens críticos reprovados aparecem na ordem do modelo",
+      "itens": [{ "id": "a", "ordem": 2, "critico": true }, { "id": "b", "ordem": 1, "critico": true }, { "id": "c", "ordem": 3 }],
+      "respostas": { "a": "NAO_CONFORME", "b": "NAO_CONFORME", "c": "CONFORME" },
+      "esperado": { "percentual": 33, "faixa": "CRITICA", "conformes": 1, "naoConformes": 2, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": ["b", "a"] }
+    },
+    {
+      "nome": "item crítico conforme ou N/A não reprova",
+      "itens": [{ "id": "a", "ordem": 1, "critico": true }, { "id": "b", "ordem": 2, "critico": true }, { "id": "c", "ordem": 3 }],
+      "respostas": { "a": "CONFORME", "b": "NAO_SE_APLICA", "c": "CONFORME" },
+      "esperado": { "percentual": 100, "faixa": "EXCELENTE", "conformes": 2, "naoConformes": 0, "naoSeAplica": 1, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "sub-item fechado sai da nota e do total",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2 },
+        { "id": "c", "ordem": 3 }
+      ],
+      "respostas": { "a": "CONFORME", "c": "CONFORME" },
+      "esperado": { "percentual": 100, "faixa": "EXCELENTE", "conformes": 2, "naoConformes": 0, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 1, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "sub-item aberto entra na nota",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2 }
+      ],
+      "respostas": { "a": "NAO_CONFORME", "b": "CONFORME" },
+      "esperado": { "percentual": 50, "faixa": "CRITICA", "conformes": 1, "naoConformes": 1, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "sub-item aberto e sem resposta fica pendente",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2 }
+      ],
+      "respostas": { "a": "NAO_CONFORME" },
+      "esperado": { "percentual": 0, "faixa": "CRITICA", "conformes": 0, "naoConformes": 1, "naoSeAplica": 0, "naoRespondidos": 1, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "sub-item crítico fechado não reprova, mesmo com resposta antiga",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2, "critico": true }
+      ],
+      "respostas": { "a": "CONFORME", "b": "NAO_CONFORME" },
+      "esperado": { "percentual": 100, "faixa": "EXCELENTE", "conformes": 1, "naoConformes": 0, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 1, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "item informativo com peso continua fora da nota",
+      "itens": [{ "id": "a", "ordem": 1, "tipo": "texto", "peso": 5 }, { "id": "b", "ordem": 2 }],
+      "respostas": { "a": "REGISTRADO", "b": "CONFORME" },
+      "esperado": { "percentual": 100, "faixa": "EXCELENTE", "conformes": 1, "naoConformes": 0, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 1, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "meio ponto arredonda para o par, como no app",
+      "itens": [{ "id": "a", "ordem": 1 }, { "id": "b", "ordem": 2 }, { "id": "c", "ordem": 3 }, { "id": "d", "ordem": 4 }, { "id": "e", "ordem": 5 }, { "id": "f", "ordem": 6 }, { "id": "g", "ordem": 7 }, { "id": "h", "ordem": 8 }],
+      "respostas": { "a": "CONFORME", "b": "NAO_CONFORME", "c": "NAO_CONFORME", "d": "NAO_CONFORME", "e": "NAO_CONFORME", "f": "NAO_CONFORME", "g": "NAO_CONFORME", "h": "NAO_CONFORME" },
+      "esperado": { "percentual": 12, "faixa": "CRITICA", "conformes": 1, "naoConformes": 7, "naoSeAplica": 0, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    },
+    {
+      "nome": "sem item avaliado a nota é 100",
+      "itens": [{ "id": "a", "ordem": 1, "peso": 3 }],
+      "respostas": { "a": "NAO_SE_APLICA" },
+      "esperado": { "percentual": 100, "faixa": "EXCELENTE", "conformes": 0, "naoConformes": 0, "naoSeAplica": 1, "naoRespondidos": 0, "registrados": 0, "ocultos": 0, "ponderado": false, "itensCriticosReprovados": [] }
+    }
+  ]
+}

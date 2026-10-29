@@ -1,0 +1,2387 @@
+{
+ "descricao": "Casos do Plano APPCC. Valem para o núcleo (PlanoAppccTest.kt) e para o portal (api/test/appcc.test.js): os dois geradores têm de chegar ao mesmo plano, com as mesmas frases. O esperado foi conferido caso a caso; mudou o catálogo ou o gerador, refaça e confira de novo.",
+ "catalogo": "2026-10-28",
+ "casos": [
+  {
+   "nome": "restaurante em SP antes da CVS 3/2026",
+   "data": "2026-10-28",
+   "entrada": {
+    "unidade": {
+     "id": "u-sp",
+     "nome": "Restaurante Sabor",
+     "uf": "SP",
+     "segmento": "restaurante"
+    },
+    "fichas": [
+     {
+      "id": "f-arroz",
+      "nome": "Arroz branco",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 3,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Refogue o alho no óleo",
+        "critico": false
+       },
+       {
+        "descricao": "Cozinhe o arroz em fogo baixo",
+        "critico": false
+       },
+       {
+        "descricao": "Sirva quente no balcão térmico",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Arroz",
+        "insumoId": "i-arroz"
+       },
+       {
+        "nome": "Alho",
+        "insumoId": "i-alho"
+       }
+      ]
+     },
+     {
+      "id": "f-frango",
+      "nome": "Frango empanado",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 4,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Empane o frango na farinha de rosca",
+        "critico": false
+       },
+       {
+        "descricao": "Frite até o centro atingir 75 °C",
+        "critico": true
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Frango",
+        "insumoId": "i-frango"
+       },
+       {
+        "nome": "Farinha de rosca",
+        "insumoId": "i-farinha"
+       },
+       {
+        "nome": "Ovo",
+        "insumoId": "i-ovo"
+       }
+      ]
+     },
+     {
+      "id": "f-salada",
+      "nome": "Salada verde",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 1,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Higienize as folhas em solução clorada",
+        "critico": true
+       },
+       {
+        "descricao": "Sirva fria no balcão refrigerado",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Alface",
+        "insumoId": "i-alface"
+       },
+       {
+        "nome": "Tomate",
+        "insumoId": null
+       }
+      ]
+     },
+     {
+      "id": "f-mousse",
+      "nome": "Mousse de maracujá",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 2,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Bata o leite condensado com o suco",
+        "critico": false
+       },
+       {
+        "descricao": "Leve à geladeira",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Leite condensado",
+        "insumoId": "i-leite"
+       },
+       {
+        "nome": "Suco de maracujá",
+        "insumoId": "i-suco"
+       }
+      ]
+     },
+     {
+      "id": "f-feijao",
+      "nome": "Feijão congelado",
+      "conservacao": "CONGELADO",
+      "validadeEmDias": 30,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Cozinhe o feijão na pressão",
+        "critico": false
+       },
+       {
+        "descricao": "Porcione em sacos e congele",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Feijão",
+        "insumoId": "i-feijao"
+       }
+      ]
+     }
+    ],
+    "insumos": [
+     {
+      "id": "i-arroz",
+      "nome": "Arroz",
+      "alergenicos": []
+     },
+     {
+      "id": "i-alho",
+      "nome": "Alho",
+      "alergenicos": []
+     },
+     {
+      "id": "i-frango",
+      "nome": "Frango",
+      "alergenicos": []
+     },
+     {
+      "id": "i-farinha",
+      "nome": "Farinha de rosca",
+      "alergenicos": [
+       "TRIGO"
+      ]
+     },
+     {
+      "id": "i-ovo",
+      "nome": "Ovo",
+      "alergenicos": [
+       "OVOS"
+      ]
+     },
+     {
+      "id": "i-alface",
+      "nome": "Alface",
+      "alergenicos": []
+     },
+     {
+      "id": "i-leite",
+      "nome": "Leite condensado",
+      "alergenicos": [
+       "LEITE"
+      ]
+     },
+     {
+      "id": "i-suco",
+      "nome": "Suco de maracujá",
+      "alergenicos": []
+     },
+     {
+      "id": "i-feijao",
+      "nome": "Feijão",
+      "alergenicos": []
+     }
+    ],
+    "equipamentos": [
+     {
+      "id": "e-camara",
+      "nome": "Câmara fria",
+      "minimo": 2,
+      "maximo": 6,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-freezer",
+      "nome": "Freezer horizontal",
+      "minimo": -22,
+      "maximo": -18,
+      "turnos": [
+       "MANHA"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-balcao-q",
+      "nome": "Balcão térmico",
+      "minimo": 65,
+      "maximo": 90,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-balcao-f",
+      "nome": "Balcão refrigerado",
+      "minimo": 2,
+      "maximo": 8,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-estufa",
+      "nome": "Estufa de pães",
+      "minimo": 40,
+      "maximo": 70,
+      "turnos": [
+       "MANHA"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-velha",
+      "nome": "Geladeira desativada",
+      "minimo": 0,
+      "maximo": 5,
+      "turnos": [
+       "MANHA"
+      ],
+      "ativo": false
+     }
+    ],
+    "produtos": [
+     {
+      "id": "p-arroz",
+      "nome": "Arroz branco",
+      "fichaId": "f-arroz",
+      "regras": {
+       "RESFRIADO": {
+        "quantidade": 3,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     },
+     {
+      "id": "p-queijo",
+      "nome": "Queijo fatiado",
+      "fichaId": null,
+      "regras": {
+       "RESFRIADO": {
+        "quantidade": 7,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     },
+     {
+      "id": "p-molho",
+      "nome": "Molho pronto",
+      "fichaId": null,
+      "regras": {},
+      "ativo": true
+     },
+     {
+      "id": "p-pao",
+      "nome": "Pão de forma",
+      "fichaId": null,
+      "regras": {
+       "AMBIENTE": {
+        "quantidade": 5,
+        "unidade": "DIAS"
+       },
+       "CONGELADO": {
+        "quantidade": 30,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     }
+    ]
+   },
+   "esperado": {
+    "normaSp": "Portaria CVS 5/2013, até 31/01/2027; a CVS 3/2026 passa a valer em 01/02/2027",
+    "impressao": "6f5d38d6",
+    "etapas": [
+     {
+      "id": "recebimento_refrigerados",
+      "numero": "PCC 1",
+      "produtos": [
+       "Salada verde",
+       "Mousse de maracujá",
+       "Queijo fatiado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não para Mousse de maracujá: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5",
+       "2 a 3 °C ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "4 a 7 °C ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "4 a 10 °C ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "0 a 5 °C ou conforme o fabricante | Portaria CVS 3/2026, art. 30 | a partir de 01/02/2027",
+       "acima de 60 °C | Portaria CVS 3/2026, art. 30 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração ou produto trocado. Nesta unidade: leite."
+     },
+     {
+      "id": "recebimento_congelados",
+      "numero": null,
+      "produtos": [
+       "Pão de forma"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim, presumido: nenhuma ficha com modo de preparo mostra o que vem depois desta etapa; confirme.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3",
+       "-12 °C ou menos, ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "nenhum sinal | Portaria CVS 3/2026, art. 29 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração."
+     },
+     {
+      "id": "recebimento_secos",
+      "numero": null,
+      "produtos": [
+       "Pão de forma"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Planilha de recebimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "embalagem íntegra | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a advertência de alergênicos ou de glúten."
+     },
+     {
+      "id": "armazenamento_refrigerado",
+      "numero": "PCC 2",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Salada verde",
+       "Mousse de maracujá",
+       "Queijo fatiado"
+      ],
+      "equipamentos": [
+       "Câmara fria"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não para Mousse de maracujá: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Câmara fria (2 a 6 °C; manhã e tarde).",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.15 e 4.8.16",
+       "até 5 dias | RDC 216/2004, item 4.8.17",
+       "até 4 °C por até 3 dias | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "até 2 °C; 3 dias / 1 dia | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "até 4 °C por até 2 dias | Portaria CVS 3/2026, art. 44 | a partir de 01/02/2027",
+       "até 4 °C por até 2 dias | Portaria CVS 3/2026, art. 44 | a partir de 01/02/2027",
+       "no mínimo 2 vezes ao dia | Portaria CVS 3/2026, art. 48 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por recipiente aberto ou gotejamento. Nesta unidade: trigo, ovos, leite."
+     },
+     {
+      "id": "armazenamento_congelado",
+      "numero": null,
+      "produtos": [
+       "Feijão congelado",
+       "Pão de forma"
+      ],
+      "equipamentos": [
+       "Freezer horizontal"
+      ],
+      "respostas": "P1 sim. P2 não. P3 não: o perigo não chega a nível inaceitável nesta etapa.",
+      "noBopra": "Medição de temperatura no Bopra: Freezer horizontal (-22 a -18 °C; manhã).",
+      "limites": [
+       "-18 °C ou menos | RDC 216/2004, item 4.8.16",
+       "0 a -5 °C: 10 dias; -6 a -10 °C: 20 dias; -11 a -18 °C: 30 dias; abaixo de -18 °C: 90 dias | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "nenhum sinal | Portaria CVS 3/2026, art. 47 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por embalagem aberta."
+     },
+     {
+      "id": "armazenamento_seco",
+      "numero": null,
+      "produtos": [
+       "Pão de forma"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT e etiquetas em Validades e lotes.",
+      "limites": [
+       "conforme o Manual de Boas Práticas | RDC 216/2004, itens 4.7.6 e 4.7.7",
+       "10 cm das paredes e 60 cm do forro | Portaria CVS 3/2026, art. 33 | a partir de 01/02/2027",
+       "etiqueta completa | Portaria CVS 3/2026, art. 37 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em recipiente transferido sem identificação."
+     },
+     {
+      "id": "descongelamento",
+      "numero": null,
+      "produtos": [
+       "Feijão congelado",
+       "Pão de forma"
+      ],
+      "equipamentos": [
+       "Câmara fria"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim: uma etapa seguinte (cocção, reaquecimento ou higienização) elimina ou reduz o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Câmara fria (2 a 6 °C; manhã e tarde).",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.13 e 4.8.14",
+       "abaixo de 5 °C | Portaria CVS 5/2013, art. 37",
+       "abaixo de 5 °C | Portaria CVS 3/2026, art. 53 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: gotejamento sobre outros alimentos no refrigerador."
+     },
+     {
+      "id": "higienizacao_hortifruti",
+      "numero": "PCC 3",
+      "produtos": [
+       "Salada verde"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Item de higienização no roteiro de visita da RT; a unidade mantém a planilha diária.",
+      "limites": [
+       "produto regularizado, uso conforme o rótulo | RDC 216/2004, item 4.8.19",
+       "15 a 30 min; 10 mL de hipoclorito de sódio a 2,0-2,5% por litro | Portaria CVS 5/2013, art. 39",
+       "conforme o fabricante do desinfetante | Portaria CVS 3/2026, art. 57 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em bancada compartilhada."
+     },
+     {
+      "id": "coccao",
+      "numero": "PCC 4",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Planilha de cocção da unidade; a RT confere as leituras no roteiro de visita.",
+      "limites": [
+       "70 °C ou mais | RDC 216/2004, item 4.8.8",
+       "74 °C ou mais | Portaria CVS 5/2013, art. 41",
+       "75 °C ou mais | Portaria CVS 3/2026, art. 59 | a partir de 01/02/2027",
+       "até 180 °C | RDC 216/2004, item 4.8.11"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por utensílio ou óleo compartilhado (empanado com glúten, crustáceos). Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "resfriamento",
+      "numero": "PCC 5",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Registro de resfriamento no app Bopra (leitura no início e ao fim das 2 horas).",
+      "limites": [
+       "de 60 °C a 10 °C em até 2 h; depois abaixo de 5 °C ou a -18 °C | RDC 216/2004, item 4.8.16",
+       "de 60 °C a 10 °C em até 2 h | Portarias CVS 5/2013 art. 45; CVS 3/2026 art. 67"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado quando resfriado sem proteção junto de outros alimentos. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "reaquecimento",
+      "numero": "PCC 6",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Planilha de cocção e reaquecimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "70 °C ou mais em todas as partes | RDC 216/2004, item 4.8.8, por analogia",
+       "75 °C ou mais | Portaria CVS 3/2026, art. 68 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em equipamento compartilhado. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "porcionamento",
+      "numero": null,
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Salada verde",
+       "Mousse de maracujá",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT (higiene e manipulação).",
+      "limites": [
+       "tempo mínimo | RDC 216/2004, item 4.8.5",
+       "até 16 °C por até 2 h por lote, ou ambiente por até 30 min por lote | Portaria CVS 3/2026, art. 55 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por utensílio e superfície compartilhados; troca de porções. Nesta unidade: trigo, ovos, leite."
+     },
+     {
+      "id": "manutencao_quente",
+      "numero": "PCC 7",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [
+       "Balcão térmico"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Balcão térmico (65 a 90 °C; manhã e tarde).",
+      "limites": [
+       "acima de 60 °C por no máximo 6 h | RDC 216/2004, item 4.8.15",
+       "60 °C ou mais por até 6 h; abaixo de 60 °C por até 1 h | Portarias CVS 5/2013 art. 47; CVS 3/2026 art. 60",
+       "80 a 90 °C | Portaria CVS 5/2013, art. 48",
+       "no início e a cada 2 h até o fim da distribuição | Portaria CVS 3/2026, art. 73 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: troca de utensílio de servir entre preparações. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "manutencao_fria",
+      "numero": "PCC 8",
+      "produtos": [
+       "Salada verde",
+       "Mousse de maracujá"
+      ],
+      "equipamentos": [
+       "Balcão refrigerado"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Balcão refrigerado (2 a 8 °C; manhã e tarde).",
+      "limites": [
+       "monitoramento regular | RDC 216/2004, item 4.10.3",
+       "até 10 °C por até 4 h; entre 10 e 21 °C por até 2 h | Portarias CVS 5/2013 art. 47; CVS 3/2026 art. 60",
+       "até 5 °C por até 2 h | Portaria CVS 3/2026, art. 60 | a partir de 01/02/2027",
+       "no início e a cada 2 h | Portaria CVS 3/2026, art. 73 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: troca de utensílio de servir; contato entre preparações no balcão. Nesta unidade: leite."
+     },
+     {
+      "id": "sobras",
+      "numero": null,
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Salada verde",
+       "Mousse de maracujá",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Etiqueta do aproveitamento e baixa por descarte em Validades e lotes.",
+      "limites": [
+       "até 5 dias | RDC 216/2004, item 4.8.17",
+       "até 4 °C por até 3 dias | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "dentro dos limites de distribuição | Portaria CVS 3/2026, art. 86 | a partir de 01/02/2027"
+      ],
+      "alergenicos": "Alergênicos: mistura de sobras perde a rastreabilidade dos ingredientes. Nesta unidade: trigo, ovos, leite."
+     }
+    ],
+    "produtos": [
+     {
+      "nome": "Arroz branco",
+      "tipo": "ficha",
+      "familia": "Cozidas, resfriadas e reaquecidas",
+      "servico": "quente",
+      "alergenicos": [],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Resfriamento deduzido: cozida e guardada resfriada.",
+       "Servida quente, conforme o modo de preparo."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Frango empanado",
+      "tipo": "ficha",
+      "familia": "Cozidas, resfriadas e reaquecidas",
+      "servico": "quente",
+      "alergenicos": [
+       "trigo",
+       "ovos"
+      ],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Resfriamento deduzido: cozida e guardada resfriada.",
+       "Servida quente, deduzido da cocção: confirme."
+      ],
+      "passosCriticos": [
+       "Frite até o centro atingir 75 °C"
+      ],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Salada verde",
+      "tipo": "ficha",
+      "familia": "Servidas cruas, com hortifrúti",
+      "servico": "frio",
+      "alergenicos": [],
+      "fatos": [
+       "Sem cocção no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Servida fria, conforme o modo de preparo.",
+       "Higienização citada no modo de preparo."
+      ],
+      "passosCriticos": [
+       "Higienize as folhas em solução clorada"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "higienizacao_hortifruti",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Mousse de maracujá",
+      "tipo": "ficha",
+      "familia": "Prontas, servidas frias",
+      "servico": "frio",
+      "alergenicos": [
+       "leite"
+      ],
+      "fatos": [
+       "Sem cocção no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Servida fria, deduzido da conservação: confirme."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Feijão congelado",
+      "tipo": "ficha",
+      "familia": "Cozidas, resfriadas e reaquecidas",
+      "servico": "quente",
+      "alergenicos": [],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada congelada, conforme a ficha.",
+       "Resfriamento deduzido: cozida e guardada congelada.",
+       "Servida quente, deduzido da cocção: confirme."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_congelado",
+       "descongelamento",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Queijo fatiado",
+      "tipo": "produto",
+      "familia": "Recebidas e armazenadas",
+      "servico": null,
+      "alergenicos": [],
+      "fatos": [
+       "Sem ficha técnica: etapas pela regra de validade (resfriada)."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado"
+      ]
+     },
+     {
+      "nome": "Pão de forma",
+      "tipo": "produto",
+      "familia": "Recebidas e armazenadas",
+      "servico": null,
+      "alergenicos": [],
+      "fatos": [
+       "Sem ficha técnica: etapas pela regra de validade (congelada, em temperatura ambiente)."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_congelados",
+       "recebimento_secos",
+       "armazenamento_congelado",
+       "armazenamento_seco",
+       "descongelamento"
+      ]
+     }
+    ],
+    "familias": [
+     {
+      "chave": "COZIDA_REAQUECIDA",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "armazenamento_congelado",
+       "descongelamento",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "CRUA_HORTIFRUTI",
+      "produtos": [
+       "Salada verde"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "higienizacao_hortifruti",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "PRONTA_FRIA",
+      "produtos": [
+       "Mousse de maracujá"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "ARMAZENADA",
+      "produtos": [
+       "Queijo fatiado",
+       "Pão de forma"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "recebimento_congelados",
+       "recebimento_secos",
+       "armazenamento_refrigerado",
+       "armazenamento_congelado",
+       "armazenamento_seco",
+       "descongelamento"
+      ]
+     }
+    ],
+    "equipamentos": [
+     "Câmara fria | 2 a 6 °C | REFRIGERACAO | manhã e tarde",
+     "Freezer horizontal | -22 a -18 °C | CONGELAMENTO | manhã",
+     "Balcão térmico | 65 a 90 °C | QUENTE | manhã e tarde",
+     "Balcão refrigerado | 2 a 8 °C | EXPOSICAO_FRIA | manhã e tarde",
+     "Estufa de pães | 40 a 70 °C | - | manhã"
+    ],
+    "pendencias": [
+     "INGREDIENTE_SEM_INSUMO | dado | ficha:f-salada | «Salada verde» tem 1 ingrediente sem insumo cadastrado; os alergênicos podem estar incompletos.",
+     "PRODUTO_SEM_REGRA | dado | produto:p-molho | «Molho pronto» não tem regra de validade cadastrada.",
+     "EQUIPAMENTO_FAIXA_INDEFINIDA | dado | equipamento:e-estufa | A faixa de «Estufa de pães» (40 a 70 °C) não indica se é refrigeração, congelamento ou manutenção a quente. Revise o mínimo e o máximo.",
+     "SERVICO_DEDUZIDO | conferir | ficha:f-frango | «Frango empanado»: o serviço quente foi deduzido da cocção. Escreva «servir quente» ou «servir frio» no modo de preparo para confirmar.",
+     "VALIDADE_ACIMA_DO_LIMITE | conferir | ficha:f-frango | «Frango empanado»: validade de 4 dias resfriada passa do limite de 3 dias (Portaria CVS 5/2013, art. 34, e CVS 3/2026, art. 44). Confirme o prazo.",
+     "SERVICO_DEDUZIDO | conferir | ficha:f-mousse | «Mousse de maracujá»: o serviço frio foi deduzido da conservação. Escreva «servir quente» ou «servir frio» no modo de preparo para confirmar.",
+     "SERVICO_DEDUZIDO | conferir | ficha:f-feijao | «Feijão congelado»: o serviço quente foi deduzido da cocção. Escreva «servir quente» ou «servir frio» no modo de preparo para confirmar.",
+     "VALIDADE_ACIMA_DO_LIMITE | conferir | produto:p-queijo | «Queijo fatiado»: regra de 7 dias resfriado passa do limite de 5 dias para preparado a 4 °C (RDC 216/2004, item 4.8.17). Confirme se o prazo vem do fabricante.",
+     "FAIXA_FORA_DO_LIMITE | conferir | equipamento:e-camara | A faixa de «Câmara fria» (2 a 6 °C) não cumpre o limite de alimento preparado sob refrigeração abaixo de 5 °C (RDC 216/2004, item 4.8.15). Revise a faixa ou confirme o uso do equipamento."
+    ]
+   }
+  },
+  {
+   "nome": "mesmo restaurante depois de 01/02/2027",
+   "data": "2027-03-01",
+   "entrada": {
+    "unidade": {
+     "id": "u-sp",
+     "nome": "Restaurante Sabor",
+     "uf": "SP",
+     "segmento": "restaurante"
+    },
+    "fichas": [
+     {
+      "id": "f-arroz",
+      "nome": "Arroz branco",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 3,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Refogue o alho no óleo",
+        "critico": false
+       },
+       {
+        "descricao": "Cozinhe o arroz em fogo baixo",
+        "critico": false
+       },
+       {
+        "descricao": "Sirva quente no balcão térmico",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Arroz",
+        "insumoId": "i-arroz"
+       },
+       {
+        "nome": "Alho",
+        "insumoId": "i-alho"
+       }
+      ]
+     },
+     {
+      "id": "f-frango",
+      "nome": "Frango empanado",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 4,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Empane o frango na farinha de rosca",
+        "critico": false
+       },
+       {
+        "descricao": "Frite até o centro atingir 75 °C",
+        "critico": true
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Frango",
+        "insumoId": "i-frango"
+       },
+       {
+        "nome": "Farinha de rosca",
+        "insumoId": "i-farinha"
+       },
+       {
+        "nome": "Ovo",
+        "insumoId": "i-ovo"
+       }
+      ]
+     },
+     {
+      "id": "f-salada",
+      "nome": "Salada verde",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 1,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Higienize as folhas em solução clorada",
+        "critico": true
+       },
+       {
+        "descricao": "Sirva fria no balcão refrigerado",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Alface",
+        "insumoId": "i-alface"
+       },
+       {
+        "nome": "Tomate",
+        "insumoId": null
+       }
+      ]
+     },
+     {
+      "id": "f-mousse",
+      "nome": "Mousse de maracujá",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 2,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Bata o leite condensado com o suco",
+        "critico": false
+       },
+       {
+        "descricao": "Leve à geladeira",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Leite condensado",
+        "insumoId": "i-leite"
+       },
+       {
+        "nome": "Suco de maracujá",
+        "insumoId": "i-suco"
+       }
+      ]
+     },
+     {
+      "id": "f-feijao",
+      "nome": "Feijão congelado",
+      "conservacao": "CONGELADO",
+      "validadeEmDias": 30,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Cozinhe o feijão na pressão",
+        "critico": false
+       },
+       {
+        "descricao": "Porcione em sacos e congele",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Feijão",
+        "insumoId": "i-feijao"
+       }
+      ]
+     }
+    ],
+    "insumos": [
+     {
+      "id": "i-arroz",
+      "nome": "Arroz",
+      "alergenicos": []
+     },
+     {
+      "id": "i-alho",
+      "nome": "Alho",
+      "alergenicos": []
+     },
+     {
+      "id": "i-frango",
+      "nome": "Frango",
+      "alergenicos": []
+     },
+     {
+      "id": "i-farinha",
+      "nome": "Farinha de rosca",
+      "alergenicos": [
+       "TRIGO"
+      ]
+     },
+     {
+      "id": "i-ovo",
+      "nome": "Ovo",
+      "alergenicos": [
+       "OVOS"
+      ]
+     },
+     {
+      "id": "i-alface",
+      "nome": "Alface",
+      "alergenicos": []
+     },
+     {
+      "id": "i-leite",
+      "nome": "Leite condensado",
+      "alergenicos": [
+       "LEITE"
+      ]
+     },
+     {
+      "id": "i-suco",
+      "nome": "Suco de maracujá",
+      "alergenicos": []
+     },
+     {
+      "id": "i-feijao",
+      "nome": "Feijão",
+      "alergenicos": []
+     }
+    ],
+    "equipamentos": [
+     {
+      "id": "e-camara",
+      "nome": "Câmara fria",
+      "minimo": 2,
+      "maximo": 6,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-freezer",
+      "nome": "Freezer horizontal",
+      "minimo": -22,
+      "maximo": -18,
+      "turnos": [
+       "MANHA"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-balcao-q",
+      "nome": "Balcão térmico",
+      "minimo": 65,
+      "maximo": 90,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-balcao-f",
+      "nome": "Balcão refrigerado",
+      "minimo": 2,
+      "maximo": 8,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-estufa",
+      "nome": "Estufa de pães",
+      "minimo": 40,
+      "maximo": 70,
+      "turnos": [
+       "MANHA"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-velha",
+      "nome": "Geladeira desativada",
+      "minimo": 0,
+      "maximo": 5,
+      "turnos": [
+       "MANHA"
+      ],
+      "ativo": false
+     }
+    ],
+    "produtos": [
+     {
+      "id": "p-arroz",
+      "nome": "Arroz branco",
+      "fichaId": "f-arroz",
+      "regras": {
+       "RESFRIADO": {
+        "quantidade": 3,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     },
+     {
+      "id": "p-queijo",
+      "nome": "Queijo fatiado",
+      "fichaId": null,
+      "regras": {
+       "RESFRIADO": {
+        "quantidade": 7,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     },
+     {
+      "id": "p-molho",
+      "nome": "Molho pronto",
+      "fichaId": null,
+      "regras": {},
+      "ativo": true
+     },
+     {
+      "id": "p-pao",
+      "nome": "Pão de forma",
+      "fichaId": null,
+      "regras": {
+       "AMBIENTE": {
+        "quantidade": 5,
+        "unidade": "DIAS"
+       },
+       "CONGELADO": {
+        "quantidade": 30,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     }
+    ]
+   },
+   "esperado": {
+    "normaSp": "Portaria CVS 3/2026, desde 01/02/2027",
+    "impressao": "6f5d38d6",
+    "etapas": [
+     {
+      "id": "recebimento_refrigerados",
+      "numero": "PCC 1",
+      "produtos": [
+       "Salada verde",
+       "Mousse de maracujá",
+       "Queijo fatiado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não para Mousse de maracujá: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5",
+       "2 a 3 °C ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "4 a 7 °C ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "4 a 10 °C ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "0 a 5 °C ou conforme o fabricante | Portaria CVS 3/2026, art. 30",
+       "acima de 60 °C | Portaria CVS 3/2026, art. 30"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração ou produto trocado. Nesta unidade: leite."
+     },
+     {
+      "id": "recebimento_congelados",
+      "numero": null,
+      "produtos": [
+       "Pão de forma"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim, presumido: nenhuma ficha com modo de preparo mostra o que vem depois desta etapa; confirme.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3",
+       "-12 °C ou menos, ou conforme o fabricante | Portarias CVS 5/2013 art. 24; CVS 3/2026 art. 30",
+       "nenhum sinal | Portaria CVS 3/2026, art. 29"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração."
+     },
+     {
+      "id": "recebimento_secos",
+      "numero": null,
+      "produtos": [
+       "Pão de forma"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Planilha de recebimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "embalagem íntegra | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a advertência de alergênicos ou de glúten."
+     },
+     {
+      "id": "armazenamento_refrigerado",
+      "numero": "PCC 2",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Salada verde",
+       "Mousse de maracujá",
+       "Queijo fatiado"
+      ],
+      "equipamentos": [
+       "Câmara fria"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não para Mousse de maracujá: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Câmara fria (2 a 6 °C; manhã e tarde).",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.15 e 4.8.16",
+       "até 5 dias | RDC 216/2004, item 4.8.17",
+       "até 4 °C por até 3 dias | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "até 2 °C; 3 dias / 1 dia | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "até 4 °C por até 2 dias | Portaria CVS 3/2026, art. 44",
+       "até 4 °C por até 2 dias | Portaria CVS 3/2026, art. 44",
+       "no mínimo 2 vezes ao dia | Portaria CVS 3/2026, art. 48"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por recipiente aberto ou gotejamento. Nesta unidade: trigo, ovos, leite."
+     },
+     {
+      "id": "armazenamento_congelado",
+      "numero": null,
+      "produtos": [
+       "Feijão congelado",
+       "Pão de forma"
+      ],
+      "equipamentos": [
+       "Freezer horizontal"
+      ],
+      "respostas": "P1 sim. P2 não. P3 não: o perigo não chega a nível inaceitável nesta etapa.",
+      "noBopra": "Medição de temperatura no Bopra: Freezer horizontal (-22 a -18 °C; manhã).",
+      "limites": [
+       "-18 °C ou menos | RDC 216/2004, item 4.8.16",
+       "0 a -5 °C: 10 dias; -6 a -10 °C: 20 dias; -11 a -18 °C: 30 dias; abaixo de -18 °C: 90 dias | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "nenhum sinal | Portaria CVS 3/2026, art. 47"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por embalagem aberta."
+     },
+     {
+      "id": "armazenamento_seco",
+      "numero": null,
+      "produtos": [
+       "Pão de forma"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT e etiquetas em Validades e lotes.",
+      "limites": [
+       "conforme o Manual de Boas Práticas | RDC 216/2004, itens 4.7.6 e 4.7.7",
+       "10 cm das paredes e 60 cm do forro | Portaria CVS 3/2026, art. 33",
+       "etiqueta completa | Portaria CVS 3/2026, art. 37"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em recipiente transferido sem identificação."
+     },
+     {
+      "id": "descongelamento",
+      "numero": null,
+      "produtos": [
+       "Feijão congelado",
+       "Pão de forma"
+      ],
+      "equipamentos": [
+       "Câmara fria"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim: uma etapa seguinte (cocção, reaquecimento ou higienização) elimina ou reduz o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Câmara fria (2 a 6 °C; manhã e tarde).",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.13 e 4.8.14",
+       "abaixo de 5 °C | Portaria CVS 3/2026, art. 53"
+      ],
+      "alergenicos": "Alergênicos: gotejamento sobre outros alimentos no refrigerador."
+     },
+     {
+      "id": "higienizacao_hortifruti",
+      "numero": "PCC 3",
+      "produtos": [
+       "Salada verde"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Item de higienização no roteiro de visita da RT; a unidade mantém a planilha diária.",
+      "limites": [
+       "produto regularizado, uso conforme o rótulo | RDC 216/2004, item 4.8.19",
+       "conforme o fabricante do desinfetante | Portaria CVS 3/2026, art. 57"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em bancada compartilhada."
+     },
+     {
+      "id": "coccao",
+      "numero": "PCC 4",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Planilha de cocção da unidade; a RT confere as leituras no roteiro de visita.",
+      "limites": [
+       "70 °C ou mais | RDC 216/2004, item 4.8.8",
+       "75 °C ou mais | Portaria CVS 3/2026, art. 59",
+       "até 180 °C | RDC 216/2004, item 4.8.11"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por utensílio ou óleo compartilhado (empanado com glúten, crustáceos). Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "resfriamento",
+      "numero": "PCC 5",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Registro de resfriamento no app Bopra (leitura no início e ao fim das 2 horas).",
+      "limites": [
+       "de 60 °C a 10 °C em até 2 h; depois abaixo de 5 °C ou a -18 °C | RDC 216/2004, item 4.8.16",
+       "de 60 °C a 10 °C em até 2 h | Portarias CVS 5/2013 art. 45; CVS 3/2026 art. 67"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado quando resfriado sem proteção junto de outros alimentos. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "reaquecimento",
+      "numero": "PCC 6",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Planilha de cocção e reaquecimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "70 °C ou mais em todas as partes | RDC 216/2004, item 4.8.8, por analogia",
+       "75 °C ou mais | Portaria CVS 3/2026, art. 68"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em equipamento compartilhado. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "porcionamento",
+      "numero": null,
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Salada verde",
+       "Mousse de maracujá",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT (higiene e manipulação).",
+      "limites": [
+       "tempo mínimo | RDC 216/2004, item 4.8.5",
+       "até 16 °C por até 2 h por lote, ou ambiente por até 30 min por lote | Portaria CVS 3/2026, art. 55"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por utensílio e superfície compartilhados; troca de porções. Nesta unidade: trigo, ovos, leite."
+     },
+     {
+      "id": "manutencao_quente",
+      "numero": "PCC 7",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "equipamentos": [
+       "Balcão térmico"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Balcão térmico (65 a 90 °C; manhã e tarde).",
+      "limites": [
+       "acima de 60 °C por no máximo 6 h | RDC 216/2004, item 4.8.15",
+       "60 °C ou mais por até 6 h; abaixo de 60 °C por até 1 h | Portarias CVS 5/2013 art. 47; CVS 3/2026 art. 60",
+       "no início e a cada 2 h até o fim da distribuição | Portaria CVS 3/2026, art. 73"
+      ],
+      "alergenicos": "Alergênicos: troca de utensílio de servir entre preparações. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "manutencao_fria",
+      "numero": "PCC 8",
+      "produtos": [
+       "Salada verde",
+       "Mousse de maracujá"
+      ],
+      "equipamentos": [
+       "Balcão refrigerado"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Balcão refrigerado (2 a 8 °C; manhã e tarde).",
+      "limites": [
+       "monitoramento regular | RDC 216/2004, item 4.10.3",
+       "até 10 °C por até 4 h; entre 10 e 21 °C por até 2 h | Portarias CVS 5/2013 art. 47; CVS 3/2026 art. 60",
+       "até 5 °C por até 2 h | Portaria CVS 3/2026, art. 60",
+       "no início e a cada 2 h | Portaria CVS 3/2026, art. 73"
+      ],
+      "alergenicos": "Alergênicos: troca de utensílio de servir; contato entre preparações no balcão. Nesta unidade: leite."
+     },
+     {
+      "id": "sobras",
+      "numero": null,
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Salada verde",
+       "Mousse de maracujá",
+       "Feijão congelado"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Etiqueta do aproveitamento e baixa por descarte em Validades e lotes.",
+      "limites": [
+       "até 5 dias | RDC 216/2004, item 4.8.17",
+       "até 4 °C por até 3 dias | Portarias CVS 5/2013 art. 34; CVS 3/2026 art. 44",
+       "dentro dos limites de distribuição | Portaria CVS 3/2026, art. 86"
+      ],
+      "alergenicos": "Alergênicos: mistura de sobras perde a rastreabilidade dos ingredientes. Nesta unidade: trigo, ovos, leite."
+     }
+    ],
+    "produtos": [
+     {
+      "nome": "Arroz branco",
+      "tipo": "ficha",
+      "familia": "Cozidas, resfriadas e reaquecidas",
+      "servico": "quente",
+      "alergenicos": [],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Resfriamento deduzido: cozida e guardada resfriada.",
+       "Servida quente, conforme o modo de preparo."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Frango empanado",
+      "tipo": "ficha",
+      "familia": "Cozidas, resfriadas e reaquecidas",
+      "servico": "quente",
+      "alergenicos": [
+       "trigo",
+       "ovos"
+      ],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Resfriamento deduzido: cozida e guardada resfriada.",
+       "Servida quente, deduzido da cocção: confirme."
+      ],
+      "passosCriticos": [
+       "Frite até o centro atingir 75 °C"
+      ],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Salada verde",
+      "tipo": "ficha",
+      "familia": "Servidas cruas, com hortifrúti",
+      "servico": "frio",
+      "alergenicos": [],
+      "fatos": [
+       "Sem cocção no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Servida fria, conforme o modo de preparo.",
+       "Higienização citada no modo de preparo."
+      ],
+      "passosCriticos": [
+       "Higienize as folhas em solução clorada"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "higienizacao_hortifruti",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Mousse de maracujá",
+      "tipo": "ficha",
+      "familia": "Prontas, servidas frias",
+      "servico": "frio",
+      "alergenicos": [
+       "leite"
+      ],
+      "fatos": [
+       "Sem cocção no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Servida fria, deduzido da conservação: confirme."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Feijão congelado",
+      "tipo": "ficha",
+      "familia": "Cozidas, resfriadas e reaquecidas",
+      "servico": "quente",
+      "alergenicos": [],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada congelada, conforme a ficha.",
+       "Resfriamento deduzido: cozida e guardada congelada.",
+       "Servida quente, deduzido da cocção: confirme."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_congelado",
+       "descongelamento",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Queijo fatiado",
+      "tipo": "produto",
+      "familia": "Recebidas e armazenadas",
+      "servico": null,
+      "alergenicos": [],
+      "fatos": [
+       "Sem ficha técnica: etapas pela regra de validade (resfriada)."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado"
+      ]
+     },
+     {
+      "nome": "Pão de forma",
+      "tipo": "produto",
+      "familia": "Recebidas e armazenadas",
+      "servico": null,
+      "alergenicos": [],
+      "fatos": [
+       "Sem ficha técnica: etapas pela regra de validade (congelada, em temperatura ambiente)."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_congelados",
+       "recebimento_secos",
+       "armazenamento_congelado",
+       "armazenamento_seco",
+       "descongelamento"
+      ]
+     }
+    ],
+    "familias": [
+     {
+      "chave": "COZIDA_REAQUECIDA",
+      "produtos": [
+       "Arroz branco",
+       "Frango empanado",
+       "Feijão congelado"
+      ],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "armazenamento_congelado",
+       "descongelamento",
+       "reaquecimento",
+       "porcionamento",
+       "manutencao_quente",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "CRUA_HORTIFRUTI",
+      "produtos": [
+       "Salada verde"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "higienizacao_hortifruti",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "PRONTA_FRIA",
+      "produtos": [
+       "Mousse de maracujá"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "ARMAZENADA",
+      "produtos": [
+       "Queijo fatiado",
+       "Pão de forma"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "recebimento_congelados",
+       "recebimento_secos",
+       "armazenamento_refrigerado",
+       "armazenamento_congelado",
+       "armazenamento_seco",
+       "descongelamento"
+      ]
+     }
+    ],
+    "equipamentos": [
+     "Câmara fria | 2 a 6 °C | REFRIGERACAO | manhã e tarde",
+     "Freezer horizontal | -22 a -18 °C | CONGELAMENTO | manhã",
+     "Balcão térmico | 65 a 90 °C | QUENTE | manhã e tarde",
+     "Balcão refrigerado | 2 a 8 °C | EXPOSICAO_FRIA | manhã e tarde",
+     "Estufa de pães | 40 a 70 °C | - | manhã"
+    ],
+    "pendencias": [
+     "INGREDIENTE_SEM_INSUMO | dado | ficha:f-salada | «Salada verde» tem 1 ingrediente sem insumo cadastrado; os alergênicos podem estar incompletos.",
+     "PRODUTO_SEM_REGRA | dado | produto:p-molho | «Molho pronto» não tem regra de validade cadastrada.",
+     "EQUIPAMENTO_FAIXA_INDEFINIDA | dado | equipamento:e-estufa | A faixa de «Estufa de pães» (40 a 70 °C) não indica se é refrigeração, congelamento ou manutenção a quente. Revise o mínimo e o máximo.",
+     "SERVICO_DEDUZIDO | conferir | ficha:f-frango | «Frango empanado»: o serviço quente foi deduzido da cocção. Escreva «servir quente» ou «servir frio» no modo de preparo para confirmar.",
+     "VALIDADE_ACIMA_DO_LIMITE | conferir | ficha:f-frango | «Frango empanado»: validade de 4 dias resfriada passa do limite de 3 dias (Portaria CVS 5/2013, art. 34, e CVS 3/2026, art. 44). Confirme o prazo.",
+     "SERVICO_DEDUZIDO | conferir | ficha:f-mousse | «Mousse de maracujá»: o serviço frio foi deduzido da conservação. Escreva «servir quente» ou «servir frio» no modo de preparo para confirmar.",
+     "SERVICO_DEDUZIDO | conferir | ficha:f-feijao | «Feijão congelado»: o serviço quente foi deduzido da cocção. Escreva «servir quente» ou «servir frio» no modo de preparo para confirmar.",
+     "VALIDADE_ACIMA_DO_LIMITE | conferir | produto:p-queijo | «Queijo fatiado»: regra de 7 dias resfriado passa do limite de 5 dias para preparado a 4 °C (RDC 216/2004, item 4.8.17). Confirme se o prazo vem do fabricante.",
+     "FAIXA_FORA_DO_LIMITE | conferir | equipamento:e-camara | A faixa de «Câmara fria» (2 a 6 °C) não cumpre o limite de alimento preparado sob refrigeração abaixo de 5 °C (RDC 216/2004, item 4.8.15). Revise a faixa ou confirme o uso do equipamento."
+    ]
+   }
+  },
+  {
+   "nome": "unidade sem UF e sem fichas, como a conta local do e2e",
+   "data": "2026-10-28",
+   "entrada": {
+    "unidade": {
+     "id": "00000000-0000-0000-0000-000000000010",
+     "nome": "Cozinha local de teste",
+     "uf": null,
+     "segmento": "restaurante"
+    },
+    "fichas": [],
+    "insumos": [],
+    "equipamentos": [
+     {
+      "id": "e-geladeira",
+      "nome": "Geladeira de preparo",
+      "minimo": 0,
+      "maximo": 4,
+      "turnos": [
+       "MANHA",
+       "TARDE"
+      ],
+      "ativo": true
+     }
+    ],
+    "produtos": [
+     {
+      "id": "p-arroz",
+      "nome": "Arroz cozido",
+      "fichaId": null,
+      "regras": {
+       "RESFRIADO": {
+        "quantidade": 3,
+        "unidade": "DIAS"
+       }
+      },
+      "ativo": true
+     }
+    ]
+   },
+   "esperado": {
+    "normaSp": null,
+    "impressao": "5acef502",
+    "etapas": [
+     {
+      "id": "recebimento_refrigerados",
+      "numero": null,
+      "produtos": [
+       "Arroz cozido"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim, presumido: nenhuma ficha com modo de preparo mostra o que vem depois desta etapa; confirme.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração ou produto trocado."
+     },
+     {
+      "id": "recebimento_secos",
+      "numero": null,
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Planilha de recebimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "embalagem íntegra | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a advertência de alergênicos ou de glúten."
+     },
+     {
+      "id": "armazenamento_refrigerado",
+      "numero": null,
+      "produtos": [
+       "Arroz cozido"
+      ],
+      "equipamentos": [
+       "Geladeira de preparo"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim, presumido: nenhuma ficha com modo de preparo mostra o que vem depois desta etapa; confirme.",
+      "noBopra": "Medição de temperatura no Bopra: Geladeira de preparo (0 a 4 °C; manhã e tarde).",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.15 e 4.8.16",
+       "até 5 dias | RDC 216/2004, item 4.8.17"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por recipiente aberto ou gotejamento."
+     },
+     {
+      "id": "armazenamento_seco",
+      "numero": null,
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT e etiquetas em Validades e lotes.",
+      "limites": [
+       "conforme o Manual de Boas Práticas | RDC 216/2004, itens 4.7.6 e 4.7.7"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em recipiente transferido sem identificação."
+     }
+    ],
+    "produtos": [
+     {
+      "nome": "Arroz cozido",
+      "tipo": "produto",
+      "familia": "Recebidas e armazenadas",
+      "servico": null,
+      "alergenicos": [],
+      "fatos": [
+       "Sem ficha técnica: etapas pela regra de validade (resfriada)."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado"
+      ]
+     }
+    ],
+    "familias": [
+     {
+      "chave": "ARMAZENADA",
+      "produtos": [
+       "Arroz cozido"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado"
+      ]
+     }
+    ],
+    "equipamentos": [
+     "Geladeira de preparo | 0 a 4 °C | REFRIGERACAO | manhã e tarde"
+    ],
+    "pendencias": [
+     "UNIDADE_SEM_UF | dado | unidade:00000000-0000-0000-0000-000000000010 | Informe a UF de «Cozinha local de teste»: sem ela o plano usa só os limites federais.",
+     "SEM_FICHAS | dado | ficha: | Nenhuma ficha técnica ativa nesta unidade. O plano traz só as etapas comuns à cozinha; cadastre as fichas para montar o fluxo de cada preparação."
+    ]
+   }
+  },
+  {
+   "nome": "catering sem equipamento de frio, ficha sem modo de preparo",
+   "data": "2026-10-28",
+   "entrada": {
+    "unidade": {
+     "id": "u-cat",
+     "nome": "Catering Bom Prato",
+     "uf": "rj",
+     "segmento": "CATERING"
+    },
+    "fichas": [
+     {
+      "id": "f-lasanha",
+      "nome": "Lasanha",
+      "conservacao": "CONGELADO",
+      "validadeEmDias": null,
+      "ativa": true,
+      "passos": [],
+      "ingredientes": [
+       {
+        "nome": "Massa",
+        "insumoId": "i-massa"
+       },
+       {
+        "nome": "Queijo",
+        "insumoId": "i-queijo"
+       }
+      ]
+     },
+     {
+      "id": "f-sopa",
+      "nome": "Sopa antiga",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 2,
+      "ativa": false,
+      "passos": [
+       {
+        "descricao": "Cozinhe",
+        "critico": false
+       }
+      ],
+      "ingredientes": []
+     }
+    ],
+    "insumos": [
+     {
+      "id": "i-massa",
+      "nome": "Massa",
+      "alergenicos": [
+       "TRIGO",
+       "OVOS"
+      ]
+     },
+     {
+      "id": "i-queijo",
+      "nome": "Queijo",
+      "alergenicos": [
+       "LEITE",
+       "XYZ"
+      ]
+     }
+    ],
+    "equipamentos": [
+     {
+      "id": "e-espeto",
+      "nome": "Termômetro de espeto",
+      "minimo": null,
+      "maximo": null,
+      "turnos": [],
+      "ativo": true
+     }
+    ],
+    "produtos": []
+   },
+   "esperado": {
+    "normaSp": null,
+    "impressao": "ae1039ac",
+    "etapas": [
+     {
+      "id": "recebimento_congelados",
+      "numero": null,
+      "produtos": [
+       "Lasanha"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim, presumido: nenhuma ficha com modo de preparo mostra o que vem depois desta etapa; confirme.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração. Nesta unidade: trigo, ovos, leite, xyz."
+     },
+     {
+      "id": "recebimento_secos",
+      "numero": null,
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Planilha de recebimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "embalagem íntegra | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a advertência de alergênicos ou de glúten. Nesta unidade: trigo, ovos, leite, xyz."
+     },
+     {
+      "id": "armazenamento_congelado",
+      "numero": null,
+      "produtos": [
+       "Lasanha"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 não: o perigo não chega a nível inaceitável nesta etapa.",
+      "noBopra": "Cadastre o freezer ou a câmara de congelados em Temperaturas para a medição entrar na rotina; etiquetas e validade em Validades e lotes.",
+      "limites": [
+       "-18 °C ou menos | RDC 216/2004, item 4.8.16"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por embalagem aberta. Nesta unidade: trigo, ovos, leite, xyz."
+     },
+     {
+      "id": "armazenamento_seco",
+      "numero": null,
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT e etiquetas em Validades e lotes.",
+      "limites": [
+       "conforme o Manual de Boas Práticas | RDC 216/2004, itens 4.7.6 e 4.7.7"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em recipiente transferido sem identificação. Nesta unidade: trigo, ovos, leite, xyz."
+     },
+     {
+      "id": "descongelamento",
+      "numero": null,
+      "produtos": [
+       "Lasanha"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 sim, presumido: nenhuma ficha com modo de preparo mostra o que vem depois desta etapa; confirme.",
+      "noBopra": "Etiqueta de descongelamento em Validades e lotes (o prazo conta do fim do descongelamento); cadastre o refrigerador em Temperaturas para medir no Bopra.",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.13 e 4.8.14"
+      ],
+      "alergenicos": "Alergênicos: gotejamento sobre outros alimentos no refrigerador. Nesta unidade: trigo, ovos, leite, xyz."
+     },
+     {
+      "id": "transporte",
+      "numero": "PCC 1",
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Planilha de expedição e recebimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "monitoramento obrigatório | RDC 216/2004, item 4.9.2"
+      ],
+      "alergenicos": "Alergênicos: troca de identificação de dietas especiais. Nesta unidade: trigo, ovos, leite, xyz."
+     }
+    ],
+    "produtos": [
+     {
+      "nome": "Lasanha",
+      "tipo": "ficha",
+      "familia": "Recebidas e armazenadas",
+      "servico": null,
+      "alergenicos": [
+       "trigo",
+       "ovos",
+       "leite",
+       "xyz"
+      ],
+      "fatos": [
+       "Sem modo de preparo cadastrado.",
+       "Guardada congelada, conforme a ficha."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_congelados",
+       "armazenamento_congelado",
+       "descongelamento"
+      ]
+     }
+    ],
+    "familias": [
+     {
+      "chave": "ARMAZENADA",
+      "produtos": [
+       "Lasanha"
+      ],
+      "fluxo": [
+       "recebimento_congelados",
+       "armazenamento_congelado",
+       "descongelamento"
+      ]
+     }
+    ],
+    "equipamentos": [
+     "Termômetro de espeto | sem faixa | - | "
+    ],
+    "pendencias": [
+     "FICHA_SEM_MODO_DE_PREPARO | dado | ficha:f-lasanha | «Lasanha» não tem modo de preparo: as etapas saíram só da conservação. Descreva o preparo para o plano incluir cocção, resfriamento e serviço.",
+     "EQUIPAMENTO_SEM_FAIXA | dado | equipamento:e-espeto | «Termômetro de espeto» não tem faixa de temperatura. Informe o mínimo e o máximo para ele entrar no monitoramento.",
+     "SEM_EQUIPAMENTO_PARA_ETAPA | dado | equipamento: | O plano tem «Armazenamento congelado», mas nenhum equipamento de congelamento está cadastrado. Cadastre-o em Temperaturas para a medição entrar na rotina.",
+     "SEM_EQUIPAMENTO_PARA_ETAPA | dado | equipamento: | O plano tem «Descongelamento», mas nenhum equipamento de refrigeração está cadastrado. Cadastre-o em Temperaturas para a medição entrar na rotina.",
+     "TRANSPORTE_DEDUZIDO | conferir | unidade:u-cat | «Catering Bom Prato» é de catering: o plano incluiu o transporte de refeições. Confirme com a cozinha."
+    ]
+   }
+  },
+  {
+   "nome": "pronto para consumo servido frio: a guarda refrigerada vira PCC",
+   "data": "2026-10-28",
+   "entrada": {
+    "unidade": {
+     "id": "u-mg",
+     "nome": "Lanchonete Central",
+     "uf": "MG",
+     "segmento": "restaurante"
+    },
+    "fichas": [
+     {
+      "id": "f-sanduiche",
+      "nome": "Sanduíche natural",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 1,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Monte o sanduíche",
+        "critico": false
+       },
+       {
+        "descricao": "Sirva frio",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Pão integral",
+        "insumoId": "i-pao"
+       },
+       {
+        "nome": "Peito de peru",
+        "insumoId": "i-peru"
+       }
+      ]
+     },
+     {
+      "id": "f-maionese",
+      "nome": "Maionese de legumes",
+      "conservacao": "RESFRIADO",
+      "validadeEmDias": 2,
+      "ativa": true,
+      "passos": [
+       {
+        "descricao": "Cozinhe a batata e a cenoura",
+        "critico": false
+       },
+       {
+        "descricao": "Resfrie em banho de gelo",
+        "critico": false
+       },
+       {
+        "descricao": "Misture a maionese e sirva fria",
+        "critico": false
+       }
+      ],
+      "ingredientes": [
+       {
+        "nome": "Batata",
+        "insumoId": "i-batata"
+       },
+       {
+        "nome": "Maionese",
+        "insumoId": "i-maionese"
+       }
+      ]
+     }
+    ],
+    "insumos": [
+     {
+      "id": "i-pao",
+      "nome": "Pão integral",
+      "alergenicos": [
+       "TRIGO"
+      ]
+     },
+     {
+      "id": "i-peru",
+      "nome": "Peito de peru",
+      "alergenicos": []
+     },
+     {
+      "id": "i-batata",
+      "nome": "Batata",
+      "alergenicos": []
+     },
+     {
+      "id": "i-maionese",
+      "nome": "Maionese",
+      "alergenicos": [
+       "OVOS"
+      ]
+     }
+    ],
+    "equipamentos": [
+     {
+      "id": "e-geladeira",
+      "nome": "Geladeira",
+      "minimo": 0,
+      "maximo": 5,
+      "turnos": [
+       "MANHA",
+       "NOITE"
+      ],
+      "ativo": true
+     },
+     {
+      "id": "e-vitrine",
+      "nome": "Vitrine refrigerada",
+      "minimo": 1,
+      "maximo": 9,
+      "turnos": [
+       "MANHA",
+       "TARDE",
+       "NOITE"
+      ],
+      "ativo": true
+     }
+    ],
+    "produtos": []
+   },
+   "esperado": {
+    "normaSp": null,
+    "impressao": "764fbc06",
+    "etapas": [
+     {
+      "id": "recebimento_refrigerados",
+      "numero": "PCC 1",
+      "produtos": [
+       "Sanduíche natural"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não para Sanduíche natural: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Planilha de recebimento da unidade. O que entra no estoque ganha etiqueta e validade em Validades e lotes.",
+      "limites": [
+       "conforme o rótulo ou o fabricante | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a declaração ou produto trocado. Nesta unidade: trigo."
+     },
+     {
+      "id": "recebimento_secos",
+      "numero": null,
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Planilha de recebimento da unidade; a RT confere no roteiro de visita.",
+      "limites": [
+       "embalagem íntegra | RDC 216/2004, item 4.7.3",
+       "dentro da validade | RDC 216/2004, item 4.7.5"
+      ],
+      "alergenicos": "Alergênicos: rótulo sem a advertência de alergênicos ou de glúten. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "armazenamento_refrigerado",
+      "numero": "PCC 2",
+      "produtos": [
+       "Sanduíche natural",
+       "Maionese de legumes"
+      ],
+      "equipamentos": [
+       "Geladeira"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não para Sanduíche natural, Maionese de legumes: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Geladeira (0 a 5 °C; manhã e noite).",
+      "limites": [
+       "abaixo de 5 °C | RDC 216/2004, itens 4.8.15 e 4.8.16",
+       "até 5 dias | RDC 216/2004, item 4.8.17"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por recipiente aberto ou gotejamento. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "armazenamento_seco",
+      "numero": null,
+      "produtos": [],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT e etiquetas em Validades e lotes.",
+      "limites": [
+       "conforme o Manual de Boas Práticas | RDC 216/2004, itens 4.7.6 e 4.7.7"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado em recipiente transferido sem identificação. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "coccao",
+      "numero": "PCC 3",
+      "produtos": [
+       "Maionese de legumes"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Planilha de cocção da unidade; a RT confere as leituras no roteiro de visita.",
+      "limites": [
+       "70 °C ou mais | RDC 216/2004, item 4.8.8",
+       "até 180 °C | RDC 216/2004, item 4.8.11"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por utensílio ou óleo compartilhado (empanado com glúten, crustáceos). Nesta unidade: ovos."
+     },
+     {
+      "id": "resfriamento",
+      "numero": "PCC 4",
+      "produtos": [
+       "Maionese de legumes"
+      ],
+      "equipamentos": [],
+      "respostas": "P1 sim: há medida de controle. P2 sim: a etapa foi feita para eliminar ou reduzir o perigo a nível aceitável.",
+      "noBopra": "Registro de resfriamento no app Bopra (leitura no início e ao fim das 2 horas).",
+      "limites": [
+       "de 60 °C a 10 °C em até 2 h; depois abaixo de 5 °C ou a -18 °C | RDC 216/2004, item 4.8.16"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado quando resfriado sem proteção junto de outros alimentos. Nesta unidade: ovos."
+     },
+     {
+      "id": "porcionamento",
+      "numero": null,
+      "produtos": [
+       "Sanduíche natural",
+       "Maionese de legumes"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Roteiro de visita da RT (higiene e manipulação).",
+      "limites": [
+       "tempo mínimo | RDC 216/2004, item 4.8.5"
+      ],
+      "alergenicos": "Alergênicos: contato cruzado por utensílio e superfície compartilhados; troca de porções. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "manutencao_fria",
+      "numero": "PCC 5",
+      "produtos": [
+       "Sanduíche natural",
+       "Maionese de legumes"
+      ],
+      "equipamentos": [
+       "Vitrine refrigerada"
+      ],
+      "respostas": "P1 sim. P2 não. P3 sim: o perigo pode aumentar. P4 não: nenhuma etapa seguinte elimina o perigo.",
+      "noBopra": "Medição de temperatura no Bopra: Vitrine refrigerada (1 a 9 °C; manhã, tarde e noite).",
+      "limites": [
+       "monitoramento regular | RDC 216/2004, item 4.10.3"
+      ],
+      "alergenicos": "Alergênicos: troca de utensílio de servir; contato entre preparações no balcão. Nesta unidade: trigo, ovos."
+     },
+     {
+      "id": "sobras",
+      "numero": null,
+      "produtos": [
+       "Sanduíche natural",
+       "Maionese de legumes"
+      ],
+      "equipamentos": [],
+      "respostas": "Perigo controlado pelos pré-requisitos (Boas Práticas e POP): não é PCC.",
+      "noBopra": "Etiqueta do aproveitamento e baixa por descarte em Validades e lotes.",
+      "limites": [
+       "até 5 dias | RDC 216/2004, item 4.8.17"
+      ],
+      "alergenicos": "Alergênicos: mistura de sobras perde a rastreabilidade dos ingredientes. Nesta unidade: trigo, ovos."
+     }
+    ],
+    "produtos": [
+     {
+      "nome": "Sanduíche natural",
+      "tipo": "ficha",
+      "familia": "Prontas, servidas frias",
+      "servico": "frio",
+      "alergenicos": [
+       "trigo"
+      ],
+      "fatos": [
+       "Sem cocção no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Servida fria, conforme o modo de preparo."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "nome": "Maionese de legumes",
+      "tipo": "ficha",
+      "familia": "Cozidas e servidas frias",
+      "servico": "frio",
+      "alergenicos": [
+       "ovos"
+      ],
+      "fatos": [
+       "Cocção encontrada no modo de preparo.",
+       "Guardada resfriada, conforme a ficha.",
+       "Resfriamento citado no modo de preparo.",
+       "Servida fria, conforme o modo de preparo."
+      ],
+      "passosCriticos": [],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     }
+    ],
+    "familias": [
+     {
+      "chave": "COZIDA_FRIA",
+      "produtos": [
+       "Maionese de legumes"
+      ],
+      "fluxo": [
+       "coccao",
+       "resfriamento",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     },
+     {
+      "chave": "PRONTA_FRIA",
+      "produtos": [
+       "Sanduíche natural"
+      ],
+      "fluxo": [
+       "recebimento_refrigerados",
+       "armazenamento_refrigerado",
+       "porcionamento",
+       "manutencao_fria",
+       "sobras"
+      ]
+     }
+    ],
+    "equipamentos": [
+     "Geladeira | 0 a 5 °C | REFRIGERACAO | manhã e noite",
+     "Vitrine refrigerada | 1 a 9 °C | EXPOSICAO_FRIA | manhã, tarde e noite"
+    ],
+    "pendencias": []
+   }
+  }
+ ]
+}

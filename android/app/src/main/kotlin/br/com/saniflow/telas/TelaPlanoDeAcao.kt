@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +34,7 @@ import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva
+import br.com.saniflow.core.relatorio.Acao5W2H
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.CampoDeFormulario
@@ -65,6 +67,8 @@ class ModeloDePlanoDeAcao(private val aplicacao: SaniflowApp) : ViewModel() {
         val nomeDaUnidade: String = "",
         val somenteLeitura: Boolean = false,
         val podeVerificar: Boolean = false,
+        /** Custo é campo financeiro: só quem vê custo informa (G17). */
+        val podeInformarCusto: Boolean = false,
         val apontamentos: List<NaoConformidade> = emptyList()
     )
 
@@ -79,16 +83,17 @@ class ModeloDePlanoDeAcao(private val aplicacao: SaniflowApp) : ViewModel() {
                 nomeDaUnidade = sessao.nomeDaUnidadeAtual,
                 somenteLeitura = sessao.perfil.somenteLeitura,
                 podeVerificar = sessao.perfil == Perfil.RESPONSAVEL_TECNICA || sessao.perfil == Perfil.NUTRICIONISTA,
+                podeInformarCusto = sessao.perfil.veCusto && !sessao.perfil.somenteLeitura,
                 apontamentos = itens
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Estado())
 
-    suspend fun atribuir(item: NaoConformidade, acao: String, responsavel: String, prazo: LocalDate) {
+    suspend fun atribuir(item: NaoConformidade, acao: String, responsavel: String, prazo: LocalDate, detalhes: Acao5W2H.Detalhes) {
         val sessao = aplicacao.sessao.estado.first()
         aplicacao.repositorioDeVisitas.atribuirAcaoCorretiva(
             item.id, sessao.unidadeAtual ?: error("Escolha uma unidade antes de continuar."),
-            acao, responsavel, prazo, sessao.autoria()
+            acao, responsavel, prazo, sessao.autoria(), detalhes
         )
     }
 
@@ -234,6 +239,7 @@ fun TelaPlanoDeAcao(aoVoltar: (() -> Unit)? = null, soAtrasadas: Boolean = false
                         }
                         Spacer(Modifier.height(Medidas.espacoCurto))
                         DetalheDaArea("Responsável", item.responsavel)
+                        if (Acao5W2H.temDetalhes(item)) ResumoDo5W2H(item)
                         if (item.acaoCorretiva != null || item.execucaoDescricao != null || item.resultadoEficacia != null) {
                             TextButton(onClick = { detalhesAbertos = !detalhesAbertos }) {
                                 Text(if (detalhesAbertos) "Recolher histórico" else "Ver histórico da ação")
@@ -296,16 +302,17 @@ fun TelaPlanoDeAcao(aoVoltar: (() -> Unit)? = null, soAtrasadas: Boolean = false
     edicao?.let { atual ->
         DialogoDaAcao(
             edicao = atual,
+            podeInformarCusto = estado.podeInformarCusto,
             erro = erro,
             salvando = salvando,
             aoCancelar = { if (!salvando) edicao = null },
-            aoSalvar = { descricao, responsavel, prazo, eficaz, completar ->
+            aoSalvar = { descricao, responsavel, prazo, eficaz, detalhes, completar ->
                 if (salvando) return@DialogoDaAcao
                 salvando = true
                 escopo.launch {
                     try {
                         when (atual.etapa) {
-                            EtapaDoDialogo.ATRIBUIR -> modelo.atribuir(atual.item, descricao, responsavel, requireNotNull(prazo))
+                            EtapaDoDialogo.ATRIBUIR -> modelo.atribuir(atual.item, descricao, responsavel, requireNotNull(prazo), detalhes)
                             EtapaDoDialogo.EXECUTAR -> modelo.registrarExecucao(atual.item, descricao)
                             EtapaDoDialogo.VERIFICAR -> modelo.verificar(atual.item, eficaz, descricao)
                         }
@@ -333,10 +340,11 @@ fun TelaPlanoDeAcao(aoVoltar: (() -> Unit)? = null, soAtrasadas: Boolean = false
 @Composable
 private fun DialogoDaAcao(
     edicao: EdicaoDaAcao,
+    podeInformarCusto: Boolean,
     erro: String?,
     salvando: Boolean,
     aoCancelar: () -> Unit,
-    aoSalvar: (String, String, LocalDate?, Boolean, (Boolean, String?) -> Unit) -> Unit
+    aoSalvar: (String, String, LocalDate?, Boolean, Acao5W2H.Detalhes, (Boolean, String?) -> Unit) -> Unit
 ) {
     val item = edicao.item
     var descricao by remember(item.id, edicao.etapa) {
@@ -350,6 +358,15 @@ private fun DialogoDaAcao(
     var prazoTexto by remember(item.id, edicao.etapa) { mutableStateOf(item.prazo.format(DATE_FORMATTER)) }
     var eficaz by remember(item.id, edicao.etapa) { mutableStateOf(true) }
     var erroDePrazo by remember(item.id, edicao.etapa) { mutableStateOf<String?>(null) }
+    // 5W2H (G17): opcional, recolhido até a pessoa pedir.
+    var detalhar by remember(item.id, edicao.etapa) { mutableStateOf(Acao5W2H.temDetalhes(item)) }
+    var porQue by remember(item.id, edicao.etapa) { mutableStateOf(item.porQue.orEmpty()) }
+    var onde by remember(item.id, edicao.etapa) { mutableStateOf(item.onde.orEmpty()) }
+    var como by remember(item.id, edicao.etapa) { mutableStateOf(item.como.orEmpty()) }
+    var custoTexto by remember(item.id, edicao.etapa) {
+        mutableStateOf(item.custoEstimadoCentavos?.let { Acao5W2H.custo(it).removePrefix("R$ ") }.orEmpty())
+    }
+    var erroDeCusto by remember(item.id, edicao.etapa) { mutableStateOf<String?>(null) }
 
     val titulo = when (edicao.etapa) {
         EtapaDoDialogo.ATRIBUIR -> "Definir ação corretiva"
@@ -368,6 +385,12 @@ private fun DialogoDaAcao(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(item.descricao, style = MaterialTheme.typography.bodySmall)
+                if (edicao.etapa != EtapaDoDialogo.ATRIBUIR && Acao5W2H.temDetalhes(item)) {
+                    Text(
+                        Acao5W2H.resumo(item).joinToString("\n") { "${it.rotulo}: ${it.valor}" },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 if (edicao.etapa == EtapaDoDialogo.VERIFICAR) {
                     Text("A execução informada: ${item.execucaoDescricao.orEmpty()}", style = MaterialTheme.typography.bodySmall)
                     SeletorDeOpcoes(opcoes = listOf(true, false), escolhida = eficaz,
@@ -398,6 +421,44 @@ private fun DialogoDaAcao(
                         erro = erroDePrazo,
                         habilitado = !salvando
                     )
+                    TextButton(onClick = { detalhar = !detalhar }, enabled = !salvando) {
+                        Text(if (detalhar) "Recolher 5W2H" else "Detalhar em 5W2H (opcional)")
+                    }
+                    if (detalhar) {
+                        CampoDeFormulario(
+                            rotulo = "Por quê / causa raiz",
+                            valor = porQue,
+                            aoMudar = { porQue = it.take(Acao5W2H.LIMITE_POR_QUE) },
+                            dica = "O que causou a não conformidade",
+                            linhas = 2,
+                            habilitado = !salvando
+                        )
+                        CampoDeFormulario(
+                            rotulo = "Onde",
+                            valor = onde,
+                            aoMudar = { onde = it.take(Acao5W2H.LIMITE_ONDE) },
+                            dica = "Setor, equipamento ou local",
+                            habilitado = !salvando
+                        )
+                        CampoDeFormulario(
+                            rotulo = "Como",
+                            valor = como,
+                            aoMudar = { como = it.take(Acao5W2H.LIMITE_COMO) },
+                            dica = "Passos para executar a correção",
+                            linhas = 3,
+                            habilitado = !salvando
+                        )
+                        if (podeInformarCusto) CampoDeFormulario(
+                            rotulo = "Quanto (custo estimado)",
+                            valor = custoTexto,
+                            aoMudar = { custoTexto = it; erroDeCusto = null },
+                            dica = "Ex.: 250,00",
+                            apoio = "Em reais. Deixe em branco se não houver custo.",
+                            erro = erroDeCusto,
+                            teclado = KeyboardType.Decimal,
+                            habilitado = !salvando
+                        )
+                    }
                 }
                 erro?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
@@ -415,8 +476,21 @@ private fun DialogoDaAcao(
                             null
                         }
                     } else null
-                    if (edicao.etapa != EtapaDoDialogo.ATRIBUIR || prazo != null) {
-                        aoSalvar(descricao, responsavel, prazo, eficaz) { sucesso, mensagem ->
+                    // Recolher o 5W2H só esconde os campos; o que foi digitado vai junto.
+                    val detalhando = edicao.etapa == EtapaDoDialogo.ATRIBUIR
+                    val custo = if (detalhando && podeInformarCusto) {
+                        try {
+                            Acao5W2H.lerCusto(custoTexto)
+                        } catch (falha: IllegalArgumentException) {
+                            erroDeCusto = falha.message
+                            detalhar = true
+                            -1L
+                        }
+                    } else null
+                    // Sem permissão de custo, o valor que a gestão gravou continua no servidor (o campo vai nulo e é ignorado).
+                    val detalhes = if (detalhando) Acao5W2H.Detalhes(porQue, onde, como, custo) else Acao5W2H.Detalhes()
+                    if ((edicao.etapa != EtapaDoDialogo.ATRIBUIR || prazo != null) && custo != -1L) {
+                        aoSalvar(descricao, responsavel, prazo, eficaz, detalhes) { sucesso, mensagem ->
                             if (!sucesso && mensagem != null) erroDePrazo = mensagem
                         }
                     }
@@ -425,6 +499,15 @@ private fun DialogoDaAcao(
         },
         dismissButton = { TextButton(onClick = aoCancelar, enabled = !salvando) { Text("Cancelar") } }
     )
+}
+
+/** Plano 5W2H da ação, só com o que foi preenchido (G17). */
+@Composable
+private fun ResumoDo5W2H(item: NaoConformidade) {
+    Column(Modifier.padding(top = 4.dp)) {
+        Text("Plano 5W2H", style = MaterialTheme.typography.labelLarge, color = LocalCores.current.tinta)
+        Acao5W2H.resumo(item).forEach { DetalheDaArea(it.rotulo, it.valor) }
+    }
 }
 
 private val DATE_FORMATTER: DateTimeFormatter =

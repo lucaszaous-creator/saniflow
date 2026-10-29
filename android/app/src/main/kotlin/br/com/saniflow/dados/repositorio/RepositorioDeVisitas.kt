@@ -25,6 +25,7 @@ import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.SituacaoDaAcaoCorretiva
 import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.Visita
+import br.com.saniflow.core.relatorio.Acao5W2H
 import br.com.saniflow.core.relatorio.RelatorioDeVisita
 import br.com.saniflow.core.sync.AcaoDeTrilha
 import br.com.saniflow.core.sync.Entidade
@@ -107,7 +108,12 @@ class RepositorioDeVisitas(
         val acaoCorretiva: String,
         val responsavel: String,
         val prazoIso: String,
-        val situacaoAcao: String
+        val situacaoAcao: String,
+        // 5W2H (G17): opcionais; null quando a pessoa não detalhou.
+        val porQue: String? = null,
+        val onde: String? = null,
+        val como: String? = null,
+        val custoEstimadoCentavos: Long? = null
     )
 
     @Serializable
@@ -221,6 +227,40 @@ class RepositorioDeVisitas(
             unidadeId = unidadeId
         )
         visita
+    }
+
+    /**
+     * Check-in com localização (G7): o ponto onde a visita começou, gravado logo
+     * depois da abertura, quando o aparelho consegue a coordenada. É informativo;
+     * sem permissão ou sem sinal a visita segue igual. Só a dona grava, uma vez,
+     * com a visita aberta — o servidor confere o mesmo e não deixa mudar depois.
+     * Os campos vão só nesta atualização: o servidor mescla e as próximas não os
+     * apagam.
+     */
+    suspend fun registrarCheckIn(visitaId: Id, ponto: br.com.saniflow.core.modelo.Coordenada, em: Instant, autoria: Autoria): Boolean = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val cabecalho = visitaDao.buscar(visitaId.valor) ?: return@withTransaction false
+        if (cabecalho.encerradaEm != null || cabecalho.donoId != autoria.profissionalId.valor) return@withTransaction false
+        if (!br.com.saniflow.core.checklist.CheckInDaVisita.pontoValido(ponto.latitude, ponto.longitude, ponto.precisaoEmMetros)) return@withTransaction false
+        permissaoDeEscrita.exigirModulo(Id(cabecalho.unidadeId), "visitas")
+        val corpo = buildJsonObject {
+            put("unidadeId", cabecalho.unidadeId)
+            put("checkInLatitude", ponto.latitude)
+            put("checkInLongitude", ponto.longitude)
+            ponto.precisaoEmMetros?.let { put("checkInPrecisaoM", it) }
+            put("checkInEmMillis", em.toEpochMilli())
+        }
+        auditoria.registrar(
+            entidade = Entidade.VISITA,
+            registroId = visitaId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.ALTERACAO,
+            descricao = "Check-in da visita · ${cabecalho.nomeDaUnidade}",
+            corpo = corpo.toString(),
+            autoria = autoria,
+            unidadeId = Id(cabecalho.unidadeId)
+        )
+        true
     }
 
     /** Responde um item. Grava na hora — o preenchimento não tem botão de salvar. */
@@ -439,14 +479,21 @@ class RepositorioDeVisitas(
         descricao: String,
         responsavel: String,
         prazo: LocalDate,
-        autoria: Autoria
+        autoria: Autoria,
+        detalhes: Acao5W2H.Detalhes = Acao5W2H.Detalhes()
     ): NaoConformidade {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         permissaoDeEscrita.exigirModulo(unidadeId, "visitas")
         val acao = descricao.trim()
         val dono = responsavel.trim()
+        val w = detalhes.normalizado()
         require(acao.length in 4..2000) { "Descreva a ação corretiva com pelo menos 4 caracteres." }
         require(dono.length in 3..160) { "Informe quem vai executar a correção." }
+        w.problema()?.let { throw IllegalArgumentException(it) }
+        // Custo é campo financeiro: o servidor só aceita da gestão (CAMPO_FINANCEIRO_NAO_PERMITIDO).
+        if (w.custoEstimadoCentavos != null && !permissaoDeEscrita.permiteCadastroTecnico()) {
+            throw SecurityException("Só a responsável técnica ou a nutricionista informa o custo estimado.")
+        }
         return banco.withTransaction {
             val atual = visitaDao.naoConformidade(apontamentoId.valor)
                 ?: error("Esta não conformidade não está disponível neste aparelho.")
@@ -456,7 +503,8 @@ class RepositorioDeVisitas(
             val status = atual.situacaoAcao?.let { runCatching { SituacaoDaAcaoCorretiva.valueOf(it) }.getOrNull() }
                 ?: SituacaoDaAcaoCorretiva.PENDENTE
             require(status == SituacaoDaAcaoCorretiva.PENDENTE) { "A ação já foi iniciada ou concluída." }
-            check(visitaDao.atribuirAcao(apontamentoId.valor, unidadeId.valor, acao, dono, prazo) == 1) {
+            check(visitaDao.atribuirAcao(apontamentoId.valor, unidadeId.valor, acao, dono, prazo,
+                    w.porQue, w.onde, w.como, w.custoEstimadoCentavos) == 1) {
                 "A ação mudou enquanto você a editava. Atualize e tente novamente."
             }
             auditoria.registrar(
@@ -467,7 +515,8 @@ class RepositorioDeVisitas(
                 descricao = "Ação corretiva atribuída",
                 corpo = JsonDoAplicativo.encodeToString(AcaoParaEnvio(
                     unidadeId = unidadeId.valor, acaoCorretiva = acao, responsavel = dono,
-                    prazoIso = prazo.toString(), situacaoAcao = SituacaoDaAcaoCorretiva.EM_ANDAMENTO.name
+                    prazoIso = prazo.toString(), situacaoAcao = SituacaoDaAcaoCorretiva.EM_ANDAMENTO.name,
+                    porQue = w.porQue, onde = w.onde, como = w.como, custoEstimadoCentavos = w.custoEstimadoCentavos
                 )),
                 autoria = autoria,
                 unidadeId = unidadeId,
@@ -588,7 +637,9 @@ class RepositorioDeVisitas(
         autoria: Autoria,
         profissional: String,
         registroProfissional: String?,
-        gerarPdf: suspend (RelatorioDeVisita) -> java.io.File
+        gerarPdf: suspend (RelatorioDeVisita) -> java.io.File,
+        /** Check-out com localização (G7): o ponto no momento da assinatura, quando há. */
+        checkOut: br.com.saniflow.core.modelo.Coordenada? = null
     ): java.io.File? = banco.withTransaction {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         val cabecalho = visitaDao.buscar(visitaId.valor) ?: return@withTransaction null
@@ -627,7 +678,7 @@ class RepositorioDeVisitas(
             tipo = TipoDeAlteracao.ATUALIZACAO,
             acao = AcaoDeTrilha.ASSINATURA,
             descricao = "Relatório assinado · ${cabecalho.nomeDaUnidade} · ${score.percentual}%",
-            corpo = JsonDoAplicativo.encodeToString(paraEnvio(encerrada, score.percentual)),
+            corpo = comCheckOut(JsonDoAplicativo.encodeToString(paraEnvio(encerrada, score.percentual)), checkOut, autoria.em),
             autoria = autoria,
             unidadeId = Id(cabecalho.unidadeId),
             valorAnterior = SituacaoDaVisita.EM_ANDAMENTO.name,
@@ -701,6 +752,18 @@ class RepositorioDeVisitas(
                 linha.paraDominio(linha.anexos.mapNotNull(anexos::get))
             }
         )
+    }
+
+    /** O corpo do encerramento com o ponto do check-out, só quando há ponto válido. */
+    private fun comCheckOut(corpo: String, ponto: br.com.saniflow.core.modelo.Coordenada?, em: Instant): String {
+        if (ponto == null || !br.com.saniflow.core.checklist.CheckInDaVisita.pontoValido(ponto.latitude, ponto.longitude, ponto.precisaoEmMetros)) return corpo
+        val base = JsonDoAplicativo.parseToJsonElement(corpo) as kotlinx.serialization.json.JsonObject
+        return kotlinx.serialization.json.JsonObject(base + buildJsonObject {
+            put("checkOutLatitude", ponto.latitude)
+            put("checkOutLongitude", ponto.longitude)
+            ponto.precisaoEmMetros?.let { put("checkOutPrecisaoM", it) }
+            put("checkOutEmMillis", em.toEpochMilli())
+        }).toString()
     }
 
     private fun paraEnvio(visita: Visita, score: Int?) = VisitaParaEnvio(

@@ -6,6 +6,7 @@
 // e servem ao servidor local de testes e às projeções do portal. Quem decide em
 // produção é o banco.
 import { createHash } from 'node:crypto';
+import { regrasDoModeloValidas } from './nota-da-visita.js';
 
 export const ROTEIRO_RDC216_ID='roteiro-rdc216';
 export const ROTEIRO_RDC216_NOME='Boas práticas · RDC 216/2004';
@@ -152,7 +153,19 @@ export function roteiroContractError(body,recordId){
   if(!Array.isArray(itens)||itens.length<1||itens.length>300)return 'ROTEIRO_INVALIDO';
   if(!itens.every(item=>validItem(item)))return 'ROTEIRO_INVALIDO';
   if(new Set(itens.map(item=>item.id.toLowerCase())).size!==itens.length||!continuousOrder(itens))return 'ROTEIRO_INVALIDO';
+  // Peso, item crítico e regras (migration 20261030080000_peso_e_condicoes_nos_modelos).
+  if(!regrasDoModeloValidas(itens))return 'ROTEIRO_INVALIDO';
+  // Orientação para quem responde (G15, migration 20261030160000_5w2h_e_referencia).
+  if(!itens.every(item=>referenciaValida(item.referencia)))return 'ROTEIRO_INVALIDO';
   return null;
+}
+
+/** Orientação do item (G15): ausente, ou texto de 1 a 500 caracteres; de controle, só tabulação e quebra de linha. */
+export const LIMITE_DA_REFERENCIA=500;
+export function referenciaValida(valor){
+  if(absent(valor))return true;
+  // eslint-disable-next-line no-control-regex
+  return typeof valor==='string'&&valor.trim().length>=1&&valor.length<=LIMITE_DA_REFERENCIA&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(valor);
 }
 
 /** Itens extras da visita: UUID novo, bloco "Itens extras", tipo conformidade ou texto, ordem contínua. */

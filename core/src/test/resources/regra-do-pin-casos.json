@@ -1,0 +1,24 @@
+{
+  "casos": [
+    { "pin": "482915", "erro": null },
+    { "pin": "102938", "erro": null },
+    { "pin": "112233", "erro": null },
+    { "pin": "135790", "erro": null },
+    { "pin": "000001", "erro": null },
+    { "pin": "567890", "erro": null },
+    { "pin": "000000", "erro": "REPETIDO" },
+    { "pin": "999999", "erro": "REPETIDO" },
+    { "pin": "123456", "erro": "SEQUENCIA" },
+    { "pin": "012345", "erro": "SEQUENCIA" },
+    { "pin": "456789", "erro": "SEQUENCIA" },
+    { "pin": "654321", "erro": "SEQUENCIA" },
+    { "pin": "987654", "erro": "SEQUENCIA" },
+    { "pin": "543210", "erro": "SEQUENCIA" },
+    { "pin": "12345", "erro": "FORMATO" },
+    { "pin": "1234567", "erro": "FORMATO" },
+    { "pin": "12a456", "erro": "FORMATO" },
+    { "pin": "", "erro": "FORMATO" },
+    { "pin": " 48291", "erro": "FORMATO" },
+    { "pin": "４８２９１５", "erro": "FORMATO" }
+  ]
+}

@@ -63,7 +63,14 @@ data class AcoesDoInicio(
     val aoRegistrarLote: () -> Unit = {},
     val aoNovoCompromisso: () -> Unit = {},
     val aoAbrirResfriamento: (Id) -> Unit = {},
-    val aoAbrirLote: (Id) -> Unit = {}
+    val aoAbrirLote: (Id) -> Unit = {},
+    val aoAbrirMural: () -> Unit = {},
+    val aoAbrirEscala: () -> Unit = {},
+    val aoAbrirTreinamentos: () -> Unit = {},
+    /** Ocorrências e reclamações (G8). */
+    val aoAbrirOcorrencias: () -> Unit = {},
+    /** Manutenção (G9): o equipamento da pendência, ou a lista de equipamentos quando há mais de um. */
+    val aoAbrirManutencao: (Id?) -> Unit = {}
 )
 
 /** `Bom dia`, `Boa tarde`, `Boa noite` — o mesmo corte que o Início já usava. */

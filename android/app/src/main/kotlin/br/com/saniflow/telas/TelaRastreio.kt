@@ -42,7 +42,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.captura.Qr
+import br.com.saniflow.core.etiqueta.DadosDaEtiqueta
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
+import br.com.saniflow.core.etiqueta.EtiquetaEmPdf
+import br.com.saniflow.core.etiqueta.FormatoDeEtiqueta
+import br.com.saniflow.core.etiqueta.MotivoDeReimpressao
+import br.com.saniflow.dados.local.paraDominio
+import br.com.saniflow.pdf.EtiquetaEmPdfNoAparelho
+import android.content.ClipData
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.flow.first
+import java.io.File
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Lote
 import br.com.saniflow.core.modelo.MovimentoDeLote
@@ -164,6 +177,74 @@ class ModeloDeRastreio(
         }
     }
 
+    // ── Etiqueta em PDF (item 14): diálogo de impressão do Android ou compartilhar ──
+
+    data class PedidoDeEtiqueta(val arquivo: File, val formato: FormatoDeEtiqueta, val compartilhar: Boolean, val titulo: String)
+
+    private val pedidoInterno = kotlinx.coroutines.flow.MutableStateFlow<PedidoDeEtiqueta?>(null)
+    val pedidoDeEtiqueta: StateFlow<PedidoDeEtiqueta?> = pedidoInterno
+    private val gerandoInterno = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val gerandoEtiqueta: StateFlow<Boolean> = gerandoInterno
+
+    /** O recolhimento é decisão da consultoria: responsável técnica e nutricionista, como a exclusão. */
+    val podeRecolher: StateFlow<Boolean> get() = podeExcluir
+
+    fun pedidoAtendido() { pedidoInterno.value = null }
+
+    /**
+     * Gera o PDF e só então registra a emissão (movimento, contagem e fila).
+     * Se o PDF falhar, nada é registrado.
+     */
+    fun emitirEtiqueta(formato: FormatoDeEtiqueta, copias: Int, posicao: Int, motivo: MotivoDeReimpressao?, compartilhar: Boolean) {
+        if (gerandoInterno.value) return
+        gerandoInterno.value = true
+        viewModelScope.launch {
+            falha.value = null
+            try {
+                val atual = lote.value ?: return@launch
+                val conteudo = EtiquetaEmPdf.conteudo(dadosDaEtiqueta(atual), formato)
+                val nome = "etiqueta-${atual.codigo.replace(Regex("[^\\w-]+"), "")}-${formato.name.lowercase()}.pdf"
+                val arquivo = EtiquetaEmPdfNoAparelho(aplicacao).gerar(conteudo, formato, copias, posicao, nome)
+                aplicacao.repositorioDeLotes.registrarEtiquetaEmPdf(loteId, copias, formato.rotulo, motivo, aplicacao.estadoDaSessao().autoria())
+                br.com.saniflow.sync.TrabalhoDeSincronizacao.agora(aplicacao)
+                pedidoInterno.value = PedidoDeEtiqueta(arquivo, formato, compartilhar, "Etiqueta ${atual.codigo}")
+            } catch (cancelamento: kotlinx.coroutines.CancellationException) {
+                throw cancelamento
+            } catch (erro: Exception) {
+                falha.value = erro.message ?: "Não foi possível gerar a etiqueta. Tente novamente."
+            } finally {
+                gerandoInterno.value = false
+            }
+        }
+    }
+
+    /** O que a etiqueta imprime; alérgicos só quando a ficha do produto os traz. */
+    private suspend fun dadosDaEtiqueta(lote: Lote): DadosDaEtiqueta {
+        val cadastro = aplicacao.banco.cadastroDao()
+        val produto = cadastro.produto(lote.produtoId.valor)
+        val fichas = cadastro.fichasDaUnidade(lote.unidadeId.valor).first().filter { !it.arquivado }.map { it.paraDominio() }
+            .filter { it.produtoId == lote.produtoId || it.id.valor == produto?.fichaTecnicaId }
+            .map { EtiquetaEmPdf.FichaDaEtiqueta(it.id.valor, it.substituiVersao?.valor, it.ingredientes.map { i -> i.insumoId.valor }) }
+        val insumos = cadastro.insumosAgora(lote.unidadeId.valor).map { it.paraDominio() }
+            .associate { it.id.valor to EtiquetaEmPdf.InsumoDaEtiqueta(it.alergenicos.map { a -> a.name }, it.podeConter.map { a -> a.name }) }
+        val (contem, podeConter) = EtiquetaEmPdf.alergicosDoProduto(fichas, insumos)
+        return DadosDaEtiqueta(
+            nomeDaUnidade = cadastro.unidade(lote.unidadeId.valor)?.nome ?: aplicacao.estadoDaSessao().nomeDaUnidadeAtual,
+            nomeDoProduto = lote.nomeDoProduto,
+            codigoDoLote = lote.codigo,
+            manipuladoEmIso = lote.validade.manipuladoEm.toString(),
+            venceEmIso = lote.validade.venceEm.toString(),
+            conservacao = lote.validade.conservacao.name,
+            responsavelNome = lote.autoria.nome,
+            responsavelRegistro = lote.autoria.registroProfissional,
+            alergenicos = contem,
+            podeConter = podeConter,
+            normas = aplicacao.repositorioDeLotes.normasDaUnidade(lote.unidadeId)
+        )
+    }
+
+    fun uriDe(arquivo: File) = FileProvider.getUriForFile(aplicacao, "${aplicacao.packageName}.arquivos", arquivo)
+
     suspend fun etiqueta(): EtiquetaDeManipulado? {
         val atual = lote.value ?: return null
         val sessao = aplicacao.estadoDaSessao()
@@ -177,7 +258,7 @@ class ModeloDeRastreio(
 }
 
 @Composable
-fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
+fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) -> Unit)? = null) {
     val modelo: ModeloDeRastreio = lembrarModelo { ModeloDeRastreio(it, loteId) }
     val erro by modelo.erro.collectAsStateWithLifecycle()
     val carregando by modelo.carregando.collectAsStateWithLifecycle()
@@ -190,6 +271,46 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
     var observacao by remember(loteId) { mutableStateOf("") }
     val podeExcluir by modelo.podeExcluir.collectAsStateWithLifecycle()
     var confirmandoExclusao by remember(loteId) { mutableStateOf(false) }
+    val gerandoEtiqueta by modelo.gerandoEtiqueta.collectAsStateWithLifecycle()
+    val pedidoDeEtiqueta by modelo.pedidoDeEtiqueta.collectAsStateWithLifecycle()
+    val podeRecolher by modelo.podeRecolher.collectAsStateWithLifecycle()
+    // null: fechado; true: compartilhar o PDF; false: abrir a impressão do sistema.
+    var etiquetaPara by remember(loteId) { mutableStateOf<Boolean?>(null) }
+    val contexto = LocalContext.current
+    LaunchedEffect(pedidoDeEtiqueta) {
+        val pedido = pedidoDeEtiqueta ?: return@LaunchedEffect
+        try {
+            if (pedido.compartilhar) {
+                val uri = modelo.uriDe(pedido.arquivo)
+                val envio = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"; putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = ClipData.newUri(contexto.contentResolver, pedido.titulo, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                contexto.startActivity(Intent.createChooser(envio, "Compartilhar etiqueta"))
+            } else {
+                EtiquetaEmPdfNoAparelho(contexto).imprimir(contexto, pedido.arquivo, pedido.formato, pedido.titulo)
+            }
+        } catch (_: Exception) {
+        } finally {
+            modelo.pedidoAtendido()
+        }
+    }
+    etiquetaPara?.let { compartilhar ->
+        lote?.let { atual ->
+            DialogoDeEtiqueta(
+                reimpressao = atual.etiquetasImpressas > 0,
+                jaImpressas = atual.etiquetasImpressas,
+                compartilhar = compartilhar,
+                gerando = gerandoEtiqueta,
+                aoConfirmar = { formato, copias, posicao, motivo ->
+                    etiquetaPara = null
+                    modelo.emitirEtiqueta(formato, copias, posicao, motivo, compartilhar)
+                },
+                aoCancelar = { etiquetaPara = null }
+            )
+        }
+    }
     if (confirmandoExclusao) {
         ConfirmacaoDeExclusao(
             titulo = "Excluir lote?",
@@ -305,6 +426,7 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
                         DetalheDaArea("Conservação", atual.validade.conservacao.descricaoEtiqueta.lowercase().replaceFirstChar { it.uppercase() }, Modifier.weight(1f))
                     }
                     DetalheDaArea("Responsável", atual.autoria.rotuloEtiqueta())
+                    DetalheDaArea("Etiquetas emitidas", if (atual.etiquetasImpressas == 0) "Nenhuma" else atual.etiquetasImpressas.toString())
                     atual.nomeDoLocal?.let { DetalheDaArea("Armazenamento", it) }
                     atual.baixa?.let { baixa ->
                         DetalheDaArea("Destinação", listOfNotNull(baixa.motivo.rotulo, baixa.observacao).joinToString(" · "), corDoValor = cores.critico)
@@ -335,12 +457,22 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
                 ) {
                     if (atual.ativo) {
+                        BotaoSecundario(if (gerandoEtiqueta) "Gerando etiqueta…" else "Imprimir etiqueta", habilitado = !gerandoEtiqueta) { etiquetaPara = false }
+                        BotaoSecundario("Compartilhar PDF da etiqueta", habilitado = !gerandoEtiqueta) { etiquetaPara = true }
+                        Text("A etiqueta sai por qualquer impressora que o celular já usa. Cada emissão fica no histórico do lote.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    }
+                    if (podeRecolher && aoAbrirRecolhimento != null) {
+                        BotaoSecundario("Rastrear ingredientes e recolher") { aoAbrirRecolhimento(loteId) }
+                    }
+                    if (atual.ativo) {
                         BotaoPrimario(if (escolhendoMotivo) "Fechar motivos" else "Registrar baixa") {
                             escolhendoMotivo = !escolhendoMotivo
                         }
                         AnimatedVisibility(escolhendoMotivo) {
                             SecaoDeFormulario("Motivo da baixa", detalhe = "Escolha o destino e confirme antes de registrar.") {
-                            MotivoDeBaixa.entries.forEach { motivo ->
+                            // Recolhimento só nasce na tela de recolhimento, que registra insumo, fornecedor e decisão.
+                            MotivoDeBaixa.entries.filter { it != MotivoDeBaixa.RECOLHIMENTO }.forEach { motivo ->
                                 BotaoSecundario(motivo.rotulo) {
                                     observacao = ""
                                     motivoSelecionado = motivo
@@ -372,6 +504,67 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit) {
             }
         }
     }
+}
+
+/** Formato, cópias e, na reimpressão, o motivo. Sem impressora integrada: o PDF vai para o sistema. */
+@Composable
+private fun DialogoDeEtiqueta(
+    reimpressao: Boolean,
+    jaImpressas: Int,
+    compartilhar: Boolean,
+    gerando: Boolean,
+    aoConfirmar: (FormatoDeEtiqueta, Int, Int, MotivoDeReimpressao?) -> Unit,
+    aoCancelar: () -> Unit
+) {
+    val cores = LocalCores.current
+    var formato by remember { mutableStateOf(FormatoDeEtiqueta.ETIQUETA_60X40) }
+    var copias by remember { mutableStateOf("1") }
+    var posicao by remember { mutableStateOf("1") }
+    var motivo by remember { mutableStateOf<MotivoDeReimpressao?>(null) }
+    val nCopias = copias.toIntOrNull()
+    val nPosicao = if (formato.emFolhaA4) posicao.toIntOrNull() else 1
+    val copiasOk = nCopias != null && nCopias in 1..200
+    val posicaoOk = nPosicao != null && nPosicao in 1..formato.porFolha
+    val rotuloCurto = { f: FormatoDeEtiqueta ->
+        when (f) {
+            FormatoDeEtiqueta.ETIQUETA_60X40 -> "60 × 40 mm"
+            FormatoDeEtiqueta.ETIQUETA_100X50 -> "100 × 50 mm"
+            FormatoDeEtiqueta.A4_21 -> "A4 · 21 por folha"
+            FormatoDeEtiqueta.A4_14 -> "A4 · 14 por folha"
+        }
+    }
+    AlertDialog(onDismissRequest = { if (!gerando) aoCancelar() },
+        title = { Text(if (reimpressao) "Reimprimir etiqueta" else "Etiqueta do lote") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (reimpressao) Text(if (jaImpressas == 1) "Este lote já tem 1 etiqueta emitida." else "Este lote já tem $jaImpressas etiquetas emitidas.",
+                    style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
+                Text("Formato", style = MaterialTheme.typography.labelMedium, color = cores.tinta2)
+                br.com.saniflow.design.SeletorDeOpcoes(FormatoDeEtiqueta.entries, formato, rotuloCurto) { escolhido ->
+                    formato = escolhido
+                    copias = if (escolhido.emFolhaA4) escolhido.porFolha.toString() else "1"
+                }
+                CampoDeFormulario("Cópias", copias, { copias = it.filter(Char::isDigit).take(3) }, teclado = KeyboardType.Number,
+                    erro = if (!copiasOk) "De 1 a 200 cópias." else null)
+                if (formato.emFolhaA4) CampoDeFormulario("Primeira posição livre na folha", posicao, { posicao = it.filter(Char::isDigit).take(2) },
+                    teclado = KeyboardType.Number, erro = if (!posicaoOk) "De 1 a ${formato.porFolha}." else null)
+                if (reimpressao) {
+                    Text("Motivo da reimpressão", style = MaterialTheme.typography.labelMedium, color = cores.tinta2)
+                    MotivoDeReimpressao.entries.forEach { opcao ->
+                        Row(Modifier.fillMaxWidth().clickable { motivo = opcao }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.RadioButton(selected = motivo == opcao, onClick = { motivo = opcao })
+                            Text(opcao.rotulo, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !gerando && copiasOk && posicaoOk && (!reimpressao || motivo != null), onClick = {
+                aoConfirmar(formato, nCopias ?: 1, nPosicao ?: 1, motivo)
+            }) { Text(if (compartilhar) "Gerar e compartilhar" else "Abrir impressão") }
+        },
+        dismissButton = { TextButton(enabled = !gerando, onClick = aoCancelar) { Text("Cancelar") } })
 }
 
 @Composable

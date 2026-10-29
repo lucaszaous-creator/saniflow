@@ -113,8 +113,33 @@ class SaniflowApp : Application() {
             cofre = cofre,
             sessao = sessao,
             bancoAtual = { banco },
-            prepararFaixas = { escopo.launch { prepararFaixasDeHoje() } }
+            prepararFaixas = { escopo.launch { prepararFaixasDeHoje() } },
+            guardarIdentidade = { recebida, credencial -> identidadeLocal.atualizar(recebida) { api.baixarLogo(credencial).getOrNull() } }
         )
+
+    /** Aparelho da cozinha e troca de pessoa por PIN (item 9). */
+    val aparelhoDaCozinha: br.com.saniflow.dados.repositorio.RepositorioDoAparelhoDaCozinha by lazy {
+        br.com.saniflow.dados.repositorio.RepositorioDoAparelhoDaCozinha(api, cofre, sessao, { repositorioDeAcesso },
+            { banco.sincronizacaoDao().pendentes().size })
+    }
+
+    /** Última lista de fornecedores, por conta, para consultar sem sinal. */
+    val fornecedoresLocal: br.com.saniflow.dados.FornecedoresLocal by lazy {
+        br.com.saniflow.dados.FornecedoresLocal(this) { sessao.escopoDoBanco }
+    }
+
+    /** Último mural e última "Minha escala" baixados, por conta, para ler sem sinal. */
+    val muralLocal: br.com.saniflow.dados.MuralLocal by lazy {
+        br.com.saniflow.dados.MuralLocal(this) { sessao.escopoDoBanco }
+    }
+    val escalaLocal: br.com.saniflow.dados.EscalaLocal by lazy {
+        br.com.saniflow.dados.EscalaLocal(this) { sessao.escopoDoBanco }
+    }
+
+    /** Identidade da consultoria para os PDFs, por conta, como o banco local. */
+    val identidadeLocal: br.com.saniflow.dados.IdentidadeLocal by lazy {
+        br.com.saniflow.dados.IdentidadeLocal(this) { sessao.escopoDoBanco }
+    }
 
     val repositorioDeLotes: RepositorioDeLotes get() =
         RepositorioDeLotes(
@@ -179,6 +204,16 @@ class SaniflowApp : Application() {
             pastaDeDocumentosPendentes = pastaDeDocumentosPendentes(sessao.escopoDoBanco)
         )
 
+    /** Ocorrências e reclamações (G8): registro sem sinal pela equipe, investigação pela gestão. */
+    val repositorioDeOcorrencias: br.com.saniflow.dados.repositorio.RepositorioDeOcorrencias get() =
+        br.com.saniflow.dados.repositorio.RepositorioDeOcorrencias(
+            banco = banco,
+            dao = banco.ocorrenciaDao(),
+            cadastroDao = banco.cadastroDao(),
+            auditoria = auditoria,
+            permissaoDeEscrita = permissaoDeEscrita
+        )
+
     /** Leitura do Início e da tela Mais: não grava, só reúne o banco local. */
     val repositorioDoPainel: br.com.saniflow.dados.repositorio.RepositorioDoPainel get() =
         br.com.saniflow.dados.repositorio.RepositorioDoPainel(
@@ -186,7 +221,8 @@ class SaniflowApp : Application() {
             loteDao = banco.loteDao(),
             temperaturaDao = banco.temperaturaDao(),
             visitaDao = banco.visitaDao(),
-            repositorioDeCadastro = repositorioDeCadastro
+            repositorioDeCadastro = repositorioDeCadastro,
+            ocorrenciaDao = banco.ocorrenciaDao()
         )
 
     /** PDFs de documento à espera de envio, separados por conta como o banco. */
@@ -194,6 +230,9 @@ class SaniflowApp : Application() {
         java.io.File(filesDir, "documentos-pendentes/${br.com.saniflow.dados.rede.hashDeAnexo(escopo.toByteArray())}")
 
     val captura: CapturaComCarimbo by lazy { CapturaComCarimbo(this) }
+
+    /** Trabalho curto que não pode morrer com a tela (check-in da visita, G7). */
+    fun emSegundoPlano(bloco: suspend () -> Unit) { escopo.launch { runCatching { bloco() } } }
     val relatorioEmPdf: RelatorioEmPdf by lazy { RelatorioEmPdf(this) }
 
     override fun onCreate() {

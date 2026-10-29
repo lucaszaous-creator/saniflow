@@ -105,5 +105,12 @@ enum class MotivoDeBaixa(val rotulo: String, val contaComoPerda: Boolean) {
     DESCARTE_VENCIMENTO("Descarte por vencimento", true),
     DESCARTE_AVARIA("Descarte por avaria", true),
     DESCARTE_TEMPERATURA("Descarte por desvio de temperatura", true),
-    DEVOLUCAO("Devolução ao fornecedor", false)
+    DEVOLUCAO("Devolução ao fornecedor", false),
+
+    /**
+     * Lote retirado num recolhimento (recall): saiu porque um insumo ou um lote
+     * do fornecedor foi recolhido. Conta como perda e só nasce pela tela de
+     * recolhimento, que registra o insumo, o fornecedor e quem decidiu.
+     */
+    RECOLHIMENTO("Recolhimento (recall)", true)
 }

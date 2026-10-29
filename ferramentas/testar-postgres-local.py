@@ -1333,6 +1333,39 @@ select public.billing_status('{uid(20)}')->>'status'='none';""",expected='t')
             execute('Cozinha não lê status financeiro',sql=actor(3)+f"""
 do $$ begin begin perform public.billing_status('{uid(10)}');
 raise exception 'Billing acessível à cozinha'; exception when insufficient_privilege then null; end; end $$; select true;""",expected='t')
+        if (ROOT/'infra/supabase/migrations/20261030020000_identidade_da_organizacao.sql').exists():
+            # Identidade da consultoria nos relatórios (docs/plano-ondas-1-4.md, item 1).
+            execute('Identidade: tabela privada fechada para authenticated',sql="""
+select not has_table_privilege('authenticated','app_private.organization_identity','SELECT')
+and not has_table_privilege('authenticated','app_private.organization_identity','UPDATE');""",expected='t')
+            execute('Identidade: gestor grava com versão e cozinha lê sem gravar',sql=actor(1)+f"""
+select public.save_organization_identity('{uid(10)}',0,'{{"nomeDeExibicao":"Nutri A","registro":"CRN-3 1"}}')->>'versao'='1';""",expected='t')
+            execute('Identidade: cozinha lê o nome e não altera',sql=actor(3)+f"""
+do $$ begin begin perform public.save_organization_identity('{uid(10)}',1,'{{"nomeDeExibicao":"Invasao"}}');
+raise exception 'Cozinha alterou a identidade'; exception when insufficient_privilege then null; end; end $$;
+select public.organization_identity('{uid(10)}')->>'nomeDeExibicao'='Nutri A';""",expected='t')
+            execute('Identidade: outra organização não lê nem grava',sql=actor(4)+f"""
+do $$ begin
+begin perform public.organization_identity('{uid(10)}'); raise exception 'Identidade de outro tenant lida'; exception when insufficient_privilege then null; end;
+begin perform public.save_organization_identity('{uid(10)}',1,'{{"nomeDeExibicao":"Outra"}}'); raise exception 'Identidade de outro tenant gravada'; exception when insufficient_privilege then null; end;
+end $$; select true;""",expected='t')
+            execute('Identidade: versão antiga e logo falso são recusados; PNG verdadeiro entra',sql=actor(1)+f"""
+do $$ begin
+begin perform public.save_organization_identity('{uid(10)}',0,'{{"nomeDeExibicao":"Atrasada"}}'); raise exception 'Versão antiga aceita'; exception when serialization_failure then null; end;
+begin perform public.save_organization_logo('{uid(10)}',1,'image/png',encode(convert_to('<svg onload=x>','UTF8'),'base64')); raise exception 'SVG aceito como PNG'; exception when invalid_parameter_value then null; end;
+begin perform public.save_organization_logo('{uid(10)}',1,'image/png',encode('\\xffd8ffe0'::bytea,'base64')); raise exception 'JPEG aceito como PNG'; exception when invalid_parameter_value then null; end;
+perform public.save_organization_logo('{uid(10)}',1,'image/png',encode('\\x89504e470d0a1a0a0000000d49484452'::bytea,'base64'));
+end $$;
+select public.organization_identity('{uid(10)}')->>'logoSha256' ~ '^[0-9a-f]{{64}}$'
+and public.organization_identity_logo('{uid(10)}')->>'mime'='image/png'
+and public.organization_identity('{uid(10)}')->>'versao'='2';""",expected='t')
+            execute('Identidade: cozinha não restaura; gestor volta ao padrão sem logo',sql=actor(3)+f"""
+do $$ begin begin perform public.reset_organization_identity('{uid(10)}',2);
+raise exception 'Cozinha restaurou a identidade'; exception when insufficient_privilege then null; end; end $$;
+"""+actor(1)+f"""
+do $$ begin perform public.reset_organization_identity('{uid(10)}',2); end $$;
+select public.organization_identity('{uid(10)}')->>'versao'='0' and public.organization_identity_logo('{uid(10)}') is null
+and public.organization_identity('{uid(10)}')->>'nomeDeExibicao'<>'Nutri A';""",expected='t')
             execute('Stripe worker reserva intenção idempotente e vincula customer',sql=f"""
 set role saniflow_billing_worker;
 do $$ declare first_result jsonb; second_result jsonb; begin

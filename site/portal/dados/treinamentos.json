@@ -1,0 +1,911 @@
+{
+  "versao": 1,
+  "conferidaEm": "2026-10-28",
+  "aviso": "Cursos curtos do Bopra para a equipe da cozinha, com texto próprio. Não substituem a carga horária mínima que a norma do seu estado ou município pede. Vale sempre o texto publicado no Diário Oficial.",
+  "requisitoLegal": {
+    "texto": "Pela RDC 216/2004, quem manipula alimentos precisa ser supervisionado e capacitado periodicamente em higiene pessoal, manipulação higiênica e doenças transmitidas por alimentos, com comprovação por documento. O responsável pelas atividades de manipulação precisa de curso que trate, no mínimo, de contaminantes alimentares, doenças transmitidas por alimentos, manipulação higiênica e Boas Práticas. A norma federal não fixa a periodicidade em meses: a validade de cada curso no Bopra é uma escolha da consultoria. Em São Paulo, até 31/01/2027 vale a Portaria CVS 5/2013; a partir de 01/02/2027 passa a valer a CVS 3/2026, que pede curso de Boas Práticas de no mínimo 8 horas e registro com conteúdo, carga horária, data e assinaturas. Na cidade de São Paulo, a Portaria SMS 2.619/2011 já pede curso de no mínimo 8 horas. O registro de conclusão do Bopra comprova cada curso curto feito, mas não substitui sozinho essa carga horária.",
+    "normas": [
+      {
+        "id": "rdc-216-2004",
+        "referencia": "itens 4.6.7 e 4.12.2"
+      },
+      {
+        "id": "portaria-cvs-5-2013-sp",
+        "referencia": "vale no estado de São Paulo até 31/01/2027"
+      },
+      {
+        "id": "portaria-cvs-3-2026-sp",
+        "referencia": "arts. 21, 22 e 173 (a partir de 01/02/2027)"
+      },
+      {
+        "id": "portaria-sms-2619-2011-sp",
+        "referencia": "item 16.1.4 (cidade de São Paulo)"
+      }
+    ]
+  },
+  "cursos": [
+    {
+      "id": "higiene-das-maos",
+      "versao": 1,
+      "titulo": "Higiene pessoal e das mãos",
+      "resumo": "Quando e como lavar as mãos, o que tirar antes de entrar na cozinha e quando o manipulador deve ser afastado.",
+      "duracaoMinutos": 7,
+      "publico": [
+        "manipuladores",
+        "lideres"
+      ],
+      "notaMinima": 80,
+      "validadeMeses": 12,
+      "normas": [
+        {
+          "id": "rdc-216-2004",
+          "referencia": "itens 4.6.1 a 4.6.7 e 4.8.4"
+        },
+        {
+          "id": "portaria-sms-2619-2011-sp",
+          "referencia": "itens 15.34.1 e 15.34.2 (cidade de São Paulo)"
+        },
+        {
+          "id": "portaria-cvs-3-2026-sp",
+          "referencia": "arts. 8º a 18 (a partir de 01/02/2027)"
+        }
+      ],
+      "licoes": [
+        {
+          "id": "por-que-as-maos",
+          "titulo": "Por que as mãos importam tanto",
+          "conteudo": [
+            "Suas mãos tocam tudo: o celular, a maçaneta, o lixo, o frango cru, a salada pronta. Bactérias e vírus pegam carona nesse caminho.",
+            "Muitos surtos de diarreia e vômito em escolas e hospitais começam numa mão mal lavada. Você não vê a sujeira, mas ela está lá.",
+            "Lavar as mãos é a forma mais barata e mais rápida de proteger quem come a sua comida. Leva menos de um minuto."
+          ]
+        },
+        {
+          "id": "quando-lavar",
+          "titulo": "Quando lavar as mãos",
+          "conteudo": [
+            "Ao chegar ao trabalho, antes de começar.",
+            "Antes e depois de manipular alimentos.",
+            "Depois de usar o banheiro.",
+            "Depois de mexer em lixo, cru (carne, ovo, frango), caixa de entrega, dinheiro ou celular.",
+            "Depois de tossir, espirrar, assoar o nariz ou tocar no cabelo e no rosto.",
+            "Ao voltar de qualquer pausa e sempre que achar que sujou. Na dúvida, lave."
+          ]
+        },
+        {
+          "id": "como-lavar",
+          "titulo": "Como lavar do jeito certo",
+          "conteudo": [
+            "1. Molhe as mãos e os antebraços. 2. Use sabonete líquido da pia exclusiva para mãos (nunca a pia de louça ou de alimentos).",
+            "3. Esfregue palmas, costas das mãos, entre os dedos, polegares, pontas dos dedos e unhas, punhos e antebraços.",
+            "4. Enxágue bem. 5. Seque com papel toalha descartável. 6. Se a torneira for manual, feche usando o papel. 7. Aplique o antisséptico, se a unidade usar.",
+            "Esfregue por pelo menos 40 segundos, ou pelo tempo indicado pelo fabricante do produto. É o tempo que a Portaria CVS 3/2026 vai exigir em São Paulo a partir de 01/02/2027; a RDC 216 não fixa um número, mas é uma boa regra em qualquer lugar.",
+            "Luva não substitui lavagem: lave antes de calçar e troque a luva quando trocar de tarefa."
+          ]
+        },
+        {
+          "id": "adornos-e-uniforme",
+          "titulo": "Adornos, unhas, cabelo e uniforme",
+          "conteudo": [
+            "Antes de manipular, tire anel (inclusive aliança), pulseira, relógio, brinco, colar, piercing e maquiagem. Eles juntam sujeira e podem cair na comida.",
+            "Unhas curtas, limpas e sem esmalte ou base. Unha postiça também não.",
+            "Cabelo preso e todo coberto por touca ou rede. A RDC 216 não permite barba para manipuladores.",
+            "Uniforme limpo, trocado no mínimo todo dia e usado só dentro da unidade. Não venha de casa com ele.",
+            "Durante o preparo: não fume, não coma, não cuspa, não tussa nem espirre sobre os alimentos, não fale sem necessidade, não cante, não assobie e não mexa em dinheiro (RDC 216, item 4.6.5)."
+          ]
+        },
+        {
+          "id": "saude-e-afastamento",
+          "titulo": "Saúde: quando avisar e se afastar",
+          "conteudo": [
+            "Avise o responsável (a nutricionista ou o líder) antes de começar se tiver: diarreia, vômito, febre, dor de garganta com febre, olhos ou pele com infecção, ou corte e ferida nas mãos e braços.",
+            "Quem tem lesões ou sintomas que possam contaminar a comida deve ser afastado da manipulação enquanto durarem. Isso protege os clientes e não é punição.",
+            "Com corte ou ferida nas mãos, quem decide se você pode trabalhar, e em qual tarefa, é o responsável. Não decida sozinho.",
+            "A unidade deve registrar o controle de saúde dos manipuladores (RDC 216, item 4.6.1). Os exames pedidos dependem da norma local: na cidade de São Paulo, a Portaria SMS 2.619/2011 pede coprocultura e parasitológico na admissão e a cada seis meses; no estado de São Paulo, a CVS 3/2026 vai pedir exames anuais a partir de 01/02/2027."
+          ]
+        }
+      ],
+      "questionario": {
+        "perguntas": [
+          {
+            "id": "hm-q1",
+            "enunciado": "Você acabou de temperar frango cru e agora vai montar a salada. O que fazer?",
+            "alternativas": [
+              "Limpar as mãos no avental e seguir",
+              "Lavar as mãos com sabonete líquido antes de tocar na salada",
+              "Só passar álcool em gel por cima",
+              "Nada, se a salada for servida logo"
+            ],
+            "correta": 1,
+            "explicacao": "Quem mexe em alimento cru deve lavar as mãos antes de tocar em alimento pronto (RDC 216, item 4.8.4)."
+          },
+          {
+            "id": "hm-q2",
+            "enunciado": "Qual destes itens pode ficar no corpo durante a manipulação?",
+            "alternativas": [
+              "Aliança de casamento",
+              "Relógio à prova d'água",
+              "Brinco pequeno",
+              "Nenhum deles"
+            ],
+            "correta": 3,
+            "explicacao": "Todos os adornos devem ser retirados durante a manipulação, inclusive aliança (RDC 216, item 4.6.6)."
+          },
+          {
+            "id": "hm-q3",
+            "enunciado": "Onde você deve lavar as mãos?",
+            "alternativas": [
+              "Na pia exclusiva para mãos, com sabonete líquido e papel toalha",
+              "Na cuba onde se lavam os legumes",
+              "Na pia da louça, que tem mais espaço",
+              "Em qualquer torneira, desde que tenha água quente"
+            ],
+            "correta": 0,
+            "explicacao": "A lavagem das mãos é feita na pia própria para isso, para não contaminar alimentos e utensílios."
+          },
+          {
+            "id": "hm-q4",
+            "enunciado": "Você acordou com diarreia. O que fazer?",
+            "alternativas": [
+              "Trabalhar normalmente usando luvas",
+              "Não falar nada para não perder o dia",
+              "Avisar o responsável antes de começar, para ser afastado da manipulação",
+              "Tomar remédio e ir direto para a cozinha"
+            ],
+            "correta": 2,
+            "explicacao": "Quem tem sintomas que possam contaminar o alimento deve ser afastado enquanto eles durarem (RDC 216, item 4.6.2)."
+          },
+          {
+            "id": "hm-q5",
+            "enunciado": "Com que frequência o uniforme deve ser trocado, no mínimo?",
+            "alternativas": [
+              "Uma vez por semana",
+              "Todos os dias",
+              "Só quando aparecer mancha",
+              "A cada dois dias"
+            ],
+            "correta": 1,
+            "explicacao": "O uniforme deve ser trocado no mínimo diariamente e usado só dentro da unidade (RDC 216, item 4.6.3)."
+          }
+        ]
+      },
+      "conferir": [
+        "Os 40 segundos de fricção estão no art. 18, § 1º, da CVS 3/2026, lido em cópia não oficial; conferir no DOE-SP. O texto da CVS 5/2013, que vale até 31/01/2027, não foi conferido para este ponto.",
+        "Exames dos manipuladores: semestrais na capital (Portaria SMS 2.619/2011) e anuais no estado a partir de 01/02/2027 (CVS 3/2026, arts. 8º a 10). Em outros estados depende da norma local.",
+        "A ordem dos passos da lavagem é boa prática consolidada, não texto literal de norma."
+      ]
+    },
+    {
+      "id": "temperaturas-seguras",
+      "versao": 1,
+      "titulo": "Temperaturas seguras",
+      "resumo": "Os números que mantêm a comida fora da zona de perigo, do freezer ao balcão, e como usar o termômetro.",
+      "duracaoMinutos": 8,
+      "publico": [
+        "manipuladores",
+        "lideres"
+      ],
+      "notaMinima": 80,
+      "validadeMeses": 12,
+      "normas": [
+        {
+          "id": "rdc-216-2004",
+          "referencia": "itens 4.8.8 a 4.8.18 e 4.10.3"
+        },
+        {
+          "id": "portaria-sms-2619-2011-sp",
+          "referencia": "itens 6.29, 7.21, 7.22, 7.28 e 9.22 a 9.25 (cidade de São Paulo)"
+        },
+        {
+          "id": "portaria-cvs-3-2026-sp",
+          "referencia": "arts. 44, 48, 53, 59, 60, 67 e 68 (a partir de 01/02/2027)"
+        },
+        {
+          "id": "portaria-cvs-5-2013-sp",
+          "referencia": "vale no estado de São Paulo até 31/01/2027"
+        }
+      ],
+      "licoes": [
+        {
+          "id": "zona-de-perigo",
+          "titulo": "A zona de perigo",
+          "conteudo": [
+            "Bactérias se multiplicam rápido na comida morna, entre a geladeira e o fogão. Quanto mais tempo nessa faixa, maior o risco.",
+            "Regra prática: comida fria bem fria, comida quente bem quente, e o mínimo de tempo no meio do caminho.",
+            "Os números deste curso vêm da RDC 216/2004, que vale no Brasil todo. Estados e municípios podem ser mais rígidos, e aí vale a regra mais rígida. Em São Paulo, até 31/01/2027 vale a Portaria CVS 5/2013; a partir de 01/02/2027 passa a valer a CVS 3/2026, e avisamos onde ela muda os números. Na dúvida, siga o manual de Boas Práticas da sua unidade."
+          ]
+        },
+        {
+          "id": "geladeira-e-freezer",
+          "titulo": "Geladeira, freezer e descongelamento",
+          "conteudo": [
+            "Comida pronta guardada na geladeira: abaixo de 5 °C. Congelada: -18 °C ou menos (RDC 216, item 4.8.16).",
+            "Prato pronto guardado a 4 °C ou menos dura no máximo 5 dias pela RDC 216 (item 4.8.17); entre 4 °C e 5 °C, o prazo tem de ser menor. Na cidade de São Paulo, a Portaria SMS 2.619/2011 já usa 3 dias a 4 °C, e no estado de São Paulo a CVS 3/2026 também vai usar 3 dias a partir de 01/02/2027.",
+            "Descongele na geladeira, abaixo de 5 °C, ou no micro-ondas se for cozinhar logo em seguida. Nunca na pia ou em cima da bancada.",
+            "Descongelou e não vai usar agora? Mantenha na geladeira. Nunca congele de novo.",
+            "Anote a temperatura dos equipamentos no app ou na planilha (RDC 216, item 4.8.18). Na cidade de São Paulo isso já é pedido no mínimo duas vezes por dia, e no estado de São Paulo passa a ser a partir de 01/02/2027."
+          ]
+        },
+        {
+          "id": "coccao-e-reaquecimento",
+          "titulo": "Cocção e reaquecimento",
+          "conteudo": [
+            "Ao cozinhar, todas as partes do alimento devem chegar a pelo menos 70 °C (RDC 216, item 4.8.8). Na cidade de São Paulo, a Portaria SMS 2.619/2011 já pede 74 °C; no estado de São Paulo, a CVS 3/2026 vai pedir 75 °C no centro do alimento a partir de 01/02/2027.",
+            "Confira com termômetro no ponto mais grosso, não só pela cor. Frango rosado por dentro volta para o fogo.",
+            "Reaquecimento: a RDC 216 não traz número próprio; use pelo menos os 70 °C da cocção e siga o manual da unidade. Na cidade de São Paulo o reaquecimento já é a 74 °C, e no estado de São Paulo passa a 75 °C em todas as partes a partir de 01/02/2027.",
+            "Óleo de fritura: no máximo 180 °C. Troque quando escurecer, fizer muita espuma ou soltar fumaça (RDC 216, item 4.8.11)."
+          ]
+        },
+        {
+          "id": "resfriamento",
+          "titulo": "Resfriar comida pronta",
+          "conteudo": [
+            "Sobrou feijão e vai guardar? Ele precisa cair de 60 °C para 10 °C em até 2 horas. Depois vai para a geladeira abaixo de 5 °C ou para o congelador a -18 °C ou menos (RDC 216, item 4.8.16). A regra de São Paulo é a mesma.",
+            "Panela grande cheia esfria devagar demais. Divida em recipientes rasos.",
+            "Use banho de gelo ou ultracongelador se a unidade tiver. Mexa de vez em quando.",
+            "Não deixe esfriando na bancada até o fim do turno."
+          ]
+        },
+        {
+          "id": "distribuicao",
+          "titulo": "No balcão: quente e frio",
+          "conteudo": [
+            "Quente: acima de 60 °C, por no máximo 6 horas (RDC 216, item 4.8.15).",
+            "São Paulo detalha mais: quente a 60 °C ou mais por até 6 h, e abaixo de 60 °C só até 1 h; frio até 10 °C por até 4 h, e entre 10 °C e 21 °C só até 2 h. A cidade de São Paulo já usa esses números (Portaria SMS 2.619/2011) e o estado passa a usar a partir de 01/02/2027 (CVS 3/2026).",
+            "A RDC 216 não fixa número para o frio no balcão, mas exige monitorar a temperatura dos equipamentos de exposição.",
+            "Passou do tempo ou da temperatura? Descarte. Não volte para a panela nem para a geladeira."
+          ]
+        },
+        {
+          "id": "termometro",
+          "titulo": "Usando o termômetro",
+          "conteudo": [
+            "Higienize a haste antes e depois de cada uso (álcool 70% ou o produto indicado no POP).",
+            "Espete no centro da peça mais grossa, sem encostar no osso ou no fundo da panela.",
+            "Espere o número parar de subir e anote na hora, no app ou na planilha.",
+            "Valor fora do limite? Corrija (volte ao fogo, mude de equipamento ou descarte) e registre o que fez. Avise o responsável."
+          ]
+        }
+      ],
+      "questionario": {
+        "perguntas": [
+          {
+            "id": "ts-q1",
+            "enunciado": "Pela RDC 216, qual temperatura mínima todas as partes do alimento devem atingir na cocção?",
+            "alternativas": [
+              "50 °C",
+              "60 °C",
+              "70 °C",
+              "100 °C"
+            ],
+            "correta": 2,
+            "explicacao": "A RDC 216 (item 4.8.8) pede no mínimo 70 °C em todas as partes. Em São Paulo os números são maiores: 74 °C na capital e 75 °C no estado a partir de 01/02/2027."
+          },
+          {
+            "id": "ts-q2",
+            "enunciado": "Como descongelar um peixe que só vai ser preparado amanhã?",
+            "alternativas": [
+              "Na pia, em água corrente",
+              "Na geladeira, abaixo de 5 °C",
+              "Em cima da bancada, coberto",
+              "Ao sol, para ser mais rápido"
+            ],
+            "correta": 1,
+            "explicacao": "O descongelamento deve ser feito sob refrigeração abaixo de 5 °C (RDC 216, item 4.8.13)."
+          },
+          {
+            "id": "ts-q3",
+            "enunciado": "Você vai guardar o arroz que sobrou do almoço. Em quanto tempo ele deve ir de 60 °C para 10 °C?",
+            "alternativas": [
+              "Até 2 horas",
+              "Até 6 horas",
+              "Até o fim do turno",
+              "Não há prazo"
+            ],
+            "correta": 0,
+            "explicacao": "O resfriamento deve levar o alimento de 60 °C a 10 °C em até 2 horas (RDC 216, item 4.8.16)."
+          },
+          {
+            "id": "ts-q4",
+            "enunciado": "No balcão térmico, o alimento quente deve ficar:",
+            "alternativas": [
+              "Acima de 40 °C, sem limite de tempo",
+              "Acima de 60 °C, por no máximo 6 horas",
+              "Acima de 60 °C, o dia todo",
+              "A qualquer temperatura, se estiver tampado"
+            ],
+            "correta": 1,
+            "explicacao": "A conservação a quente é acima de 60 °C por no máximo 6 horas (RDC 216, item 4.8.15)."
+          },
+          {
+            "id": "ts-q5",
+            "enunciado": "Uma carne foi descongelada ontem e não foi usada. O que fazer?",
+            "alternativas": [
+              "Congelar de novo",
+              "Deixar fora da geladeira até usar",
+              "Manter na geladeira e usar dentro da validade definida pela unidade",
+              "Lavar com água quente e congelar"
+            ],
+            "correta": 2,
+            "explicacao": "Alimento descongelado fica sob refrigeração e não pode ser recongelado (RDC 216, item 4.8.14)."
+          }
+        ]
+      },
+      "conferir": [
+        "Números da CVS 3/2026 (75 °C, tabela de distribuição, 3 dias a 4 °C, registro 2 vezes por dia) e da Portaria SMS 2.619/2011 vêm do catálogo de legislação do Bopra; conferir no texto oficial.",
+        "Os limites da CVS 5/2013, que vale no estado de São Paulo até 31/01/2027, não foram conferidos; por isso o curso não cita números dela.",
+        "Fora de São Paulo, conferir se a vigilância estadual ou municipal tem norma própria com números diferentes (por exemplo, a Portaria SES/RS 799/2023).",
+        "Álcool 70% na haste do termômetro é boa prática; confirmar o produto previsto no POP da unidade."
+      ]
+    },
+    {
+      "id": "validade-e-identificacao",
+      "versao": 1,
+      "titulo": "Validade e identificação de alimentos",
+      "resumo": "O que escrever na etiqueta, como organizar o estoque pelo vencimento e quando jogar fora.",
+      "duracaoMinutos": 6,
+      "publico": [
+        "manipuladores",
+        "lideres"
+      ],
+      "notaMinima": 80,
+      "validadeMeses": 12,
+      "normas": [
+        {
+          "id": "rdc-216-2004",
+          "referencia": "itens 4.7, 4.8.6, 4.8.17 e 4.8.18"
+        },
+        {
+          "id": "rdc-727-2022",
+          "referencia": "art. 32 (conservação depois de aberto)"
+        },
+        {
+          "id": "portaria-cvs-3-2026-sp",
+          "referencia": "arts. 37 a 39, 44 a 46 e 53 (a partir de 01/02/2027)"
+        }
+      ],
+      "licoes": [
+        {
+          "id": "por-que-etiquetar",
+          "titulo": "Por que etiquetar",
+          "conteudo": [
+            "Pote sem etiqueta é pote sem história: ninguém sabe o que é, quando foi feito nem até quando pode usar.",
+            "A etiqueta evita servir comida vencida e evita desperdício, porque mostra o que precisa sair primeiro.",
+            "É também uma das primeiras coisas que o fiscal da vigilância abre na geladeira."
+          ]
+        },
+        {
+          "id": "etiqueta-do-preparado",
+          "titulo": "Etiqueta do alimento preparado",
+          "conteudo": [
+            "Todo alimento preparado guardado na geladeira ou no freezer precisa ter, no mínimo (RDC 216, item 4.8.18):",
+            "• Nome do alimento (ex.: \"Molho de tomate\").",
+            "• Data de preparo.",
+            "• Prazo de validade.",
+            "Muitas unidades acrescentam o nome de quem preparou e a forma de conservação. Siga o modelo da sua unidade e escreva com letra legível."
+          ]
+        },
+        {
+          "id": "abertos-e-fracionados",
+          "titulo": "Embalagem aberta, porcionado e descongelado",
+          "conteudo": [
+            "Abriu um pacote e sobrou? Ou tirou da embalagem original? A RDC 216 (item 4.8.6) pede: nome do produto, data em que foi aberto ou fracionado e validade depois de aberto.",
+            "A validade depois de aberto vem do rótulo do fabricante (\"após aberto, consumir em X dias\"). Se o rótulo não diz, siga a tabela do manual da unidade.",
+            "Descongelado: etiquete com a data em que começou a descongelar e a nova validade. No estado de São Paulo isso passa a ser exigido pela CVS 3/2026 a partir de 01/02/2027; muitas unidades já fazem assim.",
+            "Nunca reaproveite etiqueta antiga nem escreva por cima."
+          ]
+        },
+        {
+          "id": "pvps",
+          "titulo": "PVPS: primeiro que vence, primeiro que sai",
+          "conteudo": [
+            "Ao guardar mercadoria nova, coloque atrás ou embaixo. O que vence antes fica na frente, à mão.",
+            "Olhe a data de validade, não a de chegada: às vezes o produto que chegou depois vence antes.",
+            "Faça uma conferência diária rápida de geladeiras e estoque seco, no começo do turno."
+          ]
+        },
+        {
+          "id": "quando-descartar",
+          "titulo": "Quando descartar",
+          "conteudo": [
+            "Venceu: descarte. Não existe \"dá para usar mais um dia\", e não se troca a etiqueta para ganhar prazo. A CVS 3/2026, que vale em São Paulo a partir de 01/02/2027, proíbe revalidar prazos com todas as letras.",
+            "Sem etiqueta ou etiqueta ilegível: descarte, porque não dá para saber a idade.",
+            "Embalagem estufada, enferrujada, amassada ou furada, cheiro, cor ou textura estranhos: separe, identifique como \"impróprio\" e avise o responsável.",
+            "Registre o descarte se a unidade usar planilha de perdas."
+          ]
+        }
+      ],
+      "questionario": {
+        "perguntas": [
+          {
+            "id": "vi-q1",
+            "enunciado": "Pela RDC 216, o que é obrigatório na etiqueta de um alimento preparado guardado na geladeira?",
+            "alternativas": [
+              "Só o nome do alimento",
+              "Nome, data de preparo e prazo de validade",
+              "Nome e preço",
+              "Só a data de preparo"
+            ],
+            "correta": 1,
+            "explicacao": "O mínimo é designação, data de preparo e prazo de validade (RDC 216, item 4.8.18)."
+          },
+          {
+            "id": "vi-q2",
+            "enunciado": "Você abriu um pacote de queijo ralado e sobrou metade. O que a etiqueta deve trazer?",
+            "alternativas": [
+              "Nome, data de abertura e validade após aberto",
+              "Só a validade original do pacote",
+              "Nada, porque o pacote já tem rótulo",
+              "Só o nome de quem abriu"
+            ],
+            "correta": 0,
+            "explicacao": "Produto fracionado ou aberto precisa de nome, data de fracionamento e validade após abertura (RDC 216, item 4.8.6)."
+          },
+          {
+            "id": "vi-q3",
+            "enunciado": "O que significa PVPS?",
+            "alternativas": [
+              "Produto vencido pode sair",
+              "Primeiro que vence, primeiro que sai",
+              "Primeiro que chega, primeiro que sai",
+              "Prazo de validade por semana"
+            ],
+            "correta": 1,
+            "explicacao": "O que vence antes deve ser usado antes, mesmo que tenha chegado depois."
+          },
+          {
+            "id": "vi-q4",
+            "enunciado": "Você encontra um pote de molho sem etiqueta na geladeira. O que fazer?",
+            "alternativas": [
+              "Cheirar e, se estiver bom, usar",
+              "Etiquetar com a data de hoje",
+              "Perguntar a um colega e usar se ele lembrar",
+              "Descartar e avisar o responsável"
+            ],
+            "correta": 3,
+            "explicacao": "Sem identificação não há como saber a validade; o seguro é descartar."
+          },
+          {
+            "id": "vi-q5",
+            "enunciado": "Pela RDC 216, até quantos dias pode ser consumido um alimento preparado mantido a 4 °C ou menos?",
+            "alternativas": [
+              "2 dias",
+              "5 dias",
+              "7 dias",
+              "10 dias"
+            ],
+            "correta": 1,
+            "explicacao": "A RDC 216 (item 4.8.17) fixa no máximo 5 dias. Em São Paulo o prazo é menor: 3 dias na capital e, a partir de 01/02/2027, no estado todo."
+          }
+        ]
+      },
+      "conferir": [
+        "Prazos de validade de descongelados e de produtos sem informação do fabricante dependem do manual da unidade e da norma local; o curso não cita números.",
+        "PVPS é prática consagrada; a sigla não aparece no texto da RDC 216.",
+        "A numeração do subitem da RDC 216 sobre produtos vencidos e reprovados dentro do item 4.7 não foi conferida; o curso cita o item 4.7."
+      ]
+    },
+    {
+      "id": "contaminacao-cruzada",
+      "versao": 1,
+      "titulo": "Contaminação cruzada",
+      "resumo": "Como impedir que o que está cru, sujo ou com praga chegue à comida pronta.",
+      "duracaoMinutos": 6,
+      "publico": [
+        "manipuladores",
+        "lideres"
+      ],
+      "notaMinima": 80,
+      "validadeMeses": 12,
+      "normas": [
+        {
+          "id": "rdc-216-2004",
+          "referencia": "itens 4.3, 4.7, 4.8.3 e 4.8.4"
+        },
+        {
+          "id": "portaria-cvs-3-2026-sp",
+          "referencia": "arts. 134 a 136 (a partir de 01/02/2027)"
+        }
+      ],
+      "licoes": [
+        {
+          "id": "o-que-e",
+          "titulo": "O que é contaminação cruzada",
+          "conteudo": [
+            "É quando a contaminação passa de um lugar para outro: do frango cru para a faca, da faca para o tomate, do tomate para o prato.",
+            "Pode ser direta (o suco da carne pinga na salada) ou indireta (mão, pano, tábua, faca, bancada).",
+            "A RDC 216 (item 4.8.3) pede evitar contato direto ou indireto entre alimentos crus, semiprontos e prontos para consumo."
+          ]
+        },
+        {
+          "id": "cru-x-pronto",
+          "titulo": "Cru de um lado, pronto do outro",
+          "conteudo": [
+            "Separe áreas ou horários: prepare o cru, higienize tudo e só depois mexa no pronto.",
+            "Lave as mãos ao passar do cru para o pronto (RDC 216, item 4.8.4).",
+            "Não use o mesmo pano para bancada, mãos e louça. Prefira papel descartável na área de preparo.",
+            "Prove a comida com talher limpo, nunca com o dedo ou com a colher que volta para a panela."
+          ]
+        },
+        {
+          "id": "tabuas-e-utensilios",
+          "titulo": "Tábuas, facas e utensílios",
+          "conteudo": [
+            "Use tábuas diferentes para cru e para pronto. Muitas unidades usam cores (ex.: vermelha para carne, verde para hortaliças); siga o código da sua.",
+            "Tábua de madeira não é adequada: é difícil de higienizar. Use material liso e lavável e troque a tábua riscada demais.",
+            "Se só tiver uma faca, lave e desinfete entre o cru e o pronto.",
+            "Utensílio que caiu no chão volta para a lavagem."
+          ]
+        },
+        {
+          "id": "geladeira-por-prateleira",
+          "titulo": "Organização da geladeira e do estoque",
+          "conteudo": [
+            "Prontos e cozidos em cima; crus embaixo. Assim nada do cru pinga no que já está pronto.",
+            "Tudo tampado ou embalado e etiquetado.",
+            "Estoque seco sobre estrados, paletes ou prateleiras, nunca direto no chão, com espaço para ventilar e limpar (RDC 216, item 4.7).",
+            "Produto de limpeza nunca junto com alimento. Caixa de papelão da entrega não entra na área de preparo."
+          ]
+        },
+        {
+          "id": "pragas",
+          "titulo": "Pragas: barata, rato, mosca, formiga",
+          "conteudo": [
+            "A cozinha deve ficar livre de pragas com ações contínuas: telas, ralos fechados, portas ajustadas, lixo tampado e retirado com frequência (RDC 216, item 4.3.1).",
+            "Não deixe comida exposta nem sobras no chão ou atrás de equipamentos.",
+            "Viu sinal de praga (fezes, roídos, inseto vivo)? Não jogue veneno por conta própria. Avise o responsável e registre.",
+            "Aplicação de produto químico só por empresa especializada (item 4.3.2). Depois dela, os utensílios expostos devem ser higienizados antes do uso (item 4.3.3)."
+          ]
+        }
+      ],
+      "questionario": {
+        "perguntas": [
+          {
+            "id": "cc-q1",
+            "enunciado": "Onde a carne crua deve ficar na geladeira?",
+            "alternativas": [
+              "Na prateleira de cima",
+              "Ao lado da sobremesa",
+              "Nas prateleiras de baixo, tampada",
+              "Na porta da geladeira"
+            ],
+            "correta": 2,
+            "explicacao": "Cru embaixo e tampado evita que líquidos pinguem em alimentos prontos."
+          },
+          {
+            "id": "cc-q2",
+            "enunciado": "Você cortou frango cru e precisa fatiar tomate para a salada. Qual a atitude certa?",
+            "alternativas": [
+              "Usar a mesma tábua, virando do outro lado",
+              "Usar outra tábua e faca limpas, depois de lavar as mãos",
+              "Passar um pano úmido na tábua e seguir",
+              "Lavar só a faca"
+            ],
+            "correta": 1,
+            "explicacao": "Cru e pronto não podem ter contato direto ou indireto (RDC 216, item 4.8.3)."
+          },
+          {
+            "id": "cc-q3",
+            "enunciado": "Onde guardar os sacos de arroz no estoque seco?",
+            "alternativas": [
+              "Direto no chão, encostados na parede",
+              "Sobre estrados ou prateleiras, com espaço para limpeza",
+              "Junto dos produtos de limpeza",
+              "Na área de lixo, que tem mais espaço"
+            ],
+            "correta": 1,
+            "explicacao": "Matérias-primas ficam sobre paletes, estrados ou prateleiras, com espaço para ventilação e limpeza (RDC 216, item 4.7)."
+          },
+          {
+            "id": "cc-q4",
+            "enunciado": "Você viu fezes de rato atrás do fogão. O que fazer?",
+            "alternativas": [
+              "Comprar veneno e espalhar",
+              "Limpar e não falar nada",
+              "Avisar o responsável e registrar a ocorrência",
+              "Esperar a próxima dedetização"
+            ],
+            "correta": 2,
+            "explicacao": "O controle químico é feito por empresa especializada (RDC 216, item 4.3.2); sua parte é avisar e registrar."
+          },
+          {
+            "id": "cc-q5",
+            "enunciado": "Qual destes é um exemplo de contaminação cruzada indireta?",
+            "alternativas": [
+              "Usar o mesmo pano na bancada do cru e depois nos pratos prontos",
+              "Cozinhar o frango a 75 °C",
+              "Lavar as mãos antes de começar",
+              "Guardar o cru embaixo do pronto"
+            ],
+            "correta": 0,
+            "explicacao": "O pano leva a contaminação do cru para o pronto sem contato direto entre os alimentos."
+          }
+        ]
+      },
+      "conferir": [
+        "Cru embaixo e pronto em cima, tábuas por cor e restrição a tábua de madeira são boas práticas difundidas, sem essa redação na RDC 216. Conferir se o manual da unidade ou a norma local exige.",
+        "A numeração do subitem da RDC 216 sobre paletes, estrados e prateleiras dentro do item 4.7 não foi conferida; o curso cita o item 4.7."
+      ]
+    },
+    {
+      "id": "alergenicos",
+      "versao": 1,
+      "titulo": "Alergênicos",
+      "resumo": "Quais alimentos mais causam alergia, como evitar o contato cruzado e o que responder ao cliente.",
+      "duracaoMinutos": 7,
+      "publico": [
+        "manipuladores",
+        "lideres"
+      ],
+      "notaMinima": 80,
+      "validadeMeses": 12,
+      "normas": [
+        {
+          "id": "rdc-727-2022",
+          "referencia": "arts. 13 a 15 e Anexo III"
+        },
+        {
+          "id": "portaria-cvs-3-2026-sp",
+          "referencia": "art. 81, IX, e arts. 181 a 186 (a partir de 01/02/2027)"
+        }
+      ],
+      "licoes": [
+        {
+          "id": "alergia-e-grave",
+          "titulo": "Alergia alimentar não é frescura",
+          "conteudo": [
+            "Para quem tem alergia, uma quantidade mínima pode causar coceira, inchaço na boca, falta de ar e até choque (anafilaxia).",
+            "Cozinhar não elimina o alergênico. Tirar o amendoim de cima do prato também não.",
+            "Alergia é diferente de intolerância (como à lactose), mas na cozinha as duas pedem o mesmo cuidado: saber o que vai em cada preparo."
+          ]
+        },
+        {
+          "id": "lista-brasileira",
+          "titulo": "Os principais alergênicos na regra brasileira",
+          "conteudo": [
+            "Para rotular alimentos embalados, a ANVISA usa esta lista (RDC 727/2022, que substituiu a RDC 26/2015):",
+            "• Trigo, centeio, cevada, aveia e híbridos • Crustáceos (camarão, lagosta) • Ovos • Peixes • Amendoim • Soja • Leite de qualquer mamífero",
+            "• Castanhas e nozes: amêndoa, avelã, castanha-de-caju, castanha-do-pará, macadâmia, nozes, pecã, pistache, pinoli e castanhas",
+            "• Látex natural",
+            "Atenção aos \"escondidos\": molho shoyu (soja e trigo), empanados (trigo e ovo), pesto (castanhas), caldo pronto (leite, soja)."
+          ]
+        },
+        {
+          "id": "contato-cruzado",
+          "titulo": "Como evitar o contato cruzado",
+          "conteudo": [
+            "Contato cruzado é quando o alergênico passa sem querer para um prato que não deveria ter: pela faca, pela frigideira, pelo óleo, pela mão.",
+            "Prepare o prato especial primeiro, com utensílios e bancada higienizados.",
+            "Não frite batata no mesmo óleo do empanado ou do camarão se ela for para pessoa alérgica.",
+            "Guarde alergênicos tampados, identificados e longe dos outros ingredientes. Troque luva e lave as mãos antes de montar o prato especial.",
+            "Identifique o prato especial até ele chegar à pessoa."
+          ]
+        },
+        {
+          "id": "informar-o-cliente",
+          "titulo": "Como informar o cliente ou paciente",
+          "conteudo": [
+            "Nunca chute. \"Acho que não tem\" pode mandar alguém para o hospital.",
+            "Consulte a ficha técnica da preparação e o rótulo de cada ingrediente (\"ALÉRGICOS: CONTÉM...\" e \"PODE CONTER...\").",
+            "Se não tiver certeza, diga que não sabe e chame o responsável ou a nutricionista.",
+            "Trocou fornecedor ou marca? O alergênico pode ter mudado. Confira o rótulo novo e avise o responsável.",
+            "Em escola e hospital, siga a lista de dietas especiais da nutricionista e confira o nome antes de servir."
+          ]
+        }
+      ],
+      "questionario": {
+        "perguntas": [
+          {
+            "id": "al-q1",
+            "enunciado": "Qual destes está na lista brasileira de principais alergênicos?",
+            "alternativas": [
+              "Arroz",
+              "Amendoim",
+              "Batata",
+              "Cenoura"
+            ],
+            "correta": 1,
+            "explicacao": "O amendoim está na lista de principais alimentos que causam alergias da ANVISA."
+          },
+          {
+            "id": "al-q2",
+            "enunciado": "Um cliente pergunta se o bolo tem castanha. Você não sabe. O que responder?",
+            "alternativas": [
+              "\"Acho que não tem\"",
+              "\"Pode comer, é pouquinho\"",
+              "\"Não sei; vou confirmar na ficha técnica com o responsável\"",
+              "\"Tira a castanha de cima que resolve\""
+            ],
+            "correta": 2,
+            "explicacao": "Informação errada sobre alergênico é perigosa; confirme antes de responder."
+          },
+          {
+            "id": "al-q3",
+            "enunciado": "Cozinhar bem o alimento elimina o risco para quem tem alergia?",
+            "alternativas": [
+              "Sim, o calor destrói tudo",
+              "Só se passar de 100 °C",
+              "Sim, se cozinhar por mais de 1 hora",
+              "Não, o alergênico continua lá"
+            ],
+            "correta": 3,
+            "explicacao": "O cozimento mata microrganismos, mas não garante a retirada do alergênico."
+          },
+          {
+            "id": "al-q4",
+            "enunciado": "Qual é um exemplo de contato cruzado com alergênico?",
+            "alternativas": [
+              "Fritar batata no mesmo óleo usado para camarão empanado",
+              "Guardar o leite na geladeira",
+              "Lavar as mãos antes do preparo",
+              "Usar tábua separada para o prato especial"
+            ],
+            "correta": 0,
+            "explicacao": "O óleo leva proteína do camarão e do empanado para a batata."
+          },
+          {
+            "id": "al-q5",
+            "enunciado": "O fornecedor trocou a marca do molho que você usa. O que conferir?",
+            "alternativas": [
+              "Só o preço",
+              "O rótulo de alergênicos, porque a receita pode ser diferente",
+              "Nada, molho é tudo igual",
+              "Só a cor da embalagem"
+            ],
+            "correta": 1,
+            "explicacao": "Marcas diferentes podem ter alergênicos diferentes; o rótulo novo deve ser conferido."
+          }
+        ]
+      },
+      "conferir": [
+        "A lista de alergênicos segue o Anexo III da RDC 727/2022 indicado no catálogo de legislação, igual à lista da antiga RDC 26/2015; conferir no texto oficial.",
+        "A rotulagem obrigatória de alergênicos vale para alimentos embalados na ausência do consumidor. Não há regra federal conferida que obrigue o restaurante a informar alergênicos no cardápio; o curso trata isso como boa prática.",
+        "A CVS 3/2026 vai pedir advertência de alergênicos em cardápios de São Paulo; a data desse ponto está em conferência (ver o catálogo de legislação)."
+      ]
+    },
+    {
+      "id": "higienizacao-ambientes-utensilios",
+      "versao": 1,
+      "titulo": "Higienização de ambientes e utensílios",
+      "resumo": "A diferença entre limpar e desinfetar, como diluir o produto certo e seguir o POP.",
+      "duracaoMinutos": 6,
+      "publico": [
+        "manipuladores",
+        "lideres"
+      ],
+      "notaMinima": 80,
+      "validadeMeses": 12,
+      "normas": [
+        {
+          "id": "rdc-216-2004",
+          "referencia": "definições do item 2, itens 4.2 e 4.11.4"
+        },
+        {
+          "id": "portaria-cvs-3-2026-sp",
+          "referencia": "arts. 116 a 118 (a partir de 01/02/2027)"
+        }
+      ],
+      "licoes": [
+        {
+          "id": "limpar-x-desinfetar",
+          "titulo": "Limpar não é o mesmo que desinfetar",
+          "conteudo": [
+            "Limpeza tira a sujeira que se vê: gordura, restos de comida, poeira.",
+            "Desinfecção reduz os microrganismos que não se vê, com calor ou produto químico.",
+            "Higienização é fazer as duas, nessa ordem (RDC 216, definições do item 2). Desinfetante em superfície suja não funciona direito: a sujeira protege os micróbios."
+          ]
+        },
+        {
+          "id": "passo-a-passo",
+          "titulo": "O passo a passo básico",
+          "conteudo": [
+            "1. Retire os resíduos (raspe, varra, jogue no lixo).",
+            "2. Lave com água e detergente, esfregando.",
+            "3. Enxágue para tirar o detergente.",
+            "4. Aplique o desinfetante na diluição e pelo tempo de contato do rótulo.",
+            "5. Enxágue se o rótulo mandar e deixe secar naturalmente ou use papel descartável. Não seque com pano de prato."
+          ]
+        },
+        {
+          "id": "saneantes",
+          "titulo": "Produto certo, diluição certa",
+          "conteudo": [
+            "Use só saneantes regularizados na ANVISA. Produto sem rótulo, caseiro ou comprado a granel sem registro não serve (RDC 216, item 4.2).",
+            "Diluição, tempo de contato e modo de uso: sempre conforme o fabricante. Mais produto não limpa mais; pode deixar resíduo e intoxicar.",
+            "Nunca misture produtos (ex.: cloro com produto ácido ou amoníaco): pode liberar gás tóxico.",
+            "Use dosador ou medida marcada, identifique o frasco diluído e use luva e proteção indicadas no rótulo."
+          ]
+        },
+        {
+          "id": "frequencia",
+          "titulo": "Com que frequência",
+          "conteudo": [
+            "Área de preparo: quantas vezes for preciso e logo depois de terminar o trabalho (RDC 216, item 4.2).",
+            "Tábuas, facas e bancadas: a cada troca de tarefa, principalmente do cru para o pronto.",
+            "Geladeiras, coifas, ralos, caixa de gordura, paredes e reservatório de água têm frequência definida no POP e na planilha da unidade.",
+            "Não use aromatizante nem desodorizante nas áreas de preparo e de estoque de alimentos (RDC 216, item 4.2)."
+          ]
+        },
+        {
+          "id": "pop",
+          "titulo": "O POP: a receita da limpeza",
+          "conteudo": [
+            "POP é o Procedimento Operacional Padronizado. Ele diz o que limpar, com qual produto, em qual diluição, com que frequência e quem faz.",
+            "A RDC 216 (item 4.11.4) exige POPs de: higienização de instalações, equipamentos e móveis; controle de pragas; higienização do reservatório de água; higiene e saúde dos manipuladores.",
+            "O POP deve estar acessível. Se a prática mudou, avise o responsável para atualizar o documento.",
+            "Registre o que fez na planilha ou no app. Limpeza sem registro, para o fiscal, é limpeza que não aconteceu."
+          ]
+        }
+      ],
+      "questionario": {
+        "perguntas": [
+          {
+            "id": "hi-q1",
+            "enunciado": "Qual é a ordem correta da higienização?",
+            "alternativas": [
+              "Desinfetar e depois limpar",
+              "Limpar e depois desinfetar",
+              "Só desinfetar já basta",
+              "Só limpar já basta"
+            ],
+            "correta": 1,
+            "explicacao": "Higienização tem duas etapas, limpeza e depois desinfecção (RDC 216, definições do item 2)."
+          },
+          {
+            "id": "hi-q2",
+            "enunciado": "Como diluir o desinfetante?",
+            "alternativas": [
+              "Colocar bem mais produto, para garantir",
+              "No olho, como o colega faz",
+              "Conforme as instruções do fabricante no rótulo",
+              "Misturar com outro produto para reforçar"
+            ],
+            "correta": 2,
+            "explicacao": "Diluição, tempo de contato e modo de uso seguem o fabricante (RDC 216, item 4.2)."
+          },
+          {
+            "id": "hi-q3",
+            "enunciado": "Que tipo de saneante pode ser usado na cozinha?",
+            "alternativas": [
+              "Qualquer um que tenha cheiro forte",
+              "Produto caseiro feito na unidade",
+              "Produto a granel sem rótulo",
+              "Produto regularizado na ANVISA"
+            ],
+            "correta": 3,
+            "explicacao": "A RDC 216 (item 4.2) exige saneantes regularizados na ANVISA."
+          },
+          {
+            "id": "hi-q4",
+            "enunciado": "Quando a área de preparo deve ser higienizada?",
+            "alternativas": [
+              "Quantas vezes for preciso e logo após o fim do trabalho",
+              "Só uma vez por semana",
+              "Só antes da visita da vigilância",
+              "Só quando aparecer sujeira visível"
+            ],
+            "correta": 0,
+            "explicacao": "É o que diz a RDC 216 no item 4.2."
+          },
+          {
+            "id": "hi-q5",
+            "enunciado": "O que é o POP de higienização?",
+            "alternativas": [
+              "Uma marca de detergente",
+              "O documento que diz o que limpar, como, com que produto e com que frequência",
+              "A lista de compras de produtos de limpeza",
+              "O nome da empresa de dedetização"
+            ],
+            "correta": 1,
+            "explicacao": "POP é o procedimento padronizado que a RDC 216 (item 4.11.4) exige para a higienização."
+          }
+        ]
+      },
+      "conferir": [
+        "O curso não traz concentrações de cloro ou de outros desinfetantes de propósito: elas variam por produto e vêm do rótulo e do POP da unidade.",
+        "A numeração dos subitens do item 4.2 da RDC 216 (área de preparo, aromatizantes, saneantes regularizados e diluição) e das definições do item 2 não foi conferida item a item; o curso cita o item.",
+        "Misturar cloro com produto ácido ou amoníaco é orientação geral de segurança química, não item da RDC 216."
+      ]
+    }
+  ]
+}

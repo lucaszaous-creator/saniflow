@@ -1,0 +1,38 @@
+{
+  "_sobre": "Check-in e check-out da visita com localização (G7). Conferido por core CheckInDaVisitaTest e api/test/checkin.test.js.",
+  "frases": [
+    {"nome": "com precisão e coordenada da unidade", "rotulo": "Check-in", "hora": "08:12", "ponto": {"latitude": -23.55052, "longitude": -46.63331, "precisaoM": 15},
+      "unidade": {"latitude": -23.55052, "longitude": -46.63291}, "frase": "Check-in 08:12 · ±15 m · a 41 m da unidade",
+      "mapa": "https://www.openstreetmap.org/?mlat=-23.55052&mlon=-46.63331#map=18/-23.55052/-46.63331"},
+    {"nome": "precisão arredondada", "rotulo": "Check-in", "hora": "08:12", "ponto": {"latitude": -23.55052, "longitude": -46.63331, "precisaoM": 8.4},
+      "unidade": {"latitude": -23.5509, "longitude": -46.6333}, "frase": "Check-in 08:12 · ±8 m · a 42 m da unidade",
+      "mapa": "https://www.openstreetmap.org/?mlat=-23.55052&mlon=-46.63331#map=18/-23.55052/-46.63331"},
+    {"nome": "sem precisão informada", "rotulo": "Check-in", "hora": "08:12", "ponto": {"latitude": -23.55052, "longitude": -46.63331, "precisaoM": null},
+      "unidade": {"latitude": -23.5505, "longitude": -46.6243}, "frase": "Check-in 08:12 · a 918 m da unidade",
+      "mapa": "https://www.openstreetmap.org/?mlat=-23.55052&mlon=-46.63331#map=18/-23.55052/-46.63331"},
+    {"nome": "precisão em quilômetros e zero à direita no link", "rotulo": "Check-in", "hora": "08:12", "ponto": {"latitude": -22.90685, "longitude": -43.1729, "precisaoM": 1234},
+      "unidade": {"latitude": -22.911, "longitude": -43.1729}, "frase": "Check-in 08:12 · ±1,2 km · a 461 m da unidade",
+      "mapa": "https://www.openstreetmap.org/?mlat=-22.90685&mlon=-43.17290#map=18/-22.90685/-43.17290"},
+    {"nome": "distância em quilômetros", "rotulo": "Check-in", "hora": "08:12", "ponto": {"latitude": -23.55052, "longitude": -46.63331, "precisaoM": 15},
+      "unidade": {"latitude": -23.56, "longitude": -46.64}, "frase": "Check-in 08:12 · ±15 m · a 1,3 km da unidade",
+      "mapa": "https://www.openstreetmap.org/?mlat=-23.55052&mlon=-46.63331#map=18/-23.55052/-46.63331"},
+    {"nome": "unidade sem coordenada: só o ponto", "rotulo": "Check-out", "hora": "17:40", "ponto": {"latitude": -23.5, "longitude": -46.6, "precisaoM": 15},
+      "unidade": null, "frase": "Check-out 17:40 · ±15 m",
+      "mapa": "https://www.openstreetmap.org/?mlat=-23.50000&mlon=-46.60000#map=18/-23.50000/-46.60000"},
+    {"nome": "sem localização", "rotulo": "Check-in", "hora": "07:05", "ponto": null, "unidade": null, "frase": "Check-in 07:05 · sem localização", "mapa": null}
+  ],
+  "metros": [
+    {"valor": 0.4, "texto": "0 m"}, {"valor": 999.4, "texto": "999 m"}, {"valor": 999.6, "texto": "1,0 km"},
+    {"valor": 1049.9, "texto": "1,0 km"}, {"valor": 1050.1, "texto": "1,1 km"}, {"valor": 12345, "texto": "12,3 km"}
+  ],
+  "pontos": [
+    {"latitude": -23.5, "longitude": -46.6, "precisaoM": 15, "valido": true},
+    {"latitude": -23.5, "longitude": -46.6, "precisaoM": null, "valido": true},
+    {"latitude": 90, "longitude": 180, "precisaoM": 0, "valido": true},
+    {"latitude": -90.1, "longitude": -46.6, "precisaoM": null, "valido": false},
+    {"latitude": -23.5, "longitude": 180.5, "precisaoM": null, "valido": false},
+    {"latitude": -23.5, "longitude": null, "precisaoM": null, "valido": false},
+    {"latitude": -23.5, "longitude": -46.6, "precisaoM": -1, "valido": false},
+    {"latitude": -23.5, "longitude": -46.6, "precisaoM": 100001, "valido": false}
+  ]
+}

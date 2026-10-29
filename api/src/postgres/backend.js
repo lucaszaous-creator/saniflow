@@ -4,6 +4,7 @@ import { authService } from './auth.js';
 import { token,digest } from './passwords.js';
 import { createMailer } from './mail.js';
 import { iniciarAlertas } from '../notificacoes/alertas.js';
+import { sharedDeviceService } from './shared-devices.js';
 const rpcTypes={
  account_context:{},portal_snapshot_json:{},api_readiness_v2:{},
  apply_sync_batch:{p_changes:'jsonb'},append_audit_events:{p_events:'jsonb'},
@@ -15,8 +16,41 @@ const rpcTypes={
  finalize_member_creation:{p_operation_id:'uuid',p_user_id:'uuid'},
  save_organization_member:{p_user_id:'uuid',p_operation_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
  save_portal_unit:{p_organization_id:'uuid',p_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
- save_unit_access:{p_organization_id:'uuid',p_user_id:'uuid',p_unit_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_modules:'text[]',p_active:'boolean'}
+ organization_identity:{p_organization_id:'uuid'},organization_identity_logo:{p_organization_id:'uuid'},
+ save_organization_identity:{p_organization_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ save_organization_logo:{p_organization_id:'uuid',p_base_version:'bigint',p_mime:'text',p_logo_base64:'text'},
+ reset_organization_identity:{p_organization_id:'uuid',p_base_version:'bigint'},
+ implementation_plan:{p_organization_id:'uuid'},save_implementation_step:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},delete_implementation_step:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint'},
+ maintenance_overview:{p_organization_id:'uuid'},save_maintenance_plan:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ save_maintenance_ticket:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},save_calibration:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ corrective_action_reviews:{p_organization_id:'uuid'},review_corrective_action:{p_organization_id:'uuid',p_record_id:'uuid',p_base_version:'bigint',p_decision:'text',p_reason:'text'},
+ consultancy_overview:{p_organization_id:'uuid'},organization_suppliers:{p_organization_id:'uuid'},
+ save_consultancy_client:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},save_consultancy_contract:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ save_consultancy_time_entry:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},save_consultancy_supplier:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ delete_consultancy_record:{p_organization_id:'uuid',p_kind:'text',p_id:'uuid',p_base_version:'bigint'},
+ consultancy_finance:{p_organization_id:'uuid',p_months:'integer'},save_consultancy_finance_settings:{p_organization_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ save_consultancy_expense:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},save_consultancy_receivable:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ delete_consultancy_finance_record:{p_organization_id:'uuid',p_kind:'text',p_id:'uuid',p_base_version:'bigint'},
+ training_overview:{p_organization_id:'uuid'},my_trainings:{p_organization_id:'uuid'},
+ submit_training_attempt:{p_organization_id:'uuid',p_id:'uuid',p_course_id:'text',p_course_version:'integer',p_answers:'jsonb'},
+ save_training_assignment:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ remove_training_assignment:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint'},
+ notice_board:{p_organization_id:'uuid'},save_notice:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ archive_notice:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint'},confirm_notice_read:{p_organization_id:'uuid',p_id:'uuid',p_version:'bigint'},
+ shift_week:{p_organization_id:'uuid',p_unit_id:'uuid',p_week:'date'},my_shifts:{p_organization_id:'uuid'},
+ save_shift_assignment:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},delete_shift_assignment:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint'},
+ confirm_shift_presence:{p_organization_id:'uuid',p_id:'uuid'},
+ my_notification_preferences:{p_organization_id:'uuid'},save_my_notification_preferences:{p_organization_id:'uuid',p_body:'jsonb'},weekly_digest_preview:{p_organization_id:'uuid'},
+ save_unit_access:{p_organization_id:'uuid',p_user_id:'uuid',p_unit_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_modules:'text[]',p_active:'boolean'},
+ // Alérgenos para o salão (G11; migration 20261030140000). A leitura pública roda como anon.
+ allergen_public_links:{p_organization_id:'uuid'},revoke_allergen_public_link:{p_organization_id:'uuid',p_id:'uuid'},
+ create_allergen_public_link:{p_organization_id:'uuid',p_id:'uuid',p_unit_id:'uuid',p_token_hash:'text',p_display_name:'text'},
+ public_allergen_matrix:{p_token_hash:'text'},
+ // Rotinas da equipe (G18; migration 20261030170000).
+ team_routines:{p_organization_id:'uuid'},save_team_routine:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'}
 };
+// RPCs executadas sem sessão (role anon); todas as outras exigem token válido.
+const anonymousRpcs=new Set(['api_readiness_v2','public_allergen_matrix']);
 const tables={
  profiles:['id','email','display_name','professional_registration'],
  organization_memberships:['organization_id','user_id','role','status','created_at'],
@@ -60,7 +94,7 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
        const spec=rpcTypes[name];if(!spec||Object.keys(args).some(k=>!Object.hasOwn(spec,k)))throw denied();
        const keys=Object.keys(spec),values=keys.map(k=>spec[k]==='jsonb'?JSON.stringify(args[k]??null):args[k]??null);
        const sql='select public.'+name+'('+keys.map((k,i)=>k+'=>$'+(i+1)+'::'+spec[k]).join(',')+') as value';
-       return asActor(name==='api_readiness_v2'?null:await claims(),async c=>(await c.query(sql,values)).rows[0].value);
+       return asActor(anonymousRpcs.has(name)?null:await claims(),async c=>(await c.query(sql,values)).rows[0].value);
      }),
      from(table){
        const allowed=tables[table];if(!allowed)throw denied();
@@ -117,6 +151,8 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
    if(!closed&&!maintenance)maintenance=pruneExpiredAuth(authPool).catch(()=>{}).finally(()=>{maintenance=null;});
  },300000);maintenanceTimer.unref();
  return {createClient,authAdmin:auth.admin,downloadTicket,
+   // Aparelho da cozinha e PIN (item 9); depende da migration 20261030110000.
+   sharedDevices:sharedDeviceService(authPool,{mint:auth.mint,active:auth.active}),
    // E-mails avulsos (boas-vindas de membro); null quando o SMTP não está configurado.
    notify:mailer?(message,options)=>mailer.enqueue(message,options):null,
    alertas,

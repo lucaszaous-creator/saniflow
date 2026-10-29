@@ -1,14 +1,18 @@
 package br.com.saniflow.core.cadastro
 
+import br.com.saniflow.core.checklist.FaixaDeConformidade
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Unidade
+import br.com.saniflow.core.painel.Carteira
+import br.com.saniflow.core.painel.UnidadeNaCarteira
 
 /**
- * O que cada cozinha da carteira pede agora.
+ * O que cada cozinha da carteira pede agora, como a troca de unidade mostra.
  *
- * A escolha de unidade mostra as cozinhas em ordem de urgência e diz, em frase
- * curta, por que cada uma está ali. A regra mora no núcleo para o iPhone ordenar
- * e escrever igual ao Android.
+ * A ordem e o nível de risco são os da carteira do Início ([Carteira.porRisco]):
+ * as duas telas mostram as mesmas unidades na mesma sequência. Aqui só se
+ * acrescenta o que o cartão precisa a mais — o progresso da visita aberta e as
+ * frases de cada pendência.
  */
 data class SituacaoDaUnidade(
     val unidade: Unidade,
@@ -16,24 +20,47 @@ data class SituacaoDaUnidade(
     val lotesVencidos: Int = 0,
     val lotesVencemEm48h: Int = 0,
     val naoConformidadesAbertas: Int = 0,
+    /** Nota da última visita encerrada; nula sem visita encerrada. */
+    val ultimoPercentual: Int? = null,
+    /** Dias desde a última visita encerrada; nulo sem visita encerrada. */
+    val diasSemVisita: Long? = null,
     val emUso: Boolean = false
 ) {
+    /** A mesma unidade como a carteira do Início a enxerga. */
+    fun naCarteira(): UnidadeNaCarteira = UnidadeNaCarteira(
+        unidadeId = unidade.id,
+        nome = unidade.nome,
+        ultimoPercentual = ultimoPercentual,
+        acoesAbertas = naoConformidadesAbertas,
+        diasSemVisita = diasSemVisita,
+        visitaEmAndamento = visita != null,
+        lotesVencidos = lotesVencidos,
+        lotesVencemEm48h = lotesVencemEm48h
+    )
+
     val estado: EstadoDaUnidade
         get() = when {
             visita != null -> EstadoDaUnidade.VISITA_EM_ANDAMENTO
-            lotesVencidos + lotesVencemEm48h + naoConformidadesAbertas > 0 -> EstadoDaUnidade.ATENCAO
+            Carteira.nivelDeRisco(naCarteira()) < 2 -> EstadoDaUnidade.ATENCAO
             else -> EstadoDaUnidade.EM_DIA
         }
 
-    /** Pendências em frases prontas para a tela, da mais grave para a menos grave. */
+    /** O que pesa no risco, em frases prontas para o cartão, da mais grave para a menos grave. */
     val pendencias: List<Pendencia>
         get() = buildList {
             if (lotesVencidos > 0) add(Pendencia(Gravidade.CRITICA,
                 plural(lotesVencidos, "lote vencido", "lotes vencidos")))
+            val faixa = ultimoPercentual?.let(FaixaDeConformidade::de)
+            if (faixa == FaixaDeConformidade.CRITICA) add(Pendencia(Gravidade.CRITICA, "Última nota $ultimoPercentual%"))
             if (naoConformidadesAbertas > 0) add(Pendencia(Gravidade.ALERTA,
                 plural(naoConformidadesAbertas, "não conformidade aberta", "não conformidades abertas")))
             if (lotesVencemEm48h > 0) add(Pendencia(Gravidade.ALERTA,
                 if (lotesVencemEm48h == 1) "1 lote vence em 48 h" else "$lotesVencemEm48h lotes vencem em 48 h"))
+            if (faixa == FaixaDeConformidade.ATENCAO) add(Pendencia(Gravidade.ALERTA, "Última nota $ultimoPercentual%"))
+            when {
+                diasSemVisita == null -> add(Pendencia(Gravidade.ALERTA, "Sem visita encerrada"))
+                diasSemVisita > Carteira.DIAS_SEM_VISITA -> add(Pendencia(Gravidade.ALERTA, "Sem visita há $diasSemVisita dias"))
+            }
         }
 
     data class Pendencia(val gravidade: Gravidade, val texto: String)
@@ -56,18 +83,11 @@ enum class EstadoDaUnidade(val rotulo: String) {
 
 object CarteiraDeUnidades {
 
-    /**
-     * Visita aberta primeiro (é trabalho começado), depois quem tem lote vencido,
-     * depois as demais pendências, por fim as cozinhas em dia. No empate, a
-     * unidade em uso e então o nome.
-     */
-    fun ordenar(situacoes: List<SituacaoDaUnidade>): List<SituacaoDaUnidade> =
-        situacoes.sortedWith(
-            compareBy<SituacaoDaUnidade> { if (it.visita != null) 0 else if (it.lotesVencidos > 0) 1 else if (it.estado == EstadoDaUnidade.ATENCAO) 2 else 3 }
-                .thenByDescending { it.lotesVencidos + it.naoConformidadesAbertas + it.lotesVencemEm48h }
-                .thenByDescending { it.emUso }
-                .thenBy { it.unidade.nome.lowercase() }
-        )
+    /** A ordem da carteira do Início, para as duas telas contarem a mesma história. */
+    fun ordenar(situacoes: List<SituacaoDaUnidade>): List<SituacaoDaUnidade> {
+        val porId = situacoes.associateBy { it.unidade.id }
+        return Carteira.porRisco(situacoes.map { it.naCarteira() }).mapNotNull { porId[it.unidadeId] }
+    }
 
     /** Linha sob o título: quantas cozinhas pedem atenção. */
     fun resumo(situacoes: List<SituacaoDaUnidade>): String {

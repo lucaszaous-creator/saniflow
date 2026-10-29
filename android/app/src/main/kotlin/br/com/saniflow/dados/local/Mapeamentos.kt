@@ -549,7 +549,11 @@ fun NaoConformidadeEntidade.paraDominio(anexosResolvidos: List<Anexo> = emptyLis
     execucaoEm = execucaoEm,
     resultadoEficacia = resultadoEficacia?.let { runCatching { br.com.saniflow.core.modelo.ResultadoDaEficacia.valueOf(it) }.getOrNull() },
     verificacaoDescricao = verificacaoDescricao,
-    verificacaoEm = verificacaoEm
+    verificacaoEm = verificacaoEm,
+    porQue = porQue,
+    onde = onde,
+    como = como,
+    custoEstimadoCentavos = custoEstimadoCentavos
 )
 
 fun NaoConformidade.paraEntidade(unidadeId: Id, pendente: Boolean = true) = NaoConformidadeEntidade(
@@ -571,7 +575,11 @@ fun NaoConformidade.paraEntidade(unidadeId: Id, pendente: Boolean = true) = NaoC
     execucaoEm = execucaoEm,
     resultadoEficacia = resultadoEficacia?.name,
     verificacaoDescricao = verificacaoDescricao,
-    verificacaoEm = verificacaoEm
+    verificacaoEm = verificacaoEm,
+    porQue = porQue,
+    onde = onde,
+    como = como,
+    custoEstimadoCentavos = custoEstimadoCentavos
 )
 
 fun AnexoEntidade.paraDominio() = Anexo(

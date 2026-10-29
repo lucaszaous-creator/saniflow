@@ -21,6 +21,8 @@ import br.com.saniflow.telas.TelaInicio
 import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.core.modelo.Perfil
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
+import br.com.saniflow.telas.TelaTrocaDePessoa
 import kotlinx.coroutines.launch
 
 /**
@@ -65,6 +67,13 @@ fun PortaoDeAcesso(controlador: NavHostController? = null,
     var recuperandoComEmail by remember { mutableStateOf<String?>(null) }
     // "Continuar visita" no primeiro acesso: a rota espera a navegação principal subir.
     var rotaDaEscolha by remember { mutableStateOf<String?>(null) }
+    // Item 9: no aparelho da cozinha, a porta de entrada é a troca de pessoa por
+    // PIN; e-mail e senha continuam a um toque (gestão ou PIN bloqueado).
+    val aparelhoDaCozinha by app.aparelhoDaCozinha.aparelho.collectAsState()
+    val trocaPedida by app.aparelhoDaCozinha.trocaPedida.collectAsState()
+    var entrarComSenha by remember { mutableStateOf(false) }
+    LaunchedEffect(estado.autenticado) { if (estado.autenticado) entrarComSenha = false }
+    BackHandler(enabled = aparelhoDaCozinha != null && !estado.autenticado && entrarComSenha) { entrarComSenha = false }
     when {
         tokenDeRecuperacao != null -> TelaNovaSenha(
             token = tokenDeRecuperacao,
@@ -75,6 +84,11 @@ fun PortaoDeAcesso(controlador: NavHostController? = null,
             emailInicial = recuperandoComEmail.orEmpty(),
             aoVoltar = { recuperandoComEmail = null }
         )
+        aparelhoDaCozinha != null && !estado.autenticado && !entrarComSenha ->
+            TelaTrocaDePessoa(aoEntrarComSenha = { entrarComSenha = true }, aoCancelar = null)
+        aparelhoDaCozinha != null && estado.autenticado && trocaPedida -> TelaTrocaDePessoa(
+            aoEntrarComSenha = { entrarComSenha = true; escopo.launch { app.aparelhoDaCozinha.cancelarTroca(); app.repositorioDeAcesso.sair() } },
+            aoCancelar = { app.aparelhoDaCozinha.cancelarTroca() })
         !estado.autenticado -> TelaEntrada(aoEntrar = { }, escopoDeAcesso = escopo,
             aoEsquecerSenha = { recuperandoComEmail = it })
         !estado.preparoConcluido ->

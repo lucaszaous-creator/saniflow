@@ -120,7 +120,7 @@ fun TelaEscolhaDeUnidade(
     // O fluxo não depende da unidade em uso: trocar de unidade não pode recriá-lo
     // e fazer a tela piscar vazia no meio do toque. "Em uso" entra por cima.
     val doBanco by remember(profissional) {
-        situacoesDasUnidades(app.repositorioDeCadastro, app.repositorioDeLotes, app.repositorioDeVisitas, profissional)
+        situacoesDasUnidades(app.repositorioDeCadastro, app.repositorioDeLotes, app.repositorioDeVisitas, app.repositorioDoPainel, profissional)
     }.collectAsState(initial = null)
     val situacoes = remember(doBanco, atual) {
         doBanco?.let { lista -> CarteiraDeUnidades.ordenar(lista.map { it.copy(emUso = it.unidade.id == atual) }) }
@@ -197,6 +197,21 @@ fun TelaEscolhaDeUnidade(
                 label = "vista da carteira", modifier = Modifier.weight(1f)) { vistaEmLista ->
                 if (vistaEmLista) ListaDeCozinhas(lista, ::escolher)
                 else Column {
+                    // Uma cozinha só (todo plano Essencial): o carrossel reservaria espaço
+                    // para vizinhos que não existem. O cartão ocupa a largura toda.
+                    if (lista.size == 1) {
+                        val situacao = lista.single()
+                        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Medidas.margem)) {
+                            CartaoDeCozinha(
+                                situacao = situacao,
+                                largura = maxWidth,
+                                modifier = Modifier.fillMaxWidth().height(380.dp)
+                                    .clip(RoundedCornerShape(32.dp))
+                                    .clickable(role = Role.Button, onClickLabel = "Entrar em ${situacao.unidade.nome}") { escolher(situacao) }
+                            )
+                        }
+                        return@Column
+                    }
                     val estado = rememberCarouselState { lista.size }
                     HorizontalMultiBrowseCarousel(
                         state = estado,

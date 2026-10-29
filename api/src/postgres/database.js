@@ -19,4 +19,8 @@ export async function transaction(pool,action){
   catch(e){await c.query('rollback').catch(()=>{});throw e;}
   finally{c.release();}
 }
-export const result=async action=>{try{return {data:await action(),error:null};}catch(e){return {data:null,error:{code:e.code||'BACKEND_UNAVAILABLE',status:e.statusCode||503,message:'Operação indisponível.'}};}};
+// A mensagem do banco não sai: pode carregar dado. Só passam os códigos que as
+// próprias funções levantam (identificadores fixos em maiúsculas, como
+// FIM_ANTES_DO_INICIO), que a API traduz para a pessoa.
+const codigoSeguro=message=>/^[A-Z][A-Z0-9_]{2,63}$/.test(String(message||''));
+export const result=async action=>{try{return {data:await action(),error:null};}catch(e){return {data:null,error:{code:e.code||'BACKEND_UNAVAILABLE',status:e.statusCode||503,message:codigoSeguro(e.message)?e.message:'Operação indisponível.'}};}};

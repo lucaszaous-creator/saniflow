@@ -27,6 +27,9 @@ ${corpoHtml}${acao}
 </table></td></tr></table></body></html>`;
 }
 
+// Link para a pessoa escolher o que recebe; mensagens antigas da fila vêm sem ele.
+const preferencias = (mensagem) => (mensagem.preferencias ? ` <a href="${escapar(mensagem.preferencias)}" style="color:#55607A">Escolher o que recebo</a>.` : '');
+
 const tabela = (linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px">${linhas.map(([rotulo, valor, destaque]) => `<tr><td style="padding:7px 0;border-bottom:1px solid ${COR.linha};color:#55607A;width:42%">${escapar(rotulo)}</td><td style="padding:7px 0;border-bottom:1px solid ${COR.linha};font-weight:700;${destaque ? `color:${COR.alerta}` : ''}">${escapar(valor)}</td></tr>`).join('')}</table>`;
 
 export function renderizar(mensagem) {
@@ -53,7 +56,7 @@ export function renderizar(mensagem) {
     return {
       assunto: `Alerta: ${mensagem.equipamento} a ${graus(mensagem.leitura)} (${mensagem.unidade})`,
       texto: `${mensagem.unidade}: ${mensagem.equipamento} marcou ${graus(mensagem.leitura)} em ${dataHora(mensagem.em)}, fora da faixa ${faixa}. Registrado por ${mensagem.autor || 'equipe'}. Registre a ação corretiva no Bopra: ${mensagem.url}`,
-      html: moldura({ titulo, corpoHtml: `<p>Uma leitura saiu da faixa cadastrada para o equipamento. Confira o equipamento e registre a ação corretiva.</p>${tabela([['Unidade', mensagem.unidade], ['Equipamento', mensagem.equipamento], ['Leitura', graus(mensagem.leitura), true], ['Faixa', faixa], ['Quando', dataHora(mensagem.em)], ['Registrado por', mensagem.autor || 'equipe']])}`, botao: { texto: 'Abrir temperaturas', url: mensagem.url }, rodape: 'Você recebe alertas porque é responsável técnica ou nutricionista desta organização no Bopra.' }),
+      html: moldura({ titulo, corpoHtml: `<p>Uma leitura saiu da faixa cadastrada para o equipamento. Confira o equipamento e registre a ação corretiva.</p>${tabela([['Unidade', mensagem.unidade], ['Equipamento', mensagem.equipamento], ['Leitura', graus(mensagem.leitura), true], ['Faixa', faixa], ['Quando', dataHora(mensagem.em)], ['Registrado por', mensagem.autor || 'equipe']])}`, botao: { texto: 'Abrir temperaturas', url: mensagem.url }, rodape: 'Você recebe alertas porque é responsável técnica ou nutricionista desta organização no Bopra.' + preferencias(mensagem) }),
     };
   }
   if (tipo === 'resumo_validades') {
@@ -64,7 +67,37 @@ export function renderizar(mensagem) {
     return {
       assunto: `Validades: ${lotes.length} ${lotes.length === 1 ? 'lote pede' : 'lotes pedem'} atenção hoje`,
       texto: `${lotes.length} lote(s) vencendo até amanhã ou já vencidos (${vencidos} vencido(s)):\n${lotes.map((l) => `- ${l.produto} (${l.codigo}, ${l.unidade}): ${l.vence < mensagem.dia ? 'vencido em' : 'vence'} ${dataCurta(l.vence)}`).join('\n')}\nDê baixa ou confira no Bopra: ${mensagem.url}`,
-      html: moldura({ titulo, corpoHtml: `<p>${lotes.length} ${lotes.length === 1 ? 'lote vence' : 'lotes vencem'} até amanhã ou já ${lotes.length === 1 ? 'venceu' : 'venceram'}. Confira, dê baixa com o motivo ou ajuste a etiqueta.</p><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px">${linhas}</table>`, botao: { texto: 'Abrir validades e lotes', url: mensagem.url }, rodape: 'Resumo diário enviado às responsáveis técnicas e nutricionistas da organização.' }),
+      html: moldura({ titulo, corpoHtml: `<p>${lotes.length} ${lotes.length === 1 ? 'lote vence' : 'lotes vencem'} até amanhã ou já ${lotes.length === 1 ? 'venceu' : 'venceram'}. Confira, dê baixa com o motivo ou ajuste a etiqueta.</p><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px">${linhas}</table>`, botao: { texto: 'Abrir validades e lotes', url: mensagem.url }, rodape: 'Resumo diário enviado às responsáveis técnicas e nutricionistas da organização.' + preferencias(mensagem) }),
+    };
+  }
+  if (tipo === 'resumo_semanal') {
+    const r = mensagem.resumo || {};
+    const n = (v) => Number(v) || 0;
+    const plural = (q, um, varios) => `${q} ${q === 1 ? um : varios}`;
+    const periodo = `${dataCurta(r.de).slice(0, 5)} a ${dataCurta(r.ate).slice(0, 5)}`;
+    const atencao = Array.isArray(r.atencao) ? r.atencao : [];
+    const v = r.visitas || {}; const nc = r.naoConformidades || {}; const t = r.temperaturas || {};
+    const media = v.media === null || v.media === undefined ? '—' : `${v.media}%`;
+    const numeros = [
+      ['Visitas encerradas', `${n(v.encerradas)} · nota média ${media}`],
+      ['Não conformidades', `${n(nc.abertas)} abertas · ${n(nc.concluidas)} concluídas`],
+      ['Atrasadas agora', String(n(nc.atrasadas)), n(nc.atrasadas) > 0],
+      ['Leituras de temperatura', `${n(t.leituras)} · ${n(t.foraDaFaixa)} fora da faixa`],
+      ['Fora da faixa sem ação', String(n(t.semAcao)), n(t.semAcao) > 0],
+      ['Descartes', String(n(r.descartes))],
+    ];
+    const titulo = `Semana de ${periodo}`;
+    const chamada = atencao.length
+      ? `${plural(atencao.length, 'unidade pede', 'unidades pedem')} atenção`
+      : 'nenhuma unidade com pendência';
+    const listaHtml = atencao.length
+      ? `<h2 style="margin:22px 0 6px;font-size:16px">Onde agir primeiro</h2><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">${atencao.map((a) => `<tr><td style="padding:8px 0;border-bottom:1px solid ${COR.linha}"><b>${escapar(a.unidade)}</b><br><span style="color:#55607A">${escapar((a.motivos || []).join(' · '))}</span></td></tr>`).join('')}</table>`
+      : `<p style="color:${COR.ok};font-weight:700">Nenhuma unidade terminou a semana com pendência aberta.</p>`;
+    return {
+      assunto: `Semana ${periodo} em ${mensagem.organizacao}: ${chamada}`,
+      texto: `Resumo da semana de ${periodo} em ${mensagem.organizacao}.\n${numeros.map(([rotulo, valor]) => `- ${rotulo}: ${valor}`).join('\n')}\n${atencao.length ? `Onde agir primeiro:\n${atencao.map((a) => `- ${a.unidade}: ${(a.motivos || []).join('; ')}`).join('\n')}` : 'Nenhuma unidade terminou a semana com pendência aberta.'}\nAbra o painel: ${mensagem.url}${mensagem.preferencias ? `\nPara escolher o que recebe: ${mensagem.preferencias}` : ''}`,
+      html: moldura({ titulo, corpoHtml: `<p>O que aconteceu em ${escapar(mensagem.organizacao)} de segunda a domingo.</p>${tabela(numeros)}${listaHtml}`, botao: { texto: 'Abrir o painel', url: mensagem.url },
+        rodape: 'Resumo semanal enviado às responsáveis técnicas e nutricionistas da organização.' + preferencias(mensagem) }),
     };
   }
   throw new Error('Tipo de e-mail desconhecido: ' + tipo);

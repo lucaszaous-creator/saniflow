@@ -1,0 +1,41 @@
+{
+  "descricao": "Plano de ação em 5W2H (G17). Valem para o núcleo (Acao5W2HTest.kt), para a API (api/test/acao-5w2h.test.js, que confere api/src/acao-5w2h.js e site/portal/plano-5w2h.js). O banco tem os mesmos limites em 20261030160000_5w2h_e_referencia.sql. No contrato, o texto \"#N\" quer dizer N letras a.",
+  "limites": { "porQue": 500, "onde": 200, "como": 1000, "custoMaximoCentavos": 10000000000 },
+  "custo": [
+    { "centavos": 0, "tela": "R$ 0,00", "csv": "0,00" },
+    { "centavos": 5, "tela": "R$ 0,05", "csv": "0,05" },
+    { "centavos": 15090, "tela": "R$ 150,90", "csv": "150,90" },
+    { "centavos": 123456, "tela": "R$ 1.234,56", "csv": "1234,56" },
+    { "centavos": 10000000000, "tela": "R$ 100.000.000,00", "csv": "100000000,00" }
+  ],
+  "leitura": [
+    { "texto": "", "centavos": null },
+    { "texto": "   ", "centavos": null },
+    { "texto": "150", "centavos": 15000 },
+    { "texto": "150,9", "centavos": 15090 },
+    { "texto": "1.250,90", "centavos": 125090 },
+    { "texto": "1234.56", "centavos": 123456 },
+    { "texto": "R$ 80", "centavos": 8000 },
+    { "texto": "100.000.000,00", "centavos": 10000000000 },
+    { "texto": "100.000.000,01", "erro": true },
+    { "texto": "-5", "erro": true },
+    { "texto": "doze reais", "erro": true },
+    { "texto": "1,234", "erro": true }
+  ],
+  "contrato": [
+    { "nome": "sem os campos novos", "corpo": {}, "aceito": true },
+    { "nome": "todos nulos", "corpo": { "porQue": null, "onde": null, "como": null, "custoEstimadoCentavos": null }, "aceito": true },
+    { "nome": "todos preenchidos", "corpo": { "porQue": "Borracha ressecada", "onde": "Câmara 2", "como": "Trocar a vedação e conferir a porta", "custoEstimadoCentavos": 25000 }, "aceito": true },
+    { "nome": "custo zero", "corpo": { "custoEstimadoCentavos": 0 }, "aceito": true },
+    { "nome": "custo no limite", "corpo": { "custoEstimadoCentavos": 10000000000 }, "aceito": true },
+    { "nome": "por quê no limite", "corpo": { "porQue": "#500" }, "aceito": true },
+    { "nome": "por quê longo", "corpo": { "porQue": "#501" }, "aceito": false },
+    { "nome": "onde longo", "corpo": { "onde": "#201" }, "aceito": false },
+    { "nome": "como longo", "corpo": { "como": "#1001" }, "aceito": false },
+    { "nome": "por quê em número", "corpo": { "porQue": 12 }, "aceito": false },
+    { "nome": "custo negativo", "corpo": { "custoEstimadoCentavos": -1 }, "aceito": false },
+    { "nome": "custo acima do limite", "corpo": { "custoEstimadoCentavos": 10000000001 }, "aceito": false },
+    { "nome": "custo fracionado", "corpo": { "custoEstimadoCentavos": 10.5 }, "aceito": false },
+    { "nome": "custo em texto", "corpo": { "custoEstimadoCentavos": "250" }, "aceito": false }
+  ]
+}

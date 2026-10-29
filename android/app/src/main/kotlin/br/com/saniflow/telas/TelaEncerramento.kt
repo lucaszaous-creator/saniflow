@@ -65,6 +65,7 @@ import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Instant
@@ -83,6 +84,10 @@ class ModeloDeEncerramento(
 
     // O ViewModel pertence à entrada desta visita na navegação, sem persistência global.
     val tracos = mutableStateListOf<List<Offset>>()
+
+    // Check-out com localização (G7): o ponto é buscado quando a tela abre, enquanto
+    // a assinatura é colhida; sem permissão ou sem sinal fica nulo e nada trava.
+    private val pontoDeSaida = viewModelScope.async { runCatching { aplicacao.captura.coordenadaAtual() }.getOrNull() }
 
     data class Estado(
         val nomeDaUnidade: String = "",
@@ -180,7 +185,8 @@ class ModeloDeEncerramento(
                     autoria = sessao.autoria(),
                     profissional = sessao.nome,
                     registroProfissional = sessao.registroProfissional,
-                    gerarPdf = { aplicacao.relatorioEmPdf.gerar(it) }
+                    gerarPdf = { aplicacao.relatorioEmPdf.gerar(it) },
+                    checkOut = kotlinx.coroutines.withTimeoutOrNull(1_500) { pontoDeSaida.await() }
                 )
 
                 if (arquivo == null) {
@@ -242,8 +248,17 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${estado.score?.percentual ?: 0}%", style = MaterialTheme.typography.headlineSmall,
-                        color = if ((estado.score?.percentual ?: 0) >= 85) cores.ok else cores.critico)
-                    Text("dos itens em conformidade", style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+                        color = if ((estado.score?.percentual ?: 0) >= 85 && estado.score?.reprovadaPorItemCritico != true) cores.ok else cores.critico)
+                    Text(if (estado.score?.ponderado == true) "da pontuação em conformidade, com o peso de cada item" else "dos itens em conformidade",
+                        style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+                }
+                // Item crítico não conforme: a faixa é Crítica, qualquer que seja o percentual.
+                estado.score?.motivoDaReprovacao()?.let { motivo ->
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.criticoFundo).padding(12.dp)) {
+                        Text("$motivo. A visita fica na faixa Crítica, qualquer que seja o percentual, e o relatório diz isso ao cliente.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                    }
                 }
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 estado.scoreAnterior?.let { anterior ->

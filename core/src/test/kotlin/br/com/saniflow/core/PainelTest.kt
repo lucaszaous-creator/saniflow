@@ -225,6 +225,21 @@ class PainelTest {
         assertEquals("Última visita há 3 dias", ordem.last().detalhe())
     }
 
+    @Test
+    fun `lote vencido pesa como nota critica e lote em 48 h como atencao`() {
+        val ordem = Carteira.porRisco(listOf(
+            UnidadeNaCarteira(Id("a"), "Adequada", 95, 0, 2),
+            UnidadeNaCarteira(Id("b"), "Vence amanhã", 95, 0, 2, lotesVencemEm48h = 2),
+            UnidadeNaCarteira(Id("c"), "Nota de atenção", 72, 0, 2),
+            UnidadeNaCarteira(Id("d"), "Com vencido", 95, 0, 2, lotesVencidos = 1)
+        ))
+        assertEquals(listOf("Com vencido", "Vence amanhã", "Nota de atenção", "Adequada"), ordem.map { it.nome })
+        assertEquals(0, Carteira.nivelDeRisco(ordem[0]))
+        assertEquals(1, Carteira.nivelDeRisco(ordem[1]))
+        assertEquals(2, Carteira.nivelDeRisco(ordem[3]))
+        assertEquals("1 lote vencido", ordem[0].detalhe())
+    }
+
     // ── Conformidade ──────────────────────────────────────────────────────
 
     @Test

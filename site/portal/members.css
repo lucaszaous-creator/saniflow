@@ -17,3 +17,6 @@
 .member-role-hint{font-size:12px;line-height:1.6;padding:12px;background:var(--sf-acentoFundo);border-radius:8px;margin:0}[data-member-error]{padding:12px;background:#fff0f1;color:#9a1726;border-radius:8px;font-size:13px}
 @media(max-width:1000px){.member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.team-summary{grid-template-columns:1fr 1fr}.team-summary p{grid-column:1/-1}}
 @media(max-width:640px){.member-grid{grid-template-columns:1fr}.team-summary{padding:18px;gap:16px}.member-module-grid{grid-template-columns:1fr}.member-dialog .grid-two{grid-template-columns:1fr}.page-header-actions{flex-wrap:wrap}.member-dialog .dialog-form{padding:18px}}
+/* Aparelhos da cozinha (aparelhos.js, item 9). */
+.kitchen-devices{list-style:none;margin:0;padding:0;display:grid;gap:10px}.kitchen-device{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--sf-linha);border-radius:var(--sf-raio2)}
+.kitchen-device>div{flex:1 1 220px;display:grid;gap:2px;min-width:0}.kitchen-device span,.kitchen-device small{color:var(--sf-tinta3);font-size:13px}.kitchen-device small{font-size:12px}.kitchen-device.is-revoked{opacity:.72}.kitchen-device-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
