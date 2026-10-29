@@ -85,11 +85,11 @@ private sealed interface FormDeManutencao {
     data class Calibracao(val id: String = UUID.randomUUID().toString()) : FormDeManutencao
 }
 
-private val BR = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+private val FORMATO_DE_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val BR_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-private fun dataBr(iso: String?) = iso?.takeIf { it.length >= 10 }?.let { runCatching { LocalDate.parse(it.take(10)).format(BR) }.getOrNull() } ?: "—"
+private fun dataBr(iso: String?) = iso?.takeIf { it.length >= 10 }?.let { runCatching { LocalDate.parse(it.take(10)).format(FORMATO_DE_DATA) }.getOrNull() } ?: "—"
 private fun quando(ms: Long?) = ms?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(BR_HORA) } ?: ""
-private fun lerDataDaManutencao(texto: String): LocalDate? = runCatching { LocalDate.parse(texto.trim(), BR) }.getOrNull()
+private fun lerDataDaManutencao(texto: String): LocalDate? = runCatching { LocalDate.parse(texto.trim(), FORMATO_DE_DATA) }.getOrNull()
 private fun numero(texto: String): Double? = texto.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 private fun tomDoPrazo(codigo: CodigoDoPrazo) = when (codigo) { CodigoDoPrazo.ATRASADO -> TomDeSelo.CRITICO; CodigoDoPrazo.VENCE_EM_BREVE -> TomDeSelo.ATENCAO; CodigoDoPrazo.EM_DIA -> TomDeSelo.OK }
 
@@ -238,13 +238,13 @@ fun TelaManutencao(equipamentoId: Id, aoEditarEquipamento: (Id) -> Unit, aoVolta
                                 val proxima = RegraDeManutencao.proximaPreventiva(r)
                                 val prazo = RegraDeManutencao.prazo(proxima, hoje, RegraDeManutencao.AVISO_PREVENTIVA_DIAS)
                                 Selo(prazo.texto, tomDoPrazo(prazo.codigo))
-                                Text("${r.periodicidade.rotulo} · próxima em ${proxima.format(BR)} · " + (p.ultimaRealizacao?.let { "última em ${dataBr(it)}" } ?: "ainda sem realização"),
+                                Text("${r.periodicidade.rotulo} · próxima em ${proxima.format(FORMATO_DE_DATA)} · " + (p.ultimaRealizacao?.let { "última em ${dataBr(it)}" } ?: "ainda sem realização"),
                                     style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                             }
                             if (p.observacoes.isNotBlank()) Text(p.observacoes, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                             p.realizacoes.take(3).forEach { Text("• ${dataBr(it.feitaEm)} · ${it.porNome}${it.observacao?.let { o -> " · $o" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
                             if (f is FormDeManutencao.Realizacao && f.planoId == p.id) {
-                                var feita by remember(p.id) { mutableStateOf(hoje.format(BR)) }
+                                var feita by remember(p.id) { mutableStateOf(hoje.format(FORMATO_DE_DATA)) }
                                 var obs by remember(p.id) { mutableStateOf("") }
                                 CampoDeFormulario("Feita em", feita, { feita = it }, dica = "dd/mm/aaaa", teclado = KeyboardType.Number)
                                 CampoDeFormulario("Observação (opcional)", obs, { obs = it }, dica = "Técnico da Frio Sul")
@@ -342,7 +342,7 @@ private fun FormularioDePlano(p: ManutencaoLocal.Plano?, salvando: Boolean, erro
     val cores = LocalCores.current
     var titulo by remember { mutableStateOf(p?.titulo.orEmpty()) }
     var periodicidade by remember { mutableStateOf(p?.periodicidade ?: "MENSAL") }
-    var inicio by remember { mutableStateOf(dataBr(p?.inicio).takeIf { it != "—" } ?: LocalDate.now().format(BR)) }
+    var inicio by remember { mutableStateOf(dataBr(p?.inicio).takeIf { it != "—" } ?: LocalDate.now().format(FORMATO_DE_DATA)) }
     var observacoes by remember { mutableStateOf(p?.observacoes.orEmpty()) }
     var ativo by remember { mutableStateOf(p?.ativo ?: true) }
     var local by remember { mutableStateOf<String?>(null) }
@@ -380,7 +380,7 @@ private fun FormularioDePlano(p: ManutencaoLocal.Plano?, salvando: Boolean, erro
 private fun FormularioDeCalibracao(salvando: Boolean, erro: String?, aoCancelar: () -> Unit, aoEnviar: (Map<String, kotlinx.serialization.json.JsonElement>) -> Unit) {
     val cores = LocalCores.current
     val hoje = LocalDate.now()
-    var data by remember { mutableStateOf(hoje.format(BR)) }
+    var data by remember { mutableStateOf(hoje.format(FORMATO_DE_DATA)) }
     var instrumento by remember { mutableStateOf("") }
     var padrao by remember { mutableStateOf("") }
     var desvio by remember { mutableStateOf("") }

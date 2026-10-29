@@ -108,13 +108,14 @@ fun TelaEscolhaDeUnidade(
     val vibracao = LocalHapticFeedback.current
 
     /*
-     * A sessão inteira, e não `estado.map { it.unidadeAtual }`.
+     * A sessão inteira, e não um operador de fluxo sobre ela para tirar só a unidade atual.
      *
      * Operador de fluxo dentro da composição constrói um Flow novo a cada
      * recomposição, e `collectAsState` reassina o novo a cada vez. Ler o campo
      * do estado já coletado custa nada e não tem esse efeito.
      */
     val sessao by app.sessao.estado.collectAsState(initial = null)
+    val carteiraCarregando by app.sessao.carteiraEmAtualizacao.collectAsState()
     val atual = sessao?.unidadeAtual
     val profissional = sessao?.profissionalId
     // O fluxo não depende da unidade em uso: trocar de unidade não pode recriá-lo
@@ -125,7 +126,6 @@ fun TelaEscolhaDeUnidade(
     val situacoes = remember(doBanco, atual) {
         doBanco?.let { lista -> CarteiraDeUnidades.ordenar(lista.map { it.copy(emUso = it.unidade.id == atual) }) }
     }
-    val carteiraCarregando by app.sessao.carteiraEmAtualizacao.collectAsState()
     var atualizando by remember { mutableStateOf(false) }
     var falhaDaAtualizacao by remember { mutableStateOf<String?>(null) }
     val falha = falhaDaAtualizacao ?: sessao?.falhaDeSincronizacao

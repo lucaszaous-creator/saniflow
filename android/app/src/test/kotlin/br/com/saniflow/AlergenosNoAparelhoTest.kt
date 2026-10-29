@@ -10,7 +10,7 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Preco
 import br.com.saniflow.core.modelo.Quantidade
 import br.com.saniflow.core.modelo.UnidadeDeMedida
-import br.com.saniflow.telas.ModeloDeAlergenos
+import br.com.saniflow.telas.matrizDeAlergenos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,7 +35,7 @@ class AlergenosNoAparelhoTest {
             ficha("pudim", "Pudim", 1, listOf("leite")),
             ficha("bolo", "Bolo", 1, listOf("farinha", "apagado"))
         )
-        val m = ModeloDeAlergenos.matrizDe(fichas, setOf(Id("pudim")), insumos)
+        val m = matrizDeAlergenos(fichas, setOf(Id("pudim")), insumos)
         assertEquals(listOf("Bolo", "Pão"), m.linhas.map { it.nome })
         val pao = m.linhas.single { it.nome == "Pão" }
         assertEquals(2, pao.versao)

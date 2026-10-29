@@ -86,7 +86,7 @@ class ModeloDeAlergenos(private val aplicacao: SaniflowApp) : ViewModel() {
             val unidadeId = sessao.unidadeAtual ?: return@flatMapLatest flowOf(Estado(carregando = false, semUnidade = true))
             val cadastro = aplicacao.repositorioDeCadastro
             combine(cadastro.fichas(unidadeId), cadastro.fichasArquivadas(unidadeId), cadastro.insumos(unidadeId)) { fichas, arquivadas, insumos ->
-                Estado(carregando = false, unidade = sessao.nomeDaUnidadeAtual, matriz = matrizDe(fichas, arquivadas, insumos))
+                Estado(carregando = false, unidade = sessao.nomeDaUnidadeAtual, matriz = matrizDeAlergenos(fichas, arquivadas, insumos))
             }
         }
         .catch { erro ->
@@ -119,18 +119,6 @@ class ModeloDeAlergenos(private val aplicacao: SaniflowApp) : ViewModel() {
     fun pdfCompartilhado() { pdfInterno.value = pdfInterno.value.copy(arquivo = null) }
     fun erroAoCompartilhar(mensagem: String) { pdfInterno.value = Pdf(erro = mensagem) }
     fun uriDe(arquivo: File) = RelatorioEmPdf(aplicacao).uriDe(arquivo)
-
-    companion object {
-        /** Do cadastro local para a regra do núcleo (versão substituída e ficha arquivada saem lá). */
-        fun matrizDe(fichas: List<FichaTecnica>, arquivadas: Set<Id>, insumos: List<Insumo>): MatrizDeAlergenos.Matriz =
-            MatrizDeAlergenos.montar(
-                fichas.map { f ->
-                    MatrizDeAlergenos.Ficha(f.id.valor, f.nome, f.versao, f.substituiVersao?.valor, f.id in arquivadas,
-                        f.ingredientes.map { it.insumoId.valor })
-                },
-                insumos.map { i -> MatrizDeAlergenos.Insumo(i.id.valor, i.alergenicos.map { it.name }, i.podeConter.map { it.name }) }
-            )
-    }
 }
 
 @Composable
@@ -231,3 +219,13 @@ private fun ConteudoDaMatriz(matriz: MatrizDeAlergenos.Matriz, pdf: ModeloDeAler
         }
     }
 }
+
+/** Do cadastro local para a regra do núcleo (versão substituída e ficha arquivada saem lá). */
+internal fun matrizDeAlergenos(fichas: List<FichaTecnica>, arquivadas: Set<Id>, insumos: List<Insumo>): MatrizDeAlergenos.Matriz =
+    MatrizDeAlergenos.montar(
+        fichas.map { f ->
+            MatrizDeAlergenos.Ficha(f.id.valor, f.nome, f.versao, f.substituiVersao?.valor, f.id in arquivadas,
+                f.ingredientes.map { it.insumoId.valor })
+        },
+        insumos.map { i -> MatrizDeAlergenos.Insumo(i.id.valor, i.alergenicos.map { it.name }, i.podeConter.map { it.name }) }
+    )
