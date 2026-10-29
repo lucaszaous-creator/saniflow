@@ -22,8 +22,17 @@ import { registerOperationalMetrics } from './operational-metrics.js';
 import { subscriptionRpcError } from './subscription-access.js';
 import { cnpjValido } from './cnpj.js';
 import { ROTEIRO_RDC216_ID,roteiroDoSistema,findItem,vigentes } from './roteiros.js';
+import { notaDaVisita,avaliarCondicoes } from './nota-da-visita.js';
+import { renderizar } from './notificacoes/modelos.js';
+import { tendencia } from './nota-do-dia.js';
+import { registerSharedDevices } from './shared-devices.js';
+import { projetarOcorrencias } from './ocorrencias.js';
+import { paginaPublica as alergenosDaPaginaPublica } from './alergenos.js';
+import { registerManutencao } from './manutencao.js';
+import { registerRotinas } from './rotinas.js';
+import { localizacaoDaVisita } from './checkin.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120}={}){
+export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5}={}){
 environmentValidator(env);
 const backend=backendImplementation??await postgresBackend(env);
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim()).filter(Boolean));
@@ -37,6 +46,9 @@ const SESSION_MAX_AGE=60*60*24*30;
 const recoveryUrl=new URL(env.PASSWORD_RECOVERY_URL||'https://app.bopra.example/');
 if(!webOrigins.has(recoveryUrl.origin)||recoveryUrl.hash||recoveryUrl.search||recoveryUrl.username||recoveryUrl.password||
    (env.NODE_ENV==='production'&&recoveryUrl.protocol!=='https:'))throw new Error('PASSWORD_RECOVERY_URL precisa ser uma URL do portal autorizada, sem parâmetros.');
+// Pedidos feitos pelo app levam o link para /redefinir-senha/: no celular com o
+// Bopra instalado, o App Link abre o app; fora dele, a página repassa ao portal.
+const appRecoveryUrl=new URL('/redefinir-senha/',recoveryUrl.origin);
 
 if(!secureCookies&&env.NODE_ENV==='production')throw new Error('COOKIE_SECURE precisa ser true em produção.');
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('API_PORT inválida.');
@@ -46,7 +58,7 @@ const client=backend.createClient;
 const app=Fastify({
   bodyLimit:512*1024,
   ajv:{customOptions:{removeAdditional:false,coerceTypes:false}},
-  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0]?.replace(/(\/v1\/files\/ticket\/).*/, '$1[redacted]'),remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','res.headers.set-cookie']},
+  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0]?.replace(/(\/v1\/files\/ticket\/).*/, '$1[redacted]')?.replace(/(\/v1\/publico\/alergenos\/).*/, '$1[redacted]'),remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','req.body.segredo','req.body.pin','res.headers.set-cookie']},
   requestTimeout:30000,
   handlerTimeout:30000,
   trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false
@@ -219,6 +231,12 @@ function sanitizeAudit(value,user,account){
   });
 }
 
+// Texto da RT guardado com o Manual e os POPs validados (site/portal/boas-praticas.js): só campos de texto.
+function documentComplements(value){
+  if(!value||typeof value!=='object'||Array.isArray(value))return null;
+  const entries=Object.entries(value).filter(([key,text])=>/^[A-Za-z0-9_]{1,40}$/.test(key)&&typeof text==='string'&&text.length<=2000).slice(0,40);
+  return entries.length?Object.fromEntries(entries):null;
+}
 function portalRecords(snapshot,entity){
   const list=snapshot?.registros?.[entity];
   return Array.isArray(list)?list.map(row=>({
@@ -313,6 +331,9 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
   const canWriteVisitsInUnit=unitId=>(writeUnitsByModule.visitas||[]).includes(unitId);
   const canWriteVisits=canWriteModule('visitas');
   const writeModules=Object.fromEntries(writableModules.map(module=>[module,canWriteModule(module)]));
+  // Ocorrências (G8): quem tem a unidade registra, sem módulo na liberação; o cliente só lê.
+  writeUnitsByModule.ocorrencias=manager?(unitRows||[]).map(unit=>unit.id):account.perfil==='equipeCozinha'?ownUnitIds:[];
+  writeModules.ocorrencias=writeUnitsByModule.ocorrencias.length>0;
   const visits=portalRecords(snapshot,'visita').filter(row=>unitsById.has(row.unitId));
   const answers=portalRecords(snapshot,'resposta_de_visita');
   const visitsById=new Map(visits.map(row=>[row.id,row]));
@@ -321,6 +342,16 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
   // não de uma lista fixa: cada versão de modelo tem id próprio.
   const templatesById=new Map(templates.map(template=>[template.id,template.corpo]));
   const visitItem=(visit,itemId)=>findItem(visit?.body?.itensExtras,itemId)||findItem(templatesById.get(String(visit?.body?.roteiroId||''))?.itens,itemId);
+  // G1/G2: nota com peso, item crítico e sub-itens, só para modelos que usam algum
+  // deles (os demais seguem com a nota gravada pelo app, sem mudança).
+  const visitNote=row=>{
+    const itens=templatesById.get(String(row.body?.roteiroId||''))?.itens;
+    if(!Array.isArray(itens)||!itens.some(item=>item?.critico===true||Number.isInteger(item?.peso)&&item.peso!==1||Array.isArray(item?.condicoes)&&item.condicoes.length))return null;
+    const respostas={};
+    for(const answer of answersByVisit.get(row.id)||[]){const item=findItem(itens,answer.itemId);if(item&&answer.responseCode)respostas[item.id]=answer.responseCode;}
+    const nota=notaDaVisita(itens,respostas),avaliacao=avaliarCondicoes(itens,respostas);
+    return {percentual:nota.percentual,faixa:nota.faixa,ponderado:nota.ponderado,criticos:nota.itensCriticosReprovados.map(item=>item.titulo),ocultos:avaliacao.ocultos,exigencias:avaliacao.exigencias};
+  };
   for(const row of answers){
     const visitId=String(row.body?.visitaId||'');
     const visit=visitsById.get(visitId);
@@ -345,6 +376,12 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
     shifts:Array.isArray(row.body.turnos)?row.body.turnos:[],active:row.body.ativo!==false,_version:row.version
   }));
   const equipment=new Map(equipmentRows.map(row=>[row.id,row.name]));
+  // Nota do dia e tendência de 30 dias por unidade (nota-do-dia.js, item 3).
+  const byUnit=(entity)=>{const map=new Map();for(const row of portalRecords(snapshot,entity)){if(!map.has(row.unitId))map.set(row.unitId,[]);map.get(row.unitId).push(row);}return map;};
+  const dailyInputs={equipamentos:byUnit('equipamento'),medicoes:byUnit('medicao'),lotes:byUnit('lote'),naoConformidades:byUnit('nao_conformidade')};
+  const dailyFor=unit=>{const t=tendencia({agoraMs:Date.now(),fuso:unitTimeZone(unit),
+    equipamentos:dailyInputs.equipamentos.get(unit.id)||[],medicoes:dailyInputs.medicoes.get(unit.id)||[],lotes:dailyInputs.lotes.get(unit.id)||[],naoConformidades:dailyInputs.naoConformidades.get(unit.id)||[]});
+    return {valor:t.hoje.valor,semaforo:t.hoje.semaforo,pior:t.hoje.pior,variacao:t.variacao,serie:t.serie.map(p=>p.valor)};};
   const units=(unitRows||[]).map(unit=>{
     const unitVisits=visits.filter(row=>row.unitId===unit.id);
     const unitIssues=issues.filter(row=>row.unitId===unit.id&&!['true',true].includes(row.body.fechada));
@@ -352,24 +389,34 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
     const recent=[...visits,...issues,...lots,...portalRecords(snapshot,'medicao'),...portalRecords(snapshot,'documento')]
       .filter(row=>row.unitId===unit.id).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
     const location=[unit.municipality,unit.state_code].filter(Boolean).join(' · ')||'Localização não informada';
-    return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unitTimeZone(unit),_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length};
+    return {id:unit.id,name:unit.name,segment:unit.segment,cnpj:unit.cnpj||'',municipality:unit.municipality||'',stateCode:unit.state_code||'',localResponsible:unit.local_responsible||'',timeZone:unitTimeZone(unit),_version:unit.version,city:location,status:unitIssues.length?'Atenção':'Sem classificação',score:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):null,last:recent?`${localDate(recent.updatedAt)} · ${localTime(recent.updatedAt)}`:'Sem registros',routines:`${unitVisits.filter(row=>portalStatus(row.body.situacao)==='Concluído').length} / ${unitVisits.length}`,issues:unitIssues.length,daily:dailyFor(unit)};
   });
   const routineRows=visits.map(row=>({time:localTime(row.body.iniciadaEmMillis),name:row.body.nomeDoRoteiro||templatesById.get(String(row.body.roteiroId||''))?.nome||`Visita · ${(row.body.roteiroId||'').slice(0,8)}`,unit:unitName(row.unitId),person:personName(row.body.donoId),done:answersByVisit.get(row.id)?.length||0,total:null,score:row.body.score==null?null:Number(row.body.score),status:portalStatus(row.body.situacao),answers:answersByVisit.get(row.id)||[],_canEditResponses:canWriteVisitsInUnit(row.unitId),_date:localDate(row.body.iniciadaEmMillis),_unitId:row.unitId,_recordId:row.id,_version:row.version,_roteiroId:row.body.roteiroId||'',
     _roteiroVersao:Number.isInteger(row.body.roteiroVersao)?row.body.roteiroVersao:(templatesById.get(String(row.body.roteiroId||''))?.versao??null),
-    _itensExtras:Array.isArray(row.body.itensExtras)?row.body.itensExtras:[],_dono:row.body.donoId===account.id,_closed:Boolean(row.body.encerradaEmMillis)}));
+    _itensExtras:Array.isArray(row.body.itensExtras)?row.body.itensExtras:[],_dono:row.body.donoId===account.id,_closed:Boolean(row.body.encerradaEmMillis),_nota:visitNote(row),
+    // Check-in e check-out com localização (G7): frase e link do mapa prontos, no fuso da unidade.
+    _localizacao:localizacaoDaVisita(row.body,unitsById.has(row.unitId)?unitTimeZone(unitsById.get(row.unitId)):'America/Sao_Paulo')}));
   const issueRows=issues.map(row=>{
     const closed=['true',true].includes(row.body.fechada)||Boolean(row.body.fechadaEmMillis);
     const actionStatus=String(row.body.situacaoAcao||'').toUpperCase();
     const actionStatuses={PENDENTE:'Pendente',EM_ANDAMENTO:'Em andamento',EM_VERIFICACAO:'Em verificação',CONCLUIDA:'Concluída'};
     const status=actionStatuses[actionStatus]||(closed?'Concluída':'Pendente');
-    return {id:row.id,title:row.body.descricao||'Não conformidade registrada',unit:unitName(row.unitId),section:row.body.secao||(row.body.itemId?'Item de roteiro':'Visita'),person:row.body.responsavel||personName(row.body.autorId),date:localDate(row.body.abertaEmMillis||row.updatedAt),status,severity:({ALTA:'Alta',MEDIA:'Média',BAIXA:'Baixa'})[row.body.gravidade]||'Sem classificação',due:row.body.prazoIso||'',source:`NC #${row.id}`,_unitId:row.unitId,_recordId:row.id,_version:row.version,_visitId:row.body.visitaId||'',_itemId:row.body.itemId||'',_actionStatus:actionStatus||(closed?'CONCLUIDA':'PENDENTE'),_actionText:row.body.acaoCorretiva||'',_execution:row.body.execucaoDescricao||'',_executionAt:row.body.execucaoEmMillis||null,_efficacy:row.body.resultadoEficacia||'',_verification:row.body.verificacaoDescricao||'',_verificationAt:row.body.verificacaoEmMillis||null};
+    return {id:row.id,title:row.body.descricao||'Não conformidade registrada',unit:unitName(row.unitId),section:row.body.secao||(row.body.itemId?'Item de roteiro':'Visita'),person:row.body.responsavel||personName(row.body.autorId),date:localDate(row.body.abertaEmMillis||row.updatedAt),status,severity:({ALTA:'Alta',MEDIA:'Média',BAIXA:'Baixa'})[row.body.gravidade]||'Sem classificação',due:row.body.prazoIso||'',source:`NC #${row.id}`,_unitId:row.unitId,_recordId:row.id,_version:row.version,_visitId:row.body.visitaId||'',_itemId:row.body.itemId||'',_actionStatus:actionStatus||(closed?'CONCLUIDA':'PENDENTE'),_actionText:row.body.acaoCorretiva||'',_execution:row.body.execucaoDescricao||'',_executionAt:row.body.execucaoEmMillis||null,_efficacy:row.body.resultadoEficacia||'',_verification:row.body.verificacaoDescricao||'',_verificationAt:row.body.verificacaoEmMillis||null,_porQue:row.body.porQue||'',_onde:row.body.onde||'',_como:row.body.como||'',_custoCentavos:Number.isInteger(row.body.custoEstimadoCentavos)?row.body.custoEstimadoCentavos:null};
   });
   const lotRows=lots.map(row=>{
     const dates=projectLotDates(row.body,row.timeZone);
-    return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),...dates,owner:row.body.autorNome||'—',_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade)};
+    return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),...dates,owner:row.body.autorNome||'—',_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade),
+      // Etiqueta em PDF e recolhimento (itens 14 e 15): o que a etiqueta imprime e o motivo da baixa.
+      _conservacao:row.body.conservacao||null,_manipuladoEmIso:row.body.manipuladoEmIso||null,_venceEmIso:row.body.venceEmIso||null,
+      _autorRegistro:row.body.autorRegistro||null,_etiquetas:Number.isInteger(row.body.etiquetasImpressas)?row.body.etiquetasImpressas:0,_baixaMotivo:row.body.baixaMotivo||null};
   });
-  const temperatureRows=portalRecords(snapshot,'medicao').filter(row=>unitsById.has(row.unitId)).map(row=>({date:localDate(row.body.emMillis),correction:row.body.acaoCorretiva||'',correctionAt:row.body.acaoCorretivaEmMillis||null,correctionBy:row.body.acaoAutorNome||'',minimum:row.body.minimo??null,maximum:row.body.maximo??null,time:localTime(row.body.emMillis),equipment:row.body.nomeDoEquipamento||equipment.get(row.body.equipamentoId)||'Equipamento',unit:unitName(row.unitId),value:row.body.leitura==null?null:Number(row.body.leitura),person:row.body.autorNome||personName(row.body.autorId),status:typeof row.body.dentroDaFaixa==='boolean'?(row.body.dentroDaFaixa?'Dentro da faixa':'Acompanhar'):'Sem avaliação',_unitId:row.unitId,_recordId:row.id,_version:row.version,_equipmentId:row.body.equipamentoId||''}));
-  const documentRows=portalRecords(snapshot,'documento').filter(row=>unitsById.has(row.unitId)).map(row=>({name:row.body.titulo||'Documento',kind:row.body.tipo||'Documento',unit:unitName(row.unitId),version:`v. ${row.body.versao||'—'}`,validity:row.body.venceEmIso?(row.body.venceEmIso<localDate(Date.now())?'Vencido':'Vigente'):'Sem vencimento',review:localDate(row.body.venceEmIso),_unitId:row.unitId,_recordId:row.id,_version:row.version,documentVersion:Number(row.body.versao)||1,issued:row.body.emitidoEmIso||'',replaces:row.body.substituiVersao||null,hasFile:Boolean(row.body.arquivoCaminho),fileName:row.body.arquivoNome||'Documento.pdf'}));
+  // Revisão da ação corretiva pela gestão (item 10): fica fora da medição, que é imutável.
+  const {data:reviewList}=await supabase.rpc('corrective_action_reviews',{p_organization_id:organizationId});
+  const reviews=new Map((Array.isArray(reviewList)?reviewList:[]).map(r=>[r.registroId,r]));
+  const reviewFor=row=>{const r=reviews.get(row.id);const waiting=typeof row.body.acaoCorretiva==='string'&&row.body.acaoCorretiva.trim()&&row.body.dentroDaFaixa===false;
+    return {decision:r?r.decisao:(waiting?'AGUARDANDO':null),decisionBy:r?.decididoPorNome||'',decisionAt:r?.decididoEmMillis||null,decisionReason:r?.motivo||'',_reviewVersion:r?.versao||0};};
+  const temperatureRows=portalRecords(snapshot,'medicao').filter(row=>unitsById.has(row.unitId)).map(row=>({date:localDate(row.body.emMillis),correction:row.body.acaoCorretiva||'',correctionAt:row.body.acaoCorretivaEmMillis||null,correctionBy:row.body.acaoAutorNome||'',...reviewFor(row),minimum:row.body.minimo??null,maximum:row.body.maximo??null,time:localTime(row.body.emMillis),equipment:row.body.nomeDoEquipamento||equipment.get(row.body.equipamentoId)||'Equipamento',unit:unitName(row.unitId),value:row.body.leitura==null?null:Number(row.body.leitura),person:row.body.autorNome||personName(row.body.autorId),status:typeof row.body.dentroDaFaixa==='boolean'?(row.body.dentroDaFaixa?'Dentro da faixa':'Acompanhar'):'Sem avaliação',_unitId:row.unitId,_recordId:row.id,_version:row.version,_equipmentId:row.body.equipamentoId||''}));
+  const documentRows=portalRecords(snapshot,'documento').filter(row=>unitsById.has(row.unitId)).map(row=>({name:row.body.titulo||'Documento',kind:row.body.tipo||'Documento',unit:unitName(row.unitId),version:`v. ${row.body.versao||'—'}`,validity:row.body.venceEmIso?(row.body.venceEmIso<localDate(Date.now())?'Vencido':'Vigente'):'Sem vencimento',review:localDate(row.body.venceEmIso),_unitId:row.unitId,_recordId:row.id,_version:row.version,documentVersion:Number(row.body.versao)||1,issued:row.body.emitidoEmIso||'',replaces:row.body.substituiVersao||null,hasFile:Boolean(row.body.arquivoCaminho),fileName:row.body.arquivoNome||'Documento.pdf',complements:documentComplements(row.body.complementos)}));
   const supersededDocuments=new Set(documentRows.map(document=>document.replaces).filter(Boolean));
   const documentToday=localDate(Date.now());
   for(const document of documentRows){
@@ -383,11 +430,11 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
   const appointmentTypes={VISITA_TECNICA:'Visita técnica',REINSPECAO:'Reinspeção',TREINAMENTO:'Treinamento',IMPLANTACAO:'Implantação'};
   const appointmentRows=portalRecords(snapshot,'compromisso').filter(row=>unitsById.has(row.unitId)).map(row=>{const type=appointmentTypes[row.body.tipo]||row.body.tipo||'Visita técnica';return {id:row.id,date:localDate(row.body.quando),time:String(row.body.quando||'').slice(11,16)||'—',title:row.body.observacao||type,unit:unitName(row.unitId),person:personName(row.body.profissionalId),type,status:({AGENDADA:'Agendada',CONFIRMADA:'Confirmada',CONCLUIDA:'Concluída',CANCELADA:'Cancelada'})[row.body.situacao]||'Sem situação',_status:row.body.situacao,_type:row.body.tipo,_personId:row.body.profissionalId,duration:Number(row.body.duracaoEmMinutos)||90,_unitId:row.unitId,_recordId:row.id,_version:row.version};});
   const canSeeCosts=['responsavelTecnica','nutricionista'].includes(account.perfil);
-  const disposalReasons={CONSUMO:'Consumo',TRANSFERENCIA:'Transferência para outra unidade',DESCARTE_VENCIMENTO:'Descarte por vencimento',DESCARTE_AVARIA:'Descarte por avaria',DESCARTE_TEMPERATURA:'Descarte por desvio de temperatura',DEVOLUCAO:'Devolução ao fornecedor'};
+  const disposalReasons={CONSUMO:'Consumo',TRANSFERENCIA:'Transferência para outra unidade',DESCARTE_VENCIMENTO:'Descarte por vencimento',DESCARTE_AVARIA:'Descarte por avaria',DESCARTE_TEMPERATURA:'Descarte por desvio de temperatura',DEVOLUCAO:'Devolução ao fornecedor',RECOLHIMENTO:'Recolhimento (recall)'};
   const disposalRows=lots.filter(row=>row.body.baixaMotivo).map(row=>({
     id:row.id,lot:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),
     reason:disposalReasons[row.body.baixaMotivo]||'Motivo não reconhecido',reasonCode:row.body.baixaMotivo,
-    isLoss:['DESCARTE_VENCIMENTO','DESCARTE_AVARIA','DESCARTE_TEMPERATURA'].includes(row.body.baixaMotivo),
+    isLoss:['DESCARTE_VENCIMENTO','DESCARTE_AVARIA','DESCARTE_TEMPERATURA','RECOLHIMENTO'].includes(row.body.baixaMotivo),
     quantity:row.body.baixaQuantidade==null?null:Number(row.body.baixaQuantidade),measure:row.body.unidadeDeMedida||'',
     notes:row.body.baixaObservacao||'',person:row.body.baixaAutorNome||'Autoria não informada',
     date:localDate(row.body.baixaEmMillis),
@@ -462,7 +509,7 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
       _unitId:row.unitId,_recordId:row.id,_version:row.version,_fichaId:ficha?.id||fichaId||'',_regras:row.body.regras||{},
       _unidadeDeMedida:typeof row.body.unidadeDeMedida==='string'?row.body.unidadeDeMedida:null};
   });
-  const actions=issueRows.map(row=>({id:`A-${row.id}`,title:row._actionText||'Ação ainda não definida',issueTitle:row.title,unit:row.unit,person:row.person,due:row.due,status:row.status,source:row.source,_unitId:row._unitId,_recordId:row._recordId,_version:row._version,_actionStatus:row._actionStatus,_actionText:row._actionText,_execution:row._execution,_executionAt:row._executionAt,_efficacy:row._efficacy,_verification:row._verification,_verificationAt:row._verificationAt}));
+  const actions=issueRows.map(row=>({id:`A-${row.id}`,title:row._actionText||'Ação ainda não definida',issueTitle:row.title,unit:row.unit,person:row.person,due:row.due,status:row.status,source:row.source,_unitId:row._unitId,_recordId:row._recordId,_version:row._version,_actionStatus:row._actionStatus,_actionText:row._actionText,_execution:row._execution,_executionAt:row._executionAt,_efficacy:row._efficacy,_verification:row._verification,_verificationAt:row._verificationAt,_porQue:row._porQue,_onde:row._onde,_como:row._como,_custoCentavos:row._custoCentavos}));
   const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,timeZone:row.timeZone,validityOrigin:row.validityOrigin,person:row.owner,_unitId:row._unitId}));
   const visibleMemberships=(memberships||[]).filter(member=>manager||member.user_id===account.id||(grantsByUser.get(member.user_id)||[]).some(grant=>unitsById.has(grant.unit_id)));
   const team=visibleMemberships.map(member=>{
@@ -474,7 +521,8 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
   // (publicado e não substituído por outra versão publicada).
   const currentTemplates=vigentes(templates.map(template=>template.corpo));
   const roteiros=templates.map(template=>({...template,vigente:currentTemplates.has(template.id)}));
-  return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,roteiros,canManageTemplates:manager,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null};
+  return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,roteiros,canManageTemplates:manager,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null,
+    ocorrencias:projetarOcorrencias(portalRecords(snapshot,'ocorrencia').filter(row=>unitsById.has(row.unitId)),{unitName,lotes:lots})};
 }
 
 if(backend.downloadTicket)app.get('/v1/files/ticket/:token',async(request,reply)=>{
@@ -492,7 +540,7 @@ app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_requ
   }catch{return reply.code(503).send({status:'unavailable'});}
 });
 
-app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:loginRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   const email=request.body.email.trim().toLowerCase();
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
@@ -536,6 +584,8 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
 });
 
 await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
+// Item 9: aparelho da cozinha e PIN por pessoa (src/shared-devices.js).
+await registerSharedDevices(app,{service:sharedDevicesImplementation??backend.sharedDevices,client,requireBearer,accountFor,mobileSessionBody,requireWebSession,requireWebOrigin,requireCsrf});
 if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf,notify:backend.notify||null});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
@@ -630,6 +680,8 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   });
   return reply.send({
     geradoEm:snapshot.geradoEm||new Date().toISOString(),
+    // Cabeçalho dos PDFs gerados no aparelho, inclusive sem rede depois.
+    identidade:await identityFor(supabase,organizationId,request.log),
     unidades:unitRows.map(unit=>({
       id:unit.id,nome:unit.name,segmento:unit.segment,cnpj:unit.cnpj,
       municipio:unit.municipality,uf:unit.state_code,responsavelLocal:unit.local_responsible,timeZone:unitTimeZone(unit)
@@ -652,23 +704,24 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
   });
 });
 
-app.post('/v1/web/acesso/recuperar',{
+// Recuperação compartilhada entre portal e app. As rotas web exigem a origem do
+// portal; as do app seguem /v1/acesso/entrar, sem cookies e sem origem.
+const recoveryRequestOptions={
   schema:{body:{...jsonObject,required:['email'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'}}}},
   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}
-},async(request,reply)=>{
-  requireWebOrigin(request);
-  const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo:recoveryUrl.href});
-  if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
-  return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
-});
-
-app.post('/v1/web/acesso/redefinir',{
+};
+const recoveryResetOptions={
   schema:{body:{...jsonObject,required:['tokenHash','senha'],properties:{
     tokenHash:{type:'string',minLength:20,maxLength:512,pattern:'^[A-Za-z0-9_-]+$'},
     senha:{type:'string',minLength:12,maxLength:128,pattern:'^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$'}
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
-},async(request,reply)=>{
-  requireWebOrigin(request);
+};
+async function requestRecovery(request,reply,redirectTo){
+  const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo});
+  if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
+  return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
+}
+async function resetPassword(request,reply,{web}){
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.verifyOtp({token_hash:request.body.tokenHash,type:'recovery'});
   if(error||!data?.session)return reply.code(400).send({erro:'Este link expirou ou já foi utilizado. Solicite uma nova recuperação.'});
@@ -677,14 +730,28 @@ app.post('/v1/web/acesso/redefinir',{
     const {error:updateError}=await supabase.auth.updateUser({password:request.body.senha});
     if(updateError)return reply.code(400).send({erro:'Não foi possível definir esta senha. Solicite outro link e escolha uma senha diferente, seguindo as regras da organização.'});
     passwordChanged=true;
-    clearAuthCookies(reply);
+    if(web)clearAuthCookies(reply);
     return reply.send({mensagem:'Senha redefinida. Entre novamente com sua nova senha.'});
   }finally{
     await supabase.auth.signOut({scope:passwordChanged?'global':'local'}).catch(()=>{});
   }
+}
+
+app.post('/v1/web/acesso/recuperar',recoveryRequestOptions,async(request,reply)=>{
+  requireWebOrigin(request);
+  return requestRecovery(request,reply,recoveryUrl.href);
 });
 
-app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:5,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/acesso/recuperar',recoveryRequestOptions,(request,reply)=>requestRecovery(request,reply,appRecoveryUrl.href));
+
+app.post('/v1/acesso/redefinir',recoveryResetOptions,(request,reply)=>resetPassword(request,reply,{web:false}));
+
+app.post('/v1/web/acesso/redefinir',recoveryResetOptions,async(request,reply)=>{
+  requireWebOrigin(request);
+  return resetPassword(request,reply,{web:true});
+});
+
+app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:loginRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email:request.body.email.trim().toLowerCase(),password:request.body.senha});
@@ -726,7 +793,33 @@ app.get('/v1/portal/snapshot',async(request,reply)=>{
   if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});
   const templates=await visitTemplatesFor(context.supabase,context.account.organizacao.id,request.log);
   const dados=await projectPortalData(context.supabase,context.account,snapshot,templates);
-  return reply.send({usuario:context.account,organizacao:context.account.organizacao,dados});
+  const identidade=await identityFor(context.supabase,context.account.organizacao.id,request.log);
+  return reply.send({usuario:context.account,organizacao:context.account.organizacao,identidade,dados});
+});
+
+// Item 4 · Exportação CSV (site/portal/exportacao.js): os resfriamentos não
+// estão no snapshot do portal. Só leitura, com o mesmo recorte do snapshot: o
+// banco filtra por módulo e as unidades são as de projectPortalData.
+app.get('/v1/portal/resfriamentos',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('portal_snapshot_json');
+  if(error){request.log.error({code:error.code},'Falha ao carregar os resfriamentos do portal');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
+  const snapshot=Array.isArray(data)?data[0]:data;
+  if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});
+  const {units}=await projectPortalData(context.supabase,context.account,snapshot,[]);
+  const unitNames=new Map(units.map(unit=>[unit.id,unit.name]));
+  const number=value=>value==null||value===''||!Number.isFinite(Number(value))?null:Number(value);
+  const millis=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value):null;
+  const resfriamentos=portalRecords(snapshot,'resfriamento').filter(row=>unitNames.has(row.unitId)).map(row=>({
+    id:row.id,unitId:row.unitId,unit:unitNames.get(row.unitId),product:row.body.nomeDoProduto||'Produto',
+    lotCode:row.body.codigoDoLote||'',lotId:row.body.loteId||'',startedAt:millis(row.body.iniciadoEmMillis),
+    initial:number(row.body.temperaturaInicial),target:number(row.body.temperaturaAlvo),limitHours:number(row.body.limiteEmHoras),
+    readings:(Array.isArray(row.body.leituras)?row.body.leituras:[]).map(reading=>({at:millis(reading?.emMillis),temperature:number(reading?.temperatura)}))
+      .filter(reading=>reading.at!==null&&reading.temperature!==null).sort((a,b)=>a.at-b.at),
+    concludedAt:millis(row.body.concluidoEmMillis),person:row.body.autorNome||'Atribuição indisponível'
+  })).filter(row=>row.startedAt!==null).sort((a,b)=>a.startedAt-b.startedAt);
+  return reply.header('Cache-Control','no-store').send({resfriamentos});
 });
 
 app.post('/v1/portal/acessos',{
@@ -775,6 +868,541 @@ app.post('/v1/portal/unidades',{
     return reply.code(status).send({erro:error.code==='54000'?'Limite de unidades do plano atingido. Altere o plano para cadastrar outra unidade.':status===403?'Seu perfil não pode administrar unidades.':status===409?'A unidade mudou ou a operação já foi utilizada. Atualize a página antes de continuar.':'Não foi possível salvar. Revise os dados e a configuração do serviço.'});
   }
   return reply.send(data);
+});
+
+// ── Identidade da consultoria nos relatórios ───────────────────────────────
+// Lida por qualquer membro (o PDF sai com ela); gravada só por gestor. O banco
+// valida textos e logo; aqui só se traduz o erro para a pessoa.
+const identityError=(reply,error)=>{
+  const mensagens={IDENTIDADE_NOME_OBRIGATORIO:'Informe o nome que aparece nos relatórios (2 a 120 caracteres).',
+    IDENTIDADE_TEXTO_LONGO:'Um dos campos passou do tamanho permitido.',IDENTIDADE_TEXTO_INVALIDO:'Use texto de uma linha, sem quebras.',
+    LOGO_FORMATO:'Envie o logo em PNG ou JPEG.',LOGO_TAMANHO:'O logo precisa ter até 300 KB.'};
+  if(error.code==='42501')return reply.code(403).send({erro:'Só a gestão da conta altera a identidade dos relatórios.'});
+  if(error.code==='40001')return reply.code(409).send({erro:'A identidade foi alterada por outra pessoa. Recarregue antes de salvar.'});
+  return reply.code(400).send({erro:mensagens[error.message]||'Não foi possível salvar a identidade. Revise os dados.'});
+};
+async function identityFor(supabase,organizationId,log){
+  const {data,error}=await supabase.rpc('organization_identity',{p_organization_id:organizationId});
+  if(error){log?.warn({code:error.code},'Identidade da organização indisponível');return null;}
+  return Array.isArray(data)?data[0]:data;
+}
+async function sendIdentityLogo(supabase,organizationId,request,reply){
+  const {data,error}=await supabase.rpc('organization_identity_logo',{p_organization_id:organizationId});
+  if(error)throw Object.assign(new Error('Logo indisponível.'),{statusCode:error.code==='42501'?403:503});
+  const logo=Array.isArray(data)?data[0]:data;
+  if(!logo?.base64)return reply.code(404).send({erro:'Esta conta ainda não tem logo.'});
+  const etag=`"${logo.sha256}"`;
+  reply.header('Cache-Control','private, max-age=300').header('ETag',etag).header('X-Content-Type-Options','nosniff');
+  if(request.headers['if-none-match']===etag)return reply.code(304).send();
+  return reply.type(logo.mime).send(Buffer.from(logo.base64,'base64'));
+}
+
+app.get('/v1/portal/identidade',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const identidade=await identityFor(context.supabase,context.account.organizacao.id,request.log);
+  if(!identidade)throw Object.assign(new Error('Identidade indisponível.'),{statusCode:503});
+  return reply.send({identidade});
+});
+
+app.post('/v1/portal/identidade',{
+  schema:{body:{type:'object',additionalProperties:false,required:['versaoBase','dados'],properties:{
+    versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},
+    dados:{type:'object',additionalProperties:false,required:['nomeDeExibicao'],properties:{
+      nomeDeExibicao:{type:'string',minLength:2,maxLength:120},registro:{type:'string',maxLength:80},
+      contato:{type:'string',maxLength:160},rodape:{type:'string',maxLength:200}
+    }}
+  }}},config:{rateLimit:{max:30,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('save_organization_identity',{
+    p_organization_id:context.account.organizacao.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
+  if(error)return identityError(reply,error);
+  return reply.send({identidade:Array.isArray(data)?data[0]:data});
+});
+
+app.post('/v1/portal/identidade/logo',{
+  bodyLimit:450*1024,
+  schema:{body:{type:'object',additionalProperties:false,required:['versaoBase','mime','base64'],properties:{
+    versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},
+    mime:{type:'string',enum:['image/png','image/jpeg']},
+    base64:{anyOf:[{type:'null'},{type:'string',minLength:4,maxLength:420000,pattern:'^[A-Za-z0-9+/]+={0,2}$'}]}
+  }}},config:{rateLimit:{max:20,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('save_organization_logo',{
+    p_organization_id:context.account.organizacao.id,p_base_version:request.body.versaoBase,
+    p_mime:request.body.mime,p_logo_base64:request.body.base64});
+  if(error)return identityError(reply,error);
+  return reply.send({identidade:Array.isArray(data)?data[0]:data});
+});
+
+app.post('/v1/portal/identidade/restaurar',{
+  schema:{body:{type:'object',additionalProperties:false,required:['versaoBase'],properties:{
+    versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}}}},
+  config:{rateLimit:{max:20,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('reset_organization_identity',{
+    p_organization_id:context.account.organizacao.id,p_base_version:request.body.versaoBase});
+  if(error)return identityError(reply,error);
+  return reply.send({identidade:Array.isArray(data)?data[0]:data});
+});
+
+// Avisos por e-mail: cada pessoa escolhe o que recebe; a gestão vê a prévia do
+// resumo semanal com os mesmos números que o envio de segunda usa.
+const avisos=(data)=>{const v=Array.isArray(data)?data[0]:data;return {temperatura:v.temperatura!==false,validades:v.validades!==false,semanal:v.semanal!==false,recebe:v.recebe===true};};
+
+app.get('/v1/portal/avisos',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('my_notification_preferences',{p_organization_id:context.account.organizacao.id});
+  if(error){request.log.warn({err:{message:error.message,code:error.code}},'preferências de aviso indisponíveis');throw Object.assign(new Error('Preferências indisponíveis.'),{statusCode:503});}
+  return reply.send({avisos:avisos(data)});
+});
+
+app.post('/v1/portal/avisos',{
+  schema:{body:{type:'object',additionalProperties:false,required:['temperatura','validades','semanal'],properties:{
+    temperatura:{type:'boolean'},validades:{type:'boolean'},semanal:{type:'boolean'}
+  }}},config:{rateLimit:{max:30,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('save_my_notification_preferences',{p_organization_id:context.account.organizacao.id,p_body:request.body});
+  if(error)return reply.code(error.code==='42501'?403:400).send({erro:'Não foi possível salvar suas preferências de aviso.'});
+  return reply.send({avisos:avisos(data)});
+});
+
+// Gestão da consultoria: clientes, contratos, horas e fornecedores (onda 2).
+// Só a gestão lê e grava; a lista de fornecedores ativos vale para a equipe toda.
+const gestaoMensagens={NOME_OBRIGATORIO:'Informe o nome (2 a 160 caracteres).',DOCUMENTO_INVALIDO:'CPF tem 11 dígitos e CNPJ, 14.',
+  UNIDADES_INVALIDAS:'Escolha unidades desta organização.',CLIENTE_INVALIDO:'Escolha o cliente.',TITULO_OBRIGATORIO:'Dê um título ao contrato.',
+  INICIO_OBRIGATORIO:'Informe o início do contrato.',FIM_ANTES_DO_INICIO:'O fim do contrato vem antes do início.',NUMERO_INVALIDO:'Revise valor, visitas e horas por mês.',
+  DATA_INVALIDA:'Informe uma data válida, até amanhã.',MINUTOS_INVALIDOS:'O tempo vai de 1 minuto a 24 horas.',TIPO_INVALIDO:'Escolha o tipo.',
+  CATEGORIAS_INVALIDAS:'Use até 10 categorias.',DOCUMENTOS_INVALIDOS:'Cada documento precisa do tipo; use até 20.',TEXTO_INVALIDO:'Remova caracteres especiais do texto.',
+  TEXTO_LONGO:'Um dos textos passou do limite.',CLIENTE_COM_HISTORICO:'Este cliente tem contrato ou horas. Marque como inativo em vez de excluir.',NAO_ENCONTRADO:'O registro não existe mais. Recarregue a página.'};
+const gestaoError=(reply,error)=>{
+  if(error.code==='42501')return reply.code(403).send({erro:'Só a gestão da conta acessa clientes, contratos e fornecedores.'});
+  if(error.code==='40001')return reply.code(409).send({erro:'Outra pessoa alterou este registro. Recarregue antes de salvar.'});
+  return reply.code(400).send({erro:gestaoMensagens[error.message]||'Não foi possível salvar. Revise os dados.'});
+};
+const one=data=>Array.isArray(data)?data[0]:data;
+app.get('/v1/portal/gestao',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('consultancy_overview',{p_organization_id:context.account.organizacao.id});
+  if(error)return gestaoError(reply,error);
+  return reply.send({gestao:one(data)});
+});
+const gestaoSave=(path,rpc)=>app.post(path,{
+  schema:{body:{type:'object',additionalProperties:false,required:['id','versaoBase','dados'],properties:{
+    id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},dados:{type:'object'}
+  }}},config:{rateLimit:{max:120,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc(rpc,{p_organization_id:context.account.organizacao.id,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
+  if(error)return gestaoError(reply,error);
+  return reply.send({registro:one(data)});
+});
+gestaoSave('/v1/portal/gestao/clientes','save_consultancy_client');
+gestaoSave('/v1/portal/gestao/contratos','save_consultancy_contract');
+gestaoSave('/v1/portal/gestao/horas','save_consultancy_time_entry');
+gestaoSave('/v1/portal/gestao/fornecedores','save_consultancy_supplier');
+// Cronograma de implantação por cliente (varredura G4).
+gestaoSave('/v1/portal/gestao/cronograma','save_implementation_step');
+app.get('/v1/portal/gestao/cronograma',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('implementation_plan',{p_organization_id:context.account.organizacao.id});
+  if(error)return gestaoError(reply,error);
+  return reply.send({etapas:Array.isArray(data)?data:[]});
+});
+app.post('/v1/portal/gestao/cronograma/excluir',{
+  schema:{body:{type:'object',additionalProperties:false,required:['id','versaoBase'],properties:{id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}}},
+  config:{rateLimit:{max:60,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {error}=await context.supabase.rpc('delete_implementation_step',{p_organization_id:context.account.organizacao.id,p_id:request.body.id,p_base_version:request.body.versaoBase});
+  if(error)return gestaoError(reply,error);
+  return reply.send({ok:true});
+});
+app.post('/v1/portal/gestao/excluir',{
+  schema:{body:{type:'object',additionalProperties:false,required:['tipo','id','versaoBase'],properties:{
+    tipo:{type:'string',enum:['cliente','contrato','horas','fornecedor']},id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}
+  }}},config:{rateLimit:{max:60,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {error}=await context.supabase.rpc('delete_consultancy_record',{p_organization_id:context.account.organizacao.id,p_kind:request.body.tipo,p_id:request.body.id,p_base_version:request.body.versaoBase});
+  if(error)return gestaoError(reply,error);
+  return reply.send({ok:true});
+});
+app.get('/v1/portal/fornecedores',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('organization_suppliers',{p_organization_id:context.account.organizacao.id});
+  if(error)return gestaoError(reply,error);
+  return reply.send({fornecedores:Array.isArray(data)?data:[]});
+});
+
+// Alérgenos para o salão (varredura G11; migration 20261030140000).
+// A gestão cria e revoga um link público por unidade. O segredo (32 bytes)
+// nasce aqui, vai uma única vez na resposta e só o SHA-256 dele é gravado.
+// A leitura pública não tem sessão: devolve nomes de preparação e a matriz,
+// sem id interno nem dado de pessoa, e responde 404 igual para link revogado,
+// desconhecido ou malformado.
+const alergenosMensagens={UNIDADE_INVALIDA:'Escolha uma unidade ativa desta organização.',NOME_INVALIDO:'O nome no cartaz tem de 2 a 120 caracteres.',
+  TEXTO_INVALIDO:'Remova caracteres especiais do nome.',TEXTO_LONGO:'O nome no cartaz tem de 2 a 120 caracteres.',NAO_ENCONTRADO:'Este link já foi revogado. Recarregue a página.'};
+const alergenosError=(reply,error)=>{
+  if(error.code==='42501')return reply.code(403).send({erro:'Só a gestão da conta cria e revoga o link público de alérgenos.'});
+  if(error.code==='23505')return reply.code(409).send({erro:'Este pedido já foi atendido. Recarregue a página; se não guardou o link, gere outro.'});
+  return reply.code(400).send({erro:alergenosMensagens[error.message]||'Não foi possível concluir. Revise os dados.'});
+};
+app.get('/v1/portal/alergenos/links',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('allergen_public_links',{p_organization_id:context.account.organizacao.id});
+  if(error)return alergenosError(reply,error);
+  return reply.send({links:Array.isArray(data)?data:[]});
+});
+app.post('/v1/portal/alergenos/links',{
+  schema:{body:{type:'object',additionalProperties:false,required:['id','unidadeId'],properties:{
+    id:{type:'string',format:'uuid'},unidadeId:{type:'string',format:'uuid'},nomePublico:{type:'string',maxLength:120}
+  }}},config:{rateLimit:{max:20,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const token=randomBytes(32).toString('base64url');
+  const {data,error}=await context.supabase.rpc('create_allergen_public_link',{p_organization_id:context.account.organizacao.id,p_id:request.body.id,
+    p_unit_id:request.body.unidadeId,p_token_hash:createHash('sha256').update(token).digest('hex'),p_display_name:request.body.nomePublico||''});
+  if(error)return alergenosError(reply,error);
+  return reply.send({link:one(data),token});
+});
+app.post('/v1/portal/alergenos/links/revogar',{
+  schema:{body:{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',format:'uuid'}}}},
+  config:{rateLimit:{max:30,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {error}=await context.supabase.rpc('revoke_allergen_public_link',{p_organization_id:context.account.organizacao.id,p_id:request.body.id});
+  if(error)return alergenosError(reply,error);
+  return reply.send({ok:true});
+});
+app.get('/v1/publico/alergenos/:token',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
+  reply.header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow');
+  const indisponivel=()=>reply.code(404).send({erro:'Este link de alérgenos não está disponível. Peça à equipe o cartaz atualizado.'});
+  const token=String(request.params.token||'');
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token))return indisponivel();
+  const {data,error}=await client({},request.serviceSignal).rpc('public_allergen_matrix',{p_token_hash:createHash('sha256').update(token).digest('hex')});
+  if(error){request.log.warn({err:{message:error.message,code:error.code}},'alérgenos públicos indisponíveis');return reply.code(503).send({erro:'Consulta indisponível agora. Tente de novo em instantes.'});}
+  if(!data||typeof data!=='object')return indisponivel();
+  return reply.send(alergenosDaPaginaPublica(data));
+});
+
+// Financeiro da consultoria (varredura G13): despesas, cobranças por mês a partir
+// dos contratos, custo da hora técnica e margem por cliente. Só a gestão.
+Object.assign(gestaoMensagens,{VALOR_INVALIDO:'Informe um valor válido em reais.',CATEGORIA_INVALIDA:'Escolha a categoria da despesa.',
+  MES_INVALIDO:'Escolha o mês da cobrança.',MESES_INVALIDOS:'Escolha de 1 a 12 meses.',COBRANCA_INVALIDA:'Esta cobrança não corresponde ao contrato. Recarregue a página.',
+  COBRANCA_FORA_DO_CONTRATO:'Este mês está fora da vigência do contrato.',RECEBIDO_MAIOR_QUE_PREVISTO:'O valor recebido passa do previsto. Ajuste o valor previsto (reajuste, multa) antes.',
+  CLIENTE_COM_HISTORICO:'Este cliente tem contrato, horas ou lançamentos financeiros. Marque como inativo em vez de excluir.'});
+app.get('/v1/portal/gestao/financeiro',{
+  schema:{querystring:{type:'object',additionalProperties:false,properties:{meses:{type:'string',pattern:'^(?:[1-9]|1[0-2])$'}}}}
+},async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('consultancy_finance',{p_organization_id:context.account.organizacao.id,p_months:Number(request.query.meses??6)});
+  if(error)return gestaoError(reply,error);
+  return reply.send({financeiro:one(data)});
+});
+gestaoSave('/v1/portal/gestao/despesas','save_consultancy_expense');
+gestaoSave('/v1/portal/gestao/cobrancas','save_consultancy_receivable');
+app.post('/v1/portal/gestao/financeiro/ajustes',{
+  schema:{body:{type:'object',additionalProperties:false,required:['versaoBase','dados'],properties:{
+    versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},dados:{type:'object'}
+  }}},config:{rateLimit:{max:60,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('save_consultancy_finance_settings',{p_organization_id:context.account.organizacao.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
+  if(error)return gestaoError(reply,error);
+  return reply.send({ajustes:one(data)});
+});
+app.post('/v1/portal/gestao/financeiro/excluir',{
+  schema:{body:{type:'object',additionalProperties:false,required:['tipo','id','versaoBase'],properties:{
+    tipo:{type:'string',enum:['despesa','cobranca']},id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}
+  }}},config:{rateLimit:{max:60,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {error}=await context.supabase.rpc('delete_consultancy_finance_record',{p_organization_id:context.account.organizacao.id,p_kind:request.body.tipo,p_id:request.body.id,p_base_version:request.body.versaoBase});
+  if(error)return gestaoError(reply,error);
+  return reply.send({ok:true});
+});
+
+// Revisão da ação corretiva (item 10): a gestão aprova ou devolve; quem decidiu vem da sessão.
+const reviewMessages={NAO_ENCONTRADO:'A leitura não existe mais. Recarregue a página.',APROVACAO_SEM_ACAO:'Esta leitura ainda não tem ação corretiva.',
+  APROVACAO_INVALIDA:'Escolha aprovar ou devolver.',MOTIVO_OBRIGATORIO:'Explique o que precisa ser feito (3 a 300 caracteres).'};
+const reviewError=(reply,error)=>{
+  if(error.code==='42501')return reply.code(403).send({erro:'Só a responsável técnica ou a nutricionista aprova ações corretivas.'});
+  if(error.code==='40001')return reply.code(409).send({erro:'Outra pessoa já decidiu sobre esta ação. Recarregue a página.'});
+  return reply.code(400).send({erro:reviewMessages[error.message]||'Não foi possível registrar a decisão.'});
+};
+const reviewSchema={schema:{body:{type:'object',additionalProperties:false,required:['registroId','versaoBase','decisao'],properties:{
+  registroId:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},
+  decisao:{type:'string',enum:['APROVADA','DEVOLVIDA']},motivo:{type:'string',maxLength:300}
+}}},config:{rateLimit:{max:120,timeWindow:'15 minutes'}}};
+const review=(supabase,organizationId,body)=>supabase.rpc('review_corrective_action',{p_organization_id:organizationId,p_record_id:body.registroId,p_base_version:body.versaoBase,p_decision:body.decisao,p_reason:body.motivo||''});
+app.post('/v1/portal/temperaturas/revisao',reviewSchema,async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await review(context.supabase,context.account.organizacao.id,request.body);
+  if(error)return reviewError(reply,error);
+  return reply.send({revisao:one(data)});
+});
+
+// O app usa as mesmas preferências, com o token do aparelho.
+const mobileAccount=async(request)=>{
+  const context=await requireBearer(request);
+  const account=await accountFor(context.supabase,context.user);
+  if(!account.organizacao?.id)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
+  return {supabase:context.supabase,organizationId:account.organizacao.id};
+};
+app.get('/v1/fornecedores',async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  const {data,error}=await supabase.rpc('organization_suppliers',{p_organization_id:organizationId});
+  if(error)return gestaoError(reply,error);
+  return reply.send({fornecedores:Array.isArray(data)?data:[]});
+});
+app.get('/v1/revisoes-de-acao',async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  const {data,error}=await supabase.rpc('corrective_action_reviews',{p_organization_id:organizationId});
+  if(error)return reviewError(reply,error);
+  return reply.send({revisoes:Array.isArray(data)?data:[]});
+});
+app.post('/v1/revisoes-de-acao',reviewSchema,async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  const {data,error}=await review(supabase,organizationId,request.body);
+  if(error)return reviewError(reply,error);
+  return reply.send({revisao:one(data)});
+});
+app.get('/v1/avisos',async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  const {data,error}=await supabase.rpc('my_notification_preferences',{p_organization_id:organizationId});
+  if(error){request.log.warn({err:{message:error.message,code:error.code}},'preferências de aviso indisponíveis');throw Object.assign(new Error('Preferências indisponíveis.'),{statusCode:503});}
+  return reply.send({avisos:avisos(data)});
+});
+app.post('/v1/avisos',{
+  schema:{body:{type:'object',additionalProperties:false,required:['temperatura','validades','semanal'],properties:{
+    temperatura:{type:'boolean'},validades:{type:'boolean'},semanal:{type:'boolean'}
+  }}},config:{rateLimit:{max:30,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  const {data,error}=await supabase.rpc('save_my_notification_preferences',{p_organization_id:organizationId,p_body:request.body});
+  if(error)return reply.code(error.code==='42501'?403:400).send({erro:'Não foi possível salvar suas preferências de aviso.'});
+  return reply.send({avisos:avisos(data)});
+});
+
+// Mural de avisos e escala de turnos (itens 11 e 13 da onda 3).
+// A gestão publica avisos e monta a escala; quem recebe confirma a leitura e a
+// presença no turno. Presença no turno não é registro de ponto: grava só a hora
+// do servidor em que a pessoa disse "Estou no turno".
+const muralMensagens={TITULO_OBRIGATORIO:'Dê um título ao aviso (2 a 120 caracteres).',TEXTO_OBRIGATORIO:'Escreva o texto do aviso.',
+  UNIDADE_INVALIDA:'Escolha uma unidade ativa desta organização.',VALIDADE_PASSADA:'A data de validade já passou. Escolha hoje ou uma data futura.',
+  IMPORTANTE_INVALIDO:'Revise a marcação de aviso importante.',DATA_INVALIDA:'Informe uma data válida (até 30 dias atrás ou um ano à frente).',
+  AVISO_ENCERRADO:'Este aviso foi encerrado ou venceu.',NAO_E_DESTINATARIO:'Este aviso não é para o seu perfil ou unidade.',
+  PESSOA_SEM_ACESSO:'Escolha uma pessoa da equipe da cozinha com acesso a esta unidade.',TURNO_INVALIDO:'Escolha Manhã, Tarde ou Noite.',
+  TURNO_DUPLICADO:'Esta pessoa já está escalada neste dia e turno.',PRESENCA_REGISTRADA:'A presença neste turno já foi confirmada. Só a função pode mudar.',
+  TURNO_DE_OUTRA_PESSOA:'Só a própria pessoa confirma presença no turno dela.',FORA_DO_DIA:'A presença é confirmada no dia do turno.',
+  FORA_DO_HORARIO:'A confirmação abre uma hora antes do turno e fecha no fim dele.',TEXTO_INVALIDO:'Remova caracteres especiais do texto.',
+  TEXTO_LONGO:'Um dos textos passou do limite.',NAO_ENCONTRADO:'O registro não existe mais. Recarregue a página.'};
+const muralError=(reply,error,area)=>{
+  if(error.code==='42501')return reply.code(403).send({erro:area==='escala'?'Só a gestão da conta monta a escala; cada pessoa vê os próprios turnos.':'Só a gestão da conta publica e encerra avisos.'});
+  if(error.code==='40001')return reply.code(409).send({erro:area==='leitura'?'O aviso foi alterado. Abra de novo para ler a versão atual.':'Outra pessoa alterou este registro. Recarregue antes de salvar.'});
+  return reply.code(400).send({erro:muralMensagens[error.message]||'Não foi possível salvar. Revise os dados.'});
+};
+const idVersao={type:'object',additionalProperties:false,required:['id','versaoBase'],properties:{
+  id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}}};
+const idDadosVersao={type:'object',additionalProperties:false,required:['id','versaoBase','dados'],properties:{
+  id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},dados:{type:'object'}}};
+const leituraBody={type:'object',additionalProperties:false,required:['id','versao'],properties:{
+  id:{type:'string',format:'uuid'},versao:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}};
+const somenteId={type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',format:'uuid'}}};
+const semanaQuery={type:'object',additionalProperties:false,required:['unidade'],properties:{
+  unidade:{type:'string',format:'uuid'},semana:{type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$'}}};
+const portalRoute=(method,path,schema,handler)=>app.route({method,url:path,schema,config:{rateLimit:{max:120,timeWindow:'15 minutes'}},handler:async(request,reply)=>{
+  requireWebOrigin(request);if(method!=='GET')requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  return handler(request,reply,{supabase:context.supabase,organizationId:context.account.organizacao.id});
+}});
+const mobileRoute=(method,path,schema,handler)=>app.route({method,url:path,schema,config:{rateLimit:{max:120,timeWindow:'15 minutes'}},handler:async(request,reply)=>
+  handler(request,reply,await mobileAccount(request))});
+const lerMural=async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('notice_board',{p_organization_id:organizationId});
+  if(error)return muralError(reply,error,'mural');
+  return reply.send({mural:one(data)});
+};
+const confirmarLeitura=async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('confirm_notice_read',{p_organization_id:organizationId,p_id:request.body.id,p_version:request.body.versao});
+  if(error)return muralError(reply,error,'leitura');
+  return reply.send({leitura:one(data)});
+};
+const minhaEscala=async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('my_shifts',{p_organization_id:organizationId});
+  if(error)return muralError(reply,error,'escala');
+  return reply.send({escala:one(data)});
+};
+const confirmarPresenca=async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('confirm_shift_presence',{p_organization_id:organizationId,p_id:request.body.id});
+  if(error)return muralError(reply,error,'presenca');
+  return reply.send({presenca:one(data)});
+};
+portalRoute('GET','/v1/portal/mural',undefined,lerMural);
+portalRoute('POST','/v1/portal/mural/avisos',{body:idDadosVersao},async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('save_notice',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
+  if(error)return muralError(reply,error,'mural');
+  return reply.send({aviso:one(data)});
+});
+portalRoute('POST','/v1/portal/mural/encerrar',{body:idVersao},async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('archive_notice',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase});
+  if(error)return muralError(reply,error,'mural');
+  return reply.send({aviso:one(data)});
+});
+portalRoute('POST','/v1/portal/mural/lido',{body:leituraBody},confirmarLeitura);
+portalRoute('GET','/v1/portal/escala',{querystring:semanaQuery},async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('shift_week',{p_organization_id:organizationId,p_unit_id:request.query.unidade,p_week:request.query.semana||null});
+  if(error)return muralError(reply,error,'escala');
+  return reply.send({escala:one(data)});
+});
+portalRoute('GET','/v1/portal/escala/minha',undefined,minhaEscala);
+portalRoute('POST','/v1/portal/escala/turnos',{body:idDadosVersao},async(request,reply,{supabase,organizationId})=>{
+  const {data,error}=await supabase.rpc('save_shift_assignment',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
+  if(error)return muralError(reply,error,'escala');
+  return reply.send({turno:one(data)});
+});
+portalRoute('POST','/v1/portal/escala/excluir',{body:{...idVersao,properties:{...idVersao.properties,versaoBase:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}}},async(request,reply,{supabase,organizationId})=>{
+  const {error}=await supabase.rpc('delete_shift_assignment',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase});
+  if(error)return muralError(reply,error,'escala');
+  return reply.send({ok:true});
+});
+portalRoute('POST','/v1/portal/escala/presenca',{body:somenteId},confirmarPresenca);
+mobileRoute('GET','/v1/mural',undefined,lerMural);
+mobileRoute('POST','/v1/mural/lido',{body:leituraBody},confirmarLeitura);
+mobileRoute('GET','/v1/escala',undefined,minhaEscala);
+mobileRoute('POST','/v1/escala/presenca',{body:somenteId},confirmarPresenca);
+// Manutenção, chamados e calibração por equipamento (varredura G9): api/src/manutencao.js.
+registerManutencao({portalRoute,mobileRoute});
+// Rotinas da equipe com cobrança (varredura G18): api/src/rotinas.js.
+registerRotinas({portalRoute,mobileRoute});
+
+// Treinamentos (item 12): cursos curtos com questionário. A pessoa manda só as
+// respostas; o banco tem o gabarito, calcula a nota, decide a aprovação e a
+// validade, e grava sempre para quem está na sessão. A gestão atribui e vê a
+// situação de todos; o cliente vê a das unidades dele; a equipe, a própria.
+const treinamentoMensagens={CURSO_INVALIDO:'Este curso não existe nesta versão. Atualize a página ou o app.',
+  RESPOSTAS_INCOMPLETAS:'Responda todas as perguntas antes de enviar.',RESPOSTAS_INVALIDAS:'Revise as respostas e envie de novo.',
+  TENTATIVA_REPETIDA:'Esta tentativa já foi registrada com outras respostas. Comece o questionário de novo.',TENTATIVA_INVALIDA:'Comece o questionário de novo.',
+  DESTINO_INVALIDO:'Escolha uma pessoa ou uma unidade.',PESSOA_INVALIDA:'Escolha uma pessoa ativa da equipe da cozinha.',
+  UNIDADES_INVALIDAS:'Escolha uma unidade ativa desta organização.',PRAZO_INVALIDO:'O prazo não pode ser uma data que já passou.',DATA_INVALIDA:'Informe uma data válida.',
+  JA_ATRIBUIDO:'Este curso já está atribuído a esse destino.',ATRIBUICAO_IMUTAVEL:'Depois de criada, a atribuição muda só o prazo.',
+  NAO_ENCONTRADO:'A atribuição não existe mais. Recarregue a página.'};
+const treinamentoError=(reply,error)=>{
+  if(error.code==='42501')return reply.code(403).send({erro:'Seu perfil não tem acesso a esta parte dos treinamentos.'});
+  if(error.code==='40001')return reply.code(409).send({erro:'Outra pessoa alterou esta atribuição. Recarregue antes de salvar.'});
+  if(error.message==='TENTATIVA_REPETIDA')return reply.code(409).send({erro:treinamentoMensagens.TENTATIVA_REPETIDA});
+  return reply.code(400).send({erro:treinamentoMensagens[error.message]||'Não foi possível salvar. Revise os dados.'});
+};
+// Só respostas: nenhum campo de nota, aprovação ou data entra (additionalProperties falso).
+const tentativaBody={type:'object',additionalProperties:false,required:['id','cursoId','cursoVersao','respostas'],properties:{
+  id:{type:'string',format:'uuid'},cursoId:{type:'string',pattern:'^[a-z0-9-]{3,60}$'},cursoVersao:{type:'integer',minimum:1,maximum:1000},
+  respostas:{type:'object',maxProperties:50,propertyNames:{pattern:'^[a-z0-9-]{1,40}$'},additionalProperties:{type:'integer',minimum:0,maximum:9}}}};
+const enviarTentativa=async(supabase,organizationId,body,reply)=>{
+  const {data,error}=await supabase.rpc('submit_training_attempt',{p_organization_id:organizationId,p_id:body.id,p_course_id:body.cursoId,p_course_version:body.cursoVersao,p_answers:body.respostas});
+  if(error)return treinamentoError(reply,error);
+  return reply.send({resultado:one(data)});
+};
+const meusTreinamentos=async(supabase,organizationId,reply)=>{
+  const {data,error}=await supabase.rpc('my_trainings',{p_organization_id:organizationId});
+  if(error)return treinamentoError(reply,error);
+  return reply.send({treinamentos:one(data)});
+};
+app.get('/v1/portal/treinamentos',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('training_overview',{p_organization_id:context.account.organizacao.id});
+  if(error)return treinamentoError(reply,error);
+  return reply.send({treinamentos:one(data)});
+});
+app.get('/v1/portal/treinamentos/meus',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  return meusTreinamentos(context.supabase,context.account.organizacao.id,reply);
+});
+app.post('/v1/portal/treinamentos/tentativas',{schema:{body:tentativaBody},config:{rateLimit:{max:60,timeWindow:'15 minutes'}}},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  return enviarTentativa(context.supabase,context.account.organizacao.id,request.body,reply);
+});
+app.post('/v1/portal/treinamentos/atribuicoes',{
+  schema:{body:{type:'object',additionalProperties:false,required:['id','versaoBase','dados'],properties:{
+    id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},
+    dados:{type:'object',additionalProperties:false,required:['cursoId'],properties:{
+      cursoId:{type:'string',maxLength:60},pessoaId:{anyOf:[{type:'string',format:'uuid'},{type:'null'}]},
+      unidadeId:{anyOf:[{type:'string',format:'uuid'},{type:'null'}]},prazo:{anyOf:[{type:'string',maxLength:10},{type:'null'}]}}}
+  }}},config:{rateLimit:{max:200,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('save_training_assignment',{p_organization_id:context.account.organizacao.id,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
+  if(error)return treinamentoError(reply,error);
+  return reply.send({atribuicao:one(data)});
+});
+app.post('/v1/portal/treinamentos/atribuicoes/excluir',{
+  schema:{body:{type:'object',additionalProperties:false,required:['id','versaoBase'],properties:{
+    id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}}},
+  config:{rateLimit:{max:120,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {error}=await context.supabase.rpc('remove_training_assignment',{p_organization_id:context.account.organizacao.id,p_id:request.body.id,p_base_version:request.body.versaoBase});
+  if(error)return treinamentoError(reply,error);
+  return reply.send({ok:true});
+});
+app.get('/v1/treinamentos',async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  return meusTreinamentos(supabase,organizationId,reply);
+});
+app.post('/v1/treinamentos/tentativas',{schema:{body:tentativaBody},config:{rateLimit:{max:60,timeWindow:'15 minutes'}}},async(request,reply)=>{
+  const {supabase,organizationId}=await mobileAccount(request);
+  return enviarTentativa(supabase,organizationId,request.body,reply);
+});
+
+app.get('/v1/portal/resumo-semanal/previa',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('weekly_digest_preview',{p_organization_id:context.account.organizacao.id});
+  if(error?.code==='42501')return reply.code(403).send({erro:'Só a gestão da conta vê a prévia do resumo semanal.'});
+  if(error){request.log.warn({err:{message:error.message,code:error.code}},'prévia do resumo indisponível');throw Object.assign(new Error('Prévia indisponível.'),{statusCode:503});}
+  const resumo=Array.isArray(data)?data[0]:data;
+  const email=renderizar({tipo:'resumo_semanal',email:'',organizacao:context.account.organizacao.nome||'sua organização',resumo,url:'#dashboard'});
+  return reply.send({resumo,assunto:email.assunto});
+});
+
+app.get('/v1/portal/identidade/logo',async(request,reply)=>{
+  requireWebOrigin(request);
+  const context=await requireWebSession(request,reply);
+  return sendIdentityLogo(context.supabase,context.account.organizacao.id,request,reply);
+});
+
+app.get('/v1/identidade/logo',async(request,reply)=>{
+  const {supabase,user}=await requireBearer(request);
+  const account=await accountFor(supabase,user);
+  if(!account.organizacao?.id)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
+  return sendIdentityLogo(supabase,account.organizacao.id,request,reply);
 });
 
 app.post('/v1/portal/alteracao',{

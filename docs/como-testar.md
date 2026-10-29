@@ -21,7 +21,7 @@ APK a cada publicação na `main`, e ele fica disponível por 90 dias.
 3. Descompacte o `.zip` e passe o `app-debug.apk` para o celular
 4. No celular, toque no arquivo e autorize **instalar de fonte desconhecida** —
    é a caixa que o Android mostra para qualquer aplicativo fora da Play Store
-5. Abra o Bopra e toque em **Entrar em demonstração**
+5. Abra o Bopra e toque em **Explorar a cozinha de exemplo**
 
 Requisitos: **Android 8.0 ou mais novo** (`minSdk 26`). O identificador é
 `br.com.bopra.debug`, então esta versão de teste convive no mesmo aparelho

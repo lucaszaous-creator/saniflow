@@ -57,6 +57,8 @@ await writeFile(join(vercelOutput, 'config.json'), JSON.stringify({
     { src: '^/portal/?$', dest: '/portal/index.html' },
     // Pastas com índice: versão em espanhol e guias nos dois idiomas.
     { src: '^/(es|guias|es/guias)/?$', dest: '/$1/index.html' },
+    // Página pública de alérgenos (G11): o segredo vem no fragmento #t=…, que nunca chega aqui.
+    { src: '^/alergenos/?$', dest: '/alergenos/index.html' },
     { handle: 'filesystem' }
   ]
 }, null, 2) + '\n');

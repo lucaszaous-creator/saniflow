@@ -173,6 +173,8 @@ android {
     sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
     sourceSets["test"].resources.srcDir("$projectDir/../../api/test/fixtures")
     sourceSets["androidTest"].assets.srcDir("$projectDir/../../api/test/fixtures")
+    // Conteúdo compartilhado com o portal (legislação e outros catálogos JSON), sem segunda cópia (api/test/legislacao.test.js).
+    sourceSets["main"].assets.srcDir("$projectDir/../../site/portal/dados")
 }
 
 dependencies {

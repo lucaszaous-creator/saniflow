@@ -7,6 +7,15 @@ export const strongPassword=value=>typeof value==='string'&&value.length>=12&&va
   &&/[a-z]/.test(value)&&/[A-Z]/.test(value)&&/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value);
 export async function hashPassword(value){
   if(!strongPassword(value))throw Object.assign(new Error('Use uma senha de 12 a 128 caracteres com maiúscula, minúscula, número e símbolo.'),{statusCode:400});
+  return derivedHash(value);
+}
+// PIN do aparelho da cozinha: a regra (6 dígitos, sem trivial) é conferida antes,
+// em regra-do-pin.js; aqui só o formato, e o mesmo scrypt da senha.
+export async function hashPin(value){
+  if(typeof value!=='string'||!/^[0-9]{6}$/.test(value))throw Object.assign(new Error('PIN inválido.'),{statusCode:400});
+  return derivedHash(value);
+}
+async function derivedHash(value){
   const salt=randomBytes(16).toString('hex');
   const hash=await derive(value,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});
   return ['scrypt',salt,hash.toString('hex')].join('$');

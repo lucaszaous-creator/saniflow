@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,8 +22,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import br.com.saniflow.design.PadraoVisual
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MailOutline
@@ -34,14 +37,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
-import br.com.bopra.BuildConfig
 import br.com.bopra.R
 import br.com.saniflow.core.acesso.CampoDeEntrada
 import br.com.saniflow.core.acesso.ErroDeEntrada
@@ -49,7 +50,6 @@ import br.com.saniflow.core.acesso.PedidoDeEntrada
 import br.com.saniflow.dados.repositorio.RepositorioDeAcesso
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.AvisoDeFormulario
-import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
@@ -67,7 +67,7 @@ import kotlinx.coroutines.CoroutineScope
  * do iPhone, palavra por palavra.
  */
 @Composable
-fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
+fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope, aoEsquecerSenha: (email: String) -> Unit = {}) {
     val cores = LocalCores.current
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
@@ -80,7 +80,6 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
     var erros by remember { mutableStateOf(emptyList<ErroDeEntrada>()) }
     var enviando by remember { mutableStateOf(false) }
     var entrou by remember { mutableStateOf(false) }
-    var erroDeRecuperacao by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(entrou) { if (entrou) aoEntrar() }
 
@@ -102,96 +101,106 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
         escopo.launch { tratar(app.repositorioDeAcesso.entrar(PedidoDeEntrada(email, senha))) }
     }
 
-    val formulario: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier) {
-            Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio3))
-                .background(cores.papel).padding(20.dp)) {
-                Text("Bem-vindo de volta", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
-                Spacer(Modifier.height(4.dp))
-                Text("Entre com o acesso criado pela sua equipe.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                Spacer(Modifier.height(20.dp))
+    val campos: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().animateContentSize()) {
+            CampoDeFormulario(
+                rotulo = "E-mail",
+                valor = email,
+                aoMudar = { email = it; erros = emptyList() },
+                dica = "voce@empresa.com.br",
+                erro = erroDe(CampoDeEntrada.EMAIL),
+                teclado = KeyboardType.Email,
+                habilitado = !enviando,
+                icone = Icons.Outlined.MailOutline
+            )
 
-                CampoDeFormulario(
-                    rotulo = "E-mail",
-                    valor = email,
-                    aoMudar = { email = it; erros = emptyList() },
-                    dica = "voce@empresa.com.br",
-                    erro = erroDe(CampoDeEntrada.EMAIL),
-                    teclado = KeyboardType.Email,
-                    habilitado = !enviando,
-                    icone = Icons.Outlined.MailOutline
-                )
+            Spacer(Modifier.height(Medidas.espaco))
 
-                Spacer(Modifier.height(Medidas.espaco))
+            CampoDeFormulario(
+                rotulo = "Senha",
+                valor = senha,
+                aoMudar = { senha = it; erros = emptyList() },
+                erro = erroDe(CampoDeEntrada.SENHA),
+                segredo = true,
+                teclado = KeyboardType.Password,
+                acaoDoTeclado = ImeAction.Done,
+                habilitado = !enviando,
+                icone = Icons.Outlined.Lock,
+                aoConcluir = ::entrar
+            )
 
-                CampoDeFormulario(
-                    rotulo = "Senha",
-                    valor = senha,
-                    aoMudar = { senha = it; erros = emptyList() },
-                    erro = erroDe(CampoDeEntrada.SENHA),
-                    segredo = true,
-                    teclado = KeyboardType.Password,
-                    acaoDoTeclado = ImeAction.Done,
-                    habilitado = !enviando,
-                    icone = Icons.Outlined.Lock,
-                    aoConcluir = ::entrar
-                )
-
-                androidx.compose.material3.TextButton(enabled = !enviando, onClick = {
-                    try {
-                        contexto.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("${BuildConfig.PORTAL_BASE}/portal/#recuperar")))
-                    } catch (erro: android.content.ActivityNotFoundException) {
-                        erroDeRecuperacao = "Abra ${BuildConfig.PORTAL_BASE}/portal/ no navegador e toque em Esqueci minha senha."
-                    }
-                }) { Text("Esqueci minha senha") }
-                erroDeRecuperacao?.let { AvisoDeFormulario(it) }
-
-                if (erroGeral != null) {
-                    Spacer(Modifier.height(Medidas.espaco))
-                    AvisoDeFormulario(erroGeral)
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                BotaoPrimario(
-                    texto = if (enviando) "Entrando…" else "Entrar",
-                    habilitado = !enviando,
-                    emAndamento = enviando,
-                    aoTocar = ::entrar
-                )
+            // Sem o recuo padrão do botão de texto, o link alinha com os campos.
+            androidx.compose.material3.TextButton(enabled = !enviando,
+                contentPadding = PaddingValues(vertical = 4.dp), onClick = { aoEsquecerSenha(email) }) {
+                Text("Esqueci minha senha", style = MaterialTheme.typography.bodyMedium)
             }
 
-            Spacer(Modifier.height(16.dp))
-            BotaoSecundario(texto = "Entrar em demonstração", habilitado = !enviando) {
+            if (erroGeral != null) {
+                Spacer(Modifier.height(Medidas.espaco))
+                AvisoDeFormulario(erroGeral)
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            BotaoPrimario(
+                texto = if (enviando) "Entrando…" else "Entrar",
+                habilitado = !enviando,
+                emAndamento = enviando,
+                aoTocar = ::entrar
+            )
+        }
+    }
+    // A demonstração é um link, e não um segundo botão: quem tem conta não deve
+    // hesitar entre duas ações do mesmo peso.
+    val demonstracao: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            HorizontalDivider(color = cores.linha)
+            androidx.compose.material3.TextButton(enabled = !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao), onClick = {
                 enviando = true
                 erros = emptyList()
                 escopo.launch { tratar(app.repositorioDeAcesso.entrarEmDemonstracao()) }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("Uma cozinha de exemplo, sem envio ao servidor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-            Spacer(Modifier.height(Medidas.espacoLongo))
+            }) { Text("Explorar a cozinha de exemplo  →", style = MaterialTheme.typography.bodyLarge) }
+            Text("Sem envio ao servidor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel2)
+    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel)
         .windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.Center) {
         if (maxWidth >= 840.dp) {
             Row(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 32.dp, vertical = 20.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(64.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     MarcaDaEntrada()
-                    Text("Sua operação,\nem dia.", style = MaterialTheme.typography.headlineLarge, color = cores.acentoForte)
+                    Text("Sua operação,\nem dia.", style = MaterialTheme.typography.displaySmall, color = cores.tinta)
                     Text("Produção organizada, prazos acompanhados e registros da sua equipe no mesmo lugar.",
                         style = MaterialTheme.typography.bodyLarge, color = cores.tinta2)
-                    Text("Acesse a unidade e continue de onde parou.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
                 }
-                formulario(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()))
+                Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Text("Entrar na sua conta", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Entre com o acesso criado pela sua equipe.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+                    Spacer(Modifier.height(24.dp))
+                    campos()
+                    Spacer(Modifier.height(32.dp))
+                    demonstracao()
+                }
             }
         } else {
-            Column(Modifier.widthIn(max = 420.dp).fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = Medidas.margem, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            // Tela limpa, sem cartão: a marca e o título abrem a tela, o formulário
+            // vem logo abaixo e a demonstração desce para o rodapé. Com o teclado
+            // aberto, a tela rola.
+            Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight).padding(horizontal = Medidas.margem, vertical = 24.dp)) {
                 MarcaDaEntrada()
-                formulario(Modifier.fillMaxWidth())
+                Spacer(Modifier.height(32.dp))
+                Text("Sua operação,\nem dia.", style = MaterialTheme.typography.displaySmall, color = cores.tinta)
+                Spacer(Modifier.height(8.dp))
+                Text("Entre com o acesso criado pela sua equipe.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
+                Spacer(Modifier.height(28.dp))
+                campos()
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(24.dp))
+                demonstracao()
             }
         }
     }
@@ -200,11 +209,9 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope) {
 @Composable
 private fun MarcaDaEntrada() {
     val cores = LocalCores.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Image(painterResource(R.drawable.bopra_mark), contentDescription = "Marca Bopra", modifier = Modifier.size(38.dp))
-        Column {
-            Text("Bopra", style = MaterialTheme.typography.titleLarge, color = cores.acentoForte)
-            Text("Sua operação, em dia.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-        }
+    // O slogan já é o título da tela; a marca fica só com o símbolo e o nome.
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Image(painterResource(R.drawable.bopra_mark), contentDescription = null, modifier = Modifier.size(44.dp))
+        Text("Bopra", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
     }
 }

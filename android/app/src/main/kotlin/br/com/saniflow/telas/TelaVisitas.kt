@@ -153,6 +153,8 @@ class ModeloDeVisitas(private val aplicacao: SaniflowApp) : ViewModel() {
                 scoreAnterior = aplicacao.repositorioDeVisitas.scoreDaUltimaVisita(unidade, roteiro)
             )
             abertura.value = visita.id
+            // Check-in com localização (G7): em segundo plano, sem segurar a abertura.
+            CheckInNoAparelho.registrarEmSegundoPlano(aplicacao, visita.id)
                     } catch (cancelado: kotlinx.coroutines.CancellationException) {
                 throw cancelado
             } catch (erro: Exception) {
@@ -181,6 +183,7 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit, aoGerenciarModelos: () -> Unit = {}
     val cores = LocalCores.current
     val criando by modelo.criando.collectAsStateWithLifecycle()
     val erro by modelo.erro.collectAsStateWithLifecycle()
+    val antesDeIniciar = lembrarPedidoDeLocalizacao()
     var filtro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("Todas") }
     val emAndamento = visitas.count { it.situacao == SituacaoDaVisita.EM_ANDAMENTO || it.situacao == SituacaoDaVisita.RASCUNHO }
     val visiveis = visitas.filter { when (filtro) {
@@ -209,7 +212,7 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit, aoGerenciarModelos: () -> Unit = {}
             item {
                 IndicadoresDaArea(listOf(emAndamento.toString() to "Em andamento", (visitas.size - emAndamento).toString() to "Encerradas"))
                 Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    BotaoPrimario("Iniciar visita técnica", habilitado = !criando, emAndamento = criando) { modelo.iniciar() }
+                    BotaoPrimario("Iniciar visita técnica", habilitado = !criando, emAndamento = criando) { antesDeIniciar { modelo.iniciar() } }
                     erro?.let { AvisoDeFormulario(it, modifier = Modifier.padding(top = 8.dp)) }
                     if (gerencia) {
                         Spacer(Modifier.height(8.dp))

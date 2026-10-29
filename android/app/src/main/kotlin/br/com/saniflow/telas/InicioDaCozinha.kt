@@ -67,6 +67,16 @@ internal fun InicioDaCozinha(
 ) {
     val cores = LocalCores.current
     val painel = estado.cozinha
+    // Avisos do mural a ler e presença do turno a confirmar (itens 11 e 13): só quando há algo.
+    val pendencias = lembrarPendenciasDaEquipe()
+    // Curso pendente ou vencido (item 12): cartão só quando há algo.
+    val treinamentos = lembrarTreinamentosPendentes()
+    // Chamado urgente, calibração ou preventiva vencida (G9): cartão só quando há algo.
+    val manutencao = lembrarPendenciasDeManutencao()
+    // Rotina programada que passou da tolerância sem começar (G18): cartão só quando há.
+    val rotinas = lembrarRotinasPendentes()
+    // Aparelho da cozinha (item 9): "Trocar pessoa" logo abaixo do cabeçalho.
+    val compartilhado = lembrarAparelhoCompartilhado()
     Column(Modifier.fillMaxSize().background(cores.papel2).windowInsetsPadding(WindowInsets.statusBars)) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
@@ -79,6 +89,19 @@ internal fun InicioDaCozinha(
                         CabecalhoDoInicio(estado.nome, estado.nomeDaUnidade.ifBlank { "Selecionar unidade" },
                             estado.temPendencia, acoes.aoAbrirConta, acoes.aoTrocarUnidade, aoVerSincronizacao, aoConhecerApp)
                     }
+                }
+                if (compartilhado) item { EntradaSuave(ordem = 0) { BotaoTrocarPessoa() } }
+                if (pendencias.temAlgo) item {
+                    EntradaSuave(ordem = 1) { CartaoDePendenciasDaEquipe(pendencias, acoes.aoAbrirMural, acoes.aoAbrirEscala) }
+                }
+                if (treinamentos > 0) item {
+                    EntradaSuave(ordem = 1) { CartaoDeTreinamentoPendente(treinamentos, acoes.aoAbrirTreinamentos) }
+                }
+                if (manutencao.isNotEmpty()) item {
+                    EntradaSuave(ordem = 1) { CartaoDeManutencaoPendente(manutencao, acoes.aoAbrirManutencao) }
+                }
+                if (rotinas.isNotEmpty()) item {
+                    EntradaSuave(ordem = 1) { CartaoDeRotinasPendentes(rotinas, acoes.aoAbrirVisita) }
                 }
                 if (painel == null) {
                     item {

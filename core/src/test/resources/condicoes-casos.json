@@ -1,0 +1,155 @@
+{
+  "sobre": "Regras dos modelos de visita: o que a resposta exige e que sub-itens ela abre, e a validação do modelo. Conferido por core (CondicoesDoRoteiroTest.kt), pela API (api/test/nota-da-visita.test.js) e pelo portal (site/portal/modelos-regras.js, no mesmo teste da API).",
+  "avaliacoes": [
+    {
+      "nome": "modelo sem regras: tudo visível, nada exigido",
+      "itens": [{ "id": "a", "ordem": 1 }, { "id": "b", "ordem": 2 }],
+      "respostas": { "a": "NAO_CONFORME" },
+      "visiveis": ["a", "b"], "ocultos": [], "exigencias": {}, "abertoPor": {}
+    },
+    {
+      "nome": "não conforme exige foto e comentário",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirFoto": true, "exigirComentario": true } }] }],
+      "respostas": { "a": "NAO_CONFORME" },
+      "visiveis": ["a"], "ocultos": [], "exigencias": { "a": { "foto": true, "comentario": true, "acao": false } }, "abertoPor": {}
+    },
+    {
+      "nome": "regra de não conforme não dispara com conforme nem com N/A",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirFoto": true } }] },
+        { "id": "b", "ordem": 2, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirAcao": true } }] }
+      ],
+      "respostas": { "a": "CONFORME", "b": "NAO_SE_APLICA" },
+      "visiveis": ["a", "b"], "ocultos": [], "exigencias": {}, "abertoPor": {}
+    },
+    {
+      "nome": "regra de conforme exige apontamento",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "CONFORME" }, "entao": { "exigirAcao": true } }] }],
+      "respostas": { "a": "CONFORME" },
+      "visiveis": ["a"], "ocultos": [], "exigencias": { "a": { "foto": false, "comentario": false, "acao": true } }, "abertoPor": {}
+    },
+    {
+      "nome": "sub-item fica oculto até a regra disparar",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2 },
+        { "id": "c", "ordem": 3 }
+      ],
+      "respostas": {},
+      "visiveis": ["a", "c"], "ocultos": ["b"], "exigencias": {}, "abertoPor": {}
+    },
+    {
+      "nome": "cadeia de sub-itens abre em sequência",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["c"], "exigirFoto": true } }] },
+        { "id": "c", "ordem": 3 }
+      ],
+      "respostas": { "a": "NAO_CONFORME", "b": "NAO_CONFORME" },
+      "visiveis": ["a", "b", "c"], "ocultos": [], "exigencias": { "b": { "foto": true, "comentario": false, "acao": false } }, "abertoPor": { "b": ["a"], "c": ["b"] }
+    },
+    {
+      "nome": "pai fechado não abre o neto nem exige evidência, mesmo com resposta antiga",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["c"], "exigirComentario": true } }] },
+        { "id": "c", "ordem": 3 }
+      ],
+      "respostas": { "a": "CONFORME", "b": "NAO_CONFORME" },
+      "visiveis": ["a"], "ocultos": ["b", "c"], "exigencias": {}, "abertoPor": {}
+    },
+    {
+      "nome": "sub-item com dois pais abre quando qualquer um dispara",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["c"] } }] },
+        { "id": "b", "ordem": 2, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["c"] } }] },
+        { "id": "c", "ordem": 3 }
+      ],
+      "respostas": { "a": "CONFORME", "b": "NAO_CONFORME" },
+      "visiveis": ["a", "b", "c"], "ocultos": [], "exigencias": {}, "abertoPor": { "c": ["b"] }
+    },
+    {
+      "nome": "uma regra para cada resposta",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [
+          { "quando": { "resposta": "CONFORME" }, "entao": { "mostrarItens": ["b"] } },
+          { "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["c"], "exigirAcao": true } }
+        ] },
+        { "id": "b", "ordem": 2 },
+        { "id": "c", "ordem": 3 }
+      ],
+      "respostas": { "a": "NAO_CONFORME" },
+      "visiveis": ["a", "c"], "ocultos": ["b"], "exigencias": { "a": { "foto": false, "comentario": false, "acao": true } }, "abertoPor": { "c": ["a"] }
+    }
+  ],
+  "validacoes": [
+    {
+      "nome": "peso, item crítico e regras válidos",
+      "itens": [
+        { "id": "a", "ordem": 1, "peso": 5, "critico": true, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirFoto": true, "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2, "peso": 1 }
+      ],
+      "codigos": []
+    },
+    { "nome": "peso abaixo de 1", "itens": [{ "id": "a", "ordem": 1, "peso": 0 }], "codigos": ["PESO_INVALIDO"] },
+    { "nome": "peso acima de 5", "itens": [{ "id": "a", "ordem": 1, "peso": 6 }], "codigos": ["PESO_INVALIDO"] },
+    {
+      "nome": "regra que mostra item fora do modelo",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["z"] } }] }],
+      "codigos": ["ITEM_INEXISTENTE"]
+    },
+    {
+      "nome": "item que mostra a si mesmo",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["a"] } }] }],
+      "codigos": ["AUTORREFERENCIA"]
+    },
+    {
+      "nome": "dois itens que se abrem",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2, "condicoes": [{ "quando": { "resposta": "CONFORME" }, "entao": { "mostrarItens": ["a"] } }] }
+      ],
+      "codigos": ["CICLO"]
+    },
+    {
+      "nome": "ciclo de três itens",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b"] } }] },
+        { "id": "b", "ordem": 2, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["c"] } }] },
+        { "id": "c", "ordem": 3, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["a"] } }] }
+      ],
+      "codigos": ["CICLO"]
+    },
+    {
+      "nome": "regra sem efeito",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirFoto": false } }] }],
+      "codigos": ["REGRA_SEM_EFEITO"]
+    },
+    {
+      "nome": "duas regras para a mesma resposta",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [
+        { "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirFoto": true } },
+        { "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirComentario": true } }
+      ] }],
+      "codigos": ["GATILHO_REPETIDO"]
+    },
+    {
+      "nome": "regra em item de texto",
+      "itens": [{ "id": "a", "ordem": 1, "tipo": "texto", "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "exigirFoto": true } }] }],
+      "codigos": ["REGRA_EM_ITEM_INFORMATIVO"]
+    },
+    {
+      "nome": "regra para não se aplica",
+      "itens": [{ "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_SE_APLICA" }, "entao": { "exigirFoto": true } }] }],
+      "codigos": ["GATILHO_INVALIDO"]
+    },
+    {
+      "nome": "mesmo sub-item duas vezes na regra",
+      "itens": [
+        { "id": "a", "ordem": 1, "condicoes": [{ "quando": { "resposta": "NAO_CONFORME" }, "entao": { "mostrarItens": ["b", "b"] } }] },
+        { "id": "b", "ordem": 2 }
+      ],
+      "codigos": ["SUBITEM_REPETIDO"]
+    }
+  ]
+}

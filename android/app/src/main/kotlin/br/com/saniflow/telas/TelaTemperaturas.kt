@@ -356,6 +356,9 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                 IndicadoresDaArea(listOf(linhas.count { it.pendenteNoTurno }.toString() to "A medir no turno", desvios.toString() to "Ações pendentes"))
                 ChipsDaArea(listOf("Todos", "Pendentes", "Desvios"), filtro, { it }, { filtro = it })
             }
+            item {
+                SecaoDeRevisoes(contexto.applicationContext as br.com.saniflow.SaniflowApp, linhas.mapNotNull { it.ultimaLeitura }, podeExcluir)
+            }
             erro?.let { mensagem ->
                 item { AvisoDeFormulario(mensagem, modifier = Modifier.padding(Medidas.margem)) }
             }

@@ -434,11 +434,15 @@ interface VisitaDao {
     @Query("""
         UPDATE nao_conformidade SET responsavel = :responsavel, prazo = :prazo,
             acaoCorretiva = :acao, situacaoAcao = 'EM_ANDAMENTO',
+            porQue = :porQue, onde = :onde, como = :como, custoEstimadoCentavos = :custoEstimadoCentavos,
             versaoNoServidor = CASE WHEN versaoNoServidor IS NULL THEN NULL ELSE versaoNoServidor + 1 END,
             pendente = 1 WHERE id = :id AND unidadeId = :unidadeId AND fechadaEm IS NULL
             AND (situacaoAcao IS NULL OR situacaoAcao = 'PENDENTE')
     """)
-    suspend fun atribuirAcao(id: String, unidadeId: String, acao: String, responsavel: String, prazo: LocalDate): Int
+    suspend fun atribuirAcao(
+        id: String, unidadeId: String, acao: String, responsavel: String, prazo: LocalDate,
+        porQue: String? = null, onde: String? = null, como: String? = null, custoEstimadoCentavos: Long? = null
+    ): Int
 
     @Query("""
         UPDATE nao_conformidade SET execucaoDescricao = :descricao, execucaoEm = :em,

@@ -345,6 +345,52 @@ class RepositorioDeLotes(
     }
 
     /**
+     * Etiqueta em PDF emitida pelo app (item 14): para o diálogo de impressão do
+     * Android ou para compartilhar. Sem impressora integrada.
+     *
+     * Grava, na mesma transação, o movimento do lote (etiqueta emitida ou
+     * reimpressão, com o motivo e as cópias), soma as cópias em
+     * etiquetasImpressas e põe na fila o total para o servidor. Reimpressão
+     * exige motivo: três etiquetas do mesmo lote em câmaras diferentes precisam
+     * de explicação no histórico.
+     */
+    suspend fun registrarEtiquetaEmPdf(
+        loteId: Id,
+        copias: Int,
+        formato: String,
+        motivo: br.com.saniflow.core.etiqueta.MotivoDeReimpressao?,
+        autoria: Autoria
+    ): Int = banco.withTransaction {
+        permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
+        val entidade = requireNotNull(loteDao.buscar(loteId.valor)) { "Lote indisponível nesta conta." }
+        permissaoDeEscrita.exigirModulo(Id(entidade.unidadeId), "validades")
+        require(entidade.baixaEm == null && entidade.baixaMotivo == null) { "Lote com baixa não recebe etiqueta nova." }
+        require(copias in 1..200) { "Informe de 1 a 200 cópias." }
+        val reimpressao = entidade.etiquetasImpressas > 0
+        require(!reimpressao || motivo != null) { "Escolha o motivo da reimpressão." }
+        val detalhe = listOf(motivo?.rotulo ?: "Etiqueta em PDF", if (copias == 1) "1 cópia" else "$copias cópias", formato).joinToString(" · ")
+        registrarMovimento(loteId, if (reimpressao) TipoDeMovimento.REIMPRESSAO else TipoDeMovimento.ETIQUETA_EMITIDA, detalhe, autoria)
+        loteDao.somarEtiquetasImpressas(loteId.valor, copias)
+        val total = entidade.etiquetasImpressas + copias
+        auditoria.registrar(
+            entidade = Entidade.LOTE,
+            registroId = loteId,
+            tipo = TipoDeAlteracao.ATUALIZACAO,
+            acao = AcaoDeTrilha.IMPRESSAO,
+            descricao = "Etiqueta em PDF · ${entidade.nomeDoProduto} · $detalhe",
+            corpo = JsonDoAplicativo.encodeToString(EtiquetasParaEnvio(entidade.unidadeId, total)),
+            autoria = autoria,
+            unidadeId = Id(entidade.unidadeId),
+            valorAnterior = entidade.etiquetasImpressas.toString(),
+            valorNovo = total.toString()
+        )
+        total
+    }
+
+    @Serializable
+    private data class EtiquetasParaEnvio(val unidadeId: String, val etiquetasImpressas: Int)
+
+    /**
      * Degraus de alerta ainda não disparados, em toda a carteira.
      *
      * Roda no worker de segundo plano. O aparelho guarda quais degraus já

@@ -190,6 +190,9 @@ class TrabalhoDeSincronizacao(
                 Log.w("BopraSync", "Snapshot contém ${resultado.registrosInvalidos} registro(s) de tipos ainda não suportados.")
             }
             aplicacao.prepararFaixasDeHoje()
+            // Cabeçalho dos PDFs; falha aqui não derruba a sincronização.
+            runCatching { aplicacao.identidadeLocal.atualizar(snapshot.identidade) { api.baixarLogo(credencial).getOrNull() } }
+                .onFailure { if (it is CancellationException) throw it }
             SincronizadorDeAnexos(applicationContext, banco, api, credencial) {
                 val atual = aplicacao.estadoDaSessao()
                 atual.autenticado && !atual.emDemonstracao && atual.profissionalId?.valor == credencial.profissionalId

@@ -153,8 +153,153 @@
     async loadSnapshot() {
       return request('/v1/portal/snapshot');
     },
+    // Resfriamentos para a exportação CSV (exportacao.js); não vêm no snapshot.
+    async loadCoolings() { return (await request('/v1/portal/resfriamentos')).resfriamentos; },
     async saveChange(change) {
       return request('/v1/portal/alteracao',{method:'POST',body:change,allowConflict:true});
+    },
+    // Identidade da consultoria nos relatórios (configuracoes.js).
+    async loadIdentity() {
+      return (await request('/v1/portal/identidade')).identidade;
+    },
+    async saveIdentity(versaoBase,dados) {
+      return (await request('/v1/portal/identidade',{method:'POST',body:{versaoBase,dados}})).identidade;
+    },
+    async resetIdentity(versaoBase) {
+      return (await request('/v1/portal/identidade/restaurar',{method:'POST',body:{versaoBase}})).identidade;
+    },
+    async saveLogo(versaoBase,mime,base64) {
+      return (await request('/v1/portal/identidade/logo',{method:'POST',body:{versaoBase,mime,base64}})).identidade;
+    },
+    // Aprovação da ação corretiva pela gestão (item 10).
+    async reviewAction(registroId,versaoBase,decisao,motivo) {
+      return (await request('/v1/portal/temperaturas/revisao',{method:'POST',body:{registroId,versaoBase,decisao,motivo:motivo||''}})).revisao;
+    },
+    // Gestão da consultoria (clientes.js, fornecedores.js).
+    async loadManagement() {
+      return (await request('/v1/portal/gestao')).gestao;
+    },
+    async saveManagement(tipo,id,versaoBase,dados) {
+      return (await request(`/v1/portal/gestao/${tipo}`,{method:'POST',body:{id,versaoBase,dados}})).registro;
+    },
+    async deleteManagement(tipo,id,versaoBase) {
+      return request('/v1/portal/gestao/excluir',{method:'POST',body:{tipo,id,versaoBase}});
+    },
+    // Cronograma de implantação por cliente (clientes.js, varredura G4).
+    async loadImplementation() {
+      return (await request('/v1/portal/gestao/cronograma')).etapas;
+    },
+    // Financeiro da consultoria (G13). Despesas e cobranças gravam por saveManagement('despesas'|'cobrancas', ...).
+    async loadFinance(meses=6) {
+      return (await request(`/v1/portal/gestao/financeiro?meses=${encodeURIComponent(meses)}`)).financeiro;
+    },
+    async saveFinanceSettings(versaoBase,dados) {
+      return (await request('/v1/portal/gestao/financeiro/ajustes',{method:'POST',body:{versaoBase,dados}})).ajustes;
+    },
+    async deleteFinance(tipo,id,versaoBase) {
+      return request('/v1/portal/gestao/financeiro/excluir',{method:'POST',body:{tipo,id,versaoBase}});
+    },
+    async saveImplementation(id,versaoBase,dados) {
+      return (await request('/v1/portal/gestao/cronograma',{method:'POST',body:{id,versaoBase,dados}})).registro;
+    },
+    async loadSuppliers() {
+      return (await request('/v1/portal/fornecedores')).fornecedores;
+    },
+    // Manutenção, chamados e calibração por equipamento (manutencao.js, G9).
+    async loadMaintenance() {
+      return (await request('/v1/portal/manutencao')).manutencao;
+    },
+    async saveMaintenance(area,id,versaoBase,dados) {
+      const resposta = await request(`/v1/portal/manutencao/${area}`,{method:'POST',body:{id,versaoBase,dados}});
+      return resposta.chamado || resposta.plano || resposta.calibracao;
+    },
+    // Rotinas da equipe com cobrança (rotinas.js, G18).
+    async loadRoutines() {
+      return (await request('/v1/portal/rotinas')).rotinas;
+    },
+    async saveRoutine(id,versaoBase,dados) {
+      return (await request('/v1/portal/rotinas',{method:'POST',body:{id,versaoBase,dados}})).rotina;
+    },
+    // Página pública de alérgenos (alergenos.js, varredura G11). O token volta uma vez só.
+    async loadAllergenLinks() {
+      return (await request('/v1/portal/alergenos/links')).links;
+    },
+    async createAllergenLink(id,unidadeId,nomePublico) {
+      return request('/v1/portal/alergenos/links',{method:'POST',body:{id,unidadeId,...(nomePublico?{nomePublico}:{})}});
+    },
+    async revokeAllergenLink(id) {
+      return request('/v1/portal/alergenos/links/revogar',{method:'POST',body:{id}});
+    },
+    // Treinamentos (treinamentos.js). A tentativa leva só as respostas.
+    async loadTrainings() {
+      return (await request('/v1/portal/treinamentos')).treinamentos;
+    },
+    async loadMyTrainings() {
+      return (await request('/v1/portal/treinamentos/meus')).treinamentos;
+    },
+    async submitTraining({id,cursoId,cursoVersao,respostas}) {
+      return (await request('/v1/portal/treinamentos/tentativas',{method:'POST',body:{id,cursoId,cursoVersao,respostas}})).resultado;
+    },
+    async saveTrainingAssignment(id,versaoBase,dados) {
+      return (await request('/v1/portal/treinamentos/atribuicoes',{method:'POST',body:{id,versaoBase,dados}})).atribuicao;
+    },
+    async removeTrainingAssignment(id,versaoBase) {
+      return request('/v1/portal/treinamentos/atribuicoes/excluir',{method:'POST',body:{id,versaoBase}});
+    },
+    // Mural de avisos e escala de turnos (mural.js, escala.js).
+    async loadNotices() {
+      return (await request('/v1/portal/mural')).mural;
+    },
+    async saveNotice(id,versaoBase,dados) {
+      return (await request('/v1/portal/mural/avisos',{method:'POST',body:{id,versaoBase,dados}})).aviso;
+    },
+    async archiveNotice(id,versaoBase) {
+      return (await request('/v1/portal/mural/encerrar',{method:'POST',body:{id,versaoBase}})).aviso;
+    },
+    async confirmNotice(id,versao) {
+      return (await request('/v1/portal/mural/lido',{method:'POST',body:{id,versao}})).leitura;
+    },
+    async loadShiftWeek(unidade,semana) {
+      return (await request(`/v1/portal/escala?unidade=${encodeURIComponent(unidade)}${semana?`&semana=${encodeURIComponent(semana)}`:''}`)).escala;
+    },
+    async loadMyShifts() {
+      return (await request('/v1/portal/escala/minha')).escala;
+    },
+    async saveShift(id,versaoBase,dados) {
+      return (await request('/v1/portal/escala/turnos',{method:'POST',body:{id,versaoBase,dados}})).turno;
+    },
+    async deleteShift(id,versaoBase) {
+      return request('/v1/portal/escala/excluir',{method:'POST',body:{id,versaoBase}});
+    },
+    async confirmShift(id) {
+      return (await request('/v1/portal/escala/presenca',{method:'POST',body:{id}})).presenca;
+    },
+    // Avisos por e-mail e prévia do resumo semanal (avisos.js).
+    async loadAlerts() {
+      return (await request('/v1/portal/avisos')).avisos;
+    },
+    async saveAlerts(avisos) {
+      return (await request('/v1/portal/avisos',{method:'POST',body:avisos})).avisos;
+    },
+    async loadWeeklyPreview() {
+      return request('/v1/portal/resumo-semanal/previa');
+    },
+    // Aparelhos da cozinha com troca de pessoa por PIN (aparelhos.js, item 9).
+    async loadKitchenDevices() {
+      return (await request('/v1/portal/aparelhos-cozinha')).aparelhos;
+    },
+    async revokeKitchenDevice(id) {
+      await request('/v1/portal/aparelhos-cozinha/revogar',{method:'POST',body:{id}});
+    },
+    // Bytes do logo para o PDF; null quando a conta ainda não tem logo.
+    async loadLogoBytes() {
+      let response;
+      try { response=await fetch(`${API_BASE}/v1/portal/identidade/logo`,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(20000),redirect:'error'}); }
+      catch { return null; }
+      if (!response.ok) return null;
+      const mime=(response.headers.get('content-type')||'').split(';')[0];
+      if (!['image/png','image/jpeg'].includes(mime)) return null;
+      return {mime,bytes:new Uint8Array(await response.arrayBuffer())};
     }
   };
 

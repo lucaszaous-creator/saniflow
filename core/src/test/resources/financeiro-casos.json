@@ -1,0 +1,12 @@
+{
+  "descricao": "Margem do cliente no mês (varredura G13). custoHorasCentavos = arredondar(minutos x custoHoraCentavos / 60); margemCentavos = previstoCentavos - custoHorasCentavos - despesasCentavos. Conferidos no portal (site/portal/financeiro.js, api/test/financeiro.test.js), no servidor local (api/scripts/localhost-app.mjs) e no banco (app_private.finance_margin, api/test/native-postgres.integration.mjs).",
+  "casos": [
+    { "nome": "sem nada no mês", "previstoCentavos": 0, "minutos": 0, "custoHoraCentavos": 0, "despesasCentavos": 0, "custoHorasCentavos": 0, "margemCentavos": 0 },
+    { "nome": "contrato com visitas, horas e despesa", "previstoCentavos": 350000, "minutos": 610, "custoHoraCentavos": 9000, "despesasCentavos": 12000, "custoHorasCentavos": 91500, "margemCentavos": 246500 },
+    { "nome": "sem custo da hora, só despesas", "previstoCentavos": 280000, "minutos": 150, "custoHoraCentavos": 0, "despesasCentavos": 4590, "custoHorasCentavos": 0, "margemCentavos": 275410 },
+    { "nome": "arredonda o custo de 1 minuto para cima", "previstoCentavos": 1000, "minutos": 1, "custoHoraCentavos": 100, "despesasCentavos": 0, "custoHorasCentavos": 2, "margemCentavos": 998 },
+    { "nome": "meio centavo arredonda para cima", "previstoCentavos": 1000, "minutos": 30, "custoHoraCentavos": 1, "despesasCentavos": 0, "custoHorasCentavos": 1, "margemCentavos": 999 },
+    { "nome": "7 minutos a R$ 10,00 por hora", "previstoCentavos": 0, "minutos": 7, "custoHoraCentavos": 1000, "despesasCentavos": 0, "custoHorasCentavos": 117, "margemCentavos": -117 },
+    { "nome": "trabalho sem contrato dá margem negativa", "previstoCentavos": 0, "minutos": 120, "custoHoraCentavos": 8000, "despesasCentavos": 5000, "custoHorasCentavos": 16000, "margemCentavos": -21000 }
+  ]
+}

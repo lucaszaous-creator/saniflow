@@ -188,7 +188,42 @@ data class ItemDeRoteiro(
     /** Só em [TipoDeItem.NUMERO]. */
     val faixa: FaixaNumerica? = null,
     /** Só em [TipoDeItem.MULTIPLA_ESCOLHA]. */
-    val opcoes: List<OpcaoDeEscolha> = emptyList()
+    val opcoes: List<OpcaoDeEscolha> = emptyList(),
+    /**
+     * Peso na nota, de 1 a 5. Modelo sem peso (todas as versões antigas e a
+     * RDC 216) vale 1 em todos os itens, e a nota continua a mesma de antes.
+     */
+    val peso: Int = 1,
+    /** Item crítico: não conforme reprova a visita, qualquer que seja o percentual. */
+    val critico: Boolean = false,
+    /** Regras do item (docs/contrato-modelos-de-visita.md): evidência exigida e sub-itens. */
+    val condicoes: List<CondicaoDoItem> = emptyList(),
+    /**
+     * Orientação para quem responde (G15): como avaliar o item, em texto curto
+     * (até [LIMITE_DA_REFERENCIA] caracteres). Opcional; a RDC 216 não tem.
+     */
+    val referencia: String? = null
+) {
+    companion object {
+        const val LIMITE_DA_REFERENCIA = 500
+    }
+}
+
+/**
+ * Regra declarativa de um item do modelo.
+ *
+ * Quando a resposta do item for [quando] (conforme ou não conforme), a visita
+ * passa a exigir a evidência marcada e mostra os itens de [mostrarItens], que
+ * ficam ocultos enquanto nenhuma regra os abre. Item oculto sai da nota como o
+ * N/A. Quem avalia é [br.com.saniflow.core.checklist.CondicoesDoRoteiro].
+ */
+data class CondicaoDoItem(
+    val quando: RespostaDeItem,
+    val exigirFoto: Boolean = false,
+    val exigirComentario: Boolean = false,
+    /** Exige um apontamento (não conformidade com responsável e prazo) ligado ao item. */
+    val exigirAcao: Boolean = false,
+    val mostrarItens: List<Id> = emptyList()
 )
 
 enum class SituacaoDoRoteiro(val codigo: String, val rotulo: String) {
@@ -274,7 +309,16 @@ data class NaoConformidade(
     val execucaoEm: Instant? = null,
     val resultadoEficacia: ResultadoDaEficacia? = null,
     val verificacaoDescricao: String? = null,
-    val verificacaoEm: Instant? = null
+    val verificacaoEm: Instant? = null,
+    /**
+     * 5W2H do plano de ação (G17), todos opcionais. O quê, quem e quando já são
+     * [acaoCorretiva], [responsavel] e [prazo]. Limites e frases em
+     * [br.com.saniflow.core.relatorio.Acao5W2H].
+     */
+    val porQue: String? = null,
+    val onde: String? = null,
+    val como: String? = null,
+    val custoEstimadoCentavos: Long? = null
 ) {
     val aberta: Boolean get() = fechadaEm == null
 

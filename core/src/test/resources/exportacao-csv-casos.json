@@ -1,0 +1,60 @@
+{
+  "descricao": "Regras da exportação CSV (docs/plano-ondas-1-4.md, item 4). Valem para o núcleo (ExportacaoCsvTest.kt) e para o portal (api/test/exportacao-csv.test.js, que carrega site/portal/exportacao.js): os dois lados têm de gerar a mesma célula, o mesmo número, a mesma data e as mesmas colunas.",
+  "celulas": [
+    { "entrada": "Câmara fria 01", "saida": "\"Câmara fria 01\"" },
+    { "entrada": "", "saida": "\"\"" },
+    { "entrada": "-18,5", "saida": "\"-18,5\"" },
+    { "entrada": "3.2", "saida": "\"3.2\"" },
+    { "entrada": "42", "saida": "\"42\"" },
+    { "entrada": "=HYPERLINK(\"http://x\")", "saida": "\"'=HYPERLINK(\"\"http://x\"\")\"" },
+    { "entrada": "+55 11 4000-0000", "saida": "\"'+55 11 4000-0000\"" },
+    { "entrada": "@SOMA(A1:A9)", "saida": "\"'@SOMA(A1:A9)\"" },
+    { "entrada": "-abc", "saida": "\"'-abc\"" },
+    { "entrada": "  =1+1", "saida": "\"'  =1+1\"" },
+    { "entrada": "\tvalor", "saida": "\"'\tvalor\"" },
+    { "entrada": "\rvalor", "saida": "\"'\rvalor\"" },
+    { "entrada": "Disse \"ok\"; depois saiu", "saida": "\"Disse \"\"ok\"\"; depois saiu\"" },
+    { "entrada": "linha 1\nlinha 2", "saida": "\"linha 1\nlinha 2\"" },
+    { "entrada": "L-2810-01", "saida": "\"L-2810-01\"" }
+  ],
+  "numeros": [
+    { "valor": 3.2, "casas": 1, "saida": "3,2" },
+    { "valor": -18.5, "casas": 1, "saida": "-18,5" },
+    { "valor": 4, "casas": 1, "saida": "4,0" },
+    { "valor": 2.45, "casas": 1, "saida": "2,5" },
+    { "valor": 1.005, "casas": 2, "saida": "1,00" },
+    { "valor": -0.04, "casas": 1, "saida": "0,0" },
+    { "valor": 12345.678, "casas": 2, "saida": "12345,68" },
+    { "valor": 90, "casas": 0, "saida": "90" }
+  ],
+  "datas": [
+    { "millis": 1761670200000, "saida": "28/10/2025 13:50" },
+    { "millis": 1767236340000, "saida": "31/12/2025 23:59" },
+    { "millis": 1793230200000, "saida": "28/10/2026 20:30" }
+  ],
+  "lotes": [
+    { "baixado": true, "vence": "2026-10-01", "hoje": "2026-10-28", "saida": "Baixado" },
+    { "baixado": false, "vence": "", "hoje": "2026-10-28", "saida": "Sem validade" },
+    { "baixado": false, "vence": "2026-10-27", "hoje": "2026-10-28", "saida": "Vencido" },
+    { "baixado": false, "vence": "2026-10-28", "hoje": "2026-10-28", "saida": "Vence hoje" },
+    { "baixado": false, "vence": "2026-10-29", "hoje": "2026-10-28", "saida": "Vence em 1 dia" },
+    { "baixado": false, "vence": "2026-11-05", "hoje": "2026-10-28", "saida": "No prazo" }
+  ],
+  "documentos": [
+    { "substituido": true, "vence": "2027-01-01", "hoje": "2026-10-28", "saida": "Versão anterior" },
+    { "substituido": false, "vence": "", "hoje": "2026-10-28", "saida": "Sem vencimento" },
+    { "substituido": false, "vence": "2026-10-20", "hoje": "2026-10-28", "saida": "Vencido" },
+    { "substituido": false, "vence": "2026-10-28", "hoje": "2026-10-28", "saida": "Renovar hoje" },
+    { "substituido": false, "vence": "2026-11-12", "hoje": "2026-10-28", "saida": "Renovar em 15 dias" },
+    { "substituido": false, "vence": "2027-03-01", "hoje": "2026-10-28", "saida": "Vigente" }
+  ],
+  "colunas": {
+    "temperaturas": ["Registro", "Unidade", "Id da unidade", "Equipamento", "Id do equipamento", "Data e hora", "Leitura (°C)", "Mínimo (°C)", "Máximo (°C)", "Resultado", "Responsável pela leitura", "Ação corretiva", "Responsável pela ação", "Ação registrada em"],
+    "resfriamentos": ["Registro", "Unidade", "Id da unidade", "Produto", "Lote", "Id do lote", "Início", "Temperatura inicial (°C)", "Temperatura alvo (°C)", "Limite (h)", "Última temperatura (°C)", "Concluído em", "Situação", "Responsável", "Leituras"],
+    "lotes": ["Registro", "Código do lote", "Unidade", "Id da unidade", "Produto", "Preparo", "Validade", "Quantidade", "Responsável", "Situação", "Baixa em", "Motivo da baixa", "Conta como perda", "Quantidade baixada", "Medida", "Responsável pela baixa", "Observação da baixa"],
+    "visitas": ["Registro", "Unidade", "Id da unidade", "Modelo", "Iniciada em", "Responsável", "Situação", "Nota (%)", "Itens respondidos", "Não conformes"],
+    "naoConformidades": ["Registro", "Unidade", "Id da unidade", "Descrição", "Seção", "Gravidade", "Aberta em", "Responsável", "Prazo", "Situação", "Ação corretiva", "Execução", "Execução registrada em", "Resultado da eficácia", "Verificação", "Verificação registrada em", "Por quê (causa raiz)", "Onde", "Como", "Custo estimado (R$)", "Visita de origem"],
+    "documentos": ["Registro", "Unidade", "Id da unidade", "Título", "Tipo", "Versão", "Emitido em", "Vence em", "Situação", "Substitui o registro", "Arquivo PDF"],
+    "agenda": ["Registro", "Unidade", "Id da unidade", "Data e hora", "Duração (min)", "Tipo", "Compromisso", "Profissional", "Situação"]
+  }
+}

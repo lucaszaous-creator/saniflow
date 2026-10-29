@@ -13,12 +13,16 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.telas.TelaEntrada
+import br.com.saniflow.telas.TelaNovaSenha
+import br.com.saniflow.telas.TelaPedirRecuperacao
 import br.com.saniflow.telas.TelaEscolhaDeUnidade
 import br.com.saniflow.telas.TelaPreparo
 import br.com.saniflow.telas.TelaInicio
 import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.core.modelo.Perfil
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
+import br.com.saniflow.telas.TelaTrocaDePessoa
 import kotlinx.coroutines.launch
 
 /**
@@ -36,7 +40,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun PortaoDeAcesso(controlador: NavHostController? = null,
-    rotaPendente: String? = null, aoConsumirRota: () -> Unit = {}) {
+    rotaPendente: String? = null, aoConsumirRota: () -> Unit = {},
+    tokenDeRecuperacao: String? = null, aoConsumirToken: () -> Unit = {}) {
     val contexto = LocalContext.current
     val app = contexto.applicationContext as SaniflowApp
 
@@ -57,14 +62,44 @@ fun PortaoDeAcesso(controlador: NavHostController? = null,
         rememberNavController()
     }
 
+    // A recuperação fica fora do grafo pelo mesmo motivo das outras portas. O link
+    // do e-mail vale com ou sem sessão: trocar a senha encerra a sessão deste aparelho.
+    var recuperandoComEmail by remember { mutableStateOf<String?>(null) }
+    // "Continuar visita" no primeiro acesso: a rota espera a navegação principal subir.
+    var rotaDaEscolha by remember { mutableStateOf<String?>(null) }
+    // Item 9: no aparelho da cozinha, a porta de entrada é a troca de pessoa por
+    // PIN; e-mail e senha continuam a um toque (gestão ou PIN bloqueado).
+    val aparelhoDaCozinha by app.aparelhoDaCozinha.aparelho.collectAsState()
+    val trocaPedida by app.aparelhoDaCozinha.trocaPedida.collectAsState()
+    var entrarComSenha by remember { mutableStateOf(false) }
+    LaunchedEffect(estado.autenticado) { if (estado.autenticado) entrarComSenha = false }
+    BackHandler(enabled = aparelhoDaCozinha != null && !estado.autenticado && entrarComSenha) { entrarComSenha = false }
     when {
-        !estado.autenticado -> TelaEntrada(aoEntrar = { }, escopoDeAcesso = escopo)
+        tokenDeRecuperacao != null -> TelaNovaSenha(
+            token = tokenDeRecuperacao,
+            aoPedirOutroLink = { aoConsumirToken(); recuperandoComEmail = "" },
+            aoConcluir = aoConsumirToken
+        )
+        !estado.autenticado && recuperandoComEmail != null -> TelaPedirRecuperacao(
+            emailInicial = recuperandoComEmail.orEmpty(),
+            aoVoltar = { recuperandoComEmail = null }
+        )
+        aparelhoDaCozinha != null && !estado.autenticado && !entrarComSenha ->
+            TelaTrocaDePessoa(aoEntrarComSenha = { entrarComSenha = true }, aoCancelar = null)
+        aparelhoDaCozinha != null && estado.autenticado && trocaPedida -> TelaTrocaDePessoa(
+            aoEntrarComSenha = { entrarComSenha = true; escopo.launch { app.aparelhoDaCozinha.cancelarTroca(); app.repositorioDeAcesso.sair() } },
+            aoCancelar = { app.aparelhoDaCozinha.cancelarTroca() })
+        !estado.autenticado -> TelaEntrada(aoEntrar = { }, escopoDeAcesso = escopo,
+            aoEsquecerSenha = { recuperandoComEmail = it })
         !estado.preparoConcluido ->
             TelaPreparo(aoConcluir = { escopo.launch { app.sessao.concluirPreparo() } })
-        !estado.temUnidade -> TelaEscolhaDeUnidade(aoEscolher = { })
+        !estado.temUnidade -> TelaEscolhaDeUnidade(aoEscolher = { },
+            aoContinuarVisita = { rotaDaEscolha = Rotas.checklist(it) })
         estado.perfil == Perfil.CLIENTE -> AreaDoCliente(app)
         else -> NavegacaoSaniflow(controlador = navegacao, rotaInicial = Rotas.INICIO,
-            rotaPendente = rotaPendente, aoConsumirRota = aoConsumirRota, perfil = estado.perfil)
+            rotaPendente = rotaPendente ?: rotaDaEscolha,
+            aoConsumirRota = { if (rotaPendente != null) aoConsumirRota() else rotaDaEscolha = null },
+            perfil = estado.perfil)
     }
 }
 

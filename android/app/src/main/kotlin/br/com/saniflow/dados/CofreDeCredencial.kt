@@ -100,6 +100,46 @@ class CofreDeCredencial(contexto: Context) {
         preferencias.edit().clear().apply()
     }
 
+    /*
+     * Aparelho da cozinha (item 9): o segredo que o servidor entregou uma vez,
+     * com a mesma chave do Keystore e em arquivo separado, porque sair da conta
+     * ([limpar]) não pode desabilitar o aparelho — a próxima pessoa entra por PIN.
+     */
+    private val preferenciasDoAparelho =
+        contexto.getSharedPreferences("aparelho_da_cozinha", Context.MODE_PRIVATE)
+
+    fun guardarAparelho(aparelho: AparelhoDaCozinha) {
+        val corpo = listOf(aparelho.id, aparelho.segredo, aparelho.unidadeId, aparelho.nomeDaUnidade.replace(SEPARADOR, " "))
+            .joinToString(SEPARADOR)
+        val cifra = Cipher.getInstance(TRANSFORMACAO).apply { init(Cipher.ENCRYPT_MODE, chave()) }
+        val cifrado = cifra.doFinal(corpo.toByteArray(Charsets.UTF_8))
+        preferenciasDoAparelho.edit()
+            .putString(CHAVE_VETOR, Base64.encodeToString(cifra.iv, Base64.NO_WRAP))
+            .putString(CHAVE_CORPO, Base64.encodeToString(cifrado, Base64.NO_WRAP))
+            .apply()
+    }
+
+    /** O aparelho habilitado, ou nulo; falha de decifragem esquece o aparelho. */
+    fun lerAparelho(): AparelhoDaCozinha? {
+        val vetor = preferenciasDoAparelho.getString(CHAVE_VETOR, null) ?: return null
+        val corpo = preferenciasDoAparelho.getString(CHAVE_CORPO, null) ?: return null
+        return runCatching {
+            val cifra = Cipher.getInstance(TRANSFORMACAO).apply {
+                init(Cipher.DECRYPT_MODE, chave(), GCMParameterSpec(TAMANHO_DA_ETIQUETA, Base64.decode(vetor, Base64.NO_WRAP)))
+            }
+            val aberto = cifra.doFinal(Base64.decode(corpo, Base64.NO_WRAP)).toString(Charsets.UTF_8).split(SEPARADOR)
+            require(aberto.size == 4) { "Aparelho gravado em formato desconhecido" }
+            AparelhoDaCozinha(id = aberto[0], segredo = aberto[1], unidadeId = aberto[2], nomeDaUnidade = aberto[3])
+        }.getOrElse {
+            esquecerAparelho()
+            null
+        }
+    }
+
+    fun esquecerAparelho() {
+        preferenciasDoAparelho.edit().clear().apply()
+    }
+
     /**
      * A chave, criada na primeira vez.
      *

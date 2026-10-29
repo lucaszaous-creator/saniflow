@@ -21,7 +21,10 @@ data class UnidadeNaCarteira(
     val diasSemVisita: Long?,
     val visitaEmAndamento: Boolean = false,
     /** Compromisso de hoje na unidade, ainda por fazer. */
-    val compromissoDeHoje: TipoCompromisso? = null
+    val compromissoDeHoje: TipoCompromisso? = null,
+    /** Lotes ativos já vencidos e sem baixa: risco à mesa, pesa como nota crítica. */
+    val lotesVencidos: Int = 0,
+    val lotesVencemEm48h: Int = 0
 ) {
     val faixa: FaixaDeConformidade? get() = ultimoPercentual?.let(FaixaDeConformidade::de)
 
@@ -34,6 +37,8 @@ data class UnidadeNaCarteira(
     fun detalhe(): String {
         val partes = buildList {
             if (visitaEmAndamento) add("Visita em andamento")
+            if (lotesVencidos == 1) add("1 lote vencido")
+            if (lotesVencidos > 1) add("$lotesVencidos lotes vencidos")
             if (acoesAbertas == 1) add("1 ação aberta")
             if (acoesAbertas > 1) add("$acoesAbertas ações abertas")
             compromissoDeHoje?.let { add("${it.rotulo.lowercase()} hoje") }
@@ -62,22 +67,35 @@ object Carteira {
      * de atenção: sem visita encerrada, não há como dizer que está adequada. E
      * unidade adequada sem visita há mais de um mês sobe para junto das de
      * atenção, porque a nota dela envelheceu.
+     *
+     * Lote vencido sem baixa conta como nota crítica, e lote que vence em 48 h
+     * puxa a unidade ao menos para atenção: é risco de hoje, não do histórico.
+     * É a mesma ordem da carteira do Início e da troca de unidade.
      */
     fun porRisco(unidades: List<UnidadeNaCarteira>): List<UnidadeNaCarteira> =
         unidades.sortedWith(
-            compareBy<UnidadeNaCarteira> { pesoDaFaixa(it) }
+            compareBy<UnidadeNaCarteira> { nivelDeRisco(it) }
                 .thenByDescending { it.acoesAbertas }
+                .thenByDescending { it.lotesVencidos }
+                .thenByDescending { it.lotesVencemEm48h }
                 .thenByDescending { it.diasSemVisita ?: Long.MAX_VALUE }
                 .thenBy { it.ultimoPercentual ?: 0 }
                 .thenBy { it.nome.lowercase() }
         )
 
-    private fun pesoDaFaixa(unidade: UnidadeNaCarteira): Int {
+    /** 0 crítico, 1 atenção, 2 em dia. */
+    fun nivelDeRisco(unidade: UnidadeNaCarteira): Int {
         val envelhecida = (unidade.diasSemVisita ?: Long.MAX_VALUE) > DIAS_SEM_VISITA
-        return when (unidade.faixa) {
+        val pelaNota = when (unidade.faixa) {
             FaixaDeConformidade.CRITICA -> 0
             null, FaixaDeConformidade.ATENCAO -> 1
             FaixaDeConformidade.ADEQUADA, FaixaDeConformidade.EXCELENTE -> if (envelhecida) 1 else 2
         }
+        val pelosLotes = when {
+            unidade.lotesVencidos > 0 -> 0
+            unidade.lotesVencemEm48h > 0 || unidade.acoesAbertas > 0 -> 1
+            else -> 2
+        }
+        return minOf(pelaNota, pelosLotes)
     }
 }

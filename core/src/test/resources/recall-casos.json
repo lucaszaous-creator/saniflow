@@ -1,0 +1,79 @@
+{
+  "descricao": "Recolhimento (item 15): do insumo aos lotes produzidos com ele. Vale para o núcleo (RecallTest.kt) e para o portal (api/test/recall.test.js, sobre site/portal/recall.js).",
+  "hoje": "2026-10-28",
+  "insumos": [
+    { "id": "i1", "unidadeId": "u1", "nome": "Leite integral" },
+    { "id": "i2", "unidadeId": "u2", "nome": "Leite  Integral " },
+    { "id": "i3", "unidadeId": "u1", "nome": "Farinha de trigo" },
+    { "id": "i4", "unidadeId": "u2", "nome": "Açúcar refinado" },
+    { "id": "i5", "unidadeId": "u1", "nome": "Ovos" }
+  ],
+  "fichas": [
+    { "id": "f1", "unidadeId": "u1", "produtoId": "p1", "nome": "Molho branco", "versao": 1, "insumoIds": ["i1", "i3"] },
+    { "id": "f2", "unidadeId": "u1", "produtoId": "p1", "nome": "Molho branco", "versao": 2, "insumoIds": ["i3"] },
+    { "id": "f3", "unidadeId": "u2", "produtoId": "p2", "nome": "Pudim", "versao": 1, "insumoIds": ["i2", "i4"] },
+    { "id": "f4", "unidadeId": "u1", "produtoId": null, "nome": "Base de testes", "versao": 1, "insumoIds": ["i1", "i5"] },
+    { "id": "f5", "unidadeId": "u1", "produtoId": "p3", "nome": "Bolo simples", "versao": 1, "insumoIds": ["i3"] }
+  ],
+  "lotes": [
+    { "id": "l1", "unidadeId": "u1", "nomeDaUnidade": "Cozinha Central", "produtoId": "p1", "nomeDoProduto": "Molho branco", "codigo": "L-2010-01", "manipuladoEm": "2026-10-20", "venceEm": "2026-10-23", "baixaMotivo": null },
+    { "id": "l2", "unidadeId": "u1", "nomeDaUnidade": "Cozinha Central", "produtoId": "p1", "nomeDoProduto": "Molho branco", "codigo": "L-2610-02", "manipuladoEm": "2026-10-26", "venceEm": "2026-10-30", "baixaMotivo": null },
+    { "id": "l3", "unidadeId": "u2", "nomeDaUnidade": "Escola Primavera", "produtoId": "p2", "nomeDoProduto": "Pudim", "codigo": "L-2610-01", "manipuladoEm": "2026-10-26", "venceEm": "2026-10-31", "baixaMotivo": "CONSUMO" },
+    { "id": "l4", "unidadeId": "u2", "nomeDaUnidade": "Escola Primavera", "produtoId": "p2", "nomeDoProduto": "Pudim", "codigo": "L-2710-03", "manipuladoEm": "2026-10-27", "venceEm": "2026-10-28", "baixaMotivo": null },
+    { "id": "l5", "unidadeId": "u1", "nomeDaUnidade": "Cozinha Central", "produtoId": "p3", "nomeDoProduto": "Bolo simples", "codigo": "L-2710-01", "manipuladoEm": "2026-10-27", "venceEm": "2026-10-29", "baixaMotivo": null },
+    { "id": "l6", "unidadeId": "u1", "nomeDaUnidade": "Cozinha Central", "produtoId": "p1", "nomeDoProduto": "Molho branco", "codigo": "L-0110-01", "manipuladoEm": "2026-10-01", "venceEm": "2026-10-04", "baixaMotivo": "RECOLHIMENTO" }
+  ],
+  "casos": [
+    {
+      "nome": "leite nas duas unidades a partir de 15/10, com versão antiga da ficha",
+      "insumo": "leite integral", "de": "2026-10-15", "ate": null,
+      "atingidos": [
+        { "codigo": "L-2710-03", "situacao": "ATIVO", "fichas": ["Pudim · v1"] },
+        { "codigo": "L-2610-02", "situacao": "ATIVO", "fichas": ["Molho branco · v1"] },
+        { "codigo": "L-2610-01", "situacao": "BAIXADO", "fichas": ["Pudim · v1"] },
+        { "codigo": "L-2010-01", "situacao": "VENCIDO", "fichas": ["Molho branco · v1"] }
+      ]
+    },
+    {
+      "nome": "farinha sem janela: todas as versões e o lote já recolhido",
+      "insumo": "Farinha de trigo", "de": null, "ate": null,
+      "atingidos": [
+        { "codigo": "L-2710-01", "situacao": "ATIVO", "fichas": ["Bolo simples · v1"] },
+        { "codigo": "L-2610-02", "situacao": "ATIVO", "fichas": ["Molho branco · v1", "Molho branco · v2"] },
+        { "codigo": "L-2010-01", "situacao": "VENCIDO", "fichas": ["Molho branco · v1", "Molho branco · v2"] },
+        { "codigo": "L-0110-01", "situacao": "RECOLHIDO", "fichas": ["Molho branco · v1", "Molho branco · v2"] }
+      ]
+    },
+    {
+      "nome": "ficha sem produto não liga a lote nenhum",
+      "insumo": "Ovos", "de": null, "ate": null,
+      "atingidos": []
+    },
+    {
+      "nome": "um dia só, nome em caixa alta",
+      "insumo": "LEITE INTEGRAL", "de": "2026-10-26", "ate": "2026-10-26",
+      "atingidos": [
+        { "codigo": "L-2610-02", "situacao": "ATIVO", "fichas": ["Molho branco · v1"] },
+        { "codigo": "L-2610-01", "situacao": "BAIXADO", "fichas": ["Pudim · v1"] }
+      ]
+    },
+    {
+      "nome": "nome sem acento acha o insumo acentuado",
+      "insumo": "acucar refinado", "de": null, "ate": null,
+      "atingidos": [
+        { "codigo": "L-2710-03", "situacao": "ATIVO", "fichas": ["Pudim · v1"] },
+        { "codigo": "L-2610-01", "situacao": "BAIXADO", "fichas": ["Pudim · v1"] }
+      ]
+    }
+  ],
+  "composicoes": [
+    { "lote": "l2", "fichas": ["Molho branco · v1", "Molho branco · v2"], "insumos": ["Farinha de trigo", "Leite integral"] },
+    { "lote": "l4", "fichas": ["Pudim · v1"], "insumos": ["Açúcar refinado", "Leite Integral"] },
+    { "lote": "l5", "fichas": ["Bolo simples · v1"], "insumos": ["Farinha de trigo"] }
+  ],
+  "rastreaveis": ["Açúcar refinado", "Farinha de trigo", "Leite integral"],
+  "observacao": {
+    "referencia": "R-20261028-1430", "insumo": " Leite integral ", "fornecedor": "Laticínios Serra Azul", "motivo": "Lote 4471 do fornecedor recolhido pelo fabricante",
+    "texto": "Recolhimento R-20261028-1430 · Insumo: Leite integral · Fornecedor: Laticínios Serra Azul · Lote 4471 do fornecedor recolhido pelo fabricante"
+  }
+}

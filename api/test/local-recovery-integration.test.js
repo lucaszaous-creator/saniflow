@@ -72,3 +72,20 @@ test('reset de membro suspenso é recusado e reset de uma empresa não revoga ou
   assert.equal((await app.inject({ url: '/v1/sincronizacao/snapshot', headers: externalHeader })).statusCode, 200);
   assert.deepEqual((await app.inject({ url: '/v1/sincronizacao/snapshot', headers: externalHeader })).json().registros, externalSnapshot.registros);
 });
+
+test('app pede o link para /redefinir-senha/ e redefine sem origem nem cookies', async t => {
+  const app = await setup(t), login = await mobileLogin(app); assert.equal(login.statusCode, 200, login.body);
+  const missing = await app.inject({ method: 'POST', url: '/v1/acesso/recuperar', payload: { email: 'absent@example.invalid' } });
+  const known = await app.inject({ method: 'POST', url: '/v1/acesso/recuperar', payload: { email: localCredentials.email } });
+  assert.equal(known.statusCode, 202, known.body); assert.equal(missing.body, known.body);
+  const link = new URL(app.localMailRecovery.read(app.localMailRecovery.list()[0].id).link);
+  assert.equal(link.origin + link.pathname, origin + '/redefinir-senha/');
+  const raw = new URLSearchParams(link.hash.slice(1)).get('recovery_token');
+  const weak = await app.inject({ method: 'POST', url: '/v1/acesso/redefinir', payload: { tokenHash: raw, senha: 'semmaiusculas123!' } });
+  assert.equal(weak.statusCode, 400);
+  const changed = await app.inject({ method: 'POST', url: '/v1/acesso/redefinir', payload: { tokenHash: raw, senha: newPassword } });
+  assert.equal(changed.statusCode, 200, changed.body); assert.equal(changed.headers['set-cookie'], undefined);
+  assert.equal((await app.inject({ method: 'POST', url: '/v1/acesso/redefinir', payload: { tokenHash: raw, senha: newPassword } })).statusCode, 400, 'não aceita replay');
+  assert.equal((await app.inject({ method: 'POST', url: '/v1/acesso/renovar', payload: { renovacao: login.json().renovacao } })).statusCode, 401, 'sessões antigas encerradas');
+  assert.equal((await mobileLogin(app, { email: localCredentials.email, senha: newPassword })).statusCode, 200);
+});

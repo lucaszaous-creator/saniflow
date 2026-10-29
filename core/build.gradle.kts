@@ -29,6 +29,23 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
+/*
+ * Catálogo do Plano APPCC: um arquivo só, servido pelo portal
+ * (site/portal/dados/appcc.json) e empacotado aqui como /appcc/appcc.json.
+ * Assim o app e o portal geram o plano do mesmo conteúdo, sem cópia.
+ */
+tasks.processResources {
+    from("../site/portal/dados") {
+        include("appcc.json")
+        into("appcc")
+    }
+    // Modelos do Manual de Boas Práticas e dos POPs (G3), no mesmo esquema.
+    from("../site/portal/dados") {
+        include("boas-praticas.json")
+        into("boaspraticas")
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
     testLogging {

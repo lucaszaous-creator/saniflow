@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.checklist.CondicoesDoRoteiro
 import br.com.saniflow.core.checklist.ScoreDeConformidade
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.ItemDeRoteiro
@@ -175,8 +176,13 @@ fun TelaChecklist(
         val extrasSemResposta = extras.count { visitaAtual.respostas[it.id] == null }
         val podeEditar = sessao?.profissionalId?.let(visitaAtual::podeEditar) == true
         val completo = scoreAtual?.completo == true && extrasSemResposta == 0
+        // Regras do modelo: sub-item fechado some da lista; a evidência pedida aparece na linha.
+        val avaliacao = androidx.compose.runtime.remember(roteiroAtual, visitaAtual.respostas) {
+            CondicoesDoRoteiro.avaliar(roteiroAtual.itens, visitaAtual.respostas.mapValues { it.value.resposta })
+        }
+        val totalVisivel = scoreAtual?.total ?: roteiroAtual.itens.size
         val progresso by animateFloatAsState(
-            targetValue = (scoreAtual?.respondidos ?: 0).toFloat() / roteiroAtual.itens.size.coerceAtLeast(1),
+            targetValue = (scoreAtual?.respondidos ?: 0).toFloat() / totalVisivel.coerceAtLeast(1),
             label = "itens respondidos"
         )
 
@@ -194,7 +200,7 @@ fun TelaChecklist(
                     )
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text(
-                        "${scoreAtual?.respondidos ?: 0} de ${roteiroAtual.itens.size} itens respondidos",
+                        "${scoreAtual?.respondidos ?: 0} de $totalVisivel itens respondidos",
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.tinta2
                     )
@@ -208,6 +214,8 @@ fun TelaChecklist(
             }
 
             roteiroAtual.blocos.forEach { bloco ->
+                val visiveisDoBloco = roteiroAtual.itensDoBloco(bloco).filter { avaliacao.visivel(it.id) }
+                if (visiveisDoBloco.isEmpty()) return@forEach
                 item(key = "bloco-$bloco", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         Modifier
@@ -215,7 +223,7 @@ fun TelaChecklist(
                             .padding(Medidas.margem, Medidas.espaco),
                     ) {
                         Text(bloco, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
-                        val doBloco = roteiroAtual.itensDoBloco(bloco)
+                        val doBloco = visiveisDoBloco
                         val respondidos = doBloco.count { visitaAtual.respostas[it.id] != null }
                         Text(
                             "$respondidos/${doBloco.size}",
@@ -225,8 +233,12 @@ fun TelaChecklist(
                     }
                 }
 
-                items(roteiroAtual.itensDoBloco(bloco), key = { it.id.valor }) { item ->
-                    LinhaDoChecklist(item, visitaAtual.respostas[item.id]) { aoAbrirItem(item.id) }
+                items(visiveisDoBloco, key = { it.id.valor }) { item ->
+                    LinhaDoChecklist(
+                        item, visitaAtual.respostas[item.id],
+                        abertoPor = avaliacao.abertoPor[item.id]?.mapNotNull { pai -> roteiroAtual.itens.firstOrNull { it.id == pai }?.titulo }?.joinToString(", "),
+                        falta = evidenciaQueFalta(avaliacao.exigenciasDe(item.id), visitaAtual, item)
+                    ) { aoAbrirItem(item.id) }
                 }
             }
 
@@ -289,15 +301,33 @@ fun TelaChecklist(
     }
 }
 
+/** O que a regra do modelo pede e ainda não está na visita: `foto e comentário`, ou null. */
+internal fun evidenciaQueFalta(exige: CondicoesDoRoteiro.Exigencias, visita: Visita, item: ItemDeRoteiro): String? {
+    val resposta = visita.respostas[item.id]
+    return CondicoesDoRoteiro.Exigencias(
+        foto = exige.foto && resposta?.anexos.isNullOrEmpty(),
+        comentario = exige.comentario && resposta?.comentario.isNullOrBlank(),
+        acao = exige.acao && visita.naoConformidades.none { it.itemId == item.id }
+    ).takeIf { it.alguma }?.rotulo()
+}
+
 /** Linha do item: o selo mostra a resposta e, nos itens tipados, o valor dado. */
 @Composable
-private fun LinhaDoChecklist(item: ItemDeRoteiro, resposta: RespostaDeVisita?, aoTocar: () -> Unit) {
+private fun LinhaDoChecklist(
+    item: ItemDeRoteiro,
+    resposta: RespostaDeVisita?,
+    abertoPor: String? = null,
+    falta: String? = null,
+    aoTocar: () -> Unit
+) {
     val cores = LocalCores.current
     val tipo = resposta?.resposta
     Column {
         LinhaDeLista(
             titulo = item.titulo,
             detalhe = listOfNotNull(
+                falta?.let { "Falta $it" },
+                abertoPor?.let { "Aberto por $it" },
                 RespostaTipada.rotuloDoValor(item, resposta?.valor)?.take(60),
                 item.faixa?.rotulo()?.takeIf { it.isNotEmpty() && resposta == null }?.let { "faixa $it" },
                 item.normaReferencia.takeIf { resposta?.valor == null }
@@ -310,6 +340,8 @@ private fun LinhaDoChecklist(item: ItemDeRoteiro, resposta: RespostaDeVisita?, a
                 null -> cores.linha
             },
             selo = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (item.critico) Selo("Item crítico", TomDeSelo.ATENCAO)
                 Selo(
                     texto = when (tipo) {
                         RespostaDeItem.CONFORME -> "Conforme"
@@ -326,6 +358,7 @@ private fun LinhaDoChecklist(item: ItemDeRoteiro, resposta: RespostaDeVisita?, a
                         null -> TomDeSelo.INFO
                     }
                 )
+                }
             },
             aoTocar = aoTocar
         )

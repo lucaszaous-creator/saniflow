@@ -31,7 +31,14 @@ const localMailKey=await operatorKey('local-mail.key'),metricsToken=await operat
 // Só o servidor local de testes aceita outro limite global: a suíte e2e abre o
 // portal dezenas de vezes por minuto do mesmo IP. A API publicada mantém 120.
 const localRateLimit=Number(process.env.BOPRA_LOCAL_RATE_LIMIT||0);
-const app=await buildLocalApp({statePath,localMailKey,metricsToken,...(localRateLimit>0?{globalRateLimitMax:localRateLimit}:{})});
+// O mesmo vale para a entrada por IP (5 em 15 min na API publicada): os testes de
+// equipe entram com contas novas da cozinha, todas do mesmo IP. O limite por
+// conta (10 em 15 min) continua igual, e os testes de segurança da API conferem
+// os valores publicados.
+// Cadastro e edição de membros (30 em 15 min por IP na API publicada) seguem a
+// mesma regra: desktop e celular rodam na mesma janela de 15 minutos, cada teste
+// de equipe cadastra a própria pessoa e a desativa ao terminar.
+const app=await buildLocalApp({statePath,localMailKey,metricsToken,...(localRateLimit>0?{globalRateLimitMax:localRateLimit,loginRateLimitMax:Math.min(localRateLimit,200),memberRateLimitMax:Math.min(localRateLimit,200)}:{})});
 const mail=await createLocalMailWeb({recovery:app.localMailRecovery,adminKey:localMailKey});
 await mail.listen({host:'127.0.0.1',port:8291});
 await app.listen({host:'127.0.0.1',port:8080});

@@ -1,0 +1,123 @@
+{
+  "descricao": "Matriz de alérgenos (G11). Conferido por MatrizDeAlergenosTest (núcleo) e api/test/alergenos.test.js (API e portal).",
+  "casos": [
+    {
+      "nome": "contém, pode conter e linha do glúten",
+      "insumos": [
+        { "id": "i-farinha", "alergenicos": ["TRIGO"], "podeConter": [] },
+        { "id": "i-fermento", "alergenicos": [], "podeConter": ["SOJA"] },
+        { "id": "i-leite", "alergenicos": ["LEITE"], "podeConter": [] },
+        { "id": "i-manteiga", "alergenicos": ["leite"], "podeConter": [] },
+        { "id": "i-sal", "alergenicos": [], "podeConter": [] },
+        { "id": "i-tomate", "alergenicos": [], "podeConter": [] }
+      ],
+      "fichas": [
+        { "id": "f-pao", "nome": "Pão francês", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-farinha", "i-fermento", "i-sal"] },
+        { "id": "f-molho", "nome": "Molho de tomate", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-tomate", "i-sal"] },
+        { "id": "f-bechamel", "nome": "Molho bechamel", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-leite", "i-farinha", "i-manteiga"] }
+      ],
+      "linhas": [
+        { "nome": "Molho bechamel", "versao": 1, "contem": ["GLUTEN", "TRIGO", "LEITE"], "podeConter": [], "incompleta": false },
+        { "nome": "Molho de tomate", "versao": 1, "contem": [], "podeConter": [], "incompleta": false },
+        { "nome": "Pão francês", "versao": 1, "contem": ["GLUTEN", "TRIGO"], "podeConter": ["SOJA"], "incompleta": false }
+      ],
+      "extras": [],
+      "gruposComOcorrencia": ["GLUTEN", "TRIGO", "SOJA", "LEITE"],
+      "filtros": [
+        { "sem": ["GLUTEN"], "nomes": ["Molho de tomate"] },
+        { "sem": ["LEITE"], "nomes": ["Molho de tomate", "Pão francês"] },
+        { "sem": ["SOJA"], "nomes": ["Molho bechamel", "Molho de tomate"] },
+        { "sem": ["GLUTEN", "LEITE"], "nomes": ["Molho de tomate"] }
+      ]
+    },
+    {
+      "nome": "só a versão vigente e não arquivada",
+      "insumos": [
+        { "id": "i-leite", "alergenicos": ["LEITE"], "podeConter": [] },
+        { "id": "i-arroz", "alergenicos": [], "podeConter": [] },
+        { "id": "i-ovo", "alergenicos": ["OVOS"], "podeConter": [] }
+      ],
+      "fichas": [
+        { "id": "f-arroz-1", "nome": "Arroz doce", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-arroz", "i-leite"] },
+        { "id": "f-arroz-2", "nome": "Arroz doce", "versao": 2, "substituiVersao": "f-arroz-1", "arquivada": false, "insumoIds": ["i-arroz"] },
+        { "id": "f-pudim", "nome": "Pudim", "versao": 1, "substituiVersao": null, "arquivada": true, "insumoIds": ["i-ovo", "i-leite"] }
+      ],
+      "linhas": [
+        { "nome": "Arroz doce", "versao": 2, "contem": [], "podeConter": [], "incompleta": false }
+      ],
+      "extras": [],
+      "gruposComOcorrencia": [],
+      "filtros": [
+        { "sem": ["LEITE"], "nomes": ["Arroz doce"] }
+      ]
+    },
+    {
+      "nome": "ficha incompleta nunca passa no filtro",
+      "insumos": [
+        { "id": "i-alface", "alergenicos": [], "podeConter": [] }
+      ],
+      "fichas": [
+        { "id": "f-salada", "nome": "Salada verde", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-alface", null] },
+        { "id": "f-suco", "nome": "Suco do dia", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": [] },
+        { "id": "f-farofa", "nome": "Farofa", "versao": 3, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-apagado"] }
+      ],
+      "linhas": [
+        { "nome": "Farofa", "versao": 3, "contem": [], "podeConter": [], "incompleta": true },
+        { "nome": "Salada verde", "versao": 1, "contem": [], "podeConter": [], "incompleta": true },
+        { "nome": "Suco do dia", "versao": 1, "contem": [], "podeConter": [], "incompleta": true }
+      ],
+      "extras": [],
+      "gruposComOcorrencia": [],
+      "filtros": [
+        { "sem": ["GLUTEN"], "nomes": [] },
+        { "sem": [], "nomes": [] }
+      ]
+    },
+    {
+      "nome": "pode conter que outro insumo contém e glúten por aveia",
+      "insumos": [
+        { "id": "i-mel", "alergenicos": [], "podeConter": [] },
+        { "id": "i-granola", "alergenicos": ["CASTANHA_DE_CAJU"], "podeConter": ["AVEIA", "AMENDOIM"] },
+        { "id": "i-pasta", "alergenicos": ["AMENDOIM"], "podeConter": [] }
+      ],
+      "fichas": [
+        { "id": "f-bowl", "nome": "Bowl de frutas", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-mel", "i-granola"] },
+        { "id": "f-creme", "nome": "Creme crocante", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-granola", "i-pasta"] }
+      ],
+      "linhas": [
+        { "nome": "Bowl de frutas", "versao": 1, "contem": ["CASTANHA_DE_CAJU"], "podeConter": ["GLUTEN", "AVEIA", "AMENDOIM"], "incompleta": false },
+        { "nome": "Creme crocante", "versao": 1, "contem": ["AMENDOIM", "CASTANHA_DE_CAJU"], "podeConter": ["GLUTEN", "AVEIA"], "incompleta": false }
+      ],
+      "extras": [],
+      "gruposComOcorrencia": ["GLUTEN", "AVEIA", "AMENDOIM", "CASTANHA_DE_CAJU"],
+      "filtros": [
+        { "sem": ["AMENDOIM"], "nomes": [] },
+        { "sem": ["GLUTEN"], "nomes": [] },
+        { "sem": ["LEITE"], "nomes": ["Bowl de frutas", "Creme crocante"] }
+      ]
+    },
+    {
+      "nome": "código fora da lista vira grupo próprio; ordem sem acento",
+      "insumos": [
+        { "id": "i-molho", "alergenicos": [" mostarda ", "LEITE"], "podeConter": [] },
+        { "id": "i-aipo", "alergenicos": [], "podeConter": ["aipo"] },
+        { "id": "i-agua", "alergenicos": [], "podeConter": [] }
+      ],
+      "fichas": [
+        { "id": "f-agua", "nome": "Água aromatizada", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-agua", "i-aipo"] },
+        { "id": "f-abobrinha", "nome": "Abobrinha ao molho", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-molho"] },
+        { "id": "f-ecler", "nome": "  Écler   de creme ", "versao": 1, "substituiVersao": null, "arquivada": false, "insumoIds": ["i-agua"] }
+      ],
+      "linhas": [
+        { "nome": "Abobrinha ao molho", "versao": 1, "contem": ["LEITE", "MOSTARDA"], "podeConter": [], "incompleta": false },
+        { "nome": "Água aromatizada", "versao": 1, "contem": [], "podeConter": ["AIPO"], "incompleta": false },
+        { "nome": "Écler de creme", "versao": 1, "contem": [], "podeConter": [], "incompleta": false }
+      ],
+      "extras": [{ "codigo": "AIPO", "rotulo": "Aipo" }, { "codigo": "MOSTARDA", "rotulo": "Mostarda" }],
+      "gruposComOcorrencia": ["LEITE", "AIPO", "MOSTARDA"],
+      "filtros": [
+        { "sem": ["MOSTARDA"], "nomes": ["Água aromatizada", "Écler de creme"] }
+      ]
+    }
+  ]
+}

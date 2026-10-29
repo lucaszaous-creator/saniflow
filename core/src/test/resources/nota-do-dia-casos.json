@@ -1,0 +1,13 @@
+{
+  "descricao": "Casos da nota do dia. Valem para o núcleo (NotaDoDiaTest.kt) e para o portal (api/test/nota-do-dia-portal.test.js): os dois lados têm de chegar ao mesmo número.",
+  "casos": [
+    { "nome": "tudo em dia", "fatos": { "medicoesEsperadas": 4, "medicoesFeitas": 4, "desviosSemAcao": 0, "lotesVencidosSemBaixa": 0, "acoesAtrasadas": 0 }, "valor": 100, "semaforo": "VERDE", "temperatura": 100 },
+    { "nome": "faltou uma medição", "fatos": { "medicoesEsperadas": 4, "medicoesFeitas": 3, "desviosSemAcao": 0, "lotesVencidosSemBaixa": 0, "acoesAtrasadas": 0 }, "valor": 88, "semaforo": "VERDE", "temperatura": 75 },
+    { "nome": "desvio sem ação corretiva", "fatos": { "medicoesEsperadas": 4, "medicoesFeitas": 4, "desviosSemAcao": 1, "lotesVencidosSemBaixa": 0, "acoesAtrasadas": 0 }, "valor": 88, "semaforo": "VERDE", "temperatura": 75 },
+    { "nome": "sem medição exigida e um lote vencido", "fatos": { "medicoesEsperadas": 0, "medicoesFeitas": 0, "desviosSemAcao": 0, "lotesVencidosSemBaixa": 1, "acoesAtrasadas": 0 }, "valor": 75, "semaforo": "AMARELO", "temperatura": null },
+    { "nome": "desvio sem ação derruba a temperatura mesmo sem medição exigida", "fatos": { "medicoesEsperadas": 0, "medicoesFeitas": 0, "desviosSemAcao": 1, "lotesVencidosSemBaixa": 0, "acoesAtrasadas": 0 }, "valor": 50, "semaforo": "VERMELHO", "temperatura": 0 },
+    { "nome": "uma ação atrasada", "fatos": { "medicoesEsperadas": 4, "medicoesFeitas": 4, "desviosSemAcao": 0, "lotesVencidosSemBaixa": 0, "acoesAtrasadas": 1 }, "valor": 92, "semaforo": "VERDE", "temperatura": 100 },
+    { "nome": "tudo atrasado", "fatos": { "medicoesEsperadas": 4, "medicoesFeitas": 1, "desviosSemAcao": 2, "lotesVencidosSemBaixa": 2, "acoesAtrasadas": 3 }, "valor": 0, "semaforo": "VERMELHO", "temperatura": 0 },
+    { "nome": "metade das medições", "fatos": { "medicoesEsperadas": 6, "medicoesFeitas": 3, "desviosSemAcao": 0, "lotesVencidosSemBaixa": 0, "acoesAtrasadas": 1 }, "valor": 67, "semaforo": "VERMELHO", "temperatura": 50 }
+  ]
+}

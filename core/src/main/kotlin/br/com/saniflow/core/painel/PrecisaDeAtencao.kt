@@ -5,6 +5,7 @@ import br.com.saniflow.core.modelo.Lote
 import br.com.saniflow.core.modelo.MedicaoDeTemperatura
 import br.com.saniflow.core.modelo.NaoConformidade
 import br.com.saniflow.core.modelo.formatarTemperatura
+import br.com.saniflow.core.ocorrencia.CategoriaDeOcorrencia
 import java.time.LocalDateTime
 
 /**
@@ -14,7 +15,7 @@ import java.time.LocalDateTime
  * alertas que mostra «0 ações atrasadas» todo dia ensina a pessoa a não olhar
  * para ele — e é justamente no dia em que vira 3 que ela precisa olhar.
  */
-enum class TipoDeAlerta { ACOES_ATRASADAS, TEMPERATURA, LOTES_DE_HOJE, DOCUMENTOS }
+enum class TipoDeAlerta { ACOES_ATRASADAS, OCORRENCIAS, TEMPERATURA, LOTES_DE_HOJE, DOCUMENTOS }
 
 /** A cor do cartão: crítico em vermelho, atenção em âmbar, informativo em azul. */
 enum class GravidadeDoAlerta { CRITICA, ATENCAO, INFORMATIVA }
@@ -45,7 +46,9 @@ object PrecisaDeAtencao {
         medicoes: List<MedicaoDeTemperatura>,
         lotesAtivos: List<Lote>,
         documentos: List<Documento>,
-        agora: LocalDateTime
+        agora: LocalDateTime,
+        /** Categorias das ocorrências abertas ou em investigação (G8). */
+        ocorrenciasAbertas: List<CategoriaDeOcorrencia> = emptyList()
     ): List<AlertaDoPainel> {
         val hoje = agora.toLocalDate()
         return buildList {
@@ -55,6 +58,15 @@ object PrecisaDeAtencao {
                     TipoDeAlerta.ACOES_ATRASADAS, atrasadas.toString(),
                     if (atrasadas == 1) "ação corretiva atrasada" else "ações corretivas atrasadas",
                     GravidadeDoAlerta.CRITICA
+                )
+            )
+
+            // Suspeita de DTA e corpo estranho pedem resposta no mesmo dia.
+            if (ocorrenciasAbertas.isNotEmpty()) add(
+                AlertaDoPainel(
+                    TipoDeAlerta.OCORRENCIAS, ocorrenciasAbertas.size.toString(),
+                    if (ocorrenciasAbertas.size == 1) "ocorrência sem encerramento" else "ocorrências sem encerramento",
+                    if (ocorrenciasAbertas.any { it.grave }) GravidadeDoAlerta.CRITICA else GravidadeDoAlerta.ATENCAO
                 )
             )
 

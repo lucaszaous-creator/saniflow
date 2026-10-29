@@ -1,0 +1,161 @@
+{
+  "descricao": "Conteúdo da etiqueta em PDF (item 14). Vale para o núcleo (EtiquetaEmPdfTest.kt) e para o portal (api/test/etiquetas.test.js, sobre site/portal/etiquetas.js): campos, ordem, datas e cortes iguais nos dois lados.",
+  "formatos": {
+    "ETIQUETA_60X40": { "larguraMm": 60, "alturaMm": 40, "colunas": 1, "linhas": 1, "limiteDoTitulo": 24, "limiteDaLinha": 30 },
+    "ETIQUETA_100X50": { "larguraMm": 100, "alturaMm": 50, "colunas": 1, "linhas": 1, "limiteDoTitulo": 38, "limiteDaLinha": 48 },
+    "A4_21": { "larguraMm": 63.5, "alturaMm": 38.1, "colunas": 3, "linhas": 7, "limiteDoTitulo": 24, "limiteDaLinha": 30 },
+    "A4_14": { "larguraMm": 99.1, "alturaMm": 38.1, "colunas": 2, "linhas": 7, "limiteDoTitulo": 38, "limiteDaLinha": 48 }
+  },
+  "casos": [
+    {
+      "nome": "60 x 40 com hora, validade de dia cheio e alérgicos",
+      "formato": "ETIQUETA_60X40",
+      "dados": {
+        "nomeDaUnidade": "Cozinha Central Vila Nova",
+        "nomeDoProduto": "Frango grelhado desfiado com ervas finas",
+        "codigoDoLote": "L-2810-07",
+        "manipuladoEmIso": "2026-10-28T14:20",
+        "venceEmIso": "2026-10-31T23:59",
+        "conservacao": "RESFRIADO",
+        "responsavelNome": "Ana Maria Ribeiro",
+        "responsavelRegistro": "CRN-3 12345",
+        "alergenicos": ["LEITE", "TRIGO"],
+        "podeConter": ["SOJA", "LEITE"],
+        "normas": "RDC 216/2004 · CVS 5/2013"
+      },
+      "conteudo": {
+        "cabecalho": "COZINHA CENTRAL VILA NOVA",
+        "titulo": ["FRANGO GRELHADO DESFIADO", "COM ERVAS FINAS"],
+        "campos": [
+          ["MANIPULAÇÃO", "28/10/2026 · 14:20"],
+          ["VALIDADE", "31/10/2026"],
+          ["CONSERVAÇÃO", "RESFRIADO 0 A 5 °C"],
+          ["LOTE", "L-2810-07"],
+          ["RESPONSÁVEL", "A. RIBEIRO · CRN-3 12345"]
+        ],
+        "alergicos": ["ALÉRGICOS: CONTÉM LEITE E", "TRIGO.", "ALÉRGICOS: PODE CONTER SOJA.", "CONTÉM GLÚTEN."],
+        "rodape": "RDC 216/2004 · CVS 5/2013"
+      }
+    },
+    {
+      "nome": "100 x 50 sem hora no registro, congelado, sem alérgicos e sem registro profissional",
+      "formato": "ETIQUETA_100X50",
+      "dados": {
+        "nomeDaUnidade": "Escola Primavera",
+        "nomeDoProduto": "Feijão carioca cozido",
+        "codigoDoLote": "L-0111-112",
+        "manipuladoEmIso": "2026-11-01",
+        "venceEmIso": "2027-01-30",
+        "conservacao": "CONGELADO",
+        "responsavelNome": "Júlia",
+        "responsavelRegistro": null,
+        "alergenicos": [],
+        "podeConter": [],
+        "normas": "RDC 216/2004"
+      },
+      "conteudo": {
+        "cabecalho": "ESCOLA PRIMAVERA",
+        "titulo": ["FEIJÃO CARIOCA COZIDO"],
+        "campos": [
+          ["MANIPULAÇÃO", "01/11/2026"],
+          ["VALIDADE", "30/01/2027"],
+          ["CONSERVAÇÃO", "CONGELADO -18 °C OU MENOS"],
+          ["LOTE", "L-0111-112"],
+          ["RESPONSÁVEL", "JÚLIA"]
+        ],
+        "alergicos": [],
+        "rodape": "RDC 216/2004"
+      }
+    },
+    {
+      "nome": "folha A4 de 21: unidade e título longos cortam, validade em horas, ISO com segundos",
+      "formato": "A4_21",
+      "dados": {
+        "nomeDaUnidade": "Restaurante Sabor da Serra Gaúcha Unidade Centro",
+        "nomeDoProduto": "Molho de tomate artesanal com manjericão fresco e alho assado",
+        "codigoDoLote": "L-2810-01",
+        "manipuladoEmIso": "2026-10-28T09:05:33.120",
+        "venceEmIso": "2026-10-29T09:05",
+        "conservacao": "AMBIENTE",
+        "responsavelNome": "  Marina   Costa  Lima ",
+        "responsavelRegistro": "CRN-3 9876",
+        "alergenicos": ["OVOS", "AMENDOA", "CASTANHA_DE_CAJU"],
+        "podeConter": [],
+        "normas": "RDC 216/2004"
+      },
+      "conteudo": {
+        "cabecalho": "RESTAURANTE SABOR DA SERRA GA…",
+        "titulo": ["MOLHO DE TOMATE", "ARTESANAL COM MANJERICÃ…"],
+        "campos": [
+          ["MANIPULAÇÃO", "28/10/2026 · 09:05"],
+          ["VALIDADE", "29/10/2026 · 09:05"],
+          ["CONSERVAÇÃO", "TEMPERATURA AMBIENTE"],
+          ["LOTE", "L-2810-01"],
+          ["RESPONSÁVEL", "M. LIMA · CRN-3 9876"]
+        ],
+        "alergicos": ["ALÉRGICOS: CONTÉM AMÊNDOA,", "CASTANHA-DE-CAJU E OVOS."],
+        "rodape": "RDC 216/2004"
+      }
+    },
+    {
+      "nome": "folha A4 de 14: alérgico desconhecido entra como veio, pode conter glúten, código longo corta",
+      "formato": "A4_14",
+      "dados": {
+        "nomeDaUnidade": "Hotel Mar Azul",
+        "nomeDoProduto": "Pão de queijo",
+        "codigoDoLote": "LOTE-EXTERNO-2026-10-28-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0001",
+        "manipuladoEmIso": "2026-10-28T00:00",
+        "venceEmIso": "2026-10-28T23:59",
+        "conservacao": "DESCONGELAMENTO",
+        "responsavelNome": "Carlos",
+        "responsavelRegistro": "",
+        "alergenicos": ["LEITE", "ovos", "Mostarda"],
+        "podeConter": ["CEVADA"],
+        "normas": "RDC 216/2004"
+      },
+      "conteudo": {
+        "cabecalho": "HOTEL MAR AZUL",
+        "titulo": ["PÃO DE QUEIJO"],
+        "campos": [
+          ["MANIPULAÇÃO", "28/10/2026 · 00:00"],
+          ["VALIDADE", "28/10/2026"],
+          ["CONSERVAÇÃO", "EM DESCONGELAMENTO 0 A 5 °C"],
+          ["LOTE", "LOTE-EXTERNO-2026-10-28-ABCDEFGHIJKLMNOPQRSTUVW…"],
+          ["RESPONSÁVEL", "CARLOS"]
+        ],
+        "alergicos": ["ALÉRGICOS: CONTÉM LEITE, MOSTARDA E OVOS.", "ALÉRGICOS: PODE CONTER CEVADA.", "PODE CONTER GLÚTEN."],
+        "rodape": "RDC 216/2004"
+      }
+    },
+    {
+      "nome": "palavra maior que a linha é partida no título",
+      "formato": "ETIQUETA_60X40",
+      "dados": {
+        "nomeDaUnidade": "Cozinha",
+        "nomeDoProduto": "Supercalifragilisticexpialidocious",
+        "codigoDoLote": "L-0101-01",
+        "manipuladoEmIso": "2026-01-01T08:00",
+        "venceEmIso": "2026-01-02T08:00",
+        "conservacao": "RESFRIADO",
+        "responsavelNome": "Ana Ribeiro",
+        "responsavelRegistro": null,
+        "alergenicos": [],
+        "podeConter": [],
+        "normas": "RDC 216/2004"
+      },
+      "conteudo": {
+        "cabecalho": "COZINHA",
+        "titulo": ["SUPERCALIFRAGILISTICEXPI", "ALIDOCIOUS"],
+        "campos": [
+          ["MANIPULAÇÃO", "01/01/2026 · 08:00"],
+          ["VALIDADE", "02/01/2026 · 08:00"],
+          ["CONSERVAÇÃO", "RESFRIADO 0 A 5 °C"],
+          ["LOTE", "L-0101-01"],
+          ["RESPONSÁVEL", "A. RIBEIRO"]
+        ],
+        "alergicos": [],
+        "rodape": "RDC 216/2004"
+      }
+    }
+  ]
+}

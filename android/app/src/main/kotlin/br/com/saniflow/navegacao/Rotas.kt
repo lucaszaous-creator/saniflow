@@ -29,6 +29,23 @@ object Rotas {
     const val PLANO_DE_ACAO = "plano-de-acao"
     const val MINHA_CONTA = "minha-conta"
     const val MAIS = "mais"
+    const val LEGISLACAO = "legislacao"
+    const val FORNECEDORES = "fornecedores"
+    const val TREINAMENTOS = "treinamentos"
+    const val MURAL = "mural"
+    const val MINHA_ESCALA = "minha-escala"
+    /** Plano APPCC da unidade ativa (item 16), só leitura no app. */
+    const val PLANO_APPCC = "plano-appcc"
+    /** Matriz de alérgenos da unidade ativa (G11), só leitura e sem rede. */
+    const val ALERGENOS = "alergenos"
+    /** Manual de Boas Práticas e POPs da unidade ativa (G3), só leitura no app. */
+    const val MANUAL_E_POPS = "manual-e-pops"
+    /** Ocorrências e reclamações (G8): registrar, acompanhar e, para a gestão, investigar e encerrar. */
+    const val OCORRENCIAS = "ocorrencias"
+    /** Recolhimento (item 15): do insumo aos lotes; `loteId` opcional abre a partir de um lote. */
+    const val RECOLHIMENTO = "recolhimento"
+    const val RECOLHIMENTO_COM_LOTE = "recolhimento?loteId={loteId}"
+    fun recolhimento(loteId: Id? = null) = if (loteId == null) RECOLHIMENTO else "$RECOLHIMENTO?loteId=${loteId.valor}"
 
     /**
      * Plano de ação com filtro opcional de atrasadas.
@@ -90,11 +107,14 @@ object Rotas {
     const val EDITOR_DE_MODELO = "modelo/editor/{$ARG_MODO}/{$ARG_ROTEIRO}"
     const val COMPROMISSO = "agenda/compromisso/{$ARG_COMPROMISSO}"
     const val EQUIPAMENTO = "equipamento/{$ARG_EQUIPAMENTO}"
+    /** Manutenção, chamados e calibração de um equipamento (G9). */
+    const val MANUTENCAO = "manutencao/{$ARG_EQUIPAMENTO}"
 
     fun modelo(id: Id) = "modelo/ver/${id.valor}"
     fun editorDeModelo(modo: String, id: Id?) = "modelo/editor/$modo/${id?.valor ?: NENHUM}"
     fun compromisso(id: Id?) = "agenda/compromisso/${id?.valor ?: NENHUM}"
     fun equipamento(id: Id?) = "equipamento/${id?.valor ?: NENHUM}"
+    fun manutencao(id: Id) = "manutencao/${id.valor}"
 
     /** Argumento opcional de rota: `novo` vira `null`. */
     fun idOpcional(argumento: String?): Id? = argumento?.takeIf { it.isNotBlank() && it != NENHUM }?.let(::Id)

@@ -74,17 +74,39 @@
       if (resposta.ok) marca = await pdf.embedPng(await resposta.arrayBuffer());
     } catch { /* sem o símbolo, o cabeçalho fica só com o nome */ }
 
+    // Identidade da consultoria (Configurações): quando existe, o cabeçalho é
+    // dela, e o Bopra aparece só no rodapé. Logo inválido não impede o PDF.
+    const identidade = doc.identidade && doc.identidade.nomeDeExibicao ? doc.identidade : null;
+    let logo = null;
+    if (identidade && doc.logo?.bytes) {
+      try { logo = doc.logo.mime === 'image/png' ? await pdf.embedPng(doc.logo.bytes) : await pdf.embedJpg(doc.logo.bytes); }
+      catch { logo = null; }
+    }
     const largura = A4[0] - M.esq - M.dir;
     let pagina; let y;
     const paginas = [];
     function cabecalho() {
       pagina = pdf.addPage(A4); paginas.push(pagina);
       y = A4[1] - M.topo;
-      if (marca) pagina.drawImage(marca, { x: M.esq, y: y - 20, width: 22, height: 22 });
-      pagina.drawText('bopra', { x: M.esq + (marca ? 28 : 0), y: y - 16, size: 17, font: negrito, color: rgb(PDFLib, COR.tinta) });
-      const org = limpar(normal, doc.organizacao || '');
-      if (org) pagina.drawText(org, { x: A4[0] - M.dir - normal.widthOfTextAtSize(org, 9), y: y - 12, size: 9, font: normal, color: rgb(PDFLib, COR.cinza) });
-      y -= 30;
+      if (identidade) {
+        let x = M.esq;
+        if (logo) {
+          const escala = Math.min(30 / logo.height, 110 / logo.width);
+          const w = logo.width * escala, h = logo.height * escala;
+          pagina.drawImage(logo, { x, y: y - 26 + (26 - h) / 2, width: w, height: h });
+          x += w + 10;
+        }
+        pagina.drawText(limpar(negrito, identidade.nomeDeExibicao), { x, y: y - 11, size: 11.5, font: negrito, color: rgb(PDFLib, COR.tinta) });
+        const linha = limpar(normal, [identidade.registro, identidade.contato].filter(Boolean).join(' · '));
+        if (linha) pagina.drawText(linha, { x, y: y - 24, size: 8.5, font: normal, color: rgb(PDFLib, COR.cinza) });
+        y -= 34;
+      } else {
+        if (marca) pagina.drawImage(marca, { x: M.esq, y: y - 20, width: 22, height: 22 });
+        pagina.drawText('bopra', { x: M.esq + (marca ? 28 : 0), y: y - 16, size: 17, font: negrito, color: rgb(PDFLib, COR.tinta) });
+        const org = limpar(normal, doc.organizacao || '');
+        if (org) pagina.drawText(org, { x: A4[0] - M.dir - normal.widthOfTextAtSize(org, 9), y: y - 12, size: 9, font: normal, color: rgb(PDFLib, COR.cinza) });
+        y -= 30;
+      }
       pagina.drawLine({ start: { x: M.esq, y }, end: { x: A4[0] - M.dir, y }, thickness: 0.8, color: rgb(PDFLib, COR.linha) });
       y -= 22;
     }
@@ -105,6 +127,16 @@
       pagina.drawText(limpar(negrito, secao.titulo), { x: M.esq, y, size: 12.5, font: negrito, color: rgb(PDFLib, COR.tinta) }); y -= 8;
       if (secao.nota) { y -= 8; for (const l of quebrar(normal, limpar(normal, secao.nota), 8.5, largura)) { pagina.drawText(l, { x: M.esq, y, size: 8.5, font: normal, color: rgb(PDFLib, COR.cinza) }); y -= 11; } y += 3; }
       y -= 6;
+      // Seção de texto corrido (cláusulas de proposta ou contrato): parágrafos em vez de tabela.
+      if (Array.isArray(secao.paragrafos)) {
+        y -= 6;
+        for (const p of secao.paragrafos) {
+          for (const l of quebrar(normal, limpar(normal, p), 9.5, largura)) { espaco(16); pagina.drawText(l, { x: M.esq, y, size: 9.5, font: normal, color: rgb(PDFLib, COR.tinta) }); y -= 13; }
+          y -= 6;
+        }
+        y -= 10;
+        continue;
+      }
       const soma = secao.colunas.reduce((s, c) => s + (c.largura || 1), 0);
       const larguras = secao.colunas.map((c) => ((c.largura || 1) / soma) * largura);
       const linhaTabela = (celulas, { titulo = false, destaque = false } = {}) => {
@@ -135,9 +167,42 @@
       y -= 16;
     }
 
+    // Assinatura (registro de treinamento): declaração, linha e quem assina.
+    if (doc.assinatura?.nome) {
+      const a = doc.assinatura;
+      const declaracao = a.declaracao ? quebrar(normal, limpar(normal, a.declaracao), 9.5, largura) : [];
+      espaco(declaracao.length * 13 + 78);
+      for (const l of declaracao) { pagina.drawText(l, { x: M.esq, y, size: 9.5, font: normal, color: rgb(PDFLib, COR.tinta) }); y -= 13; }
+      y -= 40;
+      pagina.drawLine({ start: { x: M.esq, y }, end: { x: M.esq + 240, y }, thickness: 0.8, color: rgb(PDFLib, COR.tinta) });
+      y -= 13;
+      pagina.drawText(limpar(negrito, a.nome), { x: M.esq, y, size: 10, font: negrito, color: rgb(PDFLib, COR.tinta) });
+      const apoio = limpar(normal, [a.papel, a.registro].filter(Boolean).join(' · '));
+      if (apoio) { y -= 12; pagina.drawText(apoio, { x: M.esq, y, size: 8.5, font: normal, color: rgb(PDFLib, COR.cinza) }); }
+      y -= 16;
+    }
+
+    // Duas assinaturas lado a lado (proposta e contrato): linha, nome e papel.
+    if (Array.isArray(doc.assinaturas) && doc.assinaturas.length) {
+      espaco(110);
+      y -= 46;
+      const col = (largura - 30) / 2;
+      doc.assinaturas.slice(0, 2).forEach((a, i) => {
+        const x = M.esq + i * (col + 30);
+        pagina.drawLine({ start: { x, y }, end: { x: x + col, y }, thickness: 0.8, color: rgb(PDFLib, COR.tinta) });
+        const nomes = quebrar(negrito, limpar(negrito, a.nome || ''), 10, col).slice(0, 2);
+        nomes.forEach((l, j) => pagina.drawText(l, { x, y: y - 13 - j * 12, size: 10, font: negrito, color: rgb(PDFLib, COR.tinta) }));
+        const papel = limpar(normal, a.papel || '');
+        if (papel) pagina.drawText(papel, { x, y: y - 13 - nomes.length * 12, size: 8.5, font: normal, color: rgb(PDFLib, COR.cinza) });
+      });
+      y -= 50;
+    }
+
     const total = paginas.length;
     const rodape = limpar(normal, `Emitido em ${doc.emitidoEm || ''}${doc.emitidoPor ? ' por ' + doc.emitidoPor : ''} pelo Bopra`);
+    const rodapeProprio = identidade?.rodape ? limpar(normal, identidade.rodape) : '';
     paginas.forEach((p, i) => {
+      if (rodapeProprio) p.drawText(rodapeProprio, { x: M.esq, y: 40, size: 8, font: normal, color: rgb(PDFLib, COR.tinta) });
       p.drawText(rodape, { x: M.esq, y: 28, size: 8, font: normal, color: rgb(PDFLib, COR.cinza) });
       const num = `Página ${i + 1} de ${total}`;
       p.drawText(num, { x: A4[0] - M.dir - normal.widthOfTextAtSize(num, 8), y: 28, size: 8, font: normal, color: rgb(PDFLib, COR.cinza) });
@@ -155,14 +220,20 @@
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   function htmlImpressao(doc) {
+    const id = doc.identidade && doc.identidade.nomeDeExibicao ? doc.identidade : null;
+    const logoUrl = id && doc.logo?.dataUrl && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(doc.logo.dataUrl) ? doc.logo.dataUrl : '';
+    const cabeca = id
+      ? `<header class="print-head print-head-identidade">${logoUrl ? `<img src="${logoUrl}" alt="" height="30">` : ''}<span><b>${esc(id.nomeDeExibicao)}</b>${[id.registro, id.contato].filter(Boolean).length ? `<small>${esc([id.registro, id.contato].filter(Boolean).join(' · '))}</small>` : ''}</span></header>`
+      : `<header class="print-head"><img src="../brand/bopra-logotipo.svg" alt="Bopra" height="24"><span>${esc(doc.organizacao || '')}</span></header>`;
     return `<article class="print-doc" lang="pt-BR">
-      <header class="print-head"><img src="../brand/bopra-logotipo.svg" alt="Bopra" height="24"><span>${esc(doc.organizacao || '')}</span></header>
+      ${cabeca}
       <h1>${esc(doc.titulo)}</h1>
       <dl class="print-meta">${(doc.cabecalho || []).map(([r, v]) => `<div><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${(doc.secoes || []).map((s) => `<section class="print-section"><h2>${esc(s.titulo)}</h2>${s.nota ? `<p class="print-note">${esc(s.nota)}</p>` : ''}
+      ${(doc.secoes || []).map((s) => Array.isArray(s.paragrafos) ? `<section class="print-section"><h2>${esc(s.titulo)}</h2>${s.paragrafos.map((p) => `<p>${esc(p)}</p>`).join('')}</section>` : `<section class="print-section"><h2>${esc(s.titulo)}</h2>${s.nota ? `<p class="print-note">${esc(s.nota)}</p>` : ''}
         <table><thead><tr>${s.colunas.map((c) => `<th>${esc(c.titulo)}</th>`).join('')}</tr></thead>
         <tbody>${s.linhas.length ? s.linhas.map((l) => `<tr${l.destaque ? ' class="print-alert"' : ''}>${(l.celulas || l).map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${s.colunas.length}">${esc(s.vazio || 'Nenhum registro no período.')}</td></tr>`}</tbody></table></section>`).join('')}
-      <footer class="print-foot">Emitido em ${esc(doc.emitidoEm || '')}${doc.emitidoPor ? ` por ${esc(doc.emitidoPor)}` : ''} pelo Bopra</footer>
+      ${doc.assinatura?.nome ? `<section class="print-sign">${doc.assinatura.declaracao ? `<p>${esc(doc.assinatura.declaracao)}</p>` : ''}<div><b>${esc(doc.assinatura.nome)}</b><small>${esc([doc.assinatura.papel, doc.assinatura.registro].filter(Boolean).join(' · '))}</small></div></section>` : ''}
+      <footer class="print-foot">${id?.rodape ? `<span>${esc(id.rodape)}</span>` : ''}Emitido em ${esc(doc.emitidoEm || '')}${doc.emitidoPor ? ` por ${esc(doc.emitidoPor)}` : ''} pelo Bopra</footer>
     </article>`;
   }
   // A versão de impressão fica em #print-root até a próxima tela do portal;

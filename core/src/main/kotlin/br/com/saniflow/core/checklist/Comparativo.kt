@@ -222,8 +222,11 @@ object Comparativo {
         .map { it.id }
         .toSet()
 
-    private fun percentualDoBloco(visita: Visita, roteiro: Roteiro, bloco: String): Int =
-        ScoreDeConformidade
-            .de(roteiro.itensDoBloco(bloco).map { visita.respostas[it.id]?.resposta })
+    /** Com peso e regras, como a nota geral; modelo sem peso e sem regra dá a conta de sempre. */
+    private fun percentualDoBloco(visita: Visita, roteiro: Roteiro, bloco: String): Int {
+        val respostas = visita.respostas.mapValues { it.value.resposta }
+        return ScoreDeConformidade
+            .de(roteiro.itensDoBloco(bloco), respostas, CondicoesDoRoteiro.avaliar(roteiro.itens, respostas))
             .percentual
+    }
 }

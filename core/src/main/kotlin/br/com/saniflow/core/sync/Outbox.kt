@@ -36,7 +36,9 @@ enum class Entidade(val ordemDeEnvio: Int) {
     NAO_CONFORMIDADE(3),
     DOCUMENTO(2),
     ANEXO(4),
-    COMPROMISSO(2)
+    COMPROMISSO(2),
+    /** Ocorrência (G8): cita lotes, então sobe depois deles. */
+    OCORRENCIA(3)
 }
 
 /**

@@ -18,8 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -81,7 +88,7 @@ import java.time.LocalDate
 /** Para onde cada linha da tela Mais leva. A navegação traduz em rota. */
 enum class DestinoDeMais {
     PRODUCAO, VALIDADES, TEMPERATURAS, PLANO_DE_ACAO, DOCUMENTOS, PERDAS, EQUIPE,
-    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, CONTA
+    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, ESCALA, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
 }
 
 /**
@@ -202,14 +209,27 @@ fun TelaMais(
             ModuloDeMais("Temperaturas", null, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.TEMPERATURAS) }.takeIf { campo },
             ModuloDeMais("Plano de ação", estado.modulos.planoDeAcao, Icons.Outlined.Assignment) { aoAbrir(DestinoDeMais.PLANO_DE_ACAO) },
             ModuloDeMais("Documentos", estado.modulos.documentos, Icons.Outlined.Description) { aoAbrir(DestinoDeMais.DOCUMENTOS) },
+            ModuloDeMais("Plano APPCC", "Perigos, PCC e controles da unidade", Icons.Outlined.FactCheck) { aoAbrir(DestinoDeMais.PLANO_APPCC) }.takeIf { gestao },
+            ModuloDeMais("Alérgenos", "O que cada preparação contém", Icons.Outlined.RestaurantMenu) { aoAbrir(DestinoDeMais.ALERGENOS) },
+            ModuloDeMais("Manual e POPs", "Manual de Boas Práticas e os 4 POPs", Icons.Outlined.Description) { aoAbrir(DestinoDeMais.MANUAL_E_POPS) }.takeIf { gestao },
+            ModuloDeMais("Ocorrências", if (estado.perfil == Perfil.CLIENTE) "Reclamações e incidentes da unidade" else "Registrar reclamação, DTA ou falta de energia",
+                Icons.Outlined.ReportProblem) { aoAbrir(DestinoDeMais.OCORRENCIAS) },
             ModuloDeMais("Relatório de perdas", "Baixas do período", Icons.Outlined.TrendingDown) { aoAbrir(DestinoDeMais.PERDAS) },
-            ModuloDeMais("Equipe e carteira", "Pessoas e acessos", Icons.Outlined.Groups) { aoAbrir(DestinoDeMais.EQUIPE) }
+            ModuloDeMais("Recolhimento", "Do insumo aos lotes produzidos", Icons.Outlined.Inventory2) { aoAbrir(DestinoDeMais.RECOLHIMENTO) }.takeIf { gestao },
+            ModuloDeMais("Equipe e carteira", "Pessoas e acessos", Icons.Outlined.Groups) { aoAbrir(DestinoDeMais.EQUIPE) },
+            ModuloDeMais("Mural", "Avisos da consultoria", Icons.Outlined.Campaign) { aoAbrir(DestinoDeMais.MURAL) },
+            ModuloDeMais("Treinamentos", "Cursos curtos com questionário", Icons.Outlined.School) { aoAbrir(DestinoDeMais.TREINAMENTOS) }.takeIf { estado.perfil != Perfil.CLIENTE },
+            ModuloDeMais("Minha escala", "Turnos e presença", Icons.Outlined.EventAvailable) { aoAbrir(DestinoDeMais.ESCALA) }.takeIf { estado.perfil == Perfil.EQUIPE_COZINHA }
         ),
         "Cadastros" to listOfNotNull(
             ModuloDeMais("Modelos de visita", estado.modulos.modelos, Icons.Outlined.Checklist) { aoAbrir(DestinoDeMais.MODELOS) }.takeIf { gestao },
             ModuloDeMais("Fichas técnicas", "Fichas e insumos", Icons.Outlined.RestaurantMenu) { aoAbrir(DestinoDeMais.FICHAS) }.takeIf { gestao },
             ModuloDeMais("Produtos", "Catálogo e regras de validade", Icons.Outlined.Storefront) { aoAbrir(DestinoDeMais.PRODUTOS) },
             ModuloDeMais("Equipamentos", estado.modulos.equipamentos, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.EQUIPAMENTOS) }
+        ),
+        "Consulta" to listOf(
+            ModuloDeMais("Legislação", "Normas e o que cada uma exige", Icons.Outlined.Gavel) { aoAbrir(DestinoDeMais.LEGISLACAO) },
+            ModuloDeMais("Fornecedores", "Documentos e validade", Icons.Outlined.LocalShipping) { aoAbrir(DestinoDeMais.FORNECEDORES) }
         ),
         "Conta" to listOf(
             ModuloDeMais("Minha conta", if (estado.emDemonstracao) "Demonstração local" else estado.perfil.rotulo,

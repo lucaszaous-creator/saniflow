@@ -2,6 +2,7 @@ package br.com.saniflow.core.checklist
 
 import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.Id
+import br.com.saniflow.core.modelo.ItemDeRoteiro
 import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.TipoDeItem
@@ -20,7 +21,15 @@ data class ScoreDeConformidade(
     val naoSeAplica: Int,
     val naoRespondidos: Int,
     /** Itens informativos respondidos (texto, foto): feitos, mas fora da nota. */
-    val registrados: Int = 0
+    val registrados: Int = 0,
+    /** Soma dos pesos dos itens conformes. Sem peso no modelo, é o próprio número de conformes. */
+    val pontosConformes: Int = conformes,
+    /** Soma dos pesos dos itens não conformes. */
+    val pontosNaoConformes: Int = naoConformes,
+    /** Itens críticos respondidos como não conformes: cada um reprova a visita. */
+    val itensCriticosReprovados: List<ItemDeRoteiro> = emptyList(),
+    /** Sub-itens que nenhuma regra abriu: fora da nota e do total, como se não existissem. */
+    val ocultos: Int = 0
 ) {
     /** Itens que entram na conta. */
     val avaliados: Int get() = conformes + naoConformes
@@ -32,18 +41,80 @@ data class ScoreDeConformidade(
 
     val completo: Boolean get() = naoRespondidos == 0
 
-    /** Percentual inteiro de 0 a 100. Roteiro sem item avaliável devolve 100. */
+    /**
+     * Percentual inteiro de 0 a 100, ponderado pelo peso de cada item. Com todos
+     * os pesos em 1 é conformes sobre avaliados, a conta de sempre. Roteiro sem
+     * item avaliável devolve 100.
+     */
     val percentual: Int
-        get() = if (avaliados == 0) 100 else kotlin.math.round(conformes * 100.0 / avaliados).toInt()
+        get() {
+            val pontos = pontosConformes + pontosNaoConformes
+            return if (avaliados == 0 || pontos == 0) 100 else kotlin.math.round(pontosConformes * 100.0 / pontos).toInt()
+        }
 
-    val faixa: FaixaDeConformidade get() = FaixaDeConformidade.de(percentual)
+    /** Algum item avaliado tem peso diferente de 1: a tela diz que a nota é ponderada. */
+    val ponderado: Boolean get() = pontosConformes != conformes || pontosNaoConformes != naoConformes
+
+    val reprovadaPorItemCritico: Boolean get() = itensCriticosReprovados.isNotEmpty()
+
+    /** Item crítico não conforme leva a faixa a Crítica, qualquer que seja o percentual. */
+    val faixa: FaixaDeConformidade
+        get() = if (reprovadaPorItemCritico) FaixaDeConformidade.CRITICA else FaixaDeConformidade.de(percentual)
+
+    /** `Reprovada por item crítico: Potabilidade da água, Temperatura de conservação`. */
+    fun motivoDaReprovacao(): String? =
+        if (!reprovadaPorItemCritico) null
+        else "Reprovada por item crítico: " + itensCriticosReprovados.joinToString(", ") { it.titulo }
 
     /** Diferença em pontos contra a visita anterior: `+14 pontos`. */
     fun variacaoContra(scoreAnterior: Int?): Int? = scoreAnterior?.let { percentual - it }
 
     companion object {
         fun de(visita: Visita, roteiro: Roteiro): ScoreDeConformidade =
-            de(roteiro.itens.map { visita.respostas[it.id]?.resposta })
+            de(roteiro.itens, visita.respostas.mapValues { it.value.resposta })
+
+        /**
+         * Nota com peso, item crítico e regras. Sub-item oculto sai da conta; o
+         * resto segue a regra de sempre (N/A fora do denominador, informativo
+         * fora da nota).
+         */
+        fun de(itens: List<ItemDeRoteiro>, respostas: Map<Id, RespostaDeItem>): ScoreDeConformidade =
+            de(itens, respostas, CondicoesDoRoteiro.avaliar(itens, respostas))
+
+        /** Para um recorte do modelo (um bloco), com a avaliação feita sobre o modelo inteiro. */
+        fun de(
+            itens: List<ItemDeRoteiro>,
+            respostas: Map<Id, RespostaDeItem>,
+            avaliacao: CondicoesDoRoteiro.Avaliacao
+        ): ScoreDeConformidade {
+            var conformes = 0
+            var naoConformes = 0
+            var naoSeAplica = 0
+            var naoRespondidos = 0
+            var registrados = 0
+            var pontosConformes = 0
+            var pontosNaoConformes = 0
+            var ocultos = 0
+            val criticos = mutableListOf<ItemDeRoteiro>()
+            for (item in itens.sortedBy { it.ordem }) {
+                if (!avaliacao.visivel(item.id)) { ocultos++; continue }
+                val peso = item.peso.coerceIn(CondicoesDoRoteiro.PESO_MINIMO, CondicoesDoRoteiro.PESO_MAXIMO)
+                when (respostas[item.id]) {
+                    RespostaDeItem.CONFORME -> { conformes++; pontosConformes += peso }
+                    RespostaDeItem.NAO_CONFORME -> {
+                        naoConformes++; pontosNaoConformes += peso
+                        if (item.critico) criticos += item
+                    }
+                    RespostaDeItem.NAO_SE_APLICA -> naoSeAplica++
+                    RespostaDeItem.REGISTRADO -> registrados++
+                    null -> naoRespondidos++
+                }
+            }
+            return ScoreDeConformidade(
+                conformes, naoConformes, naoSeAplica, naoRespondidos, registrados,
+                pontosConformes, pontosNaoConformes, criticos, ocultos
+            )
+        }
 
         fun de(respostas: Collection<RespostaDeItem?>): ScoreDeConformidade {
             var conformes = 0
@@ -93,7 +164,9 @@ object EncerramentoDaVisita {
 
     fun pendenciasPara(visita: Visita, roteiro: Roteiro): List<Pendencia> {
         val pendencias = mutableListOf<Pendencia>()
-        val itens = roteiro.itens + visita.itensExtras
+        // Sub-item que nenhuma regra abriu não aparece na visita nem pede resposta.
+        val avaliacao = CondicoesDoRoteiro.avaliar(roteiro.itens, visita.respostas.mapValues { it.value.resposta })
+        val itens = roteiro.itens.filter { avaliacao.visivel(it.id) } + visita.itensExtras
 
         itens
             .filter { visita.respostas[it.id] == null }
@@ -101,10 +174,12 @@ object EncerramentoDaVisita {
 
         itens.forEach { item ->
             val resposta = visita.respostas[item.id] ?: return@forEach
+            var semFoto = false
             if (resposta.resposta == RespostaDeItem.NAO_CONFORME &&
                 item.exigeFotoQuandoNaoConforme &&
                 resposta.anexos.isEmpty()
             ) {
+                semFoto = true
                 pendencias += Pendencia(item.id, "Não conformidade sem foto: ${item.texto.take(60)}")
             }
             if (item.tipo == TipoDeItem.FOTO &&
@@ -112,6 +187,17 @@ object EncerramentoDaVisita {
                 resposta.anexos.isEmpty()
             ) {
                 pendencias += Pendencia(item.id, "Item de foto sem foto: ${item.texto.take(60)}")
+            }
+            // Evidência pedida pelas regras do modelo para a resposta dada.
+            val exige = avaliacao.exigenciasDe(item.id)
+            if (exige.foto && !semFoto && resposta.anexos.isEmpty()) {
+                pendencias += Pendencia(item.id, "Foto exigida pela regra do item: ${item.titulo.take(60)}")
+            }
+            if (exige.comentario && resposta.comentario.isNullOrBlank()) {
+                pendencias += Pendencia(item.id, "Comentário exigido pela regra do item: ${item.titulo.take(60)}")
+            }
+            if (exige.acao && visita.naoConformidades.none { it.itemId == item.id }) {
+                pendencias += Pendencia(item.id, "Apontamento exigido pela regra do item: ${item.titulo.take(60)}")
             }
         }
 

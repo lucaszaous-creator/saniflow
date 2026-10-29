@@ -25,6 +25,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.dados.rede.ApiSaniflow
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.CabecalhoDeTela
@@ -161,6 +163,21 @@ fun TelaMinhaConta(
                 }
             }
 
+            if (!atual.emDemonstracao && atual.perfil.conduzVisita) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SecaoDeAvisos(app) }
+            }
+            // Exportação CSV da unidade ativa (SecaoDeExportacao.kt); na demonstração sai com os dados de exemplo.
+            if (atual.perfil.conduzVisita) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SecaoDeExportacao(app, atual) }
+            }
+            // Aparelho da cozinha e PIN por pessoa (item 9, AparelhoDaCozinha.kt).
+            if (!atual.emDemonstracao && mostraSecaoDoAparelho(atual.perfil)) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SecaoDoAparelhoDaCozinha(app, atual) }
+            }
+            if (!atual.emDemonstracao && mostraSecaoDoPin(atual.perfil)) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SecaoDoPinDaCozinha(app) }
+            }
+
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
                 Spacer(Modifier.height(Medidas.espacoLongo))
@@ -195,6 +212,73 @@ fun TelaMinhaConta(
             }
         )
     }
+}
+
+/**
+ * Avisos por e-mail: as mesmas três escolhas do portal, gravadas no servidor.
+ * Precisa de rede; sem ela a tela diz isso e a escolha anterior continua valendo.
+ */
+@Composable
+private fun SecaoDeAvisos(app: SaniflowApp) {
+    val cores = LocalCores.current
+    val escopo = rememberCoroutineScope()
+    var avisos by remember { mutableStateOf<ApiSaniflow.AvisosJson?>(null) }
+    var falha by remember { mutableStateOf<String?>(null) }
+    var salvando by remember { mutableStateOf(false) }
+    var tentativa by remember { mutableStateOf(0) }
+
+    LaunchedEffect(tentativa) {
+        val credencial = app.repositorioDeAcesso.credencial()
+        if (credencial == null) { falha = "Entre novamente para ver seus avisos."; return@LaunchedEffect }
+        app.api.lerAvisos(credencial)
+            .onSuccess { avisos = it; falha = null }
+            .onFailure { falha = motivoDosAvisos(it, "Seus avisos continuam como estavam.") }
+    }
+
+    fun mudar(novo: ApiSaniflow.AvisosJson) {
+        val anterior = avisos ?: return
+        val credencial = app.repositorioDeAcesso.credencial() ?: return
+        avisos = novo; salvando = true
+        escopo.launch {
+            app.api.salvarAvisos(credencial, novo)
+                .onSuccess { avisos = it; falha = null }
+                .onFailure { avisos = anterior; falha = motivoDosAvisos(it, "A escolha não mudou.") }
+            salvando = false
+        }
+    }
+
+    Column {
+        Text("Avisos por e-mail", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text(
+            "Escolha o que chega no seu e-mail. Vale para o portal também.",
+            modifier = Modifier.padding(horizontal = Medidas.margem),
+            style = MaterialTheme.typography.bodySmall,
+            color = cores.tinta3
+        )
+        val atuais = avisos
+        when {
+            atuais != null -> Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), verticalArrangement = Arrangement.spacedBy(Medidas.espaco)) {
+                LinhaDeChave("Temperatura fora da faixa", atuais.temperatura, !salvando,
+                    "Na hora, quando uma leitura sai da faixa sem ação corretiva.") { mudar(atuais.copy(temperatura = it)) }
+                LinhaDeChave("Validades do dia", atuais.validades, !salvando,
+                    "Todo dia às 7h, quando há lote vencido ou vencendo até amanhã.") { mudar(atuais.copy(validades = it)) }
+                LinhaDeChave("Resumo da semana", atuais.semanal, !salvando,
+                    "Segunda às 7h: visitas, não conformidades, temperaturas e onde agir primeiro.") { mudar(atuais.copy(semanal = it)) }
+            }
+            falha == null -> Text("Carregando seus avisos…", Modifier.padding(Medidas.margem), style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        }
+        falha?.let {
+            AvisoDeFormulario(it, modifier = Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto))
+            if (avisos == null) BotaoSecundario(texto = "Tentar de novo", modifier = Modifier.padding(horizontal = Medidas.margem), aoTocar = { falha = null; tentativa++ })
+        }
+        Regua(forte = true)
+    }
+}
+
+private fun motivoDosAvisos(erro: Throwable, consequencia: String): String = when {
+    erro is java.io.IOException -> "Sem conexão com o servidor. $consequencia"
+    (erro as? ApiSaniflow.FalhaDeAvisos)?.status == 401 -> "Sua sessão neste aparelho venceu. Saia e entre de novo para mudar os avisos."
+    else -> "O servidor não respondeu agora. $consequencia Tente de novo em instantes."
 }
 
 private fun Instant.rotuloLocal(): String =

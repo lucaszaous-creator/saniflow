@@ -56,6 +56,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.checklist.CondicoesDoRoteiro
 import br.com.saniflow.core.checklist.RespostaTipada
 import br.com.saniflow.core.modelo.Anexo
 import br.com.saniflow.core.modelo.Id
@@ -112,7 +113,15 @@ class ModeloDeItem(
         val valor: String = "",
         val salvando: Boolean = false,
         val erro: String? = null,
-        val saida: Saida? = null
+        val saida: Saida? = null,
+        /** Regras do modelo para este item, em frases. */
+        val regras: List<String> = emptyList(),
+        /** Evidência que a regra pede para a resposta gravada. */
+        val exigencias: CondicoesDoRoteiro.Exigencias = CondicoesDoRoteiro.Exigencias(),
+        /** Parte da evidência pedida que ainda não está na visita: `foto e comentário`. */
+        val falta: String? = null,
+        /** Sub-item: títulos dos itens cuja resposta o abriu. */
+        val abertoPor: String? = null
     )
 
     private val interno = MutableStateFlow(Estado())
@@ -131,13 +140,16 @@ class ModeloDeItem(
         // A visita guarda a versão exata do modelo: o item é lido dela, nunca da versão atual.
         val roteiro = aplicacao.repositorioDeVisitas.roteiro(Id(cabecalho.roteiroId)) ?: return
         val extras = cabecalho.itensExtras().sortedBy { it.ordem }
-        val ordenados = roteiro.itens.sortedBy { it.ordem } + extras
-        val item = ordenados.firstOrNull { it.id == itemId } ?: return
-        val doBloco = if (item in extras) extras else roteiro.itensDoBloco(item.bloco)
-        val posicao = doBloco.indexOfFirst { it.id == itemId }
-
         val respostas = aplicacao.banco.visitaDao().respostasAgora(visitaId.valor)
         val minha = respostas.firstOrNull { it.itemId == itemId.valor }
+        // Sub-item fechado pelas regras não entra na sequência "próximo item".
+        val avaliacao = CondicoesDoRoteiro.avaliar(roteiro.itens,
+            respostas.associate { Id(it.itemId) to RespostaDeItem.valueOf(it.resposta) })
+        val ordenados = roteiro.itens.sortedBy { it.ordem }.filter { avaliacao.visivel(it.id) || it.id == itemId } + extras
+        val item = ordenados.firstOrNull { it.id == itemId } ?: return
+        val doBloco = if (item in extras) extras else roteiro.itensDoBloco(item.bloco).filter { avaliacao.visivel(it.id) || it.id == itemId }
+        val posicao = doBloco.indexOfFirst { it.id == itemId }
+        val apontamentos = aplicacao.banco.visitaDao().naoConformidadesAgora(visitaId.valor)
 
         val sessao = aplicacao.estadoDaSessao()
         val indiceGeral = ordenados.indexOfFirst { it.id == itemId }
@@ -160,7 +172,18 @@ class ModeloDeItem(
                 TipoDeItem.NUMERO -> resposta?.valor?.replace('.', ',').orEmpty()
                 TipoDeItem.TEXTO -> resposta?.valor.orEmpty()
                 else -> ""
-            }
+            },
+            regras = if (item in extras) emptyList() else CondicoesDoRoteiro.descrever(item, roteiro.itens),
+            exigencias = avaliacao.exigenciasDe(item.id),
+            falta = avaliacao.exigenciasDe(item.id).let { exige ->
+                CondicoesDoRoteiro.Exigencias(
+                    foto = exige.foto && anexos.isEmpty(),
+                    comentario = exige.comentario && minha?.comentario.isNullOrBlank(),
+                    acao = exige.acao && apontamentos.none { it.itemId == item.id.valor }
+                ).takeIf { it.alguma }?.rotulo()
+            },
+            abertoPor = avaliacao.abertoPor[item.id]?.mapNotNull { pai -> roteiro.itens.firstOrNull { it.id == pai }?.titulo }
+                ?.joinToString(", ")?.takeIf { it.isNotEmpty() }
         )
     }
 
@@ -370,6 +393,32 @@ fun TelaItemDoRoteiro(
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     Text("Registro informativo: fica no relatório, fora da nota.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 }
+                if (item.critico || item.peso != 1 || estado.abertoPor != null || estado.regras.isNotEmpty()) {
+                    Spacer(Modifier.height(Medidas.espacoCurto))
+                    if (item.critico || item.peso != 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (item.critico) Selo("Item crítico", TomDeSelo.CRITICO)
+                        if (item.peso != 1) Selo("Peso ${item.peso}", TomDeSelo.INFO)
+                    }
+                    if (item.critico) Text("Não conforme reprova a visita, qualquer que seja o percentual.",
+                        style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                    estado.abertoPor?.let { Text("Item aberto pela resposta de: $it", style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
+                    estado.regras.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
+                }
+            }
+            // Orientação do modelo (G15): como avaliar, escrita por quem montou o modelo.
+            item.referencia?.takeIf { it.isNotBlank() }?.let { orientacao ->
+                Column(
+                    Modifier
+                        .padding(start = Medidas.margem, end = Medidas.margem, bottom = Medidas.margem)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(Medidas.raio3))
+                        .background(cores.infoFundo)
+                        .padding(Medidas.margem),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("Como avaliar", style = MaterialTheme.typography.titleSmall, color = cores.info)
+                    Text(orientacao, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                }
             }
             Regua(forte = true)
 
@@ -434,7 +483,8 @@ fun TelaItemDoRoteiro(
                 }
 
                 // Foto: obrigatória no item de foto, evidência opcional nos demais tipos já respondidos.
-                if (item.tipo == TipoDeItem.FOTO || (resposta != null && resposta != RespostaDeItem.NAO_SE_APLICA && item.tipo != TipoDeItem.CONFORMIDADE)) {
+                if (item.tipo == TipoDeItem.FOTO || estado.exigencias.foto ||
+                    (resposta != null && resposta != RespostaDeItem.NAO_SE_APLICA && item.tipo != TipoDeItem.CONFORMIDADE)) {
                     val fotos = estado.resposta?.anexos.orEmpty().size
                     BotaoDeResposta(
                         texto = if (fotos == 0) "Tirar foto" else "Tirar outra foto · $fotos registrada(s)",
@@ -471,7 +521,7 @@ fun TelaItemDoRoteiro(
                 CampoDeTextoSimples(
                     valor = estado.comentario,
                     aoMudar = modelo::comentar,
-                    dica = "Observação sobre o item, opcional",
+                    dica = if (estado.exigencias.comentario) "Comentário obrigatório para esta resposta" else "Observação sobre o item, opcional",
                     habilitado = habilitado,
                     linhas = 4
                 )
@@ -491,6 +541,24 @@ fun TelaItemDoRoteiro(
                         )
                     }
                 }
+                // Evidência pedida pela regra do modelo para a resposta dada.
+                if (estado.exigencias.alguma) {
+                    Spacer(Modifier.height(Medidas.espaco))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(Medidas.raio2))
+                            .background(cores.atencaoFundo)
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            "A regra do modelo pede ${estado.exigencias.rotulo()} para esta resposta. " +
+                                (estado.falta?.let { "Falta $it: a visita não encerra sem isso." } ?: "Tudo registrado."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cores.atencao
+                        )
+                    }
+                }
                 if (item.tipo == TipoDeItem.FOTO && estado.resposta?.anexos.isNullOrEmpty()) {
                     Spacer(Modifier.height(Medidas.espaco))
                     Text("Este item só conta como feito com pelo menos uma foto.", style = MaterialTheme.typography.bodySmall, color = cores.atencao)
@@ -503,7 +571,7 @@ fun TelaItemDoRoteiro(
             ) {
                 estado.erro?.let { AvisoDeFormulario(it) }
                 if (estado.salvando) Text("Salvando resposta…", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-                if (resposta == RespostaDeItem.NAO_CONFORME) {
+                if (resposta == RespostaDeItem.NAO_CONFORME || estado.exigencias.acao) {
                     BotaoSecundario("Abrir apontamento com foto", habilitado = !estado.salvando) { modelo.sair(ModeloDeItem.Saida.APONTAMENTO) }
                 }
                 estado.proximoItem?.let {

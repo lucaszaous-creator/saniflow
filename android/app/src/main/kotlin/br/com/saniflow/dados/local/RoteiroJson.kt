@@ -1,10 +1,12 @@
 package br.com.saniflow.dados.local
 
+import br.com.saniflow.core.modelo.CondicaoDoItem
 import br.com.saniflow.core.modelo.FaixaNumerica
 import br.com.saniflow.core.modelo.Gravidade
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.ItemDeRoteiro
 import br.com.saniflow.core.modelo.OpcaoDeEscolha
+import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.Segmento
 import br.com.saniflow.core.modelo.SituacaoDoRoteiro
@@ -60,7 +62,42 @@ object RoteiroJson {
                 add(buildJsonObject { put("rotulo", opcao.rotulo); put("conforme", opcao.conforme) })
             }
         })
+        // Peso, item crítico e regras só vão quando usados: o modelo antigo sobe igual.
+        if (item.peso != 1) put("peso", item.peso)
+        if (item.critico) put("critico", true)
+        // Orientação para quem responde (G15): só vai quando existe.
+        item.referencia?.takeIf { it.isNotBlank() }?.let { put("referencia", it) }
+        if (item.condicoes.isNotEmpty()) put("condicoes", buildJsonArray {
+            item.condicoes.forEach { condicao ->
+                add(buildJsonObject {
+                    put("quando", buildJsonObject { put("resposta", condicao.quando.name) })
+                    put("entao", buildJsonObject {
+                        if (condicao.exigirFoto) put("exigirFoto", true)
+                        if (condicao.exigirComentario) put("exigirComentario", true)
+                        if (condicao.exigirAcao) put("exigirAcao", true)
+                        if (condicao.mostrarItens.isNotEmpty()) put("mostrarItens", buildJsonArray {
+                            condicao.mostrarItens.forEach { add(JsonPrimitive(it.valor)) }
+                        })
+                    })
+                })
+            }
+        })
     }
+
+    /** Regras do item. Regra que o app não entende invalida o item, como a faixa quebrada. */
+    private fun condicoesDeJson(json: JsonObject): List<CondicaoDoItem> =
+        (json["condicoes"] as? JsonArray).orEmpty().map { bruta ->
+            val regra = bruta.jsonObject
+            val quando = requireNotNull(texto(regra["quando"] as? JsonObject ?: JsonObject(emptyMap()), "resposta")) { "Regra sem resposta." }
+            val entao = regra["entao"] as? JsonObject ?: JsonObject(emptyMap())
+            CondicaoDoItem(
+                quando = requireNotNull(RespostaDeItem.entries.firstOrNull { it.name == quando }) { "Regra com resposta desconhecida." },
+                exigirFoto = booleano(entao, "exigirFoto") ?: false,
+                exigirComentario = booleano(entao, "exigirComentario") ?: false,
+                exigirAcao = booleano(entao, "exigirAcao") ?: false,
+                mostrarItens = (entao["mostrarItens"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(::Id) }
+            )
+        }
 
     fun itemDeJson(json: JsonObject): ItemDeRoteiro {
         val tipo = TipoDeItem.deCodigo(texto(json, "tipo"))
@@ -95,7 +132,11 @@ object RoteiroJson {
             tipo = tipo,
             naoConformeQuandoSim = tipo == TipoDeItem.SIM_NAO && texto(json, "naoConformeQuando") == "sim",
             faixa = if (tipo == TipoDeItem.NUMERO) faixa else null,
-            opcoes = if (tipo == TipoDeItem.MULTIPLA_ESCOLHA) opcoes else emptyList()
+            opcoes = if (tipo == TipoDeItem.MULTIPLA_ESCOLHA) opcoes else emptyList(),
+            peso = ((json["peso"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.doubleOrNull?.toInt() ?: 1).coerceIn(1, 5),
+            critico = booleano(json, "critico") ?: false,
+            condicoes = condicoesDeJson(json),
+            referencia = texto(json, "referencia")?.takeIf { it.isNotBlank() }?.take(ItemDeRoteiro.LIMITE_DA_REFERENCIA)
         )
     }
 

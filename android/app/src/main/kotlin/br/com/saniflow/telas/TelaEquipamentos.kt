@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
  * medição, mas as leituras já registradas continuam no histórico.
  */
 @Composable
-fun TelaEquipamentos(aoAbrir: (Id?) -> Unit, aoVoltar: () -> Unit) {
+fun TelaEquipamentos(aoAbrir: (Id?) -> Unit, aoVoltar: () -> Unit, aoAbrirManutencao: (Id) -> Unit = {}) {
     val app = LocalContext.current.applicationContext as SaniflowApp
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val unidade = sessao?.unidadeAtual
@@ -89,7 +89,8 @@ fun TelaEquipamentos(aoAbrir: (Id?) -> Unit, aoVoltar: () -> Unit) {
                         equipamento.turnosObrigatorios.sortedBy { it.ordinal }.joinToString(", ") { it.rotulo },
                     marcador = if (equipamento.ativo) cores.ok else cores.tinta4,
                     selo = { Selo(if (equipamento.ativo) "ativo" else "inativo", if (equipamento.ativo) TomDeSelo.OK else TomDeSelo.NEUTRO) },
-                    aoTocar = if (podeGerir) ({ aoAbrir(equipamento.id) }) else null
+                    // Toque abre manutenção, chamados e calibração (G9); a gestão edita o cadastro de lá.
+                    aoTocar = { aoAbrirManutencao(equipamento.id) }
                 )
             }
             item { Spacer(Modifier.height(96.dp)) }

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +69,8 @@ import br.com.saniflow.core.checklist.Tendencia
 import br.com.saniflow.core.painel.AcaoNoDia
 import br.com.saniflow.core.painel.AlertaDoPainel
 import br.com.saniflow.core.painel.ConformidadeDaUnidade
+import br.com.saniflow.core.painel.SemaforoDaCarteira
+import br.com.saniflow.core.painel.TendenciaDaNota
 import br.com.saniflow.core.painel.EquipeDaSemana
 import br.com.saniflow.core.painel.GravidadeDoAlerta
 import br.com.saniflow.core.painel.ItemDoDia
@@ -142,6 +145,8 @@ private fun InicioDeCampoCompacto(
     aoAbrirNaUnidade: (UnidadeNaCarteira) -> Unit,
     aoContinuarVisita: (ItemDoDia) -> Unit
 ) {
+    val manutencao = lembrarPendenciasDeManutencao()
+    val rotinas = lembrarRotinasPendentes()
     LazyColumn(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
@@ -152,6 +157,15 @@ private fun InicioDeCampoCompacto(
         if (painel.alertas.isNotEmpty()) item {
             EntradaSuave(ordem = 2) { BlocoDeAtencao(painel.alertas, acoes) }
         }
+        // Manutenção (G9): fora do «Precisa de atenção» porque vem da rede, não do banco local.
+        if (manutencao.isNotEmpty()) item {
+            EntradaSuave(ordem = 2) { CartaoDeManutencaoPendente(manutencao, acoes.aoAbrirManutencao) }
+        }
+        // Rotinas da equipe (G18): a gestão inicia a rotina atrasada daqui, com check-in.
+        if (rotinas.isNotEmpty()) item {
+            EntradaSuave(ordem = 2) { CartaoDeRotinasPendentes(rotinas, acoes.aoAbrirVisita) }
+        }
+        painel.notaDoDia?.let { nota -> item { EntradaSuave(ordem = 3) { BlocoNotaDoDia(nota, acoes) } } }
         item { EntradaSuave(ordem = 3) { BlocoDeConformidade(painel.conformidade, estado.nomeDaUnidade, acoes.aoAbrirVisitas) } }
         if (painel.carteira.size > 1) item {
             EntradaSuave(ordem = 4) { BlocoDaCarteira(painel.carteira, estado.nomeDaUnidade, aoAbrirNaUnidade) }
@@ -169,6 +183,8 @@ private fun InicioDeCampoAmplo(
     aoAbrirNaUnidade: (UnidadeNaCarteira) -> Unit,
     aoContinuarVisita: (ItemDoDia) -> Unit
 ) {
+    val manutencao = lembrarPendenciasDeManutencao()
+    val rotinas = lembrarRotinasPendentes()
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = 1360.dp).fillMaxSize(),
@@ -181,8 +197,11 @@ private fun InicioDeCampoAmplo(
                     Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         BlocoHoje(painel.dia, acoes, aoContinuarVisita)
                         if (painel.alertas.isNotEmpty()) BlocoDeAtencao(painel.alertas, acoes)
+                        if (manutencao.isNotEmpty()) CartaoDeManutencaoPendente(manutencao, acoes.aoAbrirManutencao)
+                        if (rotinas.isNotEmpty()) CartaoDeRotinasPendentes(rotinas, acoes.aoAbrirVisita)
                     }
                     Column(Modifier.weight(.9f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        painel.notaDoDia?.let { BlocoNotaDoDia(it, acoes) }
                         BlocoDeConformidade(painel.conformidade, estado.nomeDaUnidade, acoes.aoAbrirVisitas)
                         if (painel.carteira.size > 1) BlocoDaCarteira(painel.carteira, estado.nomeDaUnidade, aoAbrirNaUnidade)
                         painel.equipe?.let { BlocoDaEquipe(it, acoes.aoAbrirAgenda) }
@@ -267,6 +286,7 @@ private fun BlocoDeAtencao(alertas: List<AlertaDoPainel>, acoes: AcoesDoInicio) 
                     CartaoDeAlerta(alerta, Modifier.weight(1f)) {
                         when (alerta.tipo) {
                             TipoDeAlerta.ACOES_ATRASADAS -> acoes.aoAbrirPlanoDeAcao(true)
+                            TipoDeAlerta.OCORRENCIAS -> acoes.aoAbrirOcorrencias()
                             TipoDeAlerta.TEMPERATURA -> acoes.aoAbrirTemperaturas()
                             TipoDeAlerta.LOTES_DE_HOJE -> acoes.aoAbrirValidades()
                             TipoDeAlerta.DOCUMENTOS -> acoes.aoAbrirDocumentos()
@@ -289,6 +309,7 @@ internal fun CartaoDeAlerta(alerta: AlertaDoPainel, modifier: Modifier, aoTocar:
     }
     val icone: ImageVector = when (alerta.tipo) {
         TipoDeAlerta.ACOES_ATRASADAS -> Icons.Outlined.TaskAlt
+        TipoDeAlerta.OCORRENCIAS -> Icons.Outlined.ReportProblem
         TipoDeAlerta.TEMPERATURA -> Icons.Outlined.Thermostat
         TipoDeAlerta.LOTES_DE_HOJE -> Icons.Outlined.Schedule
         TipoDeAlerta.DOCUMENTOS -> Icons.Outlined.Description
@@ -305,6 +326,88 @@ internal fun CartaoDeAlerta(alerta: AlertaDoPainel, modifier: Modifier, aoTocar:
             color = frente, maxLines = 1)
         Text(alerta.rotulo, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, lineHeight = 15.sp),
             color = frente, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// ── Nota do dia ───────────────────────────────────────────────────────────
+
+/**
+ * A rotina de hoje em um número, com os 30 dias atrás dele.
+ *
+ * Tocar leva à parte que mais pesou: quem vê 62 quer saber o que fazer, não a
+ * fórmula. A linha tracejada é a régua de 70, onde a nota vira crítica.
+ */
+@Composable
+private fun BlocoNotaDoDia(tendencia: TendenciaDaNota, acoes: AcoesDoInicio) {
+    val cores = LocalCores.current
+    val hoje = tendencia.hoje ?: return
+    val cor = when (hoje.semaforo) {
+        SemaforoDaCarteira.VERMELHO -> cores.critico
+        SemaforoDaCarteira.AMARELO -> cores.atencao
+        SemaforoDaCarteira.VERDE -> cores.ok
+    }
+    val pior = hoje.piorParte
+    val aoTocar: () -> Unit = when (pior?.nome) {
+        "Temperaturas" -> acoes.aoAbrirTemperaturas
+        "Validades" -> acoes.aoAbrirValidades
+        "Ações" -> ({ acoes.aoAbrirPlanoDeAcao(true) })
+        else -> acoes.aoAbrirTemperaturas
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SecaoDoInicio("Nota de hoje", apoio = "rotina da unidade")
+        CartaoDoInicio(aoTocar = aoTocar) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("${hoje.valor}",
+                        Modifier.semantics { contentDescription = "Nota de hoje: ${hoje.valor} de 100, ${hoje.semaforo.rotulo}" },
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold),
+                        color = if (hoje.semaforo == SemaforoDaCarteira.VERDE) cores.tinta else cor, maxLines = 1)
+                    Text(pior?.let { "Pesa mais: ${it.nome.lowercase()}" } ?: "Rotina em dia",
+                        style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 1)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    tendencia.rotuloDaVariacao()?.let { variacao ->
+                        Selo(variacao, when {
+                            (tendencia.variacao ?: 0) > 0 -> TomDeSelo.OK
+                            (tendencia.variacao ?: 0) < 0 -> TomDeSelo.CRITICO
+                            else -> TomDeSelo.NEUTRO
+                        })
+                    }
+                    Selo(hoje.semaforo.rotulo, when (hoje.semaforo) {
+                        SemaforoDaCarteira.VERMELHO -> TomDeSelo.CRITICO
+                        SemaforoDaCarteira.AMARELO -> TomDeSelo.ATENCAO
+                        SemaforoDaCarteira.VERDE -> TomDeSelo.OK
+                    })
+                }
+            }
+            if (tendencia.serie.size > 1) {
+                LinhaDaNota(tendencia)
+                Text(if (tendencia.serie.size >= 30) "Últimos 30 dias" else "Desde a primeira medição · ${tendencia.serie.size} dias",
+                    style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
+            } else Text("A linha dos dias aparece a partir do segundo dia com medição.",
+                style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        }
+    }
+}
+
+@Composable
+private fun LinhaDaNota(tendencia: TendenciaDaNota) {
+    val cores = LocalCores.current
+    val serie = tendencia.serie.map { it.valor }
+    val corDaRegua = cores.tinta4.copy(alpha = .45f)
+    Canvas(Modifier.fillMaxWidth().height(48.dp).semantics {
+        contentDescription = "Nota nos últimos 30 dias: de ${serie.firstOrNull()} a ${serie.lastOrNull()}"
+    }) {
+        if (serie.size < 2) return@Canvas
+        val y = { v: Int -> size.height - 2.dp.toPx() - (v.coerceIn(0, 100) / 100f) * (size.height - 4.dp.toPx()) }
+        val passo = size.width / (serie.size - 1)
+        drawLine(corDaRegua, Offset(0f, y(70)), Offset(size.width, y(70)), strokeWidth = 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+        val caminho = androidx.compose.ui.graphics.Path()
+        serie.forEachIndexed { i, v -> if (i == 0) caminho.moveTo(0f, y(v)) else caminho.lineTo(i * passo, y(v)) }
+        drawPath(caminho, cores.acento, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx(),
+            cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawCircle(cores.acento, radius = 3.dp.toPx(), center = Offset(size.width, y(serie.last())))
     }
 }
 

@@ -1,18 +1,31 @@
 # Recuperação de senha
 
-O portal oferece “Esqueci minha senha” e o Android abre esse fluxo no navegador.
-O usuário informa o e-mail; a API usa Supabase Auth para enviar o link. A resposta
-não confirma se o endereço possui uma conta. Há limite de tentativas por IP e
-verificação da origem do portal em ambos os endpoints.
+O portal e o Android oferecem “Esqueci minha senha”. O usuário informa o e-mail; a
+API usa Supabase Auth para enviar o link. A resposta não confirma se o endereço
+possui uma conta. Há limite de tentativas por IP.
+
+| Origem do pedido | Rotas | Link do e-mail |
+|---|---|---|
+| Portal | `/v1/web/acesso/recuperar` e `/redefinir`, com verificação da origem | `PASSWORD_RECOVERY_URL#recovery_token=…` |
+| Android | `/v1/acesso/recuperar` e `/redefinir`, sem cookies, como `/v1/acesso/entrar` | `https://<portal>/redefinir-senha/#recovery_token=…` |
+
+No celular com o app, o link `/redefinir-senha/` é um App Link e abre a tela de nova
+senha. Sem o app (computador, outro celular), a página `site/redefinir-senha/`
+repassa o fragmento ao portal, que mostra “Definir nova senha”. O iOS ainda abre o
+portal no navegador.
 
 ## Configuração necessária
 
 1. Configure SMTP no projeto Supabase.
 2. Defina `PASSWORD_RECOVERY_URL=https://app.bopra.example/` na API e inclua essa
-   URL entre os redirecionamentos permitidos do Supabase Auth.
+   URL entre os redirecionamentos permitidos do Supabase Auth. Inclua também
+   `https://<portal>/redefinir-senha/`, usada pelos pedidos do app.
 3. Substitua o template **Reset Password** pelo conteúdo de
    `infra/supabase/templates/recovery.html`. O template padrão não atende a este fluxo.
-4. Implante a API e os arquivos atualizados do portal juntos.
+4. Publique `/.well-known/assetlinks.json` no domínio do portal com a impressão
+   SHA-256 do certificado de assinatura do app. Sem ele, o Android 12+ abre o link
+   no navegador e a recuperação continua pelo portal.
+5. Implante a API e os arquivos atualizados do portal juntos.
 
 O link carrega apenas o hash de recuperação no fragmento. O portal remove o
 fragmento do histórico e mantém o valor apenas em memória. O hash só é consumido

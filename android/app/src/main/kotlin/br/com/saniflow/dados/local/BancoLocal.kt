@@ -45,9 +45,10 @@ import java.util.concurrent.ConcurrentHashMap
         ItemDeImpressaoEntidade::class,
         AlteracaoPendenteEntidade::class,
         EventoDeTrilhaEntidade::class,
-        FaixaDeSequencialEntidade::class
+        FaixaDeSequencialEntidade::class,
+        OcorrenciaEntidade::class
     ],
-    version = 15,
+    version = 17,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -60,6 +61,7 @@ abstract class BancoLocal : RoomDatabase() {
     abstract fun anexoDao(): AnexoDao
     abstract fun impressaoDao(): ImpressaoDao
     abstract fun sincronizacaoDao(): SincronizacaoDao
+    abstract fun ocorrenciaDao(): OcorrenciaDao
 
     companion object {
         /**
@@ -68,6 +70,40 @@ abstract class BancoLocal : RoomDatabase() {
          * Roteiro antigo vira publicado: estava em uso. A RDC 216 é marcada como
          * do sistema para nunca ser oferecida à edição.
          */
+        /**
+         * Ocorrências e reclamações (G8): tabela nova, sem tocar nas outras.
+         *
+         * O SQL é o mesmo que o Room gera para [OcorrenciaEntidade]
+         * (schemas/…/16.json); `MigracaoDasOcorrenciasTest` confere os dois.
+         */
+        val SQL_15_16 = listOf(
+            "CREATE TABLE IF NOT EXISTS `ocorrencia` (`id` TEXT NOT NULL, `unidadeId` TEXT NOT NULL, `categoria` TEXT NOT NULL, `descricao` TEXT NOT NULL, " +
+                "`ocorridoEmMillis` INTEGER NOT NULL, `registradoEmMillis` INTEGER NOT NULL, `autorId` TEXT, `autorNome` TEXT, `situacao` TEXT NOT NULL, " +
+                "`lotesJson` TEXT NOT NULL DEFAULT '[]', `notasJson` TEXT NOT NULL DEFAULT '[]', `conclusao` TEXT, `acaoCorretiva` TEXT, `acaoPrazoIso` TEXT, " +
+                "`encerradaPorNome` TEXT, `encerradaEmMillis` INTEGER, `pendente` INTEGER NOT NULL DEFAULT 0, `versaoNoServidor` INTEGER, PRIMARY KEY(`id`))",
+            "CREATE INDEX IF NOT EXISTS `index_ocorrencia_unidadeId` ON `ocorrencia` (`unidadeId`)"
+        )
+        /**
+         * Plano de ação em 5W2H (G17): quatro colunas opcionais na não
+         * conformidade, sem tocar no que já existe. `MigracaoDo5W2HTest` confere
+         * com o esquema que o Room gera (schemas/…/17.json).
+         */
+        val SQL_16_17 = listOf(
+            "ALTER TABLE nao_conformidade ADD COLUMN porQue TEXT",
+            "ALTER TABLE nao_conformidade ADD COLUMN onde TEXT",
+            "ALTER TABLE nao_conformidade ADD COLUMN como TEXT",
+            "ALTER TABLE nao_conformidade ADD COLUMN custoEstimadoCentavos INTEGER"
+        )
+        val MIGRACAO_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SQL_16_17.forEach(db::execSQL)
+            }
+        }
+        val MIGRACAO_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SQL_15_16.forEach(db::execSQL)
+            }
+        }
         val MIGRACAO_14_15 = object : Migration(14, 15) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE roteiro ADD COLUMN situacao TEXT NOT NULL DEFAULT 'publicado'")
@@ -201,7 +237,7 @@ abstract class BancoLocal : RoomDatabase() {
 
         private fun construir(contexto: Context, nome: String): BancoLocal =
             Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14, MIGRACAO_14_15)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14, MIGRACAO_14_15, MIGRACAO_15_16, MIGRACAO_16_17)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes

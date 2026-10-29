@@ -7,12 +7,15 @@ export function authService(pool,{sendRecovery,origin}={}){
   async function active(c,id){
     return (await c.query('select auth.account_enabled($1::uuid) as enabled',[id])).rows[0]?.enabled===true;
   }
-  async function mint(c,user,purpose='access',sessionId=randomUUID()){
+  // Sessão por PIN (item 9): vida total menor e o aparelho da cozinha gravado,
+  // para revogar o aparelho derrubar a sessão. Sem essas opções, nada muda.
+  async function mint(c,user,purpose='access',sessionId=randomUUID(),{lifetimeMinutes,sharedDeviceId}={}){
     const access=token(),refresh=token(),minutes=purpose==='recovery'?5:15;
-    const r=await c.query(`insert into auth.sessions(id,user_id,not_after,access_hash,access_expires_at,refresh_hash,purpose)
-      values($1,$2,now()+($7::int*interval '1 minute'),$3,now()+($6::int*interval '1 minute'),$4,$5)
+    const device=sharedDeviceId?{column:',shared_device_id',value:',$8',params:[sharedDeviceId]}:{column:'',value:'',params:[]};
+    const r=await c.query(`insert into auth.sessions(id,user_id,not_after,access_hash,access_expires_at,refresh_hash,purpose${device.column})
+      values($1,$2,now()+($7::int*interval '1 minute'),$3,now()+($6::int*interval '1 minute'),$4,$5${device.value})
       returning extract(epoch from access_expires_at)::bigint as expires_at`,
-      [sessionId,user.id,digest(access),digest(refresh),purpose,minutes,purpose==='recovery'?5:43200]);
+      [sessionId,user.id,digest(access),digest(refresh),purpose,minutes,purpose==='recovery'?5:(lifetimeMinutes??43200),...device.params]);
     return {access_token:access,refresh_token:refresh,expires_in:minutes*60,expires_at:Number(r.rows[0].expires_at),
       token_type:'bearer',session_id:sessionId,user:publicUser(user)};
   }
@@ -89,7 +92,7 @@ export function authService(pool,{sendRecovery,origin}={}){
         await pool.query(scope==='global'?'delete from auth.sessions where user_id=$1':'delete from auth.sessions where id=$1',
           [scope==='global'?user.id:user.session_id]);currentToken=null;return {};
       }),
-      resetPasswordForEmail:email=>result(async()=>{
+      resetPasswordForEmail:(email,{redirectTo}={})=>result(async()=>{
         if(!sendRecovery)throw Object.assign(new Error('E-mail não configurado'),{statusCode:503});
         const secret=token();
         const user=await transaction(pool,async c=>{
@@ -99,7 +102,9 @@ export function authService(pool,{sendRecovery,origin}={}){
             on conflict(user_id) do update set token_hash=excluded.token_hash,expires_at=excluded.expires_at`,[row.id,digest(secret)]);
           return row;
         });
-        if(user)await sendRecovery({email:user.email,url:origin+'#recovery_token='+secret});
+        // O app pede o link em /redefinir-senha/; só vale um destino do mesmo portal.
+        const destino=origin&&redirectTo&&URL.canParse(redirectTo)&&new URL(redirectTo).origin===new URL(origin).origin?redirectTo:origin;
+        if(user)await sendRecovery({email:user.email,url:destino+'#recovery_token='+secret});
         return {};
       }),
       verifyOtp:({token_hash,type})=>result(async()=>{
@@ -149,5 +154,5 @@ export function authService(pool,{sendRecovery,origin}={}){
       return out;
     }
   }
-  return {client,validate,admin};
+  return {client,validate,admin,mint,active};
 }
