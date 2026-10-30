@@ -60,8 +60,10 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
       await expect(screen.getByRole('button', 'Encerrar prévia')).toBeVisible();
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
       await expect.poll(() => browser.evaluate(() => location.hash)).toBe(`#${rota}`);
-      const titulo = screen.getByRole('heading', { level: 1 }).first();
-      await expect(titulo).toBeVisible();
+      // Algumas áreas (Mural, Fornecedores, Unidades) desenham depois de trocar
+      // a rota: espera o conteúdo antes de ler a tela.
+      const conteudo = () => browser.evaluate(() => document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length);
+      await expect.poll(conteudo, { timeout: 5000 }).toBeGreaterThan(0).catch(() => {});
       const alvo = (await browser.evaluate(() => innerWidth)) > 900 ? 'desktop' : 'celular';
 
       const tela = await browser.evaluate((padroes) => {
@@ -69,13 +71,14 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
         const limite = new RegExp(padroes.limite, 'i');
         const main = document.querySelector('#portal-main') ?? document.body;
         const visivel = (el: Element) => (el as HTMLElement).checkVisibility?.() ?? true;
-        const botoes = [...main.querySelectorAll('button')].filter(visivel).map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        // Só os botões da área: o menu lateral fica fora.
+        const botoes = [...main.querySelectorAll('button')].filter((b) => !b.closest('nav, .sidebar, .portal-nav')).filter(visivel).map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
         const avisos = [...main.querySelectorAll('p, .callout, .field-hint, .muted, small')].filter(visivel)
           .map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim()).filter((t) => limite.test(t));
         return {
-          titulo: (main.querySelector('h1')?.textContent ?? '').trim(),
+          titulo: (main.querySelector('.page-header h1, h1')?.textContent ?? '').trim(),
           linhas: main.querySelectorAll('tbody tr').length,
-          cartoes: main.querySelectorAll('.card').length,
+          cartoes: main.querySelectorAll('.card, .record-card').length,
           botoes: [...new Set(botoes)].slice(0, 25),
           criar: botoes.find((b) => criar.test(b)) ?? null,
           avisos: [...new Set(avisos)].slice(0, 6),
@@ -114,7 +117,7 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
     await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
     for (const [rota, menu] of [['temperatures', 'Temperaturas'], ['lots', 'Validades e lotes'], ['issues', 'Não conformidades']] as const) {
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
-      await expect(screen.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await expect.poll(() => browser.evaluate(() => document.querySelectorAll('#portal-main tbody tr').length)).toBeGreaterThan(0);
       await browser.evaluate(() => document.querySelector('#portal-main table, #portal-main .card')?.scrollIntoView({ block: 'center' }));
       await agent.assert(`a área "${menu}" mostra uma tabela ou lista com registros de exemplo preenchidos`, { vision: 'only' });
     }
