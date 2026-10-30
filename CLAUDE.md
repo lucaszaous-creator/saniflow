@@ -13,3 +13,12 @@
   `timeout-minutes: 10`. Teste novo que empurre um job para perto do limite vem
   com a solução no mesmo PR: mais fatias no `--shard` do e2e, job em paralelo,
   cache ou um teste mais enxuto. Não suba o limite e não pule testes para caber.
+- **O CI só roda o que a mudança pode afetar.** O GitHub cobra minuto de runner
+  (o macOS vale dez do Linux) e armazenamento de artefato. Cada job depende do job
+  `mudancas` e roda só quando a sua área mudou (`ferramentas/mudancas-ci.sh`); job
+  novo entra lá com a sua área. O filtro fica no `if:` do job, nunca no `paths:`
+  do workflow, que deixaria a verificação exigida esperando. Artefato tem
+  `retention-days` curto, e relatório sobe só em falha.
+- **Teste de desempenho no CI compara com uma referência medida na mesma máquina**,
+  nunca com um tempo absoluto: o runner varia, e limite absoluto reprova máquina
+  lenta, não código lento.

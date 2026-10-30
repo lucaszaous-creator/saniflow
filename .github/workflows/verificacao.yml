@@ -20,6 +20,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Roda em segundos e decide os outros jobs: cada um só roda quando os
+  # arquivos de que depende mudaram (ferramentas/mudancas-ci.sh).
+  mudancas:
+    name: O que mudou
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.areas.outputs.android }}
+      nucleo: ${{ steps.areas.outputs.nucleo }}
+      ios: ${{ steps.areas.outputs.ios }}
+      api: ${{ steps.areas.outputs.api }}
+      banco: ${{ steps.areas.outputs.banco }}
+      e2e: ${{ steps.areas.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      # No PR, o checkout é o merge com a base, e HEAD^1 é a base; no push, a
+      # base é o commit anterior.
+      - id: areas
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   vercel:
     name: Prévia estática (Vercel)
     runs-on: ubuntu-latest
@@ -43,6 +67,8 @@ jobs:
   # pedem. Se uma fatia chegar perto dos 10 minutos, aumente o número de fatias.
   e2e:
     name: Site e portal no navegador (e2e ${{ matrix.fatia }}/10)
+    needs: mudancas
+    if: needs.mudancas.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -85,6 +111,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4
         with:
+          retention-days: 5
           name: e2e-resultados-${{ matrix.fatia }}
           path: .e2e/
           include-hidden-files: true
@@ -92,6 +119,8 @@ jobs:
 
   api:
     name: API (contratos e segurança)
+    needs: mudancas
+    if: needs.mudancas.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -113,6 +142,8 @@ jobs:
 
   banco:
     name: PostgreSQL 15 (isolamento, contratos e carga local)
+    needs: mudancas
+    if: needs.mudancas.outputs.banco == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -149,9 +180,10 @@ jobs:
           --api-hook api/scripts/test-api-postgres.mjs
           --output tmp/ci-postgres/postgres-ci.json
       - name: Guardar somente evidências sem credenciais
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: postgres-15-resultados
           path: |
             tmp/ci-postgres/postgres-ci.json
@@ -205,6 +237,8 @@ jobs:
 
   nucleo:
     name: Núcleo (Kotlin)
+    needs: mudancas
+    if: needs.mudancas.outputs.nucleo == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -226,15 +260,18 @@ jobs:
         run: ./gradlew test --no-daemon
 
       - name: Guardar o relatório
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: relatorio-nucleo
           path: core/build/reports/tests/test
           if-no-files-found: ignore
 
   android:
     name: Android (Kotlin e Compose)
+    needs: mudancas
+    if: needs.mudancas.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -265,20 +302,24 @@ jobs:
         if: success()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: bopra-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
       - name: Guardar os relatórios
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: relatorios-android
           path: android/app/build/reports
           if-no-files-found: ignore
 
   android-lint:
     name: Android (lint e dependências)
+    needs: mudancas
+    if: needs.mudancas.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -306,9 +347,10 @@ jobs:
           --output tmp/dependencias-android.json
 
       - name: Guardar inventário consultado sem credenciais
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: dependencias-android
           path: tmp/dependencias-android.json
           if-no-files-found: ignore
@@ -322,15 +364,18 @@ jobs:
         run: find app/build -name 'lint-results-*.txt' -exec grep -B2 -A4 'Error:' {} +
 
       - name: Guardar os relatórios do lint
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: relatorios-android-lint
           path: android/app/build/reports
           if-no-files-found: ignore
 
   dominio-ios:
     name: Domínio iOS (Swift)
+    needs: mudancas
+    if: needs.mudancas.outputs.ios == 'true'
     runs-on: macos-15
     timeout-minutes: 10
     steps:
@@ -346,7 +391,8 @@ jobs:
     name: Aplicativo iOS (SwiftUI)
     runs-on: macos-15
     timeout-minutes: 10
-    needs: dominio-ios
+    needs: [mudancas, dominio-ios]
+    if: needs.mudancas.outputs.ios == 'true'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -445,9 +491,10 @@ jobs:
           fi
 
       - name: Guardar evidências dos testes iOS
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: bopra-ios-testes
           path: |
             ios/build/ResultadosDeTeste.xcresult
@@ -474,6 +521,7 @@ jobs:
         if: always() && steps.build_ios.conclusion == 'success'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: bopra-ios-simulador
           path: ios/Saniflow-simulador.zip
           if-no-files-found: warn
