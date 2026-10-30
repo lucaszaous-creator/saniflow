@@ -57,16 +57,20 @@ jobs:
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
   # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
-  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual e, nos PRs, deixa de
-  # fora os testes que a mudança não pode afetar; sem ele, só os passos exatos.
+  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual; sem ele, só os passos
+  # exatos.
   #
   # Em série a suíte passava de 50 minutos (362 testes, dois alvos e
   # `workers: 1`, porque o servidor e o estado são um só). Cada fatia roda numa
-  # máquina própria, com servidor e estado próprios; o `--shard` corta a suíte
-  # do mesmo jeito em todas e cada fatia traz o setup `rt` que os seus testes
-  # pedem. Se uma fatia chegar perto dos 10 minutos, aumente o número de fatias.
+  # máquina própria, com servidor e estado próprios. A fatia é um conjunto de
+  # arquivos por alvo (ferramentas/fatias-e2e.mjs), nunca um corte por teste:
+  # dentro de um arquivo o teste do Jev confere o que o teste anterior criou.
+  # Pelo mesmo motivo os PRs não usam o filtro do Jev (`--changed-since`), que
+  # deixava de fora o teste que cria e mantinha o que confere. Quem decide se o
+  # e2e roda é o job `mudancas`. Se uma fatia chegar perto dos 10 minutos,
+  # aumente o número de fatias aqui e no comando.
   e2e:
-    name: Site e portal no navegador (e2e ${{ matrix.fatia }}/10)
+    name: Site e portal no navegador (e2e ${{ matrix.fatia }}/12)
     needs: mudancas
     if: needs.mudancas.outputs.e2e == 'true'
     runs-on: ubuntu-latest
@@ -74,14 +78,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       E2E_TELEMETRY_DISABLED: '1'
       TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
@@ -93,18 +95,15 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: api
       - run: npx e2e-web install chromium --with-deps
-      # `--pass-with-no-tests`: nos PRs o filtro do Jev pode deixar uma fatia
-      # sem teste nenhum, e isso não é falha.
+      # Uma execução por alvo, cada uma com o seu relatório: a segunda não
+      # apaga os traços da primeira. As duas rodam mesmo se a primeira falhar.
       - name: Rodar a fatia da suíte
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          FATIA: ${{ matrix.fatia }}/10
         run: |
-          if [ -n "$BASE_REF" ] && [ -n "$TYPESAFE_AI_API_KEY" ]; then
-            npx e2e run --retries 0 --shard "$FATIA" --pass-with-no-tests --changed-since "origin/$BASE_REF"
-          else
-            npx e2e run --retries 0 --shard "$FATIA" --pass-with-no-tests
-          fi
+          falhou=0
+          while read -r alvo arquivos; do
+            npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo" $arquivos < /dev/null || falhou=1
+          done < <(node ferramentas/fatias-e2e.mjs ${{ matrix.fatia }} 12)
+          exit $falhou
       # `.e2e/` começa com ponto: sem `include-hidden-files` o upload não
       # achava nada (foi o que aconteceu na falha de 29/10).
       - name: Guardar os traços das falhas

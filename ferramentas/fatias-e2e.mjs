@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Divide a suíte do e2e em fatias por arquivo e alvo, nunca por teste.
+//
+// Os testes de um arquivo dependem dos anteriores: o teste que cria o pão ou
+// grava o caso em .e2e/validacao-rodada.json vem antes do teste em que o Jev
+// confere a tela. O `--shard` do e2e corta por teste e separava os dois em
+// fatias diferentes; o arquivo inteiro num alvo é a menor unidade que mantém
+// a ordem.
+//
+// As fatias se equilibram pelo tempo de cada arquivo medido na main (run
+// 40853987805, alvo celular; o desktop leva o mesmo). Arquivo sem medida
+// conta como PADRAO_S. Arquivo novo e lento entra na tabela no mesmo PR.
+//
+// Uso: node ferramentas/fatias-e2e.mjs <fatia> <total>
+// Imprime uma linha por alvo da fatia: `<alvo> <arquivo> <arquivo>...`.
+import { readdirSync } from 'node:fs';
+
+const SEGUNDOS = {
+  'acao-5w2h-referencia': 26, alergenos: 78, aparelhos: 2, appcc: 33, aprovacao: 38,
+  avisos: 5, 'boas-praticas': 16, 'checkin-rotinas': 15, configuracoes: 6, cronograma: 6,
+  demonstracao: 4, escala: 11, etiquetas: 118, exportacao: 25, financeiro: 24, gestao: 16,
+  landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
+  marca: 8, 'modelos-peso-condicoes': 52, mural: 12, 'nota-do-dia': 4, ocorrencias: 19,
+  'portal-areas': 63, 'portal-funcionalidades': 200, 'portal-mapa': 73, 'portal-modelos': 27,
+  portal: 22, recall: 106, 'recuperacao-app': 1, 'regras-do-servidor': 24, 'relatorios-pdf': 8,
+  'sem-broto': 15, 'sem-dados-pessoais': 8, seo: 28, smoke: 2, treinamentos: 21,
+  'validacao-rodada': 203, visual: 23,
+};
+const PADRAO_S = 30;
+const ALVOS = ['desktop', 'celular'];
+
+const [fatia, total] = process.argv.slice(2).map(Number);
+if (!(total >= 1 && fatia >= 1 && fatia <= total)) {
+  console.error('uso: node ferramentas/fatias-e2e.mjs <fatia> <total>');
+  process.exit(2);
+}
+
+// O setup da sessão `rt` entra sozinho em cada execução que precisa dele.
+const arquivos = readdirSync('tests').filter((nome) => nome.endsWith('.e2e.ts') && !nome.endsWith('.setup.e2e.ts')).sort();
+const unidades = arquivos
+  .flatMap((nome) => ALVOS.map((alvo) => ({ alvo, arquivo: `tests/${nome}`, s: SEGUNDOS[nome.replace('.e2e.ts', '')] ?? PADRAO_S })))
+  // Maior primeiro, empate pelo nome: toda máquina monta as mesmas fatias.
+  .sort((a, b) => b.s - a.s || a.arquivo.localeCompare(b.arquivo) || a.alvo.localeCompare(b.alvo));
+
+const fatias = Array.from({ length: total }, () => ({ s: 0, unidades: [] }));
+for (const unidade of unidades) {
+  const menor = fatias.reduce((a, b) => (b.s < a.s ? b : a));
+  menor.s += unidade.s;
+  menor.unidades.push(unidade);
+}
+
+const minha = fatias[fatia - 1];
+console.error(`fatia ${fatia}/${total}: ~${minha.s} s de testes medidos (${minha.unidades.length} arquivos×alvo)`);
+for (const alvo of ALVOS) {
+  const deste = minha.unidades.filter((u) => u.alvo === alvo).map((u) => u.arquivo).sort();
+  if (deste.length) console.log(`${alvo} ${deste.join(' ')}`);
+}

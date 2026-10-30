@@ -11,8 +11,9 @@
 - **O CI não passa de 10 minutos.** Do push ao último job verde, a rodada inteira
   de `.github/workflows/` cabe em 10 minutos, e todo job declara
   `timeout-minutes: 10`. Teste novo que empurre um job para perto do limite vem
-  com a solução no mesmo PR: mais fatias no `--shard` do e2e, job em paralelo,
-  cache ou um teste mais enxuto. Não suba o limite e não pule testes para caber.
+  com a solução no mesmo PR: mais fatias no e2e (`ferramentas/fatias-e2e.mjs`),
+  job em paralelo, cache ou um teste mais enxuto. Não suba o limite e não pule
+  testes para caber.
 - **O CI só roda o que a mudança pode afetar.** O GitHub cobra minuto de runner
   (o macOS vale dez do Linux) e armazenamento de artefato. Cada job depende do job
   `mudancas` e roda só quando a sua área mudou (`ferramentas/mudancas-ci.sh`); job
