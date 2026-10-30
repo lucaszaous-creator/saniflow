@@ -84,6 +84,8 @@ describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal'
   test('o Jev vê a tabela de clientes com contrato e horas do mês', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#clients');
     await expect(screen.getByText('Assessoria mensal', { exact: false }).first()).toBeVisible();
+    // O Jev só vê a tela: no celular a linha do contrato fica abaixo da dobra.
+    await browser.evaluate(() => [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Assessoria mensal'))?.scrollIntoView({ block: 'center' }));
     await agent.assert('há uma tabela de clientes em que uma linha mostra o texto "Assessoria mensal" e uma barra de progresso de visitas ou horas', { vision: 'only' });
     await app.open('/portal/#suppliers');
     await expect(screen.getByText(/^Vencido em /).first()).toBeVisible();
