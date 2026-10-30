@@ -23,6 +23,7 @@ jobs:
   vercel:
     name: Prévia estática (Vercel)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -34,9 +35,20 @@ jobs:
   # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
   # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual e, nos PRs, deixa de
   # fora os testes que a mudança não pode afetar; sem ele, só os passos exatos.
+  #
+  # Em série a suíte passava de 50 minutos (362 testes, dois alvos e
+  # `workers: 1`, porque o servidor e o estado são um só). Cada fatia roda numa
+  # máquina própria, com servidor e estado próprios; o `--shard` corta a suíte
+  # do mesmo jeito em todas e cada fatia traz o setup `rt` que os seus testes
+  # pedem. Se uma fatia chegar perto dos 10 minutos, aumente o número de fatias.
   e2e:
-    name: Site e portal no navegador (e2e)
+    name: Site e portal no navegador (e2e ${{ matrix.fatia }}/10)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       E2E_TELEMETRY_DISABLED: '1'
       TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
@@ -47,30 +59,41 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm ci --ignore-scripts
         working-directory: api
       - run: npx e2e-web install chromium --with-deps
-      - name: Rodar a suíte
+      # `--pass-with-no-tests`: nos PRs o filtro do Jev pode deixar uma fatia
+      # sem teste nenhum, e isso não é falha.
+      - name: Rodar a fatia da suíte
         env:
           BASE_REF: ${{ github.base_ref }}
+          FATIA: ${{ matrix.fatia }}/10
         run: |
           if [ -n "$BASE_REF" ] && [ -n "$TYPESAFE_AI_API_KEY" ]; then
-            npx e2e run --retries 0 --changed-since "origin/$BASE_REF"
+            npx e2e run --retries 0 --shard "$FATIA" --pass-with-no-tests --changed-since "origin/$BASE_REF"
           else
-            npx e2e run --retries 0
+            npx e2e run --retries 0 --shard "$FATIA" --pass-with-no-tests
           fi
+      # `.e2e/` começa com ponto: sem `include-hidden-files` o upload não
+      # achava nada (foi o que aconteceu na falha de 29/10).
       - name: Guardar os traços das falhas
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4
         with:
-          name: e2e-resultados
+          name: e2e-resultados-${{ matrix.fatia }}
           path: .e2e/
+          include-hidden-files: true
           if-no-files-found: ignore
 
   api:
     name: API (contratos e segurança)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     defaults:
@@ -91,7 +114,7 @@ jobs:
   banco:
     name: PostgreSQL 15 (isolamento, contratos e carga local)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -140,6 +163,7 @@ jobs:
   espelho:
     name: Conferências rápidas
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -182,6 +206,7 @@ jobs:
   nucleo:
     name: Núcleo (Kotlin)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -211,6 +236,7 @@ jobs:
   android:
     name: Android (Kotlin e Compose)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -254,6 +280,7 @@ jobs:
   android-lint:
     name: Android (lint e dependências)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -305,6 +332,7 @@ jobs:
   dominio-ios:
     name: Domínio iOS (Swift)
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -317,6 +345,7 @@ jobs:
   aplicativo-ios:
     name: Aplicativo iOS (SwiftUI)
     runs-on: macos-15
+    timeout-minutes: 10
     needs: dominio-ios
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
