@@ -120,10 +120,13 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
     const context=await contextFor(request,reply);
     const {data,error}=await context.supabase.rpc('billing_status',{p_organization_id:context.account.organizacao.id});
     if(error)throw fail(503,'Não foi possível consultar a assinatura.');
-    return {assinatura:data,planos:Object.keys(config.prices),tax:config.tax,modo:config.live?'live':'test'};
+    return {assinatura:data,planos:Object.keys(config.prices),tax:config.tax,modo:config.live?'live':'test',
+      assinaturaOnline:!context.account.regiao||context.account.regiao.servicos.includes('assinaturaOnline')};
   });
   app.post('/v1/portal/assinatura/checkout',{schema:{body:{...body,required:['plano'],properties:{plano:{type:'string',pattern:'^[a-z0-9][a-z0-9_-]{0,49}$'}}}},config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async(request,reply)=>{
     const context=await contextFor(request,reply,true),organization=context.account.organizacao.id,plan=request.body.plano;
+    // O checkout cobra em reais: fora do Brasil a contratação é por proposta (api/src/paises.js).
+    if(context.account.regiao&&!context.account.regiao.servicos.includes('assinaturaOnline'))throw fail(403,'A assinatura online vale para empresas do Brasil. Fale com a gente para contratar.');
     if(!Object.hasOwn(config.prices,plan))throw fail(400,'Plano indisponível.');
     return idempotent(request,reply,organization,'checkout',()=>startCheckout(organization,plan));
   });

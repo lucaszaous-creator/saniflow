@@ -28,7 +28,6 @@ const AREAS: Array<[rota: string, menu: string]> = [
   ['products', 'Fichas técnicas'],
   ['units', 'Unidades'],
   ['team', 'Equipe e membros'],
-  ['escala', 'Escala de turnos'],
   ['mural', 'Mural'],
   ['trainings', 'Treinamentos'],
   ['ocorrencias', 'Ocorrências'],

@@ -40,7 +40,7 @@ const rpcTypes={
  shift_week:{p_organization_id:'uuid',p_unit_id:'uuid',p_week:'date'},my_shifts:{p_organization_id:'uuid'},
  save_shift_assignment:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},delete_shift_assignment:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint'},
  confirm_shift_presence:{p_organization_id:'uuid',p_id:'uuid'},
- my_notification_preferences:{p_organization_id:'uuid'},save_my_notification_preferences:{p_organization_id:'uuid',p_body:'jsonb'},weekly_digest_preview:{p_organization_id:'uuid'},
+ set_my_locale:{p_locale:'text'},my_notification_preferences:{p_organization_id:'uuid'},save_my_notification_preferences:{p_organization_id:'uuid',p_body:'jsonb'},weekly_digest_preview:{p_organization_id:'uuid'},
  save_unit_access:{p_organization_id:'uuid',p_user_id:'uuid',p_unit_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_modules:'text[]',p_active:'boolean'},
  // Alérgenos para o salão (G11; migration 20261030140000). A leitura pública roda como anon.
  allergen_public_links:{p_organization_id:'uuid'},revoke_allergen_public_link:{p_organization_id:'uuid',p_id:'uuid'},

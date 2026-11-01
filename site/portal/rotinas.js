@@ -65,7 +65,7 @@
       if (!conta()) return '';
       if (!dados && !carregando && !falha) void carregar();
       const botao = gestao() ? '<button class="button button-primary button-small" type="button" data-action="routine-new">Programar rotina</button>' : '';
-      const cabeca = `<div class="card-heading"><div><span class="card-kicker">PROGRAMADAS POR UNIDADE</span><h2>Rotinas da equipe</h2></div>${botao}</div>`;
+      const cabeca = `<div class="card-heading"><div><span class="card-kicker">Programadas por unidade</span><h2>Rotinas da equipe</h2></div>${botao}</div>`;
       if (falha) return `<section class="card card-pad" aria-label="Rotinas da equipe">${cabeca}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-action="routine-reload">Tentar de novo</button></div></section>`;
       if (!dados) return `<section class="card card-pad" aria-label="Rotinas da equipe">${cabeca}<p class="dialog-hint" aria-busy="true">Carregando rotinas…</p></section>`;
       const rotinas = (dados.rotinas || []).filter(r => foco() === 'all' || r.unidadeId === foco());

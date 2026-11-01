@@ -78,6 +78,11 @@
       review.scrollIntoView({block:'nearest'});
     }
     function render() {
+      // Fora do Brasil a contratação é por proposta: o checkout cobra em reais (api/src/paises.js).
+      if(state.assinaturaOnline===false){
+        content.innerHTML='<div class="callout" role="status"><b>A assinatura online vale para empresas do Brasil. Fale com a gente para contratar.</b></div><p><a class="button button-primary" href="mailto:contato@bopra.example">Fale com a gente</a></p>';
+        return;
+      }
       const local=state.modo==='local';
       const raw=state.assinatura||{};
       const subscription={...raw,current_period_end:raw.current_period_end??raw.periodEnd,trial_end:raw.trial_end??(raw.status==='trialing'?raw.periodEnd:null),cancel_at_period_end:raw.cancel_at_period_end??raw.cancelAtPeriodEnd};

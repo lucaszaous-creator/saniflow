@@ -100,7 +100,10 @@
       name:String(account.nome),
       role:String(account.perfil ?? account.role ?? 'CLIENTE'),
       registration:account.registroProfissional ? String(account.registroProfissional) : '',
-      organization:account.organizacao ?? null
+      organization:account.organizacao ?? null,
+      // Idioma em vigor e país da empresa com os serviços (api/src/paises.js).
+      language:account.idioma==='es'?'es':'pt-BR',
+      region:account.regiao && typeof account.regiao==='object' ? account.regiao : null
     };
   }
 
@@ -149,6 +152,10 @@
     async signOut() {
       try { await request('/v1/web/acesso/sair',{method:'POST',body:{}}); }
       finally { csrfToken=''; }
+    },
+    // Idioma da própria pessoa: só muda a língua da tela, nunca o país.
+    async setLanguage(idioma) {
+      return normalizeAccount(await request('/v1/web/conta/idioma',{method:'POST',body:{idioma}}));
     },
     async loadSnapshot() {
       return request('/v1/portal/snapshot');
@@ -246,7 +253,7 @@
     async removeTrainingAssignment(id,versaoBase) {
       return request('/v1/portal/treinamentos/atribuicoes/excluir',{method:'POST',body:{id,versaoBase}});
     },
-    // Mural de avisos e escala de turnos (mural.js, escala.js).
+    // Mural de avisos (mural.js).
     async loadNotices() {
       return (await request('/v1/portal/mural')).mural;
     },
@@ -258,21 +265,6 @@
     },
     async confirmNotice(id,versao) {
       return (await request('/v1/portal/mural/lido',{method:'POST',body:{id,versao}})).leitura;
-    },
-    async loadShiftWeek(unidade,semana) {
-      return (await request(`/v1/portal/escala?unidade=${encodeURIComponent(unidade)}${semana?`&semana=${encodeURIComponent(semana)}`:''}`)).escala;
-    },
-    async loadMyShifts() {
-      return (await request('/v1/portal/escala/minha')).escala;
-    },
-    async saveShift(id,versaoBase,dados) {
-      return (await request('/v1/portal/escala/turnos',{method:'POST',body:{id,versaoBase,dados}})).turno;
-    },
-    async deleteShift(id,versaoBase) {
-      return request('/v1/portal/escala/excluir',{method:'POST',body:{id,versaoBase}});
-    },
-    async confirmShift(id) {
-      return (await request('/v1/portal/escala/presenca',{method:'POST',body:{id}})).presenca;
     },
     // Avisos por e-mail e prévia do resumo semanal (avisos.js).
     async loadAlerts() {

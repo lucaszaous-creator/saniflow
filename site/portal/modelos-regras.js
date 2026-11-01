@@ -349,7 +349,7 @@
   function cartaoDoRelatorio(visits) {
     const lista = reprovadas(visits);
     if (!lista.length) return '';
-    return `<section class="card card-pad" style="margin-top:14px" data-critical-report><div class="card-heading"><div><span class="card-kicker">ITENS CRÍTICOS</span><h2>Visitas reprovadas por item crítico</h2></div><span class="status-pill status-danger">${lista.length}</span></div><div class="row-list">${lista.map((v) => `<div class="list-row"><i class="list-icon warn">!</i><div><b>${esc(v.name)} · ${esc(v.unit)}</b><small>${esc(motivo(v))}${Number.isFinite(v.score) ? ` · nota ${esc(String(v.score))}%` : ''}</small></div></div>`).join('')}</div></section>`;
+    return `<section class="card card-pad" style="margin-top:14px" data-critical-report><div class="card-heading"><div><span class="card-kicker">Itens críticos</span><h2>Visitas reprovadas por item crítico</h2></div><span class="status-pill status-danger">${lista.length}</span></div><div class="row-list">${lista.map((v) => `<div class="list-row"><i class="list-icon warn">!</i><div><b>${esc(v.name)} · ${esc(v.unit)}</b><small>${esc(motivo(v))}${Number.isFinite(v.score) ? ` · nota ${esc(String(v.score))}%` : ''}</small></div></div>`).join('')}</div></section>`;
   }
 
   /** Seção do "Relatório da unidade" em PDF e impressão. */

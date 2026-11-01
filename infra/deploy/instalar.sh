@@ -14,6 +14,10 @@
 #
 # Primeira conta (a organização do cliente ou a sua, para testar):
 #   infra/deploy/instalar.sh --dominio ... --criar-conta email@x.com "Nome" "Empresa"
+# País e idioma da empresa (padrão: Brasil, em português; o idioma segue o país):
+#   ... --criar-conta email@x.com "Nome" "Empresa" --pais CL [--idioma es]
+# Países atendidos: api/src/paises.js. O país decide os serviços liberados e
+# só a operação o altera; o idioma, cada pessoa troca no portal.
 #
 # Teste local completo (sem domínio, sem certificado público, SMTP de teste):
 #   infra/deploy/instalar.sh --teste-local
@@ -23,7 +27,7 @@ set -euo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DOMINIO=""; EMAIL_OPERACAO=""; TESTE_LOCAL=0
 SMTP_HOST=""; SMTP_PORTA="587"; SMTP_USUARIO=""; SMTP_SENHA=""; SMTP_REMETENTE=""
-CONTA_EMAIL=""; CONTA_NOME=""; CONTA_EMPRESA=""; SEM_BUILD=0
+CONTA_EMAIL=""; CONTA_NOME=""; CONTA_EMPRESA=""; CONTA_PAIS="BR"; CONTA_IDIOMA=""; SEM_BUILD=0
 
 erro() { echo "ERRO: $*" >&2; exit 1; }
 passo() { echo; echo "== $*"; }
@@ -38,9 +42,11 @@ while [ $# -gt 0 ]; do
     --smtp-senha) SMTP_SENHA="${2:-}"; shift 2 ;;
     --smtp-remetente) SMTP_REMETENTE="${2:-}"; shift 2 ;;
     --criar-conta) CONTA_EMAIL="${2:-}"; CONTA_NOME="${3:-}"; CONTA_EMPRESA="${4:-}"; shift 4 ;;
+    --pais) CONTA_PAIS="${2:-}"; shift 2 ;;
+    --idioma) CONTA_IDIOMA="${2:-}"; shift 2 ;;
     --teste-local) TESTE_LOCAL=1; shift ;;
     --sem-build) SEM_BUILD=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) erro "opção desconhecida: $1 (use --help)" ;;
   esac
 done
@@ -243,11 +249,11 @@ if [ "$TESTE_LOCAL" != 1 ] && [ -d /etc/cron.d ]; then
 fi
 
 if [ -n "$CONTA_EMAIL" ]; then
-  passo "Primeira conta: $CONTA_EMAIL"
+  passo "Primeira conta: $CONTA_EMAIL (país $CONTA_PAIS)"
   SENHA_CONTA="$(segredo | head -c 16)@Bp7"
   SLUG="$(printf '%s' "$CONTA_EMPRESA" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '-' | sed 's/^-*//;s/-*$//' | head -c 40)"
-  printf '{"email":"%s","senha":"%s","nome":"%s","empresa":"%s","slug":"%s"}' \
-    "$CONTA_EMAIL" "$SENHA_CONTA" "$CONTA_NOME" "$CONTA_EMPRESA" "${SLUG:-empresa}" \
+  printf '{"email":"%s","senha":"%s","nome":"%s","empresa":"%s","slug":"%s","pais":"%s","idioma":"%s"}' \
+    "$CONTA_EMAIL" "$SENHA_CONTA" "$CONTA_NOME" "$CONTA_EMPRESA" "${SLUG:-empresa}" "$CONTA_PAIS" "$CONTA_IDIOMA" \
     | "${COMPOSE[@]}" --profile tools run --rm -T operations scripts/provision-postgres.mjs >/dev/null
   echo "Conta criada. Senha provisória (troque no primeiro acesso): $SENHA_CONTA"
   # Só no teste local: o e2e da infra lê a conta daqui (tests-infra/).

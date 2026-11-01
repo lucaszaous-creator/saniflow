@@ -36,6 +36,8 @@
   function create({ api, dialog, getAccount, getUnits, toast, onChanged, paraRelatorio }) {
     let dono = null, g = null, carregando = false, falha = '', ultimoCliente = null, aba = 'clientes';
     const demo = () => !getAccount();
+    // CPF e CNPJ só existem para empresas no Brasil (api/src/paises.js).
+    const temCnpj = () => { const r = getAccount()?.region; return !r || r.servicos?.includes('cnpj') === true; };
     const unidades = () => getUnits() || [];
     const nomeDaUnidade = id => unidades().find(u => u.id === id)?.name || 'Unidade';
     // Aba Financeiro (financeiro.js, varredura G13): cobranças, despesas, margem e proposta/contrato em PDF.
@@ -172,7 +174,7 @@
       const caixas = unidades().map(u => { const outro = donoDe(u.id); return `<label class="client-unit"><input type="checkbox" name="unidades" value="${esc(u.id)}" ${marcadas.has(u.id) ? 'checked' : ''}> ${esc(u.name)}${outro ? ` <small>(hoje com ${esc(outro.nome)})</small>` : ''}</label>`; }).join('');
       abrir(cliente ? 'Editar cliente' : 'Novo cliente', `
         ${campo('Nome do cliente', 'nome', c.nome, 'required minlength="2" maxlength="160" autocomplete="organization"')}
-        <div class="grid-two">${campo('CPF ou CNPJ (opcional)', 'documento', c.documento, 'maxlength="18" inputmode="numeric"')}${campo('Pessoa de contato', 'contatoNome', c.contatoNome, 'maxlength="120"')}</div>
+        <div class="grid-two">${temCnpj() ? campo('CPF ou CNPJ (opcional)', 'documento', c.documento, 'maxlength="18" inputmode="numeric"') : ''}${campo('Pessoa de contato', 'contatoNome', c.contatoNome, 'maxlength="120"')}</div>
         <div class="grid-two">${campo('E-mail', 'contatoEmail', c.contatoEmail, 'type="email" maxlength="160"')}${campo('Telefone', 'contatoTelefone', c.contatoTelefone, 'maxlength="40" inputmode="tel"')}</div>
         <fieldset class="client-units"><legend>Unidades deste cliente</legend>${caixas || '<p class="field-hint">Cadastre unidades em Unidades para vinculá-las aqui.</p>'}<p class="field-hint">Cada unidade pertence a um cliente só. Marcar uma unidade de outro cliente a transfere para este.</p></fieldset>
         <label class="field-label">Observações internas<textarea name="observacoes" maxlength="1000" rows="3">${esc(c.observacoes || '')}</textarea></label>
@@ -180,7 +182,7 @@
       async f => {
         const nome = String(f.get('nome') || '').trim();
         if (nome.length < 2) throw new Error('Informe o nome do cliente (2 a 160 caracteres).');
-        const documento = String(f.get('documento') || '').replace(/\D/g, '');
+        const documento = temCnpj() ? String(f.get('documento') || '').replace(/\D/g, '') : '';
         if (documento && ![11, 14].includes(documento.length)) throw new Error('CPF tem 11 dígitos e CNPJ, 14.');
         const dados = { nome, documento, contatoNome: f.get('contatoNome') || '', contatoEmail: f.get('contatoEmail') || '', contatoTelefone: f.get('contatoTelefone') || '',
           observacoes: f.get('observacoes') || '', ativo: cliente ? f.get('ativo') === 'on' : true, unidades: f.getAll('unidades').map(String) };

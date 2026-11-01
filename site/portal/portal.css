@@ -82,7 +82,6 @@
  #production-print .production-critical{background:#fff;border:1px solid #555;border-left-width:3px}
 }
 
-.portal-readonly-note{margin:0 0 12px}
 .unit-context{display:flex;align-items:center;gap:20px;margin:0 0 24px;padding:16px 20px;background:var(--paper,#fff);border:1px solid #dde4ec;border-radius:12px}.unit-context .field-label{flex:1;max-width:520px;min-width:0}.unit-context select{width:100%;max-width:100%}.unit-context p{flex:1;font-size:12px;color:#586678;line-height:1.5}@media(max-width:640px){.unit-context{display:block;padding:14px}.unit-context p{margin:10px 0 0}}
 /* Assinatura: preços e condições aparecem antes da confirmação. */
 .billing-dialog {width:min(920px,calc(100vw - 28px));max-width:920px}
@@ -902,3 +901,35 @@ tbody tr:hover{background:var(--sf-papel3)}
   .entrada-luz i,.entrada-formulario{animation:none}
 }
 @media print{.entrada{display:none}}
+
+/* Sem ornamentos de interface genérica (pedido de 01/11/2026):
+   - ícones do menu desenhados em SVG, um só traço;
+   - fonte mono só onde é dado; nos rótulos, a fonte do texto;
+   - o rótulo do cartão vira subtítulo abaixo do título, em caixa normal;
+   - avisos com borda fina igual nos quatro lados, sem faixa à esquerda. */
+:root{--mono:var(--sf-font-body),"Figtree","Segoe UI",Arial,sans-serif}
+.nav-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;font-size:0}
+.nav-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.card-heading>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.card-kicker{order:2;font:500 13px/1.45 var(--mono);letter-spacing:0;text-transform:none;color:var(--sf-tinta3)}
+.dialog-head>div{display:flex;flex-direction:column;gap:2px}
+.dialog-head>div>span{order:2;font:500 13px/1.45 var(--mono);letter-spacing:0;text-transform:none;color:var(--sf-tinta3)}
+.callout{border:1px solid var(--sf-linha);border-radius:var(--sf-raio2);background:var(--sf-papel2);color:var(--sf-tinta2);font-size:13.5px;line-height:1.6}
+.model-critical.callout{border:1px solid #F3C4BF;border-left:4px solid var(--sf-critico);background:var(--sf-criticoFundo)}
+.production-critical{border:1px solid #E9CFA6;background:#fff6e8}
+.legal-upcoming,.training-result{border:1px solid var(--sf-linha)}
+.mural-card.is-important{border:1px solid #EBD3A3;background:var(--sf-atencaoFundo)}
+td,.metric-value,.metric strong{font-variant-numeric:tabular-nums}
+.eyebrow-page{display:none}
+.nav-heading{font:600 12.5px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--sf-tinta3)}
+.demo-ribbon>span{font:600 13px/1.4 var(--mono);letter-spacing:0}
+#today-date{letter-spacing:0;text-transform:none}
+.list-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.workspace-caption{font-family:var(--mono);letter-spacing:0;text-transform:none}
+/* Idioma do portal (i18n.js): o mesmo controle da tela de entrada, menor. */
+.portal-idioma{display:inline-flex;flex:none;padding:2px;border:1px solid var(--sf-linha);border-radius:999px;background:#fff}
+.portal-idioma button{min-width:36px;height:30px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:var(--sf-tinta3);font:600 12.5px/1 var(--sf-font-body),"Figtree","Segoe UI",Arial,sans-serif;letter-spacing:.02em;cursor:pointer}
+.portal-idioma button:hover{color:var(--sf-tinta)}
+.portal-idioma button[aria-pressed="true"]{background:var(--sf-tinta);color:#fff}
+.portal-idioma button:focus-visible{outline:2px solid var(--sf-acento);outline-offset:1px}
+@media(max-width:650px){.portal-idioma button{min-width:34px;height:30px;padding:0 7px}}
