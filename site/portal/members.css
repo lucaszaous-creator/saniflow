@@ -1,13 +1,10 @@
 /* As cores vêm de design-tokens.css (proposta v3). */
-.sidebar .nav-item{min-height:44px;font-size:12px}.sidebar .nav-item.active{background:var(--sf-acentoFundo);color:var(--sf-acento)}
-.field-label{font-size:12px}.field-label input,.field-label select,.field-label textarea{font-size:14px;min-height:44px}
-.dialog-hint{font-size:13px!important;line-height:1.7}.dialog-form{gap:16px}.inline-link{font-size:12px;min-height:32px}
-.record-card p,.record-card-foot{font-size:12px}.record-facts span{font-size:11px}.record-card h2{font-size:18px}
-.table-wrap td,.table-wrap th{font-size:12px!important;line-height:1.6}.callout{font-size:12px}.button{font-size:13px}
-.team-summary{display:grid;grid-template-columns:150px 150px 1fr;gap:24px;padding:24px;border:1px solid var(--sf-linha);border-radius:16px;background:var(--sf-acentoFundo);margin-bottom:24px}
-.team-summary>div{display:flex;flex-direction:column;gap:8px}.team-summary span,.member-units>span{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--sf-tinta4)}
-.team-summary strong{font-size:32px;line-height:1}.team-summary small{font-size:16px;font-weight:400;color:var(--sf-tinta4)}.team-summary p{font-size:13px;line-height:1.7;margin:0}
-.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.member-card{padding:22px;border:1px solid var(--sf-linha);border-radius:16px;background:white;display:flex;flex-direction:column}
+/* Tamanhos de texto, tabelas, botões e menu seguem o padrão da landing em portal.css: aqui fica só o que é da equipe. */
+.dialog-form{gap:16px}
+.team-summary{display:grid;grid-template-columns:150px 150px 1fr;gap:24px;padding:24px;border:1px solid var(--sf-acentoFundo);border-radius:var(--sf-raio3);background:var(--sf-acentoFundo);margin-bottom:24px}
+.team-summary>div{display:flex;flex-direction:column;gap:8px}.team-summary span,.member-units>span{font-size:13px;font-weight:600;color:var(--sf-tinta3)}
+.team-summary strong{font:800 40px/1 var(--sf-font-display),sans-serif;letter-spacing:-.04em}.team-summary small{font-size:16px;font-weight:400;color:var(--sf-tinta4)}.team-summary p{font-size:13px;line-height:1.7;margin:0}
+.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.member-card{padding:22px;border:1px solid var(--sf-linha);border-radius:var(--sf-raio3);background:var(--sf-papel);display:flex;flex-direction:column}
 .member-card-head,.member-actions{display:flex;justify-content:space-between;gap:12px;align-items:center}.member-card h2{font-size:18px;margin:18px 0 5px}.member-email{font-size:12px;color:var(--sf-tinta4);overflow-wrap:anywhere;margin-bottom:12px}
 .member-role{font-size:12px;font-weight:600;color:var(--sf-acento)}.member-units{border-top:1px solid var(--sf-linha);margin-top:20px;padding-top:16px;flex:1}.member-units p{font-size:13px;line-height:1.6;margin:10px 0}.member-units small{display:block;color:var(--sf-tinta4);font-size:11px;margin-top:4px}
 .member-actions{border-top:1px solid var(--sf-linha);padding-top:16px;margin-top:16px;flex-wrap:wrap}.member-dialog{width:min(760px,calc(100vw - 24px));max-width:760px}

@@ -24,7 +24,7 @@ ROTAS_IOS = RAIZ / "ios/Saniflow/Telas/TelaRaiz.swift"
 TELAS = {
     "home": (None, "TelaInicio.kt", "TelaInicio.swift",
              {"Android": ("InicioCompacto", "InicioAmplo", "ResumoDaUnidade"),
-              "iOS": ("FaixaDeContadores",)}),
+              "iOS": ("CartaoDeMetrica", "LinhaDePendencia")}),
     "visits": (None, "TelaVisitas.kt", "TelaVisitas.swift",
                {"Android": ("IndicadoresDaArea", "CartaoDeRegistro"),
                 "iOS": ("LinhaDeLista",)}),

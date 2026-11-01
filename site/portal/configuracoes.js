@@ -59,7 +59,7 @@
     function render() {
       reiniciarSeTrocouConta();
       if (!identidade && !falha) void carregar();
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">ADMINISTRAÇÃO</span><h1 tabindex="-1">Configurações</h1><p>Como a sua consultoria aparece nos relatórios e o que chega no seu e-mail.</p></div></header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Configurações</h1><p>Como a sua consultoria aparece nos relatórios e o que chega no seu e-mail.</p></div></header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-identity-retry>Tentar de novo</button></div>`;
       if (!identidade) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando a identidade…</p></section>`;
       const editavel = podeEditar();

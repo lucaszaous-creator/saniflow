@@ -56,7 +56,7 @@
     function render() {
       reiniciarSeTrocouConta();
       if (!lista && !falha) void carregar();
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">SEGURANÇA ALIMENTAR</span><h1 tabindex="-1">Fornecedores</h1><p>Quem entrega para as unidades e se os documentos estão em dia.</p></div>${gestao() ? '<div class="page-header-actions"><button class="button button-primary" type="button" data-supplier-new>Novo fornecedor</button></div>' : ''}</header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Fornecedores</h1><p>Quem entrega para as unidades e se os documentos estão em dia.</p></div>${gestao() ? '<div class="page-header-actions"><button class="button button-primary" type="button" data-supplier-new>Novo fornecedor</button></div>' : ''}</header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-supplier-retry>Tentar de novo</button></div>`;
       if (!lista) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando fornecedores…</p></section>`;
       const categorias = [...new Set(lista.flatMap(f => f.categorias || []))].sort((a, b) => a.localeCompare(b, 'pt-BR'));

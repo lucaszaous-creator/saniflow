@@ -154,7 +154,7 @@
       const hoje = hojeIso();
       const { lotes, fichas, insumos } = registros();
       const rastreaveis = insumosRastreaveis(fichas, insumos);
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">PRODUÇÃO · RASTREABILIDADE</span><h1 tabindex="-1">Recolhimento</h1><p>Do insumo ou do lote ao que foi produzido com ele, em todas as unidades autorizadas. Marque os lotes que saem de uso e emita o relatório.</p></div><div class="page-header-actions"><button class="button button-secondary button-small" type="button" data-action="go:lots">Validades e lotes</button><button class="button button-secondary button-small" type="button" data-action="go:products">Fichas técnicas</button></div></header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Recolhimento</h1><p>Do insumo ou do lote ao que foi produzido com ele, em todas as unidades autorizadas. Marque os lotes que saem de uso e emita o relatório.</p></div><div class="page-header-actions"><button class="button button-secondary button-small" type="button" data-action="go:lots">Validades e lotes</button><button class="button button-secondary button-small" type="button" data-action="go:products">Fichas técnicas</button></div></header>`;
 
       let blocoOrigem = '';
       const loteOrigem = origem ? lotes.find(l => l.id === origem || l._lote?._recordId === origem || l.codigo === origem) : null;
