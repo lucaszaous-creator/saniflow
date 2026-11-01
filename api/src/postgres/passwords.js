@@ -6,7 +6,7 @@ export const digest=value=>createHash('sha256').update(String(value)).digest('he
 export const strongPassword=value=>typeof value==='string'&&value.length>=12&&value.length<=128
   &&/[a-z]/.test(value)&&/[A-Z]/.test(value)&&/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value);
 export async function hashPassword(value){
-  if(!strongPassword(value))throw Object.assign(new Error('Use uma senha de 12 a 128 caracteres com maiúscula, minúscula, número e símbolo.'),{statusCode:400});
+  if(!strongPassword(value))throw Object.assign(new Error('Use uma senha de 12 a 128 caracteres com maiúscula, minúscula, número e símbolo.'),{statusCode:400,codigo:'SENHA_FRACA'});
   return derivedHash(value);
 }
 // PIN do aparelho da cozinha: a regra (6 dígitos, sem trivial) é conferida antes,

@@ -6,6 +6,7 @@ import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-ap
 import { startLocalTrial } from './local-trial.mjs';
 import { erroDoPin } from '../src/regra-do-pin.js';
 import { PIN_REFUSED_MESSAGE,PIN_LOCKED_MESSAGE } from '../src/shared-devices.js';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Item 9 · Assinatura por PIN em aparelho compartilhado (docs/plano-ondas-1-4.md).
 // O simulador local espelha a migration 20261030110000 e o serviço do
@@ -27,7 +28,7 @@ async function setup(t){
   const admin={origin,cookie:web.headers['set-cookie'].map(value=>value.split(';')[0]).join('; '),'x-csrf-token':web.json().csrfToken};
   const member=async(nome,email,unidades)=>{
     const r=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome,email,senha:password,perfil:'equipeCozinha',unidades}});
-    assert.equal(r.statusCode,200,r.body);return r.json().membro.id;
+    assert.equal(r.statusCode,200,r.body);await trocarSenhaProvisoria(app,{email,senha:password});return r.json().membro.id;
   };
   return {app,admin,member,advance:ms=>{clock+=ms;}};
 }

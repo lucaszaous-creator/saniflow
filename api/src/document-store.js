@@ -24,5 +24,17 @@ export function postgresDocumentStore(env,{Pool=pg.Pool}={}){
     const result=await pool.query('select app_private.approve_document_upload($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::text,$7::uuid) as approved',
       [actorId,organizationId,unitId,recordId,path,sha256,sessionId]);
     if(result.rows[0]?.approved!==true)throw new Error('A aprovação do arquivo não foi confirmada.');
+  },
+  // PDF repetido: caminho já aprovado com o mesmo hash para o mesmo documento,
+  // conferindo sessão e permissão como a aprovação. Banco sem a migration
+  // 20261101100000 responde como antes (grava outro objeto).
+  async existing({actorId,organizationId,unitId,recordId,sha256,sessionId}){
+    if(!/^[0-9a-f]{64}$/.test(sha256||'')||!sessionId)return null;
+    try{
+      const result=await pool.query('select app_private.existing_document_upload($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::uuid) as path',
+        [actorId,organizationId,unitId,recordId,sha256,sessionId]);
+      const path=result.rows[0]?.path;
+      return typeof path==='string'&&path.startsWith(`${organizationId}/${unitId}/${recordId}/`)?path:null;
+    }catch(error){if(error.code==='42883')return null;throw error;}
   },close:()=>pool.end()};
 }

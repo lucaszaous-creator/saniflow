@@ -46,8 +46,18 @@ export function renderizar(mensagem) {
     const titulo = `Você entrou na equipe de ${mensagem.organizacao}`;
     return {
       assunto: `Seu acesso ao Bopra (${mensagem.organizacao})`,
-      texto: `Olá, ${mensagem.nome}. ${mensagem.organizacao} criou seu acesso ao Bopra com o e-mail ${mensagem.email}. Entre em ${mensagem.url} com a senha que recebeu de quem fez seu cadastro. Se não recebeu a senha, use "Esqueci minha senha" na tela de entrada.`,
-      html: moldura({ titulo, corpoHtml: `<p>Olá, ${escapar(mensagem.nome)}. ${escapar(mensagem.organizacao)} criou seu acesso ao Bopra, onde a equipe registra temperaturas, validades, visitas e ações corretivas.</p>${tabela([['E-mail de acesso', mensagem.email], ['Perfil', mensagem.perfil || '—']])}<p>Entre com a senha que recebeu de quem fez seu cadastro. Se não recebeu, use <b>Esqueci minha senha</b> na tela de entrada.</p>`, botao: { texto: 'Entrar no Bopra', url: mensagem.url } }),
+      texto: `Olá, ${mensagem.nome}. ${mensagem.organizacao} criou seu acesso ao Bopra com o e-mail ${mensagem.email}. Entre em ${mensagem.url} com a senha provisória que recebeu de quem fez seu cadastro. No primeiro acesso, você cria a sua própria senha. Se não recebeu a senha, use "Esqueci minha senha" na tela de entrada.`,
+      html: moldura({ titulo, corpoHtml: `<p>Olá, ${escapar(mensagem.nome)}. ${escapar(mensagem.organizacao)} criou seu acesso ao Bopra, onde a equipe registra temperaturas, validades, visitas e ações corretivas.</p>${tabela([['E-mail de acesso', mensagem.email], ['Perfil', mensagem.perfil || '—']])}<p>Entre com a senha provisória que recebeu de quem fez seu cadastro. No primeiro acesso, você cria a sua própria senha. Se não recebeu, use <b>Esqueci minha senha</b> na tela de entrada.</p>`, botao: { texto: 'Entrar no Bopra', url: mensagem.url } }),
+    };
+  }
+  if (tipo === 'pedido_acesso') {
+    // Pedido da landing para o comercial. Tudo o que veio da pessoa é escapado.
+    const titulo = `Pedido de acesso: ${mensagem.empresa}`;
+    const linhas = [['Nome', mensagem.nome], ['Empresa', mensagem.empresa], ['E-mail', mensagem.contato], ['Telefone', mensagem.telefone || '—'], ['Recebido em', dataHora(mensagem.recebidoEm)]];
+    return {
+      assunto: `Pedido de acesso ao Bopra: ${mensagem.empresa}`,
+      texto: `${linhas.map(([rotulo, valor]) => `${rotulo}: ${valor}`).join('\n')}\n\nMensagem:\n${mensagem.mensagem || '(sem mensagem)'}\n\nResponda a este e-mail para falar com ${mensagem.nome}.`,
+      html: moldura({ titulo, corpoHtml: `<p>Chegou um pedido de acesso pela página do Bopra.</p>${tabela(linhas)}<p style="white-space:pre-wrap">${escapar(mensagem.mensagem || '(sem mensagem)')}</p><p>Responda a este e-mail para falar com ${escapar(mensagem.nome)}.</p>`, rodape: 'Pedido enviado pelo formulário de contato do site do Bopra.' }),
     };
   }
   if (tipo === 'alerta_temperatura') {

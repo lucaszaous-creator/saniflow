@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import { frase,linkDoMapa,metros,pontoValido,checkInError,localizacaoDaVisita } from '../src/checkin.js';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Check-in e check-out da visita com localização (G7, docs/varredura-concorrentes-2026-10-28.md).
 // 1) api/src/checkin.js segue os casos do núcleo (core/src/test/resources/checkin-casos.json).
@@ -58,6 +59,7 @@ test('servidor local: check-in da dona aceito, imutável, check-out no encerrame
   const dona={authorization:'Bearer '+mobile.json().token};
   const membro=await app.inject({method:'POST',url:'/v1/portal/membros',headers:web,payload:{operacaoId:randomUUID(),nome:'Ana Visitas',email:'ana-checkin@example.invalid',senha:password,perfil:'nutricionista',unidades:[{unidadeId:localIds.unit,modulos:['visitas']}]}});
   assert.equal(membro.statusCode,200,membro.body);
+  await trocarSenhaProvisoria(app,{email:'ana-checkin@example.invalid',senha:password});
   const outra={authorization:'Bearer '+(await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email:'ana-checkin@example.invalid',senha:password}})).json().token};
   const sync=async(headers,changes)=>(await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',headers,payload:changes})).json();
   const visita=randomUUID(),inicio=Date.now()-60_000;

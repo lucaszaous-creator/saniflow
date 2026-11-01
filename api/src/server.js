@@ -8,7 +8,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { validateEnvironment } from './environment.js';
 import { bindRequestSignal } from './network.js';
-import { accountLimiter } from './account-limit.js';
+import { accountLimiter,failureLimiter } from './account-limit.js';
+import { emailSchema,strongPasswordSchema,strongPasswordPattern,passwordRule } from './member-contracts.js';
 import { validatedPdf } from './pdf-validation.js';
 import { registerStripe } from './stripe-billing.js';
 import { postgresStripeReadiness } from './stripe-readiness.js';
@@ -33,10 +34,18 @@ import { registerManutencao } from './manutencao.js';
 import { registerRotinas } from './rotinas.js';
 import { localizacaoDaVisita } from './checkin.js';
 
-export async function buildApp({env=process.env,logger,fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5}={}){
+export async function buildApp({env=process.env,logger,notifyImplementation,changePasswordImplementation,loginLimiterOptions={},fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5}={}){
 environmentValidator(env);
 const backend=backendImplementation??await postgresBackend(env);
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim()).filter(Boolean));
+// Site público (landing): só o pedido de acesso aceita esta origem, sem cookie
+// nem CORS (o Caddy do site repassa o caminho na mesma origem).
+const siteOrigins=new Set((env.SITE_ORIGIN||'').split(',').map(value=>value.trim()).filter(Boolean));
+for(const value of siteOrigins){
+  let url;try{url=new URL(value);}catch{throw new Error('SITE_ORIGIN inválida.');}
+  if(url.origin!==value||(env.NODE_ENV==='production'&&url.protocol!=='https:'))throw new Error('SITE_ORIGIN precisa ser uma origem exata, com HTTPS em produção.');
+}
+const contactEmail=(env.CONTATO_EMAIL||'').trim().toLowerCase();
 const port=Number(env.API_PORT||8080);
 const host=env.API_HOST||'0.0.0.0';
 const secureCookies=env.COOKIE_SECURE!=='false';
@@ -86,6 +95,8 @@ await app.register(cors,{
   exposedHeaders:['X-Saniflow-File-Revision'],
   origin(origin,callback){
     if(!origin||webOrigins.has(origin))return callback(null,true);
+    // Origem do site: sem cabeçalho CORS (a chamada é na mesma origem), sem recusa aqui.
+    if(siteOrigins.has(origin))return callback(null,false);
     return callback(Object.assign(new Error('Origem não permitida.'),{statusCode:403}),false);
   }
 });
@@ -102,9 +113,18 @@ function unitTimeZone(unit){
   }
   return zone;
 }
-const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'},senha:{type:'string',minLength:8,maxLength:128}}}};
-const limitLoginAccount=accountLimiter();
-const loginPreHandler=async(request,reply)=>limitLoginAccount(request,reply);
+const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:emailSchema,senha:{type:'string',minLength:8,maxLength:128}}}};
+// A1: por conta, contam só as falhas; o sucesso zera; espera progressiva de
+// no máximo 1 minuto no lugar do bloqueio de 15 (account-limit.js).
+const loginFailures=failureLimiter(loginLimiterOptions);
+const loginPreHandler=async(request,reply)=>loginFailures.check(request,reply);
+const loginOnResponse=async request=>loginFailures.release(request);
+// A4: a recuperação também tem limite por conta. Passado o limite, a resposta é
+// a mesma 202 de sempre, sem carta nova: não revela se a conta existe.
+const recoveryPerAccount=accountLimiter({max:3});
+const accountLimited=(limiter,request)=>{try{limiter(request,{header(){}});return false;}catch(error){if(error.statusCode===429)return true;throw error;}};
+const passwordChangeRequired=user=>user?.app_metadata?.trocaDeSenhaObrigatoria===true;
+const passwordChangeError=()=>Object.assign(new Error('Troque a senha provisória antes de continuar.'),{statusCode:403,codigo:'TROCA_DE_SENHA_OBRIGATORIA'});
 // Accept existing client refresh-token contracts; the backend validates token format.
 const refreshSchema={body:{...jsonObject,required:['renovacao'],properties:{renovacao:{type:'string',minLength:12,maxLength:4096}}}};
 const logoutSchema={body:{...jsonObject,properties:{renovacao:{anyOf:[{type:'string',minLength:1,maxLength:4096},{type:'null'}]}}}};
@@ -174,11 +194,12 @@ async function accountFor(supabase,user,{comRoteiros=false}={}){
   const conta={id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
     registroProfissional:account.registroProfissional??null,organizacao:{id:account.organizacao.id,nome:account.organizacao.nome,pais:regiao.pais},
     idioma:regiao.idioma,regiao};
+  if(passwordChangeRequired(user))conta.trocaDeSenhaObrigatoria=true;
   if(comRoteiros&&Array.isArray(account.roteiros))Object.defineProperty(conta,'roteiros',{value:account.roteiros,enumerable:false});
   return conta;
 }
 
-async function requireBearer(request){
+async function requireBearer(request,{allowPendingPassword=false}={}){
   const header=request.headers.authorization||'';
   const match=header.match(/^Bearer ([A-Za-z0-9._~-]{20,8192})$/);
   if(!match)throw Object.assign(new Error('Autenticação necessária.'),{statusCode:401});
@@ -186,10 +207,11 @@ async function requireBearer(request){
   const supabase=client({Authorization:`Bearer ${token}`},request.serviceSignal);
   const {data,error}=await supabase.auth.getUser(token);
   if(error||!data?.user)throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
+  if(!allowPendingPassword&&passwordChangeRequired(data.user))throw passwordChangeError();
   return {supabase,user:data.user,token,sessionId:data.sessionId};
 }
 
-async function requireWebSession(request,reply){
+async function requireWebSession(request,reply,{allowPendingPassword=false}={}){
   const access=request.cookies[COOKIE_ACCESS];
   const refresh=request.cookies[COOKIE_REFRESH];
   if(!access||!refresh){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
@@ -200,6 +222,7 @@ async function requireWebSession(request,reply){
   const {data:verified,error:verifyError}=await supabase.auth.getUser(session.access_token);
   if(verifyError||!verified?.user){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   authCookies(reply,session);
+  if(!allowPendingPassword&&passwordChangeRequired(verified.user))throw passwordChangeError();
   const account=await accountFor(supabase,verified.user);
   return {supabase,user:verified.user,session,account,sessionId:verified.sessionId||session.session_id};
 }
@@ -214,7 +237,10 @@ function mobileSessionBody(session,account){
     registroProfissional:account.registroProfissional,
     perfil:roles[account.perfil]||'CLIENTE',
     idioma:account.idioma,pais:account.regiao.pais,servicos:account.regiao.servicos,
-    renovacao:session.refresh_token
+    renovacao:session.refresh_token,
+    // A3: com senha provisória, as rotas de dados respondem 403
+    // TROCA_DE_SENHA_OBRIGATORIA até POST /v1/acesso/trocar-senha.
+    trocaDeSenhaObrigatoria:account.trocaDeSenhaObrigatoria===true
   };
 }
 function sanitizeChanges(value,user){
@@ -340,6 +366,14 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
   // Ocorrências (G8): quem tem a unidade registra, sem módulo na liberação; o cliente só lê.
   writeUnitsByModule.ocorrencias=manager?(unitRows||[]).map(unit=>unit.id):account.perfil==='equipeCozinha'?ownUnitIds:[];
   writeModules.ocorrencias=writeUnitsByModule.ocorrencias.length>0;
+  // B3: o que cada perfil lê, por módulo, para o menu do portal. Gestão: todas
+  // as unidades; os demais (inclusive o cliente): a liberação da unidade, com os
+  // mesmos atalhos de leitura do banco (etiquetagem lê validades; rotulagem lê
+  // fichas) e ocorrências em toda unidade liberada.
+  const readsModule=(granted,module)=>granted.includes(module)||module==='validades'&&granted.includes('etiquetagem')||module==='fichas'&&granted.includes('rotulagem');
+  const readUnitsByModule=Object.fromEntries([...writableModules,'ocorrencias'].map(module=>[module,manager
+    ?(unitRows||[]).map(unit=>unit.id)
+    :(module==='ocorrencias'?[...ownUnitIds]:[...new Set(ownGrants.filter(grant=>readsModule(grant.modules||[],module)).map(grant=>grant.unit_id))]).filter(id=>unitsById.has(id))]));
   const visits=portalRecords(snapshot,'visita').filter(row=>unitsById.has(row.unitId));
   const answers=portalRecords(snapshot,'resposta_de_visita');
   const visitsById=new Map(visits.map(row=>[row.id,row]));
@@ -527,7 +561,7 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
   // (publicado e não substituído por outra versão publicada).
   const currentTemplates=vigentes(templates.map(template=>template.corpo));
   const roteiros=templates.map(template=>({...template,vigente:currentTemplates.has(template.id)}));
-  return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,roteiros,canManageTemplates:manager,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,_geradoEm:snapshot?.geradoEm||null,
+  return {canManageUnits:manager,units,routines:routineRows,issues:issueRows,actions,appointments:appointmentRows,lots:lotRows,temperatures:temperatureRows,documents:documentRows,roteiros,canManageTemplates:manager,products,fichas,insumos:insumoRows,team,labels,disposals:disposalRows,canSeeCosts,equipment:equipmentRows,canWriteVisits,writeModules,writeUnitsByModule,readUnitsByModule,_geradoEm:snapshot?.geradoEm||null,
     ocorrencias:projetarOcorrencias(portalRecords(snapshot,'ocorrencia').filter(row=>unitsById.has(row.unitId)),{unitName,lotes:lots})};
 }
 
@@ -546,11 +580,13 @@ app.get('/ready',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(_requ
   }catch{return reply.code(503).send({status:'unavailable'});}
 });
 
-app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:loginRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,onResponse:loginOnResponse,config:{rateLimit:{max:loginRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   const email=request.body.email.trim().toLowerCase();
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
-  if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
+  if(error&&error.status>=500)return reply.code(503).send({erro:'O acesso está indisponível. Tente novamente em alguns minutos.'});
+  if(error||!data?.session||!data?.user){loginFailures.failure(request);return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
+  loginFailures.success(request);
   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}
   catch(error){await supabase.auth.signOut({scope:'local'}).catch(()=>{});throw error;}
 });
@@ -713,16 +749,17 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
 // Recuperação compartilhada entre portal e app. As rotas web exigem a origem do
 // portal; as do app seguem /v1/acesso/entrar, sem cookies e sem origem.
 const recoveryRequestOptions={
-  schema:{body:{...jsonObject,required:['email'],properties:{email:{type:'string',minLength:3,maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'}}}},
+  schema:{body:{...jsonObject,required:['email'],properties:{email:emailSchema}}},
   config:{rateLimit:{max:3,timeWindow:'15 minutes'}}
 };
 const recoveryResetOptions={
   schema:{body:{...jsonObject,required:['tokenHash','senha'],properties:{
     tokenHash:{type:'string',minLength:20,maxLength:512,pattern:'^[A-Za-z0-9_-]+$'},
-    senha:{type:'string',minLength:12,maxLength:128,pattern:'^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$'}
+    senha:strongPasswordSchema
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
 };
 async function requestRecovery(request,reply,redirectTo){
+  if(accountLimited(recoveryPerAccount,request))return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
   const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo});
   if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
   return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
@@ -734,7 +771,7 @@ async function resetPassword(request,reply,{web}){
   let passwordChanged=false;
   try{
     const {error:updateError}=await supabase.auth.updateUser({password:request.body.senha});
-    if(updateError)return reply.code(400).send({erro:'Não foi possível definir esta senha. Solicite outro link e escolha uma senha diferente, seguindo as regras da organização.'});
+    if(updateError)return reply.code(400).send({erro:'Não foi possível definir esta senha. Solicite outro link e escolha uma senha diferente, seguindo as regras da organização.',codigo:updateError.code==='SENHA_FRACA'?'SENHA_FRACA':'REDEFINICAO_RECUSADA'});
     passwordChanged=true;
     if(web)clearAuthCookies(reply);
     return reply.send({mensagem:'Senha redefinida. Entre novamente com sua nova senha.'});
@@ -757,11 +794,13 @@ app.post('/v1/web/acesso/redefinir',recoveryResetOptions,async(request,reply)=>{
   return resetPassword(request,reply,{web:true});
 });
 
-app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,config:{rateLimit:{max:loginRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,onResponse:loginOnResponse,config:{rateLimit:{max:loginRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email:request.body.email.trim().toLowerCase(),password:request.body.senha});
-  if(error||!data?.session||!data?.user)return reply.code(401).send({erro:'E-mail ou senha não conferem.'});
+  if(error&&error.status>=500)return reply.code(503).send({erro:'O acesso está indisponível. Tente novamente em alguns minutos.'});
+  if(error||!data?.session||!data?.user){loginFailures.failure(request);return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
+  loginFailures.success(request);
   const {data:verified,error:verifyError}=await supabase.auth.getUser(data.session.access_token);
   if(verifyError||!verified?.user){await supabase.auth.signOut({scope:'local'});return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
   let account;
@@ -769,12 +808,12 @@ app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler
   catch(error){await supabase.auth.signOut({scope:'local'}).catch(()=>{});throw error;}
   authCookies(reply,data.session);
   const csrf=csrfToken();csrfCookie(reply,csrf);
-  return reply.send({usuario:account,csrfToken:csrf});
+  return reply.send({usuario:account,csrfToken:csrf,trocaDeSenhaObrigatoria:account.trocaDeSenhaObrigatoria===true});
 });
 
 app.get('/v1/web/acesso/sessao',async(request,reply)=>{
   requireWebOrigin(request);
-  const context=await requireWebSession(request,reply);
+  const context=await requireWebSession(request,reply,{allowPendingPassword:true});
   let csrf=request.cookies[COOKIE_CSRF];
   if(!csrf){csrf=csrfToken();csrfCookie(reply,csrf);}
   return reply.send({usuario:context.account,csrfToken:csrf});
@@ -783,11 +822,86 @@ app.get('/v1/web/acesso/sessao',async(request,reply)=>{
 app.post('/v1/web/acesso/sair',{schema:{body:{type:'object',additionalProperties:false}}},async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   try{
-    const context=await requireWebSession(request,reply);
+    const context=await requireWebSession(request,reply,{allowPendingPassword:true});
     await context.supabase.auth.signOut({scope:'local'});
   }catch(error){if(error.statusCode!==401)request.log.warn('A revogação web não foi confirmada pelo Auth.');}
   clearAuthCookies(reply);
   return reply.code(204).send();
+});
+
+// A3: troca da senha pela própria pessoa. A senha definida pelo gestor é
+// provisória (app_metadata.trocaDeSenhaObrigatoria); até a troca, as rotas de
+// dados respondem 403 TROCA_DE_SENHA_OBRIGATORIA. A troca também serve a quem
+// já tem senha própria. Erros: 400 SENHA_FRACA, SENHA_ATUAL_INCORRETA,
+// SENHA_IGUAL_A_ATUAL; 429 AGUARDE (falhas por conta, como no login).
+const passwordChangeSchema={body:{...jsonObject,required:['senhaAtual','novaSenha'],properties:{
+  senhaAtual:{type:'string',minLength:1,maxLength:128},novaSenha:strongPasswordSchema
+}}};
+const passwordChangeFailures=failureLimiter({keyOf:request=>request.passwordChangeAccount});
+const passwordChangeErrors={
+  SENHA_ATUAL_INCORRETA:'A senha atual não confere.',
+  SENHA_IGUAL_A_ATUAL:'Escolha uma senha diferente da atual.',
+  SENHA_FRACA:passwordRule
+};
+async function changePassword(request,reply,context,accessToken){
+  // A janela de falhas é da conta (id), não do corpo enviado.
+  request.passwordChangeAccount=context.user.id;
+  try{
+    passwordChangeFailures.check(request,reply);
+    const {senhaAtual,novaSenha}=request.body;
+    const outcome=typeof context.supabase.auth.changePassword==='function'
+      ?await context.supabase.auth.changePassword({currentPassword:senhaAtual,newPassword:novaSenha})
+      :changePasswordImplementation?await changePasswordImplementation({userId:context.user.id,accessToken,currentPassword:senhaAtual,newPassword:novaSenha})
+      :{error:{code:'INDISPONIVEL',status:503}};
+    const code=outcome?.error?.code;
+    if(!outcome?.error)passwordChangeFailures.success(request);
+    else if(code==='SENHA_ATUAL_INCORRETA')passwordChangeFailures.failure(request);
+    if(passwordChangeErrors[code])return reply.code(400).send({erro:passwordChangeErrors[code],codigo:code});
+    if(outcome?.error?.status===401||code==='28000'){clearAuthCookies(reply);return reply.code(401).send({erro:'Sessão encerrada. Entre novamente.'});}
+    if(outcome?.error)return reply.code(503).send({erro:'A troca de senha está indisponível. Tente novamente em alguns minutos.',codigo:'TROCA_INDISPONIVEL'});
+    return reply.send({mensagem:'Senha trocada.',trocaDeSenhaObrigatoria:false});
+  }finally{passwordChangeFailures.release(request);}
+}
+app.post('/v1/web/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:10,timeWindow:'15 minutes'}}},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply,{allowPendingPassword:true});
+  return changePassword(request,reply,context,context.session.access_token);
+});
+app.post('/v1/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:10,timeWindow:'15 minutes'}}},async(request,reply)=>{
+  const context=await requireBearer(request,{allowPendingPassword:true});
+  return changePassword(request,reply,context,context.token);
+});
+
+// Pedido de acesso da landing (B2). Público: sem cookie, sem CSRF, só da origem
+// do portal ou do site (SITE_ORIGIN). Vai para a fila de e-mail, ao endereço
+// comercial (CONTATO_EMAIL, o mesmo que o publicar-site.mjs põe no
+// data-contact-email). `site` é um honeypot: preenchido, 202 sem enfileirar.
+// Responde só {ok:true}; nunca devolve dado de ninguém.
+const notify=notifyImplementation??backend.notify??null;
+const accessRequestText=(min,max)=>({type:'string',minLength:min,maxLength:max,pattern:'^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$'});
+app.post('/v1/web/pedido-acesso',{
+  schema:{body:{...jsonObject,required:['nome','email','empresa'],properties:{
+    nome:accessRequestText(2,160),email:emailSchema,empresa:accessRequestText(2,160),
+    telefone:{type:'string',maxLength:40,pattern:'^[0-9+()./ -]*$'},mensagem:accessRequestText(0,2000),site:{type:'string',maxLength:200}
+  }}},
+  config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  const origin=request.headers.origin;
+  if(typeof origin!=='string'||!(webOrigins.has(origin)||siteOrigins.has(origin)))throw Object.assign(new Error('Origem não permitida.'),{statusCode:403});
+  const body=request.body;
+  if(body.site)return reply.code(202).send({ok:true});
+  if(!notify||!contactEmail)return reply.code(503).send({erro:'O pedido de acesso está indisponível. Escreva para o e-mail de contato da página.',codigo:'PEDIDO_INDISPONIVEL'});
+  const linha=value=>String(value||'').replace(/\s+/g,' ').trim();
+  try{
+    await notify({tipo:'pedido_acesso',email:contactEmail,responderPara:body.email.trim().toLowerCase(),
+      nome:linha(body.nome),empresa:linha(body.empresa),telefone:linha(body.telefone)||null,
+      contato:body.email.trim().toLowerCase(),mensagem:String(body.mensagem||'').trim().slice(0,2000)||null,
+      origem:origin,recebidoEm:new Date().toISOString()});
+  }catch{
+    request.log.warn('pedido de acesso não enfileirado');
+    return reply.code(503).send({erro:'O pedido de acesso está indisponível. Escreva para o e-mail de contato da página.',codigo:'PEDIDO_INDISPONIVEL'});
+  }
+  return reply.code(202).send({ok:true});
 });
 
 // Idioma da própria pessoa (fase 1 do espanhol). Só muda a língua da tela:
@@ -1470,13 +1584,17 @@ app.get('/v1/documentos/:id/arquivo',{schema:{params:documentParams},config:{rat
 });
 app.post('/v1/portal/documentos/:id/arquivo',{
   bodyLimit:15*1024*1024,config:{rateLimit:{max:8,timeWindow:'15 minutes'}},
+  // A5: origem, CSRF e sessão antes de ler o corpo de até 15 MB.
+  onRequest:async(request,reply)=>{
+    requireWebOrigin(request);requireCsrf(request);
+    request.documentContext=await requireWebSession(request,reply);
+  },
   schema:{params:documentParams,body:{...jsonObject,required:['conteudo','nome'],properties:{
     conteudo:{type:'string',minLength:8,maxLength:13981016,pattern:'^[A-Za-z0-9+/]+={0,2}$'},
     nome:{type:'string',minLength:1,maxLength:160}
   }}}
 },async(request,reply)=>{
-  requireWebOrigin(request);requireCsrf(request);
-  const context=await requireWebSession(request,reply);
+  const context=request.documentContext;
   let sessionId=context.sessionId||context.session?.session_id;
   try{sessionId ||=JSON.parse(Buffer.from(context.session.access_token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
   return storeDocumentPdf(context,sessionId,request,reply);
@@ -1486,13 +1604,18 @@ app.post('/v1/portal/documentos/:id/arquivo',{
 // PDF de uma página no próprio app; o servidor guarda só PDF.
 app.post('/v1/documentos/:id/arquivo',{
   bodyLimit:15*1024*1024,config:{rateLimit:{max:8,timeWindow:'15 minutes'}},
+  // A5: o token e a conta são conferidos antes de ler o corpo.
+  onRequest:async request=>{
+    const context=await requireBearer(request);
+    context.account=await accountFor(context.supabase,context.user);
+    request.documentContext=context;
+  },
   schema:{params:documentParams,body:{...jsonObject,required:['conteudo','nome'],properties:{
     conteudo:{type:'string',minLength:8,maxLength:13981016,pattern:'^[A-Za-z0-9+/]+={0,2}$'},
     nome:{type:'string',minLength:1,maxLength:160}
   }}}
 },async(request,reply)=>{
-  const context=await requireBearer(request);
-  context.account=await accountFor(context.supabase,context.user);
+  const context=request.documentContext;
   let sessionId=context.sessionId;
   try{sessionId ||=JSON.parse(Buffer.from(context.token.split('.')[1],'base64url').toString('utf8')).session_id;}catch{}
   return storeDocumentPdf(context,sessionId,request,reply);
@@ -1502,12 +1625,18 @@ async function storeDocumentPdf(context,sessionId,request,reply){
   if(!documentStore)return reply.code(503).send({erro:'O envio de documentos está indisponível. Tente novamente em alguns minutos.'});
   if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   const content=await validatedPdf(request.body.conteudo,request.body.nome);
+  const sha256=createHash('sha256').update(content).digest('hex');
+  const nome=request.body.nome.replace(/[\x00-\x1f\x7f/\\]/g,'_');
+  const approval={actorId:context.user.id,organizationId:document.organization_id,unitId:document.unit_id,recordId:document.record_id,sessionId,sha256};
+  // PDF repetido: o mesmo arquivo (hash) para o mesmo documento reaproveita o
+  // objeto já aprovado, com a mesma conferência de sessão e permissão.
+  const existing=documentStore.existing?await documentStore.existing(approval):null;
+  if(existing)return reply.code(200).send({caminho:existing,nome,reaproveitado:true});
   const path=`${document.organization_id}/${document.unit_id}/${document.record_id}/${randomBytes(16).toString('hex')}.pdf`;
   const {error}=await context.supabase.storage.from('saniflow-documentos').upload(path,content,{contentType:'application/pdf',upsert:false});
   if(error)return reply.code(403).send({erro:'Não foi possível enviar o PDF. Confira sua permissão e a configuração do armazenamento.'});
-  await documentStore.approve({actorId:context.user.id,organizationId:document.organization_id,unitId:document.unit_id,
-    recordId:document.record_id,path,sessionId,sha256:createHash('sha256').update(content).digest('hex')});
-  return reply.code(201).send({caminho:path,nome:request.body.nome.replace(/[\x00-\x1f\x7f/\\]/g,'_')});
+  await documentStore.approve({...approval,path});
+  return reply.code(201).send({caminho:path,nome});
 }
 app.post('/v1/portal/documentos/:id/download',{schema:{params:documentParams,body:jsonObject}},async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
@@ -1527,9 +1656,23 @@ app.setErrorHandler((error,request,reply)=>{
   if(reply.sent)return;
   const status=Number.isInteger(error.statusCode)&&error.statusCode>=400&&error.statusCode<600?error.statusCode:500;
   if(status>=500)request.log.error({name:error.name},'Falha inesperada na API');
+  if(error.validation&&weakPasswordValidation(error,request))return reply.code(400).send({erro:passwordRule,codigo:'SENHA_FRACA'});
   const message=error.code==='FST_ERR_HANDLER_TIMEOUT'?'O serviço demorou para responder. Tente novamente.':status>=500?'Serviço temporariamente indisponível.':error.validation?'Revise os campos enviados.':error.message;
-  return reply.code(status).send({erro:message});
+  const codigo=status<500&&typeof error.codigo==='string'?error.codigo:error.validation?'DADOS_INVALIDOS':undefined;
+  return reply.code(status).send(codigo?{erro:message,codigo}:{erro:message});
 });
+// B1: senha que não cumpre a regra, em rota que define senha (o campo usa
+// strongPasswordSchema), vira SENHA_FRACA, não "revise os campos".
+function weakPasswordValidation(error,request){
+  if(error.validationContext!=='body')return false;
+  const properties=request.routeOptions?.schema?.body?.properties||{};
+  return error.validation.some(item=>{
+    const field=String(item.instancePath||'').replace(/^\//,'');
+    return properties[field]?.pattern===strongPasswordPattern&&['pattern','minLength','maxLength'].includes(item.keyword);
+  });
+}
+// P5: 404 próprio, em JSON, sem o formato padrão do Fastify (que repete o caminho).
+app.setNotFoundHandler({preHandler:app.rateLimit?app.rateLimit({max:60,timeWindow:'1 minute'}):undefined},(request,reply)=>reply.code(404).send({erro:'Recurso não encontrado.',codigo:'NAO_ENCONTRADO'}));
 
 return app;
 }

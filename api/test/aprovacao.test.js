@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Aprovação do gerente em checagem crítica (docs/plano-ondas-1-4.md, item 10).
 // A decisão fica fora da medição, que é imutável depois da ação corretiva; o
@@ -22,6 +23,7 @@ async function bearer(app,credentials){
 test('a gestão aprova ou devolve com motivo; a medição com ação continua imutável e a equipe não decide',async t=>{
   const app=await setup(t),admin=await webLogin(app);
   await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Rita Equipe',email:'rita@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
+  await trocarSenhaProvisoria(app,{email:'rita@example.invalid',senha:password});
   const manager=await bearer(app,localCredentials),team=await bearer(app,{email:'rita@example.invalid',senha:password});
   const make=(registroId,corpo,versaoBase=0)=>({id:randomUUID(),entidade:'MEDICAO',registroId,tipo:versaoBase?'ATUALIZACAO':'CRIACAO',corpo:JSON.stringify({unidadeId:localIds.unit,...corpo}),criadaEmMillis:Date.now(),versaoBase});
   const sync=async(headers,change)=>(await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',headers,payload:[change]})).json();

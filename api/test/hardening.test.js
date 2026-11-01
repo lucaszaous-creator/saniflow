@@ -37,17 +37,21 @@ test('limite por conta compartilha caixa/espaços e libera após a janela',()=>{
   clock=1001;assert.doesNotThrow(()=>check({body:{email:'pessoa@example.invalid'}},reply));
 });
 
-test('rotas web e mobile compartilham limite da conta entre IPs',async t=>{
+test('rotas web e mobile compartilham as falhas da conta entre IPs, com espera progressiva',async t=>{
   let calls=0;
   const app=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.bopra.example'},logger:false,
     fetchImplementation:async()=>{calls++;return new Response(JSON.stringify({msg:'Invalid credentials'}),{status:400,headers:{'content-type':'application/json'}});}});
   t.after(()=>app.close());
-  for(let i=0;i<11;i++){
+  const statuses=[];
+  for(let i=0;i<8;i++){
     const response=await app.inject({method:'POST',url:i%2?'/v1/acesso/entrar':'/v1/web/acesso/entrar',remoteAddress:`192.0.2.${i+1}`,
       headers:{origin:'https://app.bopra.example'},payload:{email:'test@example.invalid',senha:'FakePassword123!'}});
-    assert.equal(response.statusCode,i<10?401:429,response.body);
+    statuses.push(response.statusCode);
+    if(response.statusCode===429){assert.equal(response.json().codigo,'AGUARDE');assert.ok(Number(response.headers['retry-after'])<=60);}
   }
-  assert.equal(calls,10);
+  // Cinco falhas livres; a sexta liga a espera, e as seguintes (em sequência) esperam.
+  assert.deepEqual(statuses,[401,401,401,401,401,401,429,429]);
+  assert.equal(calls,6);
 });
 
 test('PDF válido é aceito; assinatura falsa, corrupção, extensão e base64 são recusadas',async()=>{

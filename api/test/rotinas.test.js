@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import { ocorrencias,pendencias,rotuloDosDias,horarioNoTurno,horaLocal,projetarRotinas,erroNaProgramacao,MENSAGENS } from '../src/rotinas.js';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Rotinas da equipe com cobrança (G18, docs/varredura-concorrentes-2026-10-28.md).
 // 1) api/src/rotinas.js segue os casos do núcleo (core/src/test/resources/rotinas-casos.json).
@@ -71,7 +72,7 @@ async function cenario(t){
   assert.equal((await portal(change('ROTEIRO',v2,modelo({versao:2,substituiVersao:v1})))).statusCode,200);
   assert.equal((await portal(change('ROTEIRO',rascunho,modelo({nome:'Rascunho de limpeza',situacao:'rascunho'})))).statusCode,200);
   const membro=async(nome,email,modulos)=>{const r=await app.inject({method:'POST',url:'/v1/portal/membros',headers:web,payload:{operacaoId:randomUUID(),nome,email,senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos}]}});
-    assert.equal(r.statusCode,200,r.body);const m=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email,senha:password}});assert.equal(m.statusCode,200,m.body);
+    assert.equal(r.statusCode,200,r.body);await trocarSenhaProvisoria(app,{email,senha:password});const m=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email,senha:password}});assert.equal(m.statusCode,200,m.body);
     return {headers:{authorization:'Bearer '+m.json().token},id:r.json().membro.id};};
   const rui=await membro('Rui Abertura','rui-rotina@example.invalid',['visitas','temperaturas']),cozinha=rui.headers,cozinhaId=rui.id;
   const semVisitas=(await membro('Bia Validades','bia-rotina@example.invalid',['validades'])).headers;

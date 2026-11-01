@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Avisos por e-mail e prévia do resumo semanal (docs/plano-ondas-1-4.md, item 2).
 const origin='http://localhost:4173';
@@ -50,6 +51,7 @@ test('equipe da cozinha guarda a própria escolha, não recebe resumos e não v�
   const app=await setup(t),gestor=await login(app),senha='Equipe-Avisos!123';
   const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome:'Equipe',email:'equipe@example.invalid',senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(criado.statusCode,200,criado.body);
+  await trocarSenhaProvisoria(app,{email:'equipe@example.invalid',senha});
   const equipe=await login(app,{email:'equipe@example.invalid',senha});
   assert.equal((await ler(app,equipe)).json().avisos.recebe,false);
   assert.equal((await app.inject({url:'/v1/portal/resumo-semanal/previa',headers:equipe})).statusCode,403);

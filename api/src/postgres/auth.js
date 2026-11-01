@@ -124,10 +124,31 @@ export function authService(pool,{sendRecovery,origin}={}){
           await c.query('select id from auth.users where id=$1 for update',[user.id]);
           const r=await c.query("delete from auth.sessions where id=$1 and purpose='recovery' and access_hash=$2 and access_expires_at>now() returning user_id",[user.session_id,digest(currentToken)]);
           if(!r.rowCount||!await active(c,user.id))throw denied();
-          await c.query('update auth.users set password_hash=$2 where id=$1',[user.id,encoded]);
+          // A3: a senha escolhida pela própria pessoa encerra a senha provisória.
+          await c.query("update auth.users set password_hash=$2,raw_app_meta_data=raw_app_meta_data-'trocaDeSenhaObrigatoria' where id=$1",[user.id,encoded]);
           await c.query('delete from auth.sessions where user_id=$1',[user.id]);
           await c.query('delete from auth.recovery where user_id=$1',[user.id]);
         });return {};
+      }),
+      // A3: troca da senha pela própria pessoa, com a sessão normal e a senha
+      // atual. Tira a marca de senha provisória e derruba as outras sessões
+      // (a atual continua, para o portal seguir sem novo login).
+      changePassword:({currentPassword,newPassword})=>result(async()=>{
+        const user=await validate(currentToken);
+        if(!await verifyPassword(currentPassword,user.password_hash))throw Object.assign(new Error('SENHA_ATUAL_INCORRETA'),{code:'SENHA_ATUAL_INCORRETA',statusCode:400});
+        if(currentPassword===newPassword)throw Object.assign(new Error('SENHA_IGUAL_A_ATUAL'),{code:'SENHA_IGUAL_A_ATUAL',statusCode:400});
+        const encoded=await hashPassword(newPassword).catch(()=>{throw Object.assign(new Error('SENHA_FRACA'),{code:'SENHA_FRACA',statusCode:400});});
+        await transaction(pool,async c=>{
+          const locked=(await c.query('select password_hash,disabled from auth.users where id=$1 for update',[user.id])).rows[0];
+          // Outra troca ou redefinição ganhou a corrida: esta não vale.
+          if(!locked||locked.disabled||locked.password_hash!==user.password_hash||!await active(c,user.id))throw denied();
+          const still=await c.query("select 1 from auth.sessions where id=$1 and purpose='access' and access_hash=$2 and access_expires_at>now()",[user.session_id,digest(currentToken)]);
+          if(!still.rowCount)throw denied();
+          await c.query("update auth.users set password_hash=$2,raw_app_meta_data=raw_app_meta_data-'trocaDeSenhaObrigatoria' where id=$1",[user.id,encoded]);
+          await c.query('delete from auth.sessions where user_id=$1 and id<>$2',[user.id,user.session_id]);
+          await c.query('delete from auth.recovery where user_id=$1',[user.id]);
+        });
+        return {};
       })
     };
     async function thisRefresh(value){

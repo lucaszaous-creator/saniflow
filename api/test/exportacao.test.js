@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Exportação CSV de todos os registros (docs/plano-ondas-1-4.md, item 4).
 // 1) As regras do arquivo no portal (site/portal/exportacao.js) seguem os
@@ -203,6 +204,7 @@ test('sem sessão é recusado; quem não tem o módulo de temperaturas não rece
   const senha='Exportacao-Teste!123';
   const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome:'Equipe validades',email:'validades@example.invalid',senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['validades']}]}});
   assert.equal(criado.statusCode,200,criado.body);
+  await trocarSenhaProvisoria(app,{email:'validades@example.invalid',senha});
   const equipe=await login(app,{email:'validades@example.invalid',senha});
   const response=await app.inject({url:'/v1/portal/resfriamentos',headers:equipe});
   assert.equal(response.statusCode,200,response.body);
