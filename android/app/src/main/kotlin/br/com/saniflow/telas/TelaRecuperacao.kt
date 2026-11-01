@@ -2,6 +2,7 @@ package br.com.saniflow.telas
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -213,12 +214,13 @@ private fun TelaDeRecuperacao(
     conteudo: @Composable () -> Unit = {}
 ) {
     val cores = LocalCores.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel)
+    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel2)
         .windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())
             .heightIn(min = maxHeight).padding(horizontal = Medidas.margem, vertical = 16.dp)) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(cores.papel2)
+                Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(cores.papel)
+                    .border(1.dp, cores.linha, RoundedCornerShape(14.dp))
                     .clickable(role = Role.Button, onClick = aoVoltar)
                     .semantics { contentDescription = "Voltar" },
                 contentAlignment = Alignment.Center
@@ -231,7 +233,7 @@ private fun TelaDeRecuperacao(
                 }
                 Spacer(Modifier.height(20.dp))
             }
-            Text(titulo, style = MaterialTheme.typography.displaySmall, color = cores.tinta)
+            Text(titulo, style = MaterialTheme.typography.displayMedium, color = cores.tinta)
             Spacer(Modifier.height(8.dp))
             Text(texto, style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
             Spacer(Modifier.height(28.dp))

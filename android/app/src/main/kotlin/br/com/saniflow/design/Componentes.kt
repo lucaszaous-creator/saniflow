@@ -100,22 +100,23 @@ fun CabecalhoDeTela(
     Column(
         modifier
             .fillMaxWidth()
-            .background(cores.papel)
+            .background(cores.papel2)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = Medidas.margem, vertical = 10.dp),
+                .heightIn(min = 72.dp)
+                .padding(start = Medidas.margem, end = Medidas.margem, top = 14.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (aoVoltar != null) {
                 Box(
                     Modifier
                         .size(48.dp)
-                        .clip(CircleShape)
-                        .background(cores.papel2)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(cores.papel)
+                        .border(1.dp, cores.linha, RoundedCornerShape(14.dp))
                         .clickable(role = Role.Button, onClick = aoVoltar)
                         .semantics { contentDescription = "Voltar" },
                     contentAlignment = Alignment.Center
@@ -129,9 +130,12 @@ fun CabecalhoDeTela(
                 Spacer(Modifier.width(Medidas.espacoCurto))
             }
             Column(Modifier.weight(1f)) {
+                // Tela de aba abre com o título grande da landing (34sp); tela
+                // empilhada, com o voltar ao lado, fica no degrau de baixo.
                 Text(
                     titulo,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = PadraoVisual.tituloDeTela),
+                    style = if (aoVoltar == null) MaterialTheme.typography.displayMedium
+                        else MaterialTheme.typography.headlineMedium.copy(fontSize = PadraoVisual.tituloDeTela),
                     color = cores.tinta,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -139,7 +143,8 @@ fun CabecalhoDeTela(
                 if (subtitulo != null) {
                     Text(
                         subtitulo,
-                        style = MaterialTheme.typography.bodySmall,
+                        Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = cores.tinta3,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -172,43 +177,59 @@ fun RotuloMono(texto: String, modifier: Modifier = Modifier, cor: Color? = null)
     Text(
         texto,
         modifier = modifier,
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-        color = cor ?: cores.tinta3
+        // Título de seção em Bricolage Grotesque. O nome ficou por compatibilidade:
+        // rótulo em mono e caixa alta acima de título saiu do padrão.
+        style = MaterialTheme.typography.titleLarge,
+        color = cor ?: cores.tinta
     )
 }
 
-/** Número grande com rótulo — os quatro cartões da tela inicial. */
+/**
+ * Indicador: rótulo, ícone opcional em quadro colorido e número grande em
+ * Bricolage Grotesque.
+ *
+ * O indicador crítico — valor pintado em `critico` por quem chama, ou
+ * `critico = true` — ganha o fundo `criticoFundo` com a borda `criticoBorda`.
+ */
 @Composable
 fun CartaoDeMetrica(
     rotulo: String,
     valor: String,
     modifier: Modifier = Modifier,
     corDoValor: Color? = null,
-    aoTocar: (() -> Unit)? = null
+    aoTocar: (() -> Unit)? = null,
+    icone: ImageVector? = null,
+    critico: Boolean = corDoValor != null && corDoValor == LocalCores.current.critico
 ) {
     val cores = LocalCores.current
+    val forma = RoundedCornerShape(20.dp)
     Column(
         modifier
-                        .clip(RoundedCornerShape(Medidas.raio2))
-            .background(cores.papel)
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .clip(forma)
+            .background(if (critico) cores.criticoFundo else cores.papel)
+            .border(1.dp, if (critico) cores.criticoBorda else cores.linha, forma)
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .heightIn(min = 88.dp)
+            .padding(16.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }
     ) {
-        Text(
-            rotulo,
-            style = MaterialTheme.typography.bodySmall,
-            color = cores.tinta3,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                rotulo,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = cores.tinta2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (icone != null) QuadroDeIcone(icone, if (critico) TomDeSelo.CRITICO else TomDeSelo.INFO)
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
             valor,
-            style = MaterialTheme.typography.headlineSmall,
-            color = corDoValor ?: cores.tinta
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = 36.sp, lineHeight = 38.sp),
+            color = corDoValor ?: cores.tinta,
+            maxLines = 1
         )
     }
 }
@@ -221,22 +242,26 @@ fun Selo(
     modifier: Modifier = Modifier
 ) {
     val cores = LocalCores.current
+    // Crítico vem cheio, como na landing; os outros em fundo claro com o texto
+    // escuro da mesma cor. No tema escuro o `critico` é claro, e o texto passa a
+    // ser o `papel` para manter o contraste.
     val (frente, fundo) = when (tom) {
         TomDeSelo.NEUTRO -> cores.tinta2 to cores.papel3
         TomDeSelo.OK -> cores.ok to cores.okFundo
         TomDeSelo.ATENCAO -> cores.atencao to cores.atencaoFundo
-        TomDeSelo.CRITICO -> cores.critico to cores.criticoFundo
+        TomDeSelo.CRITICO -> (if (cores.escuro) cores.papel else Color.White) to cores.critico
         TomDeSelo.INFO -> cores.info to cores.infoFundo
     }
     Text(
         texto,
         modifier = modifier
-            .clip(RoundedCornerShape(50.dp))
+            .clip(RoundedCornerShape(50))
             .background(fundo)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        style = MaterialTheme.typography.bodySmall,
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
         color = frente,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1
     )
 }
 
@@ -253,12 +278,12 @@ fun SecaoDeFormulario(
 ) {
     val cores = LocalCores.current
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(PadraoVisual.raioDoFormulario))
-        .background(cores.papel).border(1.dp, cores.linha2, RoundedCornerShape(PadraoVisual.raioDoFormulario))
-        .padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        .background(cores.papel).border(1.dp, cores.linha, RoundedCornerShape(PadraoVisual.raioDoFormulario))
+        .padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                icone?.let { Icon(it, contentDescription = null, tint = cores.acento, modifier = Modifier.size(20.dp)) }
-                Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                icone?.let { QuadroDeIcone(it, TomDeSelo.INFO) }
+                Text(titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
             }
             detalhe?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
         }
@@ -277,10 +302,12 @@ fun ResumoDeArea(titulo: String, detalhe: String, modifier: Modifier = Modifier,
         TomDeSelo.CRITICO -> cores.criticoFundo
         else -> cores.acentoFundo
     }
+    val borda = if (tom == TomDeSelo.CRITICO) cores.criticoBorda else Color.Transparent
     Column(modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = 12.dp)
-        .clip(RoundedCornerShape(Medidas.raio3)).background(fundo).padding(20.dp),
+        .clip(RoundedCornerShape(Medidas.raio3)).background(fundo)
+        .border(1.dp, borda, RoundedCornerShape(Medidas.raio3)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
         Text(detalhe, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
     }
 }
@@ -293,12 +320,14 @@ fun BotaoPrimario(texto: String, modifier: Modifier = Modifier,
     val interacao = remember { MutableInteractionSource() }
     val pressionado by interacao.collectIsPressedAsState()
     val escala by animateFloatAsState(if (pressionado) .98f else 1f, tween(120), label = "toque-na-acao")
+    val forma = RoundedCornerShape(PadraoVisual.raioDoCampo)
     Button(onClick = aoTocar, enabled = habilitado && !emAndamento,
         modifier = modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao)
             .graphicsLayer { scaleX = escala; scaleY = escala }
+            .brilhoDeAcao(forma, cores.acento, ativo = habilitado && !emAndamento && !cores.escuro)
             .semantics { if (emAndamento) stateDescription = "Em andamento" },
         interactionSource = interacao,
-        shape = RoundedCornerShape(PadraoVisual.raioDoCampo),
+        shape = forma,
         colors = ButtonDefaults.buttonColors(containerColor = cores.acento,
             contentColor = Color.White,
             disabledContainerColor = if (emAndamento) cores.acentoFundo else cores.papel3,
@@ -308,7 +337,7 @@ fun BotaoPrimario(texto: String, modifier: Modifier = Modifier,
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = cores.acento)
             Spacer(Modifier.width(10.dp))
         }
-        Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontSize = PadraoVisual.textoPrincipal))
+        Text(texto, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -319,10 +348,11 @@ fun BotaoSecundario(texto: String, modifier: Modifier = Modifier,
     val cores = LocalCores.current
     OutlinedButton(onClick = aoTocar, enabled = habilitado,
         modifier = modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao),
-        shape = RoundedCornerShape(PadraoVisual.raioDoCampo), border = BorderStroke(1.dp, cores.linha),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = cores.tinta, disabledContentColor = cores.tinta4),
+        shape = RoundedCornerShape(PadraoVisual.raioDoCampo), border = BorderStroke(1.dp, cores.linhaForte),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = cores.papel, contentColor = cores.tinta,
+            disabledContainerColor = cores.papel, disabledContentColor = cores.tinta4),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
-        Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontSize = PadraoVisual.textoPrincipal))
+        Text(texto, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -341,22 +371,17 @@ fun LinhaDeLista(
         modifier
             .fillMaxWidth()
             .padding(horizontal = Medidas.margem, vertical = 5.dp)
-                        .clip(RoundedCornerShape(Medidas.raio2))
+            .clip(RoundedCornerShape(20.dp))
             .background(cores.papel)
-            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2))
+            .border(1.dp, cores.linha, RoundedCornerShape(20.dp))
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = 76.dp)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .heightIn(min = 72.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (marcador != null) {
-            // `.d` do site é um círculo de 6px, não um quadrado arredondado.
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(marcador)
-            )
+            // A bolinha de estado do padrão: círculo de 10dp.
+            BolinhaDeEstado(marcador)
             Spacer(Modifier.width(Medidas.espaco))
         }
         Column(Modifier.weight(1f)) {
@@ -451,21 +476,22 @@ fun EstadoVazio(
             .padding(Medidas.margem)
             .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel)
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(cores.acentoFundo),
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(cores.acentoFundo),
             contentAlignment = Alignment.Center) {
             if (titulo.startsWith("Carregando")) {
-                CircularProgressIndicator(Modifier.size(28.dp), color = cores.acento, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(24.dp), color = cores.acento, strokeWidth = 2.dp)
             } else {
                 Icon(Icons.Outlined.Info, contentDescription = null,
-                    tint = cores.acento, modifier = Modifier.size(30.dp))
+                    tint = cores.acento, modifier = Modifier.size(24.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta, textAlign = TextAlign.Center)
         Text(
             detalhe,
             style = MaterialTheme.typography.bodySmall,
@@ -492,9 +518,9 @@ fun FaixaDeSincronizacao(texto: String, modifier: Modifier = Modifier) {
     ) {
         Box(
             Modifier
-                .size(6.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(cores.atencao)
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(cores.ambarForte)
         )
         Spacer(Modifier.width(Medidas.espacoCurto))
         Text(
@@ -534,8 +560,9 @@ fun AvisoDeFormulario(mensagem: String, modifier: Modifier = Modifier, erro: Boo
     val cor = if (erro) cores.critico else cores.acentoForte
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(PadraoVisual.raioDoCampo))
         .background(if (erro) cores.criticoFundo else cores.acentoFundo)
+        .border(1.dp, if (erro) cores.criticoBorda else Color.Transparent, RoundedCornerShape(PadraoVisual.raioDoCampo))
         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-        .padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        .padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top) {
         Icon(if (erro) Icons.Outlined.ErrorOutline else Icons.Outlined.TaskAlt,
             contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
@@ -575,13 +602,13 @@ fun CampoDeFormulario(
     val foco = LocalFocusManager.current
     var senhaVisivel by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(rotulo, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = if (erro != null) cores.critico else cores.tinta2)
         OutlinedTextField(
             value = valor, onValueChange = aoMudar, enabled = habilitado,
             singleLine = linhas == 1, minLines = linhas, isError = erro != null,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = PadraoVisual.textoPrincipal),
-            placeholder = { Text(dica, style = MaterialTheme.typography.bodyMedium.copy(fontSize = PadraoVisual.textoPrincipal)) },
+            textStyle = MaterialTheme.typography.bodyLarge,
+            placeholder = { Text(dica, style = MaterialTheme.typography.bodyLarge) },
             leadingIcon = if (icone == null) null else ({ Icon(icone, null, tint = cores.tinta3, modifier = Modifier.size(20.dp)) }),
             trailingIcon = if (!segredo) null else ({
                 IconButton(onClick = { senhaVisivel = !senhaVisivel }, enabled = habilitado) {
@@ -595,10 +622,11 @@ fun CampoDeFormulario(
                 onDone = { if (aoConcluir == null) foco.clearFocus() else aoConcluir() }),
             shape = RoundedCornerShape(PadraoVisual.raioDoCampo),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = cores.papel2, unfocusedContainerColor = cores.papel2,
-                focusedBorderColor = cores.acento, unfocusedBorderColor = cores.linha2,
+                focusedContainerColor = cores.papel, unfocusedContainerColor = cores.papel,
+                disabledContainerColor = cores.papel2, errorContainerColor = cores.papel,
+                focusedBorderColor = cores.acento, unfocusedBorderColor = cores.linhaForte,
                 focusedTextColor = cores.tinta, unfocusedTextColor = cores.tinta,
-                cursorColor = cores.acento, errorBorderColor = cores.critico),
+                cursorColor = cores.acento, errorBorderColor = cores.coral),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = rotulo }
         )
         (erro ?: apoio)?.let { Text(it, style = MaterialTheme.typography.bodySmall,
@@ -633,13 +661,14 @@ fun <T> SeletorDeOpcoes(
         opcoes.forEach { opcao ->
             val ativa = opcao == escolhida
             val podeEscolher = habilitada(opcao)
-            val fundo by animateColorAsState(if (ativa) cores.acentoFundo else cores.papel, tween(180), label = "opcao-selecionada")
+            // A escolhida em `acento` cheio com texto branco, como a área atual do menu.
+            val fundo by animateColorAsState(if (ativa) cores.acento else cores.papel, tween(180), label = "opcao-selecionada")
             Box(
                 Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(Medidas.raio1))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(fundo)
-                    .border(1.dp, if (ativa) cores.acento else cores.linha, RoundedCornerShape(Medidas.raio1))
+                    .border(1.dp, if (ativa) cores.acento else cores.linhaForte, RoundedCornerShape(14.dp))
                     .selectable(selected = ativa, role = Role.RadioButton, enabled = podeEscolher) {
                         aoEscolher(opcao)
                     },
@@ -649,14 +678,14 @@ fun <T> SeletorDeOpcoes(
                     rotulo(opcao),
                     Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = if (ativa) FontWeight.Medium else FontWeight.Normal
+                        fontWeight = if (ativa) FontWeight.SemiBold else FontWeight.Medium
                     ),
                     color = when {
                         // Indisponível continua visível: sumir com a opção
                         // esconde que ela existe, e a pessoa fica procurando.
                         !podeEscolher -> cores.tinta4
-                        ativa -> cores.acentoForte
-                        else -> cores.tinta3
+                        ativa -> if (cores.escuro) cores.papel else Color.White
+                        else -> cores.tinta2
                     },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -668,12 +697,12 @@ fun <T> SeletorDeOpcoes(
 }
 
 /**
- * Linha de validade — a `.sc-vl` do site.
+ * Linha de validade — a linha de pendência do padrão.
  *
- * Barra lateral colorida e fundo tonal, com o prazo em mono à direita. A cor
- * aparece três vezes na mesma linha — barra, fundo e prazo — porque esta é a
- * lista que a cozinha varre com o canto do olho, de luva, com pressa. Um ponto
- * de 6px não sobrevive a essa leitura.
+ * Bolinha de 10dp da cor do estado, fundo `criticoFundo` com borda
+ * `criticoBorda` quando vencido e o prazo em mono à direita. A faixa colorida à
+ * esquerda saiu: o padrão a proíbe, e a cor continua aparecendo três vezes —
+ * bolinha, fundo e prazo — para quem varre a lista de luva, com pressa.
  */
 @Composable
 fun LinhaDeValidade(
@@ -685,35 +714,33 @@ fun LinhaDeValidade(
     aoTocar: (() -> Unit)? = null
 ) {
     val cores = LocalCores.current
-    val (frente, fundo) = when (tom) {
-        TomDeSelo.CRITICO -> cores.critico to cores.criticoFundo
-        TomDeSelo.ATENCAO -> cores.atencao to cores.atencaoFundo
-        TomDeSelo.INFO -> cores.info to cores.infoFundo
-        TomDeSelo.OK -> cores.ok to Color.Transparent
-        TomDeSelo.NEUTRO -> cores.linha to Color.Transparent
+    val frente = when (tom) {
+        TomDeSelo.CRITICO -> cores.critico
+        TomDeSelo.ATENCAO -> cores.atencao
+        TomDeSelo.INFO -> cores.info
+        TomDeSelo.OK -> cores.ok
+        TomDeSelo.NEUTRO -> cores.tinta3
     }
+    val critica = tom == TomDeSelo.CRITICO
+    val forma = RoundedCornerShape(20.dp)
 
     Row(
         modifier
             .fillMaxWidth()
             .padding(horizontal = Medidas.margem, vertical = 5.dp)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(if (fundo == Color.Transparent) cores.papel else fundo)
-            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2))
+            .clip(forma)
+            .background(if (critica) cores.criticoFundo else cores.papel)
+            .border(1.dp, if (critica) cores.criticoBorda else cores.linha, forma)
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = 80.dp),
+            .heightIn(min = 76.dp)
+            .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .width(3.dp)
-                .heightIn(min = Medidas.alvoDeToque)
-                .background(frente)
-        )
+        BolinhaDeEstado(corDaBolinha(tom))
         Column(
             Modifier
                 .weight(1f)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 12.dp, vertical = 14.dp)
         ) {
             Text(
                 titulo,
@@ -732,12 +759,12 @@ fun LinhaDeValidade(
         }
         Text(
             prazo,
-            Modifier.padding(end = Medidas.espaco),
+            Modifier.padding(end = 16.dp),
             // 16sp, e não 14sp: é o número que a cozinha varre de luva, e o iOS
             // já o desenhava em 16pt. Paridade entre as duas plataformas.
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada),
-            color = if (tom == TomDeSelo.NEUTRO) cores.tinta3 else frente,
-            fontWeight = FontWeight.Medium,
+            color = frente,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }
@@ -813,7 +840,7 @@ fun Nota(
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Medidas.raio1))
+            .clip(RoundedCornerShape(Medidas.raio2))
             .background(when (tom) {
                 TomDeSelo.OK -> cores.okFundo
                 TomDeSelo.CRITICO -> cores.criticoFundo
@@ -824,16 +851,11 @@ fun Nota(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(marcador)
-        )
-        Spacer(Modifier.width(Medidas.espacoCurto))
+        BolinhaDeEstado(marcador)
+        Spacer(Modifier.width(Medidas.espaco))
         Text(
             texto,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = cores.tinta2
         )
     }
@@ -858,24 +880,24 @@ fun Destaque(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Medidas.raio2))
+            .clip(RoundedCornerShape(20.dp))
             .background(cores.papel2)
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-            .padding(vertical = 14.dp, horizontal = Medidas.espaco),
+            .border(1.dp, cores.linha, RoundedCornerShape(20.dp))
+            .padding(vertical = 16.dp, horizontal = Medidas.espaco),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             rotulo,
-            style = MaterialTheme.typography.bodySmall,
-            color = cores.tinta3,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = cores.tinta2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 valor,
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displayMedium,
                 color = corDoValor ?: cores.tinta,
                 maxLines = 1
             )

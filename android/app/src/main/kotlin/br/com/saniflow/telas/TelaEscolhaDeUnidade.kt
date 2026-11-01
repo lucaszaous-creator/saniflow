@@ -159,7 +159,7 @@ fun TelaEscolhaDeUnidade(
         mutableStateOf(lista.size > CarteiraDeUnidades.LIMITE_DO_CARROSSEL)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel).windowInsetsPadding(WindowInsets.statusBars),
+    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel2).windowInsetsPadding(WindowInsets.statusBars),
         contentAlignment = Alignment.TopCenter) {
         val larguraDoCartao = (minOf(maxWidth, 520.dp) * 0.8f).coerceAtMost(340.dp)
         Column(Modifier.widthIn(max = 900.dp).fillMaxSize()) {
@@ -264,7 +264,7 @@ private fun CabecalhoDaCarteira(resumo: String, aoVoltar: (() -> Unit)?, emLista
             Spacer(Modifier.height(20.dp))
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Suas\ncozinhas", style = MaterialTheme.typography.displaySmall, color = cores.tinta, modifier = Modifier.weight(1f))
+            Text("Suas\ncozinhas", style = MaterialTheme.typography.displayMedium, color = cores.tinta, modifier = Modifier.weight(1f))
             if (alternavel) BotaoRedondo(aoTocar = aoAlternar, descricao = if (emLista) "Ver em cartões" else "Ver em lista") {
                 Icon(if (emLista) Icons.Outlined.ViewCarousel else Icons.Outlined.ViewAgenda, contentDescription = null, tint = cores.tinta)
             }

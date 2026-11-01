@@ -26,7 +26,8 @@ import br.com.bopra.R
 /**
  * Identidade visual do aplicativo.
  *
- * Superfícies claras, ação principal verde e cartões espaçosos.
+ * O padrão da landing: fundo papel morno (`papel2`), cartões brancos com borda
+ * `linha`, títulos grandes em Bricolage Grotesque e ação principal em `acento`.
  * A experiência padrão usa o tema claro em qualquer configuração do sistema.
  */
 @Immutable
@@ -189,24 +190,32 @@ private val recorteDeLinha = LineHeightStyle(
 )
 
 private val TipografiaSaniflow = Typography(
+    // Título de tela e saudação: 34sp, a medida do celular no padrão da landing
+    // (34 a 36 px). Bricolage Grotesque em 700 — o 800 da landing não vai no APK
+    // — com o espaçamento negativo de −0,045 em.
+    displayMedium = TextStyle(
+        fontFamily = Titulos, fontWeight = FontWeight.Bold,
+        fontSize = 34.sp, lineHeight = 37.sp, letterSpacing = (-1.5).sp,
+        lineHeightStyle = recorteDeLinha
+    ),
     displaySmall = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp, lineHeight = 35.sp, letterSpacing = (-1).sp,
+        fontFamily = Titulos, fontWeight = FontWeight.Bold,
+        fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-1.2).sp,
         lineHeightStyle = recorteDeLinha
     ),
     headlineMedium = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp,
+        fontFamily = Titulos, fontWeight = FontWeight.Bold,
+        fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.9).sp,
         lineHeightStyle = recorteDeLinha
     ),
     headlineSmall = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp, lineHeight = 26.sp, letterSpacing = (-0.4).sp,
+        fontFamily = Titulos, fontWeight = FontWeight.Bold,
+        fontSize = 21.sp, lineHeight = 26.sp, letterSpacing = (-0.6).sp,
         lineHeightStyle = recorteDeLinha
     ),
     titleLarge = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp
+        fontFamily = Titulos, fontWeight = FontWeight.Bold,
+        fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.45).sp
     ),
     titleMedium = TextStyle(
         // Figtree, e não Bricolage Grotesque: no site, `.sc-li b` e `.sc-vl b` não
@@ -274,7 +283,7 @@ fun TemaSaniflow(
             surfaceContainerHighest = cores.papel3,
             surfaceTint = cores.acento,
             onSurfaceVariant = cores.tinta2,
-            background = cores.papel,
+            background = cores.papel2,
             onBackground = cores.tinta,
             outline = cores.linha,
             outlineVariant = cores.linha2,
@@ -308,7 +317,7 @@ fun TemaSaniflow(
             surfaceContainerHighest = cores.papel3,
             surfaceTint = cores.acento,
             onSurfaceVariant = cores.tinta2,
-            background = cores.papel,
+            background = cores.papel2,
             onBackground = cores.tinta,
             outline = cores.linha,
             outlineVariant = cores.linha2,

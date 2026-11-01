@@ -1,6 +1,13 @@
 package br.com.saniflow.telas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,17 +114,36 @@ internal fun <T> LazyListScope.registrosEmColunas(
         Column(Modifier.fillMaxWidth().then(if (agrupado) Modifier.padding(horizontal = PadraoVisual.margem)
             .clip(RoundedCornerShape(topStart = if (primeiro) PadraoVisual.raioDoGrupo else 0.dp,
                 topEnd = if (primeiro) PadraoVisual.raioDoGrupo else 0.dp, bottomStart = if (ultimo) PadraoVisual.raioDoGrupo else 0.dp,
-                bottomEnd = if (ultimo) PadraoVisual.raioDoGrupo else 0.dp)).background(cores.papel) else Modifier)) {
+                bottomEnd = if (ultimo) PadraoVisual.raioDoGrupo else 0.dp)).background(cores.papel)
+            .bordaDoGrupo(primeiro, ultimo, cores.linha) else Modifier)) {
             CompositionLocalProvider(LocalRegistroEmGrupo provides agrupado) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                     linha.forEach { registro -> Box(Modifier.weight(1f)) { conteudo(registro) } }
                     repeat(colunas - linha.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            if (agrupado && !ultimo) Box(Modifier.fillMaxWidth().padding(start = 62.dp, end = 14.dp)
+            if (agrupado && !ultimo) Box(Modifier.fillMaxWidth().padding(start = 66.dp, end = 14.dp)
                 .heightIn(min = 1.dp).background(cores.linha2))
         }
     }
+}
+
+/**
+ * Borda `linha` do cartão agrupado, desenhada em pedaços.
+ *
+ * Cada registro do grupo é um item da lista; uma `border` em cada um riscaria
+ * uma linha entre todos. O contorno arredondado é desenhado como se o cartão
+ * continuasse acima e abaixo, e o recorte do próprio item corta o que sobra:
+ * o primeiro fica com o topo, o último com a base e os do meio só com as laterais.
+ */
+private fun Modifier.bordaDoGrupo(primeiro: Boolean, ultimo: Boolean, cor: Color): Modifier = drawWithContent {
+    drawContent()
+    val espessura = 1.dp.toPx()
+    val raio = PadraoVisual.raioDoGrupo.toPx()
+    val topo = if (primeiro) espessura / 2 else -raio * 2
+    val base = if (ultimo) size.height - espessura / 2 else size.height + raio * 2
+    drawRoundRect(cor, topLeft = Offset(espessura / 2, topo), size = Size(size.width - espessura, base - topo),
+        cornerRadius = CornerRadius(raio), style = Stroke(espessura))
 }
 
 internal enum class IconeDaArea(val imagem: ImageVector) {
@@ -134,7 +160,7 @@ internal fun SecaoDaArea(titulo: String, modifier: Modifier = Modifier, detalhe:
     val cores = LocalCores.current
     Column(modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = cores.tinta)
+        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
         detalhe?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
     }
 }
@@ -142,13 +168,28 @@ internal fun SecaoDaArea(titulo: String, modifier: Modifier = Modifier, detalhe:
 @Composable
 internal fun <T> ChipsDaArea(opcoes: List<T>, escolhida: T, rotulo: (T) -> String, aoEscolher: (T) -> Unit,
     modifier: Modifier = Modifier) {
+    val cores = LocalCores.current
+    // Pílulas: a escolhida em `acento` cheio com texto branco, as outras brancas
+    // com a borda `linhaForte` — o menu e os filtros do padrão da landing.
+    val frenteEscolhida = if (cores.escuro) cores.papel else Color.White
     LazyRow(modifier, contentPadding = PaddingValues(horizontal = PadraoVisual.margem), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(opcoes) { opcao ->
-            FilterChip(selected = opcao == escolhida, onClick = { aoEscolher(opcao) },
-                label = { Text(rotulo(opcao), style = MaterialTheme.typography.labelMedium) },
-                leadingIcon = if (opcao == escolhida) { {
+            val escolhidaAgora = opcao == escolhida
+            FilterChip(selected = escolhidaAgora, onClick = { aoEscolher(opcao) },
+                label = { Text(rotulo(opcao), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)) },
+                leadingIcon = if (escolhidaAgora) { {
                     Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 } } else null,
+                shape = CircleShape,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = cores.papel, labelColor = cores.tinta2, iconColor = cores.tinta2,
+                    selectedContainerColor = cores.acento, selectedLabelColor = frenteEscolhida,
+                    selectedLeadingIconColor = frenteEscolhida
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true, selected = escolhidaAgora,
+                    borderColor = cores.linhaForte, selectedBorderColor = cores.acento
+                ),
                 modifier = Modifier.heightIn(min = PadraoVisual.alvoDeToque))
         }
     }
@@ -157,22 +198,28 @@ internal fun <T> ChipsDaArea(opcoes: List<T>, escolhida: T, rotulo: (T) -> Strin
 @Composable
 internal fun IndicadoresDaArea(indicadores: List<Pair<String, String>>) {
     val cores = LocalCores.current
-    Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 16.dp),
+    // Indicadores em grade de dois: cartão branco, rótulo e número grande em Bricolage.
+    Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         indicadores.forEach { (valor, rotulo) ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(valor, style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp), color = cores.tinta)
-                Text(rotulo, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(cores.papel)
+                .border(1.dp, cores.linha, RoundedCornerShape(20.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(rotulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(valor, style = MaterialTheme.typography.displayMedium.copy(fontSize = 36.sp, lineHeight = 38.sp), color = cores.tinta,
+                    maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-internal fun BlocoDaArea(modifier: Modifier = Modifier, espacoInterno: Dp = 16.dp, conteudo: @Composable ColumnScope.() -> Unit) {
+internal fun BlocoDaArea(modifier: Modifier = Modifier, espacoInterno: Dp = 20.dp, conteudo: @Composable ColumnScope.() -> Unit) {
     val cores = LocalCores.current
     Column(modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 6.dp)
-        .clip(RoundedCornerShape(PadraoVisual.raioDoCartao)).background(cores.papel).padding(espacoInterno),
+        .clip(RoundedCornerShape(PadraoVisual.raioDoCartao)).background(cores.papel)
+        .border(1.dp, cores.linha, RoundedCornerShape(PadraoVisual.raioDoCartao)).padding(espacoInterno),
         verticalArrangement = Arrangement.spacedBy(12.dp), content = conteudo)
 }
 
@@ -180,25 +227,29 @@ internal fun BlocoDaArea(modifier: Modifier = Modifier, espacoInterno: Dp = 16.d
 internal fun CartaoDeRegistro(
     titulo: String, detalhe: String? = null, modifier: Modifier = Modifier,
     marcador: Color? = null, selo: (@Composable () -> Unit)? = null,
-    icone: IconeDaArea = IconeDaArea.PRODUTO, aoTocar: (() -> Unit)? = null
+    icone: IconeDaArea = IconeDaArea.PRODUTO, aoTocar: (() -> Unit)? = null,
+    rodape: (@Composable () -> Unit)? = null
 ) {
     val cores = LocalCores.current
     val agrupado = LocalRegistroEmGrupo.current
     val statusNaDireita = LocalLarguraDaArea.current >= 400.dp
+    val forma = RoundedCornerShape(PadraoVisual.raioDoCartao)
     Row(modifier.fillMaxWidth().then(if (agrupado) Modifier else Modifier.padding(horizontal = PadraoVisual.margem, vertical = 5.dp)
-        .clip(RoundedCornerShape(PadraoVisual.raioDoCartao)).background(cores.papel))
+        .clip(forma).background(cores.papel).border(1.dp, cores.linha, forma))
         .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar) else Modifier)
         .heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(marcador?.copy(alpha = 0.08f) ?: cores.acentoFundo), contentAlignment = Alignment.Center) {
+        // Quadro de ícone de 40dp com o fundo claro da cor do estado.
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(marcador?.copy(alpha = 0.12f) ?: cores.acentoFundo), contentAlignment = Alignment.Center) {
             Icon(icone.imagem, contentDescription = null, tint = marcador ?: cores.acento, modifier = Modifier.size(PadraoVisual.icone))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp), color = cores.tinta,
+            Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = cores.tinta,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!detalhe.isNullOrBlank()) Text(detalhe, style = MaterialTheme.typography.bodySmall.copy(fontSize = PadraoVisual.textoPrincipal),
                 color = cores.tinta3, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!statusNaDireita) selo?.invoke()
+            rodape?.invoke()
         }
         if (statusNaDireita) selo?.invoke()
         if (aoTocar != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
@@ -210,10 +261,13 @@ internal fun CartaoDeRegistro(
 internal fun EstadoDaArea(titulo: String, detalhe: String, modifier: Modifier = Modifier,
     icone: IconeDaArea = IconeDaArea.DOCUMENTO, acao: (@Composable () -> Unit)? = null) {
     BlocoDaArea(modifier.widthIn(max = 680.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Icon(icone.imagem, null, tint = LocalCores.current.tinta4, modifier = Modifier.size(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(LocalCores.current.acentoFundo),
+                contentAlignment = Alignment.Center) {
+                Icon(icone.imagem, null, tint = LocalCores.current.acento, modifier = Modifier.size(PadraoVisual.icone))
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium, color = LocalCores.current.tinta)
+                Text(titulo, style = MaterialTheme.typography.titleLarge, color = LocalCores.current.tinta)
                 Text(detalhe, style = MaterialTheme.typography.bodySmall, color = LocalCores.current.tinta3)
             }
         }
@@ -244,8 +298,8 @@ internal fun BuscaDaArea(valor: String, dica: String, aoMudar: (String) -> Unit)
         } } else null,
         shape = RoundedCornerShape(PadraoVisual.raioDoCampo),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = cores.papel2, unfocusedContainerColor = cores.papel2,
-            focusedBorderColor = cores.acento, unfocusedBorderColor = cores.linha2,
+            focusedContainerColor = cores.papel, unfocusedContainerColor = cores.papel,
+            focusedBorderColor = cores.acento, unfocusedBorderColor = cores.linhaForte,
             focusedTextColor = cores.tinta, unfocusedTextColor = cores.tinta, cursorColor = cores.acento
         ),
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 8.dp))

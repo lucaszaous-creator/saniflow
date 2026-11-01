@@ -37,11 +37,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.modelo.FaixaTemperatura
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Resfriamento
 import br.com.saniflow.core.modelo.Turno
 import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.dados.repositorio.RepositorioDeTemperaturas
+import br.com.saniflow.design.BarraDeTemperatura
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.BotaoSecundario
@@ -437,7 +439,11 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                         aoTocar = if (salvandoMedicoes.isNotEmpty() || salvandoAcoes.isNotEmpty()) null else ({
                             medindo = if (medindo == linha.equipamento.id) null else linha.equipamento.id
                             leitura = ""
-                        })
+                        }),
+                        rodape = {
+                            val (fracao, tom) = barraDaLeitura(linha.equipamento.faixa, linha.ultimaLeitura?.leitura)
+                            BarraDeTemperatura(fracao, tom, Modifier.padding(top = 4.dp))
+                        }
                     )
 
                     if (medindo == linha.equipamento.id) {
@@ -483,7 +489,8 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(Medidas.raio2))
                                     .background(cores.criticoFundo)
-                                    .padding(12.dp)
+                                    .border(1.dp, cores.criticoBorda, RoundedCornerShape(Medidas.raio2))
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
                                 Text(
                                     "Desvio de ${formatarTemperatura(
@@ -544,6 +551,33 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
             }
         }
     }
+}
+
+/**
+ * Onde a última leitura cai na escala do equipamento, para a barra colorida.
+ *
+ * Escala: a faixa inteira quando há mínimo e máximo; dez graus abaixo do máximo
+ * (geladeira, freezer); vinte acima do mínimo (balcão quente). Fora da faixa a
+ * barra enche em `coral`; a 15% de um limite, `ambar`; no resto, `acento`. Sem
+ * leitura, a fração é nula e a barra sai listrada — "Sem leitura" já está no
+ * detalhe da linha.
+ */
+private fun barraDaLeitura(faixa: FaixaTemperatura, leitura: Double?): Pair<Float?, TomDeSelo> {
+    if (leitura == null) return null to TomDeSelo.NEUTRO
+    val minimo = faixa.minimo
+    val maximo = faixa.maximo
+    val de: Double
+    val ate: Double
+    when {
+        minimo != null && maximo != null -> { de = minimo; ate = maximo }
+        maximo != null -> { de = maximo - 10.0; ate = maximo }
+        else -> { de = minimo ?: 0.0; ate = de + 20.0 }
+    }
+    val amplitude = (ate - de).coerceAtLeast(0.1)
+    if (!faixa.contem(leitura)) return 1f to TomDeSelo.CRITICO
+    val fracao = ((leitura - de) / amplitude).toFloat().coerceIn(0.04f, 1f)
+    val distancia = listOfNotNull(minimo?.let { leitura - it }, maximo?.let { it - leitura }).minOrNull() ?: amplitude
+    return fracao to if (distancia <= amplitude * 0.15) TomDeSelo.ATENCAO else TomDeSelo.OK
 }
 
 /** Aceita vírgula e o sinal de menos tipográfico que o teclado brasileiro produz. */

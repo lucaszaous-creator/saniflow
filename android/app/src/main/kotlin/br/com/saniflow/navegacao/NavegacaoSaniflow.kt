@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +76,7 @@ import br.com.saniflow.telas.TelaMais
 import br.com.saniflow.telas.TelaLegislacao
 import br.com.saniflow.telas.lembrarModelo
 import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.brilhoDeAcao
 import br.com.saniflow.design.MarcaSaniflow
 import br.com.saniflow.telas.TelaAgenda
 import br.com.saniflow.telas.TelaApontamento
@@ -668,15 +670,20 @@ private fun NavegacaoLateral(
             modifier = Modifier.padding(bottom = 8.dp))
         abas.forEach { aba ->
             val numero = contadorDaAba(aba.rota, contadores)
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(if (aba.rota == rotaAtual) cores.acentoFundo else Color.Transparent)
-                .selectable(selected = aba.rota == rotaAtual, onClick = { aoTrocar(aba.rota) })
+            // A área atual em `acento` cheio, texto branco e o brilho azul, como o
+            // menu do portal no padrão da landing.
+            val atual = aba.rota == rotaAtual
+            val frenteAtual = if (cores.escuro) cores.papel else Color.White
+            Row(Modifier.fillMaxWidth().brilhoDeAcao(RoundedCornerShape(14.dp), cores.acento, ativo = atual && !cores.escuro)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (atual) cores.acento else Color.Transparent)
+                .selectable(selected = atual, onClick = { aoTrocar(aba.rota) })
                 .semantics { contentDescription = aba.titulo }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(iconeDaAba(aba.rota), null, Modifier.size(20.dp),
-                    tint = if (aba.rota == rotaAtual) cores.acento else suave)
-                Text(aba.titulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = if (aba.rota == rotaAtual) cores.acento else suave)
+                    tint = if (atual) frenteAtual else suave)
+                Text(aba.titulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (atual) frenteAtual else cores.tinta2)
                 if (numero > 0) Badge(containerColor = cores.critico, contentColor = Color.White) { Text(numero.toString()) }
             }
         }
@@ -729,7 +736,7 @@ private fun BarraDeAbas(
     Box(Modifier.fillMaxWidth().background(cores.papel2)
         .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 8.dp)) {
         NavigationBar(modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp)).height(68.dp),
+            .clip(RoundedCornerShape(24.dp)).border(1.dp, cores.linha, RoundedCornerShape(24.dp)).height(68.dp),
             containerColor = cores.papel, tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0)) {
             abas.forEach { aba ->
@@ -749,7 +756,7 @@ private fun BarraDeAbas(
                         }
                     },
                     label = { Text(if (aba.rota == Rotas.TEMPERATURAS) "Temp." else aba.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium)) },
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold)) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = cores.acento,
                         selectedTextColor = cores.acento, indicatorColor = cores.acentoFundo,
                         unselectedIconColor = cores.tinta3, unselectedTextColor = cores.tinta3))

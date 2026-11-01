@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import br.com.saniflow.SaniflowApp
 import br.com.bopra.R
 import br.com.saniflow.core.acesso.CampoDeEntrada
@@ -164,19 +165,20 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope, aoEsquecer
             Text("Sem envio ao servidor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel)
+    BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel2)
         .windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.Center) {
         if (maxWidth >= 840.dp) {
             Row(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 32.dp, vertical = 20.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(64.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     MarcaDaEntrada()
-                    Text("Sua operação,\nem dia.", style = MaterialTheme.typography.displaySmall, color = cores.tinta)
+                    Text("Sua operação,\nem dia.", style = MaterialTheme.typography.displayMedium.copy(fontSize = 48.sp, lineHeight = 50.sp),
+                        color = cores.tinta)
                     Text("Produção organizada, prazos acompanhados e registros da sua equipe no mesmo lugar.",
                         style = MaterialTheme.typography.bodyLarge, color = cores.tinta2)
                 }
                 Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    Text("Entrar na sua conta", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                    Text("Entrar na sua conta", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                     Spacer(Modifier.height(4.dp))
                     Text("Entre com o acesso criado pela sua equipe.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
                     Spacer(Modifier.height(24.dp))
@@ -193,7 +195,7 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope, aoEsquecer
                 .heightIn(min = maxHeight).padding(horizontal = Medidas.margem, vertical = 24.dp)) {
                 MarcaDaEntrada()
                 Spacer(Modifier.height(32.dp))
-                Text("Sua operação,\nem dia.", style = MaterialTheme.typography.displaySmall, color = cores.tinta)
+                Text("Sua operação,\nem dia.", style = MaterialTheme.typography.displayMedium, color = cores.tinta)
                 Spacer(Modifier.height(8.dp))
                 Text("Entre com o acesso criado pela sua equipe.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
                 Spacer(Modifier.height(28.dp))
@@ -212,6 +214,6 @@ private fun MarcaDaEntrada() {
     // O slogan já é o título da tela; a marca fica só com o símbolo e o nome.
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Image(painterResource(R.drawable.bopra_mark), contentDescription = null, modifier = Modifier.size(44.dp))
-        Text("Bopra", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
+        Text("Bopra", style = MaterialTheme.typography.headlineMedium, color = cores.tinta)
     }
 }
