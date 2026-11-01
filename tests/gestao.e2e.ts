@@ -13,6 +13,11 @@ const CLIENTE = `Rede Sabor ${sufixo}`;
 const FORNECEDOR = `Laticínios Serra ${sufixo}`;
 // Três dias atrás: longe da virada do dia em qualquer fuso.
 const ontem = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+// As horas contam no mês do cliente: até três dias atrás, mas sem sair do mês
+// corrente (no dia 1º, três dias atrás já era o mês anterior e a barra do mês
+// ficava vazia).
+const diaDoMes = new Date().getUTCDate();
+const dataDasHoras = new Date(Date.now() - Math.min(3, diaDoMes - 1) * 86_400_000).toISOString().slice(0, 10);
 
 describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal', 'gestao'], session: 'rt' }, () => {
   test('a gestão cadastra cliente, contrato e horas e vê o mês do cliente', async ({ app, screen, browser }) => {
@@ -38,7 +43,7 @@ describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal'
     await expect(linha.getByText(/Assessoria mensal · R\$\s?3\.500,00\/mês/)).toBeVisible();
 
     await screen.getByRole('button', 'Lançar horas').first().tap();
-    await browser.evaluate((d: string) => { const i = document.querySelector('input[name="data"]') as HTMLInputElement; i.value = d; }, ontem);
+    await browser.evaluate((d: string) => { const i = document.querySelector('input[name="data"]') as HTMLInputElement; i.value = d; }, dataDasHoras);
     await screen.getByRole('textbox', 'Duração').fill('2:30');
     await screen.getByRole('textbox', 'O que foi feito').fill('Revisão do manual de boas práticas');
     await screen.getByRole('button', 'Salvar').tap();
