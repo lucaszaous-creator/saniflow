@@ -49,6 +49,13 @@
 {$SITE_DOMAIN} {
     import static_security
     # Portal, demonstração e prévia embutida do app nunca entram no índice.
+    # O site institucional só abre a demonstração (portal/index.html?demo=1).
+    # Entrar com e-mail e senha acontece no endereço do portal, à parte.
+    @login_no_site {
+        path /portal /portal/ /portal/index.html
+        not query demo=1
+    }
+    redir @login_no_site https://{$PORTAL_DOMAIN}/portal/ 302
     @privada path /portal /portal/* /demo.html /mobile-preview.html
     header @privada X-Robots-Tag "noindex, nofollow"
     # Versões em Markdown das páginas e llms*.txt, lidas por assistentes de IA.

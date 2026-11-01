@@ -55,8 +55,7 @@ async function registrar(rota: string, alvo: string, achado: unknown) {
 describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'mapa'] }, () => {
   for (const [rota, menu] of AREAS) {
     test(`${menu}: o que a demonstração deixa fazer`, async ({ app, screen, browser }) => {
-      await app.open('/portal/');
-      await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
+      await app.open('/portal/index.html?demo=1');
       await expect(screen.getByRole('button', 'Encerrar prévia')).toBeVisible();
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
       await expect.poll(() => browser.evaluate(() => location.hash)).toBe(`#${rota}`);
@@ -113,8 +112,7 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
   }
 
   test('o Jev vê dados de exemplo nas áreas do dia a dia', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
-    await app.open('/portal/');
-    await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
+    await app.open('/portal/index.html?demo=1');
     for (const [rota, menu] of [['temperatures', 'Temperaturas'], ['lots', 'Validades e lotes'], ['issues', 'Não conformidades']] as const) {
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
       await expect.poll(() => browser.evaluate(() => document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length)).toBeGreaterThan(0);

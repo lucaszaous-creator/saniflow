@@ -9,18 +9,10 @@
   const STORAGE_KEY = 'saniflow-portal-preview-v1';
   const SESSION_KEY = 'saniflow-demo-access';
   const api = window.SaniflowPortalApi;
-  if(demoOnly){
-    document.getElementById('portal-login-form').hidden=true;
-    document.querySelector('[data-action="recover-password"]').hidden=true;
-    document.querySelector('.login-divider').hidden=true;
-    document.querySelector('.login-card h2').textContent='Conheça o Bopra por dentro';
-    document.querySelector('.login-copy').textContent='Explore as telas e experimente a rotina com dados fictícios. As alterações ficam somente neste navegador. Use apenas informações de teste.';
-    document.getElementById('login-environment').textContent='DEMONSTRAÇÃO PARA AVALIAÇÃO · Sem conta real, sincronização ou cobrança.';
-    const entry=document.querySelector('[data-action="enter-demo"]');
-    entry.textContent='Entrar na demonstração ↗';
-    entry.classList.replace('button-secondary','button-primary');
-    document.getElementById('login-footer-note').textContent='PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO';
-  }
+  // A demonstração não tem botão na entrada do portal: o site abre
+  // portal/index.html?demo=1, e o build da avaliação (demoOnly) entra direto.
+  // A entrada do portal é só e-mail e senha.
+  const demoRequested=new URLSearchParams(location.search).get('demo')==='1';
   if(!demoOnly&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
     const environment=document.getElementById('login-environment');
     environment.textContent='AMBIENTE LOCAL: login e registros usam o servidor localhost. A assinatura é simulada, sem cobrança. Use somente dados de teste.';
@@ -567,8 +559,8 @@
   function leaveDemo() {
     removeSession(SESSION_KEY);
     removeSession(PERSON_KEY);
-    portal.hidden=true;login.hidden=false;document.body.classList.remove('menu-open');
-    history.replaceState(null,'',location.pathname);
+    document.body.classList.remove('menu-open');
+    location.assign(demoOnly?'../index.html':location.pathname);
   }
   // Sair da conta: nada da organização fica na memória nem no HTML escondido do portal.
   function clearAccount(){
@@ -1572,9 +1564,10 @@
       form.elements.senha.value='';error.textContent=failure.message||'Não foi possível entrar. Tente novamente.';error.hidden=false;
     }finally{submit.disabled=false;submit.innerHTML='Entrar na minha conta <span aria-hidden="true">↗</span>';}
   });
-  if(demoOnly){if(getSession(SESSION_KEY)==='preview')enterDemo();}
+  if(demoOnly)enterDemo();
   else if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
   else if(location.hash==='#recuperar'){history.replaceState(null,'',location.pathname+location.search);login.hidden=false;portal.hidden=true;openPasswordRecovery();}
+  else if(demoRequested)enterDemo();
   else if(getSession(SESSION_KEY)==='preview'){login.hidden=true;portal.hidden=false;render(location.hash.slice(1));}
   else restoreAccount();
 })();

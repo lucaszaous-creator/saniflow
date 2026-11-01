@@ -672,8 +672,7 @@ describe('validação da rodada de testes (portal.js, perfil da equipe)', { tags
 
 // Bugs 7 e 9: só o modo demonstrativo, em /portal/ sem login.
 async function abrirDemonstracao(app: any, screen: any) {
-  await app.open('/portal/');
-  await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
+  await app.open('/portal/index.html?demo=1');
   await expect(screen.getByRole('button', 'Encerrar prévia')).toBeVisible();
 }
 
