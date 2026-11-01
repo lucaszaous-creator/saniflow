@@ -57,7 +57,7 @@ describe('idioma e país da conta', { tags: ['portal', 'idioma'] }, () => {
     await expect(screen.getByRole('heading', { level: 1, name: SAUDACAO_ES })).toBeVisible();
     expect(await browser.evaluate(() => document.documentElement.lang)).toBe('es');
     expect(await browser.evaluate(() => document.getElementById('current-area')?.textContent)).toBe('Resumen');
-    const menu = await browser.evaluate(() => [...document.querySelectorAll<HTMLElement>('.nav-item')].filter((n) => !n.hidden).map((n) => n.dataset.view));
+    const menu = await browser.evaluate(() => [...document.querySelectorAll<HTMLElement>('.nav-item')].filter((n) => !n.hidden).map((n) => n.dataset.view ?? ''));
     expect(menu).toContain('temperatures');
     expect(menu, 'a biblioteca de normas é a brasileira').not.toContain('legislation');
     // Pelo endereço também não abre: volta ao Resumen.
@@ -115,7 +115,7 @@ describe('idioma e país da conta', { tags: ['portal', 'idioma'] }, () => {
     await app.open(`/portal/?r=${Date.now()}#dashboard`);
     await expect(screen.getByRole('heading', { level: 1, name: SAUDACAO_PT })).toBeVisible();
     // O país não mudou com o idioma: a Legislação continua fora.
-    const menu = await browser.evaluate(() => [...document.querySelectorAll<HTMLElement>('.nav-item')].filter((n) => !n.hidden).map((n) => n.dataset.view));
+    const menu = await browser.evaluate(() => [...document.querySelectorAll<HTMLElement>('.nav-item')].filter((n) => !n.hidden).map((n) => n.dataset.view ?? ''));
     expect(menu).not.toContain('legislation');
     await voltarAoPadrao({ browser });
   });
@@ -132,11 +132,14 @@ describe('idioma e país da conta', { tags: ['portal', 'idioma'] }, () => {
     await sair({ browser });
   });
 
-  test('o Jev vê o portal da empresa no Chile com o espanhol escolhido', { session: 'cl', tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
+  test('o Jev lê o portal da empresa no Chile em espanhol', { session: 'cl', tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
     await app.open(`/portal/?r=${Date.now()}`);
     await voltarAoPadrao({ browser });
     await app.open(`/portal/?r=${Date.now()}#dashboard`);
     await expect(screen.getByRole('heading', { level: 1, name: SAUDACAO_ES })).toBeVisible();
-    await agent.assert('no topo da tela, o seletor de idioma mostra o botão "ES" destacado em fundo escuro', { vision: 'only' });
+    // O botão do seletor é pequeno demais para o Jev julgar o destaque: ele é
+    // conferido exato, e o Jev lê a saudação da página.
+    expect(await browser.evaluate(() => document.querySelector('[data-portal-idioma="es"]')?.getAttribute('aria-pressed') ?? '')).toBe('true');
+    await agent.assert('o título grande da página é uma saudação em espanhol para Valentina', { vision: 'only' });
   });
 });
