@@ -20,9 +20,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Roda em segundos e decide os outros jobs: cada um só roda quando os
+  # arquivos de que depende mudaram (ferramentas/mudancas-ci.sh).
+  mudancas:
+    name: O que mudou
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.areas.outputs.android }}
+      nucleo: ${{ steps.areas.outputs.nucleo }}
+      ios: ${{ steps.areas.outputs.ios }}
+      api: ${{ steps.areas.outputs.api }}
+      banco: ${{ steps.areas.outputs.banco }}
+      e2e: ${{ steps.areas.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      # No PR, o checkout é o merge com a base, e HEAD^1 é a base; no push, a
+      # base é o commit anterior.
+      - id: areas
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   vercel:
     name: Prévia estática (Vercel)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -32,45 +57,71 @@ jobs:
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
   # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
-  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual e, nos PRs, deixa de
-  # fora os testes que a mudança não pode afetar; sem ele, só os passos exatos.
+  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual; sem ele, só os passos
+  # exatos.
+  #
+  # Em série a suíte passava de 50 minutos (362 testes, dois alvos e
+  # `workers: 1`, porque o servidor e o estado são um só). Cada fatia roda numa
+  # máquina própria, com servidor e estado próprios. A fatia é um conjunto de
+  # arquivos por alvo (ferramentas/fatias-e2e.mjs), nunca um corte por teste:
+  # dentro de um arquivo o teste do Jev confere o que o teste anterior criou.
+  # Pelo mesmo motivo os PRs não usam o filtro do Jev (`--changed-since`), que
+  # deixava de fora o teste que cria e mantinha o que confere. Quem decide se o
+  # e2e roda é o job `mudancas`. Se uma fatia chegar perto dos 10 minutos,
+  # aumente o número de fatias aqui e no comando.
   e2e:
-    name: Site e portal no navegador (e2e)
+    name: Site e portal no navegador (e2e ${{ matrix.fatia }}/12)
+    needs: mudancas
+    if: needs.mudancas.outputs.e2e == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       E2E_TELEMETRY_DISABLED: '1'
       TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm ci --ignore-scripts
         working-directory: api
       - run: npx e2e-web install chromium --with-deps
-      - name: Rodar a suíte
-        env:
-          BASE_REF: ${{ github.base_ref }}
+      # Uma execução por alvo, cada uma com o seu relatório: a segunda não
+      # apaga os traços da primeira. As duas rodam mesmo se a primeira falhar.
+      - name: Rodar a fatia da suíte
         run: |
-          if [ -n "$BASE_REF" ] && [ -n "$TYPESAFE_AI_API_KEY" ]; then
-            npx e2e run --retries 0 --changed-since "origin/$BASE_REF"
-          else
-            npx e2e run --retries 0
-          fi
+          falhou=0
+          while read -r alvo arquivos; do
+            npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo" $arquivos < /dev/null || falhou=1
+          done < <(node ferramentas/fatias-e2e.mjs ${{ matrix.fatia }} 12)
+          exit $falhou
+      # `.e2e/` começa com ponto: sem `include-hidden-files` o upload não
+      # achava nada (foi o que aconteceu na falha de 29/10).
       - name: Guardar os traços das falhas
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4
         with:
-          name: e2e-resultados
+          retention-days: 5
+          name: e2e-resultados-${{ matrix.fatia }}
           path: .e2e/
+          include-hidden-files: true
           if-no-files-found: ignore
 
   api:
     name: API (contratos e segurança)
+    needs: mudancas
+    if: needs.mudancas.outputs.api == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     defaults:
@@ -90,8 +141,10 @@ jobs:
 
   banco:
     name: PostgreSQL 15 (isolamento, contratos e carga local)
+    needs: mudancas
+    if: needs.mudancas.outputs.banco == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -126,9 +179,10 @@ jobs:
           --api-hook api/scripts/test-api-postgres.mjs
           --output tmp/ci-postgres/postgres-ci.json
       - name: Guardar somente evidências sem credenciais
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: postgres-15-resultados
           path: |
             tmp/ci-postgres/postgres-ci.json
@@ -140,6 +194,7 @@ jobs:
   espelho:
     name: Conferências rápidas
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -181,7 +236,10 @@ jobs:
 
   nucleo:
     name: Núcleo (Kotlin)
+    needs: mudancas
+    if: needs.mudancas.outputs.nucleo == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -201,16 +259,20 @@ jobs:
         run: ./gradlew test --no-daemon
 
       - name: Guardar o relatório
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: relatorio-nucleo
           path: core/build/reports/tests/test
           if-no-files-found: ignore
 
   android:
     name: Android (Kotlin e Compose)
+    needs: mudancas
+    if: needs.mudancas.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -239,21 +301,26 @@ jobs:
         if: success()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: bopra-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
       - name: Guardar os relatórios
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: relatorios-android
           path: android/app/build/reports
           if-no-files-found: ignore
 
   android-lint:
     name: Android (lint e dependências)
+    needs: mudancas
+    if: needs.mudancas.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -279,9 +346,10 @@ jobs:
           --output tmp/dependencias-android.json
 
       - name: Guardar inventário consultado sem credenciais
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: dependencias-android
           path: tmp/dependencias-android.json
           if-no-files-found: ignore
@@ -295,16 +363,20 @@ jobs:
         run: find app/build -name 'lint-results-*.txt' -exec grep -B2 -A4 'Error:' {} +
 
       - name: Guardar os relatórios do lint
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: relatorios-android-lint
           path: android/app/build/reports
           if-no-files-found: ignore
 
   dominio-ios:
     name: Domínio iOS (Swift)
+    needs: mudancas
+    if: needs.mudancas.outputs.ios == 'true'
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -317,7 +389,9 @@ jobs:
   aplicativo-ios:
     name: Aplicativo iOS (SwiftUI)
     runs-on: macos-15
-    needs: dominio-ios
+    timeout-minutes: 10
+    needs: [mudancas, dominio-ios]
+    if: needs.mudancas.outputs.ios == 'true'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -416,9 +490,10 @@ jobs:
           fi
 
       - name: Guardar evidências dos testes iOS
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: bopra-ios-testes
           path: |
             ios/build/ResultadosDeTeste.xcresult
@@ -445,6 +520,7 @@ jobs:
         if: always() && steps.build_ios.conclusion == 'success'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: bopra-ios-simulador
           path: ios/Saniflow-simulador.zip
           if-no-files-found: warn

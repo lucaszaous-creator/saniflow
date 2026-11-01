@@ -4,15 +4,13 @@ import { expect } from 'e2e';
 // Espaço demonstrativo: dados fictícios só no navegador, sem conta.
 describe('espaço demonstrativo', { tags: ['portal'] }, () => {
   test('abre o Painel do dia com pendências de exemplo', async ({ app, screen }) => {
-    await app.open('/portal/');
-    await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
+    await app.open('/portal/index.html?demo=1');
     await expect(screen.getByRole('heading', 'Pendências')).toBeVisible();
     await expect(screen.getByRole('button', 'Encerrar prévia')).toBeVisible();
   });
 
   test('dar baixa num lote vencido tira ele das pendências', async ({ app, screen }) => {
-    await app.open('/portal/');
-    await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
+    await app.open('/portal/index.html?demo=1');
     const pendencias = screen.getByRole('table').first();
     const lote = pendencias.getByRole('row').filter({ hasText: 'Vencido' }).first();
     const nome = (await lote.getByRole('cell').first().textContent())?.split('·')[0].trim() ?? '';

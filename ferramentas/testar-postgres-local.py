@@ -1439,6 +1439,10 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
             hook_output=args.output.parent/'api-postgres-local.json'
             hook_env={**env,'SANIFLOW_TEST_DATABASE_URL':f'postgresql://saniflow_test:{password}@127.0.0.1:{port}/postgres',
                 'SANIFLOW_TEST_OUTPUT':str(hook_output)}
+            # A carga HTTP compara o próprio p95 com o da referência SQL desta
+            # máquina e desta rodada, como a carga SQL já faz.
+            referencia_p95=((load_result or {}).get('referencia') or {}).get('sql_ms',{}).get('p95')
+            if referencia_p95:hook_env['BOPRA_REFERENCIA_SQL_P95_MS']=str(referencia_p95)
             hook=subprocess.run(['node',str(hook_path)],cwd=ROOT,capture_output=True,text=True,
                 encoding='utf-8',errors='replace',env=hook_env,creationflags=flags,timeout=args.api_hook_timeout)
             print('Integração HTTP com PostgreSQL local: '+('PASSOU' if hook.returncode==0 else 'FALHOU'),flush=True)
@@ -1449,7 +1453,9 @@ raise exception 'Sessão revogada reservou'; exception when insufficient_privile
                 for case in hook_report.get('casos',[]):
                     if not case.get('passou'):print('  caso HTTP falhou: '+str(case.get('teste'))[:200],flush=True)
                 carga=hook_report.get('carga') or {}
-                if carga:print(f"  carga HTTP: p50 {carga.get('p50_ms')} ms, p95 {carga.get('p95_ms')} ms, alvo {carga.get('alvo_p95_ms')} ms",flush=True)
+                if carga and carga.get('razao_referencia') is not None:
+                    print(f"  carga HTTP: p50 {carga.get('p50_ms')} ms, p95 {carga.get('p95_ms')} ms, {carga.get('razao_referencia')}× a referência ({carga.get('referencia_ms')} ms = SQL {carga.get('referencia_sql_p95_ms')} + Node {carga.get('calibracao_node_ms')}), alvo <= {carga.get('razao_maxima')}× (p95 absoluto de {carga.get('alvo_p95_ms')} ms só informativo)",flush=True)
+                elif carga:print(f"  carga HTTP: p50 {carga.get('p50_ms')} ms, p95 {carga.get('p95_ms')} ms, alvo {carga.get('alvo_p95_ms')} ms",flush=True)
             except (OSError,ValueError):
                 print('  relatório do hook HTTP indisponível',flush=True)
             # Never include DSN/password in persisted diagnostic output.

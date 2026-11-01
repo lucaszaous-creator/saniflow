@@ -9,29 +9,67 @@
   const STORAGE_KEY = 'saniflow-portal-preview-v1';
   const SESSION_KEY = 'saniflow-demo-access';
   const api = window.SaniflowPortalApi;
-  if(demoOnly){
-    document.getElementById('portal-login-form').hidden=true;
-    document.querySelector('[data-action="recover-password"]').hidden=true;
-    document.querySelector('.login-divider').hidden=true;
-    document.querySelector('.login-card h2').textContent='Conheça o Bopra por dentro';
-    document.querySelector('.login-copy').textContent='Explore as telas e experimente a rotina com dados fictícios. As alterações ficam somente neste navegador. Use apenas informações de teste.';
-    document.getElementById('login-environment').textContent='DEMONSTRAÇÃO PARA AVALIAÇÃO · Sem conta real, sincronização ou cobrança.';
-    const entry=document.querySelector('[data-action="enter-demo"]');
-    entry.textContent='Entrar na demonstração ↗';
-    entry.classList.replace('button-secondary','button-primary');
-    document.getElementById('login-footer-note').textContent='PRÉVIA DO PRODUTO · NÃO É UM AMBIENTE DE PRODUÇÃO';
+  // A demonstração não tem botão na entrada do portal: o site abre
+  // portal/index.html?demo=1, e o build da avaliação (demoOnly) entra direto.
+  // A entrada do portal é só e-mail e senha.
+  const demoRequested=new URLSearchParams(location.search).get('demo')==='1';
+  // Entrada em português ou espanhol: ?lang=es, a última escolha ou o idioma
+  // do navegador. Só a entrada é traduzida; o portal segue em português.
+  const ENTRADA={
+    pt:{painel:'Sobre o Bopra',voltarLogo:'Bopra, voltar ao site',site:'../index.html',idioma:'Idioma',
+      titulo:'Da visita à evidência. Da produção ao controle.',
+      apoioPainel:'Uma operação conectada por unidade, com registros de campo, ações, documentos e identificação da produção.',
+      item1:'<b>Visitas e rotinas</b> Checklists, evidências e histórico.',
+      item2:'<b>Gestão da qualidade</b> Não conformidades e ações até o desfecho.',
+      item3:'<b>Identificação</b> Produtos, lotes e validades no mesmo contexto.',
+      acesse:'Acesse sua operação',apoio:'Entre com o e-mail e a senha cadastrados pela sua organização.',
+      email:'E-mail',emailExemplo:'voce@empresa.com.br',senha:'Senha',esqueci:'Esqueci minha senha',senhaExemplo:'Sua senha',
+      mostrar:'Mostrar',ocultar:'Ocultar',entrar:'Entrar na minha conta',conectando:'Conectando…',
+      nota:'Ainda não tem acesso? <a href="../index.html#contato">Solicite uma avaliação de 14 dias</a>, sem cartão.',
+      termos:'Ao entrar, você concorda com os <a href="../termos.html">Termos de Uso</a> e a <a href="../privacidade.html">Política de Privacidade</a>.',
+      voltar:'Voltar ao site',sessao:'Sessão protegida'},
+    es:{painel:'Sobre Bopra',voltarLogo:'Bopra, volver al sitio',site:'../es/index.html',idioma:'Idioma',
+      titulo:'De la visita a la evidencia. De la producción al control.',
+      apoioPainel:'Una operación conectada por unidad, con registros de campo, acciones, documentos e identificación de la producción.',
+      item1:'<b>Visitas y rutinas</b> Checklists, evidencias e historial.',
+      item2:'<b>Gestión de la calidad</b> No conformidades y acciones hasta el cierre.',
+      item3:'<b>Identificación</b> Productos, lotes y vencimientos en el mismo contexto.',
+      acesse:'Accede a tu operación',apoio:'Ingresa con el correo y la contraseña registrados por tu organización.',
+      email:'Correo electrónico',emailExemplo:'tu@empresa.com',senha:'Contraseña',esqueci:'¿Olvidaste tu contraseña?',senhaExemplo:'Tu contraseña',
+      mostrar:'Mostrar',ocultar:'Ocultar',entrar:'Ingresar a mi cuenta',conectando:'Conectando…',
+      nota:'¿Aún no tienes acceso? <a href="../es/index.html#contato">Solicita una evaluación de 14 días</a>, sin tarjeta.',
+      termos:'Al ingresar, aceptas los <a href="../es/terminos.html">Términos de uso</a> y la <a href="../es/privacidad.html">Política de privacidad</a>.',
+      voltar:'Volver al sitio',sessao:'Sesión protegida'}
+  };
+  let idiomaEntrada='pt';
+  const textoEntrada=chave=>ENTRADA[idiomaEntrada][chave];
+  function aplicarIdiomaEntrada(idioma){
+    idiomaEntrada=ENTRADA[idioma]?idioma:'pt';
+    const raiz=document.getElementById('login-screen');if(!raiz)return;
+    raiz.lang=idiomaEntrada==='es'?'es':'pt-BR';
+    raiz.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=textoEntrada(el.dataset.i18n);});
+    raiz.querySelectorAll('[data-i18n-html]').forEach(el=>{el.innerHTML=textoEntrada(el.dataset.i18nHtml);});
+    raiz.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=textoEntrada(el.dataset.i18nPlaceholder);});
+    raiz.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',textoEntrada(el.dataset.i18nAria));});
+    raiz.querySelectorAll('[data-i18n-link]').forEach(el=>{el.setAttribute('href',textoEntrada(el.dataset.i18nLink));});
+    raiz.querySelectorAll('[data-entrada-idioma]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.entradaIdioma===idiomaEntrada)));
+    const mostrar=raiz.querySelector('[data-entrada-mostrar]');
+    if(mostrar)mostrar.textContent=textoEntrada(document.getElementById('login-password').type==='password'?'mostrar':'ocultar');
   }
-  if(!demoOnly&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
-    const environment=document.getElementById('login-environment');
-    environment.textContent='AMBIENTE LOCAL: login e registros usam o servidor localhost. A assinatura é simulada, sem cobrança. Use somente dados de teste.';
-    const credentials=document.createElement('button');
-    credentials.type='button';credentials.className='inline-link';credentials.textContent='Preencher conta de teste local';
-    credentials.addEventListener('click',()=>{
-      document.getElementById('login-email').value='teste@example.invalid';
-      document.getElementById('login-password').value='LocalTeste123!';
-    });
-    environment.after(credentials);
+  {
+    let salvo=null;try{salvo=localStorage.getItem('bopra-idioma');}catch{}
+    const pedido=new URLSearchParams(location.search).get('lang');
+    aplicarIdiomaEntrada(pedido||salvo||((navigator.language||'').toLowerCase().startsWith('es')?'es':'pt'));
   }
+  document.querySelectorAll('[data-entrada-idioma]').forEach(botao=>botao.addEventListener('click',()=>{
+    aplicarIdiomaEntrada(botao.dataset.entradaIdioma);
+    try{localStorage.setItem('bopra-idioma',idiomaEntrada);}catch{}
+  }));
+  // Mostrar e esconder a senha: digitar no celular, de luva, erra.
+  document.querySelector('[data-entrada-mostrar]')?.addEventListener('click',event=>{
+    const botao=event.currentTarget,campo=document.getElementById('login-password'),mostrar=campo.type==='password';
+    campo.type=mostrar?'text':'password';botao.textContent=textoEntrada(mostrar?'ocultar':'mostrar');botao.setAttribute('aria-pressed',String(mostrar));campo.focus();
+  });
   // `today` e `isoToday` acompanham o relógio: refreshToday() os atualiza a cada tela e ação, e na virada do dia.
   let today = new Date();
   const toLocalIso = value => `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
@@ -567,8 +605,8 @@
   function leaveDemo() {
     removeSession(SESSION_KEY);
     removeSession(PERSON_KEY);
-    portal.hidden=true;login.hidden=false;document.body.classList.remove('menu-open');
-    history.replaceState(null,'',location.pathname);
+    document.body.classList.remove('menu-open');
+    location.assign(demoOnly?'../index.html':location.pathname);
   }
   // Sair da conta: nada da organização fica na memória nem no HTML escondido do portal.
   function clearAccount(){
@@ -1557,7 +1595,7 @@
     if(demoOnly)return;
     const form=event.currentTarget,email=form.elements.email.value.trim(),password=form.elements.senha.value;
     const error=document.getElementById('login-error'),submit=form.querySelector('[type="submit"]');
-    error.hidden=true;submit.disabled=true;submit.textContent='Conectando…';
+    error.hidden=true;submit.disabled=true;submit.textContent=textoEntrada('conectando');
     let authenticated=false;
     try{
       if(!email||password.length<8)throw new Error('Informe seu e-mail e uma senha válida.');
@@ -1570,11 +1608,12 @@
     }catch(failure){
       if(authenticated)await api.signOut().catch(()=>{});
       form.elements.senha.value='';error.textContent=failure.message||'Não foi possível entrar. Tente novamente.';error.hidden=false;
-    }finally{submit.disabled=false;submit.innerHTML='Entrar na minha conta <span aria-hidden="true">↗</span>';}
+    }finally{submit.disabled=false;submit.textContent=textoEntrada('entrar');}
   });
-  if(demoOnly){if(getSession(SESSION_KEY)==='preview')enterDemo();}
+  if(demoOnly)enterDemo();
   else if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
   else if(location.hash==='#recuperar'){history.replaceState(null,'',location.pathname+location.search);login.hidden=false;portal.hidden=true;openPasswordRecovery();}
+  else if(demoRequested)enterDemo();
   else if(getSession(SESSION_KEY)==='preview'){login.hidden=true;portal.hidden=false;render(location.hash.slice(1));}
   else restoreAccount();
 })();

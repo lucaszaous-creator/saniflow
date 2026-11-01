@@ -124,8 +124,7 @@ describe('exportação CSV de todos os registros', { tags: ['portal', 'exportaca
 
 describe('exportação CSV na demonstração', { tags: ['portal', 'exportacao'] }, () => {
   test('a prévia baixa os registros de exemplo e avisa que são ilustrativos', async ({ app, screen, browser }) => {
-    await app.open('/portal/');
-    await screen.getByRole('button', 'Explorar espaço demonstrativo').tap();
+    await app.open('/portal/index.html?demo=1');
     await expect(screen.getByRole('heading', 'Pendências')).toBeVisible();
     await browser.evaluate(() => { location.hash = '#reports'; });
     await expect(screen.getByRole('heading', 'Exportar todos os registros')).toBeVisible();

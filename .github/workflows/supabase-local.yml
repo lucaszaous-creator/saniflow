@@ -8,8 +8,30 @@ concurrency:
   group: postgres-native-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Roda em segundos e decide os outros jobs: cada um só roda quando os
+  # arquivos de que depende mudaram (ferramentas/mudancas-ci.sh).
+  mudancas:
+    name: O que mudou
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      banco: ${{ steps.areas.outputs.banco }}
+      instalacao: ${{ steps.areas.outputs.instalacao }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      # No PR, o checkout é o merge com a base, e HEAD^1 é a base; no push, a
+      # base é o commit anterior.
+      - id: areas
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   native:
     name: PostgreSQL próprio (auth, RLS e recuperação)
+    needs: mudancas
+    if: needs.mudancas.outputs.banco == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -61,8 +83,10 @@ jobs:
           exit-code: '1'
   deployment-template:
     name: Template VPS (Compose, Caddy e imagem da API)
+    needs: mudancas
+    if: needs.mudancas.outputs.instalacao == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Preparar somente configuração fictícia
@@ -150,9 +174,10 @@ jobs:
             jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.Severity)\t\(.VulnerabilityID)\t\(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // "sem correção")\t\($t)"' "$report"
           done
       - name: Guardar resultados do scanner
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: vulnerabilidades-imagens
           path: tmp/trivy-*.json
           if-no-files-found: ignore
@@ -162,8 +187,10 @@ jobs:
   # Instalação completa em Docker (HTTPS, e-mail, pagamento, backup) e e2e + Jev.
   # O id `integration` mantém o nome da verificação exigida antes do merge.
   integration:
+    needs: mudancas
+    if: needs.mudancas.outputs.instalacao == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
       TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
     steps:
@@ -205,6 +232,8 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 5
           name: e2e-instalacao
           path: .e2e/
+          include-hidden-files: true
           if-no-files-found: ignore

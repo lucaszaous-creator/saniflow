@@ -122,7 +122,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda no controle de validade</h2>
 <p>[[BOPRA]] No módulo de <strong>validades e lotes</strong>, a equipe registra produto, lote, data de preparo, validade, forma de conservação e responsável. É possível consultar os lotes por prazo, registrar baixas com motivo e autoria e relacionar a produção às fichas técnicas. Os prazos são definidos pela sua equipe técnica: o Bopra organiza o registro, não substitui o critério do responsável técnico.</p>
-<p>Nesta fase, o Bopra <strong>não imprime etiquetas</strong>; a identificação física continua sendo feita pelo método que a unidade já usa. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o Bopra <strong>não imprime etiquetas</strong>; a identificação física continua sendo feita pelo método que a unidade já usa. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual é o prazo de validade de um alimento preparado e refrigerado?',
@@ -203,7 +203,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda no controle de temperatura</h2>
 <p>[[BOPRA]] No Bopra, a equipe registra as <strong>medições por equipamento e por unidade</strong>, com data, hora e autoria. O responsável técnico consulta o histórico e acompanha os desvios; quando necessário, um desvio pode ser tratado como <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a>, com ação corretiva, responsável, prazo e verificação da eficácia. Os resumos disponíveis podem ser exportados em CSV.</p>
-<p>O portal web está disponível para avaliação; os aplicativos Android e iOS estão em desenvolvimento e ainda não estão publicados nas lojas. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>O portal web está disponível para avaliação; os aplicativos Android e iOS estão em desenvolvimento e ainda não estão publicados nas lojas. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual a temperatura correta da geladeira em serviços de alimentação?',
@@ -277,7 +277,7 @@ GUIDES.append(dict(
 <h2>Como o Bopra ajuda na identificação</h2>
 <p>[[BOPRA]]</p>
 <div class="callout callout-warning"><p><strong>O Bopra não imprime etiquetas nesta fase.</strong> A identificação física dos alimentos continua sendo feita pelo método que a unidade já utiliza, como etiquetas manuais ou impressora própria.</p></div>
-<p>O que o Bopra faz é <strong>registrar</strong> cada produção com lote, data de preparo, validade, forma de conservação e responsável, ligada ao produto e à ficha técnica. A equipe consulta os lotes por prazo e registra as baixas com motivo e autoria, criando um histórico que complementa a etiqueta física. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>O que o Bopra faz é <strong>registrar</strong> cada produção com lote, data de preparo, validade, forma de conservação e responsável, ligada ao produto e à ficha técnica. A equipe consulta os lotes por prazo e registra as baixas com motivo e autoria, criando um histórico que complementa a etiqueta física. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Quais informações são obrigatórias na etiqueta de alimentos manipulados?',
@@ -354,7 +354,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda nas visitas e checklists</h2>
 <p>[[BOPRA]] No Bopra, o responsável técnico ou a consultoria abre <strong>visitas técnicas com checklists</strong>, registra o que foi observado e vincula cada <strong>não conformidade</strong> à visita, com ação corretiva, responsável, prazo e verificação da eficácia. A agenda organiza as próximas visitas, e a área de documentos reúne POPs e materiais da unidade. O histórico pode ser consultado por unidade e os resumos disponíveis podem ser exportados em CSV.</p>
-<p>Nesta fase, o Bopra <strong>não gera dossiê em PDF</strong>. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o Bopra <strong>não gera dossiê em PDF</strong>. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual a diferença entre a RDC 216 e a RDC 275?',
@@ -896,7 +896,7 @@ GUIDES.append(dict(
 <p>[[BOPRA]] É uma das opções para quem trabalha com boas práticas no Brasil e reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
 <p>Os planos são mensais por organização: Essencial R$ 99 (1 unidade, 3 membros ativos), Profissional R$ 249 (5 unidades, 15 membros) e Rede R$ 599 (20 unidades, 50 membros), com 14 dias de avaliação por organização, sem cartão de crédito.</p>
 <div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; os aplicativos Android e iOS, pensados para registrar sem internet, ainda não estão publicados nas lojas. A interface está em português do Brasil.</p></div>
-<p><a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p><a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Preciso de um software para cumprir a RDC 216?',
@@ -1060,7 +1060,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda</h2>
 <p>[[BOPRA]] É uma das opções de aplicativo para quem decide sair do papel ou da planilha e registra temperaturas por equipamento e unidade, validades e lotes, visitas com checklists e não conformidades com ação corretiva e verificação da eficácia, com autoria e horário em cada registro e exportação de resumos em CSV.</p>
-<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; os aplicativos Android e iOS, que registram sem internet, ainda não estão publicados nas lojas. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; os aplicativos Android e iOS, que registram sem internet, ainda não estão publicados nas lojas. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Registro de boas práticas em papel é aceito pela vigilância sanitária?',
@@ -1170,7 +1170,7 @@ SECTUR_H = ('Secretaría de Turismo (gob.mx) — Estándar de Manejo Higiénico 
 
 BOPRA_DOCS_PT = '''<h2>Como o Bopra ajuda na documentação</h2>
 <p>[[BOPRA]] {texto}</p>
-<p>Nesta fase, o Bopra <strong>não escreve o manual nem os POPs</strong> e não gera documentos em PDF ou Word: o conteúdo continua sendo responsabilidade da unidade e do responsável técnico. Os resumos disponíveis podem ser exportados em CSV. <a href="../portal/index.html">Explore o portal</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o Bopra <strong>não escreve o manual nem os POPs</strong> e não gera documentos em PDF ou Word: o conteúdo continua sendo responsabilidade da unidade e do responsável técnico. Os resumos disponíveis podem ser exportados em CSV. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 '''
 
 GUIDES.append(dict(
@@ -1589,7 +1589,7 @@ L = {
         nav='<a href="index.html">Guias</a><a class="hide-sm" href="../index.html#planos">Planos</a><a class="header-cta" href="../index.html#contato">Solicitar acesso</a>',
         foot='<p>Segurança alimentar, com contexto.<br>© 2026 Bopra. Produto em desenvolvimento.</p>',
         foot_nav_label='Navegação do rodapé',
-        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html">Área do cliente</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
+        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html?demo=1">Demonstração</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
         cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Organize esses registros no Bopra</h2><p>Visitas, não conformidades, temperaturas, validades e lotes no mesmo contexto, por unidade. 14 dias de avaliação por organização.</p><div class="cta-actions"><a class="cta-primary" href="../index.html#planos">Conhecer os planos</a><a class="cta-secondary" href="../index.html#contato">Falar com a equipe</a></div></aside>\n',
         crumb_label='Você está em', guides='Guias', published='Publicado em', updated='Atualizado em',
         answer='Resposta rápida', faq='Perguntas frequentes', sources='Fontes',

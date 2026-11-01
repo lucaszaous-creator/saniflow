@@ -35,7 +35,6 @@ swap('Avaliação de 14 dias · sem cartão', 'Demonstração interativa · sem 
 swap('Planos mensais a partir de R$ 99, sem fidelidade.', 'Explore com dados fictícios. Não há cobrança nesta demonstração.');
 swap('A avaliação é concedida uma única vez por organização; trocas preservam seu prazo. O portal confere limites e apresenta as condições antes da confirmação.', 'Nesta demonstração não há contratação ou mudança de plano. O cadastro real e a validação dos limites dependem da API.');
 swap('Cada membro tem login próprio e enxerga apenas os módulos e as unidades liberados para ele.', 'Cada membro tem login próprio e enxerga apenas os módulos e as unidades liberados para ele. Explore os perfis na área Equipe e membros; esta demonstração pública não cria contas ou envia convites.');
-swap('Já tenho conta: revisar ', 'Explorar no portal demonstrativo: ');
 swap('Feito para nutricionistas, RTs e serviços de alimentação', 'Demonstração para avaliação');
 await writeFile(indexPath, index);
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nDisallow: /\n');

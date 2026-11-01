@@ -13,6 +13,11 @@ const CLIENTE = `Rede Sabor ${sufixo}`;
 const FORNECEDOR = `Laticínios Serra ${sufixo}`;
 // Três dias atrás: longe da virada do dia em qualquer fuso.
 const ontem = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+// As horas contam no mês do cliente: até três dias atrás, mas sem sair do mês
+// corrente (no dia 1º, três dias atrás já era o mês anterior e a barra do mês
+// ficava vazia).
+const diaDoMes = new Date().getUTCDate();
+const dataDasHoras = new Date(Date.now() - Math.min(3, diaDoMes - 1) * 86_400_000).toISOString().slice(0, 10);
 
 describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal', 'gestao'], session: 'rt' }, () => {
   test('a gestão cadastra cliente, contrato e horas e vê o mês do cliente', async ({ app, screen, browser }) => {
@@ -38,7 +43,7 @@ describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal'
     await expect(linha.getByText(/Assessoria mensal · R\$\s?3\.500,00\/mês/)).toBeVisible();
 
     await screen.getByRole('button', 'Lançar horas').first().tap();
-    await browser.evaluate((d: string) => { const i = document.querySelector('input[name="data"]') as HTMLInputElement; i.value = d; }, ontem);
+    await browser.evaluate((d: string) => { const i = document.querySelector('input[name="data"]') as HTMLInputElement; i.value = d; }, dataDasHoras);
     await screen.getByRole('textbox', 'Duração').fill('2:30');
     await screen.getByRole('textbox', 'O que foi feito').fill('Revisão do manual de boas práticas');
     await screen.getByRole('button', 'Salvar').tap();
@@ -84,7 +89,17 @@ describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal'
   test('o Jev vê a tabela de clientes com contrato e horas do mês', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/#clients');
     await expect(screen.getByText('Assessoria mensal', { exact: false }).first()).toBeVisible();
-    await agent.assert('há uma tabela de clientes em que uma linha mostra o texto "Assessoria mensal" e uma barra de progresso de visitas ou horas', { vision: 'only' });
+    // O Jev só vê a tela: no celular a linha do contrato fica abaixo da dobra.
+    await browser.evaluate(() => [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Assessoria mensal'))?.scrollIntoView({ block: 'center' }));
+    // A barra de horas tem 4 px de altura, pequena demais para o Jev julgar:
+    // ela é medida, e o Jev confere o que se lê na linha.
+    const barraDeHoras = await browser.evaluate(() => {
+      const linha = [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Assessoria mensal'));
+      const barras = [...(linha?.querySelectorAll('.client-bar i') ?? [])] as HTMLElement[];
+      return Math.max(0, ...barras.map(b => b.getBoundingClientRect().width));
+    });
+    expect(barraDeHoras, 'a linha do contrato mostra o andamento das horas lançadas').toBeGreaterThan(0);
+    await agent.assert('há uma tabela de clientes em que uma linha mostra o contrato "Assessoria mensal" com o valor por mês', { vision: 'only' });
     await app.open('/portal/#suppliers');
     await expect(screen.getByText(/^Vencido em /).first()).toBeVisible();
     await browser.evaluate(() => [...document.querySelectorAll('.status-pill')].find(p => p.textContent?.startsWith('Vencido em'))?.scrollIntoView({ block: 'center' }));

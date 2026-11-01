@@ -45,7 +45,10 @@ describe('sem o Broto', { tags: ['site', 'portal', 'marca'] }, () => {
     expect(medida.filhos).toBe(1);
     expect(medida.lista / medida.grade).toBeGreaterThan(0.9);
     // No desktop os quatro motivos ficam em duas colunas; no celular, em uma.
-    const topos = await browser.evaluate(() => [...document.querySelectorAll('.trust-grid > li')].map((li) => Math.round(li.getBoundingClientRect().top)));
+    // offsetTop é a posição no layout: a animação .reveal desloca cada motivo
+    // com um atraso diferente, e o getBoundingClientRect no meio da transição
+    // dava 1 px de diferença entre dois motivos da mesma linha.
+    const topos = await browser.evaluate(() => [...document.querySelectorAll<HTMLElement>('.trust-grid > li')].map((li) => li.offsetTop));
     const largo = (await browser.evaluate(() => innerWidth)) > 900;
     expect(topos).toHaveLength(4);
     if (largo) expect(topos[0]).toBe(topos[1]);
