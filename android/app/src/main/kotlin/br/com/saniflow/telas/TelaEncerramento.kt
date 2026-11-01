@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -243,11 +244,13 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                 .verticalScroll(rememberScrollState())
         ) {
             // ── Score ─────────────────────────────────────────────────────
-            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                Text("Resumo da visita", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(Medidas.margem)) {
+                Text("Resumo da visita", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${estado.score?.percentual ?: 0}%", style = MaterialTheme.typography.headlineSmall,
+                    // A nota é número grande em Bricolage Grotesque, como nos indicadores.
+                    Text("${estado.score?.percentual ?: 0}%", style = MaterialTheme.typography.displayMedium,
                         color = if ((estado.score?.percentual ?: 0) >= 85 && estado.score?.reprovadaPorItemCritico != true) cores.ok else cores.critico)
                     Text(if (estado.score?.ponderado == true) "da pontuação em conformidade, com o peso de cada item" else "dos itens em conformidade",
                         style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
@@ -255,7 +258,8 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                 // Item crítico não conforme: a faixa é Crítica, qualquer que seja o percentual.
                 estado.score?.motivoDaReprovacao()?.let { motivo ->
                     Spacer(Modifier.height(Medidas.espacoCurto))
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.criticoFundo).padding(12.dp)) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.criticoFundo)
+                        .border(1.dp, cores.criticoBorda, RoundedCornerShape(Medidas.raio2)).padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text("$motivo. A visita fica na faixa Crítica, qualquer que seja o percentual, e o relatório diz isso ao cliente.",
                             style = MaterialTheme.typography.bodySmall, color = cores.critico)
                     }
@@ -283,8 +287,9 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
 
             // ── Pendências ────────────────────────────────────────────────
             if (estado.pendenciasDoRoteiro.isNotEmpty()) {
-                Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                    Text("Pendências para concluir", style = MaterialTheme.typography.titleMedium, color = cores.critico)
+                Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.criticoFundo)
+                    .border(1.dp, cores.criticoBorda, RoundedCornerShape(Medidas.raio3)).padding(Medidas.margem)) {
+                    Text("Pendências para concluir", style = MaterialTheme.typography.headlineSmall, color = cores.critico)
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     estado.pendenciasDoRoteiro.take(6).forEach {
                         Text(
@@ -319,7 +324,7 @@ fun TelaEncerramento(visitaId: Id, aoConcluir: () -> Unit, aoVoltar: () -> Unit)
                     aoMudar = modelo::mudarCargo,
                     dica = "Opcional", habilitado = !estado.gerando
                 )
-                Text("Assinatura do responsável", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                Text("Assinatura do responsável", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                 Text("Assine com o dedo no espaço abaixo.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 AreaDeAssinatura(tracos, habilitado = !estado.gerando)
                 Spacer(Modifier.height(Medidas.espacoCurto))
@@ -404,7 +409,7 @@ private fun AreaDeAssinatura(tracos: MutableList<List<Offset>>, habilitado: Bool
             .height(160.dp)
             .clip(RoundedCornerShape(Medidas.raio2))
             .background(cores.papel)
-            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+            .border(1.dp, cores.linhaForte, RoundedCornerShape(Medidas.raio2))
             .pointerInput(habilitado) {
                 if (!habilitado) return@pointerInput
                 detectDragGestures(

@@ -111,19 +111,19 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
 
             if (mostraCusto) DuasColunasDaArea(principal = {
             BlocoDaArea {
-                Text("Impacto das perdas", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                Text("Impacto das perdas", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espaco))
                 Row(horizontalArrangement = Arrangement.spacedBy(Medidas.espacoLongo)) {
                     CampoDeLeitura(
                         rotulo = "Perda no período",
                         valor = dados.custoPerdido.formatado(),
-                        mono = false,
+                        mono = true,
                         corDoValor = if (dados.custoPerdido.centavos > 0) cores.critico else null
                     )
                     CampoDeLeitura(
                         rotulo = "Sem ficha técnica",
                         valor = "${dados.custoSemFicha} lotes",
-                        mono = false
+                        mono = true
                     )
                 }
 
@@ -152,7 +152,7 @@ fun TelaPerdas(aoVoltar: () -> Unit) {
 private fun MetodologiaDasPerdas(mostraCusto: Boolean) {
     val cores = LocalCores.current
     BlocoDaArea {
-        Text("Como calculamos", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text("Como calculamos", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
         Text("Vencimento, avaria e sobra contam como perda. Devoluções e transferências ficam fora. " +
             "O período segue a data de produção do lote." +
             if (mostraCusto) " O custo usa as fichas técnicas vinculadas." else "",

@@ -36,6 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.border
+import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.BolinhaDeEstado
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -389,7 +396,7 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) ->
                         Spacer(Modifier.height(4.dp))
                         Text(
                             atual.codigo,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold),
                             color = cores.acento
                         )
                     }
@@ -398,7 +405,9 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) ->
                         Modifier
                             .size(88.dp)
                             .clip(RoundedCornerShape(Medidas.raio2))
+                            // O QR fica sempre sobre branco, nos dois temas: é o que o leitor precisa.
                             .background(Color.White)
+                            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
                             .padding(4.dp)
                     ) {
                         val imagem = remember(atual.id) {
@@ -417,12 +426,12 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) ->
             item {
                 BlocoDaArea {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        DetalheDaArea("Validade", atual.validade.venceEm.toLocalDate().formatoBr(), Modifier.weight(1f),
+                        DetalheEmMono("Validade", atual.validade.venceEm.toLocalDate().formatoBr(), Modifier.weight(1f),
                             corDoValor = if (atual.situacao(LocalDateTime.now()) == SituacaoDeValidade.VENCIDO) cores.critico else cores.tinta)
-                        DetalheDaArea("Manipulação", atual.validade.manipuladoEm.formatoCompletoBr(), Modifier.weight(1f))
+                        DetalheEmMono("Manipulação", atual.validade.manipuladoEm.formatoCompletoBr(), Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        DetalheDaArea("Quantidade", formatarQuantidade(atual.quantidade, atual.unidadeDeMedida), Modifier.weight(1f))
+                        DetalheEmMono("Quantidade", formatarQuantidade(atual.quantidade, atual.unidadeDeMedida), Modifier.weight(1f))
                         DetalheDaArea("Conservação", atual.validade.conservacao.descricaoEtiqueta.lowercase().replaceFirstChar { it.uppercase() }, Modifier.weight(1f))
                     }
                     DetalheDaArea("Responsável", atual.autoria.rotuloEtiqueta())
@@ -539,7 +548,7 @@ private fun DialogoDeEtiqueta(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (reimpressao) Text(if (jaImpressas == 1) "Este lote já tem 1 etiqueta emitida." else "Este lote já tem $jaImpressas etiquetas emitidas.",
                     style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
-                Text("Formato", style = MaterialTheme.typography.labelMedium, color = cores.tinta2)
+                Text("Formato", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                 br.com.saniflow.design.SeletorDeOpcoes(FormatoDeEtiqueta.entries, formato, rotuloCurto) { escolhido ->
                     formato = escolhido
                     copias = if (escolhido.emFolhaA4) escolhido.porFolha.toString() else "1"
@@ -549,7 +558,7 @@ private fun DialogoDeEtiqueta(
                 if (formato.emFolhaA4) CampoDeFormulario("Primeira posição livre na folha", posicao, { posicao = it.filter(Char::isDigit).take(2) },
                     teclado = KeyboardType.Number, erro = if (!posicaoOk) "De 1 a ${formato.porFolha}." else null)
                 if (reimpressao) {
-                    Text("Motivo da reimpressão", style = MaterialTheme.typography.labelMedium, color = cores.tinta2)
+                    Text("Motivo da reimpressão", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                     MotivoDeReimpressao.entries.forEach { opcao ->
                         Row(Modifier.fillMaxWidth().clickable { motivo = opcao }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             androidx.compose.material3.RadioButton(selected = motivo == opcao, onClick = { motivo = opcao })
@@ -578,13 +587,7 @@ private fun LinhaDoHistorico(movimento: MovimentoDeLote) {
             .clickable(enabled = false) {}
             .padding(horizontal = Medidas.margem, vertical = 12.dp)
     ) {
-        Box(
-            Modifier
-                .padding(top = 6.dp)
-                .size(7.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(cores.acento)
-        )
+        BolinhaDeEstado(cores.acento, Modifier.padding(top = 6.dp))
         Spacer(Modifier.width(Medidas.espaco))
         Column(Modifier.weight(1f)) {
             Text(
@@ -596,22 +599,34 @@ private fun LinhaDoHistorico(movimento: MovimentoDeLote) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
             }
             Text(
-                buildString {
-                    append(quando.formatoCompletoBr())
+                buildAnnotatedString {
+                    // Horário e temperatura são dados: saem em mono.
+                    withStyle(SpanStyle(fontFamily = Monoespacada)) { append(quando.formatoCompletoBr()) }
                     append(" · ")
                     append(movimento.autoria.nome)
                     movimento.temperatura?.let {
                         append(" · ")
-                        append(formatarTemperatura(it))
+                        withStyle(SpanStyle(fontFamily = Monoespacada)) { append(formatarTemperatura(it)) }
                     }
                     movimento.autoria.onde?.let {
                         append(" · ")
                         append(it.rotulo())
                     }
                 },
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3
             )
         }
+    }
+}
+
+/** `DetalheDaArea` com o valor em mono: data, horário e quantidade do lote. */
+@Composable
+private fun DetalheEmMono(rotulo: String, valor: String, modifier: Modifier = Modifier, corDoValor: Color? = null) {
+    val cores = LocalCores.current
+    Column(modifier.padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(rotulo, style = MaterialTheme.typography.labelMedium, color = cores.tinta3)
+        Text(valor.ifBlank { "Não informado" }, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
+            color = corDoValor ?: cores.tinta, fontWeight = FontWeight.Medium)
     }
 }

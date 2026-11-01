@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +32,10 @@ import br.com.saniflow.core.modelo.RespostaDeItem
 import br.com.saniflow.core.modelo.Roteiro
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BarraDeProgresso
+import br.com.saniflow.design.BarraNoite
+import br.com.saniflow.design.CartaoNoite
+import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.TextoSobreNoite
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.AvisoDeFormulario
@@ -189,21 +194,23 @@ fun TelaChecklist(
         LazyVerticalGrid(columns = GridCells.Fixed(if (amplo) 2 else 1), modifier = Modifier.fillMaxSize()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                Column(Modifier.padding(Medidas.margem)) {
+                val titulo = if (visitaAtual.roteiroVersao > 1) "${roteiroAtual.nome} · versão ${visitaAtual.roteiroVersao}" else roteiroAtual.nome
+                val contagem = "${scoreAtual?.respondidos ?: 0} de $totalVisivel itens respondidos"
+                if (visitaAtual.encerradaEm == null) {
+                    // Visita em andamento: o cartão `noite` da tela, com o progresso em `menta`.
+                    CartaoNoite(Modifier.padding(Medidas.margem)) {
+                        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = TextoSobreNoite)
+                        Text(contagem, style = MaterialTheme.typography.bodyMedium, color = cores.noiteTexto)
+                        BarraNoite(progresso)
+                    }
+                } else Column(Modifier.padding(Medidas.margem)) {
                     // O mockup traz o estabelecimento como campo, e não só como
                     // subtítulo: quem preenche o roteiro atende três unidades no
                     // mesmo dia, e responder pela unidade errada é retrabalho que
                     // só aparece na revisão.
-                    Text(
-                        if (visitaAtual.roteiroVersao > 1) "${roteiroAtual.nome} · versão ${visitaAtual.roteiroVersao}" else roteiroAtual.nome,
-                        style = MaterialTheme.typography.titleMedium, color = cores.tinta
-                    )
+                    Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                     Spacer(Modifier.height(Medidas.espacoCurto))
-                    Text(
-                        "${scoreAtual?.respondidos ?: 0} de $totalVisivel itens respondidos",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = cores.tinta2
-                    )
+                    Text(contagem, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     BarraDeProgresso(
                         progresso = progresso
@@ -222,12 +229,12 @@ fun TelaChecklist(
                             .fillMaxWidth()
                             .padding(Medidas.margem, Medidas.espaco),
                     ) {
-                        Text(bloco, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                        Text(bloco, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                         val doBloco = visiveisDoBloco
                         val respondidos = doBloco.count { visitaAtual.respostas[it.id] != null }
                         Text(
                             "$respondidos/${doBloco.size}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada, fontWeight = FontWeight.Medium),
                             color = cores.tinta3
                         )
                     }
@@ -247,9 +254,9 @@ fun TelaChecklist(
                 item(key = "bloco-extras", span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.fillMaxWidth().padding(Medidas.margem, Medidas.espaco)) {
                         Row {
-                            Text(BLOCO_DE_EXTRAS, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                            Text(BLOCO_DE_EXTRAS, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                             if (extras.isNotEmpty()) Text("${extras.size - extrasSemResposta}/${extras.size}",
-                                style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada, fontWeight = FontWeight.Medium), color = cores.tinta3)
                         }
                         Text("Problemas fora do roteiro. Entram no relatório e podem gerar apontamento, mas não mudam a nota.",
                             style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
@@ -362,7 +369,6 @@ private fun LinhaDoChecklist(
             },
             aoTocar = aoTocar
         )
-        Regua()
     }
 }
 
@@ -391,11 +397,11 @@ private fun DialogoDeItemExtra(
                 CampoDeFormulario(rotulo = "Título", valor = titulo, aoMudar = { titulo = it }, dica = "Ralo sem tampa na copa")
                 CampoDeFormulario(rotulo = "O que foi visto", valor = texto, aoMudar = { texto = it },
                     dica = "Opcional", linhas = 3)
-                Text("Tipo", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                Text("Tipo", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                 SeletorDeOpcoes(opcoes = listOf(true, false), escolhida = conformidade,
                     rotulo = { if (it) "Conforme / não conforme" else "Texto" }, aoEscolher = { conformidade = it })
                 if (conformidade) {
-                    Text("Gravidade do apontamento", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    Text("Gravidade do apontamento", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                     SeletorDeOpcoes(opcoes = Gravidade.entries, escolhida = gravidade, rotulo = { it.rotulo }, aoEscolher = { gravidade = it })
                     LinhaDeChave("Exige foto quando não conforme", foto) { foto = it }
                 }

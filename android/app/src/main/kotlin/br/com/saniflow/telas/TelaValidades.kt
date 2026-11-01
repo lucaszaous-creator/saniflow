@@ -21,7 +21,7 @@ import br.com.saniflow.core.validade.ResumoDeValidades
 import br.com.saniflow.core.validade.SituacaoDeValidade
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.corDaBolinha
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -121,7 +121,6 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = nu
     val estado by modelo.estado.collectAsStateWithLifecycle()
     val filtro by modelo.filtroAtual.collectAsStateWithLifecycle()
     val local by modelo.localAtual.collectAsStateWithLifecycle()
-    val cores = LocalCores.current
 
     AreaResponsiva {
         val colunas = colunasDaArea()
@@ -174,11 +173,12 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = nu
                     titulo = lote.nomeDoProduto,
                     detalhe = listOfNotNull(lote.nomeDoLocal, lote.codigo).joinToString(" · "),
                     icone = IconeDaArea.PRAZOS,
-                    marcador = when (situacao) {
-                        SituacaoDeValidade.VENCIDO -> cores.critico
-                        SituacaoDeValidade.VENCE_EM_48H -> cores.atencao
-                        else -> cores.acento
-                    },
+                    // A bolinha do padrão: crítico, âmbar perto do limite, azul no resto.
+                    marcador = corDaBolinha(when (situacao) {
+                        SituacaoDeValidade.VENCIDO -> TomDeSelo.CRITICO
+                        SituacaoDeValidade.VENCE_EM_48H -> TomDeSelo.ATENCAO
+                        else -> TomDeSelo.INFO
+                    }),
                     selo = { Selo(lote.rotuloDePrazo(estado.agora), when (situacao) {
                         SituacaoDeValidade.VENCIDO -> TomDeSelo.CRITICO
                         SituacaoDeValidade.VENCE_EM_48H -> TomDeSelo.ATENCAO

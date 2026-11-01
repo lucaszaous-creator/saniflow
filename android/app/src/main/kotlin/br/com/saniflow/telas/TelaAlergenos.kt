@@ -181,7 +181,7 @@ private fun ConteudoDaMatriz(matriz: MatrizDeAlergenos.Matriz, pdf: ModeloDeAler
         }
         item {
             BlocoDaArea {
-                Text("Mostrar só preparações sem", style = MaterialTheme.typography.labelLarge, color = cores.tinta2)
+                Text("Mostrar só preparações sem", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     opcoes.forEach { g ->
                         FilterChip(selected = g.codigo in filtro, onClick = { filtro = if (g.codigo in filtro) filtro - g.codigo else filtro + g.codigo },
@@ -207,7 +207,7 @@ private fun ConteudoDaMatriz(matriz: MatrizDeAlergenos.Matriz, pdf: ModeloDeAler
             }
             BlocoDaArea(Modifier.semantics(mergeDescendants = true) { contentDescription = descricao }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(l.nome, style = MaterialTheme.typography.titleMedium, color = cores.tinta, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(l.nome, style = MaterialTheme.typography.titleLarge, color = cores.tinta, modifier = Modifier.weight(1f))
                     if (l.incompleta) Selo("Ficha incompleta", TomDeSelo.ATENCAO)
                 }
                 if (l.contem.isNotEmpty()) DetalheDaArea("Contém", l.contem.joinToString(", ") { matriz.rotulo(it) }, corDoValor = cores.critico)

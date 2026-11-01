@@ -26,6 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import br.com.saniflow.design.Monoespacada
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -219,10 +223,15 @@ fun TelaPlanoDeAcao(aoVoltar: (() -> Unit)? = null, soAtrasadas: Boolean = false
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(item.descricao, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                                Text(item.descricao, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "${item.gravidade.rotulo} · prazo $prazo · ${if (item.aberta) "aberta" else "encerrada"}",
+                                    buildAnnotatedString {
+                                        append("${item.gravidade.rotulo} · prazo ")
+                                        // O prazo é dado: sai em mono.
+                                        withStyle(SpanStyle(fontFamily = Monoespacada)) { append(prazo) }
+                                        append(" · ${if (item.aberta) "aberta" else "encerrada"}")
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cores.tinta3
                                 )
@@ -460,7 +469,7 @@ private fun DialogoDaAcao(
                         )
                     }
                 }
-                erro?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                erro?.let { Text(it, color = LocalCores.current.critico, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {

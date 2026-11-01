@@ -30,6 +30,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import br.com.saniflow.design.Monoespacada
 import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.manutencao.CodigoDoPrazo
@@ -157,7 +161,7 @@ fun TelaManutencao(equipamentoId: Id, aoEditarEquipamento: (Id) -> Unit, aoVolta
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto),
             verticalArrangement = Arrangement.spacedBy(Medidas.espaco)) {
             aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
-            copia?.let { Text("Atualizada em ${it.atualizadaEm}", style = MaterialTheme.typography.labelSmall, color = cores.tinta3) }
+            copia?.let { Text("Atualizada em ${it.atualizadaEm}", style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AbaDeManutencao.entries.forEach { a ->
                     FilterChip(selected = aba == a, onClick = { aba = a; form = null; erro = null }, label = { Text(a.rotulo) })
@@ -232,7 +236,7 @@ fun TelaManutencao(equipamentoId: Id, aoEditarEquipamento: (Id) -> Unit, aoVolta
                             return@forEach
                         }
                         CartaoDoInicio(descricao = "Plano: ${p.titulo}") {
-                            Text(p.titulo, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+                            Text(p.titulo, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                             if (!p.ativo) Selo("Desativado")
                             else regra?.let { r ->
                                 val proxima = RegraDeManutencao.proximaPreventiva(r)
@@ -278,8 +282,12 @@ fun TelaManutencao(equipamentoId: Id, aoEditarEquipamento: (Id) -> Unit, aoVolta
                         val ehVigente = c.id == vigente?.id
                         val dentro = RegraDeManutencao.dentroDaTolerancia(c.desvioC, c.toleranciaC)
                         CartaoDoInicio(descricao = "Calibração de ${dataBr(c.calibradoEm)}, ${if (dentro) "dentro" else "fora"} da tolerância") {
-                            Text(dataBr(c.calibradoEm) + (c.instrumento.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+                            Text(buildAnnotatedString {
+                                    // A data é dado: sai em mono.
+                                    withStyle(SpanStyle(fontFamily = Monoespacada)) { append(dataBr(c.calibradoEm)) }
+                                    append(c.instrumento.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Selo(if (dentro) "Dentro da tolerância" else "Fora da tolerância", if (dentro) TomDeSelo.OK else TomDeSelo.CRITICO)
                                 if (ehVigente) {
@@ -311,18 +319,19 @@ private fun FormularioDeChamado(leituras: List<MedicaoDeTemperatura>, salvando: 
     var urgencia by remember { mutableStateOf("MEDIA") }
     var medicao by remember { mutableStateOf<String?>(null) }
     CartaoDoInicio {
-        Text("Abrir chamado", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+        Text("Abrir chamado", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         CampoDeFormulario("O que está acontecendo?", descricao, { descricao = it }, linhas = 3, dica = "A porta não veda e a temperatura sobe à tarde")
-        Text("Urgência", style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
+        Text("Urgência", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UrgenciaDoChamado.entries.forEach { u -> FilterChip(selected = urgencia == u.name, onClick = { urgencia = u.name }, label = { Text(u.rotulo) }) }
         }
         if (leituras.isNotEmpty()) {
-            Text("Leitura fora da faixa (opcional)", style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
+            Text("Leitura fora da faixa (opcional)", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 leituras.forEach { l ->
                     val rotulo = "${RegraDeManutencao.graus(l.leitura)} · ${l.autoria.em.atZone(ZoneId.systemDefault()).format(BR_HORA)}"
-                    FilterChip(selected = medicao == l.id.valor, onClick = { medicao = if (medicao == l.id.valor) null else l.id.valor }, label = { Text(rotulo) })
+                    FilterChip(selected = medicao == l.id.valor, onClick = { medicao = if (medicao == l.id.valor) null else l.id.valor },
+                        label = { Text(rotulo, fontFamily = Monoespacada) })
                 }
             }
         }
@@ -347,9 +356,9 @@ private fun FormularioDePlano(p: ManutencaoLocal.Plano?, salvando: Boolean, erro
     var ativo by remember { mutableStateOf(p?.ativo ?: true) }
     var local by remember { mutableStateOf<String?>(null) }
     CartaoDoInicio {
-        Text(if (p == null) "Novo plano preventivo" else "Editar plano", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+        Text(if (p == null) "Novo plano preventivo" else "Editar plano", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         CampoDeFormulario("O que fazer", titulo, { titulo = it }, dica = "Limpeza do condensador")
-        Text("De quanto em quanto tempo", style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
+        Text("De quanto em quanto tempo", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PeriodicidadeDeManutencao.entries.forEach { op -> FilterChip(selected = periodicidade == op.name, onClick = { periodicidade = op.name }, label = { Text(op.rotulo) }) }
         }
@@ -388,7 +397,7 @@ private fun FormularioDeCalibracao(salvando: Boolean, erro: String?, aoCancelar:
     var validade by remember { mutableStateOf("12") }
     var local by remember { mutableStateOf<String?>(null) }
     CartaoDoInicio {
-        Text("Registrar calibração", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+        Text("Registrar calibração", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         CampoDeFormulario("Data da calibração", data, { data = it }, dica = "dd/mm/aaaa", teclado = KeyboardType.Number)
         CampoDeFormulario("Instrumento (opcional)", instrumento, { instrumento = it }, dica = "Termômetro espeto TP-101")
         CampoDeFormulario("Padrão de referência", padrao, { padrao = it }, dica = "Termômetro padrão RBC, certificado 4471")

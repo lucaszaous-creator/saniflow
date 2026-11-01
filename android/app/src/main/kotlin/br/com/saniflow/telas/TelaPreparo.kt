@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ import br.com.saniflow.design.MarcaSaniflow
 import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.QuadroDeIcone
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 
@@ -96,13 +98,12 @@ fun TelaPreparo(aoConcluir: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 MarcaSaniflow(tamanho = 32.dp, mostrarNome = true)
-                Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = cores.acento,
-                    modifier = Modifier.size(24.dp))
+                QuadroDeIcone(Icons.Outlined.NotificationsActive, TomDeSelo.INFO)
             }
             Spacer(Modifier.height(Medidas.espacoCurto))
             Text(
                 "Acompanhe seus prazos",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.displayMedium,
                 color = cores.tinta
             )
             Spacer(Modifier.height(Medidas.espacoCurto))
@@ -165,9 +166,10 @@ private fun CartaoDePermissao(permissao: PermissaoDoAparelho, situacao: Situacao
             .animateContentSize()
             .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel)
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
             .padding(Medidas.margem)
     ) {
-        Text(permissao.titulo, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text(permissao.titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
         Spacer(Modifier.height(6.dp))
         Text(permissao.porque, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
 
