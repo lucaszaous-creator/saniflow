@@ -1,6 +1,7 @@
 package br.com.saniflow.telas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,10 +12,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,8 +35,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -41,7 +59,7 @@ import br.com.saniflow.core.modelo.SituacaoCompromisso
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
-import br.com.saniflow.design.Regua
+import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -310,37 +328,24 @@ fun TelaAgenda(
                     )
                 }
             } else {
-                registrosEmColunas(estado.doDia, colunas, key = { it.id.valor }) { compromisso ->
-                    CartaoDeRegistro(
-                        icone = IconeDaArea.AGENDA,
-                        titulo = "%02d:%02d · %s".format(
-                            compromisso.quando.hour,
-                            compromisso.quando.minute,
-                            compromisso.tipo.rotulo
-                        ),
-                        detalhe = compromisso.observacao,
-                        marcador = when (compromisso.situacao) {
-                            SituacaoCompromisso.CONCLUIDA -> cores.ok
-                            SituacaoCompromisso.CANCELADA -> cores.tinta4
-                            else -> cores.acento
-                        },
-                        selo = {
-                            Selo(
-                                texto = compromisso.situacao.rotulo.lowercase(),
-                                tom = when (compromisso.situacao) {
-                                    SituacaoCompromisso.CONCLUIDA -> TomDeSelo.OK
-                                    SituacaoCompromisso.CANCELADA -> TomDeSelo.NEUTRO
-                                    else -> TomDeSelo.INFO
-                                }
-                            )
-                        },
-                        aoTocar = if (salvando) null else ({ modelo.abrirUnidade(compromisso, aoAbrirUnidade) })
-                    )
-                    if (podeEditar) {
-                        TextButton(enabled = !salvando, onClick = { selecionado = compromisso },
-                            modifier = Modifier.padding(horizontal = Medidas.margem)) { Text("Atualizar ou reagendar") }
+                // Compromissos em mini-cartões brancos sobre a área `acentoFundo`,
+                // com o dia em número grande, como no mockup aprovado.
+                val linhas = estado.doDia.chunked(colunas)
+                itemsIndexed(linhas, key = { _, linha -> linha.joinToString("|") { it.id.valor } }) { indice, linha ->
+                    AreaDeCompromissos(primeira = indice == 0, ultima = indice == linhas.lastIndex) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                            linha.forEach { compromisso ->
+                                MiniCartaoDeCompromisso(
+                                    compromisso = compromisso,
+                                    modifier = Modifier.weight(1f),
+                                    salvando = salvando,
+                                    aoAbrir = if (salvando) null else ({ modelo.abrirUnidade(compromisso, aoAbrirUnidade) }),
+                                    aoAtualizar = if (podeEditar) ({ selecionado = compromisso }) else null
+                                )
+                            }
+                            repeat(colunas - linha.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
-                    Regua()
                 }
                 item { Spacer(Modifier.height(96.dp)) }
             }
@@ -369,7 +374,7 @@ private fun Calendario(
                 Text(
                     letra,
                     Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = cores.tinta3,
                     textAlign = TextAlign.Center
                 )
@@ -410,34 +415,134 @@ private fun DiaDoCalendario(
     aoTocar: () -> Unit
 ) {
     val cores = LocalCores.current
+    val forma = RoundedCornerShape(14.dp)
+    // Sobre o `acento` cheio o texto é branco; no tema escuro, o `papel`.
+    val sobreAcento = if (cores.escuro) cores.papel else Color.White
     Box(
         modifier
             .aspectRatio(1f)
             .padding(2.dp)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(if (escolhido) cores.acento else androidx.compose.ui.graphics.Color.Transparent)
+            .clip(forma)
+            .background(if (escolhido) cores.acento else Color.Transparent)
+            .then(if (hoje && !escolhido) Modifier.border(1.5.dp, cores.acento, forma) else Modifier)
             .clickable(onClick = aoTocar),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            // Dia do calendário em Bricolage Grotesque, como os números grandes do padrão.
             Text(
                 numero.toString(),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 20.sp),
                 color = when {
-                    escolhido -> androidx.compose.ui.graphics.Color.White
+                    escolhido -> sobreAcento
                     hoje -> cores.acento
-                    else -> cores.tinta2
+                    else -> cores.tinta
                 }
             )
             if (temCompromisso) {
                 Box(
                     Modifier
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (escolhido) androidx.compose.ui.graphics.Color.White else cores.acento)
-                        .fillMaxWidth(0.35f)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(if (escolhido) sobreAcento else cores.acento)
                 )
             }
+        }
+    }
+}
+
+/** Área `acentoFundo` dos compromissos: um bloco contínuo, arredondado só nas pontas. */
+@Composable
+private fun AreaDeCompromissos(primeira: Boolean, ultima: Boolean, conteudo: @Composable () -> Unit) {
+    val cores = LocalCores.current
+    val raio = Medidas.raio3
+    val forma = RoundedCornerShape(
+        topStart = if (primeira) raio else 0.dp, topEnd = if (primeira) raio else 0.dp,
+        bottomStart = if (ultima) raio else 0.dp, bottomEnd = if (ultima) raio else 0.dp
+    )
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = Medidas.margem).clip(forma).background(cores.acentoFundo)
+            .padding(start = 12.dp, end = 12.dp, top = if (primeira) 14.dp else 5.dp, bottom = if (ultima) 14.dp else 5.dp)
+    ) { conteudo() }
+}
+
+/**
+ * Mini-cartão flutuante do compromisso: branco, com a sombra suave do padrão,
+ * o dia em número grande (Bricolage) à esquerda e o horário em mono.
+ */
+@Composable
+private fun MiniCartaoDeCompromisso(
+    compromisso: Compromisso,
+    modifier: Modifier,
+    salvando: Boolean,
+    aoAbrir: (() -> Unit)?,
+    aoAtualizar: (() -> Unit)?
+) {
+    val cores = LocalCores.current
+    val forma = RoundedCornerShape(Medidas.raio2)
+    val cancelado = compromisso.situacao == SituacaoCompromisso.CANCELADA
+    val horario = "%02d:%02d".format(compromisso.quando.hour, compromisso.quando.minute)
+    val titulo = buildAnnotatedString {
+        withStyle(SpanStyle(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold)) { append(horario) }
+        append(" · ")
+        append(compromisso.tipo.rotulo)
+    }
+    Column(
+        modifier
+            .shadow(6.dp, forma, clip = false, ambientColor = cores.tinta.copy(alpha = .18f), spotColor = cores.tinta.copy(alpha = .3f))
+            .clip(forma)
+            .background(cores.papel)
+            .then(if (cores.escuro) Modifier.border(1.dp, cores.linha, forma) else Modifier)
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .then(if (aoAbrir != null) Modifier.clickable(role = Role.Button, onClick = aoAbrir) else Modifier)
+                .heightIn(min = 72.dp)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // O dia repete o que o cabeçalho da lista já diz; fica fora da leitura de tela.
+            Column(Modifier.width(52.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "%02d".format(compromisso.quando.dayOfMonth),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 24.sp),
+                    color = if (cancelado) cores.tinta3 else cores.tinta
+                )
+                Text(
+                    MESES[compromisso.quando.monthValue - 1].take(3).lowercase(),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = cores.tinta3
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (cancelado) cores.tinta3 else cores.tinta,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                compromisso.observacao?.takeIf(String::isNotBlank)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = cores.tinta3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Selo(
+                    texto = compromisso.situacao.rotulo.lowercase(),
+                    tom = when (compromisso.situacao) {
+                        SituacaoCompromisso.CONCLUIDA -> TomDeSelo.OK
+                        SituacaoCompromisso.CANCELADA -> TomDeSelo.NEUTRO
+                        else -> TomDeSelo.INFO
+                    }
+                )
+            }
+            if (aoAbrir != null) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                    tint = cores.tinta4, modifier = Modifier.size(20.dp))
+            }
+        }
+        if (aoAtualizar != null) {
+            TextButton(enabled = !salvando, onClick = aoAtualizar,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)) { Text("Atualizar ou reagendar") }
         }
     }
 }

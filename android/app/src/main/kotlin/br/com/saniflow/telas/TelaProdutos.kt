@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -397,6 +398,12 @@ private fun BlocoDeConservacao(
                 )
             }
             Switch(checked = ligada, onCheckedChange = aoLigar,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = if (cores.escuro) cores.papel else androidx.compose.ui.graphics.Color.White,
+                    checkedTrackColor = cores.acento, checkedBorderColor = cores.acento,
+                    uncheckedThumbColor = cores.tinta4, uncheckedTrackColor = cores.papel3,
+                    uncheckedBorderColor = cores.linhaForte
+                ),
                 modifier = Modifier.semantics { contentDescription = "Usar conservação ${conservacao.rotulo}" })
         }
 
@@ -436,7 +443,7 @@ private fun BlocoDeConservacao(
 private fun SeletorDeUnidade(escolhida: UnidadeDePrazo, aoEscolher: (UnidadeDePrazo) -> Unit) {
     val cores = LocalCores.current
     Column {
-        Text("Unidade", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        RotuloDeCampo("Unidade")
         Spacer(Modifier.height(6.dp))
         SeletorDeOpcoes(opcoes = UnidadeDePrazo.entries, escolhida = escolhida,
             rotulo = { it.rotulo }, aoEscolher = aoEscolher)

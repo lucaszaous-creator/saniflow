@@ -284,7 +284,7 @@ fun TelaFichaTecnica(
                                 if (linha.insumoAusente) Text("Insumo indisponível; custo excluído do total.",
                                     style = MaterialTheme.typography.bodySmall, color = cores.critico)
                             }
-                            if (mostraCusto) Text(linha.custo.formatado(), style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                            if (mostraCusto) Text(linha.custo.formatado(), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold), color = cores.tinta)
                         }
                     }
                 }
@@ -304,7 +304,7 @@ fun TelaFichaTecnica(
                 SecaoDeFormulario("Modo de preparo", Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp)) {
                     ficha.ficha.modoDePreparo.forEach { passo ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("${passo.ordem}.", style = MaterialTheme.typography.titleSmall, color = cores.acento)
+                            Text("${passo.ordem}.", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold), color = cores.acento)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(passo.descricao, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                                 if (passo.pontoCritico) Selo("Ponto crítico de controle", TomDeSelo.ATENCAO)
@@ -490,7 +490,7 @@ private fun LinhaDeTotal(rotulo: String, valor: String, destaque: Boolean = fals
         )
         Text(
             valor,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold),
             color = if (destaque) cores.acento else cores.tinta
         )
     }
@@ -622,7 +622,7 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
     Column(Modifier.padding(horizontal = Medidas.margem)) {
         Text(
             folha.cabecalho(),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = cores.tinta
         )
         folha.tempoDePreparoEmMinutos?.let {
@@ -664,7 +664,7 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
                 Text(
                     item.rotuloDeQuantidade(),
                     maxLines = 2,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
                     color = if (item.temPerdaNaLimpeza) cores.atencao else cores.tinta,
                     textAlign = TextAlign.End
                 )
@@ -680,7 +680,7 @@ private fun FolhaDaCozinha(folha: FolhaDeProducao) {
                 Text(
                     "${passo.ordem}.",
                     Modifier.padding(end = Medidas.espacoCurto),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada),
                     color = cores.tinta3
                 )
                 Column(Modifier.weight(1f)) {

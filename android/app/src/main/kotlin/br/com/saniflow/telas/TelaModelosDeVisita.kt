@@ -1,5 +1,7 @@
 package br.com.saniflow.telas
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -226,11 +228,12 @@ fun TelaModeloDeVisita(
                 item(key = "bloco-$bloco") { SecaoDaArea(bloco) }
                 items(roteiro.itensDoBloco(bloco), key = { "item-${it.id.valor}" }) { item ->
                     Column(
-                        Modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = 4.dp)
-                            .clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel).padding(14.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = 5.dp)
+                            .clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel)
+                            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2)).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("${item.ordem}. ${item.titulo}", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                        Text("${item.ordem}. ${item.titulo}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
                         if (item.texto != item.titulo) Text(item.texto, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                         Text(
                             listOfNotNull(
@@ -240,7 +243,7 @@ fun TelaModeloDeVisita(
                                 "aceita N/A".takeIf { item.permiteNaoSeAplica },
                                 item.normaReferencia
                             ).joinToString(" · "),
-                            style = MaterialTheme.typography.labelSmall, color = cores.tinta3
+                            style = MaterialTheme.typography.bodySmall, color = cores.tinta3
                         )
                     }
                 }

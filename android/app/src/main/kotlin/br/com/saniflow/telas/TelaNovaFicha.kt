@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -73,6 +76,7 @@ import br.com.saniflow.design.SecaoDeFormulario
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.SeletorDeOpcoes
 import br.com.saniflow.sync.TrabalhoDeSincronizacao
 import kotlinx.coroutines.flow.first
@@ -296,7 +300,7 @@ fun TelaNovaFicha(
                             erro = erro("rendimento")
                         )
                     }
-                    Text("Unidade do rendimento", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    RotuloDeCampo("Unidade do rendimento")
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     SeletorDeOpcoes(
                         opcoes = UnidadeDeMedida.entries,
@@ -326,7 +330,7 @@ fun TelaNovaFicha(
                             erro = erro("validade")
                         )
                     }
-                    Text("Conservação após preparo", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    RotuloDeCampo("Conservação após preparo")
                     Spacer(Modifier.height(Medidas.espacoCurto))
                     SeletorDeOpcoes(
                         opcoes = Conservacao.entries,
@@ -392,11 +396,18 @@ fun TelaNovaFicha(
             if (preview != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.acentoFundo).padding(Medidas.espaco),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3)).background(cores.acentoFundo).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("Prévia calculada", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
-                        Text("Custo total ${preview.custoTotal.formatado()} · ${preview.custoPorPorcao.formatado()} por porção", style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                        Text("Prévia calculada", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                        // Custos em mono: são os números que se comparam.
+                        Text(buildAnnotatedString {
+                            append("Custo total ")
+                            withStyle(SpanStyle(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold)) { append(preview.custoTotal.formatado()) }
+                            append(" · ")
+                            withStyle(SpanStyle(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold)) { append(preview.custoPorPorcao.formatado()) }
+                            append(" por porção")
+                        }, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                         Text("Composição e alergênicos serão calculados dos ingredientes selecionados.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                     }
                 }
@@ -424,12 +435,13 @@ private fun BlocoDeIngrediente(
 ) {
     val cores = LocalCores.current
     Column(
-        Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel).border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2)).padding(Medidas.espaco),
-        verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+        // Cartão do padrão: raio 24, borda `linha`, padding de 20.
+        Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ingrediente ${indice + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = cores.tinta)
-            if (aoRemover != null) Text("Remover", Modifier.clickable(onClick = aoRemover).padding(8.dp), style = MaterialTheme.typography.labelMedium, color = cores.critico)
+            Text("Ingrediente ${indice + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+            if (aoRemover != null) AcaoDeTexto("Remover", cores.critico, aoRemover)
         }
         SeletorDeRegistro(
             rotulo = "Insumo",
@@ -460,7 +472,7 @@ private fun BlocoDeIngrediente(
                 erro = erro("ingrediente:$indice:fator")
             )
         }
-        Text("Unidade da receita", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        RotuloDeCampo("Unidade da receita")
         SeletorDeOpcoes(
             opcoes = UnidadeDeMedida.entries,
             escolhida = linha.unidade,
@@ -491,13 +503,11 @@ private fun SeletorDeRegistro(
     var expandido by remember(selecionado?.first, opcoes.size) { mutableStateOf(false) }
     val rotacao by animateFloatAsState(if (expandido) 90f else 0f, label = "lista de registros")
     Column {
-        Text(rotulo, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        RotuloDeCampo(rotulo)
         Spacer(Modifier.height(6.dp))
         Box {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2)
-                    .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-                    .clickable { expandido = true }.padding(horizontal = 14.dp, vertical = 16.dp),
+                Modifier.caixaDeEscolha(cores) { expandido = true },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(selecionado?.second ?: textoVazio, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (selecionado == null) cores.tinta3 else cores.tinta)

@@ -206,9 +206,9 @@ fun TelaCompromisso(compromissoId: Id?, aoSalvar: () -> Unit, aoVoltar: () -> Un
                 }
                 CampoDeFormulario(rotulo = "Duração em minutos", valor = estado.duracao,
                     aoMudar = { valor -> modelo.atualizar { it.copy(duracao = valor) } }, dica = "90", teclado = KeyboardType.Number)
-                Text("Tipo", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                RotuloDeCampo("Tipo")
                 SeletorDeOpcoes(TipoCompromisso.entries, estado.tipo, { it.rotulo }) { valor -> modelo.atualizar { it.copy(tipo = valor) } }
-                Text("Situação", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                RotuloDeCampo("Situação")
                 SeletorDeOpcoes(SituacaoCompromisso.entries, estado.situacao, { it.rotulo }) { valor -> modelo.atualizar { it.copy(situacao = valor) } }
             }
             Text("A situação é registrada pela equipe. Passar da data prevista não conclui o compromisso.",

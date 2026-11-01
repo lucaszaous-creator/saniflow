@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
@@ -128,13 +129,17 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
 
     BlocoDaArea {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Box(Modifier.padding(end = 12.dp).size(42.dp).clip(CircleShape).background(cores.acentoFundo), contentAlignment = Alignment.Center) {
-                Text(pessoa.nome.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(), style = MaterialTheme.typography.titleSmall, color = cores.acento)
+            // Iniciais em quadro arredondado de 40dp, como a carteira do mockup.
+            Box(Modifier.padding(end = 12.dp).size(40.dp).clip(RoundedCornerShape(12.dp))
+                .background(if (pessoa.ativo) cores.acentoFundo else cores.papel3), contentAlignment = Alignment.Center) {
+                Text(pessoa.nome.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (pessoa.ativo) cores.acento else cores.tinta3)
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     pessoa.nome,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = if (pessoa.ativo) cores.tinta else cores.tinta3,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -160,7 +165,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
         }
 
         Spacer(Modifier.height(Medidas.espaco))
-        Text("Unidades", style = MaterialTheme.typography.labelMedium, color = cores.tinta3)
+        Text("Unidades", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta3)
         Spacer(Modifier.height(4.dp))
         Text(
             alcanceDe(pessoa, estado),
@@ -171,7 +176,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
         )
 
         Spacer(Modifier.height(Medidas.espaco))
-        Text("Módulos liberados", style = MaterialTheme.typography.labelMedium, color = cores.tinta3)
+        Text("Módulos liberados", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta3)
         Spacer(Modifier.height(6.dp))
         // FlowRow porque são até nove selos: em linha única eles sairiam da tela
         // no aparelho estreito, e cortar o nome de um módulo esconde justamente
@@ -196,7 +201,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
             Spacer(Modifier.height(Medidas.espacoCurto))
             Text(
                 "Portal do cliente: consulta relatórios da própria unidade e não registra nada.",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3
             )
         }

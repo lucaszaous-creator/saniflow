@@ -214,7 +214,7 @@ private fun ConteudoDoManual(manual: ManualDeBoasPraticas, fornecedoresEm: Strin
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             BlocoDaArea {
-                Text("Manual de Boas Práticas e ${manual.pops.size} POPs obrigatórios", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                Text("Manual de Boas Práticas e ${manual.pops.size} POPs obrigatórios", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                 Text(
                     "Proposta montada com o cadastro desta unidade. A responsável técnica completa os campos de texto, confere no local, " +
                         "valida e assina pelo portal; cada PDF assinado fica em Documentos.",
@@ -235,7 +235,7 @@ private fun ConteudoDoManual(manual: ManualDeBoasPraticas, fornecedoresEm: Strin
             items(manual.pendencias, key = { "${it.codigo}:${it.alvoId}:${it.texto.hashCode()}" }) { p ->
                 BlocoDaArea {
                     Text(if (p.tipo == "dado") "Falta no cadastro" else "Para a responsável técnica completar ou conferir",
-                        style = MaterialTheme.typography.labelMedium, color = if (p.tipo == "dado") cores.critico else cores.tinta3)
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = if (p.tipo == "dado") cores.critico else cores.tinta3)
                     Text(p.texto, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                 }
             }

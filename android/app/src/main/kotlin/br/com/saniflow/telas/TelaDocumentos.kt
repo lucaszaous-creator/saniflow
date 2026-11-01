@@ -6,8 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,9 @@ import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Selo
+import br.com.saniflow.design.LinhaDeEstado
+import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.TituloDeCartao
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -355,7 +357,7 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
     val dossie = estado.dossie
 
     BlocoDaArea(modifier = Modifier.animateContentSize()) {
-        Text("Dossiê de inspeção", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        TituloDeCartao("Dossiê de inspeção")
         Spacer(Modifier.height(Medidas.espacoCurto))
         Text(
             "PDF com produção, baixas, temperaturas, visitas e documentos dos últimos seis meses.",
@@ -390,40 +392,20 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
             Spacer(Modifier.height(Medidas.espacoCurto))
             Text(
                 "PDF criado · ${gerado.totalDeRegistros} registros · ${gerado.trilha.size} eventos na trilha",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
                 color = cores.tinta3
             )
             Spacer(Modifier.height(Medidas.espaco))
 
-            gerado.secoes.forEach { secao ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            secao.nome,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = cores.tinta,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        secao.observacao?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = cores.tinta3,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(Medidas.espaco))
-                    Selo(
-                        texto = secao.quantidade.toString(),
-                        tom = if (secao.quantidade == 0) TomDeSelo.ATENCAO else TomDeSelo.NEUTRO
+            // Seções como linhas de pendência: bolinha do estado e a contagem em mono.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                gerado.secoes.forEach { secao ->
+                    LinhaDeEstado(
+                        titulo = secao.nome,
+                        tom = if (secao.quantidade == 0) TomDeSelo.ATENCAO else TomDeSelo.OK,
+                        detalhe = secao.observacao,
+                        valor = secao.quantidade.toString(),
+                        corDoValor = if (secao.quantidade == 0) cores.atencao else null
                     )
                 }
             }
@@ -439,7 +421,7 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
             }
             }
         }
-
-        Spacer(Modifier.height(96.dp))
     }
+    // Respiro do fim da lista fora do cartão, para ele não crescer em branco.
+    Spacer(Modifier.height(96.dp))
 }

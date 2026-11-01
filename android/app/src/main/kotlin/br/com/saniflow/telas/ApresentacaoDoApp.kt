@@ -40,6 +40,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.MarcaSaniflow
 import br.com.saniflow.design.BotaoPrimario
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
+import androidx.compose.ui.graphics.Color
 
 /** Apresentação curta, descartável e reaberta pelo botão de ajuda da dashboard. */
 @Composable
@@ -48,19 +51,23 @@ fun ApresentacaoDoApp(aoConcluir: () -> Unit) {
     val alturaMaxima = (LocalConfiguration.current.screenHeightDp.dp - 80.dp).coerceAtLeast(200.dp)
     var passo by remember { mutableIntStateOf(0) }
     Dialog(onDismissRequest = aoConcluir) {
-        Surface(Modifier.widthIn(max = 420.dp).fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = cores.papel) {
+        Surface(Modifier.widthIn(max = 420.dp).fillMaxWidth(), shape = RoundedCornerShape(Medidas.raio4), color = cores.papel) {
             Column(Modifier.heightIn(max = alturaMaxima).padding(26.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     MarcaSaniflow(tamanho = 28.dp, mostrarNome = true)
-                    Text("${passo + 1} de 3", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                    Text("${passo + 1} de 3", style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada), color = cores.tinta3)
                 }
                 AnimatedContent(passo, modifier = Modifier.weight(1f, fill = false), label = "apresentacao") { atual ->
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cores.acentoFundo).padding(24.dp),
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3)).background(cores.acentoFundo).padding(24.dp),
                             contentAlignment = Alignment.Center) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (atual) { 0 -> Icons.Outlined.RestaurantMenu; 1 -> Icons.Outlined.Sync; else -> Icons.Outlined.TaskAlt },
-                                    null, tint = cores.acento, modifier = Modifier.size(44.dp))
+                                // Cabeçalho de janela do padrão: área `acentoFundo` com o ícone em quadro `acento`.
+                                Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(cores.acento),
+                                    contentAlignment = Alignment.Center) {
+                                    Icon(when (atual) { 0 -> Icons.Outlined.RestaurantMenu; 1 -> Icons.Outlined.Sync; else -> Icons.Outlined.TaskAlt },
+                                        null, tint = if (cores.escuro) cores.papel else Color.White, modifier = Modifier.size(28.dp))
+                                }
                                 Column {
                                     Text(when (atual) { 0 -> "Produção organizada"; 1 -> "Registros no aparelho"; else -> "Prioridades da unidade" },
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.acentoForte)
