@@ -264,3 +264,13 @@ test('pedido de acesso no servidor real: SITE_ORIGIN sem CORS, fila de e-mail e 
   assert.equal(off.statusCode,503);assert.equal(off.json().codigo,'PEDIDO_INDISPONIVEL');
   await assert.rejects(buildApp({env:{...env,SITE_ORIGIN:'http://bopra.example/caminho'},logger:false}));
 });
+
+test('A3: o limite por IP da troca de senha segue o limite local configurado, como login e membros',async t=>{
+  const app=await setup(t,{passwordChangeRateLimitMax:30}),admin=await webLogin(app);
+  const statuses=[];
+  for(let i=0;i<12;i++)statuses.push((await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:admin.headers,payload:{senhaAtual:'x',novaSenha:'minusculasapenas'}})).statusCode);
+  assert.deepEqual(statuses,Array(12).fill(400),'com limite local de 30, o IP passa do padrão de 10');
+  const standard=await setup(t),gestor=await webLogin(standard),codes=[];
+  for(let i=0;i<11;i++)codes.push((await standard.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:gestor.headers,payload:{senhaAtual:'x',novaSenha:'minusculasapenas'}})).statusCode);
+  assert.deepEqual(codes,[...Array(10).fill(400),429],'padrão de 10 por IP a cada 15 minutos');
+});

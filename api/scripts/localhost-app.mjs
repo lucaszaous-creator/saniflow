@@ -53,7 +53,7 @@ const seed=()=>{
     }};
 };
 
-export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,memberRateLimitMax=30,statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
+export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwordChangeRateLimitMax,memberRateLimitMax=30,statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
   if(!['http://localhost:4173','http://127.0.0.1:4173'].includes(webOrigin))throw failure('Origem local inválida.');
   let state=seed();
   if(statePath){
@@ -1074,7 +1074,7 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
       texto:`Nome: ${pedido.nome}\nEmpresa: ${pedido.empresa}\nE-mail: ${pedido.email}\nTelefone: ${pedido.telefone||'—'}\n\nMensagem:\n${pedido.mensagem||'(sem mensagem)'}`});
     await persist();return true;
   });
-  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken,CONTATO_EMAIL:'contato@bopra.example'},logger:false,fetchImplementation,localMemberRoutes:true,loginLimiterOptions:{now},changePasswordImplementation,notifyImplementation,sharedDevicesImplementation:localSharedDeviceService({state,persist,serialized,now,userFor,membershipFor,tokenSession:mintSession,revokeDeviceSessions}),...(globalRateLimitMax?{globalRateLimitMax}:{}),...(loginRateLimitMax?{loginRateLimitMax}:{})});
+  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken,CONTATO_EMAIL:'contato@bopra.example'},logger:false,fetchImplementation,localMemberRoutes:true,loginLimiterOptions:{now},changePasswordImplementation,notifyImplementation,sharedDevicesImplementation:localSharedDeviceService({state,persist,serialized,now,userFor,membershipFor,tokenSession:mintSession,revokeDeviceSessions}),...(globalRateLimitMax?{globalRateLimitMax}:{}),...(loginRateLimitMax?{loginRateLimitMax}:{}),...(passwordChangeRateLimitMax?{passwordChangeRateLimitMax}:{})});
   app.decorate('localMailRecovery',recovery);
   if(localMailKey)registerLocalMailRoutes(app,{recovery,adminKey:localMailKey});
   else app.addHook('onClose',async()=>recovery.clear());

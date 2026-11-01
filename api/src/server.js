@@ -34,7 +34,7 @@ import { registerManutencao } from './manutencao.js';
 import { registerRotinas } from './rotinas.js';
 import { localizacaoDaVisita } from './checkin.js';
 
-export async function buildApp({env=process.env,logger,notifyImplementation,changePasswordImplementation,loginLimiterOptions={},fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5}={}){
+export async function buildApp({env=process.env,logger,notifyImplementation,changePasswordImplementation,loginLimiterOptions={},fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5,passwordChangeRateLimitMax=10}={}){
 environmentValidator(env);
 const backend=backendImplementation??await postgresBackend(env);
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim()).filter(Boolean));
@@ -862,12 +862,12 @@ async function changePassword(request,reply,context,accessToken){
     return reply.send({mensagem:'Senha trocada.',trocaDeSenhaObrigatoria:false});
   }finally{passwordChangeFailures.release(request);}
 }
-app.post('/v1/web/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:10,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/web/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:passwordChangeRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply,{allowPendingPassword:true});
   return changePassword(request,reply,context,context.session.access_token);
 });
-app.post('/v1/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:10,timeWindow:'15 minutes'}}},async(request,reply)=>{
+app.post('/v1/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:passwordChangeRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   const context=await requireBearer(request,{allowPendingPassword:true});
   return changePassword(request,reply,context,context.token);
 });
