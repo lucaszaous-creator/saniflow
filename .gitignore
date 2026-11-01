@@ -37,6 +37,7 @@ ios/SaniflowKit/.build/
 ios/SaniflowKit/.swiftpm/
 android/.gradle/
 android/.kotlin/
+core/.kotlin/
 android/app/build/
 android/local.properties
 core/.gradle/
