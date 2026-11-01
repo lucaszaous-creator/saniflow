@@ -63,7 +63,7 @@
     raiz.querySelectorAll('[data-i18n-html]').forEach(el=>{if(!el.dataset.ambienteLocal)el.innerHTML=textoEntrada(el.dataset.i18nHtml);});
     raiz.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=textoEntrada(el.dataset.i18nPlaceholder);});
     raiz.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',textoEntrada(el.dataset.i18nAria));});
-    raiz.querySelectorAll('[data-i18n-href]').forEach(el=>{el.setAttribute('href',textoEntrada(el.dataset.i18nHref));});
+    raiz.querySelectorAll('[data-i18n-link]').forEach(el=>{el.setAttribute('href',textoEntrada(el.dataset.i18nLink));});
     raiz.querySelectorAll('[data-entrada-idioma]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.entradaIdioma===idiomaEntrada)));
     const mostrar=raiz.querySelector('[data-entrada-mostrar]');
     if(mostrar)mostrar.textContent=textoEntrada(document.getElementById('login-password').type==='password'?'mostrar':'ocultar');
