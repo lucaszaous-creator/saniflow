@@ -20,9 +20,18 @@
   --sf-criticoFundo: #FDECEB;
   --sf-info: #205C82;
   --sf-infoFundo: #EAF1F8;
+  --sf-ambar: #F2B544;
+  --sf-ambarForte: #F0A020;
+  --sf-coral: #E2593F;
+  --sf-menta: #7FE0A8;
+  --sf-noite: #0B1324;
+  --sf-noiteTexto: #B9BCC6;
+  --sf-criticoBorda: #F5C9C3;
+  --sf-linhaForte: #D9DBE3;
   --sf-raio1: 10px;
   --sf-raio2: 16px;
   --sf-raio3: 24px;
+  --sf-raio4: 28px;
   --sf-font-display: 'Bricolage Grotesque';
   --sf-font-body: 'Figtree';
   --sf-font-mono: 'JetBrains Mono';

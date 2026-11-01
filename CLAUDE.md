@@ -24,3 +24,11 @@
 - **Teste de desempenho no CI compara com uma referência medida na mesma máquina**,
   nunca com um tempo absoluto: o runner varia, e limite absoluto reprova máquina
   lenta, não código lento.
+- **O padrão visual é o da landing page**, no site, no portal e nos dois apps:
+  fundo papel morno, títulos grandes em Bricolage Grotesque, azul forte na ação
+  com brilho, âmbar como segunda cor, cartões brancos bem arredondados, selos
+  coloridos de estado e um cartão escuro por tela. As regras, as cores e os
+  componentes estão em `design-system/README.md`. Cor nova entra primeiro em
+  `design-system/tokens.json` (`ferramentas/sincronizar-design.py`), nunca como
+  valor solto no código. Nada de rótulo em caixa alta com fonte mono acima de
+  título, emoji, degradê de fundo ou faixa colorida à esquerda de cartão.

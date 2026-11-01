@@ -51,6 +51,14 @@ data class CoresSaniflow(
     val criticoFundo: Color,
     val info: Color,
     val infoFundo: Color,
+    val ambar: Color,
+    val ambarForte: Color,
+    val coral: Color,
+    val menta: Color,
+    val noite: Color,
+    val noiteTexto: Color,
+    val criticoBorda: Color,
+    val linhaForte: Color,
     val escuro: Boolean
 )
 
@@ -75,6 +83,14 @@ private val CoresClaras = CoresSaniflow(
     criticoFundo = Color(0xFFFDECEB),
     info = Color(0xFF205C82),
     infoFundo = Color(0xFFEAF1F8),
+    ambar = Color(0xFFF2B544),
+    ambarForte = Color(0xFFF0A020),
+    coral = Color(0xFFE2593F),
+    menta = Color(0xFF7FE0A8),
+    noite = Color(0xFF0B1324),
+    noiteTexto = Color(0xFFB9BCC6),
+    criticoBorda = Color(0xFFF5C9C3),
+    linhaForte = Color(0xFFD9DBE3),
     escuro = false
 )
 
@@ -99,6 +115,14 @@ private val CoresEscuras = CoresSaniflow(
     criticoFundo = Color(0xFF2A1917),
     info = Color(0xFF77B2E8),
     infoFundo = Color(0xFF152029),
+    ambar = Color(0xFFE9B04A),
+    ambarForte = Color(0xFFDFAF57),
+    coral = Color(0xFFFF8A73),
+    menta = Color(0xFF7FE0A8),
+    noite = Color(0xFF05080F),
+    noiteTexto = Color(0xFFA3AAC0),
+    criticoBorda = Color(0xFF5A2520),
+    linhaForte = Color(0xFF2C3550),
     escuro = true
 )
 
@@ -109,6 +133,7 @@ object Medidas {
     val raio1 = 10.dp
     val raio2 = 16.dp
     val raio3 = 24.dp
+    val raio4 = 28.dp
 
     val margem = 20.dp
     val espacoCurto = 8.dp

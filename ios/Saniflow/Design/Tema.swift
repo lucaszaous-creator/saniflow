@@ -25,6 +25,14 @@ struct CoresSaniflow {
     let criticoFundo: Color
     let info: Color
     let infoFundo: Color
+    let ambar: Color
+    let ambarForte: Color
+    let coral: Color
+    let menta: Color
+    let noite: Color
+    let noiteTexto: Color
+    let criticoBorda: Color
+    let linhaForte: Color
 
     static let claras = CoresSaniflow(
         papel: Color(hex: 0xFFFFFF),
@@ -46,7 +54,15 @@ struct CoresSaniflow {
         critico: Color(hex: 0xB42318),
         criticoFundo: Color(hex: 0xFDECEB),
         info: Color(hex: 0x205C82),
-        infoFundo: Color(hex: 0xEAF1F8)
+        infoFundo: Color(hex: 0xEAF1F8),
+        ambar: Color(hex: 0xF2B544),
+        ambarForte: Color(hex: 0xF0A020),
+        coral: Color(hex: 0xE2593F),
+        menta: Color(hex: 0x7FE0A8),
+        noite: Color(hex: 0x0B1324),
+        noiteTexto: Color(hex: 0xB9BCC6),
+        criticoBorda: Color(hex: 0xF5C9C3),
+        linhaForte: Color(hex: 0xD9DBE3)
     )
 
     static let escuras = CoresSaniflow(
@@ -69,7 +85,15 @@ struct CoresSaniflow {
         critico: Color(hex: 0xF2857B),
         criticoFundo: Color(hex: 0x2A1917),
         info: Color(hex: 0x77B2E8),
-        infoFundo: Color(hex: 0x152029)
+        infoFundo: Color(hex: 0x152029),
+        ambar: Color(hex: 0xE9B04A),
+        ambarForte: Color(hex: 0xDFAF57),
+        coral: Color(hex: 0xFF8A73),
+        menta: Color(hex: 0x7FE0A8),
+        noite: Color(hex: 0x05080F),
+        noiteTexto: Color(hex: 0xA3AAC0),
+        criticoBorda: Color(hex: 0x5A2520),
+        linhaForte: Color(hex: 0x2C3550)
     )
 }
 
@@ -103,6 +127,7 @@ enum Medidas {
     static let raio1: CGFloat = 10
     static let raio2: CGFloat = 16
     static let raio3: CGFloat = 24
+    static let raio4: CGFloat = 28
 
     static let margem: CGFloat = 20
     static let espacoCurto: CGFloat = 8
