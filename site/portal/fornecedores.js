@@ -31,6 +31,8 @@
   }
 
   function create({ api, dialog, getAccount, toast, onChanged }) {
+    // CNPJ só existe para empresas no Brasil (api/src/paises.js).
+    const temCnpj = () => { const r = getAccount()?.region; return !r || r.servicos?.includes('cnpj') === true; };
     let dono = null, lista = null, carregando = false, falha = '', busca = '', categoria = 'todas';
     const demo = () => !getAccount();
     const gestao = () => demo() || getAccount()?.canManageUnits === true;
@@ -97,7 +99,7 @@
       dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${fornecedor ? 'Editar fornecedor' : 'Novo fornecedor'}</h2><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div>
         <form class="dialog-form" data-supplier-form novalidate>
           <label class="field-label">Nome<input name="nome" value="${esc(f.nome || '')}" required minlength="2" maxlength="160"></label>
-          <div class="grid-two"><label class="field-label">CNPJ (opcional)<input name="cnpj" value="${esc(cnpjBr(f.cnpj || ''))}" maxlength="18" inputmode="numeric"></label>
+          <div class="grid-two">${temCnpj() ? `<label class="field-label">CNPJ (opcional)<input name="cnpj" value="${esc(cnpjBr(f.cnpj || ''))}" maxlength="18" inputmode="numeric"></label>` : ''}
           <label class="field-label">Contato<input name="contato" value="${esc(f.contato || '')}" maxlength="160" placeholder="Telefone, e-mail ou representante"></label></div>
           <label class="field-label">Categorias<input name="categorias" value="${esc((f.categorias || []).join(', '))}" maxlength="400" aria-describedby="dica-categorias"></label>
           <p class="field-hint" id="dica-categorias">Separe por vírgula, como: Laticínios, Refrigerados.</p>
@@ -118,7 +120,7 @@
         event.preventDefault(); erro.hidden = true;
         const nome = form.elements.nome.value.trim();
         if (nome.length < 2) return mostrar('Informe o nome do fornecedor (2 a 160 caracteres).');
-        const cnpj = form.elements.cnpj.value.replace(/\D/g, '');
+        const cnpj = form.elements.cnpj ? form.elements.cnpj.value.replace(/\D/g, '') : '';
         if (cnpj && cnpj.length !== 14) return mostrar('O CNPJ tem 14 dígitos.');
         const categorias = [...new Set(form.elements.categorias.value.split(',').map(s => s.trim()).filter(Boolean))];
         if (categorias.length > 10) return mostrar('Use até 10 categorias.');

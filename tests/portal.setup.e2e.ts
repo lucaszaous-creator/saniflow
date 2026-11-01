@@ -22,3 +22,15 @@ test.setup('entrar com a conta local', { sessions: ['rt'] }, async ({ app, scree
   await assinatura.getByRole('button', 'Fechar', { exact: false }).first().tap();
   await session.save('rt');
 });
+
+// Empresa local no Chile, em espanhol (tests/idioma-e-pais.e2e.ts). A entrada
+// tem limite por conta: os testes usam esta sessão em vez de entrar de novo.
+test.setup('entrar com a conta local do Chile', { sessions: ['cl'] }, async ({ app, screen, session }) => {
+  const cl = credentials.user('cl');
+  await app.open('/portal/');
+  await screen.getByRole('textbox', { name: /^(E-mail|Correo electrónico)$/ }).fill(cl.username);
+  await screen.getByRole('textbox', { name: /^(Senha|Contraseña)$/ }).fill(cl.password);
+  await screen.getByRole('button', { name: /^(Entrar na minha conta|Ingresar a mi cuenta)$/ }).tap();
+  await expect(screen.getByRole('navigation', { name: /^Áreas d(o painel|el panel)$/ })).toBeVisible();
+  await session.save('cl');
+});

@@ -926,3 +926,10 @@ td,.metric-value,.metric strong{font-variant-numeric:tabular-nums}
 #today-date{letter-spacing:0;text-transform:none}
 .list-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .workspace-caption{font-family:var(--mono);letter-spacing:0;text-transform:none}
+/* Idioma do portal (i18n.js): o mesmo controle da tela de entrada, menor. */
+.portal-idioma{display:inline-flex;flex:none;padding:2px;border:1px solid var(--sf-linha);border-radius:999px;background:#fff}
+.portal-idioma button{min-width:36px;height:30px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:var(--sf-tinta3);font:600 12.5px/1 var(--sf-font-body),"Figtree","Segoe UI",Arial,sans-serif;letter-spacing:.02em;cursor:pointer}
+.portal-idioma button:hover{color:var(--sf-tinta)}
+.portal-idioma button[aria-pressed="true"]{background:var(--sf-tinta);color:#fff}
+.portal-idioma button:focus-visible{outline:2px solid var(--sf-acento);outline-offset:1px}
+@media(max-width:650px){.portal-idioma button{min-width:34px;height:30px;padding:0 7px}}

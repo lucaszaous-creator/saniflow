@@ -78,7 +78,8 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
   for(const org of additionalOrganizations){
     if(state.organizations.some(item=>item.id===org.id))continue;
     if(!uuid.test(org.id)||!uuid.test(org.userId)||state.users.some(item=>item.email===org.email?.trim().toLowerCase()))throw failure('Conta adicional local inválida.');
-    state.organizations.push({id:org.id,name:org.nome||'Empresa fictícia adicional',subscription:null,trialUsed:false});
+    state.organizations.push({id:org.id,name:org.nome||'Empresa fictícia adicional',subscription:null,trialUsed:false,
+      ...(org.pais?{country_code:org.pais}:{}),...(org.idioma?{default_locale:org.idioma}:{})});
     state.users.push({id:org.userId,email:org.email.trim().toLowerCase(),display_name:org.nomeAdmin||'Administrador local',professional_registration:null,password:await hashPassword(org.senha)});
     state.memberships.push({organization_id:org.id,user_id:org.userId,role:'responsavelTecnica',status:'active',version:1});
   }
@@ -92,7 +93,8 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
   const userFor=userId=>state.users.find(item=>item.id===userId);
   const accountFor=userId=>{
     const user=userFor(userId),member=membershipFor(userId),org=state.organizations.find(item=>item.id===member?.organization_id);
-    return user&&member&&org?{id:user.id,nome:user.display_name,perfil:member.role,registroProfissional:user.professional_registration,organizacao:{id:org.id,nome:org.name}}:null;
+    return user&&member&&org?{id:user.id,nome:user.display_name,perfil:member.role,registroProfissional:user.professional_registration,idioma:user.locale??null,
+      organizacao:{id:org.id,nome:org.name,pais:org.country_code||'BR',idioma:org.default_locale||'pt-BR'}}:null;
   };
   // Resumo semanal: mesma regra de app_private.weekly_digest_data.
   const diaSP=ms=>typeof ms==='number'?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date(ms)):null;
@@ -432,6 +434,11 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
       });
     }
     if(url.pathname==='/rest/v1/rpc/account_context')return json(account);
+    // Mesma regra de public.set_my_locale (infra/postgres/migrations/20261101000000_pais_e_idioma.sql).
+    if(url.pathname==='/rest/v1/rpc/set_my_locale'){
+      if(body.p_locale!==null&&!['pt-BR','es'].includes(body.p_locale))return json({code:'22023',message:'IDIOMA_INVALIDO'},400);
+      return serialized(async()=>{const user=userFor(actor);user.locale=body.p_locale;await persist();return json(accountFor(actor));});
+    }
     if(url.pathname==='/rest/v1/rpc/account_context_roteiros')return json({...account,roteiros:(state.roteiros||[]).filter(row=>row.organizationId===orgId&&!row.deleted)
       .map(row=>({id:row.id,versao:row.versao,atualizadoEm:row.atualizadoEm,corpo:row.corpo}))});
     if(url.pathname==='/rest/v1/rpc/subscription_access'){
@@ -1129,7 +1136,7 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
     });
   });
   app.get('/v1/portal/assinatura',async(request,reply)=>{
-    const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),acesso:subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}),uso:usage(orgId)};
+    const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,assinaturaOnline:account.regiao?.servicos?.includes('assinaturaOnline')!==false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),acesso:subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}),uso:usage(orgId)};
   });
   const empty={body:{type:'object',additionalProperties:false}};
   // Idempotency-Key, como na API real (stripe-billing.js): a repetição recebe a
@@ -1149,6 +1156,8 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
   };
   app.post('/v1/portal/assinatura/checkout',{schema:{body:{type:'object',additionalProperties:false,required:['plano'],properties:{plano:{type:'string',enum:localPlans.map(plan=>plan.id)}}}}},async(request,reply)=>{
     const account=await requireManager(request,reply,true),orgId=account.organizacao.id;
+    // Mesma regra de api/src/stripe-billing.js: o checkout cobra em reais, só no Brasil.
+    if(account.regiao&&!account.regiao.servicos.includes('assinaturaOnline'))throw failure('A assinatura online vale para empresas do Brasil. Fale com a gente para contratar.',403);
     return idempotent(request,orgId,'checkout',()=>localCheckout(request,orgId));
   });
   const localCheckout=async(request,orgId)=>{

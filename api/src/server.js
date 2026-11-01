@@ -21,6 +21,7 @@ import { registerMembers } from './member-management.js';
 import { registerOperationalMetrics } from './operational-metrics.js';
 import { subscriptionRpcError } from './subscription-access.js';
 import { cnpjValido } from './cnpj.js';
+import { regiaoDaConta,temServico } from './paises.js';
 import { ROTEIRO_RDC216_ID,roteiroDoSistema,findItem,vigentes } from './roteiros.js';
 import { notaDaVisita,avaliarCondicoes } from './nota-da-visita.js';
 import { renderizar } from './notificacoes/modelos.js';
@@ -167,8 +168,12 @@ async function accountFor(supabase,user,{comRoteiros=false}={}){
   if(error)throw Object.assign(new Error(error.code==='28000'?'Sessão inválida ou expirada.':'Não foi possível carregar o perfil autenticado.'),{statusCode:error.code==='28000'?401:503});
   const account=Array.isArray(data)?data[0]:data;
   if(!account||account.id!==user.id||!account.organizacao?.id||!['responsavelTecnica','nutricionista','equipeCozinha','cliente'].includes(account.perfil))throw Object.assign(new Error('Acesso não habilitado para esta conta.'),{statusCode:403});
+  // País e idioma (api/src/paises.js): o banco sem a migração de 01/11/2026
+  // não devolve os campos, e a conta segue no Brasil, em português.
+  const regiao=regiaoDaConta({pais:account.organizacao.pais,idiomaDaEmpresa:account.organizacao.idioma,idiomaDaPessoa:account.idioma});
   const conta={id:user.id,nome:account.nome,email:user.email||'',perfil:account.perfil,
-    registroProfissional:account.registroProfissional??null,organizacao:account.organizacao};
+    registroProfissional:account.registroProfissional??null,organizacao:{id:account.organizacao.id,nome:account.organizacao.nome,pais:regiao.pais},
+    idioma:regiao.idioma,regiao};
   if(comRoteiros&&Array.isArray(account.roteiros))Object.defineProperty(conta,'roteiros',{value:account.roteiros,enumerable:false});
   return conta;
 }
@@ -208,6 +213,7 @@ function mobileSessionBody(session,account){
     nome:account.nome,
     registroProfissional:account.registroProfissional,
     perfil:roles[account.perfil]||'CLIENTE',
+    idioma:account.idioma,pais:account.regiao.pais,servicos:account.regiao.servicos,
     renovacao:session.refresh_token
   };
 }
@@ -784,6 +790,22 @@ app.post('/v1/web/acesso/sair',{schema:{body:{type:'object',additionalProperties
   return reply.code(204).send();
 });
 
+// Idioma da própria pessoa (fase 1 do espanhol). Só muda a língua da tela:
+// o país da empresa, que decide o que está liberado, não é alterado aqui.
+app.post('/v1/web/conta/idioma',{
+  schema:{body:{type:'object',additionalProperties:false,required:['idioma'],properties:{idioma:{type:['string','null'],enum:['pt-BR','es',null]}}}},
+  config:{rateLimit:{max:30,timeWindow:'15 minutes'}}
+},async(request,reply)=>{
+  requireWebOrigin(request);requireCsrf(request);
+  const context=await requireWebSession(request,reply);
+  const {error}=await context.supabase.rpc('set_my_locale',{p_locale:request.body.idioma});
+  if(error){
+    if(['PGRST202','42883'].includes(error.code))return reply.code(503).send({erro:'A escolha de idioma ainda não está disponível nesta instalação.'});
+    return reply.code(error.code==='42501'?403:400).send({erro:'Não foi possível salvar o idioma.'});
+  }
+  return reply.send({usuario:await accountFor(context.supabase,context.user)});
+});
+
 app.get('/v1/portal/snapshot',async(request,reply)=>{
   requireWebOrigin(request);
   const context=await requireWebSession(request,reply);
@@ -851,6 +873,12 @@ app.post('/v1/portal/unidades',{
 },async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply);
+  // País da empresa (api/src/paises.js): CNPJ e UF são do Brasil, e o fuso
+  // da unidade é um dos fusos do país.
+  const regiao=context.account.regiao;
+  if(request.body.dados.cnpj&&!temServico(regiao,'cnpj'))return reply.code(400).send({erro:'CNPJ vale só para empresas do Brasil. Deixe o campo vazio.'});
+  if(request.body.dados.uf&&!temServico(regiao,'uf'))return reply.code(400).send({erro:'A UF vale só para unidades no Brasil. Deixe o campo vazio.'});
+  if(!regiao.fusos.includes(request.body.dados.fuso))return reply.code(400).send({erro:'Escolha um fuso horário do país da empresa.'});
   // O2: CNPJ novo precisa ter os dígitos verificadores certos. Um CNPJ já gravado
   // antes desta regra e reenviado sem mudança continua aceito (nada é apagado).
   const cnpj=request.body.dados.cnpj;
@@ -1004,6 +1032,10 @@ const gestaoSave=(path,rpc)=>app.post(path,{
 },async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
   const context=await requireWebSession(request,reply);
+  // CPF e CNPJ do cliente e do fornecedor só existem no Brasil (api/src/paises.js).
+  const dados=request.body.dados;
+  if(!temServico(context.account.regiao,'cnpj')&&(String(dados?.documento??'').trim()||String(dados?.cnpj??'').trim()))
+    return reply.code(400).send({erro:'CPF e CNPJ valem só para empresas do Brasil. Deixe o campo vazio.'});
   const {data,error}=await context.supabase.rpc(rpc,{p_organization_id:context.account.organizacao.id,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
   if(error)return gestaoError(reply,error);
   return reply.send({registro:one(data)});

@@ -100,7 +100,10 @@
       name:String(account.nome),
       role:String(account.perfil ?? account.role ?? 'CLIENTE'),
       registration:account.registroProfissional ? String(account.registroProfissional) : '',
-      organization:account.organizacao ?? null
+      organization:account.organizacao ?? null,
+      // Idioma em vigor e país da empresa com os serviços (api/src/paises.js).
+      language:account.idioma==='es'?'es':'pt-BR',
+      region:account.regiao && typeof account.regiao==='object' ? account.regiao : null
     };
   }
 
@@ -149,6 +152,10 @@
     async signOut() {
       try { await request('/v1/web/acesso/sair',{method:'POST',body:{}}); }
       finally { csrfToken=''; }
+    },
+    // Idioma da própria pessoa: só muda a língua da tela, nunca o país.
+    async setLanguage(idioma) {
+      return normalizeAccount(await request('/v1/web/conta/idioma',{method:'POST',body:{idioma}}));
     },
     async loadSnapshot() {
       return request('/v1/portal/snapshot');

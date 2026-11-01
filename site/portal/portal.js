@@ -14,7 +14,8 @@
   // A entrada do portal é só e-mail e senha.
   const demoRequested=new URLSearchParams(location.search).get('demo')==='1';
   // Entrada em português ou espanhol: ?lang=es, a última escolha ou o idioma
-  // do navegador. Só a entrada é traduzida; o portal segue em português.
+  // do navegador. Depois de entrar vale o idioma da conta (i18n.js); quem
+  // troca o idioma aqui, na entrada, leva essa escolha para a conta.
   const ENTRADA={
     pt:{painel:'Sobre o Bopra',voltarLogo:'Bopra, voltar ao site',site:'../index.html',idioma:'Idioma',
       titulo:'Da visita à evidência. Da produção ao controle.',
@@ -64,6 +65,8 @@
   document.querySelectorAll('[data-entrada-idioma]').forEach(botao=>botao.addEventListener('click',()=>{
     aplicarIdiomaEntrada(botao.dataset.entradaIdioma);
     try{localStorage.setItem('bopra-idioma',idiomaEntrada);}catch{}
+    try{sessionStorage.setItem('bopra-idioma-escolhido',idiomaEntrada);}catch{}
+    window.BopraI18n?.definir(idiomaEntrada);
   }));
   // Mostrar e esconder a senha: digitar no celular, de luva, erra.
   document.querySelector('[data-entrada-mostrar]')?.addEventListener('click',event=>{
@@ -75,8 +78,11 @@
   const toLocalIso = value => `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
   const plusDays = (value, days) => { const result=new Date(value);result.setDate(result.getDate()+days);return toLocalIso(result); };
   let isoToday = toLocalIso(today);
-  const brDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' });
-  const fullDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  // Datas no idioma da tela (i18n.js): o formato é criado de novo a cada troca.
+  const i18n=window.BopraI18n;
+  const formatoDeData=opcoes=>{let locale='',formato=null;return {format:d=>{const atual=i18n?.locale()||'pt-BR';if(atual!==locale){locale=atual;formato=new Intl.DateTimeFormat(atual,opcoes);}return formato.format(d);}};};
+  const brDate = formatoDeData({ day: '2-digit', month: 'short' });
+  const fullDate = formatoDeData({ weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const formatDate = value => {
     if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '—';
@@ -235,7 +241,11 @@
   function initials(name) { return String(name||'').split(/\s+/).map(part=>part[0]||'').join('').slice(0,2).toUpperCase(); }
   function accountRole(){const raw=String(account?.role||'CLIENTE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(raw.includes('RESPONSAVEL'))return 'Responsável técnica';if(raw.includes('NUTRICION'))return 'Nutricionista';if(raw.includes('COZINHA'))return 'Equipe da cozinha';return 'Cliente';}
   function currentPerson(){if(account)return {id:account.id,name:account.name,initials:initials(account.name),role:accountRole(),unit:'Todas as unidades',access:'Acesso por organização'};const name=getSession(PERSON_KEY);return data.team.find(person=>person.name===name)||data.team[0];}
-  function isAllowed(view){if(account&&view==='team'&&account.canManageUnits)return true;return accessByRole[currentPerson().role]?.includes(view)??view==='dashboard';}
+  // País da empresa (api/src/paises.js): a conta só abre os serviços do país. A
+  // demonstração é de uma empresa no Brasil.
+  const SERVICO_DA_AREA={legislation:'legislacao'};
+  function hasService(service){return !account?.region||account.region.servicos?.includes(service)===true;}
+  function isAllowed(view){if(SERVICO_DA_AREA[view]&&!hasService(SERVICO_DA_AREA[view]))return false;if(account&&view==='team'&&account.canManageUnits)return true;return accessByRole[currentPerson().role]?.includes(view)??view==='dashboard';}
   function scopedUnits(){if(account)return activeUnitId==='all'?data.units:data.units.filter(unit=>unit.id===activeUnitId);const person=currentPerson();return person.role==='Responsável técnica'?data.units:data.units.filter(unit=>unit.name===person.unit);}
   function scopedPeople(){if(account)return activeUnitId==='all'?data.team:data.team.filter(person=>person.unitIds?.includes(activeUnitId));const person=currentPerson();return person.role==='Responsável técnica'?data.team:data.team.filter(item=>item.name===person.name||item.unit===person.unit);}
   function inScope(items){if(account)return activeUnitId==='all'?items:items.filter(item=>(item._unitId||item.unitId)===activeUnitId);const person=currentPerson();return person.role==='Responsável técnica'?items:items.filter(item=>!item.unit||item.unit===person.unit||item.unit==='Todas as unidades');}
@@ -658,10 +668,30 @@
       banner.hidden=false;
     }catch{}
   }
+  // Idioma depois de entrar: o da conta, que vale em qualquer aparelho. Quem
+  // trocou o idioma na tela de entrada, nesta aba, grava a escolha na conta.
+  async function applyAccountLanguage(user){
+    let escolhido=null;try{escolhido=sessionStorage.getItem('bopra-idioma-escolhido');sessionStorage.removeItem('bopra-idioma-escolhido');}catch{}
+    const pedido=escolhido==='es'?'es':escolhido==='pt'?'pt-BR':null;
+    if(pedido&&pedido!==user.language){
+      try{const atualizado=await api.setLanguage(pedido);Object.assign(user,{language:atualizado.language,region:atualizado.region});}
+      catch{i18n?.definir(pedido);return;}
+    }
+    i18n?.definir(user.language||'pt-BR');
+  }
+  async function changeLanguage(next){
+    if(!i18n)return;
+    if(account){
+      try{const atualizado=await api.setLanguage(next);account.language=atualizado.language;account.region=atualizado.region;i18n.definir(atualizado.language);}
+      catch(failure){toast(failure.message||'Não foi possível salvar o idioma.','error');}
+      return;
+    }
+    i18n.definir(next);
+  }
   async function restoreAccount(){
     if(demoOnly)return;
     const user=await api?.restoreSession();if(!user)return;
-    try{const snapshot=await api.loadSnapshot();enterAccount(user,snapshot);}
+    try{const snapshot=await api.loadSnapshot();await applyAccountLanguage(user);enterAccount(user,snapshot);}
     catch{document.getElementById('login-error').textContent='Sua sessão existe, mas não foi possível carregar os dados da organização. Tente novamente.';document.getElementById('login-error').hidden=false;}
   }
   function toast(message,type='') {
@@ -865,11 +895,13 @@
     const unitId=id||randomUuid();
     let operationId=randomUuid(),lastPayload='';
     const segments=[['cozinha_industrial','Cozinha industrial'],['restaurante','Restaurante'],['alimentacao_escolar','Alimentação escolar'],['hospital','Hospital'],['padaria','Padaria'],['hotelaria','Hotelaria'],['rede','Rede'],['catering','Catering']].map(([value,label])=>({value,label}));
-    const zones=['America/Sao_Paulo','America/Manaus','America/Cuiaba','America/Rio_Branco','America/Noronha','America/Belem','America/Fortaleza','America/Recife','America/Bahia','America/Porto_Velho','America/Boa_Vista','America/Campo_Grande','America/Maceio','America/Araguaina','America/Santarem','America/Eirunepe'];
+    // Fusos, CNPJ e UF seguem o país da empresa (api/src/paises.js).
+    const countryZones=Array.isArray(account.region?.fusos)&&account.region.fusos.length?[...account.region.fusos]:null;
+    const zones=countryZones||['America/Sao_Paulo','America/Manaus','America/Cuiaba','America/Rio_Branco','America/Noronha','America/Belem','America/Fortaleza','America/Recife','America/Bahia','America/Porto_Velho','America/Boa_Vista','America/Campo_Grande','America/Maceio','America/Araguaina','America/Santarem','America/Eirunepe'];
     if(unit?.timeZone&&!zones.includes(unit.timeZone))zones.push(unit.timeZone);
     const states=['','AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
     openForm({title:unit?'Editar cadastro da unidade':'Adicionar unidade à organização',kicker:'Unidades',submit:'Salvar unidade',
-      fields:`${field('Nome da unidade','name','text','Nome da operação',true,'maxlength="160"',unit?.name||'')}${selectChoiceField('Segmento','segment',segments,unit?.segment||'restaurante')}${field('CNPJ (opcional)','cnpj','text','14 dígitos',false,'maxlength="18"',unit?.cnpj||'')}<div class="grid-two">${field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${selectChoiceField('UF','state',states.map(value=>({value,label:value||'Não informada'})),unit?.stateCode||'')}</div>${field('Responsável local','responsible','text','Nome do contato na unidade',false,'maxlength="160"',unit?.localResponsible||'')}${selectChoiceField('Fuso horário','zone',zones.map(value=>({value,label:value.replace('America/','').replaceAll('_',' ')})),unit?.timeZone||'America/Sao_Paulo')}`,
+      fields:`${field('Nome da unidade','name','text','Nome da operação',true,'maxlength="160"',unit?.name||'')}${selectChoiceField('Segmento','segment',segments,unit?.segment||'restaurante')}${hasService('cnpj')?field('CNPJ (opcional)','cnpj','text','14 dígitos',false,'maxlength="18"',unit?.cnpj||''):''}${hasService('uf')?`<div class="grid-two">${field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${selectChoiceField('UF','state',states.map(value=>({value,label:value||'Não informada'})),unit?.stateCode||'')}</div>`:field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${field('Responsável local','responsible','text','Nome do contato na unidade',false,'maxlength="160"',unit?.localResponsible||'')}${selectChoiceField('Fuso horário','zone',zones.map(value=>({value,label:value.replace(/^(America|Pacific)\//,'').replace('Argentina/','').replaceAll('_',' ')})),unit?.timeZone||zones[0])}`,
       hint:'O cadastro pertence à organização conectada e será registrado na trilha de auditoria. A equipe da cozinha só terá acesso após receber um vínculo com a unidade.',
       onSubmit:async form=>{
         const name=String(form.get('name')||'').trim(),cnpj=String(form.get('cnpj')||'').replace(/[.\/\-\s]/g,'');
@@ -878,7 +910,7 @@
         // Dígitos verificadores (o servidor confere igual, em api/src/cnpj.js); o CNPJ já gravado e não alterado passa.
         const dv=n=>{const s=[...n].reverse().reduce((t,d,i)=>t+Number(d)*(2+i%8),0)%11;return s<2?0:11-s;};
         if(cnpj&&cnpj!==(unit?.cnpj||'')&&(/^(\d)\1{13}$/.test(cnpj)||dv(cnpj.slice(0,12))!==Number(cnpj[12])||dv(cnpj.slice(0,13))!==Number(cnpj[13])))throw new Error('CNPJ inválido: os dígitos verificadores não conferem. Confira o número ou deixe o campo vazio.');
-        const body={nome:name,segmento:form.get('segment'),cnpj,municipio:String(form.get('municipality')||'').trim(),uf:form.get('state'),responsavel:String(form.get('responsible')||'').trim(),fuso:form.get('zone')};
+        const body={nome:name,segmento:form.get('segment'),cnpj,municipio:String(form.get('municipality')||'').trim(),uf:form.get('state')||'',responsavel:String(form.get('responsible')||'').trim(),fuso:form.get('zone')};
         const serialized=JSON.stringify(body);
         if(lastPayload&&serialized!==lastPayload)operationId=randomUuid();
         lastPayload=serialized;
@@ -1572,6 +1604,7 @@
     box.hidden=false;
   }
   document.body.addEventListener('click',event=>{
+    const language=event.target.closest('[data-portal-idioma]')?.dataset.portalIdioma;if(language){void changeLanguage(language);return;}
     const action=event.target.closest('[data-action]')?.dataset.action;if(action){handleAction(action);return;}
     const view=event.target.closest('[data-view]')?.dataset.view;if(view){go(view);return;}
     const searchView=event.target.closest('[data-search-view]')?.dataset.searchView;if(searchView){document.getElementById('global-search').value='';document.getElementById('search-results').hidden=true;go(searchView);return;}
@@ -1600,12 +1633,17 @@
       authenticated=true;
       const snapshot=await api.loadSnapshot();
       form.elements.senha.value='';
+      await applyAccountLanguage(user);
       enterAccount(user,snapshot);
     }catch(failure){
       if(authenticated)await api.signOut().catch(()=>{});
       form.elements.senha.value='';error.textContent=failure.message||'Não foi possível entrar. Tente novamente.';error.hidden=false;
     }finally{submit.disabled=false;submit.textContent=textoEntrada('entrar');}
   });
+  // Idioma do portal (i18n.js): começa com o da tela de entrada; ao trocar,
+  // a tela aberta é redesenhada com as datas no idioma novo.
+  i18n?.aoMudar(idioma=>{aplicarIdiomaEntrada(idioma==='es'?'es':'pt');refreshToday();if(!portal.hidden)render(currentView);});
+  i18n?.iniciar();
   if(demoOnly)enterDemo();
   else if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
   else if(location.hash==='#recuperar'){history.replaceState(null,'',location.pathname+location.search);login.hidden=false;portal.hidden=true;openPasswordRecovery();}

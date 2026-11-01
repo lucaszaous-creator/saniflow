@@ -871,6 +871,42 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.equal((await other.c.auth.getUser(other.session.access_token)).error,null);
   const fresh=await backend.createClient().auth.signInWithPassword({email:'native0@example.invalid',password:nextPassword});assert.equal(fresh.error,null);
  });
+ await t.test('país e idioma: a operação define o país, a pessoa só troca o idioma',async()=>{
+  // A entrada pela API tem limite por IP, gasto pelos testes anteriores: a sessão sai do Auth direto.
+  const sessaoDoAuth=(await login(1)).session,csrf=randomBytes(32).toString('base64url');
+  const headers={origin,cookie:`__Host-sf_access=${sessaoDoAuth.access_token}; __Host-sf_refresh=${sessaoDoAuth.refresh_token}; __Host-sf_csrf=${csrf}`,'x-csrf-token':csrf};
+  const antes=await app.inject({method:'GET',url:'/v1/web/acesso/sessao',headers});assert.equal(antes.statusCode,200,antes.body);
+  assert.equal(antes.json().usuario.regiao.pais,'BR');assert.equal(antes.json().usuario.idioma,'pt-BR');assert.ok(antes.json().usuario.regiao.servicos.includes('legislacao'));
+  // Ninguém do portal altera o país nem grava o idioma direto na tabela.
+  const grants=await admin.query(`select has_column_privilege('authenticated','public.organizations','country_code','UPDATE') as pais,
+   has_column_privilege('authenticated','public.profiles','locale','UPDATE') as idioma,
+   has_function_privilege('authenticated','auth.set_organization_region(uuid,text,text)','EXECUTE') as regiao`);
+  assert.deepEqual(grants.rows[0],{pais:false,idioma:false,regiao:false});
+  await assert.rejects(admin.query("update public.organizations set country_code='ES' where id=$1",[orgs[1]]),/organizations_country_code_check/);
+  await admin.query("select auth.set_organization_region($1,'CL','es')",[orgs[1]]);
+  try{
+   // A sessão aberta já recebe o país novo: a conta é lida do banco a cada pedido.
+   const sessao=await app.inject({method:'GET',url:'/v1/web/acesso/sessao',headers});assert.equal(sessao.statusCode,200,sessao.body);
+   const conta=sessao.json().usuario;
+   assert.equal(conta.organizacao.pais,'CL');assert.equal(conta.idioma,'es');assert.equal(conta.regiao.moeda,'CLP');assert.equal(conta.regiao.documentoFiscal,'RUT');
+   assert.ok(!conta.regiao.servicos.includes('legislacao'));assert.ok(!conta.regiao.servicos.includes('assinaturaOnline'));
+   // A pessoa escolhe português; o país continua Chile e nada é liberado.
+   let r=await app.inject({method:'POST',url:'/v1/web/conta/idioma',headers,payload:{idioma:'pt-BR'}});
+   assert.equal(r.statusCode,200,r.body);assert.equal(r.json().usuario.idioma,'pt-BR');assert.equal(r.json().usuario.regiao.pais,'CL');
+   assert.ok(!r.json().usuario.regiao.servicos.includes('legislacao'));
+   assert.equal((await admin.query('select locale from public.profiles where id=$1',[ids[1]])).rows[0].locale,'pt-BR');
+   r=await app.inject({method:'POST',url:'/v1/web/conta/idioma',headers,payload:{idioma:'fr'}});assert.equal(r.statusCode,400);
+   r=await app.inject({method:'POST',url:'/v1/web/conta/idioma',headers,payload:{idioma:null}});
+   assert.equal(r.statusCode,200,r.body);assert.equal(r.json().usuario.idioma,'es');
+   // CNPJ, UF e fuso do Brasil são recusados para a empresa no Chile.
+   const unidade=(dados)=>app.inject({method:'POST',url:'/v1/portal/unidades',headers,payload:{id:randomUUID(),operacaoId:randomUUID(),versaoBase:0,dados:{nome:'Cocina Andina',segmento:'restaurante',...dados}}});
+   r=await unidade({fuso:'America/Santiago',cnpj:'11222333000181'});assert.equal(r.statusCode,400);assert.match(r.json().erro,/CNPJ vale só para empresas do Brasil/);
+   r=await unidade({fuso:'America/Santiago',uf:'SP'});assert.equal(r.statusCode,400);assert.match(r.json().erro,/UF vale só/);
+   r=await unidade({fuso:'America/Sao_Paulo'});assert.equal(r.statusCode,400);assert.match(r.json().erro,/fuso horário do país/);
+   r=await app.inject({method:'POST',url:'/v1/portal/gestao/clientes',headers,payload:{id:randomUUID(),versaoBase:0,dados:{nome:'Cliente',documento:'12345678901'}}});
+   assert.equal(r.statusCode,400);assert.match(r.json().erro,/CPF e CNPJ valem só/);
+  }finally{await admin.query("select auth.set_organization_region($1,'BR','pt-BR')",[orgs[1]]);await admin.query('update public.profiles set locale=null where id=$1',[ids[1]]);}
+ });
  await t.test('suspensão revoga acesso e renovação imediatamente',async()=>{
   await admin.query("update public.organization_memberships set status='suspended' where user_id=$1",[ids[1]]);
   assert.ok((await other.c.auth.getUser(other.session.access_token)).error);
