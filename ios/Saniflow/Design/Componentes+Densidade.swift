@@ -11,7 +11,7 @@ import SwiftUI
 /// Os cartões continuam no sistema: em tela onde o número é o assunto (fila de
 /// impressão, encerramento) `Destaque` e `CartaoDeMetrica` seguem certos.
 
-/// Contadores em faixa única, separados por fio vertical.
+/// Contadores em faixa única, separados por fio vertical, num cartão do padrão.
 ///
 /// Até quatro contadores; acima disso o rótulo é cortado no aparelho estreito e
 /// o componente certo volta a ser o cartão.
@@ -41,21 +41,26 @@ struct FaixaDeContadores: View {
                 }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
-        .overlay(RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1))
+        .background(cores.papel)
+        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous)
+                .stroke(cores.linha, lineWidth: 1)
+        )
         .padding(.horizontal, Medidas.margem)
         .padding(.vertical, Medidas.espaco)
     }
 
     private func celula(_ contador: Contador) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(contador.rotulo.uppercased())
-                .font(Tipografia.monoMiudo)
-                .tracking(1.2)
-                .foregroundStyle(cores.tinta3)
+            Text(contador.rotulo)
+                .font(Tipografia.rotulo)
+                .foregroundStyle(cores.tinta2)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Text(contador.valor)
-                .font(Tipografia.monoMedio)
+                .font(Tipografia.titulo)
+                .tracking(Tipografia.apertado(26))
                 .foregroundStyle(contador.cor ?? cores.tinta)
                 .lineLimit(1)
         }
@@ -70,9 +75,10 @@ struct FaixaDeContadores: View {
 
 /// Régua de faixas de validade — o filtro que substitui os quatro cartões.
 ///
-/// A faixa ativa é marcada por sublinhado de 2pt na cor da própria faixa, e não
+/// A faixa ativa é marcada por sublinhado de 3pt na cor da própria faixa, e não
 /// por preenchimento: preenchido, o filtro pesa como estado do lote e a lista
-/// abaixo dele fica com duas fontes de cor disputando a leitura.
+/// abaixo dele fica com duas fontes de cor disputando a leitura. O conjunto vai
+/// num cartão do padrão, com o número em Bricolage.
 struct ReguaDeFaixas: View {
     @Environment(\.cores) private var cores
 
@@ -94,23 +100,24 @@ struct ReguaDeFaixas: View {
                 Button { aoEscolher(faixa.rotulo) } label: {
                     VStack(spacing: 2) {
                         Text(faixa.valor)
-                            .font(Tipografia.monoMedio)
+                            .font(Tipografia.titulo)
+                            .tracking(Tipografia.apertado(26))
                             .foregroundStyle(faixa.cor)
                             .lineLimit(1)
-                        Text(faixa.rotulo.uppercased())
-                            .font(Tipografia.monoMiudo)
-                            .tracking(1.2)
-                            .foregroundStyle(cores.tinta3)
+                        Text(faixa.rotulo)
+                            .font(Tipografia.selo)
+                            .foregroundStyle(ativa ? cores.tinta : cores.tinta3)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 10)
-                    .padding(.bottom, 8)
+                    .frame(minHeight: Medidas.alvoDeToque + 8)
+                    .padding(.horizontal, 2)
                     .overlay(alignment: .bottom) {
-                        Rectangle()
+                        Capsule()
                             .fill(ativa ? faixa.cor : Color.clear)
-                            .frame(height: 2)
+                            .frame(height: 3)
+                            .padding(.horizontal, Medidas.espaco)
                     }
                     .contentShape(Rectangle())
                 }
@@ -118,16 +125,24 @@ struct ReguaDeFaixas: View {
                 .accessibilityAddTraits(ativa ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .overlay(alignment: .bottom) { Regua(forte: true) }
+        .padding(.vertical, 4)
+        .background(cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous)
+                .stroke(cores.linha, lineWidth: 1)
+        )
     }
 }
 
-/// Linha de equipamento com as três colunas alinhadas.
+/// Linha de equipamento: nome, faixa, leitura em mono e a barra de temperatura.
 ///
-/// Nome e faixa à esquerda, leitura em coluna própria à direita, estado pela
-/// barra lateral e pelo fundo tonal — no lugar do selo. É a mesma gramática de
-/// `LinhaDeValidade`, e por um motivo igual: esta é a outra lista que a cozinha
-/// varre de luva, comparando número com número na vertical.
+/// Nome e faixa à esquerda, leitura em coluna própria à direita, bolinha e fundo
+/// tonal no lugar do selo — a gramática da linha de pendência. Embaixo, a barra
+/// de temperatura na cor do estado: é a outra lista que a cozinha varre de luva,
+/// comparando número com número na vertical.
+///
+/// Sem faixa colorida à esquerda: o design system a reserva ao aviso de
+/// reprovação por item crítico.
 struct LinhaDeEquipamento: View {
     @Environment(\.cores) private var cores
 
@@ -135,34 +150,56 @@ struct LinhaDeEquipamento: View {
     let faixa: String
     let leitura: String
     let tom: TomDeSelo
+    /// Estado da barra; nulo esconde a barra.
+    var barra: BarraDeTemperatura.Estado?
+    /// De 0 a 1: onde a leitura cai na escala do equipamento.
+    var preenchimento: Double = 0
 
     var body: some View {
-        HStack(spacing: 0) {
-            Rectangle().fill(frente).frame(width: 3)
+        VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+            HStack(spacing: Medidas.espaco) {
+                Circle()
+                    .fill(marcador)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(nome)
-                    .font(Tipografia.cabecalhoDeLinha)
-                    .foregroundStyle(cores.tinta)
-                    .lineLimit(1)
-                Text(faixa)
-                    .font(Tipografia.monoMiudo)
-                    .foregroundStyle(cores.tinta3)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nome)
+                        .font(Tipografia.cabecalhoDeLinha)
+                        .foregroundStyle(cores.tinta)
+                        .lineLimit(1)
+                    Text(faixa)
+                        .font(Tipografia.monoMiudo)
+                        .foregroundStyle(tom == .critico ? cores.critico : cores.tinta3)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: Medidas.espacoCurto)
+
+                Text(leitura)
+                    .font(Tipografia.monoForte)
+                    .foregroundStyle(frente)
                     .lineLimit(1)
             }
-            .padding(.horizontal, Medidas.espaco)
-            .padding(.vertical, 6)
 
-            Spacer(minLength: Medidas.espacoCurto)
-
-            Text(leitura)
-                .font(Tipografia.monoMedio)
-                .foregroundStyle(tom == .neutro ? cores.tinta4 : frente)
-                .lineLimit(1)
-                .padding(.trailing, Medidas.margem)
+            if let barra {
+                BarraDeTemperatura(estado: barra, preenchimento: preenchimento)
+            }
         }
-        .frame(minHeight: 52)
-        .background(fundo)
+        .padding(.horizontal, Medidas.espaco)
+        .padding(.vertical, 12)
+        .frame(minHeight: 64)
+        .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+    }
+
+    private var marcador: Color {
+        switch tom {
+        case .critico: cores.critico
+        case .atencao: cores.ambarForte
+        case .info: cores.info
+        case .ok: cores.ok
+        case .neutro: cores.tinta4
+        }
     }
 
     private var frente: Color {
@@ -170,17 +207,12 @@ struct LinhaDeEquipamento: View {
         case .critico: cores.critico
         case .atencao: cores.atencao
         case .info: cores.info
-        case .ok: cores.ok
-        case .neutro: cores.linha
+        case .ok: cores.tinta
+        case .neutro: cores.tinta3
         }
     }
 
     private var fundo: Color {
-        switch tom {
-        case .critico: cores.criticoFundo
-        case .atencao: cores.atencaoFundo
-        case .info: cores.infoFundo
-        case .ok, .neutro: cores.papel
-        }
+        tom == .critico ? cores.criticoFundo : cores.papel2
     }
 }

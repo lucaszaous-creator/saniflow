@@ -44,65 +44,68 @@ struct TelaEntrada: View {
                     .padding(.bottom, Medidas.espacoCurto)
 
                 Text("Segurança alimentar,\nda cozinha ao laudo.")
-                    .font(Tipografia.titulo)
+                    .font(Tipografia.display)
+                    .tracking(Tipografia.apertado(34))
                     .foregroundStyle(cores.tinta)
-                    .padding(.bottom, Medidas.espacoCurto)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, Medidas.espaco)
 
                 Text(
                     "Entre uma vez com sinal. Depois disso o aplicativo trabalha offline, "
                         + "e sobe o que registrou quando a rede voltar."
                 )
-                .font(Tipografia.corpoMenor)
-                .foregroundStyle(cores.tinta3)
-                .padding(.bottom, Medidas.espacoLongo * 2)
+                .font(Tipografia.corpo)
+                .foregroundStyle(cores.tinta2)
+                .padding(.bottom, Medidas.espacoLongo)
 
-                CampoDeFormulario(
-                    rotulo: "E-mail",
-                    valor: $email,
-                    dica: "voce@empresa.com.br",
-                    erro: mensagem(de: .email),
-                    teclado: .emailAddress,
-                    capitalizacao: .never,
-                    habilitado: !enviando,
-                    identificador: "login.email"
-                )
-                .padding(.bottom, Medidas.espaco)
-                .onChange(of: email) { erros = [] }
+                Cartao {
+                    CampoDeFormulario(
+                        rotulo: "E-mail",
+                        valor: $email,
+                        dica: "voce@empresa.com.br",
+                        erro: mensagem(de: .email),
+                        teclado: .emailAddress,
+                        capitalizacao: .never,
+                        habilitado: !enviando,
+                        identificador: "login.email"
+                    )
+                    .padding(.bottom, Medidas.espaco)
+                    .onChange(of: email) { erros = [] }
 
-                CampoDeFormulario(
-                    rotulo: "Senha",
-                    valor: $senha,
-                    erro: mensagem(de: .senha),
-                    segredo: true,
-                    habilitado: !enviando,
-                    identificador: "login.password"
-                )
-                .onChange(of: senha) { erros = [] }
+                    CampoDeFormulario(
+                        rotulo: "Senha",
+                        valor: $senha,
+                        erro: mensagem(de: .senha),
+                        segredo: true,
+                        habilitado: !enviando,
+                        identificador: "login.password"
+                    )
+                    .onChange(of: senha) { erros = [] }
 
-                Text("Servidor: \(servidor.valor)")
-                    .font(Tipografia.monoMiudo)
-                    .foregroundStyle(cores.tinta3)
-                    .padding(.top, Medidas.espaco)
-                if servidor.url == nil {
-                    Text("Endereço de API inválido. Confira SANIFLOW_API_URL na configuração do aplicativo.")
-                        .font(Tipografia.corpoMenor).foregroundStyle(cores.critico)
-                }
-
-                if let geral = mensagem(de: .nenhum) {
-                    Text(geral)
-                        .font(Tipografia.corpoMenor)
-                        .foregroundStyle(cores.critico)
+                    Text("Servidor: \(servidor.valor)")
+                        .font(Tipografia.monoMiudo)
+                        .foregroundStyle(cores.tinta3)
                         .padding(.top, Medidas.espaco)
-                }
+                    if servidor.url == nil {
+                        Text("Endereço de API inválido. Confira SANIFLOW_API_URL na configuração do aplicativo.")
+                            .font(Tipografia.corpoMenor).foregroundStyle(cores.critico)
+                    }
 
-                BotaoPrimario(texto: enviando ? "Entrando…" : "Entrar", habilitado: !enviando && servidor.url != nil) {
-                    Task { await entrar() }
-                }
-                .accessibilityIdentifier("login.submit")
-                .padding(.top, Medidas.espacoLongo)
+                    if let geral = mensagem(de: .nenhum) {
+                        Text(geral)
+                            .font(Tipografia.corpoMenor)
+                            .foregroundStyle(cores.critico)
+                            .padding(.top, Medidas.espaco)
+                    }
 
-                Regua()
-                    .padding(.vertical, Medidas.espacoLongo * 2)
+                    BotaoPrimario(texto: enviando ? "Entrando…" : "Entrar", habilitado: !enviando && servidor.url != nil) {
+                        Task { await entrar() }
+                    }
+                    .accessibilityIdentifier("login.submit")
+                    .padding(.top, Medidas.espacoLongo)
+                }
+                .padding(.bottom, Medidas.espaco + 4)
 
                 /*
                  A entrada de demonstração é um caminho separado e rotulado, e não
@@ -110,37 +113,37 @@ struct TelaEntrada: View {
                  isto não há como percorrer o aplicativo. Sai quando a autenticação
                  entrar — está na lista de pendências do README.
                  */
-                Text("Explorar o aplicativo")
-                    .font(Tipografia.cabecalhoDeLinha)
-                    .foregroundStyle(cores.tinta)
-                    .padding(.bottom, 6)
+                Cartao {
+                    TituloDeSecao(titulo: "Explorar o aplicativo")
+                        .padding(.bottom, 6)
 
-                Text(
-                    "A demonstração usa uma unidade com dados de exemplo guardados neste aparelho. "
-                        + "Para trabalhar com sua conta, entre com e-mail e senha acima."
-                )
-                .font(Tipografia.miudo)
-                .foregroundStyle(cores.tinta3)
-                .padding(.bottom, Medidas.espaco)
+                    Text(
+                        "A demonstração usa uma unidade com dados de exemplo guardados neste aparelho. "
+                            + "Para trabalhar com sua conta, entre com e-mail e senha acima."
+                    )
+                    .font(Tipografia.miudo)
+                    .foregroundStyle(cores.tinta3)
+                    .padding(.bottom, Medidas.espaco)
 
-                BotaoSecundario(texto: "Entrar em demonstração", habilitado: !enviando) {
-                    enviando = true
-                    erros = []
-                    tratar(acesso.entrarEmDemonstracao())
+                    BotaoSecundario(texto: "Entrar em demonstração", habilitado: !enviando) {
+                        enviando = true
+                        erros = []
+                        tratar(acesso.entrarEmDemonstracao())
+                    }
+                    .accessibilityIdentifier("login.demo")
+                    #if DEBUG
+                    if servidor.url?.host == "localhost" {
+                        Text("Teste local: teste@example.invalid · LocalTeste123!")
+                            .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                            .textSelection(.enabled)
+                            .padding(.top, Medidas.espaco)
+                    }
+                    #endif
                 }
-                .accessibilityIdentifier("login.demo")
-                #if DEBUG
-                if servidor.url?.host == "localhost" {
-                    Text("Teste local: teste@example.invalid · LocalTeste123!")
-                        .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
-                        .textSelection(.enabled)
-                        .padding(.top, Medidas.espaco)
-                }
-                #endif
             }
             .padding(Medidas.margem)
         }
-        .background(cores.papel)
+        .background(cores.papel2)
         .scrollDismissesKeyboard(.interactively)
     }
 

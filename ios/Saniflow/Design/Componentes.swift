@@ -2,9 +2,10 @@ import SwiftUI
 
 /// Peças reaproveitadas nas doze telas.
 ///
-/// O aplicativo inteiro é feito de superfície branca separada por régua de um
-/// ponto — sem sombra, sem cartão flutuante. Concentrar isso aqui é o que impede
-/// que cada tela invente a própria borda e o produto vire uma colcha.
+/// O padrão é o da landing (`design-system/README.md`): fundo `papel2`, cartões
+/// `papel` de raio 24 com borda `linha`, títulos grandes em Bricolage e cor só
+/// quando ela diz alguma coisa. Concentrar isso aqui é o que impede que cada
+/// tela invente a própria borda e o produto vire uma colcha.
 
 /// Régua de um ponto — o único separador do produto.
 struct Regua: View {
@@ -19,7 +20,11 @@ struct Regua: View {
     }
 }
 
-/// Rótulo monoespaçado em caixa alta, como o `01 O PROBLEMA` do site.
+/// Rótulo de seção e de campo.
+///
+/// O nome ficou do tempo em que era mono em caixa alta, como o `01 O PROBLEMA`
+/// da landing. O design system proíbe esse rótulo no aplicativo — parece gerado
+/// —, e agora ele sai em Figtree 600, na caixa em que foi escrito.
 struct RotuloMono: View {
     @Environment(\.cores) private var cores
     let texto: String
@@ -31,16 +36,147 @@ struct RotuloMono: View {
     }
 
     var body: some View {
-        Text(texto.uppercased())
-            .font(Tipografia.rotuloMono)
-            .tracking(1.5)
-            .foregroundStyle(cor ?? cores.tinta3)
+        Text(texto)
+            .font(Tipografia.rotulo)
+            .foregroundStyle(cor ?? cores.tinta2)
+    }
+}
+
+/// Título de cartão ou de seção — `Pendências`, `Turno da manhã`.
+///
+/// Bricolage 700 em 22pt com o espaçamento apertado da landing; o acessório à
+/// direita é o selo de contagem ou o atalho da seção.
+struct TituloDeSecao<Acessorio: View>: View {
+    @Environment(\.cores) private var cores
+    let titulo: String
+    var cor: Color?
+    @ViewBuilder var acessorio: () -> Acessorio
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Medidas.espaco) {
+            Text(titulo)
+                .font(Tipografia.secao)
+                .tracking(Tipografia.apertado(22))
+                .foregroundStyle(cor ?? cores.tinta)
+                .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            acessorio()
+        }
+    }
+}
+
+extension TituloDeSecao where Acessorio == EmptyView {
+    init(titulo: String, cor: Color? = nil) {
+        self.init(titulo: titulo, cor: cor) { EmptyView() }
+    }
+}
+
+/// Cartão do padrão: `papel`, raio 24, borda `linha`.
+///
+/// `preenchimento` zero serve às listas com régua, cujas linhas já trazem a
+/// própria margem; o recorte no raio impede que o fundo tonal de uma linha vaze
+/// pelo canto.
+struct Cartao<Conteudo: View>: View {
+    @Environment(\.cores) private var cores
+    var preenchimento: CGFloat = Medidas.margem
+    var fundo: Color?
+    var borda: Color?
+    @ViewBuilder var conteudo: () -> Conteudo
+
+    var body: some View {
+        let forma = RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            conteudo()
+        }
+        .padding(preenchimento)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(fundo ?? cores.papel, in: forma)
+        .clipShape(forma)
+        .overlay(forma.stroke(borda ?? cores.linha, lineWidth: 1))
+    }
+}
+
+/// O cartão escuro da tela — um por tela, para dar ritmo.
+///
+/// Fundo `noite`, texto branco e `noiteTexto`, destaque em `menta`. Serve à
+/// visita em andamento, como no mockup aprovado.
+struct CartaoNoite<Conteudo: View>: View {
+    @Environment(\.cores) private var cores
+    @ViewBuilder var conteudo: () -> Conteudo
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            conteudo()
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cores.noite, in: RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous))
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Pílula sobre o cartão `noite`: `menta` sobre `menta` translúcida.
+struct SeloNoite: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+
+    var body: some View {
+        Text(texto)
+            .font(Tipografia.selo)
+            .foregroundStyle(cores.menta)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(cores.menta.opacity(0.16), in: Capsule())
+    }
+}
+
+/// Ícone de traço em quadro arredondado de 40pt, no fundo claro do estado.
+struct QuadroDeIcone: View {
+    @Environment(\.cores) private var cores
+    let icone: String
+    var tom: TomDeSelo = .neutro
+
+    var body: some View {
+        Image(systemName: icone)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(frente)
+            .frame(width: 40, height: 40)
+            .background(fundo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private var frente: Color {
+        switch tom {
+        case .neutro: cores.acento
+        case .ok: cores.ok
+        case .atencao: cores.atencao
+        case .critico: cores.critico
+        case .info: cores.info
+        }
+    }
+
+    /// O crítico já vem num cartão `criticoFundo`; o quadro sai em papel para
+    /// não sumir no fundo do próprio cartão.
+    private var fundo: Color {
+        switch tom {
+        case .neutro: cores.acentoFundo
+        case .ok: cores.okFundo
+        case .atencao: cores.atencaoFundo
+        case .critico: cores.papel
+        case .info: cores.infoFundo
+        }
     }
 }
 
 enum TomDeSelo { case neutro, ok, atencao, critico, info }
 
-/// Selo compacto de estado: `ok`, `desvio`, `−1d`, `92%`.
+/// Pílula de estado: `ok`, `desvio`, `−1d`, `92%`.
+///
+/// Raio total, Figtree 600 em 13pt. O crítico vem cheio — `critico` com o texto
+/// em `papel`, que é branco no tema claro —, os outros em fundo claro com o
+/// texto escuro da mesma cor.
 struct Selo: View {
     @Environment(\.cores) private var cores
     let texto: String
@@ -61,45 +197,64 @@ struct Selo: View {
         case .neutro: cores.papel3
         case .ok: cores.okFundo
         case .atencao: cores.atencaoFundo
-        case .critico: cores.criticoFundo
+        case .critico: cores.critico
         case .info: cores.infoFundo
         }
     }
 
     var body: some View {
         Text(texto)
-            .font(Tipografia.monoMiudo)
-            .foregroundStyle(frente)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio1))
+            .font(Tipografia.selo)
+            .foregroundStyle(tom == .critico ? cores.papel : frente)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(fundo, in: Capsule())
     }
 }
 
-/// Número grande com rótulo — os quatro cartões da tela inicial.
+/// Indicador — rótulo, ícone em quadro e número grande em Bricolage.
+///
+/// O indicador crítico ganha o fundo `criticoFundo` com a borda `criticoBorda`;
+/// o número continua acompanhado do rótulo, porque cor sozinha não diz estado.
 struct CartaoDeMetrica: View {
     @Environment(\.cores) private var cores
     let rotulo: String
     let valor: String
     var corDoValor: Color?
+    /// SF Symbol de traço, mostrado em quadro de 40pt à direita do rótulo.
+    var icone: String?
+    var tom: TomDeSelo = .neutro
     var aoTocar: (() -> Void)?
 
+    private var critico: Bool { tom == .critico }
+
     var body: some View {
-        let conteudo = VStack(alignment: .leading, spacing: 2) {
-            Text(rotulo)
-                .font(Tipografia.miudo)
-                .foregroundStyle(cores.tinta3)
-                .lineLimit(1)
+        let forma = RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous)
+        let conteudo = VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: Medidas.espacoCurto) {
+                Text(rotulo)
+                    .font(Tipografia.rotulo)
+                    .foregroundStyle(critico ? cores.critico : cores.tinta2)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if let icone {
+                    QuadroDeIcone(icone: icone, tom: tom)
+                }
+            }
             Text(valor)
-                .font(Tipografia.titulo)
-                .foregroundStyle(corDoValor ?? cores.tinta)
+                .font(Tipografia.numero)
+                .tracking(Tipografia.apertado(38))
+                .foregroundStyle(corDoValor ?? (critico ? cores.critico : cores.tinta))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .overlay(
-            RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
-        )
+        .padding(16)
+        .frame(minHeight: Medidas.alvoDeToque)
+        .background(critico ? cores.criticoFundo : cores.papel, in: forma)
+        .overlay(forma.stroke(critico ? cores.criticoBorda : cores.linha, lineWidth: 1))
+        .contentShape(forma)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(rotulo): \(valor)")
 
@@ -112,30 +267,46 @@ struct CartaoDeMetrica: View {
 }
 
 /// Botão principal — largura cheia, altura de alvo grande.
+///
+/// `acento` com o brilho azul suave da landing
+/// (`0 10px 24px -10px rgba(29,78,216,.6)`); desabilitado perde o brilho.
 struct BotaoPrimario: View {
     @Environment(\.cores) private var cores
     let texto: String
     var habilitado = true
+    /// SF Symbol de traço antes do texto, como o `+` de "Registrar leitura".
+    var icone: String?
     let aoTocar: () -> Void
 
     var body: some View {
         Button(action: aoTocar) {
-            Text(texto)
-                .font(Tipografia.botao)
-                .foregroundStyle(habilitado ? Color.white : cores.tinta4)
-                .frame(maxWidth: .infinity)
-                .frame(height: Medidas.alvoDeToque)
-                .background(
-                    habilitado ? cores.acento : cores.papel3,
-                    in: RoundedRectangle(cornerRadius: Medidas.raio2)
-                )
+            HStack(spacing: Medidas.espacoCurto) {
+                if let icone {
+                    Image(systemName: icone)
+                        .font(.system(size: 16, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                Text(texto)
+                    .font(Tipografia.botao)
+            }
+            .foregroundStyle(habilitado ? Color.white : cores.tinta4)
+            .frame(maxWidth: .infinity)
+            .frame(height: Medidas.alvoDeToque)
+            .background(
+                habilitado ? cores.acento : cores.papel3,
+                in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+            )
+            .shadow(
+                color: habilitado ? cores.acento.opacity(0.35) : .clear,
+                radius: 10, x: 0, y: 8
+            )
         }
         .buttonStyle(.plain)
         .disabled(!habilitado)
     }
 }
 
-/// Botão secundário — contorno fino, sem preenchimento.
+/// Botão secundário — branco com borda `linhaForte`.
 struct BotaoSecundario: View {
     @Environment(\.cores) private var cores
     let texto: String
@@ -149,8 +320,13 @@ struct BotaoSecundario: View {
                 .foregroundStyle(habilitado ? cores.tinta : cores.tinta4)
                 .frame(maxWidth: .infinity)
                 .frame(height: Medidas.alvoDeToque)
+                .background(
+                    cores.papel,
+                    in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+                )
                 .overlay(
-                    RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+                        .stroke(cores.linhaForte, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -169,10 +345,11 @@ struct LinhaDeLista<Acessorio: View>: View {
     var body: some View {
         HStack(spacing: Medidas.espaco) {
             if let marcador {
-                // `.d` do site é um círculo de 6px, não um quadrado arredondado.
+                // Bolinha de estado de 10pt, como na linha de pendência.
                 Circle()
                     .fill(marcador)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
@@ -229,19 +406,163 @@ struct BarraDeProgresso: View {
     @Environment(\.cores) private var cores
     let progresso: Double
     var cor: Color?
+    /// Trilho; sem ele, `acentoFundo` sob o acento e `papel3` sob outra cor.
+    var trilho: Color?
+    var altura: CGFloat = 6
 
     var body: some View {
         GeometryReader { medida in
             ZStack(alignment: .leading) {
-                Rectangle().fill(cores.papel3)
-                Rectangle()
+                Capsule().fill(trilho ?? (cor == nil ? cores.acentoFundo : cores.papel3))
+                Capsule()
                     .fill(cor ?? cores.acento)
                     .frame(width: medida.size.width * min(max(progresso, 0), 1))
             }
         }
-        .frame(height: 4)
-        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .frame(height: altura)
+        .clipShape(Capsule())
         .accessibilityHidden(true)
+    }
+}
+
+/// Barra de temperatura — trilho no fundo claro do estado e preenchimento na
+/// cor dele: `acento` na faixa, `ambar` perto do limite, `coral` fora.
+///
+/// Sem leitura, o trilho sai listrado e tracejado: vazio de verdade, e não uma
+/// barra curta que pareceria leitura baixa. O texto do estado fica na linha;
+/// a barra é só reforço e sai da leitura de acessibilidade.
+struct BarraDeTemperatura: View {
+    @Environment(\.cores) private var cores
+
+    enum Estado { case naFaixa, pertoDoLimite, foraDaFaixa, semLeitura }
+
+    let estado: Estado
+    /// De 0 a 1: onde a leitura cai na escala do equipamento.
+    var preenchimento: Double = 0
+
+    var body: some View {
+        Group {
+            if estado == .semLeitura {
+                ZStack {
+                    Capsule().fill(cores.papel)
+                    Listras().fill(cores.linha2)
+                }
+                .clipShape(Capsule())
+                .overlay(Capsule().strokeBorder(cores.linhaForte, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+            } else {
+                GeometryReader { medida in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(trilho)
+                        Capsule()
+                            .fill(cor)
+                            .frame(width: max(medida.size.height, medida.size.width * min(max(preenchimento, 0), 1)))
+                    }
+                }
+                .clipShape(Capsule())
+            }
+        }
+        .frame(height: 10)
+        .accessibilityHidden(true)
+    }
+
+    private var cor: Color {
+        switch estado {
+        case .naFaixa: cores.acento
+        case .pertoDoLimite: cores.ambar
+        case .foraDaFaixa: cores.coral
+        case .semLeitura: cores.linha2
+        }
+    }
+
+    private var trilho: Color {
+        switch estado {
+        case .naFaixa: cores.acentoFundo
+        case .pertoDoLimite: cores.atencaoFundo
+        case .foraDaFaixa: cores.criticoFundo
+        case .semLeitura: cores.papel
+        }
+    }
+}
+
+/// Listras diagonais a 45°, de 6pt, para o trilho sem leitura.
+private struct Listras: Shape {
+    var passo: CGFloat = 12
+
+    func path(in rect: CGRect) -> Path {
+        var caminho = Path()
+        let altura = rect.height
+        var x = rect.minX - altura
+        while x < rect.maxX {
+            caminho.move(to: CGPoint(x: x, y: rect.maxY))
+            caminho.addLine(to: CGPoint(x: x + altura, y: rect.minY))
+            caminho.addLine(to: CGPoint(x: x + altura + passo / 2, y: rect.minY))
+            caminho.addLine(to: CGPoint(x: x + passo / 2, y: rect.maxY))
+            caminho.closeSubpath()
+            x += passo
+        }
+        return caminho
+    }
+}
+
+/// Linha de pendência do padrão.
+///
+/// Fundo `papel2` (crítica em `criticoFundo`), bolinha de 10pt da cor do
+/// estado, título, detalhe e, à direita, o valor em mono ou a pílula. Vai
+/// dentro de um `Cartao`, com 8pt entre uma linha e outra.
+struct LinhaDePendencia<Acessorio: View>: View {
+    @Environment(\.cores) private var cores
+    let titulo: String
+    var detalhe: String?
+    var tom: TomDeSelo = .neutro
+    /// Só a linha crítica muda de fundo; as outras ficam em `papel2`.
+    var destacada = false
+    @ViewBuilder var acessorio: () -> Acessorio
+
+    var body: some View {
+        HStack(spacing: Medidas.espaco) {
+            Circle()
+                .fill(marcador)
+                .frame(width: 10, height: 10)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(Tipografia.cabecalhoDeLinha)
+                    .foregroundStyle(cores.tinta)
+                    .lineLimit(2)
+                if let detalhe {
+                    Text(detalhe)
+                        .font(Tipografia.miudo)
+                        .foregroundStyle(destacada ? cores.critico : cores.tinta3)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: Medidas.espacoCurto)
+            acessorio()
+        }
+        .padding(.horizontal, Medidas.espaco)
+        .padding(.vertical, 10)
+        .frame(minHeight: 64)
+        .background(
+            destacada ? cores.criticoFundo : cores.papel2,
+            in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+    }
+
+    private var marcador: Color {
+        switch tom {
+        case .critico: cores.critico
+        case .atencao: cores.ambarForte
+        case .ok: cores.ok
+        case .info: cores.info
+        case .neutro: cores.tinta4
+        }
+    }
+}
+
+extension LinhaDePendencia where Acessorio == EmptyView {
+    init(titulo: String, detalhe: String? = nil, tom: TomDeSelo = .neutro, destacada: Bool = false) {
+        self.init(titulo: titulo, detalhe: detalhe, tom: tom, destacada: destacada) { EmptyView() }
     }
 }
 
@@ -254,7 +575,11 @@ struct EstadoVazio<Acao: View>: View {
 
     var body: some View {
         VStack(spacing: Medidas.espacoCurto) {
-            Text(titulo).font(Tipografia.secao).foregroundStyle(cores.tinta)
+            Text(titulo)
+                .font(Tipografia.secao)
+                .tracking(Tipografia.apertado(22))
+                .foregroundStyle(cores.tinta)
+                .multilineTextAlignment(.center)
             Text(detalhe)
                 .font(Tipografia.corpoMenor)
                 .foregroundStyle(cores.tinta3)
@@ -279,7 +604,7 @@ struct FaixaDeSincronizacao: View {
 
     var body: some View {
         HStack(spacing: Medidas.espacoCurto) {
-            Circle().fill(cores.atencao).frame(width: 6, height: 6)
+            Circle().fill(cores.ambarForte).frame(width: 10, height: 10)
             Text(texto).font(Tipografia.miudo).foregroundStyle(cores.atencao)
             Spacer()
         }
@@ -311,8 +636,10 @@ struct CampoDeTextoSimples: View {
         .foregroundStyle(cores.tinta)
         .padding(12)
         .frame(minHeight: linhas > 1 ? nil : Medidas.alvoDeToque)
+        .background(cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+            RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+                .stroke(cores.linhaForte, lineWidth: 1)
         )
     }
 }
@@ -330,7 +657,7 @@ struct BotaoDeEscolha: View {
     var body: some View {
         Button(action: aoTocar) {
             Text(texto)
-                .font(Tipografia.mono)
+                .font(Tipografia.botao)
                 .foregroundStyle(
                     habilitado ? (escolhido ? (cor ?? cores.acento) : cores.tinta) : cores.tinta4
                 )
@@ -342,7 +669,7 @@ struct BotaoDeEscolha: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: Medidas.raio2)
-                        .stroke(escolhido ? (cor ?? cores.acento) : cores.linha, lineWidth: 1)
+                        .stroke(escolhido ? (cor ?? cores.acento) : cores.linhaForte, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -357,29 +684,35 @@ struct CabecalhoDeTela<Acessorio: View>: View {
     var subtitulo: String?
     @ViewBuilder var acessorio: () -> Acessorio
 
+    /// Título grande em Bricolage, como o `h1` da landing (34 a 36 no celular).
+    ///
+    /// Sem fundo próprio e sem régua: o cabeçalho é parte da página, que é
+    /// `papel2` nas abas, e não uma barra em cima dela.
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: Medidas.espaco) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(titulo)
-                        .font(Tipografia.secao)
-                        .foregroundStyle(cores.tinta)
-                        .lineLimit(1)
-                    if let subtitulo {
-                        Text(subtitulo)
-                            .font(Tipografia.miudo)
-                            .foregroundStyle(cores.tinta3)
-                            .lineLimit(1)
-                    }
+        HStack(alignment: .center, spacing: Medidas.espaco) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(titulo)
+                    .font(Tipografia.display)
+                    .tracking(Tipografia.apertado(34))
+                    .foregroundStyle(cores.tinta)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityAddTraits(.isHeader)
+                if let subtitulo {
+                    Text(subtitulo)
+                        .font(Tipografia.corpoMenor)
+                        .foregroundStyle(cores.tinta3)
+                        .lineLimit(2)
                 }
-                Spacer(minLength: 0)
-                acessorio()
             }
-            .padding(.horizontal, Medidas.margem)
-            .frame(minHeight: Medidas.alvoDeToque)
-            Regua()
+            Spacer(minLength: 0)
+            acessorio()
         }
-        .background(cores.papel)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Medidas.margem)
+        .padding(.top, Medidas.espacoLongo)
+        .padding(.bottom, Medidas.espaco)
+        .frame(minHeight: Medidas.alvoDeToque)
     }
 }
 
@@ -414,8 +747,8 @@ struct CampoDeFormulario: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(rotulo)
-                .font(Tipografia.miudo)
-                .foregroundStyle(erro == nil ? cores.tinta3 : cores.critico)
+                .font(Tipografia.rotulo)
+                .foregroundStyle(erro == nil ? cores.tinta2 : cores.critico)
 
             Group {
                 if segredo {
@@ -436,10 +769,13 @@ struct CampoDeFormulario: View {
             .accessibilityIdentifier(identificador.isEmpty ? rotulo : identificador)
             .padding(12)
             .frame(minHeight: Medidas.alvoDeToque)
-            .background(habilitado ? cores.papel : cores.papel3)
+            .background(
+                habilitado ? cores.papel : cores.papel3,
+                in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+            )
             .overlay(
-                RoundedRectangle(cornerRadius: Medidas.raio2)
-                    .stroke(erro == nil ? cores.linha : cores.critico, lineWidth: 1)
+                RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+                    .stroke(erro == nil ? cores.linhaForte : cores.critico, lineWidth: 1)
             )
 
             if let abaixo = erro ?? apoio {
@@ -509,12 +845,15 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
     }
 }
 
-/// Linha de validade — a `.sc-vl` do site.
+/// Linha de validade, na gramática da linha de pendência.
 ///
-/// Barra lateral colorida e fundo tonal, com o prazo em mono à direita. A cor
-/// aparece três vezes na mesma linha — barra, fundo e prazo — porque esta é a
-/// lista que a cozinha varre com o canto do olho, de luva, com pressa. Um ponto
-/// de 6px não sobrevive a essa leitura.
+/// Bolinha de 10pt, fundo `papel2` (vencido em `criticoFundo`) e o prazo em
+/// mono à direita, na cor do estado. A cor aparece três vezes — bolinha, fundo
+/// e prazo — porque esta é a lista que a cozinha varre de luva, com pressa; o
+/// prazo em texto continua dizendo o estado sem depender dela.
+///
+/// Sem faixa colorida à esquerda: o design system a reserva ao aviso de
+/// reprovação por item crítico.
 struct LinhaDeValidade: View {
     @Environment(\.cores) private var cores
     let titulo: String
@@ -523,37 +862,45 @@ struct LinhaDeValidade: View {
     let tom: TomDeSelo
 
     var body: some View {
-        HStack(spacing: 0) {
-            Rectangle()
-                .fill(frente)
-                .frame(width: 3)
+        HStack(spacing: Medidas.espaco) {
+            Circle()
+                .fill(marcador)
+                .frame(width: 10, height: 10)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
                     .font(Tipografia.cabecalhoDeLinha)
                     .foregroundStyle(cores.tinta)
                     .lineLimit(2)
                 Text(detalhe)
                     .font(Tipografia.monoMiudo)
-                    .foregroundStyle(cores.tinta3)
+                    .foregroundStyle(tom == .critico ? cores.critico : cores.tinta3)
                     .lineLimit(1)
             }
-            .padding(.horizontal, Medidas.espaco)
-            .padding(.vertical, 8)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: Medidas.espacoCurto)
 
             Text(prazo)
-                .font(Tipografia.mono)
-                .foregroundStyle(tom == .neutro ? cores.tinta3 : frente)
+                .font(Tipografia.monoForte)
+                .foregroundStyle(frente)
                 .lineLimit(1)
-                .padding(.trailing, Medidas.espaco)
         }
-        .frame(minHeight: Medidas.alvoDeToque)
-        .background(fundo)
-        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio1))
-        .padding(.horizontal, Medidas.margem)
-        .padding(.vertical, 3)
+        .padding(.horizontal, Medidas.espaco)
+        .padding(.vertical, 10)
+        .frame(minHeight: 64)
+        .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+    }
+
+    private var marcador: Color {
+        switch tom {
+        case .critico: cores.critico
+        case .atencao: cores.ambarForte
+        case .info: cores.info
+        case .ok: cores.ok
+        case .neutro: cores.tinta4
+        }
     }
 
     private var frente: Color {
@@ -562,17 +909,12 @@ struct LinhaDeValidade: View {
         case .atencao: cores.atencao
         case .info: cores.info
         case .ok: cores.ok
-        case .neutro: cores.linha
+        case .neutro: cores.tinta3
         }
     }
 
     private var fundo: Color {
-        switch tom {
-        case .critico: cores.criticoFundo
-        case .atencao: cores.atencaoFundo
-        case .info: cores.infoFundo
-        case .ok, .neutro: Color.clear
-        }
+        tom == .critico ? cores.criticoFundo : cores.papel2
     }
 }
 
@@ -623,23 +965,23 @@ struct Nota: View {
         HStack(spacing: Medidas.espacoCurto) {
             Circle()
                 .fill(marcador)
-                .frame(width: 6, height: 6)
+                .frame(width: 10, height: 10)
+                .accessibilityHidden(true)
             Text(texto)
                 .font(Tipografia.corpoMenor)
-                .foregroundStyle(cores.tinta3)
+                .foregroundStyle(cores.tinta2)
                 .lineLimit(2)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(cores.papel2)
-        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio1))
+        .padding(.horizontal, Medidas.espaco)
+        .padding(.vertical, 10)
+        .background(cores.papel2, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
     }
 
     private var marcador: Color {
         switch tom {
         case .ok: cores.ok
-        case .atencao: cores.atencao
+        case .atencao: cores.ambarForte
         case .critico: cores.critico
         case .info: cores.info
         case .neutro: cores.tinta4
@@ -667,9 +1009,11 @@ struct Destaque: View {
                 .lineLimit(1)
             HStack(alignment: .bottom, spacing: 0) {
                 Text(valor)
-                    .font(Tipografia.display)
+                    .font(Tipografia.numero)
+                    .tracking(Tipografia.apertado(38))
                     .foregroundStyle(corDoValor ?? cores.tinta)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 if let complemento {
                     Text(complemento)
                         .font(Tipografia.secao)
@@ -687,11 +1031,11 @@ struct Destaque: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Medidas.espaco)
-        .padding(.vertical, 14)
-        .background(cores.papel2)
+        .padding(.vertical, 16)
+        .background(cores.papel2, in: RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1)
+            RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous)
+                .stroke(cores.linha, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
     }
 }

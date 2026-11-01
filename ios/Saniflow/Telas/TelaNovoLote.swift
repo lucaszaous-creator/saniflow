@@ -37,66 +37,70 @@ struct TelaNovoLote: View {
         VStack(spacing: 0) {
             CabecalhoDeTela(titulo: "Produção", subtitulo: "Registre o lote e acompanhe sua validade")
             ScrollView {
-                VStack(alignment: .leading, spacing: Medidas.espaco) {
-                    if sessao.perfil.somenteLeitura {
-                        Nota(texto: "Seu perfil consulta os lotes. O registro de produção é feito pela equipe da unidade.", tom: .info)
-                    }
-                    if produtos.isEmpty {
-                        EstadoVazio(titulo: "Cadastre um produto", detalhe: "O produto define a regra de validade do lote.")
-                        NavigationLink("Abrir produtos") { TelaProdutos() }
-                    } else {
-                        Picker("Produto", selection: Binding(
-                            get: { produtoEscolhido?.id },
-                            set: { id in escolher(produtos.first { $0.id == id }) }
-                        )) {
-                            ForEach(produtos) { produto in
-                                Text(produto.nome).tag(Optional(produto.id))
-                            }
+                Cartao {
+                    VStack(alignment: .leading, spacing: Medidas.espaco) {
+                        if sessao.perfil.somenteLeitura {
+                            Nota(texto: "Seu perfil consulta os lotes. O registro de produção é feito pela equipe da unidade.", tom: .info)
                         }
-                        .pickerStyle(.menu)
-                        .disabled(salvando)
-
-                        RotuloMono("Conservação")
-                        SeletorDeOpcoes(
-                            opcoes: conservacoes,
-                            escolhida: conservacao,
-                            rotulo: { $0.rotulo }
-                        ) { conservacao = $0 }
-                        .disabled(salvando)
-
-                        CampoDeLeitura(rotulo: "Manipulação", valor: FormatoBr.curto(manipuladoEm, calendario: calendarioDaUnidade), mono: true)
-                        CampoDeLeitura(rotulo: "Validade", valor: validade.map {
-                            FormatoBr.curto($0.venceEm, calendario: calendarioDaUnidade)
-                        } ?? "—", mono: true, corDoValor: cores.acento)
-                        if let validade {
-                            Text("Regra: \(validade.regraAplicada?.rotulo ?? "Origem indisponível")")
-                                .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
-                            if validade.regraSugerida {
-                                Nota(texto: "Prazo sugerido. Revise a regra com o responsável técnico antes de usar em produção.", tom: .atencao)
+                        if produtos.isEmpty {
+                            EstadoVazio(titulo: "Cadastre um produto", detalhe: "O produto define a regra de validade do lote.")
+                            NavigationLink("Abrir produtos") { TelaProdutos() }
+                        } else {
+                            Picker("Produto", selection: Binding(
+                                get: { produtoEscolhido?.id },
+                                set: { id in escolher(produtos.first { $0.id == id }) }
+                            )) {
+                                ForEach(produtos) { produto in
+                                    Text(produto.nome).tag(Optional(produto.id))
+                                }
                             }
-                        }
-
-                        Stepper("Quantidade: \(quantidade) un.", value: $quantidade, in: 1...9999)
+                            .pickerStyle(.menu)
                             .disabled(salvando)
-                        CampoDeFormulario(rotulo: "Local de armazenamento", valor: $nomeDoLocal,
-                            dica: "Ex.: Câmara 1 · prateleira 2", habilitado: !salvando)
-                        CampoDeLeitura(rotulo: "Responsável", valor: sessao.nome)
 
-                        if let erro {
-                            Text(erro).font(Tipografia.corpoMenor).foregroundStyle(cores.critico)
+                            RotuloMono("Conservação")
+                            SeletorDeOpcoes(
+                                opcoes: conservacoes,
+                                escolhida: conservacao,
+                                rotulo: { $0.rotulo }
+                            ) { conservacao = $0 }
+                            .disabled(salvando)
+
+                            CampoDeLeitura(rotulo: "Manipulação", valor: FormatoBr.curto(manipuladoEm, calendario: calendarioDaUnidade), mono: true)
+                            CampoDeLeitura(rotulo: "Validade", valor: validade.map {
+                                FormatoBr.curto($0.venceEm, calendario: calendarioDaUnidade)
+                            } ?? "—", mono: true, corDoValor: cores.acento)
+                            if let validade {
+                                Text("Regra: \(validade.regraAplicada?.rotulo ?? "Origem indisponível")")
+                                    .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                                if validade.regraSugerida {
+                                    Nota(texto: "Prazo sugerido. Revise a regra com o responsável técnico antes de usar em produção.", tom: .atencao)
+                                }
+                            }
+
+                            Stepper("Quantidade: \(quantidade) un.", value: $quantidade, in: 1...9999)
+                                .disabled(salvando)
+                            CampoDeFormulario(rotulo: "Local de armazenamento", valor: $nomeDoLocal,
+                                dica: "Ex.: Câmara 1 · prateleira 2", habilitado: !salvando)
+                            CampoDeLeitura(rotulo: "Responsável", valor: sessao.nome)
+
+                            if let erro {
+                                Text(erro).font(Tipografia.corpoMenor).foregroundStyle(cores.critico)
+                            }
+                            BotaoPrimario(texto: salvando ? "Registrando…" : "Registrar lote", habilitado: podeRegistrar) {
+                                Task { await registrar() }
+                            }
+                            .accessibilityIdentifier("production.save")
+                            Text("O lote fica no aparelho e é sincronizado com a unidade. A reserva inicial de códigos exige conexão.")
+                                .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
                         }
-                        BotaoPrimario(texto: salvando ? "Registrando…" : "Registrar lote", habilitado: podeRegistrar) {
-                            Task { await registrar() }
-                        }
-                        .accessibilityIdentifier("production.save")
-                        Text("O lote fica no aparelho e é sincronizado com a unidade. A reserva inicial de códigos exige conexão.")
-                            .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
                     }
                 }
-                .padding(Medidas.margem)
+                .padding(.horizontal, Medidas.margem)
+                .padding(.top, Medidas.espacoCurto)
+                .padding(.bottom, Medidas.espacoLongo)
             }
         }
-        .background(cores.papel)
+        .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
         .task { carregar() }
         .onChange(of: conservacao) { recalcular() }

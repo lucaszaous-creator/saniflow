@@ -54,7 +54,7 @@ struct TelaValidades: View {
             }
 
             ScrollView {
-                LazyVStack(spacing: 0) {
+                LazyVStack(spacing: Medidas.espaco) {
                     // A régua é filtro e contador ao mesmo tempo, no lugar dos
                     // quatro cartões em 2×2: 96pt a menos no topo, e a lista
                     // começa acima da dobra em vez de logo abaixo dela.
@@ -92,11 +92,9 @@ struct TelaValidades: View {
 
                     if let filtro {
                         Text("Filtrando por \(filtro.rotulo.lowercased()) · toque de novo para ver tudo")
-                            .font(Tipografia.monoMiudo)
+                            .font(Tipografia.miudo)
                             .foregroundStyle(cores.acento)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, Medidas.margem)
-                            .padding(.top, Medidas.espacoCurto)
                     }
 
                     if locais.count > 1 {
@@ -105,34 +103,38 @@ struct TelaValidades: View {
                             escolhida: local,
                             rotulo: { $0 }
                         ) { local = $0 }
-                        .padding(.horizontal, Medidas.margem)
-                        .padding(.vertical, Medidas.espaco)
                     }
 
-                    if visiveis.isEmpty {
-                        EstadoVazio(
-                            titulo: "Nada nesta faixa",
-                            detalhe: "Nenhum lote ativo corresponde ao filtro escolhido."
-                        )
-                        .padding(.top, Medidas.espacoLongo)
-                    } else {
-                        ForEach(visiveis) { lote in
-                            NavigationLink(value: Rota.Destino.rastreio(lote.id)) {
-                                LinhaDeValidade(
-                                    titulo: lote.nomeDoProduto,
-                                    detalhe: [lote.codigo, lote.nomeDoLocal]
-                                        .compactMap { $0 }.joined(separator: " · "),
-                                    prazo: lote.rotuloDePrazo(agora: agora),
-                                    tom: tom(de: lote.situacao(agora: agora))
-                                )
+                    Cartao(preenchimento: visiveis.isEmpty ? Medidas.margem : 12) {
+                        if visiveis.isEmpty {
+                            EstadoVazio(
+                                titulo: "Nada nesta faixa",
+                                detalhe: "Nenhum lote ativo corresponde ao filtro escolhido."
+                            )
+                        } else {
+                            LazyVStack(spacing: Medidas.espacoCurto) {
+                                ForEach(visiveis) { lote in
+                                    NavigationLink(value: Rota.Destino.rastreio(lote.id)) {
+                                        LinhaDeValidade(
+                                            titulo: lote.nomeDoProduto,
+                                            detalhe: [lote.codigo, lote.nomeDoLocal]
+                                                .compactMap { $0 }.joined(separator: " · "),
+                                            prazo: lote.rotuloDePrazo(agora: agora),
+                                            tom: tom(de: lote.situacao(agora: agora))
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
+                .padding(.horizontal, Medidas.margem)
+                .padding(.top, Medidas.espacoCurto)
+                .padding(.bottom, Medidas.espacoLongo)
             }
         }
-        .background(cores.papel)
+        .background(cores.papel2)
         .navigationBarHidden(true)
         .task { carregar() }
         .refreshable { carregar() }
