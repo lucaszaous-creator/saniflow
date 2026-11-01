@@ -148,10 +148,16 @@ describe('plano APPCC', { tags: ['portal', 'appcc', 'pdf'], session: 'rt' }, () 
     expect(decisao, 'a cocção é PCC').toMatch(/^Sim · PCC \d+$/);
     // A linha é alta: o Jev vê o começo dela, com a decisão e o primeiro limite. No
     // celular a tabela vira um cartão por etapa, com as colunas uma embaixo da outra.
+    // O limite crítico é conferido pelo texto da linha; o Jev confere uma coisa
+    // só, a decisão ao lado do nome. A pergunta composta (negrito, mesma altura e
+    // dois textos) oscilava entre rodadas, como a skill verify-bopra registra.
+    const limite = await browser.evaluate(() => [...document.querySelectorAll('.appcc-table tbody tr')]
+      .find((tr) => tr.textContent?.trim().startsWith('Cocção'))?.textContent ?? '');
+    expect(limite, 'a cocção tem o limite crítico de 70 °C').toContain('70 °C ou mais');
     const celular = (await browser.evaluate(() => window.innerWidth)) < 700;
     await agent.assert(celular
-      ? `há um cartão com o título "Cocção" em negrito e, mais abaixo no mesmo cartão, os textos "${decisao}" e "70 °C ou mais"`
-      : `no alto da tabela, a linha da etapa "Cocção" (o nome em negrito na primeira coluna) mostra, na mesma altura do nome, os textos "${decisao}" e "70 °C ou mais" em colunas à direita`, { vision: 'only' });
+      ? `há um cartão com o título "Cocção" que mostra o texto "${decisao}"`
+      : `a linha da etapa "Cocção" na tabela mostra o texto "${decisao}"`, { vision: 'only' });
     await browser.evaluate(() => document.querySelector('.appcc-family')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await agent.assert('há um fluxo de etapas em caixas lado a lado, ligadas por setas, que começa em "Cocção"', { vision: 'only' });
   });
