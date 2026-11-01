@@ -13,18 +13,6 @@
   // portal/index.html?demo=1, e o build da avaliação (demoOnly) entra direto.
   // A entrada do portal é só e-mail e senha.
   const demoRequested=new URLSearchParams(location.search).get('demo')==='1';
-  if(!demoOnly&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
-    const environment=document.getElementById('login-environment');
-    environment.dataset.ambienteLocal='1';
-    environment.textContent='AMBIENTE LOCAL: login e registros usam o servidor localhost. A assinatura é simulada, sem cobrança. Use somente dados de teste.';
-    const credentials=document.createElement('button');
-    credentials.type='button';credentials.className='inline-link';credentials.textContent='Preencher conta de teste local';
-    credentials.addEventListener('click',()=>{
-      document.getElementById('login-email').value='teste@example.invalid';
-      document.getElementById('login-password').value='LocalTeste123!';
-    });
-    environment.after(credentials);
-  }
   // Entrada em português ou espanhol: ?lang=es, a última escolha ou o idioma
   // do navegador. Só a entrada é traduzida; o portal segue em português.
   const ENTRADA={
@@ -60,7 +48,7 @@
     const raiz=document.getElementById('login-screen');if(!raiz)return;
     raiz.lang=idiomaEntrada==='es'?'es':'pt-BR';
     raiz.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=textoEntrada(el.dataset.i18n);});
-    raiz.querySelectorAll('[data-i18n-html]').forEach(el=>{if(!el.dataset.ambienteLocal)el.innerHTML=textoEntrada(el.dataset.i18nHtml);});
+    raiz.querySelectorAll('[data-i18n-html]').forEach(el=>{el.innerHTML=textoEntrada(el.dataset.i18nHtml);});
     raiz.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=textoEntrada(el.dataset.i18nPlaceholder);});
     raiz.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',textoEntrada(el.dataset.i18nAria));});
     raiz.querySelectorAll('[data-i18n-link]').forEach(el=>{el.setAttribute('href',textoEntrada(el.dataset.i18nLink));});
