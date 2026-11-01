@@ -1,5 +1,6 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // T1 a T5 da auditoria de segurança (docs/rodada-de-testes-2026-10-28.md,
@@ -57,6 +58,7 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
     await novo.getByRole('checkbox', 'Cozinha local de teste').check();
     await novo.getByRole('button', 'Criar login local').tap();
     await expect(novo).toBeHidden();
+    await liberarSenhaProvisoria(email, senha);
 
     // A RT prepara pela tela o que só ela pode cadastrar: o equipamento (0 a 5 °C)
     // e a visita a que a NC da equipe se liga.

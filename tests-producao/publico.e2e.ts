@@ -67,17 +67,17 @@ describe('produção: portal sem login', { tags: ['producao'] }, () => {
     await browser.evaluate(rolarAte, '#portal-login-form');
     await agent.assert('há um botão "Entrar na minha conta" visível na tela', { vision: 'only' });
     const rodape = await browser.evaluate(linksDoRodape, '.entrada-rodape');
-    // Os links do portal são relativos (../termos.html): ficam no host do portal,
-    // que serve o site inteiro com noindex. Achado da auditoria; aqui só a rota.
-    expect(rodape.map((l) => new URL(l.url).pathname)).toEqual(['/termos.html', '/privacidade.html', '/index.html']);
+    // Os links do portal apontam para o site (window.BopraDeployment.site), não
+    // para o host do portal (achado P3 da auditoria de 01/11/2026, corrigido).
+    expect(rodape.map((l) => l.url)).toEqual([`${SITE}/termos.html`, `${SITE}/privacidade.html`, `${SITE}/index.html`]);
     expect(rodape.filter((l) => l.status !== 200), 'links do rodapé que não respondem 200').toEqual([]);
   });
 
   test('"Solicite uma avaliação" leva ao pedido de acesso da landing, sem enviar', async ({ app, browser, screen, agent }) => {
     await app.open(PORTAL);
     await screen.getByRole('link', 'Solicite uma avaliação de 14 dias').tap();
-    // Fica no host do portal (link relativo ../index.html#contato): achado da auditoria.
-    await expect(browser).toHaveURL('https://app.bopra.com.br/index.html#contato');
+    // Vai para o site (P3 corrigido), não para o host do portal.
+    await expect(browser).toHaveURL(`${SITE}/index.html#contato`);
     await expect(screen.getByRole('button', /Solicitar acesso de avaliação/)).toBeVisible();
     await browser.evaluate(rolarAte, '#contact-form button[type="submit"]');
     await agent.assert('há um botão "Solicitar acesso de avaliação" visível na tela', { vision: 'only' });

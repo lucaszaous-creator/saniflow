@@ -1,6 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
@@ -29,6 +30,7 @@ async function equipeNova(browser: any, nome: string): Promise<{ email: string; 
     return { email, senha, unidadeId: unidade.id, unidadeNome: unidade.name };
   }, [nome, SENHA]);
   await lembrarDeDesativar(browser, nova.email);
+  await liberarSenhaProvisoria(nova.email, nova.senha);
   return nova;
 }
 

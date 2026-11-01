@@ -15,6 +15,7 @@ const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY
 const comJev = { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev confere a tela' } : {}) };
 const ESTADO = 'tmp/localhost/e2e-state.json';
 const SENHA_INICIAL = 'Inicial-Cozinha!2026';
+const SENHA_NOVA = 'Minha-Senha-Caio!2026';
 
 const alvo = async (browser: any) => ((await browser.evaluate(() => window.innerWidth)) > 900 ? 'desktop' : 'celular');
 const unico = () => Math.random().toString(36).slice(2, 7);
@@ -38,18 +39,21 @@ describe('auditoria de cadastro', { tags: ['portal', 'site'] }, () => {
     await agent.assert('há um formulário com o título "Solicitar acesso de avaliação"');
 
     const antes = await contasNoServidor();
+    const emailVisitante = `visitante.${unico()}@example.invalid`;
     await screen.getByRole('textbox', 'Nome').fill('Visitante Auditoria');
-    await screen.getByRole('textbox', 'E-mail profissional').fill(`visitante.${unico()}@example.invalid`);
+    await screen.getByRole('textbox', 'E-mail profissional').fill(emailVisitante);
     await screen.getByRole('textbox', 'Empresa ou consultoria').fill('Cozinha Auditoria');
     await screen.getByRole('button', 'Solicitar acesso de avaliação').tap();
-    // O envio passou na validação (sem alerta) e não criou conta no servidor.
+    // B2: o pedido vai para a API (POST /v1/web/pedido-acesso), que guarda e avisa
+    // por e-mail; nenhuma conta nasce do pedido.
+    const enviado = browser.locator('#contact-form .form-sent[role="status"]');
+    await expect(enviado).toContainText('Recebemos o seu pedido.');
     await expect(screen.getByRole('alert')).toBeHidden();
-    expect(await browser.evaluate(() => document.getElementById('contact-form')?.classList.contains('is-sent'))).toBe(true);
+    const pedidos = JSON.parse(await readFile(ESTADO, 'utf8')).pedidosDeAcesso ?? [];
+    expect(JSON.stringify(pedidos).includes(emailVisitante), 'o pedido chegou ao servidor').toBe(true);
     expect(await contasNoServidor()).toBe(antes);
-    // A confirmação: um texto na tela dizendo que o pedido foi preparado/enviado.
-    const confirmacao = await browser.evaluate(() => [...document.querySelectorAll('#contact-form [role="status"], #contato [role="status"]')]
-      .map((n) => (n.textContent ?? '').trim()).filter(Boolean));
-    expect(confirmacao, 'mensagem de confirmação (role=status) depois do envio').not.toEqual([]);
+    await enviado.scrollIntoView();
+    await agent.assert('aparece a mensagem "Recebemos o seu pedido."');
   });
 
   test('a gestão cadastra um membro da cozinha, que entra pela primeira vez na unidade certa e vê só o módulo dele', { ...comJev, session: 'rt' }, async ({ app, screen, agent, browser }) => {
@@ -142,8 +146,31 @@ describe('auditoria de cadastro', { tags: ['portal', 'site'] }, () => {
     await screen.getByRole('textbox', 'E-mail').fill(email);
     await screen.getByRole('textbox', 'Senha').fill(SENHA_INICIAL);
     await screen.getByRole('button', 'Entrar na minha conta').tap();
+    // 3'. Senha provisória (A3): antes do painel, a pessoa escolhe a própria senha.
+    // Até trocar, o servidor recusa os dados (403 TROCA_DE_SENHA_OBRIGATORIA).
+    const troca = screen.getByRole('dialog', 'Crie a sua senha');
+    await expect(troca).toBeVisible();
+    const antesDaTroca = await browser.evaluate(async () => {
+      const r = await fetch('/v1/portal/snapshot', { credentials: 'include' });
+      return { status: r.status, codigo: (await r.json().catch(() => ({}))).codigo };
+    });
+    expect(antesDaTroca).toEqual({ status: 403, codigo: 'TROCA_DE_SENHA_OBRIGATORIA' });
+    await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeHidden();
+    await troca.getByLabel('Senha inicial').fill(SENHA_INICIAL);
+    await troca.getByLabel('Nova senha').fill(SENHA_NOVA);
+    await troca.getByLabel('Repita a nova senha').fill(SENHA_NOVA);
+    await troca.getByRole('heading', 'Crie a sua senha').scrollIntoView();
+    await agent.assert('há uma janela com o título "Crie a sua senha"');
+    await troca.getByRole('button', 'Salvar e continuar').tap();
+    await expect(troca).toBeHidden();
     await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeAttached();
     await expect(screen.getByRole('heading', { level: 1 })).toContainText('Caio');
+    // A senha nova chegou ao servidor: a provisória deixou de valer e a nova entra.
+    const entrar = (senha: string) => browser.evaluate(async ([e, sn]: string[]) => (await fetch('/v1/web/acesso/entrar', {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email: e, senha: sn }) })).status, [email, senha]);
+    expect(await entrar(SENHA_INICIAL), 'a senha inicial depois da troca').toBe(401);
+    expect(await entrar(SENHA_NOVA), 'a senha nova depois da troca').toBe(200);
     await agent.assert('o título grande da página é uma saudação para Caio');
 
     // 3a. Chega à unidade certa: só ela no seletor.

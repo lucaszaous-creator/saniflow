@@ -1,6 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 
 // Ocorrências e reclamações (G8, docs/varredura-concorrentes-2026-10-28.md).
 // A equipe da cozinha registra (no app ou no portal); a gestão vê nas pendências,
@@ -29,6 +30,7 @@ async function equipeNova(browser: any, nome: string): Promise<{ email: string; 
     return { email, senha, unidadeId: unidade.id };
   }, [nome, SENHA, UNIDADE]);
   await lembrarDeDesativar(browser, nova.email);
+  await liberarSenhaProvisoria(nova.email, nova.senha);
   return nova;
 }
 
