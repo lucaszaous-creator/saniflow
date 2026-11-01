@@ -12,42 +12,59 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="design-tokens.css">
-  <link rel="stylesheet" href="portal.css?v=20261030-14">
+  <link rel="stylesheet" href="portal.css?v=20261101-1">
   <link rel="stylesheet" href="members.css?v=20261027-1">
 </head>
 <body>
   <a class="skip-link" href="#portal-main">Pular para o conteúdo</a>
   <main id="portal-main">
-    <section class="login-screen" id="login-screen" aria-labelledby="login-title">
-      <div class="login-brand"><a href="../index.html" aria-label="Bopra, voltar ao site"><img src="../brand/bopra-logotipo.svg" alt="Bopra" height="30" width="80"></a><span>ÁREA DO CLIENTE</span></div>
-      <div class="login-layout">
-        <div class="login-intro">
-          <span class="eyebrow"><i></i> SEGURANÇA ALIMENTAR EM FOCO</span>
-          <h1 id="login-title">Da visita à evidência.<br><em>Da produção ao controle.</em></h1>
-          <p>Uma operação conectada por unidade, com registros de campo, ações, documentos e identificação da produção.</p>
-          <div class="login-benefits"><div><span>01</span><b>Visitas e rotinas</b><small>Checklists, evidências e histórico.</small></div><div><span>02</span><b>Gestão da qualidade</b><small>Não conformidades e ações até o desfecho.</small></div><div><span>03</span><b>Identificação</b><small>Produtos, lotes e validades no mesmo contexto.</small></div></div>
+    <section class="entrada" id="login-screen" aria-labelledby="login-title">
+      <aside class="entrada-painel" data-i18n-aria="painel">
+        <div class="entrada-luz" aria-hidden="true"><i></i><i></i><i></i></div>
+        <a class="entrada-painel-logo" href="../index.html" data-i18n-href="site" data-i18n-aria="voltarLogo"><img src="../brand/bopra-logotipo-branco.svg" alt="Bopra" height="32" width="86"></a>
+        <div class="entrada-painel-texto">
+          <p class="entrada-painel-titulo" data-i18n="titulo">Da visita à evidência. Da produção ao controle.</p>
+          <p class="entrada-painel-apoio" data-i18n="apoioPainel">Uma operação conectada por unidade, com registros de campo, ações, documentos e identificação da produção.</p>
+          <ul class="entrada-painel-lista">
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" /></svg><span data-i18n-html="item1"><b>Visitas e rotinas</b> Checklists, evidências e histórico.</span></li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" /></svg><span data-i18n-html="item2"><b>Gestão da qualidade</b> Não conformidades e ações até o desfecho.</span></li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" /></svg><span data-i18n-html="item3"><b>Identificação</b> Produtos, lotes e validades no mesmo contexto.</span></li>
+          </ul>
         </div>
-        <div class="login-card">
-          <span class="login-card-mark">BOPRA / CLIENTE</span>
-          <h2>Acesse sua operação</h2>
-          <p class="login-copy">Entre com o e-mail e a senha cadastrados pela sua organização. A sessão é protegida e a senha não fica salva neste navegador.</p>
-          <form class="portal-login-form" id="portal-login-form" novalidate>
-            <label class="field-label">E-mail
-              <input id="login-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="voce@empresa.com.br" required maxlength="254">
-            </label>
-            <label class="field-label">Senha
-              <input id="login-password" name="senha" type="password" autocomplete="current-password" placeholder="Sua senha" required minlength="8" maxlength="128">
-            </label>
-            <p class="login-error" id="login-error" role="alert" hidden></p>
-            <button class="button button-primary button-full" type="submit">Entrar na minha conta <span aria-hidden="true">↗</span></button>
-            <p class="login-terms">Ao entrar, você concorda com os <a href="../termos.html">Termos de Uso</a> e a <a href="../privacidade.html">Política de Privacidade</a>.</p>
+        <p class="entrada-painel-rodape">© 2026 Bopra</p>
+      </aside>
+      <div class="entrada-principal">
+        <div class="entrada-topo">
+          <a class="entrada-logo" href="../index.html" data-i18n-href="site" data-i18n-aria="voltarLogo"><img src="../brand/bopra-logotipo.svg" alt="Bopra" height="30" width="80"></a>
+          <div class="entrada-idioma" role="group" data-i18n-aria="idioma">
+            <button type="button" data-entrada-idioma="pt" lang="pt-BR" aria-pressed="true">PT</button>
+            <button type="button" data-entrada-idioma="es" lang="es" aria-pressed="false">ES</button>
+          </div>
+        </div>
+        <div class="entrada-formulario">
+          <h1 id="login-title" data-i18n="acesse">Acesse sua operação</h1>
+          <p class="entrada-apoio" data-i18n="apoio">Entre com o e-mail e a senha cadastrados pela sua organização.</p>
+          <form class="entrada-campos" id="portal-login-form" novalidate>
+            <label class="entrada-campo" for="login-email" data-i18n="email">E-mail</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="voce@empresa.com.br" data-i18n-placeholder="emailExemplo" required maxlength="254">
+            <div class="entrada-campo-linha">
+              <label class="entrada-campo" for="login-password" data-i18n="senha">Senha</label>
+              <button class="entrada-link" type="button" data-action="recover-password" data-i18n="esqueci">Esqueci minha senha</button>
+            </div>
+            <div class="entrada-senha">
+              <input id="login-password" name="senha" type="password" autocomplete="current-password" placeholder="Sua senha" data-i18n-placeholder="senhaExemplo" required minlength="8" maxlength="128">
+              <button class="entrada-mostrar" type="button" data-entrada-mostrar aria-controls="login-password" aria-pressed="false" data-i18n="mostrar">Mostrar</button>
+            </div>
+            <p class="login-error entrada-erro" id="login-error" role="alert" hidden></p>
+            <button class="entrada-botao" type="submit" data-i18n="entrar">Entrar na minha conta</button>
           </form>
-          <button class="inline-link" type="button" data-action="recover-password">Esqueci minha senha</button>
-          <p class="login-locked" id="login-environment">Ainda não tem acesso? <a href="../index.html#contato">Solicite uma avaliação de 14 dias</a>, sem cartão.</p>
-          <a class="login-back" href="../index.html">← Voltar ao site Bopra</a>
+          <p class="entrada-nota" id="login-environment" data-i18n-html="nota">Ainda não tem acesso? <a href="../index.html#contato">Solicite uma avaliação de 14 dias</a>, sem cartão.</p>
         </div>
+        <footer class="entrada-rodape">
+          <p data-i18n-html="termos">Ao entrar, você concorda com os <a href="../termos.html">Termos de Uso</a> e a <a href="../privacidade.html">Política de Privacidade</a>.</p>
+          <p><a href="../index.html" data-i18n-href="site" data-i18n="voltar">Voltar ao site</a><span aria-hidden="true"> · </span><span id="login-footer-note" data-i18n="sessao">Sessão protegida</span></p>
+        </footer>
       </div>
-      <footer class="login-footer"><span>© 2026 Bopra</span><span id="login-footer-note">ÁREA DO CLIENTE · SESSÃO PROTEGIDA</span></footer>
     </section>
     <noscript><p class="noscript-message">A área do cliente demonstrativa precisa de JavaScript. <a href="../demo.html">Abrir a demonstração comercial</a>.</p></noscript>
 

@@ -36,6 +36,18 @@ describe('site sem login', { tags: ['landing', 'portal'] }, () => {
     await expect(screen.getByRole('button', 'Explorar espaço demonstrativo')).toHaveCount(0);
   });
 
+  test('a entrada troca para espanhol e lembra a escolha', async ({ app, screen }) => {
+    await app.open('/portal/');
+    await screen.getByRole('button', 'ES').tap();
+    await expect(screen.getByRole('heading', 'Accede a tu operación')).toBeVisible();
+    await expect(screen.getByRole('button', 'Ingresar a mi cuenta')).toBeVisible();
+    await expect(screen.getByRole('link', 'Términos de uso')).toHaveAttribute('href', '../es/terminos.html');
+    await app.open('/portal/');
+    await expect(screen.getByRole('heading', 'Accede a tu operación')).toBeVisible();
+    await screen.getByRole('button', 'PT').tap();
+    await expect(screen.getByRole('heading', 'Acesse sua operação')).toBeVisible();
+  });
+
   test('o link do site abre a demonstração na área pedida, e sair volta à entrada', async ({ app, screen, browser }) => {
     await app.open('/index.html');
     const destino = await browser.evaluate(() => (document.querySelector('a.tile-link[href*="#lots"]') as HTMLAnchorElement | null)?.getAttribute('href') ?? '');
@@ -50,7 +62,7 @@ describe('site sem login', { tags: ['landing', 'portal'] }, () => {
   test('o Jev vê a entrada do portal com e-mail, senha e o botão de entrar', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {
     await app.open('/portal/');
     await expect(screen.getByRole('textbox', 'E-mail')).toBeVisible();
-    await browser.evaluate(() => document.querySelector('.login-card')?.scrollIntoView({ block: 'center' }));
-    await agent.assert('o cartão de entrada mostra os campos "E-mail" e "Senha" e o botão "Entrar na minha conta"', { vision: 'only' });
+    await browser.evaluate(() => document.querySelector('.entrada-formulario')?.scrollIntoView({ block: 'center' }));
+    await agent.assert('o formulário de entrada mostra os campos "E-mail" e "Senha" e o botão azul "Entrar na minha conta"', { vision: 'only' });
   });
 });
