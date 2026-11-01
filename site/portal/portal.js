@@ -632,7 +632,7 @@
     login.hidden=true;portal.hidden=false;
     const destination=labels[view]&&isAllowed(view)?view:'dashboard';
     if(location.hash!==`#${destination}`)history.replaceState(null,'',`#${destination}`);
-    const footer=document.querySelector('.portal-footer>span');footer.textContent='Bopra · Conta conectada';
+    const footer=document.querySelector('.portal-footer>span');footer.textContent='Bopra';
     render(destination);
     void refreshPlanBanner();
     if(subscriptionPlan&&account.canManageUnits)void openSubscription();

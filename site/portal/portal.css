@@ -915,7 +915,7 @@ tbody tr:hover{background:var(--sf-papel3)}
 .dialog-head>div{display:flex;flex-direction:column;gap:2px}
 .dialog-head>div>span{order:2;font:500 13px/1.45 var(--mono);letter-spacing:0;text-transform:none;color:var(--sf-tinta3)}
 .callout{border:1px solid var(--sf-linha);border-radius:var(--sf-raio2);background:var(--sf-papel2);color:var(--sf-tinta2);font-size:13.5px;line-height:1.6}
-.model-critical.callout{border:1px solid #F3C4BF;background:var(--sf-criticoFundo)}
+.model-critical.callout{border:1px solid #F3C4BF;border-left:4px solid var(--sf-critico);background:var(--sf-criticoFundo)}
 .production-critical{border:1px solid #E9CFA6;background:#fff6e8}
 .legal-upcoming,.training-result{border:1px solid var(--sf-linha)}
 .mural-card.is-important{border:1px solid #EBD3A3;background:var(--sf-atencaoFundo)}
