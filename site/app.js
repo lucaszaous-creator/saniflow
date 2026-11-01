@@ -3,7 +3,7 @@
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   // Textos gerados pelo script seguem o idioma da página; sem lang "es", fica tudo em português.
   const es=/^es\b/i.test(document.documentElement.lang||'');
-  const t=es?{open:'Abrir menú',close:'Cerrar menú',name:'Escribe tu nombre.',email:'Escribe un correo válido para recibir la respuesta.',fName:'Nombre',fEmail:'Correo',fCompany:'Empresa',fUnits:'Unidades',fCountry:'País',fPlan:'Plan de interés',subject:'Acceso anticipado Bopra'}:{open:'Abrir menu',close:'Fechar menu',name:'Informe seu nome.',email:'Informe um e-mail válido para receber o acesso.',fName:'Nome',fEmail:'E-mail',fCompany:'Empresa',fUnits:'Unidades',fCountry:'',fPlan:'Plano de interesse',subject:'Pedido de avaliação Bopra'};
+  const t=es?{open:'Abrir menú',close:'Cerrar menú',name:'Escribe tu nombre.',email:'Escribe un correo válido para recibir la respuesta.',company:'Escribe el nombre de tu empresa o consultora.',fCountry:'País',fUnits:'Unidades',fPlan:'Plan de interés',sending:'Enviando…',sentTitle:'Recibimos tu solicitud.',sentText:'Te respondemos en {email}. Si no ves el correo, revisa la carpeta de spam.',offline:'No pudimos enviar tu solicitud: revisa tu conexión.',tooMany:'Recibimos muchas solicitudes desde esta conexión. Espera unos minutos o escríbenos.',invalid:'Revisa los campos: el nombre y la empresa necesitan al menos 2 letras.',failed:'No pudimos enviar tu solicitud ahora.',writeTo:'Escríbenos a',copy:'Copiar correo',copied:'Correo copiado',selected:'Correo seleccionado'}:{open:'Abrir menu',close:'Fechar menu',name:'Informe seu nome.',email:'Informe um e-mail válido para receber o acesso.',company:'Informe a empresa ou consultoria.',fCountry:'País',fUnits:'Unidades',fPlan:'Plano de interesse',sending:'Enviando…',sentTitle:'Recebemos o seu pedido.',sentText:'Vamos responder no e-mail {email}. Se não encontrar a resposta, confira a caixa de spam.',offline:'Não foi possível enviar o pedido: confira a sua conexão.',tooMany:'Recebemos muitos pedidos desta conexão. Aguarde alguns minutos ou escreva para nós.',invalid:'Revise os campos: o nome e a empresa precisam de pelo menos 2 letras.',failed:'Não foi possível enviar o pedido agora.',writeTo:'Escreva para',copy:'Copiar e-mail',copied:'E-mail copiado',selected:'E-mail selecionado'};
   const menu=document.querySelector('.menu-toggle'),nav=document.getElementById('mobile-nav'),header=document.querySelector('.site-header');
   if(menu&&nav){
     const close=()=>{nav.hidden=true;menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label',t.open);header?.classList.remove('nav-open');};
@@ -17,24 +17,56 @@
   // Cabeçalho ganha sombra ao rolar.
   if(header){const sync=()=>header.classList.toggle('is-scrolled',window.scrollY>8);sync();window.addEventListener('scroll',sync,{passive:true});}
 
-  // Pedido de acesso: sem backend nesta fase, o formulário monta um e-mail pronto.
+  // Pedido de acesso: vai para a API (POST /v1/web/pedido-acesso, na mesma
+  // origem: o Caddy do site repassa só esse caminho) e a tela confirma o
+  // recebimento. Na falha, a mensagem traz o e-mail de contato para copiar.
   const form=document.getElementById('contact-form');
   if(form){
-    const planSelect=form.querySelector('[name="plano"]'),error=form.querySelector('.form-error');
+    const planSelect=form.querySelector('[name="plano"]'),error=form.querySelector('.form-error'),sent=form.querySelector('.form-sent'),submit=form.querySelector('[type="submit"]');
+    const contact=form.dataset.contactEmail||'';
     document.querySelectorAll('a[data-plan]').forEach(link=>link.addEventListener('click',()=>{if(planSelect&&[...planSelect.options].some(option=>option.value===link.dataset.plan))planSelect.value=link.dataset.plan;}));
-    form.addEventListener('submit',event=>{
+    const showError=(message,withContact)=>{
+      error.replaceChildren(document.createTextNode(message));
+      if(withContact&&contact){
+        const line=document.createElement('span');line.className='form-error-contact';
+        const address=document.createElement('a');address.href=`mailto:${contact}`;address.textContent=contact;
+        const copy=document.createElement('button');copy.type='button';copy.className='form-copy';copy.textContent=t.copy;
+        copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(contact);copy.textContent=t.copied;}catch{const range=document.createRange();range.selectNodeContents(address);const sel=getSelection();sel?.removeAllRanges();sel?.addRange(range);copy.textContent=t.selected;}});
+        line.append(document.createTextNode(`${t.writeTo} `),address,copy);error.append(line);
+      }
+      error.hidden=false;
+    };
+    let sending=false;
+    form.addEventListener('submit',async event=>{
       event.preventDefault();
-      const data=new FormData(form),name=String(data.get('nome')||'').trim(),email=String(data.get('email')||'').trim();
-      const invalid=!name?form.elements.nome:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?form.elements.email:null;
+      if(sending)return;
+      const data=new FormData(form),value=key=>String(data.get(key)||'').trim();
+      const name=value('nome'),email=value('email');
+      const company=value('empresa');
+      const invalid=name.length<2?form.elements.nome:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?form.elements.email:company.length<2?form.elements.empresa:null;
       form.querySelectorAll('[aria-invalid]').forEach(field=>field.removeAttribute('aria-invalid'));
-      if(invalid){error.textContent=invalid.name==='nome'?t.name:t.email;error.hidden=false;invalid.setAttribute('aria-invalid','true');invalid.focus();return;}
+      if(invalid){showError(t[{nome:'name',email:'email',empresa:'company'}[invalid.name]],false);invalid.setAttribute('aria-invalid','true');invalid.focus();return;}
       error.hidden=true;
+      // Unidades, país e plano não têm campo próprio na API: seguem no início da mensagem.
       const plan=planSelect?.selectedOptions[0]?.textContent||'';
-      const country=String(data.get('pais')||'').trim();
-      const body=[`${t.fName}: ${name}`,`${t.fEmail}: ${email}`,`${t.fCompany}: ${String(data.get('empresa')||'').trim()||'—'}`,...(t.fCountry&&form.elements.pais?[`${t.fCountry}: ${country||'—'}`]:[]),`${t.fUnits}: ${data.get('unidades')}`,`${t.fPlan}: ${plan}`,'',String(data.get('mensagem')||'').trim()].join('\n');
-      const subject=`${t.subject} — ${String(data.get('empresa')||'').trim()||name}`;
-      window.location.href=`mailto:${form.dataset.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      form.classList.add('is-sent');
+      const details=[form.elements.pais&&value('pais')?`${t.fCountry}: ${value('pais')}`:'',form.elements.unidades?`${t.fUnits}: ${value('unidades')}`:'',plan?`${t.fPlan}: ${plan}`:''].filter(Boolean).join(' · ');
+      const message=[details,value('mensagem')].filter(Boolean).join('\n\n').slice(0,2000);
+      const body={nome:name.slice(0,160),email:email.slice(0,254),empresa:company.slice(0,160),...(value('telefone')?{telefone:value('telefone').slice(0,40)}:{}),...(message?{mensagem:message}:{}),site:String(data.get('site')||'').slice(0,200)};
+      sending=true;submit.disabled=true;const label=submit.innerHTML;submit.textContent=t.sending;
+      try{
+        let response;
+        try{response=await fetch('/v1/web/pedido-acesso',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store'});}
+        catch{showError(t.offline,true);return;}
+        if(response.status===202||response.ok){
+          form.classList.add('is-sent');
+          sent.replaceChildren();
+          const title=document.createElement('strong');title.textContent=t.sentTitle;
+          const text=document.createElement('p');text.textContent=t.sentText.replace('{email}',email);
+          sent.append(title,text);sent.hidden=false;sent.focus({preventScroll:false});
+          return;
+        }
+        showError(response.status===429?t.tooMany:response.status===400?t.invalid:t.failed,response.status!==400);
+      }finally{sending=false;submit.disabled=false;if(!form.classList.contains('is-sent'))submit.innerHTML=label;}
     });
   }
 

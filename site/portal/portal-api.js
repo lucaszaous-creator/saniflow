@@ -74,11 +74,18 @@
     const payload = await response.json().catch(()=>({}));
     if (allowConflict&&Array.isArray(payload.aceitos)&&Array.isArray(payload.recusados)) return payload;
     if (!response.ok) {
-      if (response.status===401) throw new Error(path==='/v1/web/acesso/entrar'?'E-mail ou senha não conferem.':'Sua sessão expirou. Entre novamente para continuar.');
-      if (response.status===429) throw new Error('Muitas tentativas. Aguarde um pouco e tente novamente.');
-      if (response.status===409) throw new Error(payload.erro||'O registro mudou no servidor. Atualize a página e tente novamente.');
-      if (typeof payload.erro==='string'&&payload.erro.length<300) throw new Error(payload.erro);
-      throw new Error(response.status>=500
+      // O código (SENHA_FRACA, TROCA_DE_SENHA_OBRIGATORIA...) vai junto: a tela decide por ele, não pelo texto.
+      const codigo=typeof payload.codigo==='string'?payload.codigo:'';
+      const fail=message=>Object.assign(new Error(message),codigo?{codigo}:{});
+      if (response.status===401) throw fail(path==='/v1/web/acesso/entrar'?'E-mail ou senha não conferem.':'Sua sessão expirou. Entre novamente para continuar.');
+      if (response.status===429) {
+        // Espera progressiva do login (codigo AGUARDE): o Retry-After diz quantos segundos.
+        const wait=Number(response.headers.get('Retry-After'));
+        throw fail(Number.isFinite(wait)&&wait>0&&wait<=120?`Muitas tentativas. Aguarde ${Math.ceil(wait)} segundo${Math.ceil(wait)===1?'':'s'} e tente novamente.`:'Muitas tentativas. Aguarde alguns segundos e tente novamente.');
+      }
+      if (response.status===409) throw fail(payload.erro||'O registro mudou no servidor. Atualize a página e tente novamente.');
+      if (typeof payload.erro==='string'&&payload.erro.length<300) throw fail(payload.erro);
+      throw fail(response.status>=500
         ? 'O serviço está temporariamente indisponível. Tente novamente em alguns minutos.'
         : 'Não foi possível concluir o acesso. Revise seus dados e tente novamente.');
     }
@@ -103,7 +110,9 @@
       organization:account.organizacao ?? null,
       // Idioma em vigor e país da empresa com os serviços (api/src/paises.js).
       language:account.idioma==='es'?'es':'pt-BR',
-      region:account.regiao && typeof account.regiao==='object' ? account.regiao : null
+      region:account.regiao && typeof account.regiao==='object' ? account.regiao : null,
+      // Senha definida pelo gestor: a pessoa troca antes de ver os dados (troca-de-senha.js).
+      mustChangePassword:payload?.trocaDeSenhaObrigatoria===true||account.trocaDeSenhaObrigatoria===true
     };
   }
 
@@ -148,6 +157,9 @@
         const result=await request('/v1/web/acesso/sessao',{csrf:false});
         return normalizeAccount(result);
       } catch { return null; }
+    },
+    async trocarSenha(senhaAtual, novaSenha) {
+      return request('/v1/web/acesso/trocar-senha',{method:'POST',body:{senhaAtual,novaSenha}});
     },
     async signOut() {
       try { await request('/v1/web/acesso/sair',{method:'POST',body:{}}); }

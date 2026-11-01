@@ -62,6 +62,57 @@ se uma versão de idioma não apontar de volta. O Caddy manda `X-Robots-Tag: noi
 nos caminhos privados do site. Depois do primeiro deploy, cadastre o domínio no
 Google Search Console e no Bing Webmaster Tools e envie o `sitemap.xml`.
 
+### O que cada endereço serve (Caddyfile)
+
+- `DOMINIO`: o site. Do caminho `/v1/` ele repassa à API só `POST /v1/web/pedido-acesso`,
+  o "Solicitar acesso" da landing (até 16 KB). A API aceita essa origem por
+  `SITE_ORIGIN` e manda o pedido para `CONTATO_EMAIL` (as duas ficam no `api.env`,
+  gravado pelo `instalar.sh`).
+- `app.DOMINIO`: só o portal. Ficam no host `/portal/`, `/v1/`, `/redefinir-senha/`,
+  `/alergenos/` (página pública dos QR, que lê `/v1/publico/` na mesma origem), o que o
+  portal carrega de fora de `/portal/` (`/brand/`, `/deployment.js`, `/plans.js`),
+  `/favicon.ico` e `/robots.txt`. O resto vai com 308 para o mesmo caminho no site. O
+  `robots.txt` desse host é `User-agent: *` com `Allow: /`, para o buscador ler o
+  `X-Robots-Tag: noindex` e tirar o portal do índice. Os links do portal para termos,
+  contato e guias já apontam para o site (`site` em `site/deployment.js`).
+- `api.DOMINIO`: a API, com `X-Robots-Tag: noindex` e sem os cabeçalhos `Server` e `Via`.
+- `www.DOMINIO`: só um 308 para `https://DOMINIO`, com o caminho. **O registro DNS do www
+  é manual**: crie um `A` (e um `AAAA`, se a VPS tiver IPv6) de `www` para o IP da VPS,
+  ou um `CNAME` de `www` para `DOMINIO`. Assim que o registro responder, o Caddy emite
+  o certificado do www sozinho. Antes disso, o `instalar.sh` só avisa que o www
+  ainda não redireciona.
+- Arquivo inexistente no site e no portal: `site/404.html`, com status 404. `/favicon.ico`
+  serve o símbolo da marca (`brand/bopra-mark.png`).
+
+### HSTS
+
+O site, o portal e o www mandam `Strict-Transport-Security: max-age=31536000;
+includeSubDomains`. Por isso, todo subdomínio de `DOMINIO` precisa responder em HTTPS
+por um ano depois da última visita. Não crie, por exemplo, um webmail em HTTP num
+subdomínio. **`preload` fica de fora de propósito.** A inscrição na lista dos navegadores
+(hstspreload.org) leva meses para sair e não se desfaz depressa. Só peça a inscrição
+depois de meses estáveis com todos os subdomínios em HTTPS, e acrescente `preload`
+ao cabeçalho apenas nessa hora.
+
+### E-mail do domínio: SPF, DKIM e DMARC (DNS, fora do repositório)
+
+Hoje o DMARC está em `p=none` e a raiz não tem SPF. Os registros abaixo são TXT no
+provedor de DNS. Troque `PROVEDOR` pelo que o serviço de envio (o `SMTP_HOST` do
+`instalar.sh`) indicar.
+
+| Nome | Tipo | Valor recomendado |
+|---|---|---|
+| `DOMINIO` | TXT | `v=spf1 include:PROVEDOR -all`. Se a raiz não envia e-mail, use `v=spf1 -all`. |
+| `app`, `api`, `www` | TXT | `v=spf1 -all` (esses nomes não enviam e-mail) |
+| `SELETOR._domainkey` | TXT ou CNAME | a chave DKIM que o provedor de envio gerar |
+| `_dmarc` | TXT | primeiro `v=DMARC1; p=none; rua=mailto:dmarc@DOMINIO; fo=1` por 1 ou 2 semanas; depois `v=DMARC1; p=quarantine; sp=quarantine; rua=mailto:dmarc@DOMINIO; fo=1` |
+
+O remetente (`SMTP_FROM`, por exemplo `nao-responda@DOMINIO`) precisa passar no SPF
+ou no DKIM com o domínio alinhado ao `From`. Antes de passar a `quarantine`, confira
+nos relatórios do `rua` que os envios do Bopra (recuperação de senha, alertas e pedidos
+de acesso) passam. Com uns meses de `quarantine` sem falso positivo, dá para ir a
+`p=reject`. Confira com `dig +short TXT _dmarc.DOMINIO` e `dig +short TXT DOMINIO`.
+
 O proxy é construído por `caddy/Dockerfile`: a imagem oficial `caddy:2.11.7-alpine` (fixada por digest) com `apk upgrade` e o binário do Caddy 2.11.7 recompilado com Go 1.26.9 e `golang.org/x/net` 0.60.0, porque a imagem oficial saiu com versões reprovadas pelo Trivy. `docker compose ... build` monta API e proxy. Quando a imagem oficial trouxer as correções, volte a usá-la diretamente no compose.
 
 `172.31.50.10` é o único proxy confiável da API; a porta 8080 não está publicada.
