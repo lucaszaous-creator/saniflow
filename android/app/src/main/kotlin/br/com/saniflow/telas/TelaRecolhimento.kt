@@ -33,6 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import br.com.saniflow.design.Monoespacada
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
@@ -298,14 +303,17 @@ fun TelaRecolhimento(loteId: Id?, aoVoltar: () -> Unit, aoAbrirLote: (Id) -> Uni
             resultado?.let { r ->
                 item {
                     BlocoDaArea {
-                        Text("Recolhimento ${r.referencia}", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                        Text("Recolhimento ${r.referencia}", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                         Text(buildString {
                             append(if (r.recolhidos == 1) "1 lote recolhido" else "${r.recolhidos} lotes recolhidos")
                             if (r.falhas.isNotEmpty()) append(", ${r.falhas.size} não gravado(s)")
                             append(". A baixa segue para o servidor na próxima sincronização.")
                         }, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                         r.falhas.forEach { (codigo, unidade, motivoDaFalha) ->
-                            Text("$codigo · $unidade: $motivoDaFalha", style = MaterialTheme.typography.bodySmall, color = cores.critico)
+                            Text(buildAnnotatedString {
+                                withStyle(SpanStyle(fontFamily = Monoespacada)) { append(codigo) }
+                                append(" · $unidade: $motivoDaFalha")
+                            }, style = MaterialTheme.typography.bodySmall, color = cores.critico)
                         }
                         r.erroDoPdf?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.critico) }
                         r.pdf?.let { arquivo -> BotaoPrimario("Compartilhar relatório (PDF)") { compartilhar(arquivo) } }
@@ -317,7 +325,11 @@ fun TelaRecolhimento(loteId: Id?, aoVoltar: () -> Unit, aoAbrirLote: (Id) -> Uni
                 item {
                     val composicao = Recall.composicao(lote, dados.fichas, dados.insumos)
                     BlocoDaArea {
-                        Text("Lote ${lote.codigo} · ${lote.nomeDoProduto}", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                        Text(buildAnnotatedString {
+                            append("Lote ")
+                            withStyle(SpanStyle(fontFamily = Monoespacada)) { append(lote.codigo) }
+                            append(" · ${lote.nomeDoProduto}")
+                        }, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                         Text("${lote.nomeDaUnidade} · produzido em ${lote.manipuladoEm.format(formato)}", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                         if (composicao.fichas.isEmpty()) {
                             Text("O produto deste lote não tem ficha técnica ligada, então os ingredientes não são conhecidos. Ligue uma ficha ao produto para rastrear por insumo.",
@@ -333,7 +345,7 @@ fun TelaRecolhimento(loteId: Id?, aoVoltar: () -> Unit, aoAbrirLote: (Id) -> Uni
                             }
                         }
                         Text("O app ainda não registra lote usado como ingrediente de outra produção: o rastreio segue pela ficha técnica.",
-                            style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
+                            style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                     }
                     Regua()
                 }
@@ -351,7 +363,7 @@ fun TelaRecolhimento(loteId: Id?, aoVoltar: () -> Unit, aoAbrirLote: (Id) -> Uni
             item {
                 Column(Modifier.padding(horizontal = Medidas.margem, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (dados.fornecedores.isNotEmpty()) {
-                        Text("Fornecedor (opcional)", style = MaterialTheme.typography.labelMedium, color = cores.tinta2)
+                        Text("Fornecedor (opcional)", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             dados.fornecedores.forEach { nome ->
                                 FilterChip(selected = fornecedor == nome, onClick = { fornecedor = if (fornecedor == nome) "" else nome }, label = { Text(nome) })
@@ -408,10 +420,13 @@ private fun LinhaDoLoteAtingido(a: LoteAtingido, marcado: Boolean, podeMarcar: B
         verticalAlignment = Alignment.CenterVertically) {
         if (podeMarcar) Checkbox(checked = marcado, onCheckedChange = aoMarcar) else Spacer(Modifier.width(48.dp))
         Column(Modifier.weight(1f)) {
-            Text("${a.lote.codigo} · ${a.lote.nomeDoProduto}", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(fontFamily = Monoespacada)) { append(a.lote.codigo) }
+                append(" · ${a.lote.nomeDoProduto}")
+            }, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
             Text("${a.lote.nomeDaUnidade} · produzido ${a.lote.manipuladoEm.format(formato)} · validade ${a.lote.venceEm.format(formato)}",
                 style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
-            Text(a.fichas.joinToString(", "), style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
+            Text(a.fichas.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
         Spacer(Modifier.width(8.dp))
         Selo(a.situacao.rotulo, when (a.situacao) {

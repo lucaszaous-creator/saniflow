@@ -375,7 +375,7 @@
       const validacao = unidade ? validado(unidade.id) : null;
       const gestao = !demo() && unidade && podeValidar(unidade.id);
       const acoes = plano ? `<button class="button button-secondary button-small" type="button" data-appcc-pdf ${ocupado ? 'disabled' : ''}>Baixar PDF</button>${gestao ? `<button class="button button-primary button-small" type="button" data-appcc-validar ${ocupado ? 'disabled' : ''}>Validar e assinar</button>` : ''}` : '';
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">SEGURANÇA ALIMENTAR</span><h1 tabindex="-1">Plano APPCC</h1><p>Montado a partir das fichas técnicas, dos equipamentos e dos produtos da unidade. A responsável técnica confere no local, valida e assina.</p></div><div class="page-header-actions">${acoes}</div></header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Plano APPCC</h1><p>Montado a partir das fichas técnicas, dos equipamentos e dos produtos da unidade. A responsável técnica confere no local, valida e assina.</p></div><div class="page-header-actions">${acoes}</div></header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-appcc-retry>Tentar de novo</button></div>`;
       if (!catalogo) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando o catálogo do plano…</p></section>`;
       if (!unidade || !plano) return `${cabecalho}<p class="empty-state"><b>Nenhuma unidade disponível</b>Cadastre uma unidade para montar o plano APPCC.</p>`;

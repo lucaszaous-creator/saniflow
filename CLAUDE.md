@@ -24,3 +24,20 @@
 - **Teste de desempenho no CI compara com uma referência medida na mesma máquina**,
   nunca com um tempo absoluto: o runner varia, e limite absoluto reprova máquina
   lenta, não código lento.
+- **O padrão visual é o da landing page**, no site, no portal e nos dois apps:
+  fundo papel morno, títulos grandes em Bricolage Grotesque, azul forte na ação
+  com brilho, âmbar como segunda cor, cartões brancos bem arredondados, selos
+  coloridos de estado e um cartão escuro por tela. As regras, as cores e os
+  componentes estão em `design-system/README.md`. Cor nova entra primeiro em
+  `design-system/tokens.json` (`ferramentas/sincronizar-design.py`), nunca como
+  valor solto no código. Nada de rótulo em caixa alta com fonte mono acima de
+  título, emoji, degradê de fundo ou faixa colorida à esquerda de cartão.
+- **Falha de teste no CI é do código ou do teste, nunca "instabilidade".** O
+  GitHub cobra cada minuto de rodada repetida. Asserção do Jev confere um fato
+  só, concreto e visível na tela que ele vê: role até o elemento antes, e meça
+  no código o que é pequeno demais para olho (barra de 4 px, destaque de botão).
+  Mudança de layout revisa os testes do Jev que rolam até um elemento. A única
+  nova tentativa automática é a queda do serviço do Jev (`MODEL_PROVIDER_FAILED`,
+  nenhuma asserção julgada), feita pelo próprio CI e só nos arquivos atingidos
+  (`ferramentas/e2e-queda-do-jev.mjs`). Nunca suba `--retries` nem peça para
+  rodar de novo na mão.

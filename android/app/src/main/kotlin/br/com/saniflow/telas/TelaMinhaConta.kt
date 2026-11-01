@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibility
 
 import androidx.compose.foundation.layout.Column
@@ -83,11 +84,15 @@ fun TelaMinhaConta(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.acentoFundo).padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = cores.acento, modifier = Modifier.size(32.dp))
+                    // Ícone em quadro `acento`, como o cabeçalho de janela do padrão.
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(cores.acento), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.PersonOutline, contentDescription = null,
+                            tint = if (cores.escuro) cores.papel else androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(26.dp))
+                    }
                     Column(Modifier.weight(1f)) {
                     Text(
                         atual.nome.ifBlank { "Usuário Bopra" },
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = cores.tinta
                     )
                     Spacer(Modifier.height(Medidas.espacoCurto))
@@ -101,7 +106,7 @@ fun TelaMinhaConta(
 
             item {
                 Column {
-                Text("Seu acesso", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                Text("Seu acesso", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                 LinhaDeLista("Perfil", atual.perfil.rotulo)
                 atual.registroProfissional?.takeIf(String::isNotBlank)?.let {
                     LinhaDeLista("Registro profissional", it)
@@ -112,7 +117,7 @@ fun TelaMinhaConta(
 
             item {
                 Column {
-                Text("Unidade ativa", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                Text("Unidade ativa", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                 LinhaDeLista(
                     titulo = atual.nomeDaUnidadeAtual.ifBlank { "Nenhuma unidade selecionada" },
                     detalhe = "Os registros e consultas usam esta unidade."
@@ -128,7 +133,7 @@ fun TelaMinhaConta(
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                Text("Dados e sincronização", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                Text("Dados e sincronização", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                 val sincronizacao = when {
                     atual.emDemonstracao -> "Demonstração: dados ilustrativos ficam neste aparelho e não são enviados."
                     atual.ultimaSincronizacao != null -> "Última sincronização registrada no aparelho: ${atual.ultimaSincronizacao.rotuloLocal()}"
@@ -248,7 +253,7 @@ private fun SecaoDeAvisos(app: SaniflowApp) {
     }
 
     Column {
-        Text("Avisos por e-mail", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text("Avisos por e-mail", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         Text(
             "Escolha o que chega no seu e-mail. Vale para o portal também.",
             modifier = Modifier.padding(horizontal = Medidas.margem),

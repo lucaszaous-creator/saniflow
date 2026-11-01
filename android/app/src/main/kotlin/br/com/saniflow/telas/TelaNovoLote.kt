@@ -255,8 +255,8 @@ fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit, aoVolta
                                             Text("Selecione um produto do catálogo desta unidade.", style = MaterialTheme.typography.bodyMedium, color = cores.tinta3)
                                             Box(Modifier.fillMaxWidth()) {
                                                 Row(
-                                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2))
-                                                        .background(cores.papel).border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+                                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3))
+                                                        .background(cores.papel).border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
                                                         .clickable(enabled = !estado.salvando && estado.produtos.isNotEmpty(), role = Role.Button,
                                                             onClick = { escolherProduto = true })
                                                         .heightIn(min = 76.dp).padding(16.dp),
@@ -305,8 +305,8 @@ fun TelaNovoLote(aoAbrirLote: (Id) -> Unit, aoAbrirProdutos: () -> Unit, aoVolta
                                                 CampoDeLeitura("Manipulação", estado.manipuladoEm.formatoCompletoBr())
                                                 TextButton(onClick = modelo::atualizarHorario, enabled = !estado.salvando) { Text("Usar horário atual") }
                                                 estado.validade?.let { validade ->
-                                                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2))
-                                                        .background(cores.acentoFundo).padding(16.dp)) {
+                                                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3))
+                                                        .background(cores.acentoFundo).padding(18.dp)) {
                                                         CampoDeLeitura("Vence em", validade.venceEm.formatoCompletoBr())
                                                         Text("Calculado pela regra de conservação do produto.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                                                     }
@@ -368,10 +368,19 @@ private fun PassosDaProducao(etapa: Int) {
             listOf("Produto", "Prazo", "Quantidade").forEachIndexed { indice, titulo ->
                 Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Etapa ${indice + 1} de 3: $titulo${if (indice == etapa) ", atual" else ""}" },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(24.dp).clip(CircleShape)
-                        .background(if (indice <= etapa) cores.acentoFundo else cores.papel3), contentAlignment = Alignment.Center) {
+                    // Etapa atual em `acento` cheio; as já feitas em `acentoFundo`.
+                    Box(Modifier.size(28.dp).clip(CircleShape)
+                        .background(when {
+                            indice == etapa -> cores.acento
+                            indice < etapa -> cores.acentoFundo
+                            else -> cores.papel3
+                        }), contentAlignment = Alignment.Center) {
                         Text("${indice + 1}", style = MaterialTheme.typography.labelMedium,
-                            color = if (indice <= etapa) cores.acentoForte else cores.tinta3)
+                            color = when {
+                                indice == etapa -> if (cores.escuro) cores.papel else androidx.compose.ui.graphics.Color.White
+                                indice < etapa -> cores.acentoForte
+                                else -> cores.tinta3
+                            })
                     }
                     Text(titulo, style = MaterialTheme.typography.labelMedium,
                         color = if (indice == etapa) cores.acentoForte else cores.tinta3)
@@ -385,7 +394,8 @@ private fun PassosDaProducao(etapa: Int) {
 @Composable
 private fun ResumoDoLote(estado: ModeloDeNovoLote.Estado) {
     val cores = LocalCores.current
-    Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel).padding(16.dp),
+    Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Resumo do lote", style = MaterialTheme.typography.labelLarge, color = cores.tinta3)
         Text(estado.produto?.nome.orEmpty(), style = MaterialTheme.typography.titleMedium, color = cores.tinta)

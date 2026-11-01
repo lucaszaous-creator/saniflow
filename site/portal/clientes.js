@@ -100,7 +100,7 @@
       reiniciarSeTrocouConta();
       if (!g && !falha) void carregar();
       const acoes = aba === 'financeiro' && financeiro ? financeiro.acoes() : `<div class="page-header-actions"><button class="button button-secondary" type="button" data-client-new-hours ${g?.clientes?.length ? '' : 'disabled'}>Lançar horas</button><button class="button button-secondary" type="button" data-client-new-contract ${g?.clientes?.length ? '' : 'disabled'}>Novo contrato</button><button class="button button-primary" type="button" data-client-new>Novo cliente</button></div>`;
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">GESTÃO</span><h1 tabindex="-1">Clientes e contratos</h1><p>Quem paga, o que foi combinado e quanto do combinado já foi entregue no mês.</p></div>${acoes}</header>${abas()}`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Clientes e contratos</h1><p>Quem paga, o que foi combinado e quanto do combinado já foi entregue no mês.</p></div>${acoes}</header>${abas()}`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-client-retry>Tentar de novo</button></div>`;
       if (!g) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando clientes…</p></section>`;
       if (aba === 'financeiro' && financeiro) return `${cabecalho}${financeiro.render()}`;

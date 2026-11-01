@@ -64,28 +64,32 @@ struct TelaTemperaturas: View {
             }
 
             ScrollView {
-                LazyVStack(spacing: 0) {
+                LazyVStack(spacing: 16) {
                     if !resfriamentos.isEmpty {
-                        HStack { RotuloMono("Processos em andamento"); Spacer() }
-                            .padding(.horizontal, Medidas.margem)
-                            .padding(.vertical, Medidas.espaco)
+                        Cartao(preenchimento: 18) {
+                            TituloDeSecao(titulo: "Processos em andamento")
+                                .padding(.bottom, 14)
 
-                        ForEach(resfriamentos) { resfriamento in
-                            NavigationLink(value: Rota.Destino.resfriamento(resfriamento.id)) {
-                                linhaDeResfriamento(resfriamento)
+                            VStack(spacing: Medidas.espacoCurto) {
+                                ForEach(resfriamentos) { resfriamento in
+                                    NavigationLink(value: Rota.Destino.resfriamento(resfriamento.id)) {
+                                        linhaDeResfriamento(resfriamento)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
-                            .buttonStyle(.plain)
-                            Regua()
                         }
                     }
 
-                    HStack { RotuloMono("Equipamentos"); Spacer() }
-                        .padding(.horizontal, Medidas.margem)
-                        .padding(.vertical, Medidas.espaco)
+                    Cartao(preenchimento: 18) {
+                        TituloDeSecao(titulo: "Equipamentos")
+                            .padding(.bottom, 14)
 
-                    ForEach(porUrgencia) { equipamento in
-                        linhaDeEquipamento(equipamento)
-                        Regua()
+                        VStack(spacing: Medidas.espacoCurto) {
+                            ForEach(porUrgencia) { equipamento in
+                                linhaDeEquipamento(equipamento)
+                            }
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
@@ -94,11 +98,13 @@ struct TelaTemperaturas: View {
                             .font(Tipografia.miudo)
                             .foregroundStyle(cores.tinta3)
                     }
-                    .padding(Medidas.margem)
                 }
+                .padding(.horizontal, Medidas.margem)
+                .padding(.top, Medidas.espacoCurto)
+                .padding(.bottom, Medidas.espacoLongo)
             }
         }
-        .background(cores.papel)
+        .background(cores.papel2)
         .navigationBarHidden(true)
         .task { carregar() }
         .refreshable { carregar() }
@@ -108,7 +114,8 @@ struct TelaTemperaturas: View {
     private func linhaDeResfriamento(_ resfriamento: Resfriamento) -> some View {
         let estado = AnaliseDeResfriamento.estado(de: resfriamento, agora: .now)
 
-        HStack {
+        HStack(spacing: Medidas.espaco) {
+            QuadroDeIcone(icone: "snowflake", tom: .info)
             VStack(alignment: .leading, spacing: 2) {
                 Text(resfriamento.nomeDoProduto)
                     .font(Tipografia.cabecalhoDeLinha)
@@ -122,14 +129,16 @@ struct TelaTemperaturas: View {
             }
             Spacer()
             Text(estado.rotuloDoRestante)
-                .font(Tipografia.monoMedio)
+                .font(Tipografia.monoForte)
                 .foregroundStyle(estado.situacao == .estourado ? cores.critico : cores.acento)
         }
-        .padding(.horizontal, Medidas.margem)
-        .padding(.vertical, 12)
+        .padding(.horizontal, Medidas.espaco)
+        .padding(.vertical, 10)
+        .frame(minHeight: 64)
         // Resfriamento é processo, não desvio. Em branco, no meio das linhas
         // brancas dos equipamentos, a pessoa o procurava duas vezes.
-        .background(cores.infoFundo)
+        .background(cores.infoFundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
     }
 
     /// Desvio manda; depois a pendência do turno; depois se já há leitura.
@@ -156,7 +165,9 @@ struct TelaTemperaturas: View {
                     nome: equipamento.nome,
                     faixa: equipamento.faixa.rotulo,
                     leitura: ultima.map { FormatoBr.temperatura($0.leitura) } ?? "—",
-                    tom: tomDaLinha(ultima: ultima, pendente: pendente)
+                    tom: tomDaLinha(ultima: ultima, pendente: pendente),
+                    barra: estadoDaBarra(faixa: equipamento.faixa, ultima: ultima),
+                    preenchimento: ultima.map { Self.posicao(de: $0.leitura, em: equipamento.faixa) } ?? 0
                 )
                 .contentShape(Rectangle())
             }
@@ -170,7 +181,7 @@ struct TelaTemperaturas: View {
                         habilitado: Double(leitura.trocandoVirgula) != nil
                     ) { registrar(equipamento) }
                 }
-                .padding(.horizontal, Medidas.margem)
+                .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espaco)
             }
 
@@ -187,7 +198,11 @@ struct TelaTemperaturas: View {
                     .foregroundStyle(cores.critico)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(cores.criticoFundo, in: RoundedRectangle(cornerRadius: Medidas.raio2))
+                    .background(cores.criticoFundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+                            .stroke(cores.criticoBorda, lineWidth: 1)
+                    )
 
                     Nota(
                         texto: "Ação corretiva exigida em \(equipamento.nome)",
@@ -205,10 +220,57 @@ struct TelaTemperaturas: View {
                         BotaoSecundario(texto: "Registrar ação corretiva") { corrigindo = ultima.id }
                     }
                 }
-                .padding(.horizontal, Medidas.margem)
+                .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espaco)
             }
         }
+    }
+
+    /// Cor da barra: fora da faixa em `coral`, perto do limite em `ambar`, na
+    /// faixa em `acento`, listrada quando ainda não há leitura.
+    private func estadoDaBarra(
+        faixa: FaixaTemperatura, ultima: MedicaoDeTemperatura?
+    ) -> BarraDeTemperatura.Estado {
+        guard let ultima else { return .semLeitura }
+        if ultima.desvio { return .foraDaFaixa }
+        return Self.pertoDoLimite(ultima.leitura, em: faixa) ? .pertoDoLimite : .naFaixa
+    }
+
+    /// Margem da escala desenhada além da faixa, em graus, quando a faixa só
+    /// tem um dos limites (freezer, balcão quente).
+    private static let folgaDaEscala: Double = 10
+
+    /// Onde a leitura cai na escala desenhada: a faixa com um quarto de folga
+    /// de cada lado, para que o fora da faixa encha a barra e o centro da faixa
+    /// fique no meio dela. Só desenho; nada aqui decide estado.
+    static func posicao(de leitura: Double, em faixa: FaixaTemperatura) -> Double {
+        let inicio: Double
+        let fim: Double
+        switch (faixa.minimo, faixa.maximo) {
+        case let (.some(minimo), .some(maximo)):
+            let folga = max((maximo - minimo) / 4, 1)
+            inicio = minimo - folga
+            fim = maximo + folga
+        case let (.none, .some(maximo)):
+            inicio = maximo - folgaDaEscala
+            fim = maximo + folgaDaEscala / 4
+        case let (.some(minimo), .none):
+            inicio = minimo - folgaDaEscala / 4
+            fim = minimo + folgaDaEscala
+        case (.none, .none):
+            return 0.5
+        }
+        guard fim > inicio else { return 0.5 }
+        return min(max((leitura - inicio) / (fim - inicio), 0), 1)
+    }
+
+    /// Dentro da faixa, mas no décimo mais próximo de um dos limites.
+    static func pertoDoLimite(_ leitura: Double, em faixa: FaixaTemperatura) -> Bool {
+        guard let minimo = faixa.minimo, let maximo = faixa.maximo, maximo > minimo else {
+            return false
+        }
+        let margem = (maximo - minimo) * 0.1
+        return leitura - minimo < margem || maximo - leitura < margem
     }
 
     private func ultimaLeitura(de equipamento: Equipamento) -> MedicaoDeTemperatura? {

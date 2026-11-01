@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
-      - run: node --test ferramentas/testar-vercel.mjs ferramentas/testar-publicacao.mjs
+      - run: node --test ferramentas/testar-vercel.mjs ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
   # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
@@ -97,11 +97,23 @@ jobs:
       - run: npx e2e-web install chromium --with-deps
       # Uma execução por alvo, cada uma com o seu relatório: a segunda não
       # apaga os traços da primeira. As duas rodam mesmo se a primeira falhar.
+      # Se todas as falhas de um alvo forem queda do serviço do Jev
+      # (MODEL_PROVIDER_FAILED, nenhuma asserção julgada), os arquivos atingidos
+      # rodam de novo uma vez, na hora (ferramentas/e2e-queda-do-jev.mjs).
+      # Reprovação de verdade fica vermelha sem nova tentativa.
       - name: Rodar a fatia da suíte
         run: |
           falhou=0
           while read -r alvo arquivos; do
-            npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo" $arquivos < /dev/null || falhou=1
+            if ! npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo" $arquivos < /dev/null; then
+              queda=$(node ferramentas/e2e-queda-do-jev.mjs ".e2e/$alvo/report.json")
+              if [ -n "$queda" ]; then
+                echo "::warning::O serviço do Jev não respondeu em $alvo; nova tentativa só de: $queda"
+                npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo-nova-tentativa" $queda < /dev/null || falhou=1
+              else
+                falhou=1
+              fi
+            fi
           done < <(node ferramentas/fatias-e2e.mjs ${{ matrix.fatia }} 12)
           exit $falhou
       # `.e2e/` começa com ponto: sem `include-hidden-files` o upload não

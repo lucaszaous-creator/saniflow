@@ -30,6 +30,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -278,15 +281,16 @@ private fun BlocoDoItemDoModelo(
     val cores = LocalCores.current
     val campo = "item:$indice"
     Column(
-        Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel)
-            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2)).padding(Medidas.espaco),
-        verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
+        // Cartão do padrão: raio 24, borda `linha`, padding de 20.
+        Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(Medidas.espaco)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Item ${indice + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = cores.tinta)
-            if (indice > 0) Text("Subir", Modifier.clickable { aoMover(-1) }.padding(8.dp), style = MaterialTheme.typography.labelMedium, color = cores.acento)
-            if (indice < total - 1) Text("Descer", Modifier.clickable { aoMover(1) }.padding(8.dp), style = MaterialTheme.typography.labelMedium, color = cores.acento)
-            if (total > 1) Text("Remover", Modifier.clickable(onClick = aoRemover).padding(8.dp), style = MaterialTheme.typography.labelMedium, color = cores.critico)
+            Text("Item ${indice + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+            if (indice > 0) AcaoDeTexto("Subir", cores.acento) { aoMover(-1) }
+            if (indice < total - 1) AcaoDeTexto("Descer", cores.acento) { aoMover(1) }
+            if (total > 1) AcaoDeTexto("Remover", cores.critico, aoRemover)
         }
         CampoDeFormulario(rotulo = "Bloco", valor = item.bloco, aoMudar = { valor -> aoMudar { it.copy(bloco = valor) } },
             dica = "Higienização", erro = erro("$campo:bloco"))
@@ -294,9 +298,12 @@ private fun BlocoDoItemDoModelo(
         if (sugestoes.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 sugestoes.take(8).forEach { bloco ->
-                    Text(bloco, Modifier.clip(RoundedCornerShape(50.dp)).background(cores.acentoFundo)
-                        .clickable { aoMudar { it.copy(bloco = bloco) } }.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.bodySmall, color = cores.acentoForte)
+                    // Sugestão em pílula clara com alvo de toque de 48dp, como os filtros do padrão.
+                    Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(cores.acentoFundo)
+                        .clickable { aoMudar { it.copy(bloco = bloco) } }.padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(bloco, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.acentoForte)
+                    }
                 }
             }
         }
@@ -329,7 +336,7 @@ private fun BlocoDoItemDoModelo(
                 aoMudar = { valor -> aoMudar { it.copy(opcoes = valor) } }, dica = "Funcionando\nDesligado *",
                 apoio = "Uma opção por linha. Termine com * a opção não conforme.", erro = erro("$campo:opcoes"), linhas = 4)
             TipoDeItem.SIM_NAO -> {
-                Text("Qual resposta é não conforme?", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                RotuloDeCampo("Qual resposta é não conforme?")
                 SeletorDeOpcoes(opcoes = listOf(false, true), escolhida = item.naoConformeQuandoSim,
                     rotulo = { if (it) "Sim" else "Não" }, aoEscolher = { valor -> aoMudar { it.copy(naoConformeQuandoSim = valor) } })
             }
@@ -341,7 +348,7 @@ private fun BlocoDoItemDoModelo(
             aoMudar = { valor -> aoMudar { it.copy(normaReferencia = valor) } }, dica = "RDC 216/2004", apoio = "Opcional.",
             erro = erro("$campo:norma"))
         if (!item.tipo.informativo) {
-            Text("Gravidade padrão do apontamento", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+            RotuloDeCampo("Gravidade padrão do apontamento")
             SeletorDeOpcoes(opcoes = Gravidade.entries, escolhida = item.gravidadePadrao, rotulo = { it.rotulo },
                 aoEscolher = { valor -> aoMudar { it.copy(gravidadePadrao = valor) } })
             LinhaDeChave("Exige foto quando não conforme", item.exigeFotoQuandoNaoConforme) { valor ->

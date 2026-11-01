@@ -2,15 +2,9 @@ package br.com.saniflow.telas
 
 import android.content.ClipData
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,11 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.dados.ExportadorDeRegistros
 import br.com.saniflow.dados.Sessao
@@ -31,6 +22,7 @@ import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
 import br.com.saniflow.design.Regua
+import br.com.saniflow.design.SeletorDeOpcoes
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,7 +43,7 @@ fun SecaoDeExportacao(app: SaniflowApp, sessao: Sessao.Estado) {
 
     Column {
         Text("Exportar registros (CSV)", Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
-            style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         Text(
             "Temperaturas, resfriamentos, lotes e baixas, visitas, não conformidades, documentos e agenda de " +
                 "${sessao.nomeDaUnidadeAtual.ifBlank { "unidade ativa" }}, em um .zip com uma planilha por área. Abre no Excel." +
@@ -60,20 +52,15 @@ fun SecaoDeExportacao(app: SaniflowApp, sessao: Sessao.Estado) {
             style = MaterialTheme.typography.bodySmall,
             color = cores.tinta3
         )
-        Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto).selectableGroup()) {
-            PeriodoDaExportacao.entries.forEach { opcao ->
-                Row(
-                    Modifier.fillMaxWidth()
-                        .selectable(selected = periodo == opcao, enabled = !gerando, role = Role.RadioButton) { periodo = opcao }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RadioButton(selected = periodo == opcao, onClick = null, enabled = !gerando)
-                    Text(opcao.rotulo, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
-                }
-            }
-        }
+        // Período em botões lado a lado, como as escolhas curtas do formulário.
+        SeletorDeOpcoes(
+            opcoes = PeriodoDaExportacao.entries,
+            escolhida = periodo,
+            rotulo = { it.rotulo },
+            modifier = Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
+            habilitada = { !gerando },
+            aoEscolher = { periodo = it }
+        )
         BotaoSecundario(
             texto = if (gerando) "Preparando o arquivo…" else "Exportar registros (CSV)",
             habilitado = !gerando && sessao.unidadeAtual != null,

@@ -75,6 +75,10 @@ window.BopraI18nEs = {
     'Plano demonstrativo': 'Plan de demostración',
 
     // Visão geral
+    // A saudação marca o nome à parte (destaque azul): o trecho antes do nome vem sozinho.
+    'Bom dia,': 'Buenos días,',
+    'Boa tarde,': 'Buenas tardes,',
+    'Boa noite,': 'Buenas noches,',
     'Pendências da operação, leituras recentes e situação das unidades.': 'Pendientes de la operación, lecturas recientes y situación de las unidades.',
     'Pendências críticas': 'Pendientes críticos',
     'pedem ação antes de tudo': 'requieren acción antes que nada',

@@ -82,9 +82,9 @@ fun ReguaDeFaixas(
                 Column(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(Medidas.raio1))
+                        .clip(RoundedCornerShape(Medidas.raio2))
                         .background(if (ativa) cores.acentoFundo else cores.papel)
-                        .border(1.dp, if (ativa) cores.acento else cores.linha2, RoundedCornerShape(Medidas.raio1))
+                        .border(1.dp, if (ativa) cores.acento else cores.linha, RoundedCornerShape(Medidas.raio2))
                         .selectable(selected = ativa, onClick = { aoEscolher(faixa.rotulo) })
                         .padding(top = 12.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -122,8 +122,8 @@ fun ReguaDeFaixas(
  *
  * Mesma gramática de `LinhaDeValidade`, e pelo mesmo motivo: esta é a outra lista
  * que a cozinha varre de luva, comparando número com número na vertical. O estado
- * sai pela barra lateral e pelo fundo tonal, o que libera a direita para a
- * leitura em mono.
+ * sai pela bolinha e pelo fundo crítico, o que libera a direita para a leitura
+ * em mono.
  */
 @Composable
 fun LinhaDeEquipamento(
@@ -135,30 +135,33 @@ fun LinhaDeEquipamento(
     aoTocar: (() -> Unit)? = null
 ) {
     val cores = LocalCores.current
-    val (frente, fundo) = when (tom) {
-        TomDeSelo.CRITICO -> cores.critico to cores.criticoFundo
-        TomDeSelo.ATENCAO -> cores.atencao to cores.atencaoFundo
-        TomDeSelo.INFO -> cores.info to cores.infoFundo
-        TomDeSelo.OK -> cores.ok to cores.papel
-        TomDeSelo.NEUTRO -> cores.linha to cores.papel
+    val frente = when (tom) {
+        TomDeSelo.CRITICO -> cores.critico
+        TomDeSelo.ATENCAO -> cores.atencao
+        TomDeSelo.INFO -> cores.info
+        TomDeSelo.OK -> cores.ok
+        TomDeSelo.NEUTRO -> cores.tinta4
     }
+    val critica = tom == TomDeSelo.CRITICO
+    val forma = RoundedCornerShape(20.dp)
 
     Row(
         modifier
             .fillMaxWidth()
             .padding(horizontal = Medidas.margem, vertical = 5.dp)
-            .clip(RoundedCornerShape(Medidas.raio2))
-            .background(fundo)
-            .border(1.dp, cores.linha2, RoundedCornerShape(Medidas.raio2))
+            .clip(forma)
+            .background(if (critica) cores.criticoFundo else cores.papel)
+            .border(1.dp, if (critica) cores.criticoBorda else cores.linha, forma)
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
-            .heightIn(min = 88.dp),
+            .heightIn(min = 80.dp)
+            .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.width(3.dp).heightIn(min = 52.dp).background(frente))
+        BolinhaDeEstado(corDaBolinha(tom))
         Column(
             Modifier
                 .weight(1f)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 12.dp, vertical = 14.dp)
         ) {
             Text(
                 nome,
@@ -178,7 +181,7 @@ fun LinhaDeEquipamento(
             leitura,
             Modifier.padding(end = Medidas.margem),
             style = leituraMono(),
-            color = if (tom == TomDeSelo.NEUTRO) cores.tinta4 else frente,
+            color = frente,
             maxLines = 1
         )
     }

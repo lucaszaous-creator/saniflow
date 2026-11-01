@@ -80,6 +80,11 @@ import br.com.saniflow.core.painel.UnidadeNaCarteira
 import br.com.saniflow.core.painel.iniciais
 import br.com.saniflow.core.painel.mesCurto
 import br.com.saniflow.design.BarraDeProgresso
+import br.com.saniflow.design.BarraNoite
+import br.com.saniflow.design.CartaoNoite
+import br.com.saniflow.design.QuadroDeIcone
+import br.com.saniflow.design.TextoSobreNoite
+import br.com.saniflow.design.brilhoDeAcao
 import br.com.saniflow.design.EntradaSuave
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Monoespacada
@@ -245,6 +250,11 @@ private fun LinhaDoDia(item: ItemDoDia, acoes: AcoesDoInicio, aoContinuarVisita:
         item.visitaId != null -> ({ aoContinuarVisita(item) })
         else -> acoes.aoAbrirAgenda
     }
+    // Visita em andamento é o cartão escuro da tela, como no mockup do celular.
+    if (item.acao == AcaoNoDia.CONTINUAR) {
+        LinhaDoDiaEmAndamento(item, aoTocar)
+        return
+    }
     CartaoDoInicio(Modifier.then(if (item.momento == MomentoNoDia.FEITO) Modifier.alpha(.62f) else Modifier)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.widthIn(min = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -270,6 +280,38 @@ private fun LinhaDoDia(item: ItemDoDia, acoes: AcoesDoInicio, aoContinuarVisita:
                 primario = item.acao == AcaoNoDia.CONTINUAR,
                 aoTocar = aoTocar
             )
+        }
+    }
+}
+
+/** O compromisso que está acontecendo agora, no cartão `noite` com o progresso em `menta`. */
+@Composable
+private fun LinhaDoDiaEmAndamento(item: ItemDoDia, aoTocar: () -> Unit) {
+    val cores = LocalCores.current
+    CartaoNoite {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(item.titulo, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+                color = TextoSobreNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(item.rotuloDoMomento,
+                Modifier.clip(CircleShape).background(cores.menta.copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                color = cores.menta, maxLines = 1)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("%02d:%02d".format(item.hora.hour, item.hora.minute),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold),
+                color = cores.noiteTexto, maxLines = 1)
+            Text(item.detalhe, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = cores.noiteTexto,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        item.progresso?.let { BarraNoite(it) }
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).background(TextoSobreNoite)
+                .clickable(role = Role.Button, onClick = aoTocar),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Continuar", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = cores.noite, maxLines = 1)
         }
     }
 }
@@ -302,11 +344,13 @@ private fun BlocoDeAtencao(alertas: List<AlertaDoPainel>, acoes: AcoesDoInicio) 
 @Composable
 internal fun CartaoDeAlerta(alerta: AlertaDoPainel, modifier: Modifier, aoTocar: () -> Unit) {
     val cores = LocalCores.current
-    val (frente, fundo) = when (alerta.gravidade) {
-        GravidadeDoAlerta.CRITICA -> cores.critico to cores.criticoFundo
-        GravidadeDoAlerta.ATENCAO -> cores.atencao to cores.atencaoFundo
-        GravidadeDoAlerta.INFORMATIVA -> cores.info to cores.infoFundo
+    val tom = when (alerta.gravidade) {
+        GravidadeDoAlerta.CRITICA -> TomDeSelo.CRITICO
+        GravidadeDoAlerta.ATENCAO -> TomDeSelo.ATENCAO
+        GravidadeDoAlerta.INFORMATIVA -> TomDeSelo.INFO
     }
+    val critica = tom == TomDeSelo.CRITICO
+    val forma = RoundedCornerShape(20.dp)
     val icone: ImageVector = when (alerta.tipo) {
         TipoDeAlerta.ACOES_ATRASADAS -> Icons.Outlined.TaskAlt
         TipoDeAlerta.OCORRENCIAS -> Icons.Outlined.ReportProblem
@@ -314,18 +358,22 @@ internal fun CartaoDeAlerta(alerta: AlertaDoPainel, modifier: Modifier, aoTocar:
         TipoDeAlerta.LOTES_DE_HOJE -> Icons.Outlined.Schedule
         TipoDeAlerta.DOCUMENTOS -> Icons.Outlined.Description
     }
+    // Indicador do padrão: quadro de ícone colorido, número grande em Bricolage
+    // e rótulo; o crítico ganha `criticoFundo` com `criticoBorda`.
     Column(
-        modifier.heightIn(min = 92.dp).clip(RoundedCornerShape(14.dp)).background(fundo)
+        modifier.heightIn(min = 120.dp).clip(forma)
+            .background(if (critica) cores.criticoFundo else cores.papel)
+            .border(1.dp, if (critica) cores.criticoBorda else cores.linha, forma)
             .clickable(role = Role.Button, onClick = aoTocar)
             .semantics(mergeDescendants = true) { contentDescription = "${alerta.valor} ${alerta.rotulo}" }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(icone, contentDescription = null, tint = frente, modifier = Modifier.size(18.dp))
-        Text(alerta.valor, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 21.sp),
-            color = frente, maxLines = 1)
-        Text(alerta.rotulo, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, lineHeight = 15.sp),
-            color = frente, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        QuadroDeIcone(icone, tom)
+        Text(alerta.valor, style = MaterialTheme.typography.displayMedium,
+            color = if (critica) cores.critico else cores.tinta, maxLines = 1)
+        Text(alerta.rotulo, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = cores.tinta2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -360,7 +408,7 @@ private fun BlocoNotaDoDia(tendencia: TendenciaDaNota, acoes: AcoesDoInicio) {
                 Column(Modifier.weight(1f)) {
                     Text("${hoje.valor}",
                         Modifier.semantics { contentDescription = "Nota de hoje: ${hoje.valor} de 100, ${hoje.semaforo.rotulo}" },
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.displayMedium.copy(fontSize = 38.sp, lineHeight = 40.sp),
                         color = if (hoje.semaforo == SemaforoDaCarteira.VERDE) cores.tinta else cor, maxLines = 1)
                     Text(pior?.let { "Pesa mais: ${it.nome.lowercase()}" } ?: "Rotina em dia",
                         style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 1)
@@ -429,7 +477,7 @@ private fun BlocoDeConformidade(conformidade: ConformidadeDaUnidade?, nomeDaUnid
                 Column(Modifier.weight(1f)) {
                     Text("${conformidade.atual.percentual}%",
                         Modifier.semantics { contentDescription = "Nota da última visita: ${conformidade.atual.percentual}%" },
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.displayMedium.copy(fontSize = 38.sp, lineHeight = 40.sp),
                         color = when (conformidade.faixa) {
                             FaixaDeConformidade.CRITICA -> cores.critico
                             FaixaDeConformidade.ATENCAO -> cores.atencao
@@ -591,14 +639,16 @@ private fun BlocoDaEquipe(equipe: EquipeDaSemana, aoAbrirAgenda: () -> Unit) {
 private fun BotaoNovo(modifier: Modifier, aoTocar: () -> Unit) {
     val cores = LocalCores.current
     val forma = RoundedCornerShape(16.dp)
+    val frente = if (cores.escuro) cores.papel else Color.White
     Row(
-        modifier.shadow(8.dp, forma).clip(forma).background(cores.acento)
+        modifier.then(if (cores.escuro) Modifier.shadow(8.dp, forma) else Modifier.brilhoDeAcao(forma, cores.acento))
+            .clip(forma).background(cores.acento)
             .clickable(role = Role.Button, onClick = aoTocar)
-            .heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+            .heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Text("Novo", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+        Icon(Icons.Outlined.Add, contentDescription = null, tint = frente, modifier = Modifier.size(20.dp))
+        Text("Novo", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = frente)
     }
 }
 
@@ -615,7 +665,7 @@ private fun FolhaDoNovo(podeAgendar: Boolean, acoes: AcoesDoInicio, aoFechar: ()
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Novo", Modifier.padding(start = 4.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.titleLarge, color = cores.tinta)
+                style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
             OpcaoDoNovo(Icons.Outlined.Checklist, "Iniciar visita", "Roteiro na unidade atual") { aoFechar(); acoes.aoAbrirVisitas() }
             if (podeAgendar) {
                 OpcaoDoNovo(Icons.Outlined.CalendarMonth, "Agendar", "Compromisso para você ou para a equipe") {

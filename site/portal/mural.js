@@ -84,7 +84,7 @@
       if (!m && !falha) void carregar();
       const gestao = ehGestao();
       const acoes = gestao ? '<div class="page-header-actions"><button class="button button-primary" type="button" data-mural-new>Novo aviso</button></div>' : '';
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">EQUIPE</span><h1 tabindex="-1">Mural</h1><p>${gestao ? 'Avisos para a equipe da cozinha e para os clientes, com confirmação de leitura.' : 'Avisos da consultoria para a sua unidade. Confirme quando tiver lido.'}</p></div>${acoes}</header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Mural</h1><p>${gestao ? 'Avisos para a equipe da cozinha e para os clientes, com confirmação de leitura.' : 'Avisos da consultoria para a sua unidade. Confirme quando tiver lido.'}</p></div>${acoes}</header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-mural-retry>Tentar de novo</button></div>`;
       if (!m) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando o mural…</p></section>`;
       const vigentes = m.avisos.filter(emVigor), antigos = m.avisos.filter(a => !emVigor(a));

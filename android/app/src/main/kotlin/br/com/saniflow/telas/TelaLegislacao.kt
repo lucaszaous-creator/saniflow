@@ -64,6 +64,8 @@ import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Nota
 import br.com.saniflow.design.PadraoVisual
 import br.com.saniflow.design.Selo
@@ -137,16 +139,16 @@ private fun ListaDeNormas(catalogo: CatalogoDeLegislacao, aoVoltar: () -> Unit, 
         }
         if (mudancas.isNotEmpty() && !filtrando) {
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SecaoDoInicio("Mudança programada", Modifier.semantics { heading() })
                     CartaoDoInicio {
                         mudancas.forEach { n ->
                             val data = Legislacao.dataBr(n.mudanca!!.data)
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { aoAbrir(n.id) }
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button) { aoAbrir(n.id) }
                                 .semantics(mergeDescendants = true) { contentDescription = "$data, ${n.sigla}: ${n.mudanca.texto} Abrir norma." }
                                 .heightIn(min = 48.dp).padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                                Text(data, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.atencao)
+                                Text(data, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold), color = cores.atencao)
                                 Column(Modifier.weight(1f)) {
                                     Text(n.sigla + (n.uf?.let { " ($it)" } ?: ""), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = cores.tinta)
                                     Text(n.mudanca.texto, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
@@ -182,14 +184,14 @@ private fun LinhaDeNorma(norma: Norma, situacao: SituacaoDaNorma, aoTocar: () ->
     val cores = LocalCores.current
     val forma = RoundedCornerShape(PadraoVisual.raioDoCartao)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(forma).background(cores.papel)
+        Modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 5.dp).clip(forma).background(cores.papel)
             .border(1.dp, cores.linha, forma).clickable(role = Role.Button, onClick = aoTocar)
             .semantics(mergeDescendants = true) { contentDescription = "${norma.sigla}, ${situacao.rotulo}. ${norma.titulo}. ${norma.lugar}" }
-            .padding(14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(norma.sigla, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            Text(norma.sigla, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
             Text(norma.titulo, style = MaterialTheme.typography.bodySmall, color = cores.tinta2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Selo(situacao.rotulo, tomDe(situacao))
@@ -210,13 +212,13 @@ private fun FiltroSuspenso(rotulo: String, valor: String, opcoes: List<Pair<Stri
     val forma = RoundedCornerShape(PadraoVisual.raioDoCampo)
     Box {
         Row(
-            Modifier.heightIn(min = PadraoVisual.alvoDeToque).clip(forma).background(cores.papel2).border(1.dp, cores.linha2, forma)
+            Modifier.heightIn(min = PadraoVisual.alvoDeToque).clip(forma).background(cores.papel).border(1.dp, cores.linhaForte, forma)
                 .clickable(role = Role.DropdownList) { aberto = true }
                 .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }
                 .padding(start = 14.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(valor, style = MaterialTheme.typography.bodyMedium, color = cores.tinta, maxLines = 1)
+            Text(valor, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta, maxLines = 1)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = cores.tinta3)
         }
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
@@ -240,7 +242,7 @@ private fun DetalheDaNorma(catalogo: CatalogoDeLegislacao, norma: Norma, aoVolta
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PadraoVisual.margem, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(norma.titulo, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text(norma.titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
         Selo(situacao.rotulo, tomDe(situacao))
         if (situacao.chave == SituacaoDaNorma.Chave.MUDANCA && norma.mudanca != null) {
             Nota("${Legislacao.dataBr(norma.mudanca.data)}: ${norma.mudanca.texto}", tom = TomDeSelo.ATENCAO)
@@ -269,7 +271,7 @@ private fun DetalheDaNorma(catalogo: CatalogoDeLegislacao, norma: Norma, aoVolta
         if (falhaDoLink) Nota("Não há navegador para abrir o link neste aparelho.", tom = TomDeSelo.CRITICO)
         norma.fontes.forEach { fonte ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio1))
                     .clickable(role = Role.Button) { falhaDoLink = runCatching { abrirLink.openUri(fonte.url) }.isFailure }
                     .semantics(mergeDescendants = true) { contentDescription = "${fonte.rotulo}. Abre no navegador." }
                     .heightIn(min = PadraoVisual.alvoDeToque).padding(vertical = 6.dp),
@@ -288,5 +290,5 @@ private fun DetalheDaNorma(catalogo: CatalogoDeLegislacao, norma: Norma, aoVolta
 @Composable
 private fun TituloDoDetalhe(texto: String) {
     Text(texto, Modifier.padding(top = 6.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = LocalCores.current.tinta)
+        style = MaterialTheme.typography.titleLarge, color = LocalCores.current.tinta)
 }

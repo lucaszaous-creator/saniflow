@@ -55,6 +55,7 @@ import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Monoespacada
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
 import kotlinx.coroutines.launch
@@ -148,12 +149,13 @@ private fun ListaDeCursos(catalogo: CatalogoDeTreinamentos, estado: Treinamentos
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(c.titulo, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
                         Text(c.resumo, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
-                        Text("${c.duracaoMinutos} min · ${c.licoes.size} lições · nota mínima ${c.notaMinima}%", style = MaterialTheme.typography.labelSmall, color = cores.tinta3)
+                        // Duração, lições e nota são contagens: em mono, como os dados do padrão.
+                        Text("${c.duracaoMinutos} min · ${c.licoes.size} lições · nota mínima ${c.notaMinima}%", style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada), color = cores.tinta3)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (aguardando) Selo("Aguardando envio", TomDeSelo.INFO)
                         else Selo(r.texto, when (r.tom) { RotuloDoTreinamento.Tom.OK -> TomDeSelo.OK; RotuloDoTreinamento.Tom.ATENCAO -> TomDeSelo.ATENCAO; RotuloDoTreinamento.Tom.CRITICO -> TomDeSelo.CRITICO; else -> TomDeSelo.NEUTRO })
-                        r.apoio?.takeIf { !aguardando }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = cores.tinta3) }
+                        r.apoio?.takeIf { !aguardando }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
                     }
                 }
             }
@@ -216,7 +218,7 @@ private fun CursoEmAndamento(curso: CursoDeTreinamento, local: TreinamentosLocal
             passo < total -> {
                 val l = curso.licoes[passo]
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(Medidas.margem), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item { Text(l.titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta) }
+                    item { Text(l.titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = cores.tinta) }
                     items(l.conteudo) { p ->
                         if (p.startsWith("• ")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("•", style = MaterialTheme.typography.bodyLarge, color = cores.acento)
@@ -241,7 +243,7 @@ private fun CursoEmAndamento(curso: CursoDeTreinamento, local: TreinamentosLocal
                             Text("${i + 1}. ${q.enunciado}", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
                             q.alternativas.forEachIndexed { j, alternativa ->
                                 val marcada = respostas[q.id] == j
-                                val forma = RoundedCornerShape(12.dp)
+                                val forma = RoundedCornerShape(Medidas.raio2)
                                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(forma)
                                     .background(if (marcada) cores.acentoFundo else cores.papel)
                                     .border(1.dp, if (marcada) cores.acento else cores.linha, forma)
@@ -278,9 +280,11 @@ private fun Resultado(curso: CursoDeTreinamento, d: Desfecho, modifier: Modifier
                 is Desfecho.Guardado -> Triple("Respostas guardadas no aparelho",
                     "Sem internet agora. As respostas vão para o servidor na próxima vez que você abrir Treinamentos com sinal, e só então a nota vale. Pela sua conta, foram ${d.acertos} acertos de ${d.total}.", cores.info)
             }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(cores.papel).border(1.dp, tom, RoundedCornerShape(14.dp))
-                .semantics(mergeDescendants = true) { contentDescription = "$titulo. $texto" }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(titulo, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+            // Cartão de resultado no fundo claro do estado (verde, âmbar ou azul), sem borda colorida.
+            val fundo = when (tom) { cores.ok -> cores.okFundo; cores.atencao -> cores.atencaoFundo; else -> cores.acentoFundo }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3)).background(fundo)
+                .semantics(mergeDescendants = true) { contentDescription = "$titulo. $texto" }.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                 Text(texto, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
             }
         }

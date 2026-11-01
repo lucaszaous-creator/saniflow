@@ -44,6 +44,10 @@ import br.com.saniflow.dados.repositorio.RepositorioDoPainel
 import br.com.saniflow.design.BarraDeProgresso
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.BotaoSecundario
+import br.com.saniflow.design.BarraNoite
+import br.com.saniflow.design.CartaoNoite
+import br.com.saniflow.design.LinhaDeEstado
+import br.com.saniflow.design.TextoSobreNoite
 import br.com.saniflow.design.EntradaSuave
 import br.com.saniflow.design.EstadoVazio
 import br.com.saniflow.design.LocalCores
@@ -129,32 +133,31 @@ internal fun InicioDaCozinha(
     }
 }
 
-/** O cartão escuro do topo: o turno, o progresso e o que fazer agora. */
+/**
+ * O cartão escuro do topo: o turno, o progresso e o que fazer agora.
+ *
+ * É o cartão `noite` da tela, com o progresso em `menta`. O «TURNO» saiu da
+ * fonte mono: rótulo em mono e caixa alta acima de título não é do padrão.
+ */
 @Composable
 private fun CartaoDoTurno(painel: RepositorioDoPainel.PainelDaCozinha) {
     val cores = LocalCores.current
     val resumo = painel.resumo
-    // No tema claro o cartão é tinta sobre papel invertido, como no mockup; no
-    // escuro a «tinta» já é clara, então o cartão usa o papel mais alto.
-    val fundo = if (cores.escuro) cores.papel3 else cores.tinta
-    val frente = if (cores.escuro) cores.tinta else Color.White
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fundo)
-            .semantics(mergeDescendants = true) {
-                contentDescription = "${resumo.titulo()}. ${resumo.progresso()}. ${resumo.rotuloDaProxima()}"
-            }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    CartaoNoite(
+        Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "${resumo.titulo()}. ${resumo.progresso()}. ${resumo.rotuloDaProxima()}"
+        }
     ) {
-        Text("TURNO", style = MaterialTheme.typography.labelSmall.copy(fontFamily = Monoespacada, letterSpacing = 1.sp),
-            color = frente.copy(alpha = .7f))
-        Text(resumo.titulo(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp),
-            color = frente, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        BarraDeProgresso(resumo.fracao, cor = if (cores.escuro) cores.acento else Color(0xFF7FA2FF))
+        Text("TURNO", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = cores.noiteTexto)
+        Text(resumo.titulo(), style = MaterialTheme.typography.headlineSmall,
+            color = TextoSobreNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BarraNoite(resumo.fracao)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(resumo.progresso(), style = MaterialTheme.typography.bodySmall, color = frente.copy(alpha = .85f), maxLines = 1)
+            Text(resumo.progresso(), style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada),
+                color = cores.noiteTexto, maxLines = 1)
             Text(resumo.rotuloDaProxima(), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = frente, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                color = TextoSobreNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -173,55 +176,44 @@ private fun BlocoDeTarefas(tarefas: List<TarefaDoTurno>, acoes: AcoesDoInicio) {
             if (tarefas.isEmpty()) {
                 Text("Nenhum equipamento exige leitura neste turno.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
             }
-            tarefas.forEachIndexed { indice, tarefa ->
-                if (indice > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(cores.linha2))
-                LinhaDeTarefa(tarefa, acoes)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tarefas.forEach { tarefa -> LinhaDeTarefa(tarefa, acoes) }
             }
         }
     }
 }
 
+/** Tarefa do turno como linha de pendência: bolinha do estado e valor em mono ou a ação. */
 @Composable
 private fun LinhaDeTarefa(tarefa: TarefaDoTurno, acoes: AcoesDoInicio) {
     val cores = LocalCores.current
-    val (icone, cor, fundo) = when (tarefa.urgencia) {
-        UrgenciaDaTarefa.FORA_DA_FAIXA -> Triple(Icons.Outlined.WarningAmber, cores.critico, cores.criticoFundo)
-        UrgenciaDaTarefa.EM_CURSO -> Triple(Icons.Outlined.Schedule, cores.atencao, cores.atencaoFundo)
-        UrgenciaDaTarefa.PENDENTE -> Triple(Icons.Outlined.Thermostat, cores.tinta2, cores.papel3)
-        UrgenciaDaTarefa.FEITA -> Triple(Icons.Outlined.Check, cores.ok, cores.okFundo)
+    val tom = when (tarefa.urgencia) {
+        UrgenciaDaTarefa.FORA_DA_FAIXA -> TomDeSelo.CRITICO
+        UrgenciaDaTarefa.EM_CURSO -> TomDeSelo.ATENCAO
+        UrgenciaDaTarefa.PENDENTE -> TomDeSelo.NEUTRO
+        UrgenciaDaTarefa.FEITA -> TomDeSelo.OK
     }
     val abrir: () -> Unit = when (tarefa.tipo) {
         TipoDeTarefa.MEDIR -> acoes.aoAbrirTemperaturas
         TipoDeTarefa.RESFRIAMENTO -> ({ acoes.aoAbrirResfriamento(tarefa.referencia) })
     }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = abrir)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        IconeDaLinha(icone, cor, fundo)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(tarefa.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (tarefa.feita) cores.tinta3 else cores.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(tarefa.detalhe, style = MaterialTheme.typography.bodySmall, color = cores.tinta3,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val lateral = tarefa.lateral
-        when {
-            tarefa.tipo == TipoDeTarefa.MEDIR && !tarefa.feita ->
-                BotaoDaLinha("Medir", primario = tarefa.urgencia == UrgenciaDaTarefa.FORA_DA_FAIXA, aoTocar = abrir)
-            lateral != null -> Text(
-                lateral,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold),
-                color = when (tarefa.urgencia) {
-                    UrgenciaDaTarefa.FEITA -> cores.ok
-                    UrgenciaDaTarefa.FORA_DA_FAIXA -> cores.critico
-                    else -> cores.atencao
-                },
-                maxLines = 1
-            )
-        }
-    }
+    val medir = tarefa.tipo == TipoDeTarefa.MEDIR && !tarefa.feita
+    LinhaDeEstado(
+        titulo = tarefa.titulo,
+        tom = tom,
+        detalhe = tarefa.detalhe,
+        valor = if (medir) null else tarefa.lateral,
+        corDoTitulo = if (tarefa.feita) cores.tinta3 else null,
+        corDoValor = when (tarefa.urgencia) {
+            UrgenciaDaTarefa.FEITA -> cores.ok
+            UrgenciaDaTarefa.FORA_DA_FAIXA -> cores.critico
+            else -> cores.atencao
+        },
+        acessorio = if (medir) ({
+            BotaoDaLinha("Medir", primario = tarefa.urgencia == UrgenciaDaTarefa.FORA_DA_FAIXA, aoTocar = abrir)
+        }) else null,
+        aoTocar = abrir
+    )
 }
 
 @Composable
@@ -230,25 +222,16 @@ private fun BlocoVencemHoje(lotes: List<LoteDeHoje>, acoes: AcoesDoInicio) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SecaoDoInicio("Vencem hoje", apoio = lotes.size.toString(), acao = "Validades", aoTocarAcao = acoes.aoAbrirValidades)
         CartaoDoInicio {
-            lotes.forEachIndexed { indice, item ->
-                if (indice > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(cores.linha2))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button, onClick = { acoes.aoAbrirLote(item.lote.id) })
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    IconeDaLinha(Icons.Outlined.Schedule,
-                        if (item.vencido) cores.critico else cores.atencao,
-                        if (item.vencido) cores.criticoFundo else cores.atencaoFundo)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("${item.lote.nomeDoProduto} · ${item.lote.codigo}",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = cores.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(item.detalhe, style = MaterialTheme.typography.bodySmall, color = cores.tinta3,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Selo(item.lateral, if (item.vencido) TomDeSelo.CRITICO else TomDeSelo.ATENCAO)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                lotes.forEach { item ->
+                    val tom = if (item.vencido) TomDeSelo.CRITICO else TomDeSelo.ATENCAO
+                    LinhaDeEstado(
+                        titulo = "${item.lote.nomeDoProduto} · ${item.lote.codigo}",
+                        tom = tom,
+                        detalhe = item.detalhe,
+                        acessorio = { Selo(item.lateral, tom) },
+                        aoTocar = { acoes.aoAbrirLote(item.lote.id) }
+                    )
                 }
             }
         }

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -188,7 +189,7 @@ fun TelaEquipamento(equipamentoId: Id?, aoSalvar: () -> Unit, aoVoltar: () -> Un
                     CampoDeFormulario(rotulo = "Máximo (°C)", valor = estado.maximo, aoMudar = { valor -> modelo.atualizar { it.copy(maximo = valor) } },
                         modifier = Modifier.weight(1f), dica = "5", teclado = KeyboardType.Text)
                 }
-                Text("Turnos obrigatórios", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                Text("Turnos obrigatórios", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                 Turno.entries.forEach { turno ->
                     LinhaDeChave(turno.rotulo, turno in estado.turnos) { ligado ->
                         modelo.atualizar { it.copy(turnos = if (ligado) it.turnos + turno else it.turnos - turno) }

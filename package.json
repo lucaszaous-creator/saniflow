@@ -9,7 +9,7 @@
     "build": "node ferramentas/build-vercel.mjs",
     "vercel-build": "node ferramentas/build-vercel.mjs",
     "dev": "npm --prefix api run local:simulado",
-    "test": "npm --prefix api test && node --test ferramentas/testar-vercel.mjs ferramentas/testar-publicacao.mjs",
+    "test": "npm --prefix api test && node --test ferramentas/testar-vercel.mjs ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs",
     "test:api": "npm --prefix api test",
     "test:vercel": "node --test ferramentas/testar-vercel.mjs",
     "test:publicacao": "node --test ferramentas/testar-publicacao.mjs",

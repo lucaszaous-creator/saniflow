@@ -36,25 +36,16 @@ struct TelaInicio: View {
             }
             .font(Tipografia.miudo)
             .padding(.horizontal, Medidas.margem)
-
-            CabecalhoDeTela(
-                titulo: sessao.nomeDaUnidadeAtual.isEmpty ? "Bopra" : sessao.nomeDaUnidadeAtual,
-                subtitulo: resumo?.situacao.rotulo
-            ) {
-                if let resumo {
-                    Selo(texto: resumo.situacao.selo, tom: tomDe(resumo.situacao))
-                }
-            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
 
             if let estadoDaFila, !estadoDaFila.emDia {
                 FaixaDeSincronizacao(texto: estadoDaFila.rotulo(agora: .now))
             }
-            Button("Ver pendências de sincronização") { mostrandoPendencias = true }
-                .font(Tipografia.miudo)
 
             if let resumo {
                 conteudo(resumo)
             } else {
+                saudacao
                 EstadoVazio(
                     titulo: "Carregando",
                     detalhe: "Lendo os registros gravados no aparelho."
@@ -62,52 +53,117 @@ struct TelaInicio: View {
                 Spacer()
             }
         }
-        .background(cores.papel)
+        .background(cores.papel2)
         .navigationBarHidden(true)
         .task { await recarregar() }
         .refreshable { await recarregar() }
         .sheet(isPresented: $mostrandoPendencias) { TelaPendenciasDeSincronizacao() }
     }
 
+    /// `Boa tarde, Ana.` — o nome em `acento` com o sublinhado `ambar`, como o
+    /// "sozinho" da landing. O mesmo corte de horário do Android.
+    private var saudacao: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            tituloDaSaudacao
+                .font(Tipografia.display)
+                .tracking(Tipografia.apertado(36))
+                .foregroundStyle(cores.tinta)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .accessibilityAddTraits(.isHeader)
+
+            if let resumo {
+                HStack(alignment: .center, spacing: Medidas.espacoCurto) {
+                    Text(resumo.situacao.rotulo)
+                        .font(Tipografia.corpo)
+                        .foregroundStyle(cores.tinta2)
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
+                    Selo(texto: resumo.situacao.selo, tom: tomDe(resumo.situacao))
+                }
+            }
+
+            Button("Ver pendências de sincronização") { mostrandoPendencias = true }
+                .font(Tipografia.rotulo)
+                .foregroundStyle(cores.acento)
+                .frame(minHeight: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Medidas.margem)
+        .padding(.top, Medidas.espaco)
+    }
+
+    private var tituloDaSaudacao: Text {
+        let hora = Calendar.brasileiro.component(.hour, from: .now)
+        let cumprimento: String
+        switch hora {
+        case 5...11: cumprimento = "Bom dia"
+        case 12...17: cumprimento = "Boa tarde"
+        default: cumprimento = "Boa noite"
+        }
+        let primeiroNome = sessao.nome
+            .trimmingCharacters(in: .whitespaces)
+            .split(separator: " ")
+            .first
+            .map(String.init) ?? ""
+        guard !primeiroNome.isEmpty else { return Text(cumprimento) }
+        return Text("\(cumprimento), ")
+            + Text(primeiroNome)
+                .foregroundStyle(cores.acento)
+                .underline(true, color: cores.ambar)
+            + Text(".")
+    }
+
     @ViewBuilder
     private func conteudo(_ resumo: ResumoDaUnidade) -> some View {
         ScrollView {
-            LazyVStack(spacing: 0) {
-                // Os quatro números em faixa única, no lugar de dois pares de
-                // cartões: 96pt a menos antes da primeira linha de trabalho, e a
-                // tela existe para mostrar trabalho, não indicador.
-                FaixaDeContadores(contadores: [
-                    .init(rotulo: "Lotes", valor: "\(resumo.lotesAtivos)") { rota.aba = .validades },
-                    .init(
-                        rotulo: "Críticas", valor: "\(resumo.criticas)",
-                        cor: resumo.criticas > 0 ? cores.critico : nil
-                    ) { rota.aba = .validades },
-                    .init(
-                        rotulo: "Checklist",
-                        valor: resumo.conformidade.map { "\($0)%" } ?? "—"
-                    ) { rota.aba = .visitas },
-                    .init(
-                        rotulo: "Câmaras", valor: "\(resumo.equipamentosAtivos)"
-                    ) { rota.aba = .temperaturas }
-                ])
+            LazyVStack(alignment: .leading, spacing: 16) {
+                saudacao
 
-                Regua(forte: true)
+                // Indicadores em grade de dois, como pede o design system para
+                // o celular: número grande em Bricolage e ícone em quadro.
+                VStack(spacing: Medidas.espaco) {
+                    HStack(spacing: Medidas.espaco) {
+                        CartaoDeMetrica(
+                            rotulo: "Lotes", valor: "\(resumo.lotesAtivos)",
+                            icone: "shippingbox"
+                        ) { rota.aba = .validades }
+                        CartaoDeMetrica(
+                            rotulo: "Críticas", valor: "\(resumo.criticas)",
+                            icone: "exclamationmark.triangle",
+                            tom: resumo.criticas > 0 ? .critico : .neutro
+                        ) { rota.aba = .validades }
+                    }
+                    HStack(spacing: Medidas.espaco) {
+                        CartaoDeMetrica(
+                            rotulo: "Checklist",
+                            valor: resumo.conformidade.map { "\($0)%" } ?? "—",
+                            icone: "checklist"
+                        ) { rota.aba = .visitas }
+                        CartaoDeMetrica(
+                            rotulo: "Câmaras", valor: "\(resumo.equipamentosAtivos)",
+                            icone: "thermometer.medium"
+                        ) { rota.aba = .temperaturas }
+                    }
+                }
+                .padding(.horizontal, Medidas.margem)
+
+                // A ação principal fica no alto, em largura total.
+                BotaoPrimario(texto: "Novo lote de produção", icone: "plus") { rota.aba = .producao }
+                    .padding(.horizontal, Medidas.margem)
 
                 if resumo.acoes.isEmpty {
-                    HStack {
-                        RotuloMono("Próximas ações")
-                        Spacer()
+                    Cartao {
+                        TituloDeSecao(titulo: "Próximas ações")
+                        EstadoVazio(
+                            titulo: "Nada pendente agora",
+                            detalhe: "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido."
+                        ) {
+                            BotaoPrimario(texto: "Registrar produção") { rota.aba = .producao }
+                                .padding(.top, Medidas.espacoCurto)
+                        }
                     }
                     .padding(.horizontal, Medidas.margem)
-                    .padding(.vertical, Medidas.espaco)
-
-                    EstadoVazio(
-                        titulo: "Nada pendente agora",
-                        detalhe: "Nenhum produto vencendo, nenhuma medição em atraso e nenhum plano de ação vencido."
-                    ) {
-                        BotaoPrimario(texto: "Registrar produção") { rota.aba = .producao }
-                            .padding(.top, Medidas.espacoCurto)
-                    }
                 } else {
                     // A fila é cortada por horizonte: quem abre o aplicativo
                     // precisa saber na primeira linha se algo exige levantar
@@ -115,38 +171,43 @@ struct TelaInicio: View {
                     ForEach(HorizonteDaAcao.allCases, id: \.self) { horizonte in
                         let doGrupo = resumo.acoes.filter { $0.horizonte == horizonte }
                         if !doGrupo.isEmpty {
-                            HStack {
-                                RotuloMono(horizonte.rotulo)
-                                Spacer()
-                                RotuloMono("\(doGrupo.count)")
-                            }
-                            .padding(.horizontal, Medidas.margem)
-                            .padding(.vertical, Medidas.espaco)
+                            Cartao(preenchimento: 18) {
+                                TituloDeSecao(titulo: horizonte.rotulo) {
+                                    Selo(
+                                        texto: "\(doGrupo.count)",
+                                        tom: doGrupo.contains(where: \.urgente) ? .critico : .atencao
+                                    )
+                                }
+                                .padding(.bottom, 14)
 
-                            ForEach(doGrupo) { acao in
-                                Button { abrir(acao) } label: {
-                                    LinhaDeLista(
-                                        titulo: acao.titulo,
-                                        detalhe: acao.detalhe,
-                                        marcador: acao.urgente ? cores.critico : cores.atencao
-                                    ) {
-                                        // O prazo em mono no lugar do selo do
-                                        // tipo: é o número que decide se a
-                                        // pessoa levanta agora. O tipo continua
-                                        // legível pela cor do marcador.
-                                        if let prazo = acao.prazo {
-                                            Text(prazo)
-                                                .font(Tipografia.mono)
-                                                .foregroundStyle(
-                                                    acao.urgente ? cores.critico : cores.tinta2
-                                                )
-                                                .lineLimit(1)
+                                VStack(spacing: Medidas.espacoCurto) {
+                                    ForEach(doGrupo) { acao in
+                                        Button { abrir(acao) } label: {
+                                            LinhaDePendencia(
+                                                titulo: acao.titulo,
+                                                detalhe: acao.detalhe,
+                                                tom: acao.urgente ? .critico : .atencao,
+                                                destacada: acao.urgente
+                                            ) {
+                                                // O prazo em mono no lugar do selo do
+                                                // tipo: é o número que decide se a
+                                                // pessoa levanta agora. O tipo continua
+                                                // legível pela cor do marcador.
+                                                if let prazo = acao.prazo {
+                                                    Text(prazo)
+                                                        .font(Tipografia.monoForte)
+                                                        .foregroundStyle(
+                                                            acao.urgente ? cores.critico : cores.tinta2
+                                                        )
+                                                        .lineLimit(1)
+                                                }
+                                            }
                                         }
+                                        .buttonStyle(.plain)
                                     }
                                 }
-                                .buttonStyle(.plain)
-                                Regua()
                             }
+                            .padding(.horizontal, Medidas.margem)
                         }
                     }
                 }
@@ -159,45 +220,39 @@ struct TelaInicio: View {
                         .foregroundStyle(cores.tinta3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Medidas.margem)
-                        .padding(.top, Medidas.espacoLongo)
                 }
 
                 Spacer(minLength: Medidas.espacoLongo)
             }
+            .padding(.bottom, Medidas.espacoLongo)
         }
     }
 
-    /// Produção e a lista de módulos.
+    /// A lista de módulos.
     ///
     /// Separado do corpo da tela porque é a segunda dobra: quem abre o
     /// aplicativo às sete da manhã lê os números e a fila de ações; os módulos
     /// são o que se procura depois, quando já se sabe que a produção pode
     /// começar.
-    @ViewBuilder
     private var secaoDeModulos: some View {
-        BotaoPrimario(texto: "Novo lote de produção") { rota.aba = .producao }
-            .padding(.horizontal, Medidas.margem)
-            .padding(.vertical, Medidas.espacoLongo)
-
-        Regua(forte: true)
-
-        HStack {
-            RotuloMono("Módulos")
-            Spacer()
-        }
-        .padding(.horizontal, Medidas.margem)
-        .padding(.vertical, Medidas.espaco)
-
         /*
          * Lista e não fileira de botões: são seis destinos, e o site anuncia
          * nove módulos. Botões lado a lado só cabem em pares — no sétimo a
          * coluna vira uma escada de blocos verdes, e no aparelho estreito o
          * rótulo mais longo é cortado no meio da palavra.
          */
-        ForEach(LinhaDeModulo.todos) { modulo in
-            LinkDeModulo(modulo: modulo)
-            Regua()
+        Cartao(preenchimento: 0) {
+            TituloDeSecao(titulo: "Módulos")
+                .padding(.horizontal, Medidas.margem)
+                .padding(.top, 18)
+                .padding(.bottom, Medidas.espacoCurto)
+
+            ForEach(Array(LinhaDeModulo.todos.enumerated()), id: \.element.id) { indice, modulo in
+                if indice > 0 { Regua() }
+                LinkDeModulo(modulo: modulo)
+            }
         }
+        .padding(.horizontal, Medidas.margem)
     }
 
     private func abrir(_ acao: AcaoPendente) {
@@ -284,6 +339,7 @@ struct LinhaDeModulo: Identifiable {
 }
 
 private struct LinkDeModulo: View {
+    @Environment(\.cores) private var cores
     let modulo: LinhaDeModulo
 
     var body: some View {
@@ -304,6 +360,11 @@ private struct LinkDeModulo: View {
     }
 
     private var linha: some View {
-        LinhaDeLista(titulo: modulo.rotulo, detalhe: modulo.detalhe)
+        LinhaDeLista(titulo: modulo.rotulo, detalhe: modulo.detalhe) {
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(cores.tinta4)
+                .accessibilityHidden(true)
+        }
     }
 }

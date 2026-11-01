@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -303,12 +304,12 @@ private fun LinhaDeMais(titulo: String, estado: String?, icone: ImageVector, aoT
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = aoTocar)
             .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(titulo, estado).joinToString(", ") }
-            .heightIn(min = 48.dp).padding(vertical = 4.dp),
+            .heightIn(min = 56.dp).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        IconeDaLinha(icone, cores.tinta2, cores.papel3)
+        IconeDaLinha(icone, cores.acento, cores.acentoFundo)
         Column(Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = cores.tinta,
+            Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = cores.tinta,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             estado?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 1, overflow = TextOverflow.Ellipsis)

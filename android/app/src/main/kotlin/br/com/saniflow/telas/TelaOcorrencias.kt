@@ -31,6 +31,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import br.com.saniflow.design.Monoespacada
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -288,7 +292,7 @@ private fun FormularioDeOcorrencia(
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(start = Medidas.margem, end = Medidas.margem, bottom = 96.dp)) {
         item {
-            Text("Categoria", Modifier.semantics { heading() }, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
+            Text("Categoria", Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                 CategoriaDeOcorrencia.entries.forEach { c ->
                     FilterChip(selected = categoria == c, onClick = { categoria = c; erro = null },
@@ -305,20 +309,23 @@ private fun FormularioDeOcorrencia(
                 apoio = "Não escreva nome, telefone ou documento de quem reclamou: descreva o fato.")
         }
         item {
-            Text("Quando aconteceu", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
+            Text("Quando aconteceu", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                 HorarioDaOcorrencia.entries.forEach { h -> FilterChip(selected = horario == h, onClick = { horario = h }, label = { Text(h.rotulo) }) }
             }
             Text(quando(ocorridoEm), style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
         if (estado.lotesDisponiveis.isNotEmpty()) item {
-            Text("Lotes envolvidos (opcional)", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
+            Text("Lotes envolvidos (opcional)", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
             estado.lotesDisponiveis.take(30).forEach { lote ->
                 val marcado = lote.id in lotes
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { lotes = if (marcado) lotes - lote.id else lotes + lote.id },
                     verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = marcado, onCheckedChange = null)
-                    Text("${lote.codigo} · ${lote.produto}", style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
+                    Text(buildAnnotatedString {
+                        withStyle(SpanStyle(fontFamily = Monoespacada)) { append(lote.codigo) }
+                        append(" · ${lote.produto}")
+                    }, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                 }
             }
         }
@@ -379,7 +386,7 @@ private fun DetalheDaOcorrencia(
             CartaoDoInicio {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(linha.categoria.rotulo, Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+                        style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                     Selo(linha.situacao.rotulo, tomDa(linha.situacao))
                 }
                 Text("Aconteceu em ${quando(r.ocorridoEmMillis)} · registrada por ${r.autorNome ?: "Equipe"}",
@@ -393,9 +400,12 @@ private fun DetalheDaOcorrencia(
         }
         if (linha.lotes.isNotEmpty()) item {
             CartaoDoInicio {
-                Text("Lotes envolvidos", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
+                Text("Lotes envolvidos", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                 linha.lotes.forEach { lote ->
-                    Text("${lote.codigo}${if (lote.produto.isNotBlank()) " · ${lote.produto}" else ""} — rastrear",
+                    Text(buildAnnotatedString {
+                        withStyle(SpanStyle(fontFamily = Monoespacada)) { append(lote.codigo) }
+                        append("${if (lote.produto.isNotBlank()) " · ${lote.produto}" else ""} — rastrear")
+                    },
                         Modifier.fillMaxWidth().clickable(role = Role.Button) { aoAbrirLote(Id(lote.id)) }.padding(vertical = 8.dp),
                         style = MaterialTheme.typography.bodyMedium, color = cores.acento)
                 }
@@ -404,15 +414,18 @@ private fun DetalheDaOcorrencia(
         r.acaoCorretiva?.let { acao ->
             item {
                 CartaoDoInicio {
-                    Text("Ação corretiva", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
+                    Text("Ação corretiva", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                     Text(acao, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
-                    r.acaoPrazoIso?.let { Text("Prazo ${it.split('-').reversed().joinToString("/")}", style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
+                    r.acaoPrazoIso?.let { Text(buildAnnotatedString {
+                        append("Prazo ")
+                        withStyle(SpanStyle(fontFamily = Monoespacada)) { append(it.split('-').reversed().joinToString("/")) }
+                    }, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
                 }
             }
         }
         item {
             CartaoDoInicio {
-                Text("Linha do tempo", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
+                Text("Linha do tempo", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                 Text("Registrada · ${r.autorNome ?: "Equipe"} · ${quando(r.registradoEmMillis)}", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 linha.notas.forEach { n ->
                     val titulo = listOfNotNull(n.situacao?.let { "Situação: ${it.rotulo}" }, n.texto).joinToString(" · ")

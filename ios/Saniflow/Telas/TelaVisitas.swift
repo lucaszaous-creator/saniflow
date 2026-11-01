@@ -27,9 +27,8 @@ struct TelaVisitas: View {
             )
 
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    BotaoPrimario(texto: "Iniciar visita técnica") { iniciar() }
-                        .padding(Medidas.margem)
+                LazyVStack(spacing: 16) {
+                    BotaoPrimario(texto: "Iniciar visita técnica", icone: "plus") { iniciar() }
                         .confirmationDialog("Qual modelo de visita?", isPresented: $escolhendoModelo, titleVisibility: .visible) {
                             ForEach(modelos) { modelo in
                                 Button(modelo.versao > 1 ? "\(modelo.nome) · v\(modelo.versao)" : modelo.nome) {
@@ -38,47 +37,60 @@ struct TelaVisitas: View {
                             }
                         }
 
-                    Regua(forte: true)
+                    // A visita em andamento sobe para o cartão escuro, o único da
+                    // tela: é a que continua de onde parou.
+                    if let andamento = visitaEmAndamento {
+                        NavigationLink(value: Rota.Destino.checklist(andamento.id)) {
+                            cartaoDaVisitaEmAndamento(andamento)
+                        }
+                        .buttonStyle(.plain)
+                    }
 
                     if let comparativo {
-                        BlocoDeComparativo(comparativo: comparativo, serie: serie)
-                        Regua(forte: true)
+                        Cartao(preenchimento: 0) {
+                            BlocoDeComparativo(comparativo: comparativo, serie: serie)
+                        }
                     }
 
-                    HStack {
-                        RotuloMono("Histórico")
-                        Spacer()
-                    }
-                    .padding(.horizontal, Medidas.margem)
-                    .padding(.vertical, Medidas.espaco)
+                    if visitas.isEmpty || !historico.isEmpty {
+                        Cartao(preenchimento: 0) {
+                            TituloDeSecao(titulo: "Histórico")
+                                .padding(.horizontal, Medidas.margem)
+                                .padding(.top, 18)
+                                .padding(.bottom, Medidas.espacoCurto)
 
-                    if visitas.isEmpty {
-                        EstadoVazio(
-                            titulo: "Nenhuma visita nesta unidade",
-                            detalhe: "A primeira visita cria a linha de base de conformidade para comparar as próximas."
-                        )
-                    } else {
-                        ForEach(visitas) { visita in
-                            NavigationLink(value: Rota.Destino.checklist(visita.id)) {
-                                LinhaDeLista(
-                                    titulo: visita.nomeDoRoteiro,
-                                    detalhe: "\(FormatoBr.data(visita.iniciadaEm)) · \(visita.respostas.count) itens respondidos",
-                                    marcador: emAndamento(visita) ? cores.atencao : cores.ok
-                                ) {
-                                    Selo(
-                                        texto: visita.situacao.rotulo.lowercased(),
-                                        tom: emAndamento(visita) ? .atencao : .ok
-                                    )
+                            if visitas.isEmpty {
+                                EstadoVazio(
+                                    titulo: "Nenhuma visita nesta unidade",
+                                    detalhe: "A primeira visita cria a linha de base de conformidade para comparar as próximas."
+                                )
+                            } else {
+                                ForEach(Array(historico.enumerated()), id: \.element.id) { indice, visita in
+                                    if indice > 0 { Regua() }
+                                    NavigationLink(value: Rota.Destino.checklist(visita.id)) {
+                                        LinhaDeLista(
+                                            titulo: visita.nomeDoRoteiro,
+                                            detalhe: "\(FormatoBr.data(visita.iniciadaEm)) · \(visita.respostas.count) itens respondidos",
+                                            marcador: emAndamento(visita) ? cores.ambarForte : cores.ok
+                                        ) {
+                                            Selo(
+                                                texto: visita.situacao.rotulo.lowercased(),
+                                                tom: emAndamento(visita) ? .atencao : .ok
+                                            )
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
-                            .buttonStyle(.plain)
-                            Regua()
                         }
                     }
                 }
+                .padding(.horizontal, Medidas.margem)
+                .padding(.top, Medidas.espacoCurto)
+                .padding(.bottom, Medidas.espacoLongo)
             }
         }
-        .background(cores.papel)
+        .background(cores.papel2)
         .navigationBarHidden(true)
         .task { carregar() }
         .refreshable { carregar() }
@@ -86,6 +98,48 @@ struct TelaVisitas: View {
 
     private func emAndamento(_ visita: Visita) -> Bool {
         visita.situacao == .emAndamento || visita.situacao == .rascunho
+    }
+
+    /// A primeira visita aberta da lista, mostrada no cartão escuro.
+    private var visitaEmAndamento: Visita? {
+        visitas.first { emAndamento($0) }
+    }
+
+    /// O histórico sem a visita que já está no cartão escuro.
+    private var historico: [Visita] {
+        guard let andamento = visitaEmAndamento else { return visitas }
+        return visitas.filter { $0.id != andamento.id }
+    }
+
+    /// Cartão `noite` com `menta`, como a "Visita de hoje" do mockup aprovado.
+    private func cartaoDaVisitaEmAndamento(_ visita: Visita) -> some View {
+        CartaoNoite {
+            HStack(alignment: .center, spacing: Medidas.espaco) {
+                Text(visita.nomeDoRoteiro)
+                    .font(Tipografia.secao)
+                    .tracking(Tipografia.apertado(22))
+                    .foregroundStyle(Color.white)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                SeloNoite(texto: visita.situacao.rotulo.lowercased())
+            }
+
+            HStack(alignment: .center, spacing: Medidas.espaco) {
+                Text("\(FormatoBr.data(visita.iniciadaEm)) · \(visita.respostas.count) itens respondidos")
+                    .font(Tipografia.corpoMenor)
+                    .foregroundStyle(cores.noiteTexto)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(cores.menta)
+                    .accessibilityHidden(true)
+            }
+            .padding(.top, 10)
+        }
+        .frame(minHeight: Medidas.alvoDeToque)
+        .contentShape(RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private func carregar() {
@@ -318,9 +372,7 @@ private struct BlocoDeComparativo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Medidas.espaco) {
-            HStack {
-                RotuloMono("Comparativo entre visitas")
-                Spacer(minLength: 0)
+            TituloDeSecao(titulo: "Comparativo entre visitas") {
                 Selo(texto: comparativo.tendencia.rotulo.lowercased(), tom: tom)
             }
 

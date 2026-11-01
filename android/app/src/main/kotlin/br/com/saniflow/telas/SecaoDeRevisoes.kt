@@ -1,5 +1,9 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Monoespacada
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,14 +71,18 @@ internal fun SecaoDeRevisoes(app: SaniflowApp, leituras: List<MedicaoDeTemperatu
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = Medidas.margem, vertical = Medidas.espaco), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (gestao) "Ações corretivas para aprovar" else "Ações corretivas registradas", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Text(if (gestao) "Ações corretivas para aprovar" else "Ações corretivas registradas", style = MaterialTheme.typography.titleLarge, color = cores.tinta)
         aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
         comAcao.forEach { m ->
             val r = revisoes?.get(m.id.valor)
             CartaoDoInicio {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("${m.nomeDoEquipamento} · ${formatarTemperatura(m.leitura)}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+                        // A leitura em mono, como em toda tela de temperatura.
+                        Text(buildAnnotatedString {
+                            append("${m.nomeDoEquipamento} · ")
+                            withStyle(SpanStyle(fontFamily = Monoespacada)) { append(formatarTemperatura(m.leitura)) }
+                        }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
                         Text("Ação: ${m.acaoCorretiva?.descricao}", style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                     }
                     when {

@@ -25,6 +25,14 @@ struct CoresSaniflow {
     let criticoFundo: Color
     let info: Color
     let infoFundo: Color
+    let ambar: Color
+    let ambarForte: Color
+    let coral: Color
+    let menta: Color
+    let noite: Color
+    let noiteTexto: Color
+    let criticoBorda: Color
+    let linhaForte: Color
 
     static let claras = CoresSaniflow(
         papel: Color(hex: 0xFFFFFF),
@@ -46,7 +54,15 @@ struct CoresSaniflow {
         critico: Color(hex: 0xB42318),
         criticoFundo: Color(hex: 0xFDECEB),
         info: Color(hex: 0x205C82),
-        infoFundo: Color(hex: 0xEAF1F8)
+        infoFundo: Color(hex: 0xEAF1F8),
+        ambar: Color(hex: 0xF2B544),
+        ambarForte: Color(hex: 0xF0A020),
+        coral: Color(hex: 0xE2593F),
+        menta: Color(hex: 0x7FE0A8),
+        noite: Color(hex: 0x0B1324),
+        noiteTexto: Color(hex: 0xB9BCC6),
+        criticoBorda: Color(hex: 0xF5C9C3),
+        linhaForte: Color(hex: 0xD9DBE3)
     )
 
     static let escuras = CoresSaniflow(
@@ -69,7 +85,15 @@ struct CoresSaniflow {
         critico: Color(hex: 0xF2857B),
         criticoFundo: Color(hex: 0x2A1917),
         info: Color(hex: 0x77B2E8),
-        infoFundo: Color(hex: 0x152029)
+        infoFundo: Color(hex: 0x152029),
+        ambar: Color(hex: 0xE9B04A),
+        ambarForte: Color(hex: 0xDFAF57),
+        coral: Color(hex: 0xFF8A73),
+        menta: Color(hex: 0x7FE0A8),
+        noite: Color(hex: 0x05080F),
+        noiteTexto: Color(hex: 0xA3AAC0),
+        criticoBorda: Color(hex: 0x5A2520),
+        linhaForte: Color(hex: 0x2C3550)
     )
 }
 
@@ -103,6 +127,7 @@ enum Medidas {
     static let raio1: CGFloat = 10
     static let raio2: CGFloat = 16
     static let raio3: CGFloat = 24
+    static let raio4: CGFloat = 28
 
     static let margem: CGFloat = 20
     static let espacoCurto: CGFloat = 8
@@ -138,20 +163,32 @@ enum Tipografia {
         static let displayRegular = "BricolageGrotesque-Regular"
         static let displayMedio = "BricolageGrotesque-Medium"
         static let displaySemibold = "BricolageGrotesque-SemiBold"
+        static let displayNegrito = "BricolageGrotesque-Bold"
         static let corpoRegular = "Figtree-Regular"
         static let corpoMedio = "Figtree-Medium"
+        static let corpoSemibold = "Figtree-SemiBold"
         static let monoRegular = "JetBrainsMono-Regular"
         static let monoMedio = "JetBrainsMono-Medium"
+        static let monoSemibold = "JetBrainsMono-SemiBold"
     }
 
-    static let display = Font.custom(Familia.displaySemibold, fixedSize: 34)
-    static let titulo = Font.custom(Familia.displaySemibold, fixedSize: 26)
-    static let secao = Font.custom(Familia.displaySemibold, fixedSize: 21)
-    static let cabecalhoDeLinha = Font.custom(Familia.corpoMedio, fixedSize: 16)
+    /// Títulos e números grandes em Bricolage 700, como na landing. O
+    /// espaçamento negativo (−0,03 a −0,045 em) vai na `Text`, com
+    /// `Tipografia.apertado(_:)`, porque `Font` não carrega tracking.
+    static let display = Font.custom(Familia.displayNegrito, fixedSize: 34)
+    static let titulo = Font.custom(Familia.displayNegrito, fixedSize: 26)
+    static let secao = Font.custom(Familia.displayNegrito, fixedSize: 22)
+    /// Número de indicador: `2`, `18/21`, `92`.
+    static let numero = Font.custom(Familia.displayNegrito, fixedSize: 38)
+    static let cabecalhoDeLinha = Font.custom(Familia.corpoSemibold, fixedSize: 16)
     static let corpo = Font.custom(Familia.corpoRegular, fixedSize: 16)
     static let corpoMenor = Font.custom(Familia.corpoRegular, fixedSize: 14)
     static let miudo = Font.custom(Familia.corpoRegular, fixedSize: 13)
-    static let botao = Font.custom(Familia.displayMedio, fixedSize: 15)
+    /// Rótulo de indicador e de campo, em Figtree 600 e caixa normal.
+    static let rotulo = Font.custom(Familia.corpoSemibold, fixedSize: 14)
+    /// Texto da pílula de estado: Figtree 600, 13.
+    static let selo = Font.custom(Familia.corpoSemibold, fixedSize: 13)
+    static let botao = Font.custom(Familia.corpoSemibold, fixedSize: 16)
 
     /// Mono para código de lote, temperatura e qualquer número que se compara.
     static let mono = Font.custom(Familia.monoMedio, fixedSize: 16)
@@ -159,6 +196,11 @@ enum Tipografia {
     static let monoMedio = Font.custom(Familia.monoMedio, fixedSize: 21)
     static let monoMiudo = Font.custom(Familia.monoRegular, fixedSize: 11)
     static let rotuloMono = Font.custom(Familia.monoMedio, fixedSize: 11)
+    /// Valor em destaque na linha de pendência: `7,8 °C`, `−1d`.
+    static let monoForte = Font.custom(Familia.monoSemibold, fixedSize: 16)
+
+    /// Espaçamento negativo dos títulos em Bricolage, em pontos: −0,04 em.
+    static func apertado(_ tamanho: CGFloat) -> CGFloat { -0.04 * tamanho }
 }
 
 extension Color {

@@ -378,7 +378,7 @@
       const conjunto = catalogo ? conjuntoAtual() : null;
       const gestao = !demo() && unidade && podeValidar(unidade.id);
       const acoes = conjunto ? `<button class="button button-secondary button-small" type="button" data-bp-pdf ${ocupado ? 'disabled' : ''}>Baixar PDF</button>${gestao ? `<button class="button button-primary button-small" type="button" data-bp-validar ${ocupado ? 'disabled' : ''}>Validar e assinar</button>` : ''}` : '';
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">DOCUMENTAÇÃO</span><h1 tabindex="-1">Manual e POPs</h1><p>Manual de Boas Práticas e os 4 POPs obrigatórios da RDC 216/2004, montados com o cadastro da unidade. A responsável técnica completa, confere no local, valida e assina.</p></div><div class="page-header-actions">${acoes}</div></header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Manual e POPs</h1><p>Manual de Boas Práticas e os 4 POPs obrigatórios da RDC 216/2004, montados com o cadastro da unidade. A responsável técnica completa, confere no local, valida e assina.</p></div><div class="page-header-actions">${acoes}</div></header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-bp-retry>Tentar de novo</button></div>`;
       if (!catalogo) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando os modelos…</p></section>`;
       if (!unidade || !conjunto) return `${cabecalho}<p class="empty-state"><b>Nenhuma unidade disponível</b>Cadastre uma unidade para montar o manual e os POPs.</p>`;

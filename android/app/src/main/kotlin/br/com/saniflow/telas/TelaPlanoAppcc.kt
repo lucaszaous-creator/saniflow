@@ -208,7 +208,7 @@ private fun ConteudoDoPlano(plano: PlanoAppcc, pdf: ModeloDoPlanoAppcc.Pdf, aoGe
                 Text(
                     "${plano.etapas.size} etapas, ${plano.pccs.size} ${if (plano.pccs.size == 1) "ponto crítico de controle" else "pontos críticos de controle"} " +
                         "e ${plano.produtos.size} ${if (plano.produtos.size == 1) "preparação ou produto" else "preparações e produtos"}.",
-                    style = MaterialTheme.typography.titleMedium, color = cores.tinta
+                    style = MaterialTheme.typography.headlineSmall, color = cores.tinta
                 )
                 Text(
                     "Proposta montada das fichas técnicas, dos equipamentos e dos produtos desta unidade. " +
@@ -226,7 +226,7 @@ private fun ConteudoDoPlano(plano: PlanoAppcc, pdf: ModeloDoPlanoAppcc.Pdf, aoGe
             items(plano.pendencias, key = { "${it.codigo}:${it.alvoId}:${it.texto.hashCode()}" }) { p ->
                 BlocoDaArea {
                     Text(if (p.tipo == "dado") "Falta no cadastro" else "Para a responsável técnica conferir",
-                        style = MaterialTheme.typography.labelMedium, color = if (p.tipo == "dado") cores.critico else cores.tinta3)
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = if (p.tipo == "dado") cores.critico else cores.tinta3)
                     Text(p.texto, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                 }
             }
@@ -236,7 +236,7 @@ private fun ConteudoDoPlano(plano: PlanoAppcc, pdf: ModeloDoPlanoAppcc.Pdf, aoGe
             item { SecaoDaArea("Fluxos por família de preparação") }
             items(plano.familias, key = { it.chave }) { f ->
                 BlocoDaArea {
-                    Text(f.nome, style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                    Text(f.nome, style = MaterialTheme.typography.titleLarge, color = cores.tinta)
                     Text(f.produtos.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                     Text(f.fluxo.joinToString(" → ") { nomeDaEtapa[it] ?: it }, style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
                 }

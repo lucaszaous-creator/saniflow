@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
@@ -317,9 +318,10 @@ private fun BlocoDeComparativo(comparativo: ComparativoDeVisitas, serie: List<Po
     val cores = LocalCores.current
 
     Column(Modifier.padding(Medidas.margem)
-        .clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(20.dp)) {
+        .clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(20.dp)) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Evolução da conformidade", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            Text("Evolução da conformidade", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
             Selo(
                 texto = comparativo.tendencia.rotulo.lowercase(),
                 tom = when (comparativo.tendencia) {

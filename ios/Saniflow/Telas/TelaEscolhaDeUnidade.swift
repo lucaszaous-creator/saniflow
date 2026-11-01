@@ -121,7 +121,9 @@ struct FaixaDeUnidade: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Medidas.margem)
             .padding(.vertical, Medidas.espacoCurto)
-            .background(cores.papel2)
+            .frame(minHeight: Medidas.alvoDeToque)
+            .background(cores.papel)
+            .overlay(alignment: .bottom) { Regua(forte: true) }
         }
         .buttonStyle(.plain)
     }

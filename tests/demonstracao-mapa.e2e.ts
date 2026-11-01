@@ -115,7 +115,9 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
     for (const [rota, menu] of [['temperatures', 'Temperaturas'], ['lots', 'Validades e lotes'], ['issues', 'Não conformidades']] as const) {
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
       await expect.poll(() => browser.evaluate(() => document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length)).toBeGreaterThan(0);
-      await browser.evaluate(() => document.querySelector('#portal-main table, #portal-main .record-card, #portal-main .card')?.scrollIntoView({ block: 'center' }));
+      // O Jev só vê a tela: a tabela (ou a lista de registros) vem antes dos
+      // cartões de indicador, que no layout novo abrem a área.
+      await browser.evaluate(() => (document.querySelector('#portal-main tbody tr') ?? document.querySelector('#portal-main .record-card') ?? document.querySelector('#portal-main .card'))?.scrollIntoView({ block: 'center' }));
       await agent.assert(`a área "${menu}" mostra uma tabela ou lista com registros de exemplo preenchidos`, { vision: 'only' });
     }
   });

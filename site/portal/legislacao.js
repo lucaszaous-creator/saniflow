@@ -121,7 +121,7 @@
 
     function render() {
       if (!catalogo && !falha) void carregar();
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">CONSULTA</span><h1 tabindex="-1">Legislação</h1><p>As normas sanitárias que a operação precisa seguir, com o que cada uma exige na prática e o link para o texto oficial.</p></div></header>`;
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Legislação</h1><p>As normas sanitárias que a operação precisa seguir, com o que cada uma exige na prática e o link para o texto oficial.</p></div></header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-legal-retry>Tentar de novo</button></div>`;
       if (!catalogo) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando a legislação…</p></section>`;
       const itens = filtradas();

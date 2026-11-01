@@ -120,7 +120,7 @@
       finally { if (pedido === dono) { carregando = false; onChanged(); } }
     }
 
-    const cabecalho = (titulo, texto, acoes = '') => `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">EQUIPE</span><h1 tabindex="-1">${esc(titulo)}</h1><p>${esc(texto)}</p></div>${acoes}</header>`;
+    const cabecalho = (titulo, texto, acoes = '') => `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">${esc(titulo)}</h1><p>${esc(texto)}</p></div>${acoes}</header>`;
 
     function render() {
       reiniciarSeTrocouConta();

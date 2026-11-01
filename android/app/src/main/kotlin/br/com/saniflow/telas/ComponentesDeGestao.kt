@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,6 +21,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,11 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.saniflow.design.CoresSaniflow
 import br.com.saniflow.design.LocalCores
-import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.PadraoVisual
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -70,7 +76,14 @@ internal fun LinhaDeChave(rotulo: String, ligado: Boolean, habilitado: Boolean =
             Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
             apoio?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
         }
+        // Ligada em `acento`, a cor da ação no padrão da landing.
         Switch(checked = ligado, onCheckedChange = aoMudar, enabled = habilitado,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = if (cores.escuro) cores.papel else Color.White,
+                checkedTrackColor = cores.acento, checkedBorderColor = cores.acento,
+                uncheckedThumbColor = cores.tinta4, uncheckedTrackColor = cores.papel3,
+                uncheckedBorderColor = cores.linhaForte
+            ),
             modifier = Modifier.semantics { contentDescription = rotulo })
     }
 }
@@ -89,15 +102,12 @@ internal fun SeletorDeLista(
     var expandido by remember { mutableStateOf(false) }
     val rotacao by animateFloatAsState(if (expandido) 90f else 0f, label = "lista de escolha")
     Column {
-        Text(rotulo, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        RotuloDeCampo(rotulo)
         Spacer(Modifier.height(6.dp))
         Box {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2)
-                    .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-                    .clickable(enabled = habilitado) { expandido = true }
-                    .semantics { contentDescription = rotulo }
-                    .padding(horizontal = 14.dp, vertical = 16.dp),
+                Modifier.caixaDeEscolha(cores, habilitado) { expandido = true }
+                    .semantics { contentDescription = rotulo },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(selecionado?.second ?: textoVazio, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
@@ -111,6 +121,44 @@ internal fun SeletorDeLista(
                 }
             }
         }
+    }
+}
+
+/**
+ * Rótulo acima de campo ou grupo de opções, igual ao de `CampoDeFormulario`:
+ * Figtree semibold em `tinta2`. Sem caixa alta e sem mono.
+ */
+@Composable
+internal fun RotuloDeCampo(texto: String, modifier: Modifier = Modifier) {
+    Text(texto, modifier, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = LocalCores.current.tinta2)
+}
+
+/**
+ * Caixa da lista suspensa com a mesma cara do campo de texto do formulário:
+ * fundo `papel`, borda `linhaForte`, raio do campo e 56dp de altura.
+ */
+internal fun Modifier.caixaDeEscolha(cores: CoresSaniflow, habilitado: Boolean = true, aoTocar: () -> Unit): Modifier {
+    val forma = RoundedCornerShape(PadraoVisual.raioDoCampo)
+    return this.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao).clip(forma)
+        .background(if (habilitado) cores.papel else cores.papel2)
+        .border(1.dp, cores.linhaForte, forma)
+        .clickable(enabled = habilitado, role = Role.DropdownList, onClick = aoTocar)
+        .padding(horizontal = 16.dp, vertical = 14.dp)
+}
+
+/**
+ * Ação curta em texto ao lado de um título (`Remover`, `Subir`), com o alvo de
+ * toque de 48dp e o raio do padrão.
+ */
+@Composable
+internal fun AcaoDeTexto(texto: String, cor: Color, aoTocar: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = PadraoVisual.alvoDeToque).clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = aoTocar).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(texto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cor)
     }
 }
 

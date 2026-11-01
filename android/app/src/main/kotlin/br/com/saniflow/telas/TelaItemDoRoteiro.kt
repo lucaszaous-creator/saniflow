@@ -50,6 +50,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
@@ -74,6 +75,7 @@ import br.com.saniflow.design.CampoDeFormulario
 import br.com.saniflow.design.CampoDeTextoSimples
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.Nota
 import br.com.saniflow.design.Regua
 import br.com.saniflow.design.Selo
 import br.com.saniflow.design.TomDeSelo
@@ -374,7 +376,8 @@ fun TelaItemDoRoteiro(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(Medidas.margem).animateContentSize().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
+            Column(Modifier.padding(Medidas.margem).animateContentSize().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(Medidas.margem)) {
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = cores.tinta3)) {
@@ -412,11 +415,11 @@ fun TelaItemDoRoteiro(
                         .padding(start = Medidas.margem, end = Medidas.margem, bottom = Medidas.margem)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(Medidas.raio3))
-                        .background(cores.infoFundo)
+                        .background(cores.acentoFundo)
                         .padding(Medidas.margem),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Como avaliar", style = MaterialTheme.typography.titleSmall, color = cores.info)
+                    Text("Como avaliar", style = MaterialTheme.typography.titleLarge, color = cores.acentoForte)
                     Text(orientacao, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
                 }
             }
@@ -515,8 +518,9 @@ fun TelaItemDoRoteiro(
             Spacer(Modifier.height(Medidas.espaco))
             Regua()
 
-            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                Text("Observação", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(Medidas.margem)) {
+                Text("Observação", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 CampoDeTextoSimples(
                     valor = estado.comentario,
@@ -527,37 +531,16 @@ fun TelaItemDoRoteiro(
                 )
                 if (resposta == RespostaDeItem.NAO_CONFORME && item.exigeFotoQuandoNaoConforme) {
                     Spacer(Modifier.height(Medidas.espaco))
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(Medidas.raio2))
-                            .background(cores.atencaoFundo)
-                            .padding(12.dp)
-                    ) {
-                        Text(
-                            "Este item exige foto quando não conforme. A visita não encerra sem a evidência.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cores.atencao
-                        )
-                    }
+                    Nota("Este item exige foto quando não conforme. A visita não encerra sem a evidência.", tom = TomDeSelo.ATENCAO)
                 }
                 // Evidência pedida pela regra do modelo para a resposta dada.
                 if (estado.exigencias.alguma) {
                     Spacer(Modifier.height(Medidas.espaco))
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(Medidas.raio2))
-                            .background(cores.atencaoFundo)
-                            .padding(12.dp)
-                    ) {
-                        Text(
-                            "A regra do modelo pede ${estado.exigencias.rotulo()} para esta resposta. " +
-                                (estado.falta?.let { "Falta $it: a visita não encerra sem isso." } ?: "Tudo registrado."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cores.atencao
-                        )
-                    }
+                    Nota(
+                        "A regra do modelo pede ${estado.exigencias.rotulo()} para esta resposta. " +
+                            (estado.falta?.let { "Falta $it: a visita não encerra sem isso." } ?: "Tudo registrado."),
+                        tom = TomDeSelo.ATENCAO
+                    )
                 }
                 if (item.tipo == TipoDeItem.FOTO && estado.resposta?.anexos.isNullOrEmpty()) {
                     Spacer(Modifier.height(Medidas.espaco))
@@ -595,7 +578,7 @@ private fun BotaoDeResposta(
     aoTocar: () -> Unit
 ) {
     val cores = LocalCores.current
-    val corDaBorda by animateColorAsState(if (escolhido) cor else cores.linha, label = "resposta do item")
+    val corDaBorda by animateColorAsState(if (escolhido) cor else cores.linhaForte, label = "resposta do item")
     val corDoFundo by animateColorAsState(if (escolhido) fundo else cores.papel, label = "fundo da resposta")
     Row(
         modifier
@@ -611,7 +594,7 @@ private fun BotaoDeResposta(
         Icon(icone, contentDescription = null, tint = if (escolhido) cor else cores.tinta3, modifier = Modifier.size(24.dp))
         Text(
             texto,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             color = if (escolhido) cor else cores.tinta2
         )
     }

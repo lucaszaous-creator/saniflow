@@ -168,7 +168,7 @@
       // (a tela atual não é a de alérgenos) volta sem ele.
       if (typeof document !== 'undefined' && !document.querySelector('.allergen-toolbar')) criados.clear();
       const unidade = unidadeAtual();
-      const cabecalho = `<header class="page-header"><div class="page-header-copy"><span class="eyebrow-page">SEGURANÇA ALIMENTAR · SALÃO</span><h1 tabindex="-1">Alérgenos</h1><p>Matriz das preparações vigentes por grupo de alérgenos (RDC 727/2022), montada das fichas técnicas e dos insumos. Imprima para o salão ou publique a consulta por QR.</p></div>
+      const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Alérgenos</h1><p>Matriz das preparações vigentes por grupo de alérgenos (RDC 727/2022), montada das fichas técnicas e dos insumos. Imprima para o salão ou publique a consulta por QR.</p></div>
         <div class="page-header-actions"><button class="button button-secondary button-small" type="button" data-allergen-report="print" ${unidade ? '' : 'disabled'}>Imprimir</button><button class="button button-primary button-small" type="button" data-allergen-report="pdf" ${unidade ? '' : 'disabled'}>Matriz (PDF)</button></div></header>`;
       if (!unidade) return `${cabecalho}<div class="empty-state"><b>Nenhuma unidade disponível</b>A matriz é montada por unidade. Cadastre ou libere uma unidade para ver os alérgenos.</div>`;
       const { fichas, insumos } = registros(unidade.id);

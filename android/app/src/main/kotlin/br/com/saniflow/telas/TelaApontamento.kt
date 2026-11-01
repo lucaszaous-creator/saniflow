@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
@@ -257,8 +258,8 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                             .fillMaxWidth()
                             .height(136.dp)
                             .clip(RoundedCornerShape(Medidas.raio2))
-                            .background(cores.papel3)
-                            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
+                            .background(cores.acentoFundo)
+                            .border(1.dp, cores.linhaForte, RoundedCornerShape(Medidas.raio2))
                             .clickable(enabled = !estado.salvando) {
                                 pedirCamera.launch(android.Manifest.permission.CAMERA)
                             },
@@ -266,7 +267,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = cores.acento, modifier = Modifier.size(28.dp))
-                            Text("Adicionar foto", style = MaterialTheme.typography.titleSmall, color = cores.acentoForte)
+                            Text("Adicionar foto", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = cores.acentoForte)
                             Text("A captura registra data e hora", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                         }
                     }
@@ -335,7 +336,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                 )
 
                 Spacer(Modifier.height(Medidas.espacoLongo))
-                Text("Gravidade", style = MaterialTheme.typography.titleSmall, color = cores.tinta)
+                Text("Gravidade", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                 Spacer(Modifier.height(Medidas.espacoCurto))
                 SeletorDeOpcoes(
                     opcoes = Gravidade.entries,
@@ -353,7 +354,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
                 )
                 Text(
                     "Sugerido pela gravidade escolhida",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = cores.tinta3
                 )
 

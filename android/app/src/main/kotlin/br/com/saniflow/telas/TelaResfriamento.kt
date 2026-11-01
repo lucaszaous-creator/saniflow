@@ -30,6 +30,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ColumnScope
+import br.com.saniflow.design.Monoespacada
+import br.com.saniflow.design.CartaoNoite
+import br.com.saniflow.design.BarraNoite
+import br.com.saniflow.design.TextoSobreNoite
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -185,41 +195,55 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
+            // Em andamento, o painel é o cartão `noite` da tela, com o progresso em
+            // `menta`; concluído ou estourado, volta ao cartão claro (crítico no estouro).
+            val emAndamento = estado.situacao == AnaliseDeResfriamento.Situacao.EM_ANDAMENTO
+            val estourado = estado.situacao == AnaliseDeResfriamento.Situacao.ESTOURADO
+            val painel: @Composable ColumnScope.() -> Unit = {
+                val corPrincipal = if (emAndamento) TextoSobreNoite else cores.tinta
+                val corDeApoio = if (emAndamento) cores.noiteTexto else cores.tinta3
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         formatarTemperatura(estado.temperaturaAtual),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = if (estado.alcancouAlvo) cores.ok else cores.tinta
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Monoespacada),
+                        color = if (estado.alcancouAlvo) (if (emAndamento) cores.menta else cores.ok) else corPrincipal
                     )
                     Spacer(Modifier.width(Medidas.espacoCurto))
                     Text(
-                        "alvo ${formatarTemperatura(estado.temperaturaAlvo)}",
+                        buildAnnotatedString {
+                            append("alvo ")
+                            withStyle(SpanStyle(fontFamily = Monoespacada)) { append(formatarTemperatura(estado.temperaturaAlvo)) }
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = cores.tinta3
+                        color = corDeApoio
                     )
                 }
                 Spacer(Modifier.height(Medidas.espacoCurto))
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         estado.rotuloDoRestante(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = when (estado.situacao) {
-                            AnaliseDeResfriamento.Situacao.ESTOURADO -> cores.critico
+                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = Monoespacada, fontWeight = FontWeight.SemiBold),
+                        color = when {
+                            estourado -> cores.critico
+                            emAndamento -> cores.menta
                             else -> cores.acento
                         }
                     )
                     Text(
                         "  restantes · limite ${atual.limiteEmHoras}h",
                         style = MaterialTheme.typography.bodySmall,
-                        color = cores.tinta3
+                        color = corDeApoio
                     )
                 }
                 Spacer(Modifier.height(Medidas.espaco))
-                BarraDeProgresso(
-                    progresso = estado.progresso,
-                    cor = if (estado.alcancouAlvo) cores.ok else cores.acento
-                )
+                if (emAndamento) {
+                    BarraNoite(estado.progresso)
+                } else {
+                    BarraDeProgresso(
+                        progresso = estado.progresso,
+                        cor = if (estado.alcancouAlvo) cores.ok else cores.acento
+                    )
+                }
 
                 if (AnaliseDeResfriamento.vaiEstourar(atual, agora)) {
                     Spacer(Modifier.height(Medidas.espaco))
@@ -227,14 +251,23 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                         "No ritmo atual o processo não chega ao alvo dentro do limite. " +
                             "Considere fracionar em porções menores ou usar o resfriador rápido.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = cores.atencao
+                        color = if (emAndamento) cores.ambar else cores.atencao
                     )
                 }
             }
+            if (emAndamento) {
+                CartaoNoite(Modifier.padding(Medidas.margem)) { Column(content = painel) }
+            } else {
+                Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3))
+                    .background(if (estourado) cores.criticoFundo else cores.papel)
+                    .border(1.dp, if (estourado) cores.criticoBorda else cores.linha, RoundedCornerShape(Medidas.raio3))
+                    .padding(Medidas.margem), content = painel)
+            }
             Regua(forte = true)
 
-            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel).padding(Medidas.margem)) {
-                Text("Evolução da temperatura", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+            Column(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(Medidas.margem)) {
+                Text("Evolução da temperatura", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                 Spacer(Modifier.height(Medidas.espaco))
                 CurvaDeResfriamento(atual)
             }
@@ -245,10 +278,10 @@ fun TelaResfriamento(resfriamentoId: Id, aoVoltar: () -> Unit) {
                     "Início",
                     atual.iniciadoEm.atZone(ZoneId.systemDefault()).toLocalDateTime()
                         .let { "%02d:%02d".format(it.hour, it.minute) },
-                    mono = false
+                    mono = true
                 )
                 Regua()
-                CampoDeLeitura("Medições registradas", atual.leituras.size.toString())
+                CampoDeLeitura("Medições registradas", atual.leituras.size.toString(), mono = true)
                 atual.codigoDoLote?.let {
                     Regua()
                     CampoDeLeitura("Lote", it, mono = true)

@@ -48,14 +48,21 @@ import br.com.saniflow.core.cadastro.EstadoDaUnidade
 import br.com.saniflow.core.cadastro.SituacaoDaUnidade
 import br.com.saniflow.core.modelo.Segmento
 
-/** Cores de uma cozinha conforme o estado: azul com visita aberta, âmbar com pendência, verde em dia. */
-data class TomDaCozinha(val fundo: Color, val titulo: Color, val apoio: Color, val selo: Color)
+/**
+ * Cores de uma cozinha conforme o estado: o cartão escuro `noite` com `menta` na
+ * visita em andamento, âmbar com pendência, verde em dia.
+ *
+ * `destaque` é a cor do progresso e do texto do selo — `menta` sobre a noite,
+ * a própria cor do título nos cartões claros.
+ */
+data class TomDaCozinha(val fundo: Color, val titulo: Color, val apoio: Color, val selo: Color, val destaque: Color = titulo)
 
 @Composable
 fun tomDaCozinha(estado: EstadoDaUnidade): TomDaCozinha {
     val cores = LocalCores.current
     return when (estado) {
-        EstadoDaUnidade.VISITA_EM_ANDAMENTO -> TomDaCozinha(cores.acentoForte, Color.White, cores.acentoFundo, Color.White.copy(alpha = 0.16f))
+        EstadoDaUnidade.VISITA_EM_ANDAMENTO -> TomDaCozinha(cores.noite, TextoSobreNoite, cores.noiteTexto,
+            cores.menta.copy(alpha = 0.16f), destaque = cores.menta)
         EstadoDaUnidade.ATENCAO -> TomDaCozinha(cores.atencaoFundo, cores.tinta, cores.atencao, cores.atencao.copy(alpha = 0.14f))
         EstadoDaUnidade.EM_DIA -> TomDaCozinha(cores.okFundo, cores.tinta, cores.ok, cores.ok.copy(alpha = 0.14f))
     }
@@ -84,7 +91,7 @@ fun CartaoDeCozinha(situacao: SituacaoDaUnidade, largura: Dp, modifier: Modifier
     val tom = tomDaCozinha(situacao.estado)
     val cores = LocalCores.current
     val unidade = situacao.unidade
-    // Vencido é crítico em qualquer cartão claro; no azul da visita, o contraste pede o tom de apoio.
+    // Vencido é crítico em qualquer cartão claro; na noite da visita, o contraste pede o tom de apoio.
     val corCritica = if (situacao.estado == EstadoDaUnidade.VISITA_EM_ANDAMENTO) tom.apoio else cores.critico
     Box(modifier.fillMaxHeight().background(tom.fundo)) {
         Icon(unidade.segmento.icone(), contentDescription = null, tint = tom.titulo.copy(alpha = 0.07f),
@@ -93,7 +100,7 @@ fun CartaoDeCozinha(situacao: SituacaoDaUnidade, largura: Dp, modifier: Modifier
         Column(Modifier.width(largura).fillMaxHeight().graphicsLayer { alpha = visibilidade }.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(situacao.estado.rotulo, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = tom.titulo, modifier = Modifier.clip(CircleShape).background(tom.selo).padding(horizontal = 10.dp, vertical = 5.dp))
+                    color = tom.destaque, modifier = Modifier.clip(CircleShape).background(tom.selo).padding(horizontal = 10.dp, vertical = 5.dp))
                 if (situacao.emUso) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = tom.apoio, modifier = Modifier.size(16.dp))
                     Text("Em uso", style = MaterialTheme.typography.labelMedium, color = tom.apoio)
@@ -112,7 +119,7 @@ fun CartaoDeCozinha(situacao: SituacaoDaUnidade, largura: Dp, modifier: Modifier
                     Text("${visita.respondidos}/${visita.total}", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = tom.titulo)
                 }
                 Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(progress = { visita.progresso }, color = tom.titulo, trackColor = tom.selo,
+                LinearProgressIndicator(progress = { visita.progresso }, color = tom.destaque, trackColor = tom.titulo.copy(alpha = 0.12f),
                     strokeCap = StrokeCap.Round, drawStopIndicator = {}, gapSize = 0.dp,
                     modifier = Modifier.fillMaxWidth().height(6.dp))
                 Spacer(Modifier.height(10.dp))
@@ -147,13 +154,13 @@ private fun LinhaDePendencia(icone: ImageVector, texto: String, cor: Color) {
     }
 }
 
-/** Linha da cozinha na vista em lista: barra de cor do estado, nome e o que pede atenção. */
+/** Linha da cozinha na vista em lista: bolinha da cor do estado, nome e o que pede atenção. */
 @Composable
 fun LinhaDeCozinha(situacao: SituacaoDaUnidade, modifier: Modifier = Modifier) {
     val cores = LocalCores.current
-    val barra = when (situacao.estado) {
-        EstadoDaUnidade.VISITA_EM_ANDAMENTO -> cores.acentoForte
-        EstadoDaUnidade.ATENCAO -> cores.atencao
+    val bolinha = when (situacao.estado) {
+        EstadoDaUnidade.VISITA_EM_ANDAMENTO -> cores.acento
+        EstadoDaUnidade.ATENCAO -> cores.ambarForte
         EstadoDaUnidade.EM_DIA -> cores.ok
     }
     val detalhe = situacao.visita?.let { "Visita em andamento · ${it.respondidos}/${it.total}" }
@@ -167,7 +174,7 @@ fun LinhaDeCozinha(situacao: SituacaoDaUnidade, modifier: Modifier = Modifier) {
     }
     Row(modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.width(4.dp).height(40.dp).clip(RoundedCornerShape(4.dp)).background(barra))
+        BolinhaDeEstado(bolinha)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(situacao.unidade.nome, style = MaterialTheme.typography.titleMedium, color = cores.tinta,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)

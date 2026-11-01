@@ -39,6 +39,7 @@ import br.com.saniflow.core.checklist.FaixaDeConformidade
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.PadraoVisual
+import br.com.saniflow.design.Saudacao
 import br.com.saniflow.design.TomDeSelo
 import java.time.LocalTime
 
@@ -80,10 +81,11 @@ internal fun saudacao(agora: LocalTime = LocalTime.now()): String = when (agora.
 }
 
 /**
- * Topo do Início: quem está usando, onde, ajuda e sincronização.
+ * Topo do Início: quem está usando, onde, ajuda e sincronização, e a saudação
+ * grande do padrão da landing, com o nome em `acento` sublinhado em `ambar`.
  *
- * O avatar abre a conta e a linha de baixo troca a unidade — os dois atalhos que
- * o Início já tinha, no mesmo lugar.
+ * O avatar abre a conta e a linha da unidade troca a unidade — os dois atalhos
+ * que o Início já tinha.
  */
 @Composable
 internal fun CabecalhoDoInicio(
@@ -96,38 +98,37 @@ internal fun CabecalhoDoInicio(
     aoConhecerApp: () -> Unit
 ) {
     val cores = LocalCores.current
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(cores.acentoFundo)
-                .clickable(role = Role.Button, onClick = aoAbrirConta).semantics { contentDescription = "Minha conta" },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(br.com.saniflow.core.painel.iniciais(nome.ifBlank { "Bopra" }),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.acento)
-        }
-        Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                if (nome.isBlank()) saudacao() else "${saudacao()}, ${br.com.saniflow.core.painel.primeiroNome(nome)}",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
-                color = cores.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(cores.acento)
+                    .clickable(role = Role.Button, onClick = aoAbrirConta).semantics { contentDescription = "Minha conta" },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(br.com.saniflow.core.painel.iniciais(nome.ifBlank { "Bopra" }),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (cores.escuro) cores.papel else Color.White)
+            }
             Row(
-                Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = aoTrocarUnidade)
-                    .semantics(mergeDescendants = true) { contentDescription = "Trocar unidade: $linha" },
+                Modifier.weight(1f).padding(start = 10.dp).clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button, onClick = aoTrocarUnidade)
+                    .semantics(mergeDescendants = true) { contentDescription = "Trocar unidade: $linha" }
+                    .heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(linha, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = cores.tinta3,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta3, modifier = Modifier.size(16.dp))
+                Text(linha, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta3, modifier = Modifier.size(18.dp))
+            }
+            IconButton(onClick = aoConhecerApp) {
+                Icon(Icons.Outlined.HelpOutline, "Conhecer o app", tint = cores.tinta3, modifier = Modifier.size(22.dp))
+            }
+            IconButton(onClick = aoVerSincronizacao) {
+                Icon(Icons.Outlined.NotificationsNone, "Ver pendências de sincronização",
+                    tint = if (temPendencia) cores.atencao else cores.tinta3, modifier = Modifier.size(22.dp))
             }
         }
-        IconButton(onClick = aoConhecerApp) {
-            Icon(Icons.Outlined.HelpOutline, "Conhecer o app", tint = cores.tinta3, modifier = Modifier.size(21.dp))
-        }
-        IconButton(onClick = aoVerSincronizacao) {
-            Icon(Icons.Outlined.NotificationsNone, "Ver pendências de sincronização",
-                tint = if (temPendencia) cores.atencao else cores.tinta3, modifier = Modifier.size(21.dp))
-        }
+        Saudacao(saudacao(), if (nome.isBlank()) null else br.com.saniflow.core.painel.primeiroNome(nome))
     }
 }
 
@@ -141,24 +142,28 @@ internal fun SecaoDoInicio(
     aoTocarAcao: (() -> Unit)? = null
 ) {
     val cores = LocalCores.current
-    Row(modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
+    // Título de bloco em Bricolage Grotesque, como o `h2` dos mockups.
+    Row(modifier.fillMaxWidth().padding(top = 10.dp, start = 2.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (apoio != null) {
-            Text(apoio, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = cores.tinta3,
+            Text(apoio, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = cores.tinta3,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else {
             Box(Modifier.weight(1f))
         }
         if (acao != null && aoTocarAcao != null) {
-            Text(acao, Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = aoTocarAcao)
-                .heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = cores.acento)
+            Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = aoTocarAcao)
+                .heightIn(min = 48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                Text(acao, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.acento,
+                    maxLines = 1)
+            }
         }
     }
 }
 
-/** O cartão do Início: papel branco, borda fina, raio do sistema. */
+/** O cartão do Início: papel branco, borda `linha`, raio 24. */
 @Composable
 internal fun CartaoDoInicio(
     modifier: Modifier = Modifier,
@@ -172,8 +177,8 @@ internal fun CartaoDoInicio(
         modifier.fillMaxWidth().clip(forma).background(cores.papel).border(1.dp, cores.linha, forma)
             .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar) else Modifier)
             .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao } else Modifier)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         content = conteudo
     )
 }
@@ -182,25 +187,25 @@ internal fun CartaoDoInicio(
 @Composable
 internal fun BotaoDaLinha(texto: String, primario: Boolean = false, aoTocar: () -> Unit) {
     val cores = LocalCores.current
-    val forma = RoundedCornerShape(10.dp)
+    val forma = RoundedCornerShape(14.dp)
     Box(
-        Modifier.heightIn(min = 40.dp).clip(forma)
+        Modifier.heightIn(min = 48.dp).clip(forma)
             .background(if (primario) cores.acento else cores.papel)
-            .border(1.dp, if (primario) cores.acento else cores.linha, forma)
+            .border(1.dp, if (primario) cores.acento else cores.linhaForte, forma)
             .clickable(role = Role.Button, onClick = aoTocar)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(texto, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            color = if (primario) Color.White else cores.tinta, maxLines = 1)
+        Text(texto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (primario) (if (cores.escuro) cores.papel else Color.White) else cores.tinta, maxLines = 1)
     }
 }
 
-/** Quadrado de ícone colorido no começo da linha. */
+/** Quadro de ícone colorido no começo da linha: 40dp, raio 12, fundo claro do estado. */
 @Composable
 internal fun IconeDaLinha(icone: ImageVector, cor: Color, fundo: Color) {
-    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(fundo), contentAlignment = Alignment.Center) {
-        Icon(icone, contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(fundo), contentAlignment = Alignment.Center) {
+        Icon(icone, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
     }
 }
 
