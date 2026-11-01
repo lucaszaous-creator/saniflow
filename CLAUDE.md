@@ -32,3 +32,12 @@
   `design-system/tokens.json` (`ferramentas/sincronizar-design.py`), nunca como
   valor solto no código. Nada de rótulo em caixa alta com fonte mono acima de
   título, emoji, degradê de fundo ou faixa colorida à esquerda de cartão.
+- **Falha de teste no CI é do código ou do teste, nunca "instabilidade".** O
+  GitHub cobra cada minuto de rodada repetida. Asserção do Jev confere um fato
+  só, concreto e visível na tela que ele vê: role até o elemento antes, e meça
+  no código o que é pequeno demais para olho (barra de 4 px, destaque de botão).
+  Mudança de layout revisa os testes do Jev que rolam até um elemento. A única
+  nova tentativa automática é a queda do serviço do Jev (`MODEL_PROVIDER_FAILED`,
+  nenhuma asserção julgada), feita pelo próprio CI e só nos arquivos atingidos
+  (`ferramentas/e2e-queda-do-jev.mjs`). Nunca suba `--retries` nem peça para
+  rodar de novo na mão.
