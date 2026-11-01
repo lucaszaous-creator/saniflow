@@ -193,7 +193,6 @@ fun NavegacaoSaniflow(
                             aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
                             aoAbrirMural = { controlador.navigate(Rotas.MURAL) },
                             aoAbrirTreinamentos = { controlador.navigate(Rotas.TREINAMENTOS) },
-                            aoAbrirEscala = { controlador.navigate(Rotas.MINHA_ESCALA) },
                             aoAbrirOcorrencias = { controlador.navigate(Rotas.OCORRENCIAS) },
                             aoAbrirManutencao = { id -> controlador.navigate(id?.let(Rotas::manutencao) ?: Rotas.EQUIPAMENTOS) }
                         )
@@ -242,7 +241,6 @@ fun NavegacaoSaniflow(
                                 DestinoDeMais.LEGISLACAO -> controlador.navigate(Rotas.LEGISLACAO)
                                 DestinoDeMais.FORNECEDORES -> controlador.navigate(Rotas.FORNECEDORES)
                                 DestinoDeMais.MURAL -> controlador.navigate(Rotas.MURAL)
-                                DestinoDeMais.ESCALA -> controlador.navigate(Rotas.MINHA_ESCALA)
                                 DestinoDeMais.PLANO_APPCC -> controlador.navigate(Rotas.PLANO_APPCC)
                                 DestinoDeMais.ALERGENOS -> controlador.navigate(Rotas.ALERGENOS)
                                 DestinoDeMais.MANUAL_E_POPS -> controlador.navigate(Rotas.MANUAL_E_POPS)
@@ -472,10 +470,6 @@ fun NavegacaoSaniflow(
 
                 composable(Rotas.MURAL) {
                     br.com.saniflow.telas.TelaMural(aoVoltar = { controlador.popBackStack() })
-                }
-
-                composable(Rotas.MINHA_ESCALA) {
-                    br.com.saniflow.telas.TelaMinhaEscala(aoVoltar = { controlador.popBackStack() })
                 }
 
                 composable(Rotas.PERDAS) {

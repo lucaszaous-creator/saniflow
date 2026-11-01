@@ -241,7 +241,7 @@ class ApiSaniflow(
         resposta.body<RespostaDeFornecedores>().fornecedores
     }
 
-    // ── Mural de avisos e escala de turnos (itens 11 e 13) ────────────────
+    // ── Mural de avisos (item 11) ─────────────────────────────────────────
 
     /** Recusa do servidor com a frase pronta para a tela (`erro`); 401 é sessão vencida, 409 é aviso alterado. */
     class FalhaComMensagem(val status: Int, val mensagem: String?) : Exception(mensagem ?: "O servidor respondeu $status")
@@ -250,9 +250,6 @@ class ApiSaniflow(
     @Serializable private data class RespostaDoMural(val mural: br.com.saniflow.dados.MuralLocal.MuralJson)
     @Serializable private data class PedidoDeLeitura(val id: String, val versao: Long)
     @Serializable private data class RespostaDeLeitura(val leitura: br.com.saniflow.dados.MuralLocal.Leitura)
-    @Serializable private data class RespostaDaEscala(val escala: br.com.saniflow.dados.EscalaLocal.EscalaJson)
-    @Serializable private data class PedidoDePresenca(val id: String)
-    @Serializable private data class RespostaDePresenca(val presenca: br.com.saniflow.dados.EscalaLocal.Presenca)
 
     private suspend fun falhaDe(resposta: HttpResponse) =
         FalhaComMensagem(resposta.status.value, runCatching { resposta.body<RespostaDeErro>().erro }.getOrNull())
@@ -272,23 +269,6 @@ class ApiSaniflow(
         }
         if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
         resposta.body<RespostaDeLeitura>().leitura
-    }
-
-    suspend fun baixarEscala(credencial: Credencial): Result<br.com.saniflow.dados.EscalaLocal.EscalaJson> = runCatching {
-        val resposta = cliente.get("$base/v1/escala") { header(HttpHeaders.Authorization, "Bearer ${credencial.token}") }
-        if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
-        resposta.body<RespostaDaEscala>().escala
-    }
-
-    /** "Estou no turno": o servidor confere dia e janela e grava a hora dele. Não é registro de ponto. */
-    suspend fun confirmarPresenca(credencial: Credencial, id: String): Result<br.com.saniflow.dados.EscalaLocal.Presenca> = runCatching {
-        val resposta = cliente.post("$base/v1/escala/presenca") {
-            header(HttpHeaders.Authorization, "Bearer ${credencial.token}")
-            contentType(ContentType.Application.Json)
-            setBody(PedidoDePresenca(id))
-        }
-        if (resposta.status != HttpStatusCode.OK) throw falhaDe(resposta)
-        resposta.body<RespostaDePresenca>().presenca
     }
 
     /** Bytes do logo da consultoria; nulo quando a conta não tem logo. */

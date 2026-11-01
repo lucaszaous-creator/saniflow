@@ -65,7 +65,6 @@ data class AcoesDoInicio(
     val aoAbrirResfriamento: (Id) -> Unit = {},
     val aoAbrirLote: (Id) -> Unit = {},
     val aoAbrirMural: () -> Unit = {},
-    val aoAbrirEscala: () -> Unit = {},
     val aoAbrirTreinamentos: () -> Unit = {},
     /** Ocorrências e reclamações (G8). */
     val aoAbrirOcorrencias: () -> Unit = {},

@@ -18,7 +18,7 @@ import { readdirSync } from 'node:fs';
 const SEGUNDOS = {
   'acao-5w2h-referencia': 26, alergenos: 78, aparelhos: 2, appcc: 33, aprovacao: 38,
   avisos: 5, 'boas-praticas': 16, 'checkin-rotinas': 15, configuracoes: 6, cronograma: 6,
-  demonstracao: 4, escala: 11, etiquetas: 118, exportacao: 25, financeiro: 24, gestao: 16,
+  demonstracao: 4, etiquetas: 118, exportacao: 25, financeiro: 24, gestao: 16,
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
   marca: 8, 'modelos-peso-condicoes': 52, mural: 12, 'nota-do-dia': 4, ocorrencias: 19,
   'portal-areas': 63, 'portal-funcionalidades': 200, 'portal-mapa': 73, 'portal-modelos': 27,

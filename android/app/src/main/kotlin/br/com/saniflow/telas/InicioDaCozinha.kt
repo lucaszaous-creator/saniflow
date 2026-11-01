@@ -92,7 +92,7 @@ internal fun InicioDaCozinha(
                 }
                 if (compartilhado) item { EntradaSuave(ordem = 0) { BotaoTrocarPessoa() } }
                 if (pendencias.temAlgo) item {
-                    EntradaSuave(ordem = 1) { CartaoDePendenciasDaEquipe(pendencias, acoes.aoAbrirMural, acoes.aoAbrirEscala) }
+                    EntradaSuave(ordem = 1) { CartaoDePendenciasDaEquipe(pendencias, acoes.aoAbrirMural) }
                 }
                 if (treinamentos > 0) item {
                     EntradaSuave(ordem = 1) { CartaoDeTreinamentoPendente(treinamentos, acoes.aoAbrirTreinamentos) }

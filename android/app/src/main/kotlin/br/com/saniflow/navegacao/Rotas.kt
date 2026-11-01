@@ -33,7 +33,6 @@ object Rotas {
     const val FORNECEDORES = "fornecedores"
     const val TREINAMENTOS = "treinamentos"
     const val MURAL = "mural"
-    const val MINHA_ESCALA = "minha-escala"
     /** Plano APPCC da unidade ativa (item 16), só leitura no app. */
     const val PLANO_APPCC = "plano-appcc"
     /** Matriz de alérgenos da unidade ativa (G11), só leitura e sem rede. */

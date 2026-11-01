@@ -167,7 +167,7 @@
   let data = loadData();
   let account = null;
   const labels = {
-    dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',lots:'Validades e lotes',temperatures:'Temperaturas',documents:'Documentos e POPs',appcc:'Plano APPCC',alergenos:'Alérgenos',manual:'Manual e POPs',legislation:'Legislação',suppliers:'Fornecedores',units:'Unidades',products:'Fichas técnicas',team:'Equipe e acessos',clients:'Clientes e contratos',mural:'Mural',escala:'Escala de turnos',trainings:'Treinamentos',recall:'Recolhimento',ocorrencias:'Ocorrências',settings:'Configurações'
+    dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',lots:'Validades e lotes',temperatures:'Temperaturas',documents:'Documentos e POPs',appcc:'Plano APPCC',alergenos:'Alérgenos',manual:'Manual e POPs',legislation:'Legislação',suppliers:'Fornecedores',units:'Unidades',products:'Fichas técnicas',team:'Equipe e acessos',clients:'Clientes e contratos',mural:'Mural',trainings:'Treinamentos',recall:'Recolhimento',ocorrencias:'Ocorrências',settings:'Configurações'
   };
   const root = document.getElementById('view-root');
   const login = document.getElementById('login-screen');
@@ -184,9 +184,8 @@
   // Treinamentos (treinamentos.js): cursos curtos, atribuição por unidade ou pessoa e registro em PDF.
   const trainingsManager=window.BopraTreinamentos.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getRole:()=>currentPerson().role,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='trainings'&&!portal.hidden)render('trainings');}});
   const suppliersManager=window.BopraFornecedores.create({api,dialog,getAccount:()=>account,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='suppliers'&&!portal.hidden)render('suppliers');}});
-  // Mural de avisos e escala de turnos (mural.js, escala.js): onda 3, itens 11 e 13.
+  // Mural de avisos (mural.js): onda 3, item 11.
   const muralManager=window.BopraMural.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,pessoa:()=>currentPerson(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='mural'&&!portal.hidden)render('mural');}});
-  const shiftsManager=window.BopraEscala.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,pessoa:()=>currentPerson(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='escala'&&!portal.hidden)render('escala');}});
   const alertsManager=window.BopraAvisos.create({api,getAccount:()=>account,demoName:()=>'Consultoria Nutri+ (prévia)',toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='settings'&&!portal.hidden)render('settings');}});
   // Aparelhos da cozinha (item 9): seção própria em Equipe e membros.
   const kitchenDevicesManager=window.BopraAparelhos.create({api,getAccount:()=>account,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='team'&&!portal.hidden)render('team');}});
@@ -217,8 +216,8 @@
   const PERSON_KEY='saniflow-demo-person';
   const accessByRole={
     'Responsável técnica':Object.keys(labels),
-    'Nutricionista':['dashboard','routines','issues','actions','agenda','reports','lots','temperatures','documents','appcc','alergenos','manual','legislation','suppliers','units','products','clients','mural','escala','settings','trainings','recall','ocorrencias'],
-    'Equipe da cozinha':['dashboard','routines','lots','temperatures','alergenos','legislation','suppliers','mural','escala','trainings','ocorrencias'],
+    'Nutricionista':['dashboard','routines','issues','actions','agenda','reports','lots','temperatures','documents','appcc','alergenos','manual','legislation','suppliers','units','products','clients','mural','settings','trainings','recall','ocorrencias'],
+    'Equipe da cozinha':['dashboard','routines','lots','temperatures','alergenos','legislation','suppliers','mural','trainings','ocorrencias'],
     'Cliente':['dashboard','routines','issues','reports','lots','temperatures','documents','alergenos','legislation','units','products','mural','trainings','ocorrencias']
   };
   function refreshToday(){today=new Date();isoToday=toLocalIso(today);document.getElementById('today-date').textContent=fullDate.format(today).toLocaleUpperCase('pt-BR');}
@@ -556,7 +555,7 @@
     if(action.startsWith('dispose-lot:')){const lot=data.lots.find(item=>lotKey(item)===action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
     return false;
   }
-  const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam,appcc:()=>appccManager.render(),alergenos:()=>alergenosManager.render(),manual:()=>manualManager.render(),legislation:()=>legislationManager.render(),settings:()=>settingsManager.render()+alertsManager.render(),clients:()=>clientsManager.render(),suppliers:()=>suppliersManager.render(),trainings:()=>trainingsManager.render(),mural:()=>muralManager.render(),escala:()=>shiftsManager.render(),recall:()=>recallManager.render(),ocorrencias:()=>ocorrenciasManager.render()};
+  const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam,appcc:()=>appccManager.render(),alergenos:()=>alergenosManager.render(),manual:()=>manualManager.render(),legislation:()=>legislationManager.render(),settings:()=>settingsManager.render()+alertsManager.render(),clients:()=>clientsManager.render(),suppliers:()=>suppliersManager.render(),trainings:()=>trainingsManager.render(),mural:()=>muralManager.render(),recall:()=>recallManager.render(),ocorrencias:()=>ocorrenciasManager.render()};
   function render(view=currentView, moveFocus=false) {
     window.BopraRelatorios?.limparImpressao();
     refreshToday();
@@ -579,7 +578,6 @@
     if(currentView==='trainings')trainingsManager.bind(root);
     if(currentView==='suppliers')suppliersManager.bind(root);
     if(currentView==='mural')muralManager.bind(root);
-    if(currentView==='escala')shiftsManager.bind(root);
     if(currentView==='legislation')legislationManager.bind(root);
     if(currentView==='appcc')appccManager.bind(root);
     if(currentView==='alergenos')alergenosManager.bind(root);

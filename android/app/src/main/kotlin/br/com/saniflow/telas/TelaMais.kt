@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Inventory2
@@ -88,7 +87,7 @@ import java.time.LocalDate
 /** Para onde cada linha da tela Mais leva. A navegação traduz em rota. */
 enum class DestinoDeMais {
     PRODUCAO, VALIDADES, TEMPERATURAS, PLANO_DE_ACAO, DOCUMENTOS, PERDAS, EQUIPE,
-    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, ESCALA, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
+    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
 }
 
 /**
@@ -218,8 +217,7 @@ fun TelaMais(
             ModuloDeMais("Recolhimento", "Do insumo aos lotes produzidos", Icons.Outlined.Inventory2) { aoAbrir(DestinoDeMais.RECOLHIMENTO) }.takeIf { gestao },
             ModuloDeMais("Equipe e carteira", "Pessoas e acessos", Icons.Outlined.Groups) { aoAbrir(DestinoDeMais.EQUIPE) },
             ModuloDeMais("Mural", "Avisos da consultoria", Icons.Outlined.Campaign) { aoAbrir(DestinoDeMais.MURAL) },
-            ModuloDeMais("Treinamentos", "Cursos curtos com questionário", Icons.Outlined.School) { aoAbrir(DestinoDeMais.TREINAMENTOS) }.takeIf { estado.perfil != Perfil.CLIENTE },
-            ModuloDeMais("Minha escala", "Turnos e presença", Icons.Outlined.EventAvailable) { aoAbrir(DestinoDeMais.ESCALA) }.takeIf { estado.perfil == Perfil.EQUIPE_COZINHA }
+            ModuloDeMais("Treinamentos", "Cursos curtos com questionário", Icons.Outlined.School) { aoAbrir(DestinoDeMais.TREINAMENTOS) }.takeIf { estado.perfil != Perfil.CLIENTE }
         ),
         "Cadastros" to listOfNotNull(
             ModuloDeMais("Modelos de visita", estado.modulos.modelos, Icons.Outlined.Checklist) { aoAbrir(DestinoDeMais.MODELOS) }.takeIf { gestao },

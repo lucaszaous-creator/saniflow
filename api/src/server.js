@@ -1207,21 +1207,16 @@ app.post('/v1/avisos',{
   return reply.send({avisos:avisos(data)});
 });
 
-// Mural de avisos e escala de turnos (itens 11 e 13 da onda 3).
-// A gestão publica avisos e monta a escala; quem recebe confirma a leitura e a
-// presença no turno. Presença no turno não é registro de ponto: grava só a hora
-// do servidor em que a pessoa disse "Estou no turno".
+// Mural de avisos (item 11 da onda 3): a gestão publica avisos e quem recebe
+// confirma a leitura.
 const muralMensagens={TITULO_OBRIGATORIO:'Dê um título ao aviso (2 a 120 caracteres).',TEXTO_OBRIGATORIO:'Escreva o texto do aviso.',
   UNIDADE_INVALIDA:'Escolha uma unidade ativa desta organização.',VALIDADE_PASSADA:'A data de validade já passou. Escolha hoje ou uma data futura.',
   IMPORTANTE_INVALIDO:'Revise a marcação de aviso importante.',DATA_INVALIDA:'Informe uma data válida (até 30 dias atrás ou um ano à frente).',
   AVISO_ENCERRADO:'Este aviso foi encerrado ou venceu.',NAO_E_DESTINATARIO:'Este aviso não é para o seu perfil ou unidade.',
-  PESSOA_SEM_ACESSO:'Escolha uma pessoa da equipe da cozinha com acesso a esta unidade.',TURNO_INVALIDO:'Escolha Manhã, Tarde ou Noite.',
-  TURNO_DUPLICADO:'Esta pessoa já está escalada neste dia e turno.',PRESENCA_REGISTRADA:'A presença neste turno já foi confirmada. Só a função pode mudar.',
-  TURNO_DE_OUTRA_PESSOA:'Só a própria pessoa confirma presença no turno dela.',FORA_DO_DIA:'A presença é confirmada no dia do turno.',
-  FORA_DO_HORARIO:'A confirmação abre uma hora antes do turno e fecha no fim dele.',TEXTO_INVALIDO:'Remova caracteres especiais do texto.',
+  TEXTO_INVALIDO:'Remova caracteres especiais do texto.',
   TEXTO_LONGO:'Um dos textos passou do limite.',NAO_ENCONTRADO:'O registro não existe mais. Recarregue a página.'};
 const muralError=(reply,error,area)=>{
-  if(error.code==='42501')return reply.code(403).send({erro:area==='escala'?'Só a gestão da conta monta a escala; cada pessoa vê os próprios turnos.':'Só a gestão da conta publica e encerra avisos.'});
+  if(error.code==='42501')return reply.code(403).send({erro:'Só a gestão da conta publica e encerra avisos.'});
   if(error.code==='40001')return reply.code(409).send({erro:area==='leitura'?'O aviso foi alterado. Abra de novo para ler a versão atual.':'Outra pessoa alterou este registro. Recarregue antes de salvar.'});
   return reply.code(400).send({erro:muralMensagens[error.message]||'Não foi possível salvar. Revise os dados.'});
 };
@@ -1231,9 +1226,6 @@ const idDadosVersao={type:'object',additionalProperties:false,required:['id','ve
   id:{type:'string',format:'uuid'},versaoBase:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},dados:{type:'object'}}};
 const leituraBody={type:'object',additionalProperties:false,required:['id','versao'],properties:{
   id:{type:'string',format:'uuid'},versao:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}};
-const somenteId={type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',format:'uuid'}}};
-const semanaQuery={type:'object',additionalProperties:false,required:['unidade'],properties:{
-  unidade:{type:'string',format:'uuid'},semana:{type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$'}}};
 const portalRoute=(method,path,schema,handler)=>app.route({method,url:path,schema,config:{rateLimit:{max:120,timeWindow:'15 minutes'}},handler:async(request,reply)=>{
   requireWebOrigin(request);if(method!=='GET')requireCsrf(request);
   const context=await requireWebSession(request,reply);
@@ -1251,16 +1243,6 @@ const confirmarLeitura=async(request,reply,{supabase,organizationId})=>{
   if(error)return muralError(reply,error,'leitura');
   return reply.send({leitura:one(data)});
 };
-const minhaEscala=async(request,reply,{supabase,organizationId})=>{
-  const {data,error}=await supabase.rpc('my_shifts',{p_organization_id:organizationId});
-  if(error)return muralError(reply,error,'escala');
-  return reply.send({escala:one(data)});
-};
-const confirmarPresenca=async(request,reply,{supabase,organizationId})=>{
-  const {data,error}=await supabase.rpc('confirm_shift_presence',{p_organization_id:organizationId,p_id:request.body.id});
-  if(error)return muralError(reply,error,'presenca');
-  return reply.send({presenca:one(data)});
-};
 portalRoute('GET','/v1/portal/mural',undefined,lerMural);
 portalRoute('POST','/v1/portal/mural/avisos',{body:idDadosVersao},async(request,reply,{supabase,organizationId})=>{
   const {data,error}=await supabase.rpc('save_notice',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
@@ -1273,27 +1255,8 @@ portalRoute('POST','/v1/portal/mural/encerrar',{body:idVersao},async(request,rep
   return reply.send({aviso:one(data)});
 });
 portalRoute('POST','/v1/portal/mural/lido',{body:leituraBody},confirmarLeitura);
-portalRoute('GET','/v1/portal/escala',{querystring:semanaQuery},async(request,reply,{supabase,organizationId})=>{
-  const {data,error}=await supabase.rpc('shift_week',{p_organization_id:organizationId,p_unit_id:request.query.unidade,p_week:request.query.semana||null});
-  if(error)return muralError(reply,error,'escala');
-  return reply.send({escala:one(data)});
-});
-portalRoute('GET','/v1/portal/escala/minha',undefined,minhaEscala);
-portalRoute('POST','/v1/portal/escala/turnos',{body:idDadosVersao},async(request,reply,{supabase,organizationId})=>{
-  const {data,error}=await supabase.rpc('save_shift_assignment',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase,p_body:request.body.dados});
-  if(error)return muralError(reply,error,'escala');
-  return reply.send({turno:one(data)});
-});
-portalRoute('POST','/v1/portal/escala/excluir',{body:{...idVersao,properties:{...idVersao.properties,versaoBase:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}}},async(request,reply,{supabase,organizationId})=>{
-  const {error}=await supabase.rpc('delete_shift_assignment',{p_organization_id:organizationId,p_id:request.body.id,p_base_version:request.body.versaoBase});
-  if(error)return muralError(reply,error,'escala');
-  return reply.send({ok:true});
-});
-portalRoute('POST','/v1/portal/escala/presenca',{body:somenteId},confirmarPresenca);
 mobileRoute('GET','/v1/mural',undefined,lerMural);
 mobileRoute('POST','/v1/mural/lido',{body:leituraBody},confirmarLeitura);
-mobileRoute('GET','/v1/escala',undefined,minhaEscala);
-mobileRoute('POST','/v1/escala/presenca',{body:somenteId},confirmarPresenca);
 // Manutenção, chamados e calibração por equipamento (varredura G9): api/src/manutencao.js.
 registerManutencao({portalRoute,mobileRoute});
 // Rotinas da equipe com cobrança (varredura G18): api/src/rotinas.js.

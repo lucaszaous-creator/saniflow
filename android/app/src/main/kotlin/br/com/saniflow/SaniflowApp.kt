@@ -128,12 +128,9 @@ class SaniflowApp : Application() {
         br.com.saniflow.dados.FornecedoresLocal(this) { sessao.escopoDoBanco }
     }
 
-    /** Último mural e última "Minha escala" baixados, por conta, para ler sem sinal. */
+    /** Último mural baixado, por conta, para ler sem sinal. */
     val muralLocal: br.com.saniflow.dados.MuralLocal by lazy {
         br.com.saniflow.dados.MuralLocal(this) { sessao.escopoDoBanco }
-    }
-    val escalaLocal: br.com.saniflow.dados.EscalaLocal by lazy {
-        br.com.saniflow.dados.EscalaLocal(this) { sessao.escopoDoBanco }
     }
 
     /** Identidade da consultoria para os PDFs, por conta, como o banco local. */
