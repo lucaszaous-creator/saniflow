@@ -136,8 +136,8 @@ internal fun InicioDaCozinha(
 /**
  * O cartão escuro do topo: o turno, o progresso e o que fazer agora.
  *
- * É o cartão `noite` da tela, com o progresso em `menta`. O «TURNO» saiu da
- * fonte mono: rótulo em mono e caixa alta acima de título não é do padrão.
+ * É o cartão `noite` da tela, com o progresso em `menta`. O rótulo «Turno»
+ * fica em caixa normal: rótulo em caixa alta acima de título não é do padrão.
  */
 @Composable
 private fun CartaoDoTurno(painel: RepositorioDoPainel.PainelDaCozinha) {
@@ -148,7 +148,7 @@ private fun CartaoDoTurno(painel: RepositorioDoPainel.PainelDaCozinha) {
             contentDescription = "${resumo.titulo()}. ${resumo.progresso()}. ${resumo.rotuloDaProxima()}"
         }
     ) {
-        Text("TURNO", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+        Text("Turno", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
             color = cores.noiteTexto)
         Text(resumo.titulo(), style = MaterialTheme.typography.headlineSmall,
             color = TextoSobreNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -31,8 +31,12 @@
   function dicionario() {
     const d = window.BopraI18nEs;
     if (!d) return null;
-    if (!d._minusculas) {
+    // O dicionário vem em vários arquivos (i18n-es*.js), que juntam as frases
+    // em BopraI18nEs.textos: o índice sem maiúsculas é refeito quando cresce.
+    const total = Object.keys(d.textos).length;
+    if (!d._minusculas || d._total !== total) {
       d._minusculas = new Map(Object.entries(d.textos).map(([pt, es]) => [pt.toLocaleLowerCase('pt-BR'), es]));
+      d._total = total;
     }
     return d;
   }
