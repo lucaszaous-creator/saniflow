@@ -27,17 +27,14 @@ describe('portal com conta', { tags: ['portal'], session: 'rt' }, () => {
     }
   });
 
-  // O aviso de conta conectada ficava a 2 px do seletor de unidade, borda com
-  // borda, e os dois pareciam um cartão só.
-  test('o aviso da conta não encosta no seletor de unidade', async ({ app, screen, browser }) => {
+  // A nota "Conta conectada" abria toda área com ressalvas de desenvolvimento
+  // (e uma delas já era falsa: o membro recebe o acesso por e-mail). A área
+  // abre direto no seletor de unidade.
+  test('a área abre no seletor de unidade, sem nota de conta', async ({ app, screen, browser }) => {
     await app.open('/portal/#temperatures');
     await expect(screen.getByRole('region', 'Contexto da operação')).toBeVisible();
-    const espaco = await browser.evaluate(() => {
-      const aviso = document.querySelector('.portal-readonly-note')!.getBoundingClientRect();
-      const unidade = document.querySelector('.unit-context')!.getBoundingClientRect();
-      return unidade.top - aviso.bottom;
-    });
-    expect(espaco).toBeGreaterThanOrEqual(8);
+    expect(await browser.evaluate(() => document.querySelectorAll('.portal-readonly-note').length)).toBe(0);
+    await expect(screen.getByText('Conta conectada', { exact: false })).toHaveCount(0);
   });
 
   test('os botões do menu não leem os ícones decorativos', async ({ app, screen }) => {

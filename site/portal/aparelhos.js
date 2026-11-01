@@ -50,7 +50,7 @@
       reiniciarSeTrocouConta();
       if (!gestao()) return '';
       if (!aparelhos && !falha) void carregar();
-      const titulo = `<div class="card-heading"><div><span class="card-kicker">APARELHO COMPARTILHADO</span><h2 id="kitchen-devices-title">Aparelhos da cozinha</h2>
+      const titulo = `<div class="card-heading"><div><span class="card-kicker">Aparelho compartilhado</span><h2 id="kitchen-devices-title">Aparelhos da cozinha</h2>
           <p class="identity-sub">Celulares em que a equipe troca de pessoa com um PIN de 6 números. Cada registro continua assinado por quem entrou. Para habilitar um aparelho, entre no aplicativo com a sua conta, nele, e use Minha conta.</p></div></div>`;
       let corpo;
       if (falha) corpo = `<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-devices-retry>Tentar de novo</button></div>`;
