@@ -19,7 +19,8 @@
   `mudancas` e roda só quando a sua área mudou (`ferramentas/mudancas-ci.sh`); job
   novo entra lá com a sua área. O filtro fica no `if:` do job, nunca no `paths:`
   do workflow, que deixaria a verificação exigida esperando. Artefato tem
-  `retention-days` curto, e relatório sobe só em falha.
+  `retention-days` curto, e relatório sobe só em falha. Workflow só manual
+  (`workflow_dispatch`, como `apk-cliente.yml`) não precisa do `mudancas`.
 - **Teste de desempenho no CI compara com uma referência medida na mesma máquina**,
   nunca com um tempo absoluto: o runner varia, e limite absoluto reprova máquina
   lenta, não código lento.

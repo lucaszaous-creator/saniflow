@@ -1,0 +1,68 @@
+name: APK para a cliente
+
+# Gera o aplicativo Android apontando para um servidor publicado
+# (infra/deploy/instalar.sh), para instalar no celular de quem está testando.
+# Roda só quando alguém clica em "Run workflow" em Actions: não entra nos PRs
+# nem na main, então não gasta minuto à toa.
+#
+# É o build de depuração (`br.com.bopra.debug`), que instala sem assinatura de
+# loja e convive com uma futura versão da Play Store no mesmo aparelho.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dominio:
+        description: 'Domínio do servidor, sem https:// (ex.: bopra.com.br). O app usa api. e app. desse domínio.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK apontando para o servidor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # O domínio vem de um campo de texto: só letras, números, hífen e ponto
+      # chegam ao Gradle.
+      - name: Conferir o domínio
+        id: dominio
+        env:
+          DOMINIO: ${{ inputs.dominio }}
+        run: |
+          dominio="$(printf '%s' "$DOMINIO" | tr 'A-Z' 'a-z' | sed -E 's#^https?://##; s#/+$##')"
+          if ! [[ "$dominio" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; then
+            echo "::error::Domínio inválido: $DOMINIO"
+            exit 1
+          fi
+          echo "valor=$dominio" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          cache-read-only: true
+
+      - name: Montar o aplicativo
+        working-directory: android
+        env:
+          DOMINIO: ${{ steps.dominio.outputs.valor }}
+        run: >-
+          ./gradlew assembleDebug --no-daemon
+          -Psaniflow.apiBase="https://api.$DOMINIO"
+          -Psaniflow.portalBase="https://app.$DOMINIO"
+
+      - name: Guardar o aplicativo
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: bopra-android-${{ steps.dominio.outputs.valor }}
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+          if-no-files-found: error
