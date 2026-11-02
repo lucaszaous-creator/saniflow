@@ -82,6 +82,7 @@
   let aberto = null; // { area, pessoa, passos, indice, alvo }
   let espera = 0;
   let balao = null;
+  let observador = null;
 
   function visivel(el) {
     if (!el || el.closest('[hidden]')) return false;
@@ -190,6 +191,11 @@
     aberto = { area, pessoa, passos, indice: 0, alvo: null, forcado: forcar };
     document.body.dataset.guia = 'aberto';
     document.addEventListener('keydown', teclado, true);
+    // Banner, fonte ou lista que chega depois mexem no layout: o balão acompanha o controle.
+    observador ||= typeof ResizeObserver === 'function' ? new ResizeObserver(() => posicionar()) : null;
+    observador?.observe(document.body);
+    const raiz = document.getElementById('view-root');
+    if (raiz) observador?.observe(raiz);
     mostrar(0);
   }
 
@@ -200,6 +206,7 @@
     aberto = null;
     document.body.dataset.guia = marcarVisto ? 'visto' : 'fechado';
     document.removeEventListener('keydown', teclado, true);
+    observador?.disconnect();
     if (balao) balao.hidden = true;
     limparAlvo();
     if (devolverFoco && alvo?.isConnected) alvo.focus({ preventScroll: true });

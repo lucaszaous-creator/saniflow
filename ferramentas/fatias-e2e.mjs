@@ -23,6 +23,8 @@ const SEGUNDOS = {
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
   marca: 8, 'matriz-funcoes': 77, 'modelos-peso-condicoes': 52, mural: 20, 'nota-do-dia': 4, ocorrencias: 19,
   'portal-areas': 63, 'portal-funcionalidades': 200, 'portal-mapa': 73, 'portal-modelos': 27,
+  // previa-flutuante: medido na rodada local de 02/11/2026 (13,6 s no desktop, 10,5 s no celular).
+  'previa-flutuante': 14,
   portal: 22, recall: 106, 'recuperacao-app': 1, 'regras-do-servidor': 24, 'relatorios-pdf': 8,
   'sem-broto': 15, 'sem-dados-pessoais': 8, seo: 28, smoke: 2, treinamentos: 30,
   'validacao-rodada': 203, visual: 23,

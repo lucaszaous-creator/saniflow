@@ -13,9 +13,9 @@ const CAPTURAS = process.env.BOPRA_GUIA_CAPTURAS;
 
 const ligarGuia = 'window.__e2eGuiaLigado = true;';
 
-type Medida = { celular: boolean; alvoVisivel: boolean; setaNoAlvo: boolean; distancia: number; cartaoNoRodape: boolean; alvoAcimaDoCartao: boolean };
+type Medida = { celular: boolean; alvoVisivel: boolean; setaNoAlvo: boolean; folgaDaSeta: number; cartaoNoRodape: boolean; alvoAcimaDoCartao: boolean };
 // Onde o balão está em relação ao controle apontado: no computador, a seta cai
-// dentro da largura do controle e o balão encosta nele; no celular, o balão é
+// dentro da largura do controle e a ponta dela encosta no contorno (7 px); no celular, o balão é
 // um cartão no rodapé e o controle fica inteiro acima dele.
 const medir = () => {
   const balao = document.getElementById('guia-balao')!;
@@ -28,7 +28,7 @@ const medir = () => {
     celular: window.innerWidth <= 640,
     alvoVisivel: a.top >= 0 && a.bottom <= window.innerHeight,
     setaNoAlvo: setaX >= a.left && setaX <= a.right,
-    distancia: Math.round(b.top >= a.bottom ? b.top - a.bottom : a.top - b.bottom),
+    folgaDaSeta: Math.round(b.top >= a.bottom ? s.top - a.bottom : a.top - s.bottom),
     cartaoNoRodape: Math.round(window.innerHeight - b.bottom) <= 16 && b.left <= 16,
     alvoAcimaDoCartao: a.bottom <= b.top,
   } as Medida;
@@ -59,7 +59,8 @@ test('Temperaturas: a primeira visita aponta "Registre a leitura aqui" para o bo
     expect(m.alvoAcimaDoCartao, 'o cartão não cobre o botão apontado').toBe(true);
   } else {
     expect(m.setaNoAlvo, 'a seta cai sobre o botão').toBe(true);
-    expect(m.distancia).toBeLessThanOrEqual(20);
+    expect(m.folgaDaSeta, 'a ponta da seta encosta no contorno do botão').toBeGreaterThanOrEqual(0);
+    expect(m.folgaDaSeta, 'a ponta da seta encosta no contorno do botão').toBeLessThanOrEqual(10);
   }
   const larg = await browser.evaluate(() => window.innerWidth);
   await guardar(app, `temperaturas-passo1-${larg <= 640 ? 'celular' : 'desktop'}`);
@@ -67,7 +68,7 @@ test('Temperaturas: a primeira visita aponta "Registre a leitura aqui" para o bo
     await agent.assert(
       m.celular
         ? 'um cartão com o título "Registre a leitura aqui" aparece no rodapé da tela'
-        : 'um balão com o título "Registre a leitura aqui" aponta para o botão "Nova medição"',
+        : 'um balão com o título "Registre a leitura aqui" aparece logo abaixo do botão "Nova medição"',
       { vision: 'only' },
     );
   }
@@ -77,7 +78,13 @@ test('Temperaturas: a primeira visita aponta "Registre a leitura aqui" para o bo
   const passo2 = screen.getByRole('dialog', 'Cadastre os equipamentos');
   await expect(passo2).toContainText('Passo 2 de 3');
   await expect(browser.locator('.guia-alvo')).toHaveAttribute('data-action', 'new-equipment');
-  if (comJev) await agent.assert('o botão "Cadastrar equipamento" está destacado com um contorno azul', { vision: 'only' });
+  // Destaque de botão é pequeno para o olho: mede o contorno no código (3 px, cor acento).
+  const contorno = await browser.evaluate(() => {
+    const estilo = getComputedStyle(document.querySelector('.guia-alvo')!);
+    return { largura: estilo.outlineWidth, cor: estilo.outlineColor, tipo: estilo.outlineStyle };
+  });
+  expect(contorno).toEqual({ largura: '3px', cor: 'rgb(29, 78, 216)', tipo: 'solid' });
+  if (comJev) await agent.assert('o guia mostra o título "Cadastre os equipamentos"', { vision: 'only' });
   await passo2.getByRole('button', 'Voltar').tap();
   await expect(screen.getByRole('dialog', 'Registre a leitura aqui')).toContainText('Passo 1 de 3');
 
@@ -112,7 +119,7 @@ test('Unidades: Próximo percorre os passos, Concluir fecha e Esc pula', { sessi
     await agent.assert(
       larg <= 640
         ? 'um cartão com o título "Cadastre uma unidade" aparece no rodapé da tela'
-        : 'um balão com o título "Cadastre uma unidade" aponta para o botão "Nova unidade"',
+        : 'um balão com o título "Cadastre uma unidade" aparece logo abaixo do botão "Nova unidade"',
       { vision: 'only' },
     );
   }
