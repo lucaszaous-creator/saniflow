@@ -56,7 +56,18 @@
     return operation.finally(()=>{if(lotLocks.get(key)===operation)lotLocks.delete(key);});
   }
 
-  async function request(path, {method='GET', body, csrf=true, allowConflict=false, idempotencyKey}={}) {
+  // Servidor ocupado (503 com Retry-After, SNAPSHOT_OCUPADO ou BANCO_INDISPONIVEL): uma leitura espera e tenta
+  // de novo uma vez. Não é sessão encerrada.
+  async function request(path, options={}) {
+    try { return await requestOnce(path, options); }
+    catch (failure) {
+      const method=options.method||'GET';
+      if (method!=='GET'||!(failure?.retryAfter>0)) throw failure;
+      await new Promise(resolve=>setTimeout(resolve,Math.min(failure.retryAfter,10)*1000));
+      return requestOnce(path, options);
+    }
+  }
+  async function requestOnce(path, {method='GET', body, csrf=true, allowConflict=false, idempotencyKey}={}) {
     const headers = new Headers({Accept:'application/json'});
     if (idempotencyKey) headers.set('Idempotency-Key',idempotencyKey);
     if (body !== undefined) headers.set('Content-Type','application/json');
@@ -84,6 +95,10 @@
         throw fail(Number.isFinite(wait)&&wait>0&&wait<=120?`Muitas tentativas. Aguarde ${Math.ceil(wait)} segundo${Math.ceil(wait)===1?'':'s'} e tente novamente.`:'Muitas tentativas. Aguarde alguns segundos e tente novamente.');
       }
       if (response.status===409) throw fail(payload.erro||'O registro mudou no servidor. Atualize a página e tente novamente.');
+      if (response.status===503) {
+        const wait=Number(response.headers.get('Retry-After'));
+        throw Object.assign(fail(typeof payload.erro==='string'&&payload.erro.length<300?payload.erro:'O servidor está ocupado. Tente de novo em instantes.'),Number.isFinite(wait)&&wait>0?{retryAfter:wait}:{});
+      }
       if (typeof payload.erro==='string'&&payload.erro.length<300) throw fail(payload.erro);
       throw fail(response.status>=500
         ? 'O serviço está temporariamente indisponível. Tente novamente em alguns minutos.'
@@ -169,8 +184,20 @@
     async setLanguage(idioma) {
       return normalizeAccount(await request('/v1/web/conta/idioma',{method:'POST',body:{idioma}}));
     },
-    async loadSnapshot() {
-      return request('/v1/portal/snapshot');
+    // Sem opções: o snapshot completo (exportação e PDF sem período). {dias:90}: a janela que o portal abre.
+    // {desde}: só o que mudou depois desse instante do servidor (recarga depois de gravar).
+    async loadSnapshot({dias,desde}={}) {
+      const query=new URLSearchParams();
+      if(dias)query.set('dias',String(dias));else if(desde)query.set('desde',desde);
+      const texto=query.toString();
+      return request(`/v1/portal/snapshot${texto?`?${texto}`:''}`);
+    },
+    // Histórico por período (GET /v1/portal/registros): uma página por chamada; proximoCursor null na última.
+    async loadRecords({entidade,de,ate,unidade,visita,limite,cursor}) {
+      const query=new URLSearchParams({entidade,de,ate});
+      if(unidade)query.set('unidade',unidade);if(visita)query.set('visita',visita);
+      if(limite)query.set('limite',String(limite));if(cursor)query.set('cursor',cursor);
+      return request(`/v1/portal/registros?${query}`);
     },
     // Resfriamentos para a exportação CSV (exportacao.js); não vêm no snapshot.
     async loadCoolings() { return (await request('/v1/portal/resfriamentos')).resfriamentos; },

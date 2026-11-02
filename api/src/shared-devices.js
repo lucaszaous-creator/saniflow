@@ -36,11 +36,11 @@ const unavailable=()=>Object.assign(new Error('O aparelho da cozinha não está 
 const managersOnly=()=>Object.assign(new Error('Só a gestão da conta habilita e revoga o aparelho da cozinha.'),{statusCode:403});
 const deviceRefused=()=>Object.assign(new Error('Este aparelho não está habilitado como aparelho da cozinha. Peça à gestão para habilitar de novo.'),{statusCode:401});
 
-export async function registerSharedDevices(app,{service,client,requireBearer,accountFor,mobileSessionBody,requireWebSession,requireWebOrigin,requireCsrf}){
+export async function registerSharedDevices(app,{limitStore=null,service,client,requireBearer,accountFor,mobileSessionBody,requireWebSession,requireWebOrigin,requireCsrf}){
   const need=()=>{if(!service)throw unavailable();return service;};
   // Janela por aparelho, além do limite por IP de cada rota; o aparelho é
   // identificado por HMAC em memória, como a janela de login por e-mail.
-  const limitDevice=accountLimiter({field:'aparelhoId',max:30});
+  const limitDevice=accountLimiter({field:'aparelhoId',max:30,store:limitStore,scope:'aparelho'});
   const devicePreHandler=async(request,reply)=>limitDevice(request,reply);
   const mobileManager=async request=>{
     const {supabase,user}=await requireBearer(request);

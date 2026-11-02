@@ -14,7 +14,7 @@
     if (carregando) return carregando;
     carregando = new Promise((ok, falha) => {
       const s = document.createElement('script');
-      s.src = new URL('vendor/pdf-lib.min.js', BASE_SCRIPT || location.href).href;
+      s.src = new URL('vendor/pdf-lib.min.js?v=0f9a5cad07', BASE_SCRIPT || location.href).href;
       s.onload = () => (window.PDFLib ? ok(window.PDFLib) : falha(new Error('Gerador de PDF indisponível.')));
       s.onerror = () => { carregando = null; falha(new Error('Não foi possível carregar o gerador de PDF.')); };
       document.head.append(s);

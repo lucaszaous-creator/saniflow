@@ -23,4 +23,22 @@ export async function transaction(pool,action){
 // próprias funções levantam (identificadores fixos em maiúsculas, como
 // FIM_ANTES_DO_INICIO), que a API traduz para a pessoa.
 const codigoSeguro=message=>/^[A-Z][A-Z0-9_]{2,63}$/.test(String(message||''));
-export const result=async action=>{try{return {data:await action(),error:null};}catch(e){return {data:null,error:{code:e.code||'BACKEND_UNAVAILABLE',status:e.statusCode||503,message:codigoSeguro(e.message)?e.message:'Operação indisponível.'}};}};
+// Banco fora do ar, pool esgotado, conexão caída ou prazo estourado: é
+// indisponibilidade (503, tente de novo), não defeito da API (500).
+const UNAVAILABLE_SQLSTATE=/^(08|53|57P0[1-4]|57014|58)/;
+export function databaseUnavailable(e){
+  if(!e||typeof e!=='object')return false;
+  if(e.bancoIndisponivel===true)return true;
+  if(typeof e.code==='string'&&UNAVAILABLE_SQLSTATE.test(e.code))return true;
+  if(['ECONNREFUSED','ECONNRESET','ETIMEDOUT','EPIPE','ENOTFOUND','EAI_AGAIN','EHOSTUNREACH'].includes(e.code))return true;
+  return /timeout exceeded when trying to connect|Connection terminated|Query read timeout|connection timeout|Client has encountered a connection error|Cannot use a pool after calling end/i.test(String(e.message||''));
+}
+// A requisição cujo banco falhou fica marcada pelo seu AbortSignal: a rota pode
+// ter trocado o erro por uma mensagem própria, e o tratador de erros ainda
+// responde 503 BANCO_INDISPONIVEL.
+const unavailableSignals=new WeakSet();
+export const markUnavailable=signal=>{if(signal&&typeof signal==='object')unavailableSignals.add(signal);};
+export const wasUnavailable=signal=>Boolean(signal&&unavailableSignals.has(signal));
+export const result=async(action,signal)=>{try{return {data:await action(),error:null};}catch(e){
+  const unavailable=databaseUnavailable(e);if(unavailable)markUnavailable(signal);
+  return {data:null,error:{code:unavailable?'BANCO_INDISPONIVEL':e.code||'BACKEND_UNAVAILABLE',status:unavailable?503:e.statusCode||503,message:codigoSeguro(e.message)?e.message:'Operação indisponível.'}};}};

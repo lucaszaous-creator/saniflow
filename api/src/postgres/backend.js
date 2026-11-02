@@ -1,12 +1,16 @@
 import { pruneExpiredAuth } from './maintenance.js';
-import { databasePool,transaction,result } from './database.js';
+import { databasePool,result } from './database.js';
 import { authService } from './auth.js';
 import { token,digest } from './passwords.js';
 import { createMailer } from './mail.js';
 import { iniciarAlertas } from '../notificacoes/alertas.js';
 import { sharedDeviceService } from './shared-devices.js';
+import { postgresLimitStore } from '../account-limit.js';
 const rpcTypes={
  account_context:{},portal_snapshot_json:{},api_readiness_v2:{},
+ // Snapshot recortado e histórico paginado do portal (migration 20261102120000).
+ portal_snapshot_window_json:{p_janela:'timestamptz',p_desde:'timestamptz'},
+ portal_records_page_json:{p_organization_id:'uuid',p_entity:'text',p_de:'timestamptz',p_ate:'timestamptz',p_unit_id:'uuid',p_visit_id:'uuid',p_limit:'integer',p_cursor_em:'timestamptz',p_cursor_id:'uuid'},
  apply_sync_batch:{p_changes:'jsonb'},append_audit_events:{p_events:'jsonb'},
  apply_portal_change:{p_change:'jsonb'},visit_templates_json:{p_organization_id:'uuid'},account_context_roteiros:{},
  reserve_lot_range:{p_unit_id:'uuid',p_device_id:'uuid',p_date:'date',p_request_id:'uuid'},
@@ -60,21 +64,37 @@ const tables={
 };
 const denied=()=>Object.assign(new Error('Acesso recusado.'),{code:'42501',statusCode:403});
 const checkBucket=b=>{if(!['saniflow-documentos','saniflow-evidencias'].includes(b))throw denied();};
+const poolSize=(value,fallback)=>{if(value==null||value==='')return fallback;const n=Number(value);if(!Number.isInteger(n)||n<1||n>100)throw new Error('Tamanho de pool inválido.');return n;};
 export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
- const pool=databasePool(env.DATABASE_URL,env,{role:'bopra_api'});
- const authPool=databasePool(env.AUTH_DATABASE_URL,env,{role:'bopra_auth',max:8});
- const mailer=sendRecovery?null:await createMailer(env,authPool,{transport:mailTransport});
+ // Tamanho dos pools por instância (DATABASE_POOL_MAX e AUTH_DATABASE_POOL_MAX;
+ // com duas instâncias, 8 e 4 cabem em max_connections=60: infra/deploy/README.md).
+ const pool=databasePool(env.DATABASE_URL,env,{role:'bopra_api',max:poolSize(env.DATABASE_POOL_MAX,12)});
+ const authPool=databasePool(env.AUTH_DATABASE_URL,env,{role:'bopra_auth',max:poolSize(env.AUTH_DATABASE_POOL_MAX,8)});
+ // WORKER (padrão 1): só a instância WORKER=1 roda os timers de fundo (envio de
+ // e-mail, alertas e limpeza). Com duas instâncias, a outra usa WORKER=0 e
+ // continua pondo e-mails na fila (infra/deploy/README.md).
+ if(env.WORKER!==undefined&&env.WORKER!==''&&!['0','1'].includes(env.WORKER))throw new Error('WORKER precisa ser 0 ou 1.');
+ const worker=env.WORKER!=='0';
+ const mailer=sendRecovery?null:await createMailer(env,authPool,{transport:mailTransport,worker});
+ // Limites por conta compartilhados entre instâncias (auth.rate_limits, 20261102130000).
+ const limitStore=postgresLimitStore(authPool);
  const auth=authService(authPool,{sendRecovery:sendRecovery||mailer?.enqueue,origin:env.PASSWORD_RECOVERY_URL});
  // Alertas de temperatura e resumo de validades por e-mail (desligáveis com NOTIFICACOES=false).
- const alertas=env.NOTIFICACOES==='false'?null:iniciarAlertas({pool:authPool,mailer,portalUrl:env.PASSWORD_RECOVERY_URL,
+ const alertas=env.NOTIFICACOES==='false'||!worker?null:iniciarAlertas({pool:authPool,mailer,portalUrl:env.PASSWORD_RECOVERY_URL,
    intervaloMs:Number(env.NOTIFICACOES_INTERVALO_MS)||60000});
+ // Uma ida ao banco abre a transação, troca o papel e grava as claims (antes
+ // eram três: begin, set local role e set_config). A consulta sem parâmetros
+ // vai pelo protocolo simples, que aceita vários comandos; os valores entram
+ // com escapeLiteral do próprio pg. O SET LOCAL e as claims continuam valendo
+ // só dentro desta transação, e a RLS vê o mesmo papel e o mesmo auth.uid().
  async function asActor(claims,action){
-   return transaction(pool,async c=>{
-     await c.query(claims?'set local role authenticated':'set local role anon');
-     if(claims)await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",
-       [claims.id,JSON.stringify({sub:claims.id,session_id:claims.session_id})]);
-     return action(c);
-   });
+   const c=await pool.connect();let broken;
+   try{
+     await c.query(claims?'begin;set local role authenticated;select set_config(\'request.jwt.claim.sub\','+c.escapeLiteral(String(claims.id))+',true),set_config(\'request.jwt.claims\','
+       +c.escapeLiteral(JSON.stringify({sub:claims.id,session_id:claims.session_id}))+',true)':'begin;set local role anon');
+     const r=await action(c);await c.query('commit');return r;
+   }catch(e){await c.query('rollback').catch(error=>{broken=error;});throw e;}
+   finally{c.release(broken);}
  }
  async function bytes(claims,bucket,name){
    checkBucket(bucket);
@@ -87,10 +107,23 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
  function createClient(headers={},signal){
    const access=(headers.Authorization||headers.authorization||'').replace(/^Bearer /,'');
    const clientAuth=auth.client(access);
-   const claims=async()=>{signal?.throwIfAborted();return auth.validate(clientAuth.accessToken);};
+   const res=action=>result(action,signal);
+   // O cliente vive uma requisição: a sessão é conferida uma vez por token, não
+   // a cada consulta (o snapshot faz cerca de dez). Token trocado (renovação no
+   // meio da requisição) é conferido de novo; falha não fica guardada.
+   let validated=null;
+   const claims=async()=>{
+     signal?.throwIfAborted();
+     const current=clientAuth.accessToken;
+     if(validated?.token!==current){
+       const promise=auth.validate(current);validated={token:current,promise};
+       promise.catch(()=>{if(validated?.promise===promise)validated=null;});
+     }
+     return validated.promise;
+   };
    return {
      auth:clientAuth,
-     rpc:(name,args={})=>result(async()=>{
+     rpc:(name,args={})=>res(async()=>{
        const spec=rpcTypes[name];if(!spec||Object.keys(args).some(k=>!Object.hasOwn(spec,k)))throw denied();
        const keys=Object.keys(spec),values=keys.map(k=>spec[k]==='jsonb'?JSON.stringify(args[k]??null):args[k]??null);
        const sql='select public.'+name+'('+keys.map((k,i)=>k+'=>$'+(i+1)+'::'+spec[k]).join(',')+') as value';
@@ -107,7 +140,7 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
          order(k,{ascending=true}={}){sort=column(k)+(ascending?' asc':' desc');return query;},
          limit(n){if(!Number.isSafeInteger(n)||n<1||n>10000)throw denied();limit=n;return query;},
          maybeSingle(){single=true;return query;},
-         then(resolve,reject){return result(async()=>{
+         then(resolve,reject){return res(async()=>{
            const values=[],where=filters.map(f=>{values.push(f.v);return column(f.k)+(f.list?' = any($'+values.length+')':' = $'+values.length);});
            const sql='select '+fields.map(column).join(',')+' from public.'+table+(where.length?' where '+where.join(' and '):'')+(sort?' order by '+sort:'')+' limit '+limit;
            const rows=await asActor(await claims(),async c=>(await c.query(sql,values)).rows);
@@ -116,14 +149,14 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
        };return query;
      },
      storage:{from(bucket){checkBucket(bucket);return {
-       upload:(name,content,options)=>result(async()=>{
+       upload:(name,content,options)=>res(async()=>{
          if(options?.upsert)throw denied();
          const data=Buffer.from(content);const actor=await claims();
          await asActor(actor,c=>c.query('select public.store_private_file($1,$2,$3,$4)',[bucket,name,data,options.contentType]));
          return {path:name};
        }),
-       download:name=>result(async()=>bytes(await claims(),bucket,name)),
-       createSignedUrl:(name,seconds)=>result(async()=>{
+       download:name=>res(async()=>bytes(await claims(),bucket,name)),
+       createSignedUrl:(name,seconds)=>res(async()=>{
          if(seconds!==60)throw denied();
          const actor=await claims();
          await asActor(actor,async c=>{const r=await c.query('select 1 from storage.objects o join storage.object_data d on d.object_id=o.id where o.bucket_id=$1 and o.name=$2',[bucket,name]);if(!r.rowCount)throw denied();});
@@ -147,10 +180,10 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
    return bytes({id:t.user_id,session_id:t.session_id},t.bucket,t.name);
  }
  let closed=false,maintenance=null;
- const maintenanceTimer=setInterval(()=>{
-   if(!closed&&!maintenance)maintenance=pruneExpiredAuth(authPool).catch(()=>{}).finally(()=>{maintenance=null;});
- },300000);maintenanceTimer.unref();
- return {createClient,authAdmin:auth.admin,downloadTicket,
+ const maintenanceTimer=worker?setInterval(()=>{
+   if(!closed&&!maintenance)maintenance=Promise.all([pruneExpiredAuth(authPool),limitStore.prune()]).catch(()=>{}).finally(()=>{maintenance=null;});
+ },300000):null;maintenanceTimer?.unref();
+ return {createClient,authAdmin:auth.admin,downloadTicket,limitStore,worker,
    // Aparelho da cozinha e PIN (item 9); depende da migration 20261030110000.
    sharedDevices:sharedDeviceService(authPool,{mint:auth.mint,active:auth.active}),
    // E-mails avulsos (boas-vindas de membro); null quando o SMTP não está configurado.
@@ -167,6 +200,6 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
      ]);
      return !r.error&&r.data===true&&apiRole.rows[0]?.safe===true&&authRole.rows[0]?.safe===true&&queue.rows[0]?.ready===true&&projection.rows[0]?.ready===true;
    },
-   close:async()=>{if(closed)return;closed=true;clearInterval(maintenanceTimer);await maintenance;await alertas?.parar();await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
+   close:async()=>{if(closed)return;closed=true;if(maintenanceTimer)clearInterval(maintenanceTimer);await maintenance;await alertas?.parar();await mailer?.close();await Promise.all([pool.end(),authPool.end()]);}
  };
 }

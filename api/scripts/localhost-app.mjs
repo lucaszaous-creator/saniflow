@@ -368,6 +368,8 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
     const row={id:recordId,unidadeId:unitId,versao:base+1,atualizadoEm:new Date(now()).toISOString(),registradoEmMillis:now(),corpo:stored};
     if(entity==='lote')row.timeZone=state.units.find(unit=>unit.id===unitId).time_zone;
     state.records[entity]=[...rows.filter(item=>item.id!==recordId),...(change.tipo.toLowerCase()==='exclusao'?[]:[row])];
+    // Lápide para o delta do portal (?desde=), como synced_records.is_deleted.
+    if(change.tipo.toLowerCase()==='exclusao'&&previous)(state.excluidos||=[]).push({entidade:entity,id:recordId,unidadeId:unitId,versao:base+1,atualizadoEm:row.atualizadoEm});
     if(isCreation&&!previous)state.creations[creationKey]={actor,unidadeId:unitId,corpo:creationDigest(entity,body)};
     const result={aceitos:[change.id],recusados:[]};
     state.operations[operationKey]={input:JSON.stringify(change),result};return result;
@@ -462,6 +464,49 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
         .map(row=>({id:row.id,versao:row.versao,atualizadoEm:row.atualizadoEm,corpo:row.corpo})));
     }
     if(url.pathname==='/rest/v1/rpc/portal_snapshot_json')return json({geradoEm:new Date(now()).toISOString(),registros:recordSnapshot()});
+    // Snapshot recortado e histórico paginado: mesmas regras de
+    // infra/supabase/migrations/20261102120000_snapshot_recortado.sql.
+    if(url.pathname==='/rest/v1/rpc/portal_snapshot_window_json'){
+      const janela=body.p_janela==null?null:Date.parse(body.p_janela),desde=body.p_desde==null?null:Date.parse(body.p_desde);
+      if((janela===null)===(desde===null)||Number.isNaN(janela)||Number.isNaN(desde)||desde!==null&&desde>now()||janela!==null&&janela<now()-401*86_400_000)return json({code:'22023',message:'PARAMETROS_INVALIDOS'},400);
+      const all=recordSnapshot(),at=row=>Date.parse(row.atualizadoEm);
+      const visitaDe=row=>String(row.corpo?.visitaId||'');
+      let registros;
+      if(janela!==null){
+        const focus=new Set((all.visita||[]).filter(v=>at(v)>=janela||!v.corpo?.encerradaEmMillis).map(v=>v.id));
+        registros=Object.fromEntries(Object.entries(all).map(([entity,rows])=>[entity,rows.filter(row=>
+          ['medicao','movimento_de_lote'].includes(entity)?at(row)>=janela
+          :entity==='lote'?row.corpo?.baixaEmMillis==null||at(row)>=janela
+          :entity==='resposta_de_visita'?at(row)>=janela||focus.has(visitaDe(row)):true)]));
+      }else{
+        const changedVisits=new Set([...(all.resposta_de_visita||[]).filter(row=>at(row)>desde).map(visitaDe)]);
+        registros=Object.fromEntries(Object.entries(all).map(([entity,rows])=>[entity,rows.filter(row=>at(row)>desde
+          ||['produto','ficha_tecnica','insumo','equipamento','local'].includes(entity)
+          ||entity==='visita'&&changedVisits.has(row.id)||entity==='resposta_de_visita'&&changedVisits.has(visitaDe(row)))]));
+      }
+      const excluidos=desde===null?[]:(state.excluidos||[]).filter(row=>Date.parse(row.atualizadoEm)>desde&&permitted(actor,row.unidadeId,entityModule[row.entidade])).map(row=>({...row,excluido:true}));
+      return json({geradoEm:new Date(now()).toISOString(),registros,excluidos});
+    }
+    if(url.pathname==='/rest/v1/rpc/portal_records_page_json'){
+      const de=Date.parse(body.p_de),ate=Date.parse(body.p_ate),limit=body.p_limit;
+      if(body.p_organization_id!==orgId)return json({code:'42501'},400);
+      if(!['medicao','resposta_de_visita','lote','movimento_de_lote'].includes(body.p_entity)||!Number.isInteger(limit)||limit<1||limit>500
+        ||!Number.isFinite(de)||!Number.isFinite(ate)||ate<=de||ate-de>401*86_400_000||(body.p_cursor_em==null)!==(body.p_cursor_id==null)
+        ||body.p_visit_id!=null&&body.p_entity!=='resposta_de_visita')return json({code:'22023',message:'PARAMETROS_INVALIDOS'},400);
+      const eventAt=row=>['medicao','movimento_de_lote'].includes(body.p_entity)&&/^[0-9]{1,15}$/.test(String(row.corpo?.emMillis??''))?Number(row.corpo.emMillis):Date.parse(row.atualizadoEm);
+      const cursor=body.p_cursor_em==null?null:Date.parse(body.p_cursor_em);
+      const visitas=new Set((state.records.visita||[]).map(v=>v.id));
+      const rows=(recordSnapshot()[body.p_entity]||[])
+        .filter(row=>state.units.some(u=>u.id===row.unidadeId&&u.organization_id===orgId)&&(body.p_unit_id==null||row.unidadeId===body.p_unit_id))
+        .filter(row=>body.p_entity!=='resposta_de_visita'||visitas.has(String(row.corpo?.visitaId||'')))
+        .filter(row=>body.p_visit_id==null||row.corpo?.visitaId===body.p_visit_id)
+        .map(row=>({row,em:eventAt(row)})).filter(({em})=>em>=de&&em<ate)
+        .filter(({row,em})=>cursor===null||em<cursor||em===cursor&&row.id<body.p_cursor_id)
+        .sort((a,b)=>b.em-a.em||(a.row.id<b.row.id?1:a.row.id>b.row.id?-1:0)).slice(0,limit+1)
+        .map(({row,em})=>({...row,em:new Date(em).toISOString()}));
+      const visita=body.p_visit_id==null?null:(recordSnapshot().visita||[]).find(v=>v.id===body.p_visit_id)||null;
+      return json({registros:rows,visita});
+    }
     if(['/rest/v1/rpc/apply_portal_change','/rest/v1/rpc/apply_sync_batch'].includes(url.pathname)){
       const portal=url.pathname==='/rest/v1/rpc/apply_portal_change';
       const changes=body.p_changes||[body.p_change],results=changes.map(change=>changeResult(change,actor,{portal}));await persist();

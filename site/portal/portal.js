@@ -96,6 +96,8 @@
     const date=new Date(`${value}T12:00:00`);
     return Number.isNaN(date.getTime())?'—':brDate.format(date);
   };
+  // Um formato só para as leituras: toLocaleString cria um Intl.NumberFormat a cada chamada, e a Visão geral formata milhares.
+  const umaCasa=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   const formatMoney = value => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
   const uuid = () => `SF-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
   const defaultData = {
@@ -187,34 +189,151 @@
   const portal = document.getElementById('portal-screen');
   const dialog = document.getElementById('form-dialog');
   let currentView = 'dashboard';
-  const memberManager=window.SaniflowMembers.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getTeam:()=>scopedPeople(),onChanged:()=>{if(currentView==='team'&&!portal.hidden)render('team');},refreshSnapshot:async()=>{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,'team');},toast})
+  // Módulos de área: o index.html traz só o que a entrada e a Visão geral usam; o resto
+  // carrega quando a área abre. O ?v= de cada arquivo fica aqui (o cache dos estáticos com ?v= é imutável):
+  // mudou o arquivo, mude a versão.
+  const ARQUIVOS_DE_AREA={
+    relatorios:'relatorios-pdf.js?v=20261102-1',exportacao:'exportacao.js?v=20261030-3',appcc:'appcc.js?v=20261101-20',
+    qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
+    financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
+    legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261101-20',
+    etiquetas:'etiquetas.js?v=20261102-1',recall:'recall.js?v=20261101-20'
+  };
+  const MODULOS_DA_AREA={
+    reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],
+    clients:['relatorios','financeiro','clientes'],suppliers:['fornecedores'],legislation:['legislacao'],mural:['mural'],
+    trainings:['relatorios','treinamentos'],lots:['etiquetas'],recall:['relatorios','recall']
+  };
+  const BASE_DO_PORTAL=document.currentScript?.src||location.href;
+  const scriptsCarregados=new Map(),scriptsProntos=new Set();
+  function carregarScript(nome){
+    if(scriptsCarregados.has(nome))return scriptsCarregados.get(nome);
+    const promessa=new Promise((ok,falha)=>{
+      const script=document.createElement('script');
+      // async=false: os arquivos de uma área executam na ordem pedida (financeiro antes de clientes).
+      script.src=new URL(ARQUIVOS_DE_AREA[nome],BASE_DO_PORTAL).href;script.async=false;
+      script.onload=()=>{scriptsProntos.add(nome);ok();};
+      script.onerror=()=>{scriptsCarregados.delete(nome);script.remove();falha(new Error('Não foi possível carregar esta área. Verifique a conexão e tente novamente.'));};
+      document.head.append(script);
+    });
+    scriptsCarregados.set(nome,promessa);
+    return promessa;
+  }
+  const carregarModulos=nomes=>Promise.all(nomes.map(carregarScript));
+  // O recolhimento rastreia lotes baixados há mais de 90 dias: pede o snapshot completo junto com o módulo.
+  const AREAS_COM_DADOS_COMPLETOS=new Set(['recall']);
+  const areaCarregada=view=>(MODULOS_DA_AREA[view]||[]).every(nome=>scriptsProntos.has(nome))&&(!AREAS_COM_DADOS_COMPLETOS.has(view)||!account||!janela||Boolean(dadosCompletos));
+  const carregarArea=view=>Promise.all([carregarModulos(MODULOS_DA_AREA[view]||[]),AREAS_COM_DADOS_COMPLETOS.has(view)?dadosCompletosDaConta():null]);
+  // O gerente da área só é criado no primeiro uso, depois que o módulo carregou.
+  function gerenteSobDemanda(criar){
+    let instancia=null;
+    return new Proxy({},{get:(_,prop)=>{instancia??=criar();const valor=instancia[prop];return typeof valor==='function'?valor.bind(instancia):valor;}});
+  }
+  // Snapshot da conta em janela (GET /v1/portal/snapshot?dias=90): medições, lotes baixados e respostas de visitas
+  // dos últimos 90 dias; o resto vem completo. Depois de gravar, a recarga pede só o que mudou (?desde=).
+  // Servidor sem a janela (não devolve "janela"): o portal fica como antes, com o snapshot completo.
+  const DIAS_DA_JANELA=90;
+  const LISTAS_DO_DELTA=['temperatures','lots','labels','disposals','routines','issues','actions','appointments','documents','ocorrencias'];
+  let snapshotDaConta=null,janela=null,proximoDesde=null,dadosCompletos=null,carregandoCompletos=null;
+  const dadosDe=snapshot=>snapshot?.dados??snapshot?.data??snapshot?.snapshot??snapshot;
+  function guardarJanela(snapshot){
+    snapshotDaConta=snapshot;
+    janela=snapshot?.janela&&typeof snapshot.janela.desde==='string'?snapshot.janela:null;
+    proximoDesde=janela?(janela.geradoEm||dadosDe(snapshot)?._geradoEm||null):null;
+    return snapshot;
+  }
+  async function carregarSnapshotDaConta(){return guardarJanela(await api.loadSnapshot({dias:DIAS_DA_JANELA}));}
+  function mesclarDelta(base,delta){
+    const origem=dadosDe(base),mudou=dadosDe(delta)||{};
+    for(const [key,value] of Object.entries(mudou)){
+      // Unidades: o delta traz a lista inteira. Nova entra como veio; conhecida troca o cadastro e mantém os
+      // agregados do último ?dias= (nota do dia, situação, pendências), que o delta calcula só sobre o que mudou;
+      // a que sumiu saiu do escopo.
+      if(key==='units'){
+        if(!Array.isArray(value))continue;
+        const anteriores=new Map((Array.isArray(origem.units)?origem.units:[]).map(unit=>[unit.id,unit]));
+        const AGREGADOS=['daily','score','status','issues','last','routines'];
+        origem.units=value.map(unit=>{const antiga=anteriores.get(unit.id);return antiga?{...unit,...Object.fromEntries(AGREGADOS.filter(k=>k in antiga).map(k=>[k,antiga[k]]))}:unit;});
+        continue;
+      }
+      if(LISTAS_DO_DELTA.includes(key)&&Array.isArray(value)){
+        const atual=Array.isArray(origem[key])?origem[key]:[];
+        const porId=new Map(value.filter(item=>item?._recordId).map(item=>[item._recordId,item]));
+        const existentes=new Set(atual.map(item=>item?._recordId).filter(Boolean));
+        const novos=value.filter(item=>!item?._recordId||!existentes.has(item._recordId));
+        origem[key]=[...novos,...atual.map(item=>porId.get(item?._recordId)||item)];
+      }else origem[key]=value;
+    }
+    const excluidos=new Set((delta?.delta?.excluidos||[]).map(item=>item?.id).filter(Boolean));
+    if(excluidos.size)for(const key of LISTAS_DO_DELTA)if(Array.isArray(origem[key]))origem[key]=origem[key].filter(item=>!excluidos.has(item?._recordId));
+    for(const key of ['usuario','organizacao','identidade'])if(delta?.[key])base[key]=delta[key];
+    return base;
+  }
+  // Recarga depois de gravar: com a janela, só o que mudou desde a última resposta; sem ela, o snapshot de sempre.
+  async function recarregarSnapshot(){
+    if(!snapshotDaConta||!proximoDesde)return carregarSnapshotDaConta();
+    let delta;
+    try{delta=await api.loadSnapshot({desde:proximoDesde});}
+    catch(failure){if(failure?.codigo==='PARAMETROS_INVALIDOS')return carregarSnapshotDaConta();throw failure;}
+    if(!delta?.delta)return guardarJanela(delta);
+    mesclarDelta(snapshotDaConta,delta);
+    proximoDesde=delta.delta.geradoEm||proximoDesde;
+    return snapshotDaConta;
+  }
+  // Exportação, PDF e recolhimento sem período: o snapshot completo, pedido só quando a pessoa usa.
+  function dadosCompletosDaConta(){
+    if(!account||!janela)return Promise.resolve(data);
+    if(dadosCompletos)return Promise.resolve(dadosCompletos);
+    const dono=account;
+    carregandoCompletos??=api.loadSnapshot().then(snapshot=>{
+      const source=dadosDe(snapshot);
+      const completos=Object.fromEntries(Object.keys(defaultData).map(key=>[key,Array.isArray(source?.[key])?source[key]:[]]));
+      if(account===dono)dadosCompletos=completos;
+      return completos;
+    }).finally(()=>{carregandoCompletos=null;});
+    return carregandoCompletos;
+  }
+  // Roda um gerador de documento com as listas completas no lugar das da janela.
+  async function comDadosCompletos(fn){
+    const completos=await dadosCompletosDaConta();
+    if(completos===data)return fn();
+    const salvo=data;
+    data={...data,temperatures:completos.temperatures,lots:completos.lots,disposals:completos.disposals,routines:completos.routines};
+    try{return fn();}finally{data=salvo;indexar();}
+  }
+  // Primeiro dia da janela no fuso das datas do portal.
+  const DIA_SP=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+  const inicioDaJanela=()=>janela?DIA_SP.format(new Date(janela.desde)):'';
+  const somarDiasIso=(iso,dias)=>{const d=new Date(`${iso}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+dias);return d.toISOString().slice(0,10);};
+  const diasEntre=(de,ate)=>Math.round((new Date(`${ate}T12:00:00Z`)-new Date(`${de}T12:00:00Z`))/86400000);
+  const memberManager=window.SaniflowMembers.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getTeam:()=>scopedPeople(),onChanged:()=>{if(currentView==='team'&&!portal.hidden)render('team');},refreshSnapshot:async()=>{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,'team');},toast})
   // Identidade da consultoria nos relatórios (configuracoes.js).
   const settingsManager=window.BopraConfiguracoes.create({api,getAccount:()=>account,demoName:()=>'Consultoria Nutri+ (prévia)',toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='settings'&&!portal.hidden)render('settings');}});
   // Biblioteca de legislação (legislacao.js): consulta para todos os perfis.
-  const legislationManager=window.BopraLegislacao.create({podeAbrir:view=>isAllowed(view),abrirArea:view=>go(view),onChanged:()=>{if(currentView==='legislation'&&!portal.hidden)render('legislation');}});
+  const legislationManager=gerenteSobDemanda(()=>window.BopraLegislacao.create({podeAbrir:view=>isAllowed(view),abrirArea:view=>go(view),onChanged:()=>{if(currentView==='legislation'&&!portal.hidden)render('legislation');}}));
   // Clientes, contratos, horas e fornecedores (clientes.js, fornecedores.js): onda 2.
-  const clientsManager=window.BopraClientes.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='clients'&&!portal.hidden)render('clients');}});
+  const clientsManager=gerenteSobDemanda(()=>window.BopraClientes.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='clients'&&!portal.hidden)render('clients');}}));
   // Treinamentos (treinamentos.js): cursos curtos, atribuição por unidade ou pessoa e registro em PDF.
-  const trainingsManager=window.BopraTreinamentos.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getRole:()=>currentPerson().role,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='trainings'&&!portal.hidden)render('trainings');}});
-  const suppliersManager=window.BopraFornecedores.create({api,dialog,getAccount:()=>account,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='suppliers'&&!portal.hidden)render('suppliers');}});
+  const trainingsManager=gerenteSobDemanda(()=>window.BopraTreinamentos.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getRole:()=>currentPerson().role,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='trainings'&&!portal.hidden)render('trainings');}}));
+  const suppliersManager=gerenteSobDemanda(()=>window.BopraFornecedores.create({api,dialog,getAccount:()=>account,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='suppliers'&&!portal.hidden)render('suppliers');}}));
   // Mural de avisos (mural.js): onda 3, item 11.
-  const muralManager=window.BopraMural.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,pessoa:()=>currentPerson(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='mural'&&!portal.hidden)render('mural');}});
+  const muralManager=gerenteSobDemanda(()=>window.BopraMural.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,pessoa:()=>currentPerson(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='mural'&&!portal.hidden)render('mural');}}));
   const alertsManager=window.BopraAvisos.create({api,getAccount:()=>account,demoName:()=>'Consultoria Nutri+ (prévia)',toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='settings'&&!portal.hidden)render('settings');}});
   // Aparelhos da cozinha (item 9): seção própria em Equipe e membros.
   const kitchenDevicesManager=window.BopraAparelhos.create({api,getAccount:()=>account,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='team'&&!portal.hidden)render('team');}});
   // Exportação CSV de todos os registros (exportacao.js), aberta em Relatórios.
-  const exportManager=window.BopraExportacao.create({api,dialog,toast:(...args)=>toast(...args),getAccount:()=>account,getData:()=>data,getUnits:()=>account?data.units:scopedUnits(),getActiveUnit:()=>activeUnitId,podeVer:view=>isAllowed(view),pessoa:()=>currentPerson(),organizacao:()=>account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)'});
+  const exportManager=gerenteSobDemanda(()=>window.BopraExportacao.create({api,dialog,toast:(...args)=>toast(...args),getAccount:()=>account,getData:()=>dadosCompletos||data,getUnits:()=>account?data.units:scopedUnits(),getActiveUnit:()=>activeUnitId,podeVer:view=>isAllowed(view),pessoa:()=>currentPerson(),organizacao:()=>account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)'}));
   // Manual de Boas Práticas e POPs (boas-praticas.js, G3): montados do cadastro; a RT completa, valida e cada PDF vai para Documentos.
-  const manualManager=window.BopraBoasPraticas.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,getOrganization:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='manual'&&!portal.hidden)render('manual');}});
+  const manualManager=gerenteSobDemanda(()=>window.BopraBoasPraticas.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,getOrganization:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='manual'&&!portal.hidden)render('manual');}}));
   // Plano APPCC (appcc.js): gerado das fichas, equipamentos e produtos; a RT valida e o PDF vai para Documentos.
-  const appccManager=window.BopraAppcc.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,getOrganization:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='appcc'&&!portal.hidden)render('appcc');}});
+  const appccManager=gerenteSobDemanda(()=>window.BopraAppcc.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,getOrganization:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='appcc'&&!portal.hidden)render('appcc');}}));
   // Alérgenos para o salão (alergenos.js, G11): matriz por unidade, PDF e página pública por QR.
-  const alergenosManager=window.BopraAlergenos.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,organizacao:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='alergenos'&&!portal.hidden)render('alergenos');}});
+  const alergenosManager=gerenteSobDemanda(()=>window.BopraAlergenos.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,organizacao:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='alergenos'&&!portal.hidden)render('alergenos');}}));
   // Etiquetas em PDF com registro e recolhimento (etiquetas.js, recall.js): itens 14 e 15.
-  const labelsManager=window.BopraEtiquetas.create({api,dialog,getAccount:()=>account,getData:()=>data,saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args)});
-  const recallManager=window.BopraRecall.create({api,dialog,getAccount:()=>account,getData:()=>data,pessoa:()=>currentPerson(),organizacao:()=>account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),recarregar:async()=>{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,'recall');},toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='recall'&&!portal.hidden)render('recall');}});
+  const labelsManager=gerenteSobDemanda(()=>window.BopraEtiquetas.create({api,dialog,getAccount:()=>account,getData:()=>data,saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args)}));
+  const recallManager=gerenteSobDemanda(()=>window.BopraRecall.create({api,dialog,getAccount:()=>account,getData:()=>dadosCompletos||data,pessoa:()=>currentPerson(),organizacao:()=>account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),recarregar:async()=>{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,'recall');},toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='recall'&&!portal.hidden)render('recall');}}));
   // Ocorrências e reclamações (ocorrencias.js): G8.
-  const ocorrenciasManager=window.BopraOcorrencias.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnit:()=>activeUnitId,pessoa:()=>currentPerson(),podeAbrir:view=>isAllowed(view),abrirRecall:id=>{recallManager.abrirLote(id);go('recall');},recarregar:async()=>{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,'ocorrencias');},toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='ocorrencias'&&!portal.hidden)render('ocorrencias');}});
+  const ocorrenciasManager=window.BopraOcorrencias.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnit:()=>activeUnitId,pessoa:()=>currentPerson(),podeAbrir:view=>isAllowed(view),abrirRecall:id=>comModulos(MODULOS_DA_AREA.recall,()=>{recallManager.abrirLote(id);go('recall');}),recarregar:async()=>{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,'ocorrencias');},toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='ocorrencias'&&!portal.hidden)render('ocorrencias');}});
   // Manutenção, chamados e calibração por equipamento (manutencao.js): G9.
   const manutencaoManager=window.BopraManutencao.create({api,dialog,getAccount:()=>account,getData:()=>data,getActiveUnit:()=>activeUnitId,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='dashboard'&&!portal.hidden)render('dashboard');}});
   // Rotinas da equipe com cobrança e check-in da visita (rotinas.js): G18 e G7.
@@ -274,6 +393,7 @@
     activeUnitId=id;
     setSession(scopeKey(),id);
     reportFilters.unit='all';reportFilters.model='all';temperatureFilters.equipment='all';
+    reiniciarListas();Object.assign(routineFilters,{unit:'all',status:'all'});
     document.getElementById('search-results').hidden=true;
     document.getElementById('global-search').value='';
     go(view);
@@ -321,7 +441,7 @@
   // Barra de leitura: trilho no fundo claro do estado e preenchimento na cor do estado. A faixa do equipamento ocupa 80% do trilho;
   // acima do máximo a barra passa desse ponto. Sem faixa conhecida, vale a referência da demonstração (0 a 5 °C).
   function readingBar(item,text){
-    const equipment=item._equipmentId?(data.equipment||[]).find(eq=>eq.id===item._equipmentId):null;
+    const equipment=item._equipmentId?equipmentById(item._equipmentId):null;
     const min=Number.isFinite(equipment?.minimum)?equipment.minimum:0,max=Number.isFinite(equipment?.maximum)?equipment.maximum:5;
     const value=Number(item.value),known=item.value!==null&&item.value!==undefined&&item.value!==''&&Number.isFinite(value);
     const width=known?Math.max(8,Math.min(100,((value-min)/((max-min)||1))*80)):0;
@@ -336,6 +456,10 @@
   }
   // Quantas ações corretivas em andamento o painel do dia lista antes de resumir as demais.
   const DASHBOARD_ACTIONS_LISTED=3;
+  // Pendências da Visão geral: a lista do último render, para o "Mostrar mais" acrescentar linhas sem refazer a tela.
+  let pendingList={listed:[],foldedRow:''};
+  function pendingRow(item,index){const toneName=status=>['danger','warn','ok'][statusClass(status)==='status-danger'?0:statusClass(status)==='status-warn'?1:2];return `<tr class="pending-row tone-${toneName(item.status)}${index===0?' is-selected':''}"><td><b>${escapeHtml(item.title)}</b><small><span class="pending-kind">${escapeHtml(item.kind)}</span> · ${escapeHtml(item.sub)}</small></td><td>${escapeHtml(item.unit||'—')}</td><td>${escapeHtml(item.person||'—')}</td><td>${pill(item.status)}</td><td><button class="inline-link" type="button" data-action="${escapeHtml(item.action[1])}">${escapeHtml(item.action[0])} →</button></td></tr>`;}
+  function pendingTableBody(){const {listed,foldedRow}=pendingList;return listed.slice(0,limiteDaLista('pending')).map(pendingRow).join('')+(listed.length<=limiteDaLista('pending')?foldedRow:'');}
   function renderDashboard() {
     const units=scopedUnits(),routines=inScope(data.routines),issues=inScope(data.issues),actions=inScope(data.actions),appointments=inScope(appointmentRows());
     const lots=isAllowed('lots')?inScope(data.lots):[],temperatures=isAllowed('temperatures')?inScope(data.temperatures):[];
@@ -345,7 +469,7 @@
     const deviations=temperatures.filter(item=>/acompanhar|fora da faixa/i.test(item.status||''));
     const completed=routines.filter(item=>item.status==='Concluído').length;
     const person=currentPerson(),name=escapeHtml(person.name.split(' ')[0]),kitchen=person.role==='Equipe da cozinha';
-    const celsius=value=>Number.isFinite(Number(value))?`${Number(value).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} °C`:'—';
+    const celsius=value=>Number.isFinite(Number(value))?`${umaCasa.format(Number(value))} °C`:'—';
     const tone=status=>statusClass(status)==='status-danger'?0:statusClass(status)==='status-warn'?1:2;
     const pending=[
       ...deviations.filter(item=>!item.correction||!item.decision||item.decision==='DEVOLVIDA').filter(item=>!(item.decision==='AGUARDANDO'&&account?.canManageUnits)).map(item=>({kind:'Temperatura',title:`${item.equipment} · ${celsius(item.value)}`,sub:`${item.time||''} · leitura de ${item.person||'responsável não informado'}`,unit:item.unit,person:item.person,status:item.status,value:celsius(item.value),action:account&&item._recordId&&account.writeUnitsByModule?.temperaturas?.includes(item._unitId)?['Registrar ação',`temperature-action:${item._recordId}`]:['Abrir temperaturas','go:temperatures']})),
@@ -364,7 +488,8 @@
     const listed=folded.length?pending.filter(item=>!folded.includes(item)):pending;
     const toneName=status=>['danger','warn','ok'][tone(status)];
     const foldedRow=folded.length?`<tr class="pending-row pending-summary tone-warn"><td><b>Mais ${folded.length} ${folded.length===1?'ação corretiva':'ações corretivas'} em andamento</b><small><span class="pending-kind">Ação corretiva</span> · com responsável e prazo; acompanhe no Plano de ação</small></td><td>—</td><td>—</td><td>${pill('Em andamento')}</td><td><button class="inline-link" type="button" data-action="go:actions">Abrir plano de ação →</button></td></tr>`:'';
-    const pendingRows=listed.map((item,index)=>`<tr class="pending-row tone-${toneName(item.status)}${index===0?' is-selected':''}"><td><b>${escapeHtml(item.title)}</b><small><span class="pending-kind">${escapeHtml(item.kind)}</span> · ${escapeHtml(item.sub)}</small></td><td>${escapeHtml(item.unit||'—')}</td><td>${escapeHtml(item.person||'—')}</td><td>${pill(item.status)}</td><td><button class="inline-link" type="button" data-action="${escapeHtml(item.action[1])}">${escapeHtml(item.action[0])} →</button></td></tr>`).join('')+foldedRow;
+    pendingList={listed,foldedRow};
+    const pendingRows=pendingTableBody();
     const kpi=(label,value,foot,state='',symbol='lista',progress=null)=>`<article class="card metric-card kpi${state?` kpi-${state}`:''}"><div class="metric-top"><span>${escapeHtml(label)}</span>${metricSymbol(symbol,state==='danger'?'danger':state==='warn'?'warn':undefined)}</div><strong class="metric-value">${value}</strong>${progress===null?'':`<div class="metric-progress" aria-hidden="true"><i style="width:${Math.round(Math.max(0,Math.min(1,progress))*100)}%"></i></div>`}<div class="metric-foot">${escapeHtml(foot)}</div></article>`;
     const ratio=(done,total)=>total?done/total:0;
     const unitRows=units.map(unit=>`<tr><td>${unitCell(unit.name)}</td><td>${window.BopraNotaDoDia.celula(unit,!account)}</td><td>${escapeHtml(unit.last)}</td><td>${escapeHtml(unit.routines)}</td><td>${unit.issues}</td><td>${pill(unit.status)}</td></tr>`).join('');
@@ -381,7 +506,7 @@
         :`${kpi('Pendências críticas',String(critical),critical?'pedem ação antes de tudo':'nenhum desvio crítico aberto',critical?'danger':'','!')}${kpi('Pedem atenção',String(attention),'lotes perto do prazo e ações em andamento','','◷')}${kpi('Visitas concluídas',`${completed}<small>/${routines.length}</small>`,account?'registros sincronizados':'registradas na prévia de hoje','','✓',ratio(completed,routines.length))}${kpi(isAllowed('issues')?'NCs em aberto':'Unidades acompanhadas',String(isAllowed('issues')?openIssues.length:units.length),isAllowed('issues')?`em ${units.length} ${units.length===1?'unidade':'unidades'}`:(account?'na sua carteira':'na carteira demonstrativa'),'',isAllowed('issues')?'◇':'unidade')}`}</div>
       ${renderOnboarding()}
       <div class="dashboard-grid"><div class="stack">
-      <section class="card"><div class="card-heading card-heading-bar"><div><h2>Pendências</h2></div><div class="card-tags">${critical?`<span class="status-pill status-danger">${critical} ${critical===1?'crítica':'críticas'}</span>`:''}${attention?`<span class="status-pill status-warn">${attention} atenção</span>`:''}</div></div><div class="table-wrap pending-wrap" tabindex="0" role="region" aria-label="Lista de pendências"><table class="pending-table"><thead class="pending-head"><tr><th>PENDÊNCIA</th><th>UNIDADE</th><th>RESPONSÁVEL</th><th>ESTADO</th><th><span class="visually-hidden">Ação</span></th></tr></thead><tbody>${pendingRows||`<tr><td colspan="5"><div class="empty-state"><b>Nada pendente</b>${account?'Desvios, lotes e ações abertas aparecem aqui assim que forem sincronizados.':'Nenhuma pendência para este perfil na prévia.'}</div></td></tr>`}</tbody></table></div></section></div>
+      <section class="card"><div class="card-heading card-heading-bar"><div><h2>Pendências</h2></div><div class="card-tags">${critical?`<span class="status-pill status-danger">${critical} ${critical===1?'crítica':'críticas'}</span>`:''}${attention?`<span class="status-pill status-warn">${attention} atenção</span>`:''}</div></div><div class="table-wrap pending-wrap" tabindex="0" role="region" aria-label="Lista de pendências"><table class="pending-table" data-list="pending"><thead class="pending-head"><tr><th>PENDÊNCIA</th><th>UNIDADE</th><th>RESPONSÁVEL</th><th>ESTADO</th><th><span class="visually-hidden">Ação</span></th></tr></thead><tbody>${pendingRows||`<tr><td colspan="5"><div class="empty-state"><b>Nada pendente</b>${account?'Desvios, lotes e ações abertas aparecem aqui assim que forem sincronizados.':'Nenhuma pendência para este perfil na prévia.'}</div></td></tr>`}</tbody></table></div>${maisLinhas('pending',listed.length)}</section></div>
       <aside class="stack day-aside">${panel}
       <section class="card card-pad${isAllowed('agenda')?' appointments-card':''}"><div class="card-heading"><div><span class="card-kicker">${isAllowed('agenda')?'Agenda':'Registros'}</span><h2>${isAllowed('agenda')?'Próximos compromissos':'Últimas medições'}</h2></div>${isAllowed('agenda')?'<button class="card-link" type="button" data-action="go:agenda">Ver tudo →</button>':''}</div><div class="row-list">${next||`<p class="empty-state">${account?'Nenhum registro disponível.':'Nenhum registro nesta prévia.'}</p>`}</div></section>
       ${account?'':'<div class="callout"><b>Dados de exemplo.</b> O que você registrar aqui fica só neste navegador.</div>'}</aside></div>
@@ -403,11 +528,16 @@
     if(!steps.length||done===steps.length)return '';
     return `<section class="card card-pad onboarding-card" aria-labelledby="onboarding-title"><div class="card-heading"><div><span class="card-kicker">Primeiros passos · ${done} de ${steps.length}</span><h2 id="onboarding-title">Deixe sua operação pronta em poucos minutos</h2></div><div class="onboarding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}" aria-label="Primeiros passos concluídos"><i style="width:${Math.round(done/steps.length*100)}%"></i></div></div><ol class="onboarding-steps">${steps.map(([view,title,hint,ok])=>`<li class="${ok?'is-done':''}"><span aria-hidden="true">${ok?svgIcon('ok'):''}</span><div><b>${escapeHtml(title)}</b><small>${escapeHtml(hint)}</small></div>${ok?'<em>Concluído</em>':`<button class="card-link" type="button" data-action="go:${view}">Começar →</button>`}</li>`).join('')}</ol></section>`;
   }
+  function routineRow(item){return `<tr><td>${escapeHtml(item.time)}</td><td><b>${escapeHtml(item.name)}</b><small>${Number.isInteger(item.total)?`${item.done} de ${item.total} itens registrados`:`${item.done||0} respostas registradas`}</small></td><td>${unitCell(item.unit)}</td><td>${escapeHtml(item.person)}</td><td>${pill(item.status)}${window.BopraModelosRegras?.seloDaRotina(item)||''}</td><td>${account&&item._recordId&&item.status!=='Programado'?`<button class="inline-link" type="button" data-action="visit-detail:${escapeHtml(item._recordId)}">${item.done>0?'Ver respostas →':'Abrir visita →'}</button>`:item.status==='Programado'?`<button class="inline-link" type="button" data-action="start-routine:${escapeHtml(item.name)}:${escapeHtml(item.unit)}">Iniciar check-in</button>`:'<span class="muted">—</span>'}</td></tr>`;}
+  // Filtro de rotinas: vale para a lista inteira, não só para as linhas já desenhadas.
+  const routineFilters={unit:'all',status:'all'};
+  function filteredRoutines(){return inScope(data.routines).filter(item=>(routineFilters.unit==='all'||item.unit===routineFilters.unit)&&(routineFilters.status==='all'||item.status===routineFilters.status));}
+  function routineTableBody(){const items=filteredRoutines();return items.slice(0,limiteDaLista('routines')).map(routineRow).join('')||(inScope(data.routines).length?'<tr><td colspan="6">Nenhum check-in neste filtro.</td></tr>':'<tr><td colspan="6">Nenhum check-in registrado ainda.</td></tr>');}
   function renderRoutines() {
-    const visible=inScope(data.routines);const rows=visible.map(item=>`<tr><td>${escapeHtml(item.time)}</td><td><b>${escapeHtml(item.name)}</b><small>${Number.isInteger(item.total)?`${item.done} de ${item.total} itens registrados`:`${item.done||0} respostas registradas`}</small></td><td>${unitCell(item.unit)}</td><td>${escapeHtml(item.person)}</td><td>${pill(item.status)}${window.BopraModelosRegras?.seloDaRotina(item)||''}</td><td>${account&&item._recordId&&item.status!=='Programado'?`<button class="inline-link" type="button" data-action="visit-detail:${escapeHtml(item._recordId)}">${item.done>0?'Ver respostas →':'Abrir visita →'}</button>`:item.status==='Programado'?`<button class="inline-link" type="button" data-action="start-routine:${escapeHtml(item.name)}:${escapeHtml(item.unit)}">Iniciar check-in</button>`:'<span class="muted">—</span>'}</td></tr>`).join('');
+    const visible=inScope(data.routines);const rows=routineTableBody();
     return `${pageHeader('EXECUÇÃO · REGISTROS DE CAMPO','Rotinas e check-ins','Acompanhe a execução, a unidade e a pessoa responsável.',canCreateCheckin()?button('Novo check-in','new-checkin'):'')}
       <div class="metrics-row">${metric('Programados hoje',String(visible.filter(i=>i.status==='Programado').length),account?'compromissos sincronizados':'na carteira demonstrativa','☷')}${metric('Concluídos',`${visible.filter(i=>i.status==='Concluído').length}`,account?'visitas encerradas':'registros desta prévia','✓')}${metric('Em andamento',`${visible.filter(i=>i.status==='Em andamento').length}`,'check-ins com respostas iniciadas','◷')}${metric(account?'Respostas':'Com evidência',account?String(visible.reduce((total,item)=>total+(item.done||0),0)):'3',account?'registradas em visitas':'foto ou comentário no exemplo','▧')}</div>
-      ${rotinasManager.secao()}<section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'Registros sincronizados':'Hoje · '+fullDate.format(today)}</span><h2>Rotinas da carteira</h2></div><span class="muted" style="font-size:9px">${account?'Dados recebidos do aplicativo':'Registros demonstrativos'}</span></div><div class="toolbar"><label class="field-label">Unidade<select data-filter="routine-unit"><option value="all">Todas as unidades</option>${scopedUnits().map(u=>`<option>${escapeHtml(u.name)}</option>`).join('')}</select></label><label class="field-label">Situação<select data-filter="routine-status"><option value="all">Todas</option><option>Programado</option><option>Em andamento</option><option>Concluído</option></select></label><span class="toolbar-note">${account?'Visitas sincronizadas do aplicativo':'48 itens no roteiro de boas práticas'}</span></div><div class="table-wrap"><table data-table="routines"><thead><tr><th>HORÁRIO</th><th>ROTINA</th><th>UNIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6">Nenhum check-in registrado ainda.</td></tr>'}</tbody></table></div></section>
+      ${rotinasManager.secao()}<section class="card card-pad"><div class="card-heading"><div><span class="card-kicker">${account?'Registros sincronizados':'Hoje · '+fullDate.format(today)}</span><h2>Rotinas da carteira</h2></div><span class="muted" style="font-size:9px">${account?'Dados recebidos do aplicativo':'Registros demonstrativos'}</span></div><div class="toolbar"><label class="field-label">Unidade<select data-filter="routine-unit"><option value="all">Todas as unidades</option>${scopedUnits().map(u=>`<option${routineFilters.unit===u.name?' selected':''}>${escapeHtml(u.name)}</option>`).join('')}</select></label><label class="field-label">Situação<select data-filter="routine-status"><option value="all">Todas</option>${['Programado','Em andamento','Concluído'].map(v=>`<option${routineFilters.status===v?' selected':''}>${v}</option>`).join('')}</select></label><span class="toolbar-note">${account?'Visitas sincronizadas do aplicativo':'48 itens no roteiro de boas práticas'}</span></div><div class="table-wrap"><table data-table="routines"><thead><tr><th>HORÁRIO</th><th>ROTINA</th><th>UNIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${maisLinhas('routines',filteredRoutines().length)}</section>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">${account?'Consulta do checklist':'Sequência de evidência'}</span><h2>${account?'Respostas sincronizadas':'Do item avaliado ao relatório de visita'}</h2></div></div><div class="grid-three">${(account?[['01','Respostas','Cada item respondido mostra resultado, seção e observação.'],['02','Evidências','O portal informa quantos arquivos acompanham a resposta.'],['03','Arquivos','A consulta e o download dos anexos ainda são feitos no aplicativo.']]:[['01','Checklist','Resposta por item e seção'],['02','Apontamento','Foto, comentário ou temperatura'],['03','Encerramento','Resumo, comparação e assinatura']]).map(([n,t,d])=>`<div class="record-card"><div class="record-card-head"><span class="card-kicker">${account?'Visita':'Etapa '+n}</span>${account?'':`<span class="status-pill status-info">Fluxo previsto</span>`}</div><h2>${t}</h2><p>${d}${account?'':' · O aplicativo Android mantém o registro local quando está sem conexão.'}</p></div>`).join('')}</div></section>`;
   }
   function renderIssues() {
@@ -472,7 +602,7 @@
     const base={organizacao:account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)',
       emitidoEm:now.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),emitidoPor:person?.name||'',
       cabecalho:[['Organização',account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)'],['Unidade',unitLabel],['Período',period]]};
-    const degrees=value=>Number.isFinite(value)?`${value.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} °C`:'—';
+    const degrees=value=>Number.isFinite(value)?`${umaCasa.format(value)} °C`:'—';
     const temperatures=account?filteredTemperatures():inScope(data.temperatures);
     const tempRow=t=>({celulas:[t.date?formatDate(t.date):'',t.time||'',t.equipment||'',t.unit||'',degrees(t.value),t.person||'',t.status||'',t.correction?'Ação registrada':(t.status==='Acompanhar'?'Sem ação':'—')],destaque:t.status==='Acompanhar'});
     const tempCols=[{titulo:'Data',largura:1.1},{titulo:'Hora',largura:.7},{titulo:'Equipamento',largura:1.8},{titulo:'Unidade',largura:1.6},{titulo:'Leitura',largura:.9},{titulo:'Responsável',largura:1.5},{titulo:'Resultado',largura:1.2},{titulo:'Ação corretiva',largura:1.1}];
@@ -535,20 +665,76 @@
   }
   // O código do lote pode repetir entre unidades; o id do registro, não. A prévia só tem o código.
   function lotKey(lot){return lot._recordId||lot.id;}
+  // Índices montados uma vez por render: com dezenas de milhares de lotes, procurar o lote de cada botão
+  // (ou o equipamento de cada leitura) com find() fazia a tela crescer ao quadrado.
+  const indices={lots:null,lotsSource:null,equipment:null,equipmentSource:null};
+  // O primeiro registro de cada chave vale, como no find() de antes.
+  const primeiroPorChave=(items,key)=>{const map=new Map();for(const item of items||[]){const k=key(item);if(!map.has(k))map.set(k,item);}return map;};
+  function indexar(){indices.lots=primeiroPorChave(data.lots,lotKey);indices.lotsSource=data.lots;indices.equipment=primeiroPorChave(data.equipment,item=>item.id);indices.equipmentSource=data.equipment;}
+  function lotByKey(key){if(indices.lotsSource!==data.lots)indexar();return indices.lots.get(key);}
+  function equipmentById(id){if(indices.equipmentSource!==data.equipment)indexar();return indices.equipment.get(id);}
+  // Listas longas (temperaturas, lotes, rotinas e pendências): 100 linhas por vez e "Mostrar mais".
+  // Quem tem até 100 registros vê a lista inteira, sem botão.
+  const LINHAS_POR_VEZ=100;
+  const linhasVisiveis={};
+  const limiteDaLista=key=>linhasVisiveis[key]||LINHAS_POR_VEZ;
+  function reiniciarListas(){for(const key of Object.keys(linhasVisiveis))delete linhasVisiveis[key];}
+  const numeroInteiro=value=>Number(value).toLocaleString('pt-BR');
+  function maisLinhas(key,total,{carregarMais=false}={}){
+    const shown=Math.min(limiteDaLista(key),total);
+    // Todas as linhas carregadas já aparecem, mas o histórico do servidor tem mais páginas.
+    if(total<=shown&&carregarMais)return `<div class="list-more" data-list-more="${key}"><span>Mostrando ${numeroInteiro(shown)} medições do período</span><button class="button button-secondary" type="button" data-action="history-more:${key}">Carregar mais</button></div>`;
+    if(total<=shown)return `<div class="list-more" data-list-more="${key}" hidden></div>`;
+    return `<div class="list-more" data-list-more="${key}"><span>Mostrando ${numeroInteiro(shown)} de ${numeroInteiro(total)}</span><button class="button button-secondary" type="button" data-action="show-more:${key}">Mostrar mais</button></div>`;
+  }
   function validityOriginText(origin){return ({ORIGEM_INDISPONIVEL:'Data informada · origem da regra indisponível',REGRA_REGISTRADA:'Regra registrada no lote',REGRA_SUGERIDA:'Sugestão registrada · revisar com responsável'})[origin]||'Origem da regra indisponível';}
+  function lotRow(lot){return `<tr><td class="cell-mono">${escapeHtml(lot.id)}</td><td><b>${escapeHtml(lot.product)}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${labelsManager.pode(lot)?`<button class="inline-link" type="button" data-action="label-lot:${escapeHtml(lotKey(lot))}">Etiqueta (PDF)</button> `:''}${isAllowed('recall')?`<button class="inline-link" type="button" data-action="recall-lot:${escapeHtml(lotKey(lot))}">Rastrear</button> `:''}${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`;}
   function renderLots() {
     const lots=inScope(data.lots),disposals=inScope(data.disposals);
     const losses=disposals.filter(item=>item.isLoss),valued=losses.filter(item=>Number.isFinite(item.cost));
     return `${pageHeader('PRODUÇÃO · CONTROLE DE LOTES','Validades e lotes','Consulte o semáforo, identifique o preparo e registre uma baixa com motivo.',button('Novo lote','new-lot')+button('Registrar perda','new-disposal',true)+(isAllowed('recall')?button('Recolhimento','go:recall',true):''))}
       <div class="metrics-row">${metric('Vencidos',String(lots.filter(l=>l.status==='Vencido').length),'não liberar para uso','!')}${metric('Vencem hoje',String(lots.filter(l=>l.status==='Vence hoje').length),'acompanhar antes do fim do turno','◷')}${metric('Vencem em breve',String(lots.filter(l=>l.status==='Vence em 1 dia').length),account?'lotes sincronizados':'janela de alerta da demonstração','↗')}${metric('No prazo',String(lots.filter(l=>l.status==='No prazo').length),account?'lotes sincronizados':'lotes na prévia','✓')}</div>
       <div class="callout" style="margin-bottom:13px">Lote vencido não pode ser usado. Registre a baixa com o motivo.</div>
-      <section class="card"><div class="table-wrap"><table><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.map(lot=>`<tr><td class="cell-mono">${escapeHtml(lot.id)}</td><td><b>${escapeHtml(lot.product)}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${labelsManager.pode(lot)?`<button class="inline-link" type="button" data-action="label-lot:${escapeHtml(lotKey(lot))}">Etiqueta (PDF)</button> `:''}${isAllowed('recall')?`<button class="inline-link" type="button" data-action="recall-lot:${escapeHtml(lotKey(lot))}">Rastrear</button> `:''}${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></section>
+      <section class="card"><div class="table-wrap"><table data-list="lots"><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.slice(0,limiteDaLista('lots')).map(lotRow).join('')}</tbody></table></div>${maisLinhas('lots',lots.length)}</section>
       ${account?`<div class="metrics-row">${metric('Descartes',String(losses.length),'baixas classificadas como perda','↓')}${metric('Outras baixas',String(disposals.length-losses.length),'consumo, transferência ou devolução','↗')}${account.canSeeCosts?metric('Custo registrado',valued.length?formatMoney(valued.reduce((sum,item)=>sum+item.cost,0)):'—',`${losses.length-valued.length} perdas sem custo informado`,'R$'):''}</div>`:''}${disposals.length?`<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Baixas ${account?'sincronizadas':'desta prévia'}</span><h2>${account?'Histórico de baixas sincronizado':'Motivos registrados neste navegador'}</h2></div>${account?button('Exportar baixas', 'export:disposals',true):''}</div><div class="row-list">${disposals.map(d=>`<div class="list-row"><i class="list-icon warn">${svgIcon('alerta')}</i><div><b>${escapeHtml(d.product)} · ${escapeHtml(d.lot)}</b><small>${escapeHtml(d.reason)} · ${escapeHtml(d.person)} · ${formatDate(d.date)}</small><small>${d.quantity==null?'Quantidade não informada':escapeHtml(`${d.quantity} ${d.measure||''}`)}${Number.isFinite(d.cost)?` · custo registrado ${formatMoney(d.cost)}`:''}</small>${d.notes?`<p>${escapeHtml(d.notes)}</p>`:''}</div></div>`).join('')}</div></section>`:''}`;
+  }
+  // Histórico de temperaturas por período (GET /v1/portal/registros?entidade=medicao): quando o filtro pede
+  // datas antes da janela de 90 dias, a tabela mostra as medições do período inteiro, buscadas por página.
+  const MEDICOES_POR_PAGINA=500;
+  let historicoTemp={chave:'',itens:[],cursor:null,carregando:false,erro:''};
+  function periodoDoHistorico(){
+    if(!account||!janela)return null;
+    const inicio=inicioDaJanela(),{from,to}=temperatureFilters;
+    if(from&&to&&from>to)return null;
+    if(!((from&&from<inicio)||(to&&to<inicio)))return null;
+    const ate=to||isoToday,de=from||somarDiasIso(ate,-399);
+    return {de,ate,longo:diasEntre(de,ate)>400,chave:`${de}|${ate}|${activeUnitId}`};
+  }
+  const historicoAtivo=()=>{const periodo=periodoDoHistorico();return Boolean(periodo&&!periodo.longo&&historicoTemp.chave===periodo.chave);};
+  async function buscarHistoricoTemp({proxima=false}={}){
+    const periodo=periodoDoHistorico();if(!periodo||periodo.longo)return;
+    if(!proxima||historicoTemp.chave!==periodo.chave)historicoTemp={chave:periodo.chave,itens:[],cursor:null,carregando:false,erro:''};
+    const pedido=historicoTemp;if(pedido.carregando)return;
+    pedido.carregando=true;pedido.erro='';
+    try{
+      const pagina=await api.loadRecords({entidade:'medicao',de:periodo.de,ate:periodo.ate,unidade:activeUnitId==='all'?'':activeUnitId,limite:MEDICOES_POR_PAGINA,cursor:proxima?pedido.cursor:undefined});
+      if(historicoTemp!==pedido)return;
+      pedido.itens=pedido.itens.concat(Array.isArray(pagina?.itens)?pagina.itens:[]);
+      pedido.cursor=pagina?.proximoCursor||null;
+    }catch(failure){if(historicoTemp===pedido)pedido.erro=failure?.message||'Não foi possível buscar o histórico.';}
+    finally{pedido.carregando=false;}
+  }
+  // Exportação e PDF do período: todas as páginas do histórico.
+  async function historicoTempCompleto(){
+    if(!historicoAtivo())await buscarHistoricoTemp();
+    while(historicoAtivo()&&historicoTemp.cursor&&!historicoTemp.erro)await buscarHistoricoTemp({proxima:true});
+    if(historicoTemp.erro)throw new Error(historicoTemp.erro);
   }
   function filteredTemperatures(){
     const filters=temperatureFilters;
     if(filters.from&&filters.to&&filters.from>filters.to)return [];
-    return inScope(data.temperatures).filter(item=>
+    const source=historicoAtivo()?historicoTemp.itens:data.temperatures;
+    return inScope(source).filter(item=>
       (filters.equipment==='all'||item._equipmentId===filters.equipment)&&
       (!filters.from||(item.date&&item.date>=filters.from))&&
       (!filters.to||(item.date&&item.date<=filters.to))&&
@@ -556,19 +742,36 @@
         filters.status==='corrected'?Boolean(item.correction):item.status===filters.status))
     ).sort((a,b)=>`${b.date||''} ${b.time||''}`.localeCompare(`${a.date||''} ${a.time||''}`));
   }
+  function avisoDaJanela(){
+    const periodo=periodoDoHistorico();
+    if(periodo?.longo)return 'Escolha um período de até 400 dias para ver o histórico.';
+    if(periodo)return `Histórico de ${formatDate(periodo.de)} a ${formatDate(periodo.ate)}, buscado no servidor.`;
+    return `Mostrando os últimos ${DIAS_DA_JANELA} dias. Escolha um período para ver o histórico.`;
+  }
   function temperatureFilterBar(){
     if(!account)return '';
     const names=new Map(inScope(data.equipment).map(item=>[item.id,`${item.name} · ${item.unit}`]));
     for(const item of inScope(data.temperatures))if(item._equipmentId&&!names.has(item._equipmentId))names.set(item._equipmentId,`${item.equipment} · ${item.unit} (histórico)`);
     const invalid=temperatureFilters.from&&temperatureFilters.to&&temperatureFilters.from>temperatureFilters.to;
-    return `<section class="card card-pad"><div class="toolbar"><label class="field-label">Equipamento<select data-temperature-filter="equipment"><option value="all">Todos do contexto atual</option>${[...names].map(([id,name])=>`<option value="${escapeHtml(id)}" ${temperatureFilters.equipment===id?'selected':''}>${escapeHtml(name)}</option>`).join('')}</select></label><label class="field-label">De<input type="date" data-temperature-filter="from" value="${escapeHtml(temperatureFilters.from)}"></label><label class="field-label">Até<input type="date" data-temperature-filter="to" value="${escapeHtml(temperatureFilters.to)}"></label><label class="field-label">Resultado<select data-temperature-filter="status">${[['all','Todos'],['Dentro da faixa','Dentro da faixa'],['Acompanhar','Fora da faixa'],['pending','Sem ação registrada'],['corrected','Com ação registrada'],['Sem avaliação','Sem avaliação']].map(([value,label])=>`<option value="${value}" ${temperatureFilters.status===value?'selected':''}>${label}</option>`).join('')}</select></label></div>${invalid?'<p role="alert">A data final precisa ser igual ou posterior à inicial.</p>':''}<p class="muted">Datas inclusivas no fuso America/Sao_Paulo. Sem datas selecionadas, inclui todo o histórico carregado.</p>${button('Limpar filtros','temperature-clear',true)}${button('Exportar este recorte','export:temperatures',true,invalid?'disabled':'')}</section>`;
+    return `<section class="card card-pad"><div class="toolbar"><label class="field-label">Equipamento<select data-temperature-filter="equipment"><option value="all">Todos do contexto atual</option>${[...names].map(([id,name])=>`<option value="${escapeHtml(id)}" ${temperatureFilters.equipment===id?'selected':''}>${escapeHtml(name)}</option>`).join('')}</select></label><label class="field-label">De<input type="date" data-temperature-filter="from" value="${escapeHtml(temperatureFilters.from)}"></label><label class="field-label">Até<input type="date" data-temperature-filter="to" value="${escapeHtml(temperatureFilters.to)}"></label><label class="field-label">Resultado<select data-temperature-filter="status">${[['all','Todos'],['Dentro da faixa','Dentro da faixa'],['Acompanhar','Fora da faixa'],['pending','Sem ação registrada'],['corrected','Com ação registrada'],['Sem avaliação','Sem avaliação']].map(([value,label])=>`<option value="${value}" ${temperatureFilters.status===value?'selected':''}>${label}</option>`).join('')}</select></label></div><p role="alert" data-temperature-invalid${invalid?'':' hidden'}>${invalid?'A data final precisa ser igual ou posterior à inicial.':''}</p><p class="muted">Datas inclusivas no fuso America/Sao_Paulo.${janela?'':' Sem datas selecionadas, inclui todo o histórico carregado.'}</p>${janela?`<p class="window-note" data-window-note>${escapeHtml(avisoDaJanela())}</p>`:''}${button('Limpar filtros','temperature-clear',true)}${button('Exportar este recorte','export:temperatures',true,invalid?'disabled':'')}</section>`;
+  }
+  function temperatureRow(t){return `<tr><td>${t.date?formatDate(t.date):''}<small class="cell-mono">${escapeHtml(t.time)}</small></td><td><b>${escapeHtml(t.equipment)}</b></td><td>${unitCell(t.unit)}</td><td class="reading-cell">${readingBar(t,Number.isFinite(t.value)?`${umaCasa.format(t.value)} °C`:'—')}</td><td>${escapeHtml(t.person)}</td><td>${pill(t.status)}${account?`<p>${t.correction?`Ação: ${escapeHtml(t.correction)}<small>${escapeHtml(t.correctionBy||'Autoria não informada')}${t.correctionAt?` · ${escapeHtml(new Date(t.correctionAt).toLocaleString('pt-BR'))}`:''}</small>${approvalLine(t)}`:t.status==='Acompanhar'&&account.writeUnitsByModule?.temperaturas?.includes(t._unitId)?button('Registrar ação',`temperature-action:${t._recordId}`,true):''}</p>${t.status==='Acompanhar'&&t._equipmentId&&account.writeUnitsByModule?.temperaturas?.includes(t._unitId)?button('Abrir chamado',`maintenance-ticket:${t._recordId}`,true):''}`:''}</td></tr>`;}
+  // Indicadores e tabela do recorte: o filtro redesenha só este bloco, não a página.
+  function temperatureResults(){
+    const periodo=periodoDoHistorico();
+    if(periodo&&!periodo.longo&&(!historicoAtivo()||(!historicoTemp.itens.length&&(historicoTemp.carregando||historicoTemp.erro)))){
+      const falha=historicoAtivo()&&historicoTemp.erro;
+      return `<section class="card card-pad" data-history-state${falha?'':' aria-busy="true"'}>${falha?`<p role="alert">${escapeHtml(historicoTemp.erro)}</p>${button('Tentar de novo','history-retry:temperatures',true)}`:'<p class="muted">Buscando as medições do período…</p>'}</section>`;
+    }
+    const temperatures=account?filteredTemperatures():inScope(data.temperatures);
+    const rows=temperatures.slice(0,limiteDaLista('temperatures')).map(temperatureRow).join('');
+    return `<div class="metrics-row">${metric('Medições no recorte',String(temperatures.length),account?'registros sincronizados':'registros fictícios na prévia','♨')}${metric('Dentro da faixa',String(temperatures.filter(t=>t.status==='Dentro da faixa').length),account?'segundo a avaliação do aplicativo':'conforme o parâmetro desta demonstração','✓')}${metric('Acompanhar',String(temperatures.filter(t=>t.status==='Acompanhar').length),'verificar equipamento e ação','!')}${account?'':metric('Faixa de referência','0 a 5 °C','configurada apenas para esta tela','↔')}</div>
+      <section class="card"><div class="table-wrap"><table data-list="temperatures"><thead><tr><th>HORÁRIO</th><th>EQUIPAMENTO</th><th>UNIDADE</th><th>LEITURA</th><th>RESPONSÁVEL</th><th>RESULTADO</th></tr></thead><tbody>${temperatures.length?'':'<tr><td colspan="6">Nenhuma medição encontrada para este recorte.</td></tr>'}${rows}</tbody></table></div>${maisLinhas('temperatures',temperatures.length,{carregarMais:historicoAtivo()&&Boolean(historicoTemp.cursor)})}</section>`;
   }
   function renderTemperatures() {
-    const temperatures=account?filteredTemperatures():inScope(data.temperatures);
     return `${pageHeader('SEGURANÇA ALIMENTAR · MEDIÇÕES','Temperaturas','Consulte as medições por equipamento e unidade. A situação segue a faixa registrada no aplicativo.',`${button('Nova medição','new-temperature')}${account?button('Cadastrar equipamento','new-equipment',true):''}`)}
       ${temperatureFilterBar()}
-      <div class="metrics-row">${metric('Medições no recorte',String(temperatures.length),account?'registros sincronizados':'registros fictícios na prévia','♨')}${metric('Dentro da faixa',String(temperatures.filter(t=>t.status==='Dentro da faixa').length),account?'segundo a avaliação do aplicativo':'conforme o parâmetro desta demonstração','✓')}${metric('Acompanhar',String(temperatures.filter(t=>t.status==='Acompanhar').length),'verificar equipamento e ação','!')}${account?'':metric('Faixa de referência','0 a 5 °C','configurada apenas para esta tela','↔')}</div>
-      <section class="card"><div class="table-wrap"><table><thead><tr><th>HORÁRIO</th><th>EQUIPAMENTO</th><th>UNIDADE</th><th>LEITURA</th><th>RESPONSÁVEL</th><th>RESULTADO</th></tr></thead><tbody>${temperatures.length?'':'<tr><td colspan="6">Nenhuma medição encontrada para este recorte.</td></tr>'}${temperatures.map(t=>`<tr><td>${t.date?formatDate(t.date):''}<small class="cell-mono">${escapeHtml(t.time)}</small></td><td><b>${escapeHtml(t.equipment)}</b></td><td>${unitCell(t.unit)}</td><td class="reading-cell">${readingBar(t,Number.isFinite(t.value)?`${t.value.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} °C`:'—')}</td><td>${escapeHtml(t.person)}</td><td>${pill(t.status)}${account?`<p>${t.correction?`Ação: ${escapeHtml(t.correction)}<small>${escapeHtml(t.correctionBy||'Autoria não informada')}${t.correctionAt?` · ${escapeHtml(new Date(t.correctionAt).toLocaleString('pt-BR'))}`:''}</small>${approvalLine(t)}`:t.status==='Acompanhar'&&account.writeUnitsByModule?.temperaturas?.includes(t._unitId)?button('Registrar ação',`temperature-action:${t._recordId}`,true):''}</p>${t.status==='Acompanhar'&&t._equipmentId&&account.writeUnitsByModule?.temperaturas?.includes(t._unitId)?button('Abrir chamado',`maintenance-ticket:${t._recordId}`,true):''}`:''}</td></tr>`).join('')}</tbody></table></div></section>
+      <div class="temperature-results" data-temperature-results>${temperatureResults()}</div>
       ${account?`<section class="card card-pad" style="margin-top:16px"><h2>Equipamentos da unidade</h2><div class="record-grid">${inScope(data.equipment).map(item=>`<article class="record-card"><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.unit)}</p><p>Faixa: ${item.minimum==null?'sem mínimo':`${escapeHtml(item.minimum)} °C`} a ${item.maximum==null?'sem máximo':`${escapeHtml(item.maximum)} °C`}</p><p>Turnos: ${(item.shifts||[]).map(shift=>({MANHA:'Manhã',TARDE:'Tarde',NOITE:'Noite'})[shift]||shift).map(escapeHtml).join(', ')||'Não definidos'}</p>${pill(item.active?'Ativo':'Inativo')}${account.canManageUnits?button('Editar equipamento',`edit-equipment:${item.id}`,true):''}${button('Manutenção e calibração',`maintenance:${item.id}`,true)}</article>`).join('')||'<p class="empty-state">Nenhum equipamento cadastrado nesta unidade.</p>'}</div></section>`:''}
 `;
   }
@@ -623,38 +826,114 @@
     if(action==='new-issue')return canWrite('visitas')&&data.routines.some(item=>item._recordId&&item._unitId);
     if(action==='new-checkin')return canCreateCheckin();
     if(action==='new-disposal')return canWrite('validades')&&data.lots.some(item=>item.status!=='Baixado'&&item._recordId);
-    if(action.startsWith('dispose-lot:')){const lot=data.lots.find(item=>lotKey(item)===action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
+    if(action.startsWith('dispose-lot:')){const lot=lotByKey(action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
     return false;
   }
   const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam,appcc:()=>appccManager.render(),alergenos:()=>alergenosManager.render(),manual:()=>manualManager.render(),legislation:()=>legislationManager.render(),settings:()=>settingsManager.render()+alertsManager.render(),clients:()=>clientsManager.render(),suppliers:()=>suppliersManager.render(),trainings:()=>trainingsManager.render(),mural:()=>muralManager.render(),recall:()=>recallManager.render(),ocorrencias:()=>ocorrenciasManager.render()};
+  // Na conta, os botões que a pessoa não pode usar ficam escondidos (vale para a tela e para as linhas novas das listas).
+  function applyAccountGuards(scope){
+    if(!account)return;
+    scope.querySelectorAll('[data-action]').forEach(node=>{
+      const action=node.dataset.action;
+      if(action.startsWith('new-')||action.startsWith('verify-action:')||action.startsWith('dispose-lot:')||action.startsWith('start-routine:')||action.startsWith('action-transition:'))node.hidden=!canWriteAccountAction(action);
+      if(action==='new-unit'&&!account.canManageUnits)node.hidden=true;
+      if(['new-action','new-person'].includes(action)||action.startsWith('verify-action:')||action.startsWith('start-routine:'))node.hidden=true;
+    });
+  }
+  // Redesenha só o corpo de uma lista e o rodapé "Mostrar mais".
+  const LISTAS={
+    temperatures:()=>{const items=account?filteredTemperatures():inScope(data.temperatures);return {total:items.length,carregarMais:historicoAtivo()&&Boolean(historicoTemp.cursor),body:(items.length?'':'<tr><td colspan="6">Nenhuma medição encontrada para este recorte.</td></tr>')+items.slice(0,limiteDaLista('temperatures')).map(temperatureRow).join('')};},
+    lots:()=>{const items=inScope(data.lots);return {total:items.length,body:items.slice(0,limiteDaLista('lots')).map(lotRow).join('')};},
+    routines:()=>({total:filteredRoutines().length,body:routineTableBody()}),
+    pending:()=>({total:pendingList.listed.length,body:pendingTableBody()})
+  };
+  function refreshList(key){
+    const table=root.querySelector(`[data-list="${key}"]`),more=root.querySelector(`[data-list-more="${key}"]`);if(!table||!more)return;
+    indexar();
+    const {total,body,carregarMais=false}=LISTAS[key]();
+    root.classList.remove('view-enter');
+    table.tBodies[0].innerHTML=body;applyAccountGuards(table);
+    more.outerHTML=maisLinhas(key,total,{carregarMais});
+  }
+  function showMore(key){
+    if(!LISTAS[key])return;
+    linhasVisiveis[key]=limiteDaLista(key)+LINHAS_POR_VEZ;
+    const table=root.querySelector(`[data-list="${key}"]`),before=table?table.tBodies[0].rows.length:0;
+    refreshList(key);
+    // O foco vai para a primeira linha nova, e a pessoa continua a leitura de onde parou.
+    const first=root.querySelector(`[data-list="${key}"]`)?.tBodies[0].rows[before];
+    if(first){first.tabIndex=-1;first.focus({preventScroll:true});}
+  }
+  // Filtro de temperatura: troca só indicadores e tabela; os campos do filtro ficam onde estão, com o foco.
+  function refreshTemperatureResults(){
+    if(currentView!=='temperatures'){render('temperatures');return;}
+    const results=root.querySelector('[data-temperature-results]');if(!results){render('temperatures');return;}
+    delete linhasVisiveis.temperatures;
+    indexar();
+    const invalid=Boolean(temperatureFilters.from&&temperatureFilters.to&&temperatureFilters.from>temperatureFilters.to);
+    const alert=root.querySelector('[data-temperature-invalid]');if(alert){alert.hidden=!invalid;alert.textContent=invalid?'A data final precisa ser igual ou posterior à inicial.':'';}
+    const exportButton=root.querySelector('[data-action="export:temperatures"]');if(exportButton)exportButton.disabled=invalid;
+    const note=root.querySelector('[data-window-note]');if(note)note.textContent=avisoDaJanela();
+    root.classList.remove('view-enter');
+    results.innerHTML=temperatureResults();applyAccountGuards(results);
+    garantirHistoricoTemp();
+  }
+  // O filtro pediu datas antes da janela: busca a primeira página e redesenha a tabela quando chegar.
+  function garantirHistoricoTemp(){
+    if(currentView!=='temperatures')return;
+    const periodo=periodoDoHistorico();
+    if(!periodo||periodo.longo||(historicoTemp.chave===periodo.chave&&(historicoTemp.itens.length||historicoTemp.carregando||historicoTemp.erro)))return;
+    buscarHistoricoTemp().then(()=>{if(currentView==='temperatures'&&!portal.hidden)refreshTemperatureResults();});
+  }
+  async function carregarMaisHistorico(){
+    const button=root.querySelector('[data-action="history-more:temperatures"]');if(button){button.disabled=true;button.textContent='Carregando…';}
+    const antes=historicoTemp.itens.length;
+    await buscarHistoricoTemp({proxima:true});
+    if(currentView!=='temperatures')return;
+    if(historicoTemp.erro){toast(historicoTemp.erro,'error');if(button){button.disabled=false;button.textContent='Carregar mais';}return;}
+    if(historicoTemp.itens.length>antes)showMore('temperatures');else refreshList('temperatures');
+  }
+  // Área cujo módulo ainda está chegando: título da área e um aviso curto no lugar do conteúdo.
+  function areaCarregando(view){return `${pageHeader('',labels[view],'Carregando esta área…')}<section class="card card-pad" data-area-carregando aria-busy="true"><p class="muted">Carregando esta área…</p></section>`;}
   function render(view=currentView, moveFocus=false) {
     window.BopraRelatorios?.limparImpressao();
     refreshToday();
     updateIdentity();
     document.querySelector('[data-action="billing"]').hidden=!account?.canManageUnits;
-    currentView=labels[view]&&isAllowed(view)?view:'dashboard';
-    root.innerHTML=renderUnitContext()+renderers[currentView]();
-    if(animatedView!==currentView){animatedView=currentView;animateView();}
-    if(account){
-      root.querySelectorAll('[data-action]').forEach(node=>{
-        const action=node.dataset.action;
-        if(action.startsWith('new-')||action.startsWith('verify-action:')||action.startsWith('dispose-lot:')||action.startsWith('start-routine:')||action.startsWith('action-transition:'))node.hidden=!canWriteAccountAction(action);
-        if(action==='new-unit'&&!account.canManageUnits)node.hidden=true;
-        if(['new-action','new-person'].includes(action)||action.startsWith('verify-action:')||action.startsWith('start-routine:'))node.hidden=true;
+    const nextView=labels[view]&&isAllowed(view)?view:'dashboard';
+    // Outra área: as listas voltam às primeiras 100 linhas e o filtro de rotinas volta a "Todas".
+    if(nextView!==currentView){reiniciarListas();Object.assign(routineFilters,{unit:'all',status:'all'});}
+    currentView=nextView;
+    indexar();
+    // A entrada da área é só CSS: a classe vai antes do HTML novo, e os nós novos animam sem forçar layout.
+    const pronta=areaCarregada(currentView);
+    const animate=pronta&&animatedView!==currentView&&!reducedMotion.matches;
+    if(pronta)animatedView=currentView;
+    root.classList.toggle('view-enter',animate);
+    root.innerHTML=renderUnitContext()+(pronta?renderers[currentView]():areaCarregando(currentView));
+    if(animate)countMetrics();
+    applyAccountGuards(root);
+    if(!pronta){
+      const pedida=currentView;
+      carregarArea(pedida).then(()=>{if(currentView===pedida&&!portal.hidden)render(pedida,moveFocus);},failure=>{
+        if(currentView!==pedida)return;
+        const box=root.querySelector('[data-area-carregando]');
+        if(box)box.innerHTML=`<p role="alert">${escapeHtml(failure.message)}</p>${button('Tentar de novo',`go:${pedida}`)}`;
       });
     }
     if(currentView==='team'&&account){memberManager.bind(root);kitchenDevicesManager.bind(root);}
     if(currentView==='settings'){settingsManager.bind(root);alertsManager.bind(root);}
-    if(currentView==='clients')clientsManager.bind(root);
-    if(currentView==='trainings')trainingsManager.bind(root);
-    if(currentView==='suppliers')suppliersManager.bind(root);
-    if(currentView==='mural')muralManager.bind(root);
-    if(currentView==='legislation')legislationManager.bind(root);
-    if(currentView==='appcc')appccManager.bind(root);
-    if(currentView==='alergenos')alergenosManager.bind(root);
-    if(currentView==='manual')manualManager.bind(root);
-    if(currentView==='recall')recallManager.bind(root);
+    if(pronta&&currentView==='clients')clientsManager.bind(root);
+    if(pronta&&currentView==='trainings')trainingsManager.bind(root);
+    if(pronta&&currentView==='suppliers')suppliersManager.bind(root);
+    if(pronta&&currentView==='mural')muralManager.bind(root);
+    if(pronta&&currentView==='legislation')legislationManager.bind(root);
+    if(pronta&&currentView==='appcc')appccManager.bind(root);
+    if(pronta&&currentView==='alergenos')alergenosManager.bind(root);
+    if(pronta&&currentView==='manual')manualManager.bind(root);
+    if(pronta&&currentView==='recall')recallManager.bind(root);
     if(currentView==='ocorrencias')ocorrenciasManager.bind(root);
+    if(pronta)garantirHistoricoTemp();
     document.getElementById('current-area').textContent=labels[currentView];
     document.querySelectorAll('[data-view]').forEach(item=>{
       const active=item.dataset.view===currentView;
@@ -682,6 +961,8 @@
     account=null;data=loadData();activeUnitId='all';
     Object.assign(temperatureFilters,{equipment:'all',from:'',to:'',status:'all'});
     Object.assign(reportFilters,{unit:'all',range:'Últimos 30 dias',model:'all'});
+    reiniciarListas();Object.assign(routineFilters,{unit:'all',status:'all'});
+    snapshotDaConta=null;janela=null;proximoDesde=null;dadosCompletos=null;historicoTemp={chave:'',itens:[],cursor:null,carregando:false,erro:''};
     memberManager.invalidate();
     if(dialog.open)dialog.close();
     dialog.replaceChildren();root.replaceChildren();document.getElementById('toast-region').replaceChildren();
@@ -695,6 +976,7 @@
     if(!source||typeof source!=='object')throw new Error('A API não devolveu os dados da operação.');
     account={...user,canManageUnits:source.canManageUnits===true,canManageTemplates:source.canManageTemplates===true,canSeeCosts:source.canSeeCosts===true,organization:snapshot.organizacao??snapshot.organization??user.organization,canWriteVisits:source.canWriteVisits===true,writeModules:source.writeModules&&typeof source.writeModules==='object'?source.writeModules:{},writeUnitsByModule:source.writeUnitsByModule&&typeof source.writeUnitsByModule==='object'?source.writeUnitsByModule:{},readUnitsByModule:source.readUnitsByModule&&typeof source.readUnitsByModule==='object'?source.readUnitsByModule:null};
     reportFilters.unit='all';reportFilters.range='Últimos 30 dias';reportFilters.model='all';
+    dadosCompletos=null;historicoTemp={chave:'',itens:[],cursor:null,carregando:false,erro:''};
     data=Object.fromEntries(Object.keys(defaultData).map(key=>[key,Array.isArray(source[key])?source[key]:[]]));
     if(temperatureFilters.equipment!=='all'&&!data.equipment.some(item=>item.id===temperatureFilters.equipment)&&!data.temperatures.some(item=>item._equipmentId===temperatureFilters.equipment))temperatureFilters.equipment='all';
     const savedUnit=getSession(scopeKey());
@@ -763,7 +1045,7 @@
     if(demoOnly)return;
     const user=await api?.restoreSession();if(!user)return;
     try{await requirePasswordChange(user);}catch(failure){await api.signOut().catch(()=>{});const error=document.getElementById('login-error');error.textContent=failure.message;error.hidden=false;return;}
-    try{const snapshot=await api.loadSnapshot();await applyAccountLanguage(user);enterAccount(user,snapshot);}
+    try{const snapshot=await carregarSnapshotDaConta();await applyAccountLanguage(user);enterAccount(user,snapshot);}
     catch{document.getElementById('login-error').textContent='Sua sessão existe, mas não foi possível carregar os dados da organização. Tente novamente.';document.getElementById('login-error').hidden=false;}
   }
   function toast(message,type='') {
@@ -780,9 +1062,7 @@
   // Troca de área: entrada curta da view e contagem dos indicadores numéricos.
   let animatedView='';
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  function animateView(){
-    if(reducedMotion.matches)return;
-    root.classList.remove('view-enter');void root.offsetWidth;root.classList.add('view-enter');
+  function countMetrics(){
     // A contagem é só desenho (data-count, mostrado pelo CSS): o texto do indicador fica sempre com o valor real.
     root.querySelectorAll('.metric-value').forEach(node=>{
       const target=node.textContent.trim();if(!/^\d{1,5}$/.test(target)||target==='0')return;
@@ -824,7 +1104,7 @@
     const accepted=Array.isArray(result?.aceitos)&&result.aceitos.includes(changeId);
     if(!accepted){const rejection=Array.isArray(result?.recusados)?result.recusados.find(item=>item.id===changeId):null;throw new Error(rejectionMessage(rejection?.motivo));}
     let refreshed=true;
-    try{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,currentView);}
+    try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);}
     catch{refreshed=false;}
     toast(refreshed?success:`${success} A lista não atualizou; recarregue a área para buscar os dados novos.`,refreshed?'':'error');
   }
@@ -903,7 +1183,7 @@
         const body={usuarioId:id,unidadeId:unitId,versaoBase:existing?.version||0,modulos:active?selected:[],ativo:active};
         const serialized=JSON.stringify(body);if(lastBody&&lastBody!==serialized)operationId=randomUuid();lastBody=serialized;
         await api.saveAccess({...body,operacaoId:operationId});
-        try{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,'team');toast('Acesso atualizado e registrado na auditoria.');}
+        try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,'team');toast('Acesso atualizado e registrado na auditoria.');}
         catch{toast('Acesso salvo. Recarregue a página para atualizar a lista.','error');}
       }
     });
@@ -922,7 +1202,7 @@
   async function decideTemperatureAction(id,decision){
     const item=inScope(data.temperatures).find(row=>row._recordId===id);
     if(!item||!account?.canManageUnits||item.decision!=='AGUARDANDO')return;
-    const save=async reason=>{await api.reviewAction(item._recordId,item._reviewVersion||0,decision,reason);try{enterAccount(account,await api.loadSnapshot(),currentView);}catch{}
+    const save=async reason=>{await api.reviewAction(item._recordId,item._reviewVersion||0,decision,reason);try{enterAccount(account,await recarregarSnapshot(),currentView);}catch{}
       toast(decision==='APROVADA'?'Ação aprovada. A leitura sai das pendências.':'Ação devolvida. A equipe vê o motivo e registra uma nova medição com a nova ação.');};
     if(decision==='APROVADA'){try{await save(null);}catch(error){toast(error.message||'Não foi possível aprovar.','error');}return;}
     openForm({title:'Devolver ação corretiva',kicker:`${item.unit} · ${item.equipment}`,submit:'Devolver à equipe',
@@ -990,14 +1270,31 @@
         if(lastPayload&&serialized!==lastPayload)operationId=randomUuid();
         lastPayload=serialized;
         await api.saveUnit({id:unitId,operacaoId:operationId,versaoBase:unit?unit._version:0,dados:body});
-        try{const snapshot=await api.loadSnapshot();enterAccount(account,snapshot,'units');toast(unit?'Cadastro da unidade atualizado.':'Unidade cadastrada na organização.');}
+        try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,'units');toast(unit?'Cadastro da unidade atualizado.':'Unidade cadastrada na organização.');}
         catch{toast('Unidade salva. Recarregue a página para atualizar a lista.','error');}
       }
     });
   }
+  // Visita encerrada fora da janela de 90 dias: as respostas vêm do histórico (entidade=resposta_de_visita).
+  async function buscarRespostasDaVisita(visit){
+    const de=/^\d{4}-\d{2}-\d{2}$/.test(visit._date||'')?visit._date:somarDiasIso(isoToday,-399);
+    const ate=diasEntre(de,isoToday)>400?somarDiasIso(de,400):isoToday;
+    let cursor,respostas=[];
+    do{
+      const pagina=await api.loadRecords({entidade:'resposta_de_visita',visita:visit._recordId,de,ate,limite:500,cursor});
+      respostas=respostas.concat(Array.isArray(pagina?.itens)?pagina.itens:[]);cursor=pagina?.proximoCursor||undefined;
+    }while(cursor);
+    visit.answers=respostas;visit._respostasForaDaJanela=false;
+  }
   function openVisitDetails(recordId){
     const visit=data.routines.find(item=>item._recordId===recordId);
     if(!account||!visit)return;
+    if(visit._respostasForaDaJanela){
+      dialog.innerHTML=`<div class="dialog-head"><div><span>${escapeHtml(visit.unit)} · ${escapeHtml(formatDate(visit._date))}</span><h2 id="dialog-title">${escapeHtml(visit.name)}</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div><div class="dialog-form" aria-busy="true"><p class="muted">Buscando as respostas desta visita no histórico…</p></div>`;
+      if(!dialog.open)dialog.showModal();
+      buscarRespostasDaVisita(visit).then(()=>{if(dialog.open){dialog.close();openVisitDetails(recordId);}},failure=>{const body=dialog.querySelector('.dialog-form');if(body){body.removeAttribute('aria-busy');body.innerHTML=`<p role="alert">${escapeHtml(failure?.message||'Não foi possível buscar as respostas.')}</p>`;}});
+      return;
+    }
     const answers=Array.isArray(visit.answers)?visit.answers:[];
     const checklistItems=window.BopraModelosRegras?.semOcultos(visit,visitChecklistItems(visit))||visitChecklistItems(visit);
     const answeredIds=new Set(answers.map(item=>item.itemId));
@@ -1417,26 +1714,34 @@
     await window.SaniflowBilling.open({api,dialog,selectedPlan:subscriptionPlan,onUpdated:()=>{memberManager.invalidate();render();void refreshPlanBanner();}});
     subscriptionPlan=null;
   }
+  // Ação que precisa de um módulo de área: carrega e segue; sem conexão, avisa.
+  function comModulos(nomes,seguir){carregarModulos(nomes).then(seguir,failure=>toast(failure.message,'error'));}
   function handleAction(action) {
     refreshToday();
     if(memberManager.handle(action))return;
     if(action==='billing'){void openSubscription();return;}
+    if(action.startsWith('show-more:')){showMore(action.slice(10));return;}
+    if(action==='history-more:temperatures'){void carregarMaisHistorico();return;}
+    if(action==='history-retry:temperatures'){historicoTemp={chave:'',itens:[],cursor:null,carregando:false,erro:''};refreshTemperatureResults();return;}
     if(action==='temperature-clear'){Object.assign(temperatureFilters,{equipment:'all',from:'',to:'',status:'all'});render('temperatures');return;}
     if(action==='export:temperatures'&&account){
       if(temperatureFilters.from&&temperatureFilters.to&&temperatureFilters.from>temperatureFilters.to){toast('Revise o período antes de exportar.','error');return;}
-      const rows=filteredTemperatures();
-      downloadCsv('bopra-temperaturas.csv',[
+      if(periodoDoHistorico()?.longo){toast('Escolha um período de até 400 dias para exportar o histórico.','error');return;}
+      // O arquivo leva o recorte inteiro: com período antigo, todas as páginas do histórico; sem período, o snapshot completo.
+      const montar=periodoDoHistorico()?historicoTempCompleto().then(()=>filteredTemperatures()):comDadosCompletos(()=>filteredTemperatures());
+      if(janela)toast('Preparando o arquivo com todas as medições do recorte…');
+      montar.then(rows=>downloadCsv('bopra-temperaturas.csv',[
         ['Registro','Unidade','Equipamento','Data (America/Sao_Paulo)','Horário (America/Sao_Paulo)','Leitura (°C)','Mínimo histórico (°C)','Máximo histórico (°C)','Resultado','Responsável pela medição','Ação corretiva','Responsável pela ação','Data da ação (UTC)'],
         ...rows.map(item=>[item._recordId,item.unit,item.equipment,item.date,item.time,item.value??'',item.minimum??'',item.maximum??'',item.status,item.person,item.correction,item.correctionBy,
           item.correctionAt&&Number.isFinite(new Date(item.correctionAt).getTime())?new Date(item.correctionAt).toISOString():''])
-      ]);return;
+      ])).catch(failure=>toast(failure?.message||'Não foi possível preparar o arquivo.','error'));return;
     }
     if(action==='export:disposals'&&account){
-      const rows=inScope(data.disposals),costs=account.canSeeCosts;
+      dadosCompletosDaConta().then(completos=>{const rows=inScope(completos.disposals),costs=account.canSeeCosts;
       downloadCsv('bopra-baixas.csv',[
         ['Lote','Produto','Unidade','Data','Motivo','Conta como perda','Quantidade','Medida','Responsável','Observação',...(costs?['Custo registrado (R$)']:[])],
         ...rows.map(item=>[item.lot,item.product,item.unit,item.date,item.reason,item.isLoss?'Sim':'Não',item.quantity??'',item.measure,item.person,item.notes,...(costs?[item.cost??'']:[])])
-      ]);return;
+      ]);}).catch(failure=>toast(failure?.message||'Não foi possível preparar o arquivo.','error'));return;
     }
     if(action==='new-document'){openDocumentEditor();return;}
     if(action.startsWith('revise-document:')){dialog.close();openDocumentEditor(action.slice('revise-document:'.length));return;}
@@ -1457,14 +1762,14 @@
     if(action==='enter-demo'){enterDemo();return;}
     if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
-    if(action.startsWith('label-lot:')){labelsManager.abrir(action.slice('label-lot:'.length));return;}
+    if(action.startsWith('label-lot:')){const id=action.slice('label-lot:'.length);comModulos(['etiquetas'],()=>labelsManager.abrir(id));return;}
     if(action.startsWith('routine-')){rotinasManager.acao(action);return;}
     if(action.startsWith('maintenance:')){manutencaoManager.abrir(action.slice('maintenance:'.length));return;}
     if(action.startsWith('maintenance-ticket:')){manutencaoManager.abrirChamado(action.slice('maintenance-ticket:'.length));return;}
     if(action.startsWith('ocorrencia:')){ocorrenciasManager.abrir(action.slice('ocorrencia:'.length));go('ocorrencias');return;}
-    if(action.startsWith('recall-lot:')){recallManager.abrirLote(action.slice('recall-lot:'.length));go('recall');return;}
+    if(action.startsWith('recall-lot:')){const id=action.slice('recall-lot:'.length);comModulos(MODULOS_DA_AREA.recall,()=>{recallManager.abrirLote(id);go('recall');});return;}
     if(action==='close-dialog'){dialog.close();return;}
-    if(action==='export-data'){exportManager.open();return;}
+    if(action==='export-data'){comModulos(['exportacao'],()=>dadosCompletosDaConta().then(()=>exportManager.open(),failure=>toast(failure?.message||'Não foi possível preparar os dados.','error')));return;}
     if(action.startsWith('visit-detail:')){openVisitDetails(action.slice('visit-detail:'.length));return;}
     if(action.startsWith('visit-answer-edit:')){const [,visitId,itemId]=action.split(':');dialog.close();openVisitAnswerEditor(visitId,itemId);return;}
     if(action.startsWith('visit-answer-new:')){dialog.close();openVisitAnswerEditor(action.slice('visit-answer-new:'.length));return;}
@@ -1637,10 +1942,14 @@
     if(action.startsWith('team-detail:')){toast(`Permissões de referência para ${action.slice(12)}. Nenhum convite ou dado pessoal foi enviado.`);return;}
     if(action.startsWith('report-pdf:')||action.startsWith('report-print:')){
       const [kind,type]=action.split(':'),meta=REPORT_DOCS.find(item=>item[0]===type);
-      if(!meta||!window.BopraRelatorios){toast('Gerador de relatórios indisponível. Recarregue a página.');return;}
+      if(!meta)return;
+      if(!window.BopraRelatorios){comModulos(['relatorios'],()=>handleAction(action));return;}
       // O relatório sai com a identidade da consultoria (Configurações), quando houver.
-      const comIdentidade=settingsManager.paraRelatorio().catch(()=>({})).then(extra=>({...reportDocument(type),...extra}));
-      if(kind==='report-print'){comIdentidade.then(doc=>window.BopraRelatorios.imprimir(doc));return;}
+      // Com a janela de 90 dias, o documento sai do recorte inteiro: histórico do período ou snapshot completo.
+      const completo=['temperaturas','lotes','resumo'].includes(type);
+      const documento=!completo?Promise.resolve().then(()=>reportDocument(type)):periodoDoHistorico()&&type!=='lotes'?historicoTempCompleto().then(()=>comDadosCompletos(()=>reportDocument(type))):comDadosCompletos(()=>reportDocument(type));
+      const comIdentidade=Promise.all([documento,settingsManager.paraRelatorio().catch(()=>({}))]).then(([doc,extra])=>({...doc,...extra}));
+      if(kind==='report-print'){comIdentidade.then(doc=>window.BopraRelatorios.imprimir(doc)).catch(failure=>toast(failure?.message||'Não foi possível preparar o documento.','error'));return;}
       const name=`bopra-${type}-${toLocalIso(today)}.pdf`;
       toast('Gerando o PDF…');
       comIdentidade.then(doc=>window.BopraRelatorios.baixarPdf(doc,name)).then(()=>toast(`PDF pronto: ${name}`)).catch(error=>toast(error.message||'Não foi possível gerar o PDF.'));
@@ -1658,8 +1967,7 @@
   function applyFilters() {
     const get=name=>document.querySelector(`[data-filter="${name}"]`)?.value||'all';
     if(currentView==='reports'&&account){reportFilters.unit=get('report-unit');reportFilters.range=get('report-range');reportFilters.model=get('report-model');render('reports');return;}
-    const routineUnit=get('routine-unit'),routineStatus=get('routine-status');
-    document.querySelectorAll('[data-table="routines"] tbody tr').forEach((row,index)=>{const item=inScope(data.routines)[index];row.hidden=(routineUnit!=='all'&&item?.unit!==routineUnit)||(routineStatus!=='all'&&item?.status!==routineStatus);});
+    if(currentView==='routines'&&document.querySelector('[data-table="routines"]')){const unit=get('routine-unit'),status=get('routine-status');if(unit!==routineFilters.unit||status!==routineFilters.status){routineFilters.unit=unit;routineFilters.status=status;delete linhasVisiveis.routines;refreshList('routines');}}
     const actionUnit=get('action-unit'),actionStatus=get('action-status');document.querySelectorAll('[data-table="actions"] tbody tr').forEach(row=>{row.hidden=(actionUnit!=='all'&&row.dataset.rowUnit!==actionUnit)||(actionStatus!=='all'&&row.dataset.rowStatus!==actionStatus);});
     const agendaUnit=get('agenda-unit'),agendaType=get('agenda-type');document.querySelectorAll('[data-table="agenda"] tbody tr').forEach((row,index)=>{const item=inScope(appointmentRows())[index];row.hidden=(agendaUnit!=='all'&&item?.unit!==agendaUnit)||(agendaType!=='all'&&item?.type!==agendaType);});
     const reportUnit=get('report-unit');document.querySelectorAll('[data-table="reports"] tbody tr').forEach(row=>row.hidden=reportUnit!=='all'&&row.dataset.reportUnit!==reportUnit);
@@ -1688,10 +1996,13 @@
     if(busca&&!event.target.closest('input,.search-results')){busca.classList.add('aberta');document.getElementById('global-search').focus();return;}
     if(!busca)document.getElementById('search-results').hidden=true;
   });
+  // Passar o mouse ou o foco num item do menu já adianta o módulo da área.
+  const adiantarArea=event=>{const view=event.target.closest?.('[data-view]')?.dataset.view;if(view&&MODULOS_DA_AREA[view]&&(account||getSession(SESSION_KEY)==='preview')&&isAllowed(view))carregarArea(view).catch(()=>{});};
+  document.body.addEventListener('pointerover',adiantarArea);document.body.addEventListener('focusin',adiantarArea);
   document.body.addEventListener('focusout',event=>{const busca=event.target.closest?.('.global-search');if(busca&&!busca.contains(event.relatedTarget))busca.classList.remove('aberta');});
   document.body.addEventListener('input',event=>{if(event.target.matches('[data-filter]'))applyFilters();if(event.target.id==='global-search'){clearTimeout(searchTimer);searchTimer=setTimeout(()=>showSearchResults(event.target.value),100);}});
   document.body.addEventListener('change',event=>{
-    if(event.target.matches('[data-temperature-filter]')){const key=event.target.dataset.temperatureFilter;if(Object.hasOwn(temperatureFilters,key)){temperatureFilters[key]=event.target.value;render('temperatures');document.querySelector(`[data-temperature-filter="${key}"]`)?.focus();}return;}
+    if(event.target.matches('[data-temperature-filter]')){const key=event.target.dataset.temperatureFilter;if(Object.hasOwn(temperatureFilters,key)){temperatureFilters[key]=event.target.value;refreshTemperatureResults();}return;}
     if(event.target.matches('[data-unit-context]')){selectUnitContext(event.target.value);return;}
     if(event.target.matches('[data-filter]'))applyFilters();
     const id=event.target.dataset.actionStatus;if(id){if(account){toast('A edição web desta conta ainda não está habilitada.');render();return;}const item=data.actions.find(a=>a.id===id);if(item){item.status=event.target.value;persist();toast(`Etapa de ${item.id} atualizada nesta prévia.`);render();}}
@@ -1712,7 +2023,7 @@
       authenticated=true;
       form.elements.senha.value='';
       await requirePasswordChange(user);
-      const snapshot=await api.loadSnapshot();
+      const snapshot=await carregarSnapshotDaConta();
       form.elements.senha.value='';
       await applyAccountLanguage(user);
       enterAccount(user,snapshot);

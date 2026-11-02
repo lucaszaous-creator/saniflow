@@ -64,7 +64,9 @@ export function checkInError(merged,previous,actor){
   return null;
 }
 
-const hora=(ms,fuso)=>new Intl.DateTimeFormat('pt-BR',{timeZone:fuso||'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
+// Um formatador por fuso (o snapshot chama isto para cada visita).
+const horas=new Map();
+const hora=(ms,fuso)=>{const z=fuso||'America/Sao_Paulo';let f=horas.get(z);if(!f){f=new Intl.DateTimeFormat('pt-BR',{timeZone:z,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});horas.set(z,f);}return f.format(new Date(ms));};
 
 /**
  * O que o detalhe da visita no portal desenha: uma linha por ponto, com o link do

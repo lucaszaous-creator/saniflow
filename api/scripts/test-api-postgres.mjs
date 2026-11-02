@@ -133,7 +133,10 @@ try{
   await pool.query("insert into app_private.billing_accounts(organization_id,status,price_id,period_end) values($1,'trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint),($2,'trialing','price_DomainFixtureRede',extract(epoch from now()+interval '14 days')::bigint) on conflict(organization_id) do update set status=excluded.status,price_id=excluded.price_id,period_end=excluded.period_end",[uid(10),uid(20)]);
   // Restore intentionally suspended fixture user from the SQL security cases.
   await pool.query("update public.organization_memberships set status='active' where user_id=$1",[uid(2)]);
-  app=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://local-fixture.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_local_fixture',WEB_ORIGINS:origin},logger:false,fetchImplementation:adapter});
+  // A carga mede 50 snapshots ao mesmo tempo no banco e no Node: aqui o limite
+  // de snapshots simultâneos (padrão 3, tarefa 3 do relatório de 02/11) sobe
+  // para 50. O limite padrão é conferido logo depois da carga, num app próprio.
+  app=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://local-fixture.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_local_fixture',WEB_ORIGINS:origin},logger:false,fetchImplementation:adapter,snapshotConcurrency:50});
   await app.listen({host:'127.0.0.1',port:0});const base=`http://127.0.0.1:${app.server.address().port}`;
   const request=async(n,path,{method='GET',body}={})=>{
     const response=await fetch(base+path,{method,headers:{authorization:`Bearer ${token(n)}`,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
@@ -216,6 +219,22 @@ try{
   const dentroDoTempo=load.referencia_ms?load.razao_referencia<=HTTP_RAZAO_MAXIMA:load.p95_ms<=load.alvo_p95_ms;
   load.passou=loads.every(item=>item.status===200&&item.isolated&&item.financialIntegrity&&item.nutritionIntegrity)&&dentroDoTempo;
   check('50 snapshots HTTP simultâneos com 5 mil registros preservam escopo',load.erros===0&&load.vazamentos_ou_incompletos===0);
+  // Com o limite padrão (3 por processo), o excedente recebe 503 SNAPSHOT_OCUPADO
+  // com Retry-After: 2, nunca 500, e quem entra recebe o snapshot inteiro.
+  const limitado=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://local-fixture.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_local_fixture',WEB_ORIGINS:origin},logger:false,fetchImplementation:adapter});
+  try{
+    await limitado.listen({host:'127.0.0.1',port:0});const limitadoBase=`http://127.0.0.1:${limitado.server.address().port}`;
+    const respostas=await Promise.all(Array.from({length:20},async(_,index)=>{
+      const response=await fetch(limitadoBase+'/v1/sincronizacao/snapshot',{headers:{authorization:`Bearer ${token(20001+index)}`}});
+      return {status:response.status,retry:response.headers.get('retry-after'),body:await response.json()};
+    }));
+    const ok=respostas.filter(item=>item.status===200),ocupado=respostas.filter(item=>item.status===503);
+    check('Pico acima de 3 snapshots: excedente recebe 503 SNAPSHOT_OCUPADO com Retry-After 2, nunca 500',
+      ok.length>=3&&ocupado.length>0&&ok.length+ocupado.length===respostas.length
+      &&ocupado.every(item=>item.retry==='2'&&item.body.codigo==='SNAPSHOT_OCUPADO')
+      &&ok.every(item=>Object.values(item.body.registros||{}).flat().length===5000),
+      {aceitos:ok.length,ocupados:ocupado.length});
+  }finally{await limitado.close();}
   check('Carga HTTP mantém composição e remove custos por perfil',load.integridade_custos_e_nutricao);
   check(load.referencia_ms?`Carga HTTP local: p95 <= ${HTTP_RAZAO_MAXIMA}× a referência (SQL + Node) na mesma máquina`:'Carga HTTP local atende referência p95 <= 5s',load.passou);
   cases.push(...await runLotRangePostgresChecks({request,pool,uid}));

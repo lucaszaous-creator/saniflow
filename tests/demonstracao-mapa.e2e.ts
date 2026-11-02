@@ -58,9 +58,10 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
       await expect(screen.getByRole('button', 'Encerrar prévia')).toBeVisible();
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
       await expect.poll(() => browser.evaluate(() => location.hash)).toBe(`#${rota}`);
-      // Algumas áreas (Mural, Fornecedores, Unidades) desenham depois de trocar
-      // a rota: espera o conteúdo antes de ler a tela.
-      const conteudo = () => browser.evaluate(() => document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length);
+      // As áreas carregam o módulo delas ao abrir (o cartão "Carregando esta
+      // área…" fica no lugar até lá) e algumas desenham depois de trocar a rota:
+      // espera o conteúdo de verdade antes de ler a tela.
+      const conteudo = () => browser.evaluate(() => document.querySelector('[data-area-carregando]') ? 0 : document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length);
       await expect.poll(conteudo, { timeout: 5000 }).toBeGreaterThan(0).catch(() => {});
       const alvo = (await browser.evaluate(() => innerWidth)) > 900 ? 'desktop' : 'celular';
 
@@ -114,7 +115,9 @@ describe('mapa do espaço demonstrativo', { tags: ['portal', 'demonstracao', 'ma
     await app.open('/portal/index.html?demo=1');
     for (const [rota, menu] of [['temperatures', 'Temperaturas'], ['lots', 'Validades e lotes'], ['issues', 'Não conformidades']] as const) {
       await browser.evaluate((r) => { location.hash = `#${r}`; }, rota);
-      await expect.poll(() => browser.evaluate(() => document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length)).toBeGreaterThan(0);
+      await expect.poll(() => browser.evaluate(() => location.hash)).toBe(`#${rota}`);
+      // Sem o cartão "Carregando esta área…": o módulo da área já chegou e desenhou.
+      await expect.poll(() => browser.evaluate(() => document.querySelector('[data-area-carregando]') ? 0 : document.querySelectorAll('#portal-main tbody tr, #portal-main .card, #portal-main .record-card').length)).toBeGreaterThan(0);
       // O Jev só vê a tela: a tabela (ou a lista de registros) vem antes dos
       // cartões de indicador, que no layout novo abrem a área.
       await browser.evaluate(() => (document.querySelector('#portal-main tbody tr') ?? document.querySelector('#portal-main .record-card') ?? document.querySelector('#portal-main .card'))?.scrollIntoView({ block: 'center' }));

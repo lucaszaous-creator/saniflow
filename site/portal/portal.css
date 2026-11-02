@@ -1323,3 +1323,11 @@ td .inline-unit{gap:12px}
 .portal tbody th{font-family:var(--texto)}
 .pending-table tbody tr:not(.pending-row){padding-left:16px}
 .onboarding-steps li>span svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* Listas longas: rodapé com a contagem e "Mostrar mais" (botão secundário do padrão). */
+.list-more{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--sf-linha2);color:var(--sf-tinta3);font-size:13px}
+.list-more[hidden]{display:none}
+.list-more .button{min-height:44px}
+.temperature-results{display:block}
+@media(max-width:620px){.list-more{padding:14px 16px}.list-more .button{width:100%}}
+/* Aviso da janela de 90 dias nas Temperaturas: discreto, abaixo dos filtros. */
+.window-note{margin:6px 0 10px;color:var(--sf-info);font-size:13px;font-weight:600}

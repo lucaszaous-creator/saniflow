@@ -13,7 +13,7 @@
     "local:simulado": "node scripts/localhost-server.mjs",
     "db:migrate": "node scripts/migrate-postgres.mjs",
     "account:create": "node scripts/provision-postgres.mjs",
-    "test:native": "node --test test/native-postgres.integration.mjs"
+    "test:native": "node --test --test-concurrency=1 test/native-postgres.integration.mjs test/desempenho-postgres.integration.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

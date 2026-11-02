@@ -230,6 +230,11 @@ window.BopraI18nEs = {
     'Opcional': 'Opcional',
     'Obrigatório': 'Obligatorio',
     'Carregando…': 'Cargando…',
+    // Listas longas (100 linhas por vez) e áreas carregadas sob demanda
+    'Mostrar mais': 'Mostrar más',
+    'Carregar mais': 'Cargar más',
+    'Carregando esta área…': 'Cargando esta área…',
+    'Tentar de novo': 'Intentar de nuevo',
     'Salvando…': 'Guardando…',
     'Todos': 'Todos',
     'Todas': 'Todas',
@@ -264,6 +269,8 @@ window.BopraI18nEs = {
     [/^· registrada por (.+) em (\d{2}\/\d{2}\/\d{4}) às (\d{2}:\d{2})$/u, '· registrada por $1 el $2 a las $3'],
     [/^· NC #(\d+) · prazo (.+)$/u, '· NC #$1 · plazo $2'],
     [/^(· )?validade (.+)$/u, (m, p, resto) => `${p || ''}vencimiento ${resto}`],
+    [/^Mostrando ([\d.]+) de ([\d.]+)$/u, 'Mostrando $1 de $2'],
+    [/^Mostrando os últimos (\d+) dias\. Escolha um período para ver o histórico\.$/u, 'Mostrando los últimos $1 días. Elige un período para ver el historial.'],
     [/^Avaliação gratuita: (\d+) dias? restantes?\.?$/u, (m, n) => `Evaluación gratuita: ${n} ${n === '1' ? 'día restante' : 'días restantes'}.`],
   ],
 };

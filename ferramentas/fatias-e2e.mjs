@@ -9,7 +9,7 @@
 //
 // As fatias se equilibram pelo tempo de cada arquivo medido na main (run
 // 40853987805, alvo celular; o desktop leva o mesmo; os arquivos de 01/11/2026
-// foram medidos na rodada local final). Arquivo sem medida
+// foram medidos na rodada local final; desempenho-listas, em 02/11/2026). Arquivo sem medida
 // conta como PADRAO_S. Arquivo novo e lento entra na tabela no mesmo PR.
 //
 // Uso: node ferramentas/fatias-e2e.mjs <fatia> <total>
@@ -17,7 +17,7 @@
 import { readdirSync } from 'node:fs';
 
 const SEGUNDOS = {
-  'acao-5w2h-referencia': 26, alergenos: 78, aparelhos: 2, appcc: 33, aprovacao: 38, 'auditoria-cadastro': 105,
+  'acao-5w2h-referencia': 26, alergenos: 78, 'desempenho-listas': 45, aparelhos: 2, appcc: 33, aprovacao: 38, 'auditoria-cadastro': 105,
   agenda: 11, avisos: 5, 'boas-praticas': 16, 'busca-global': 10, 'checkin-rotinas': 15, clientes: 18, configuracoes: 11, cronograma: 6,
   demonstracao: 4, equipamentos: 10, etiquetas: 118, exportacao: 25, financeiro: 24, 'fichas-tecnicas': 24, fornecedores: 9, gestao: 16,
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
