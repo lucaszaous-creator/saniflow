@@ -17,7 +17,7 @@
 import { readdirSync } from 'node:fs';
 
 const SEGUNDOS = {
-  'acao-5w2h-referencia': 26, alergenos: 78, 'desempenho-listas': 45, aparelhos: 2, appcc: 33, aprovacao: 38, 'auditoria-cadastro': 105,
+  'acao-5w2h-referencia': 26, alergenos: 78, emails: 35, 'desempenho-listas': 45, aparelhos: 2, appcc: 33, aprovacao: 38, 'auditoria-cadastro': 105,
   agenda: 11, avisos: 5, 'boas-praticas': 16, 'busca-global': 10, 'checkin-rotinas': 15, clientes: 18, configuracoes: 11, cronograma: 6,
   demonstracao: 4, equipamentos: 10, etiquetas: 118, exportacao: 25, financeiro: 24, 'fichas-tecnicas': 24, fornecedores: 9, gestao: 16,
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
