@@ -229,6 +229,10 @@ fi
 passo "API e proxy"
 if [ "$TESTE_LOCAL" = 1 ]; then "${COMPOSE[@]}" up -d mailpit; fi
 "${COMPOSE[@]}" up -d --wait api proxy
+# O Caddyfile é montado como arquivo único: o `git pull` grava um arquivo novo e o
+# container continua vendo o antigo, e o `up -d` não recria o proxy quando a imagem
+# não mudou. Recriar o proxy faz cada deploy valer com o Caddyfile do repositório.
+"${COMPOSE[@]}" up -d --wait --force-recreate --no-deps proxy
 
 passo "Conferência pelo HTTPS"
 CURL=(curl --silent --show-error --fail --max-time 15)
