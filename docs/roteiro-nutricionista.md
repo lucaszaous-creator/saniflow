@@ -30,8 +30,8 @@ portal mostra na Visão geral.
 > 4. **Rotinas e check-ins → Novo check-in:** abra uma visita e responda alguns
 >    itens do roteiro da RDC 216.
 > 5. **Não conformidades:** registre um achado e defina a ação corretiva.
-> 6. **Equipe e membros → Cadastrar membro:** cadastre alguém da cozinha. A pessoa
->    recebe o acesso por e-mail.
+> 6. **Equipe e membros → Convidar pessoa:** convide alguém da cozinha. A pessoa
+>    recebe o convite por e-mail e escolhe a própria senha.
 > 7. **Agenda → Novo compromisso:** marque a próxima visita.
 > 8. **Relatórios:** exporte o resumo.
 >
@@ -47,7 +47,7 @@ portal mostra na Visão geral.
 | 3. Novo lote | O lote entra em Validades com o semáforo do prazo; perto do vencimento, aparece nas pendências. |
 | 4. Novo check-in | A visita abre com o roteiro de 48 itens em 12 blocos; o que ela responder fica salvo. |
 | 5. Não conformidade | A NC fica aberta até a ação corretiva ser executada e a eficácia verificada. |
-| 6. Cadastrar membro | O membro recebe o e-mail "Seu acesso ao Bopra" e entra só nas unidades e módulos liberados. |
+| 6. Convidar pessoa | O convite aparece em **Convites pendentes**; a pessoa recebe o e-mail "… convidou você para … no Bopra", cria a senha no link e entra só nas unidades e módulos liberados. |
 | 7. Novo compromisso | O compromisso aparece na Agenda. |
 | 8. Exportar resumo | Baixa um CSV com o que ela registrou. |
 

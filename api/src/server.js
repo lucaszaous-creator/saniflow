@@ -69,7 +69,7 @@ const client=backend.createClient;
 const app=Fastify({
   bodyLimit:512*1024,
   ajv:{customOptions:{removeAdditional:false,coerceTypes:false}},
-  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0]?.replace(/(\/v1\/files\/ticket\/).*/, '$1[redacted]')?.replace(/(\/v1\/publico\/alergenos\/).*/, '$1[redacted]'),remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.conteudo','req.body.segredo','req.body.pin','res.headers.set-cookie']},
+  logger:logger??{serializers:{req:request=>({method:request.method,url:request.url?.split('?')[0]?.replace(/(\/v1\/files\/ticket\/).*/, '$1[redacted]')?.replace(/(\/v1\/publico\/alergenos\/).*/, '$1[redacted]')?.replace(/(\/v1\/web\/convites\/)(?!aceitar).*/, '$1[redacted]'),remoteAddress:request.ip})},redact:['req.headers.authorization','req.headers.cookie','req.body.senha','req.body.renovacao','req.body.tokenHash','req.body.token','req.body.conteudo','req.body.segredo','req.body.pin','res.headers.set-cookie']},
   requestTimeout:30000,
   handlerTimeout:30000,
   trustProxy:env.TRUSTED_PROXIES?.split(',').map(value=>value.trim()).filter(Boolean)||false
@@ -655,7 +655,22 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
 await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
 // Item 9: aparelho da cozinha e PIN por pessoa (src/shared-devices.js).
 await registerSharedDevices(app,{limitStore,service:sharedDevicesImplementation??backend.sharedDevices,client,requireBearer,accountFor,mobileSessionBody,requireWebSession,requireWebOrigin,requireCsrf});
-if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf,notify:backend.notify||null});
+// Entrada web com e-mail e senha já conferidos por outra rota (aceite de
+// convite): mesmos cookies e CSRF do login, sem contar como falha de login.
+async function webSignIn(request,reply,{email,senha}){
+  const supabase=client({},request.serviceSignal);
+  const {data,error}=await supabase.auth.signInWithPassword({email,password:senha});
+  if(error||!data?.session||!data?.user)throw Object.assign(new Error('Entrada recusada.'),{statusCode:503});
+  let account;
+  try{account=await accountFor(supabase,data.user);}
+  catch(failure){await supabase.auth.signOut({scope:'local'}).catch(()=>{});throw failure;}
+  authCookies(reply,data.session);
+  const csrf=csrfToken();csrfCookie(reply,csrf);
+  return {usuario:account,csrfToken:csrf};
+}
+if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf,
+  // Convites por e-mail (cadastro só por convite): a mesma fila do pedido de acesso.
+  notify:notifyImplementation??backend.notify??null,client,webSignIn});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
   const {supabase,user}=await requireBearer(request);

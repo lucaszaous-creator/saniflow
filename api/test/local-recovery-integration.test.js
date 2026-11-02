@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildLocalApp, localCredentials, localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { convidarEAceitar } from './support/convite.js';
 
 const origin = 'http://localhost:4173', newPassword = 'LocalNova123!';
 async function setup(t, options) { const app = await buildLocalApp(options); t.after(() => app.close()); return app; }
@@ -60,7 +61,7 @@ test('reset de membro suspenso é recusado e reset de uma empresa não revoga ou
   const admin = await webLogin(app), externalLogin = await mobileLogin(app, other); assert.equal(externalLogin.statusCode, 200, externalLogin.body);
   const externalHeader = { authorization: 'Bearer ' + externalLogin.json().token };
   const externalSnapshot = (await app.inject({ url: '/v1/sincronizacao/snapshot', headers: externalHeader })).json();
-  const created = await app.inject({ method: 'POST', url: '/v1/portal/membros', headers: admin, payload: { operacaoId: randomUUID(), nome: 'Membro isolado', email: 'member@example.invalid', senha: 'MembroTeste123!', perfil: 'equipeCozinha', unidades: [{ unidadeId: localIds.unit, modulos: ['temperaturas'] }] } });
+  const created = await convidarEAceitar(app,{headers: admin, payload: { operacaoId: randomUUID(), nome: 'Membro isolado', email: 'member@example.invalid', senha: 'MembroTeste123!', perfil: 'equipeCozinha', unidades: [{ unidadeId: localIds.unit, modulos: ['temperaturas'] }] } });
   assert.equal(created.statusCode, 200, created.body); const member = created.json().membro;
   assert.equal((await recovery(app, member.email)).statusCode, 202); const suspendedToken = latestToken(app);
   assert.equal((await app.inject({ method: 'PATCH', url: '/v1/portal/membros/' + member.id, headers: admin, payload: { operacaoId: randomUUID(), versaoBase: member.versao, nome: member.nome, perfil: member.perfil, ativo: false, unidades: member.unidades } })).statusCode, 200);

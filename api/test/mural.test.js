@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 // Mural de avisos (docs/plano-ondas-1-4.md, item 11): a gestão publica para uma
 // unidade ou para todas; quem recebe confirma "Li e entendi"; a gestão vê quem leu.
@@ -18,7 +19,7 @@ const salvar=(app,headers,id,versaoBase,dados)=>app.inject({method:'POST',url:'/
 const ler=async(app,headers)=>{const r=await app.inject({url:'/v1/portal/mural',headers});assert.equal(r.statusCode,200,r.body);return r.json().mural;};
 async function membro(app,gestor,{nome,email,perfil,unidades}){
   const senha='Mural-Equipe!123';
-  const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome,email,senha,perfil,unidades}});
+  const criado=await convidarEAceitar(app,{headers:gestor,payload:{operacaoId:randomUUID(),nome,email,senha,perfil,unidades}});
   assert.equal(criado.statusCode,200,criado.body);
   await trocarSenhaProvisoria(app,{email,senha});
   return {email,senha};

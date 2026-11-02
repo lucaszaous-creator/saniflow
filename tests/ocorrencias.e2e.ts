@@ -1,7 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
-import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { aceitarConvite } from './apoio/convite.ts';
 
 // Ocorrências e reclamações (G8, docs/varredura-concorrentes-2026-10-28.md).
 // A equipe da cozinha registra (no app ou no portal); a gestão vê nas pendências,
@@ -25,12 +25,12 @@ async function equipeNova(browser: any, nome: string): Promise<{ email: string; 
     const unidade = ((await r.json()).dados?.units ?? []).find((u: any) => String(u.name).startsWith(unidadeNome));
     const email = `${n.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.invalid`;
     // Só temperaturas: ocorrência não pede módulo na liberação de acesso.
-    await (window as any).SaniflowPortalApi.createMember({ operacaoId: crypto.randomUUID(), nome: n, email, senha, perfil: 'equipeCozinha',
+    await (window as any).SaniflowPortalApi.createInvite({ operacaoId: crypto.randomUUID(), nome: n, email, perfil: 'equipeCozinha',
       unidades: [{ unidadeId: unidade.id, modulos: ['temperaturas'] }] });
     return { email, senha, unidadeId: unidade.id };
   }, [nome, SENHA, UNIDADE]);
   await lembrarDeDesativar(browser, nova.email);
-  await liberarSenhaProvisoria(nova.email, nova.senha);
+  await aceitarConvite(nova.email, nova.senha);
   return nova;
 }
 

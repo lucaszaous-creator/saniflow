@@ -29,11 +29,19 @@ const app = {
   },
 };
 
+// O guia de primeiro acesso do portal (site/portal/guia.js) abre sozinho na
+// primeira visita a cada área e cobriria as telas das outras suítes. Aqui ele
+// nasce desligado em toda página; só tests/guia-primeiro-acesso.e2e.ts o liga,
+// com `window.__e2eGuiaLigado = true` num addInitScript. O getter lê na hora em
+// que o guia pergunta, então a ordem dos dois init scripts não importa.
+const guiaDesligado =
+  "Object.defineProperty(window, 'BopraGuiaAutomatico', { configurable: true, get: () => window.__e2eGuiaLigado === true });";
+
 export default {
   tests: 'tests/**/*.e2e.ts',
   targets: [
-    { name: 'desktop', engine: web({ viewport: { width: 1440, height: 900 } }), app },
-    { name: 'celular', engine: web({ viewport: { width: 375, height: 812 } }), app },
+    { name: 'desktop', engine: web({ viewport: { width: 1440, height: 900 }, initScripts: [guiaDesligado] }), app },
+    { name: 'celular', engine: web({ viewport: { width: 375, height: 812 }, initScripts: [guiaDesligado] }), app },
   ],
   // Um servidor só, com estado compartilhado: um teste por vez.
   workers: 1,

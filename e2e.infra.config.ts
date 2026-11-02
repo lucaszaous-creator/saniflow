@@ -10,12 +10,15 @@ import { createTypeSafeAi } from '@ai-sdk/typesafe-ai';
 // está em infra/deploy/README.md, seção "Teste local").
 //   npx e2e run --config e2e.infra.config.ts
 const chaveJev = process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY || '';
+// O guia de primeiro acesso (site/portal/guia.js) nasce desligado, como em e2e.config.ts.
+const guiaDesligado =
+  "Object.defineProperty(window, 'BopraGuiaAutomatico', { configurable: true, get: () => window.__e2eGuiaLigado === true });";
 const jev = chaveJev ? createTypeSafeAi({ apiKey: chaveJev }).decisionModel('jev-1.14.0') : undefined;
 
 export default {
   tests: 'tests-infra/**/*.e2e.ts',
   targets: [
-    { name: 'desktop', engine: web({ viewport: { width: 1440, height: 900 } }), app: { url: 'https://app.bopra.localhost' } },
+    { name: 'desktop', engine: web({ viewport: { width: 1440, height: 900 }, initScripts: [guiaDesligado] }), app: { url: 'https://app.bopra.localhost' } },
   ],
   workers: 1,
   ...(jev

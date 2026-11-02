@@ -1,0 +1,35 @@
+/* Guia de primeiro acesso (guia.js): mini-cartão flutuante do design system,
+   cabeçalho em acentoFundo, botão primário acento com brilho e secundário
+   branco com borda. No celular vira cartão fixo no rodapé. */
+.guia-balao{position:absolute;z-index:60;width:min(360px,calc(100vw - 32px));background:var(--sf-papel);border:1px solid var(--sf-linhaForte);border-radius:var(--sf-raio3);box-shadow:0 8px 24px -14px rgba(17,24,39,.3),0 28px 60px -20px rgba(17,24,39,.4);color:var(--sf-tinta)}
+.guia-balao[hidden]{display:none}
+/* O foco vai para o balão (diálogo), mas o contorno azul fica só no controle apontado. */
+.guia-balao:focus,.guia-balao:focus-visible{outline:none}
+.guia-seta{position:absolute;left:var(--guia-seta-x,40px);width:22px;height:22px;margin-left:-11px;border-radius:3px;transform:rotate(45deg);background:var(--sf-acento)}
+.guia-balao[data-lado=abaixo] .guia-seta{top:-11px;clip-path:polygon(0 0,100% 0,0 100%)}
+.guia-balao[data-lado=acima] .guia-seta{bottom:-11px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.guia-cabeca{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--sf-raio3) var(--sf-raio3) 0 0;background:var(--sf-acentoFundo)}
+.guia-icone{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--sf-raio1);background:var(--sf-acento);color:var(--sf-papel)}
+.guia-icone svg,.topbar-guia svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.guia-nome{font-size:13px;font-weight:700;color:var(--sf-acentoForte)}
+.guia-passo{margin-left:auto;font-size:13px;font-weight:600;color:var(--sf-tinta3)}
+.guia-corpo{padding:16px 18px 4px}
+.guia-titulo{margin:0 0 6px;font:700 21px/1.2 var(--display);letter-spacing:-.035em;color:var(--sf-tinta)}
+.guia-texto{margin:0;font-size:14px;line-height:1.55;color:var(--sf-tinta2)}
+.guia-acoes{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 18px}
+.guia-navegacao{display:flex;gap:8px}
+.guia-navegacao .button{min-height:44px;font-size:14px}
+.guia-navegacao .button-primary{box-shadow:0 10px 24px -10px rgba(29,78,216,.6)}
+.guia-navegacao [hidden]{display:none}
+.guia-pular{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--sf-tinta3);font-size:14px;font-weight:600;cursor:pointer}
+.guia-pular:hover{color:var(--sf-tinta);text-decoration:underline}
+.guia-alvo{position:relative;z-index:2;outline:3px solid var(--sf-acento)!important;outline-offset:4px;box-shadow:0 0 0 10px rgba(29,78,216,.16),0 10px 24px -10px rgba(29,78,216,.6)!important}
+.guia-balao.guia-rodape{position:fixed;left:12px!important;right:12px;bottom:12px;top:auto!important;width:auto}
+.guia-balao.guia-rodape .guia-seta{display:none}
+.guia-balao.guia-rodape .guia-acoes{padding-bottom:16px}
+body.guia-com-rodape{padding-bottom:var(--guia-folga,0px)}
+/* Botão "Rever o guia desta área" na barra do alto, ao lado do perfil. */
+.topbar-guia{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--sf-linha);border-radius:14px;background:var(--sf-papel);color:var(--sf-tinta2);cursor:pointer}
+.topbar-guia:hover{border-color:var(--sf-linhaForte);color:var(--sf-tinta)}
+.topbar-guia[hidden]{display:none}
+@media(max-width:650px){.topbar-guia{width:40px;height:40px;border-radius:12px}}

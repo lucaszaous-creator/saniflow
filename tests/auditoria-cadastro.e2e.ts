@@ -2,19 +2,20 @@ import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { readFile } from 'node:fs/promises';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
+import { aceitarConvite } from './apoio/convite.ts';
 
 // Auditoria pré-liberação de cadastros (01/11/2026), pelo caminho real: não há
 // autocadastro público. (a) O visitante pede a avaliação na landing
-// ("Solicitar acesso", #contato). (b) A gestão (sessão rt) cadastra um membro
-// em "Equipe e membros" (POST /v1/portal/membros) e esse membro entra pela
-// primeira vez, chega à unidade liberada e vê só os módulos dele. Negativos:
-// e-mail já cadastrado, senha fraca e CNPJ inválido no cadastro de unidade.
+// ("Solicitar acesso", #contato). (b) A gestão (sessão rt) convida alguém em
+// "Equipe e membros" (POST /v1/portal/convites; cadastro só por convite desde
+// 02/11/2026), a pessoa aceita com a própria senha, entra pela primeira vez,
+// chega à unidade liberada e vê só os módulos dele. Negativos: e-mail já
+// cadastrado, a rota antiga de cadastro com senha (410) e CNPJ inválido.
 // O Jev confere um fato visível por tela; os campos são passos `screen`
 // exatos (o Jev não digita).
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 const comJev = { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev confere a tela' } : {}) };
 const ESTADO = 'tmp/localhost/e2e-state.json';
-const SENHA_INICIAL = 'Inicial-Cozinha!2026';
 const SENHA_NOVA = 'Minha-Senha-Caio!2026';
 
 const alvo = async (browser: any) => ((await browser.evaluate(() => window.innerWidth)) > 900 ? 'desktop' : 'celular');
@@ -57,64 +58,58 @@ describe('auditoria de cadastro', { tags: ['portal', 'site'] }, () => {
     await agent.assert('aparece a mensagem "Recebemos o seu pedido."');
   });
 
-  test('a gestão cadastra um membro da cozinha, que entra pela primeira vez na unidade certa e vê só o módulo dele', { ...comJev, session: 'rt' }, async ({ app, screen, agent, browser }) => {
-    // 1. Cadastro do membro (Equipe e membros).
+  test('a gestão convida alguém da cozinha, que aceita, entra pela primeira vez na unidade certa e vê só o módulo dele', { ...comJev, session: 'rt' }, async ({ app, screen, agent, browser }) => {
+    // 1. Convite (Equipe e membros): cadastro só por convite, sem senha da gestão.
     await app.open(`/portal/?r=${Date.now()}#team`);
     const onde = await alvo(browser);
     const sufixo = `${onde}.${unico()}`;
     const nome = `Caio Auditoria ${sufixo}`;
     const email = `caio.${sufixo}@example.invalid`;
-    await screen.getByRole('button', 'Cadastrar membro').tap();
-    const cadastro = screen.getByRole('dialog', 'Cadastrar membro');
+    await screen.getByRole('button', 'Convidar pessoa').tap();
+    const cadastro = screen.getByRole('dialog', 'Convidar pessoa');
     await cadastro.getByRole('textbox', 'Nome completo').fill(nome);
     await expect(cadastro.getByRole('combobox', 'Perfil')).toHaveValue('equipeCozinha');
+    // Nenhum campo de senha: quem escolhe a senha é a pessoa, no convite.
+    expect(await browser.evaluate(() => document.querySelectorAll('dialog[open] input[type="password"]').length)).toBe(0);
     const unidade = await browser.evaluate(() => [...document.querySelectorAll('dialog[open] .member-unit-label')]
       .map((n) => (n.textContent ?? '').trim()).find((t) => t.startsWith('Cozinha local de teste')) ?? '');
-    expect(unidade, 'a unidade local de teste aparece no cadastro').not.toBe('');
+    expect(unidade, 'a unidade local de teste aparece no convite').not.toBe('');
     const grupo = browser.locator('dialog[open] [data-member-unit]').filter({ hasText: unidade });
     await grupo.getByRole('checkbox', unidade).check();
     // Só Temperaturas: tira os módulos que a tela marca sozinha.
     for (const modulo of ['Produção, produtos e validades', 'Visitas e checklists']) await grupo.getByRole('checkbox', modulo).uncheck();
     await expect(grupo.getByRole('checkbox', 'Temperaturas')).toBeChecked();
-    const senha = cadastro.getByRole('textbox', 'Senha de teste · mínimo 12 caracteres');
-    const criar = cadastro.getByRole('button', 'Criar login local');
+    const enviar = cadastro.getByRole('button', 'Enviar convite');
     const erro = cadastro.getByRole('alert');
 
     // 1a. E-mail já cadastrado: o da própria conta da RT.
     await cadastro.getByRole('textbox', 'E-mail de acesso').fill('teste@example.invalid');
-    await senha.fill(SENHA_INICIAL);
-    await criar.tap();
-    await expect(erro).toHaveText('Este e-mail já possui uma conta. Escolha outro e-mail.');
+    await enviar.tap();
+    await expect(erro).toHaveText('Este e-mail já possui uma conta. Para quem já foi da equipe, use "Reativar membro".');
     await erro.scrollIntoView();
-    await agent.assert('a janela "Cadastrar membro" mostra a mensagem "Este e-mail já possui uma conta. Escolha outro e-mail."');
+    await agent.assert('a janela "Convidar pessoa" mostra a mensagem "Este e-mail já possui uma conta"');
 
-    // 1b. Senha fraca (7 caracteres): o formulário não envia e o servidor também recusa.
+    // 1b. O cadastro direto com senha (rota antiga) não existe mais: 410.
+    const antigo = await browser.evaluate(async () => {
+      const csrf = document.cookie.split('; ').find((c) => c.startsWith('__Host-sf_csrf='))?.split('=')[1] ?? '';
+      const r = await fetch('/v1/portal/membros', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+        body: JSON.stringify({ operacaoId: crypto.randomUUID(), nome: 'Senha Fraca', email: 'senha.antiga@example.invalid', senha: 'Senha-Antiga!2026', perfil: 'equipeCozinha', unidades: [] }) });
+      return { status: r.status, codigo: (await r.json().catch(() => ({}))).codigo };
+    });
+    expect(antigo).toEqual({ status: 410, codigo: 'CADASTRO_POR_CONVITE' });
+
+    // 1c. Convite válido: aparece em Convites pendentes, aguardando aceite.
     await cadastro.getByRole('textbox', 'E-mail de acesso').fill(email);
-    await senha.fill('Curta1!');
-    await criar.tap();
-    await expect(cadastro).toBeVisible();
-    expect(await browser.evaluate(() => (document.querySelector('dialog[open] input[name="senha"]') as HTMLInputElement).validity.tooShort)).toBe(true);
-    const tentar = (e: string, s: string) => browser.evaluate(async ([em, se]: string[]) => {
-      try { await (window as any).SaniflowPortalApi.createMember({ operacaoId: crypto.randomUUID(), nome: 'Senha Fraca', email: em, senha: se, perfil: 'responsavelTecnica', unidades: [] }); return 'aceita'; }
-      catch (falha: any) { return `recusada: ${falha?.message ?? falha}`; }
-    }, [e, s]);
-    expect(await tentar(`curta.${sufixo}@example.invalid`, 'Curta1!')).toMatch(/^recusada/);
-    // 12 caracteres só minúsculos: a política do Auth (infra/supabase/config.toml:39,
-    // lower_upper_letters_digits_symbols) e a redefinição de senha recusam.
-    const fracaEmail = `fraca.${sufixo}@example.invalid`;
-    const fraca = await tentar(fracaEmail, 'aaaaaaaaaaaa');
-    if (fraca === 'aceita') await lembrarDeDesativar(browser, fracaEmail);
-    expect.soft(fraca, 'senha "aaaaaaaaaaaa" (só minúsculas) no cadastro de membro').toMatch(/^recusada/);
-
-    // 1c. Cadastro válido.
-    await senha.fill(SENHA_INICIAL);
-    await criar.tap();
+    await enviar.tap();
     await expect(cadastro).toBeHidden();
     await lembrarDeDesativar(browser, email);
-    const cartao = screen.getByRole('main').getByRole('article').filter({ hasText: email });
-    await expect(cartao).toBeVisible();
-    await cartao.scrollIntoView();
-    await agent.assert(`há um cartão de membro com o nome "${nome}" e a marca "Ativo"`);
+    const pendente = screen.getByRole('region', 'Convites pendentes').getByRole('listitem').filter({ hasText: email });
+    await expect(pendente).toContainText('Aguardando aceite');
+    expect((JSON.parse(await readFile(ESTADO, 'utf8')).users ?? []).some((u: any) => u.email === email), 'o convite não cria conta').toBe(false);
+    await pendente.scrollIntoView();
+    await agent.assert(`há um convite pendente para "${nome}" com o selo "Aguardando aceite"`);
+    // A pessoa aceita com a própria senha (a página do convite está em tests/convite.e2e.ts).
+    await aceitarConvite(email, SENHA_NOVA);
 
     // 2. CNPJ inválido no cadastro de unidade (sem salvar: as unidades não se
     // apagam e o limite do plano é da suíte inteira).
@@ -145,33 +140,12 @@ describe('auditoria de cadastro', { tags: ['portal', 'site'] }, () => {
     await app.open(`/portal/?r=${Date.now()}`);
     await expect(screen.getByRole('heading', 'Acesse sua operação')).toBeVisible();
     await screen.getByRole('textbox', 'E-mail').fill(email);
-    await screen.getByRole('textbox', 'Senha').fill(SENHA_INICIAL);
+    await screen.getByRole('textbox', 'Senha').fill(SENHA_NOVA);
     await screen.getByRole('button', 'Entrar na minha conta').tap();
-    // 3'. Senha provisória (A3): antes do painel, a pessoa escolhe a própria senha.
-    // Até trocar, o servidor recusa os dados (403 TROCA_DE_SENHA_OBRIGATORIA).
-    const troca = screen.getByRole('dialog', 'Crie a sua senha');
-    await expect(troca).toBeVisible();
-    const antesDaTroca = await browser.evaluate(async () => {
-      const r = await fetch('/v1/portal/snapshot', { credentials: 'include' });
-      return { status: r.status, codigo: (await r.json().catch(() => ({}))).codigo };
-    });
-    expect(antesDaTroca).toEqual({ status: 403, codigo: 'TROCA_DE_SENHA_OBRIGATORIA' });
-    await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeHidden();
-    await troca.getByLabel('Senha inicial').fill(SENHA_INICIAL);
-    await troca.getByLabel('Nova senha').fill(SENHA_NOVA);
-    await troca.getByLabel('Repita a nova senha').fill(SENHA_NOVA);
-    await troca.getByRole('heading', 'Crie a sua senha').scrollIntoView();
-    await agent.assert('há uma janela com o título "Crie a sua senha"');
-    await troca.getByRole('button', 'Salvar e continuar').tap();
-    await expect(troca).toBeHidden();
+    // A senha é dela desde o convite: nada de senha provisória nem de troca no primeiro acesso.
     await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeAttached();
+    await expect(screen.getByRole('dialog', 'Crie a sua senha')).toHaveCount(0);
     await expect(screen.getByRole('heading', { level: 1 })).toContainText('Caio');
-    // A senha nova chegou ao servidor: a provisória deixou de valer e a nova entra.
-    const entrar = (senha: string) => browser.evaluate(async ([e, sn]: string[]) => (await fetch('/v1/web/acesso/entrar', {
-      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: e, senha: sn }) })).status, [email, senha]);
-    expect(await entrar(SENHA_INICIAL), 'a senha inicial depois da troca').toBe(401);
-    expect(await entrar(SENHA_NOVA), 'a senha nova depois da troca').toBe(200);
     await agent.assert('o título grande da página é uma saudação para Caio');
 
     // 3a. Chega à unidade certa: só ela no seletor.

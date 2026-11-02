@@ -6,6 +6,7 @@ import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-ap
 import { startLocalTrial } from './local-trial.mjs';
 import { roteiroDoSistema,roteiroContractError,roteiroChangeError,respostaError,itensExtrasValidos,vigentes,findItem,rdc216ItemUuid } from '../src/roteiros.js';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 // Modelos de visita (docs/contrato-modelos-de-visita.md). As mesmas regras estão
 // no banco (migration 20261030000000_modelos_de_visita, conferida em
@@ -174,7 +175,7 @@ test('portal e app: modelo criado no portal, vigência, snapshots e respostas pe
 
 test('portal: equipe da cozinha não grava modelo (403) e lê os modelos publicados',async t=>{
   const app=await setup(t),admin=await webLogin(app);
-  const created=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Rita Equipe',email:'rita@example.invalid',senha:'MembroLocal123!',perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['visitas']}]}});
+  const created=await convidarEAceitar(app,{headers:admin,payload:{operacaoId:randomUUID(),nome:'Rita Equipe',email:'rita@example.invalid',senha:'MembroLocal123!',perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['visitas']}]}});
   assert.equal(created.statusCode,200,created.body);
   await trocarSenhaProvisoria(app,{email:'rita@example.invalid',senha:'MembroLocal123!'});
   const cook=await webLogin(app,{email:'rita@example.invalid',senha:'MembroLocal123!'});

@@ -1,0 +1,44 @@
+/* Prévia flutuante (previa.js): mini-cartão branco do design system, com a sombra
+   0 8px 24px -14px rgba(17,24,39,.3). No celular vira um cartão fixo embaixo. */
+.previa-gatilho{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted var(--sf-linhaForte);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.previa-gatilho:hover,.previa-gatilho[aria-expanded="true"]{color:var(--sf-acento);text-decoration-color:currentColor}
+.previa-gatilho:focus-visible{outline:2px solid var(--sf-acento);outline-offset:2px;border-radius:4px}
+
+.previa{position:fixed;z-index:60;left:0;top:0;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:16px 16px 14px;border:1px solid var(--sf-linha);border-radius:var(--sf-raio3);background:var(--sf-papel);color:var(--sf-tinta);box-shadow:0 8px 24px -14px rgba(17,24,39,.3)}
+.previa[hidden]{display:none}
+.previa-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.previa-tipo{display:block;color:var(--sf-tinta3);font-size:12.5px;font-weight:600}
+.previa h2{margin:2px 0 0;font:700 19px/1.2 var(--display);letter-spacing:-.03em;color:var(--sf-tinta);outline:none}
+.previa-fechar{width:32px;height:32px;flex:none;display:grid;place-items:center;margin:-6px -6px 0 0;padding:0;border:0;border-radius:var(--sf-raio1);background:transparent;color:var(--sf-tinta3)}
+.previa-fechar:hover{background:var(--sf-papel2);color:var(--sf-tinta)}
+.previa-fechar:focus-visible{outline:2px solid var(--sf-acento);outline-offset:1px}
+.previa-fechar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.previa-selo{margin:10px 0 12px}
+.previa-dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0}
+.previa-dados div{min-width:0}
+.previa-dados dt{color:var(--sf-tinta3);font-size:12px}
+.previa-dados dd{margin:2px 0 0;color:var(--sf-tinta);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.previa-mono{font-family:var(--mono)}
+.previa-leitura{display:grid;gap:6px;margin:0 0 12px;padding:12px;border-radius:var(--sf-raio2);background:var(--sf-papel2)}
+.previa-leitura>span{color:var(--sf-tinta3);font-size:12px}
+.previa-leitura>b{font-size:26px;line-height:1;font-weight:600;letter-spacing:-.02em}
+.previa-leitura .previa-danger{color:var(--sf-critico)}
+.previa-leitura .previa-warn{color:var(--sf-atencao)}
+.previa-leitura .previa-good{color:var(--sf-ok)}
+.previa-leitura .previa-info{color:var(--sf-tinta)}
+.previa-leitura .reading-bar{width:100%}
+.previa-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--sf-linha2)}
+
+/* Entrada curta; com movimento reduzido, aparece direto. */
+@media(prefers-reduced-motion:no-preference){
+  .previa-entrando{animation:previa-entra .14s ease-out}
+  @keyframes previa-entra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+
+/* Celular: cartão fixo embaixo e alvos de pelo menos 44 px. */
+@media(max-width:650px){
+  .previa-gatilho{display:inline-flex;align-items:center;min-height:44px}
+  .previa.previa-folha{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:calc(100vh - 96px);padding:18px 18px 16px;border-radius:var(--sf-raio4)}
+  .previa-fechar{width:44px;height:44px;margin:-10px -10px 0 0}
+  .previa-acoes .button{min-height:44px;flex:1 1 auto}
+}

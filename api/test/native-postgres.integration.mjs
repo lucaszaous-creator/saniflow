@@ -25,7 +25,21 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   DOCUMENT_DATABASE_URL:dsn('saniflow_document_validator'),EVIDENCE_DATABASE_URL:dsn('saniflow_evidence_validator'),
   WEB_ORIGINS:origin,PASSWORD_RECOVERY_URL:origin+'/portal/',API_PUBLIC_URL:origin,COOKIE_SECURE:'false'};
  const letters=[],backend=await postgresBackend(env,{sendRecovery:async mail=>letters.push(mail)});
- const app=await buildApp({env,logger:false,backendImplementation:backend});t.after(()=>app.close());
+ // Cadastro só por convite: os e-mails de convite ficam aqui (a fila real está em mail.js).
+ const invitations=[];
+ const app=await buildApp({env,logger:false,backendImplementation:backend,notifyImplementation:async(message,options)=>{invitations.push({message,options});return true;}});t.after(()=>app.close());
+ let inviteIp=0;
+ const tokenOf=email=>{const letter=invitations.filter(item=>item.message.tipo==='convite'&&item.message.email===email).at(-1);assert.ok(letter,'convite para '+email);return new URL(letter.message.url).hash.replace('#convite=','');};
+ const accept=(token,senha=password)=>app.inject({method:'POST',url:'/v1/web/convites/aceitar',remoteAddress:'198.18.0.'+(++inviteIp),headers:{origin},payload:{token,senha}});
+ // A gestão convida e a pessoa aceita com a própria senha: devolve o membro como a antiga criação direta.
+ const inviteAndAccept=async(headers,{senha,...payload})=>{
+  const sent=await app.inject({method:'POST',url:'/v1/portal/convites',headers,payload});
+  if(sent.statusCode!==201)return sent;
+  const accepted=await accept(tokenOf(payload.email),senha);
+  if(accepted.statusCode!==200)return accepted;
+  const id=(await admin.query('select id from auth.users where email=$1',[payload.email])).rows[0].id,body=JSON.stringify({membro:{id}});
+  return {statusCode:200,body,json:()=>JSON.parse(body)};
+ };
  const ids=[randomUUID(),randomUUID()],orgs=[randomUUID(),randomUUID()];
  for(let i=0;i<2;i++){
   const result=await backend.authAdmin.createUser({id:ids[i],email:'native'+i+'@example.invalid',password});assert.equal(result.error,null);
@@ -226,7 +240,7 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   await admin.query("insert into public.synced_records(organization_id,unit_id,entity,record_id,version,body,last_change_id,updated_by)values($1,$2,'equipamento',$3,1,$4,$5,$6)",[org,unit,equipment,eqBody,change,ids[1]]);
   const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native1@example.invalid',senha:password}});
   const headers={origin,cookie:web.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':web.cookies.find(c=>c.name==='__Host-sf_csrf').value};
-  const created=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:{operacaoId:randomUUID(),nome:'Cozinha Aprovação',email:'kitchen-approval@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:unit,modulos:['temperaturas']}]}});
+  const created=await inviteAndAccept(headers,{operacaoId:randomUUID(),nome:'Cozinha Aprovação',email:'kitchen-approval@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:unit,modulos:['temperaturas']}]});
   assert.equal(created.statusCode,200,created.body);
   const kitchen=backend.createClient();assert.equal((await kitchen.auth.signInWithPassword({email:'kitchen-approval@example.invalid',password})).error,null);
   const reading=randomUUID();
@@ -288,7 +302,7 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native1@example.invalid',senha:password}});
   const headers={origin,cookie:web.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':web.cookies.find(c=>c.name==='__Host-sf_csrf').value};
   // Equipe só com temperaturas: ocorrência não pede módulo na liberação de acesso.
-  const created=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:{operacaoId:randomUUID(),nome:'Lia Cozinha',email:'kitchen-ocorrencia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:unit,modulos:['temperaturas']}]}});
+  const created=await inviteAndAccept(headers,{operacaoId:randomUUID(),nome:'Lia Cozinha',email:'kitchen-ocorrencia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:unit,modulos:['temperaturas']}]});
   assert.equal(created.statusCode,200,created.body);
   const kitchenId=created.json().membro.id;
   const kitchen=backend.createClient();assert.equal((await kitchen.auth.signInWithPassword({email:'kitchen-ocorrencia@example.invalid',password})).error,null);
@@ -844,38 +858,117 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.equal(await sync(c,ids[1],visita(iniciada,{id:iniciada,roteiroId:m2,roteiroVersao:2,donoId:ids[1],iniciadaEmMillis:alvo+5*60000,situacao:'EM_ANDAMENTO'})),'ACEITO');
   assert.deepEqual(await pendentes(),[]);
  });
- await t.test('membro próprio: provisionamento real, replay e limite do tenant',async()=>{
-  const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'native0@example.invalid',senha:password}});
-  assert.equal(web.statusCode,200,web.body);
-  const headers={origin,cookie:web.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':web.cookies.find(c=>c.name==='__Host-sf_csrf').value};
-  const payload={operacaoId:randomUUID(),nome:'Pessoa da equipe',email:'member-native@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[]};
-  const response=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload});
-  assert.equal(response.statusCode,200,response.body);
-  const replay=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload});
-  assert.deepEqual(replay.json(),response.json());
-  assert.equal((await backend.createClient().auth.signInWithPassword({email:payload.email,password})).error,null);
-  assert.equal((await admin.query('select count(*)::int as n from public.organization_memberships where organization_id=$1',[orgs[0]])).rows[0].n,2);
-  // A3: a senha do gestor é provisória. Entrar avisa; dados ficam fechados até a troca.
+ await t.test('convite: criar, aceitar, expirado, usado, cancelado, reenviar, corrida, outra organização e vagas do plano',async()=>{
+  const webOf=async(email,ip)=>{const web=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',remoteAddress:ip,headers:{origin},payload:{email,senha:password}});
+   assert.equal(web.statusCode,200,web.body);return {origin,cookie:web.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':web.cookies.find(c=>c.name==='__Host-sf_csrf').value};};
+  const headers=await webOf('native0@example.invalid','198.18.1.1'),otherHeaders=await webOf('native1@example.invalid','198.18.1.2');
+  const invite=(email,extra={})=>app.inject({method:'POST',url:'/v1/portal/convites',headers,payload:{operacaoId:randomUUID(),nome:'Pessoa '+email.split('@')[0],email,perfil:'equipeCozinha',unidades:[],...extra}});
+  const preview=token=>app.inject({url:'/v1/web/convites/'+token,headers:{origin}});
+  const seats=async()=>(await app.inject({url:'/v1/portal/membros',headers})).json();
+  // Cadastro com senha: 410, nada criado.
+  const legacy=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:{operacaoId:randomUUID(),nome:'X',email:'legado@example.invalid',senha:password,perfil:'cliente',unidades:[]}});
+  assert.equal(legacy.statusCode,410);assert.equal(legacy.json().codigo,'CADASTRO_POR_CONVITE');
+  // Criar: só o hash do token no banco; repetir a operação não cria nem envia de novo.
+  const payload={operacaoId:randomUUID(),nome:'Ana Convidada',email:'ana-convite@example.invalid',perfil:'equipeCozinha',unidades:[]};
+  const created=await app.inject({method:'POST',url:'/v1/portal/convites',headers,payload});assert.equal(created.statusCode,201,created.body);
+  const replay=await app.inject({method:'POST',url:'/v1/portal/convites',headers,payload});assert.equal(replay.statusCode,200);assert.deepEqual(replay.json().convite,created.json().convite);
+  assert.equal(invitations.filter(item=>item.message.email===payload.email).length,1);
+  const tokenA=tokenOf(payload.email),row=(await admin.query('select * from app_private.member_invites where email=$1',[payload.email])).rows[0];
+  assert.equal(row.token_hash,digest(tokenA));assert.equal(JSON.stringify(row).includes(tokenA),false);
+  assert.ok(Math.abs(new Date(row.expires_at)-Date.now()-7*864e5)<60000,'vale 7 dias');
+  assert.deepEqual((await preview(tokenA)).json().organizacao,'Empresa 0');
+  // RLS e grants: a tabela não é lida por authenticated nem anon.
+  assert.equal((await first.c.from('organization_memberships').select('user_id')).error,null);
+  {const c=await admin.connect();try{for(const role of ['authenticated','anon'])await assert.rejects(c.query(`set role ${role};select * from app_private.member_invites`),/permission denied/);}finally{await c.query('reset role');c.release();}}
+  // Vagas: Essencial tem 3 (gestora + 2 convites pendentes); o terceiro convite passa do limite.
+  assert.equal((await invite('bruno-convite@example.invalid')).statusCode,201);
+  const full=await invite('carla-convite@example.invalid');assert.equal(full.statusCode,409);assert.equal(full.json().codigo,'LIMITE_DE_MEMBROS');
+  assert.equal((await seats()).convites.length,2);
+  // Outra organização não vê, não reenvia e não cancela.
+  const otherList=(await app.inject({url:'/v1/portal/membros',headers:otherHeaders})).json();
+  assert.equal(otherList.convites.some(item=>item.email===payload.email),false);
+  const idA=created.json().convite.id;
+  assert.equal((await app.inject({method:'POST',url:`/v1/portal/convites/${idA}/cancelar`,headers:otherHeaders,payload:{}})).statusCode,404);
+  assert.equal((await app.inject({method:'POST',url:`/v1/portal/convites/${idA}/reenviar`,headers:otherHeaders,payload:{operacaoId:randomUUID()}})).statusCode,404);
+  // Reenviar: token novo, o anterior cai como cancelado (substituído).
+  const idB=(await seats()).convites.find(item=>item.email==='bruno-convite@example.invalid').id,oldB=tokenOf('bruno-convite@example.invalid');
+  const resent=await app.inject({method:'POST',url:`/v1/portal/convites/${idB}/reenviar`,headers,payload:{operacaoId:randomUUID()}});assert.equal(resent.statusCode,200,resent.body);
+  const newB=tokenOf('bruno-convite@example.invalid');assert.notEqual(newB,oldB);
+  assert.deepEqual((await preview(oldB)).json(),{estado:'cancelado',substituido:true});
+  const stale=await accept(oldB);assert.equal(stale.statusCode,410);assert.equal(stale.json().codigo,'CONVITE_CANCELADO');
+  // Cancelar: o link novo também deixa de valer e a vaga volta.
+  const canceled=await app.inject({method:'POST',url:`/v1/portal/convites/${resent.json().convite.id}/cancelar`,headers,payload:{}});
+  assert.equal(canceled.statusCode,200);assert.equal(canceled.json().convite.estado,'cancelado');
+  assert.equal((await accept(newB)).json().codigo,'CONVITE_CANCELADO');assert.deepEqual((await preview(newB)).json(),{estado:'cancelado',substituido:false});
+  // Expirado: não segura vaga; o aceite recusa com o estado.
+  assert.equal((await invite('dora-convite@example.invalid')).statusCode,201);
+  await admin.query("update app_private.member_invites set expires_at=now()-interval '1 second' where email='dora-convite@example.invalid'");
+  assert.deepEqual((await preview(tokenOf('dora-convite@example.invalid'))).json(),{estado:'expirado',substituido:false});
+  const expired=await accept(tokenOf('dora-convite@example.invalid'));assert.equal(expired.statusCode,410);assert.equal(expired.json().codigo,'CONVITE_EXPIRADO');
+  assert.equal((await seats()).uso.convites,1);
+  // Senha fraca: recusada antes do banco, o convite continua valendo.
+  const weak=await accept(tokenA,'minusculasapenas');assert.equal(weak.statusCode,400);assert.equal(weak.json().codigo,'SENHA_FRACA');
+  // Tentativa em andamento (claim recente): o segundo clique recebe CONVITE_EM_USO; passados 2 minutos, a nova tentativa segue.
+  const claim=await backend.createClient().rpc('claim_member_invite',{p_token_hash:digest(tokenA)});assert.equal(claim.error,null,JSON.stringify(claim.error));
+  const busy=await accept(tokenA);assert.equal(busy.statusCode,409);assert.equal(busy.json().codigo,'CONVITE_EM_USO');
+  await admin.query("update app_private.member_invites set claimed_at=now()-interval '3 minutes' where id=$1",[idA]);
+  // Corrida: dois aceites ao mesmo tempo, um passa e o outro recebe o erro; uma conta só.
+  const race=await Promise.all([accept(tokenA),accept(tokenA)]);
+  assert.deepEqual(race.map(r=>r.statusCode).sort(),[200,409],race.map(r=>r.body).join(' | '));
+  const won=race.find(r=>r.statusCode===200);assert.equal(won.json().entrou,true);assert.equal(won.json().email,payload.email);
+  assert.equal((await admin.query('select count(*)::int as n from auth.users where email=$1',[payload.email])).rows[0].n,1);
+  const account=(await admin.query('select id,raw_app_meta_data from auth.users where email=$1',[payload.email])).rows[0];
+  assert.equal(account.id,claim.data.usuarioId,'a conta usa o UUID reservado');
+  assert.equal('trocaDeSenhaObrigatoria' in account.raw_app_meta_data,false,'a senha é da própria pessoa');
+  const membership=(await admin.query('select role,status from public.organization_memberships where user_id=$1 and organization_id=$2',[account.id,orgs[0]])).rows[0];
+  assert.deepEqual(membership,{role:'equipeCozinha',status:'active'});
+  assert.equal((await admin.query("select count(*)::int as n from public.audit_events where record_id=$1 and description='Membro entrou por convite'",[account.id])).rows[0].n,1);
+  // Entrou logada: os cookies da resposta abrem a sessão.
+  const session=await app.inject({url:'/v1/web/acesso/sessao',headers:{origin,cookie:won.cookies.map(c=>c.name+'='+c.value).join('; ')}});
+  assert.equal(session.statusCode,200,session.body);assert.equal(session.json().usuario.email,payload.email);assert.equal(session.json().usuario.trocaDeSenhaObrigatoria,undefined);
+  // Usado: o link não serve de novo e a consulta só devolve o estado e o e-mail.
+  const used=await accept(tokenA);assert.equal(used.statusCode,409);assert.equal(used.json().codigo,'CONVITE_USADO');
+  assert.deepEqual((await preview(tokenA)).json(),{estado:'usado',substituido:false,email:payload.email});
+  assert.equal((await app.inject({method:'POST',url:`/v1/portal/convites/${idA}/cancelar`,headers,payload:{}})).statusCode,409);
+  // Token desconhecido: o mesmo erro, sem dizer nada do e-mail.
+  assert.equal((await accept('z'.repeat(43))).json().codigo,'CONVITE_INVALIDO');assert.equal((await preview('z'.repeat(43))).statusCode,404);
+  // E-mail que já tem conta não recebe convite.
+  const taken=await invite('native1@example.invalid');assert.equal(taken.statusCode,409);assert.equal(taken.json().codigo,'EMAIL_CADASTRADO');
+  // A3 continua para contas antigas: com a marca de senha provisória, os dados ficam fechados até a troca.
+  await admin.query("update auth.users set raw_app_meta_data=raw_app_meta_data||'{\"trocaDeSenhaObrigatoria\":true}' where id=$1",[account.id]);
   const member=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',remoteAddress:'198.51.100.31',headers:{origin},payload:{email:payload.email,senha:password}});
   assert.equal(member.statusCode,200,member.body);assert.equal(member.json().trocaDeSenhaObrigatoria,true);
   const memberHeaders={origin,cookie:member.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':member.cookies.find(c=>c.name==='__Host-sf_csrf').value};
   const blocked=await app.inject({url:'/v1/portal/snapshot',headers:memberHeaders});
   assert.equal(blocked.statusCode,403);assert.equal(blocked.json().codigo,'TROCA_DE_SENHA_OBRIGATORIA');
-  assert.equal((await app.inject({url:'/v1/web/acesso/sessao',headers:memberHeaders})).json().usuario.trocaDeSenhaObrigatoria,true);
-  const wrong=await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:memberHeaders,payload:{senhaAtual:'Errada-Senha!123',novaSenha:nextPassword}});
-  assert.equal(wrong.json().codigo,'SENHA_ATUAL_INCORRETA');
-  const weak=await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:memberHeaders,payload:{senhaAtual:password,novaSenha:'minusculasapenas'}});
-  assert.equal(weak.statusCode,400);assert.equal(weak.json().codigo,'SENHA_FRACA');
   const changed=await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:memberHeaders,payload:{senhaAtual:password,novaSenha:nextPassword}});
   assert.equal(changed.statusCode,200,changed.body);
+  assert.equal((await admin.query("select raw_app_meta_data ? 'trocaDeSenhaObrigatoria' as pending from auth.users where id=$1",[account.id])).rows[0].pending,false);
   assert.equal((await app.inject({url:'/v1/portal/snapshot',headers:memberHeaders})).statusCode,200);
-  const flag=await admin.query("select raw_app_meta_data ? 'trocaDeSenhaObrigatoria' as pending from auth.users where email=$1",[payload.email]);
-  assert.equal(flag.rows[0].pending,false);
-  assert.ok((await backend.createClient().auth.signInWithPassword({email:payload.email,password})).error);
-  assert.equal((await backend.createClient().auth.signInWithPassword({email:payload.email,password:nextPassword})).error,null);
-  // B1: senha só com minúsculas não cria membro e diz por quê.
-  const lower=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:{...payload,operacaoId:randomUUID(),email:'member-lower@example.invalid',senha:'minusculasapenas'}});
-  assert.equal(lower.statusCode,400);assert.equal(lower.json().codigo,'SENHA_FRACA');
+  assert.equal((await admin.query('select count(*)::int as n from public.organization_memberships where organization_id=$1',[orgs[0]])).rows[0].n,2);
+ });
+ await t.test('organização nova: o script cria a organização e o convite da primeira responsável técnica, sem senha',async()=>{
+  const {spawnSync}=await import('node:child_process');
+  const body={email:'primeira-rt@example.invalid',nome:'Rita Primeira',empresa:'Cozinha Nova',slug:'cozinha-nova-'+randomUUID().slice(0,8)};
+  const run=()=>spawnSync(process.execPath,['scripts/provision-postgres.mjs'],{input:JSON.stringify(body),encoding:'utf8',
+   env:{...process.env,AUTH_DATABASE_URL:dsn('bopra_auth'),DATABASE_TLS:'false',PASSWORD_RECOVERY_URL:origin+'/portal/'}});
+  const out=run();assert.equal(out.status,0,out.stderr);
+  const printed=JSON.parse(out.stdout.trim().split('\n').at(-1));
+  assert.match(printed.link,/^http:\/\/localhost:4173\/portal\/convite\.html#convite=[A-Za-z0-9_-]{43}$/);assert.equal(printed.enviado,false);
+  assert.equal((await admin.query('select count(*)::int as n from auth.users where email=$1',[body.email])).rows[0].n,0,'nenhuma conta antes do aceite');
+  // Rodar de novo para a mesma empresa troca o link (o anterior cai).
+  const again=spawnSync(process.execPath,['scripts/provision-postgres.mjs'],{input:JSON.stringify({...body,organizacaoId:printed.organizacaoId}),encoding:'utf8',
+   env:{...process.env,AUTH_DATABASE_URL:dsn('bopra_auth'),DATABASE_TLS:'false',PASSWORD_RECOVERY_URL:origin+'/portal/'}});
+  assert.equal(again.status,0,again.stderr);const second=JSON.parse(again.stdout.trim().split('\n').at(-1));
+  assert.equal(second.organizacaoId,printed.organizacaoId);
+  const oldToken=new URL(printed.link).hash.replace('#convite=',''),token=new URL(second.link).hash.replace('#convite=','');
+  assert.equal((await accept(oldToken)).json().codigo,'CONVITE_CANCELADO');
+  const preview=(await app.inject({url:'/v1/web/convites/'+token,headers:{origin}})).json();
+  assert.equal(preview.organizacao,'Cozinha Nova');assert.equal(preview.perfil,'responsavelTecnica');assert.equal(preview.convidadoPor,'Equipe Bopra');
+  const accepted=await accept(token);assert.equal(accepted.statusCode,200,accepted.body);assert.equal(accepted.json().entrou,true);
+  const role=await admin.query('select m.role,o.name from public.organization_memberships m join public.organizations o on o.id=m.organization_id join auth.users u on u.id=m.user_id where u.email=$1',[body.email]);
+  assert.deepEqual(role.rows,[{role:'responsavelTecnica',name:'Cozinha Nova'}]);
+  assert.equal((await admin.query("select status from app_private.billing_accounts where organization_id=$1",[printed.organizacaoId])).rows[0].status,'trialing');
  });
  await t.test('sessão/refresh são armazenados somente como hash; rotação e replay revogam família',async()=>{
   const row=(await admin.query('select * from auth.sessions where id=$1',[first.session.session_id])).rows[0];

@@ -173,10 +173,14 @@ describe('listas longas do portal', { tags: ['portal', 'desempenho'], session: '
     try {
       await medir('pouco'); // aquece o cache dos scripts
       const pouco: number[] = [], muito: number[] = [];
-      for (let i = 0; i < 3; i++) { pouco.push(await medir('pouco')); muito.push(await medir('muito')); }
-      const mediana = (v: number[]) => [...v].sort((a, b) => a - b)[1];
-      const razao = mediana(muito) / mediana(pouco);
-      console.log(`primeira tela: 100 registros ${mediana(pouco).toFixed(0)} ms, 20 mil ${mediana(muito).toFixed(0)} ms, razão ${razao.toFixed(2)}`);
+      // Medições alternadas, e vale a menor de cada lado: carga na máquina (outro
+      // processo, GC) só acrescenta tempo, nunca tira, então o mínimo é o tempo do
+      // código e a mediana de 3 ainda carregava o ruído (razões de 7,8 e 10,7 com a
+      // máquina ocupada, 4 a 6 com ela livre, para o mesmo código).
+      for (let i = 0; i < 5; i++) { pouco.push(await medir('pouco')); muito.push(await medir('muito')); }
+      const menor = (v: number[]) => Math.min(...v);
+      const razao = menor(muito) / menor(pouco);
+      console.log(`primeira tela: 100 registros ${pouco.map((t) => t.toFixed(0)).join('/')} ms, 20 mil ${muito.map((t) => t.toFixed(0)).join('/')} ms, razão dos mínimos ${razao.toFixed(2)}`);
       // Medido em 02/11/2026 com estes mesmos dados: antes da otimização (find por botão, lista inteira no DOM)
       // a razão era 10,2; depois, de 2,8 a 4,7. O JSON 200 vezes maior ainda pesa na leitura; o limite de 7
       // separa os dois com folga para a variação da máquina.

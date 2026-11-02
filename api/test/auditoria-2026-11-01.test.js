@@ -11,6 +11,7 @@ import { emailPattern,strongPassword } from '../src/member-contracts.js';
 import { renderizar } from '../src/notificacoes/modelos.js';
 import { buildApp } from './support/legacy-server.js';
 import { startLocalTrial } from './local-trial.mjs';
+import { convidarEAceitar,aceitarConvite,linkDoConvite,tokenDoLink } from './support/convite.js';
 
 const origin='http://localhost:4173';
 const reply=()=>{const headers={};return {headers,header:(name,value)=>{headers[name]=value;}};};
@@ -80,20 +81,23 @@ test('A2: nenhum pacote vulnerável conhecido nas versões fixadas e e-mail sem 
   for(const [url,payload,headers] of [
     ['/v1/web/acesso/entrar',{email:'a;b@example.com',senha:'Qualquer-123!'},{origin}],
     ['/v1/acesso/recuperar',{email:'"x"@example.com'},{}],
-    ['/v1/portal/membros',member({email:'pessoa>outra@example.com'}),admin.headers]
+    ['/v1/portal/convites',(({senha,...convite})=>convite)(member({email:'pessoa>outra@example.com'})),admin.headers]
   ]){
     const r=await app.inject({method:'POST',url,headers,payload});
     assert.equal(r.statusCode,400,url+' '+r.body);assert.equal(r.json().codigo,'DADOS_INVALIDOS');
   }
 });
 
-test('B1: senha sem maiúscula, número ou símbolo dá 400 SENHA_FRACA em membro, redefinir e trocar',async t=>{
+test('B1: senha sem maiúscula, número ou símbolo dá 400 SENHA_FRACA no aceite do convite, redefinir e trocar',async t=>{
   for(const weak of ['minusculasapenas','SemNumeroNemSimbolo','semmaiuscula123!','Curta-1!'])assert.equal(strongPassword(weak),false,weak);
   assert.equal(strongPassword('Forte-Senha-123'),true);
   const app=await setup(t),admin=await webLogin(app);
-  const created=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin.headers,payload:member({senha:'minusculasapenas'})});
+  const created=await convidarEAceitar(app,{headers:admin.headers,payload:member({senha:'minusculasapenas'})});
   assert.equal(created.statusCode,400,created.body);
   assert.deepEqual(created.json(),{erro:'Use uma senha de 12 a 128 caracteres com maiúscula, minúscula, número e símbolo.',codigo:'SENHA_FRACA'});
+  // A senha fraca não gasta o convite: a senha forte entra depois.
+  const forte=await aceitarConvite(app,{token:tokenDoLink(linkDoConvite(app,'auditoria@example.invalid')),senha:'Forte-Senha-123'});
+  assert.equal(forte.statusCode,200,forte.body);
   for(const [url,payload,headers] of [
     ['/v1/web/acesso/redefinir',{tokenHash:'a'.repeat(43),senha:'minusculasapenas'},{origin}],
     ['/v1/acesso/redefinir',{tokenHash:'a'.repeat(43),senha:'semsimbolo12345A'},{}],
@@ -106,16 +110,23 @@ test('B1: senha sem maiúscula, número ou símbolo dá 400 SENHA_FRACA em membr
   let calls=0;
   const production=await buildApp({env:{NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.bopra.example'},logger:false,fetchImplementation:async()=>{calls++;return new Response('{}');}});
   t.after(()=>production.close());
-  const real=await production.inject({method:'POST',url:'/v1/portal/membros',headers:{origin:'https://app.bopra.example'},payload:member({senha:'minusculasapenas'})});
+  const real=await production.inject({method:'POST',url:'/v1/web/convites/aceitar',headers:{origin:'https://app.bopra.example'},payload:{token:'a'.repeat(43),senha:'minusculasapenas'}});
   assert.equal(real.json().codigo,'SENHA_FRACA');assert.equal(calls,0);
   // Login com senha antiga curta continua sendo login, não "senha fraca".
   const login=await production.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email:'a@example.com',senha:'curta'}});
   assert.equal(login.json().codigo,'DADOS_INVALIDOS');
 });
 
-test('A3: a senha do gestor é provisória; dados fechados com 403 até a troca, na web e no app',async t=>{
-  const app=await setup(t),admin=await webLogin(app),body=member();
-  assert.equal((await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin.headers,payload:body})).statusCode,200);
+test('A3: conta antiga com senha provisória: dados fechados com 403 até a troca, na web e no app; o convite nasce sem a marca',async t=>{
+  // Desde 02/11/2026 o cadastro é só por convite e a pessoa escolhe a senha.
+  // Contas criadas antes, com a senha definida pelo gestor, mantêm a marca até a troca.
+  const body={email:'provisoria@example.invalid',senha:'Provisoria-123!'};
+  const app=await setup(t,{additionalOrganizations:[{id:randomUUID(),userId:randomUUID(),email:body.email,senha:body.senha,nome:'Empresa antiga',senhaProvisoria:true}]});
+  const admin=await webLogin(app);
+  const convidado=member({email:'convidado@example.invalid'});
+  assert.equal((await convidarEAceitar(app,{headers:admin.headers,payload:convidado})).statusCode,200);
+  const doConvite=await webLogin(app,{email:convidado.email,senha:convidado.senha},'198.51.100.69');
+  assert.equal(doConvite.response.json().trocaDeSenhaObrigatoria,false,'a senha do convite é da própria pessoa');
   // Web.
   const web=await webLogin(app,{email:body.email,senha:body.senha},'198.51.100.70');
   assert.equal(web.response.json().trocaDeSenhaObrigatoria,true);
@@ -151,7 +162,7 @@ test('A3: a senha do gestor é provisória; dados fechados com 403 até a troca,
   assert.equal(appChange.statusCode,200,appChange.body);
   // A gestão (senha própria) não é afetada.
   assert.equal(admin.response.json().trocaDeSenhaObrigatoria,false);
-  // O e-mail de boas-vindas avisa da troca no primeiro acesso.
+  // Uma carta de boas-vindas antiga que ainda esteja na fila continua legível.
   assert.match(renderizar({tipo:'boas_vindas',nome:'X',organizacao:'Y',email:'x@example.invalid',url:'https://app.bopra.example/'}).texto,/senha provisória.*primeiro acesso/);
 });
 

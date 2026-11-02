@@ -1,6 +1,7 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { readFile } from 'node:fs/promises';
+import { convidarPelaTela } from './apoio/convite.ts';
 
 // Por dentro do portal: em cada área, a ação principal de escrita com a
 // conta local (sessão `rt`, avaliação ativa). Cada teste abre a área pela
@@ -129,18 +130,19 @@ describe('portal por dentro', { tags: ['portal', 'areas'], session: 'rt' }, () =
     await expect(screen.getByRole('main').getByText('Molho de tomate da casa').first()).toBeVisible();
   });
 
-  test('Equipe: cria o login de um membro', async ({ app, screen, browser }) => {
+  test('Equipe: convida uma pessoa, o convite aparece em pendentes e é cancelado', async ({ app, screen, browser }) => {
     await app.open('/portal/#team');
     const quem = await alvo(browser);
-    await screen.getByRole('button', 'Cadastrar membro').tap();
-    const dialogo = screen.getByRole('dialog', 'Cadastrar membro');
-    await dialogo.getByRole('textbox', 'Nome completo').fill(`Carlos Mota ${quem}`);
-    await dialogo.getByRole('textbox', 'E-mail de acesso').fill(`carlos.mota.${quem}@example.invalid`);
-    await dialogo.getByLabel('Senha de teste · mínimo 12 caracteres').fill('Cozinha-Teste-2026');
-    await dialogo.getByRole('checkbox', 'Cozinha local de teste').check();
-    await dialogo.getByRole('button', 'Criar login local').tap();
-    await expect(dialogo).toBeHidden();
-    await expect(screen.getByRole('main').getByText(`Carlos Mota ${quem}`).first()).toBeVisible();
+    const nome = `Carlos Mota ${quem} ${Date.now() % 10000}`;
+    await convidarPelaTela(screen, { nome, email: `carlos.mota.${quem}.${Date.now()}@example.invalid` });
+    const convite = screen.getByRole('region', 'Convites pendentes').getByRole('listitem').filter({ hasText: nome });
+    await expect(convite).toContainText('Aguardando aceite');
+    // O convite pendente ocupa vaga do plano: cancela para não somar na suíte.
+    await convite.getByRole('button', `Cancelar convite de ${nome}`).tap();
+    const confirmar = screen.getByRole('dialog', 'Cancelar convite');
+    await confirmar.getByRole('button', 'Cancelar convite').tap();
+    await expect(confirmar).toBeHidden();
+    await expect(convite).toHaveCount(0);
   });
 
   test('Relatórios: exporta o resumo em CSV', async ({ app, screen, browser }) => {
