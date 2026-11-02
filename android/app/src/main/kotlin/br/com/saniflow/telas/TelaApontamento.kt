@@ -215,7 +215,7 @@ fun TelaApontamento(visitaId: Id, itemId: Id?, aoVoltar: () -> Unit) {
         if (concedida) {
             val arquivo = modelo.arquivoDeCaptura()
             caminhoPendente = arquivo.absolutePath
-            capturar.launch(uriDe(contexto, arquivo))
+            if (!abrirCamera(contexto, capturar, uriDe(contexto, arquivo))) caminhoPendente = null
         }
     }
 
