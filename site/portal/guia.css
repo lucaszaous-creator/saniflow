@@ -27,6 +27,7 @@
 .guia-balao.guia-rodape{position:fixed;left:12px!important;right:12px;bottom:12px;top:auto!important;width:auto}
 .guia-balao.guia-rodape .guia-seta{display:none}
 .guia-balao.guia-rodape .guia-acoes{padding-bottom:16px}
+body.guia-com-rodape{padding-bottom:var(--guia-folga,0px)}
 /* Botão "Rever o guia desta área" na barra do alto, ao lado do perfil. */
 .topbar-guia{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--sf-linha);border-radius:14px;background:var(--sf-papel);color:var(--sf-tinta2);cursor:pointer}
 .topbar-guia:hover{border-color:var(--sf-linhaForte);color:var(--sf-tinta)}

@@ -16,8 +16,6 @@ const rpcTypes={
  reserve_lot_range:{p_unit_id:'uuid',p_device_id:'uuid',p_date:'date',p_request_id:'uuid'},
  subscription_access:{p_organization_id:'uuid'},billing_status:{p_organization_id:'uuid'},
  evidence_metadata:{p_id:'uuid'},organization_members_context:{},
- prepare_member_creation:{p_operation_id:'uuid',p_body:'jsonb'},
- finalize_member_creation:{p_operation_id:'uuid',p_user_id:'uuid'},
  save_organization_member:{p_user_id:'uuid',p_operation_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
  // Convites de membro (migration 20261102170000): os três últimos rodam sem sessão (anon).
  organization_member_invites:{},create_member_invite:{p_operation_id:'uuid',p_token_hash:'text',p_body:'jsonb'},

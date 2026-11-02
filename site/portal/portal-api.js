@@ -141,7 +141,10 @@
     async openBillingPortal({idempotencyKey}={}){return request('/v1/portal/assinatura/portal',{method:'POST',body:{},idempotencyKey});},
     async saveAccess(payload) { return request('/v1/portal/acessos',{method:'POST',body:payload}); },
     async loadMembers(){return request('/v1/portal/membros');},
-    async createMember(payload){return request('/v1/portal/membros',{method:'POST',body:payload});},
+    // Cadastro só por convite: a gestão convida (sem senha); reenviar troca o link e cancelar o invalida.
+    async createInvite(payload){return request('/v1/portal/convites',{method:'POST',body:payload});},
+    async resendInvite(id,payload){return request(`/v1/portal/convites/${encodeURIComponent(id)}/reenviar`,{method:'POST',body:payload});},
+    async cancelInvite(id){return request(`/v1/portal/convites/${encodeURIComponent(id)}/cancelar`,{method:'POST',body:{}});},
     async updateMember(id,payload){return request(`/v1/portal/membros/${encodeURIComponent(id)}`,{method:'PATCH',body:payload});},
     async saveUnit(payload) { return request('/v1/portal/unidades',{method:'POST',body:payload}); },
     async uploadDocument(id,file) {

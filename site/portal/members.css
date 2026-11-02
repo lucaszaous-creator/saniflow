@@ -17,3 +17,15 @@
 /* Aparelhos da cozinha (aparelhos.js, item 9). */
 .kitchen-devices{list-style:none;margin:0;padding:0;display:grid;gap:10px}.kitchen-device{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--sf-linha);border-radius:var(--sf-raio2)}
 .kitchen-device>div{flex:1 1 220px;display:grid;gap:2px;min-width:0}.kitchen-device span,.kitchen-device small{color:var(--sf-tinta3);font-size:13px}.kitchen-device small{font-size:12px}.kitchen-device.is-revoked{opacity:.72}.kitchen-device-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* Convites pendentes (cadastro só por convite, 02/11/2026): cartões brancos com selo de estado. */
+.invite-section{margin:0 0 28px}.invite-section-head{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.invite-section-head h2,.members-title{font:700 22px/1.2 var(--sf-font-display),sans-serif;letter-spacing:-.03em;margin:0;color:var(--sf-tinta)}
+.members-title{margin:0 0 14px}
+.invite-count{min-width:28px;height:28px;padding:0 9px;display:inline-grid;place-items:center;border-radius:999px;background:var(--sf-atencaoFundo);color:var(--sf-atencao);font-weight:700;font-size:13px}
+.invite-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.invite-card{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 22px;border:1px solid var(--sf-linha);border-radius:var(--sf-raio3);background:var(--sf-papel)}
+.invite-card h3{font-size:17px;margin:0 0 4px}.invite-card .member-email{margin:0 0 6px}
+.invite-card-state{display:grid;gap:4px;justify-items:start}.invite-card-state small{font-size:12px;color:var(--sf-tinta3)}
+.invite-card-actions{display:flex;align-items:center;gap:14px}
+.invite-card-actions .button-small{min-height:40px;padding:0 16px}.invite-card-actions .inline-link{min-height:40px;font-size:13px}
+@media(max-width:820px){.invite-card{grid-template-columns:1fr;gap:12px;padding:16px}.invite-card-actions{justify-content:space-between}}

@@ -335,3 +335,8 @@ grant execute on function public.organization_member_invites(),public.create_mem
 grant execute on function public.member_invite_preview(text),public.claim_member_invite(text),public.finalize_member_invite(text,uuid,uuid) to anon;
 revoke all on function auth.provision_organization_invite(uuid,text,text,text,text,text) from public,anon,authenticated,service_role;
 grant execute on function auth.provision_organization_invite(uuid,text,text,text,text,text) to bopra_auth;
+
+-- A criação direta com senha definida pela gestão (20261003023000) sai de uso:
+-- a API não chama mais as duas fases, e a sessão autenticada perde o acesso a
+-- elas. Reservas antigas em member_requests continuam contando vaga até vencer.
+revoke execute on function public.prepare_member_creation(uuid,jsonb),public.finalize_member_creation(uuid,uuid) from authenticated;

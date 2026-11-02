@@ -135,7 +135,8 @@ test('Unidades: Próximo percorre os passos, Concluir fecha e Esc pula', { sessi
   await expect(ultimo.getByRole('button', 'Próximo')).toHaveCount(0);
   const m = await browser.evaluate(medir);
   expect(m.alvoVisivel, 'o último controle foi rolado para a vista').toBe(true);
-  if (!m.celular) expect(m.setaNoAlvo, 'a seta cai sobre o controle').toBe(true);
+  if (m.celular) expect(m.alvoAcimaDoCartao, 'o cartão não cobre o último controle').toBe(true);
+  else expect(m.setaNoAlvo, 'a seta cai sobre o controle').toBe(true);
   await guardar(app, `unidades-passo3-${m.celular ? 'celular' : 'desktop'}`);
   if (comJev) await agent.assert('o título "Abra a unidade" aparece no balão do guia', { vision: 'only' });
 
@@ -166,4 +167,34 @@ test('na demonstração o guia também aparece, e em espanhol com ?lang=es', { t
   await expect(balao).toContainText('Paso 1 de 2');
   await expect(balao.getByRole('button', 'Siguiente')).toBeVisible();
   await expect(balao.getByRole('button', 'Saltar guía')).toBeVisible();
+});
+
+// As outras áreas com guia: o primeiro passo abre no controle certo, e o Jev
+// confere o título do balão já na vista.
+const PRIMEIROS: Array<[area: string, titulo: string, alvo: string]> = [
+  ['dashboard', 'Filtre por unidade', '[data-unit-context]'],
+  ['routines', 'Abra um check-in aqui', '[data-action="new-checkin"]'],
+  ['agenda', 'Marque um compromisso', '[data-action="new-appointment"]'],
+  ['reports', 'Escolha o período', '[data-filter="report-range"]'],
+  ['lots', 'Registre cada lote aqui', '[data-action="new-lot"]'],
+  ['documents', 'Cadastre documentos e POPs', '[data-action="new-document"]'],
+  ['products', 'Cadastre um produto', '[data-action="new-product"]'],
+  ['team', 'Traga quem trabalha com você', '[data-action="members:new"]'],
+];
+
+test('cada área com guia abre o primeiro passo no controle certo', { session: 'rt', tags: ['portal', 'guia', 'jev'] }, async ({ app, screen, browser, agent }) => {
+  await browser.addInitScript(ligarGuia);
+  for (const [area, titulo, alvo] of PRIMEIROS) {
+    await app.open(`/portal/#${area}`);
+    const balao = screen.getByRole('dialog', titulo);
+    await expect(balao).toContainText('Passo 1 de');
+    await expect(browser.locator(`#view-root ${alvo}`)).toHaveAttribute('class', /\bguia-alvo\b/);
+    const m = await browser.evaluate(medir);
+    expect(m.alvoVisivel, `${area}: o controle apontado está na vista`).toBe(true);
+    if (m.celular) expect(m.alvoAcimaDoCartao, `${area}: o cartão não cobre o controle`).toBe(true);
+    else expect(m.setaNoAlvo, `${area}: a seta cai sobre o controle`).toBe(true);
+    if (comJev) await agent.assert(`o balão do guia mostra o título "${titulo}"`, { vision: 'only' });
+    await balao.getByRole('button', 'Pular guia').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+  }
 });

@@ -66,7 +66,7 @@
       { alvo: v('[data-action^="product-detail:"]'), titulo: 'Abra a ficha técnica', texto: 'Ingredientes, modo de preparo e conservação de cada produto.' },
     ],
     team: [
-      { alvo: v('[data-action="members:new"]'), titulo: 'Cadastre quem trabalha com você', texto: 'Cada pessoa entra com o seu e-mail e só vê as unidades e áreas liberadas.' },
+      { alvo: v('[data-action="members:new"]'), titulo: 'Traga quem trabalha com você', texto: 'Cada pessoa recebe o acesso no próprio e-mail e só vê as unidades e áreas liberadas.' },
       { alvo: v('[data-members-filter]'), titulo: 'Filtre por situação', texto: 'Mostre as pessoas ativas ou as que tiveram o acesso desativado.' },
       { alvo: v('[data-action^="members:edit:"]'), titulo: 'Ajuste o acesso de cada pessoa', texto: 'Função, unidades e áreas que a pessoa pode ver e editar.' },
     ],
@@ -164,8 +164,11 @@
     const alvo = aberto.alvo;
     balao.classList.toggle('guia-rodape', celular.matches);
     balao.style.left = balao.style.top = '';
+    document.body.classList.toggle('guia-com-rodape', celular.matches);
     if (celular.matches) {
       // O controle precisa ficar acima do cartão: sobe a página se ele ficou atrás.
+      // A folga no fim da página deixa rolar mesmo o último controle da área.
+      document.body.style.setProperty('--guia-folga', `${balao.offsetHeight + 24}px`);
       const limite = window.innerHeight - balao.offsetHeight - 24;
       const r = alvo.getBoundingClientRect();
       if (r.bottom > limite) window.scrollBy({ top: r.bottom - limite + 12, behavior: 'instant' });
@@ -208,6 +211,7 @@
     document.removeEventListener('keydown', teclado, true);
     observador?.disconnect();
     if (balao) balao.hidden = true;
+    document.body.classList.remove('guia-com-rodape');
     limparAlvo();
     if (devolverFoco && alvo?.isConnected) alvo.focus({ preventScroll: true });
   }
