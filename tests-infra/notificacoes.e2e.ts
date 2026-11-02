@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 
 // Notificações por e-mail na instalação real (Docker local, SMTP Mailpit):
 // o Jev opera o portal como uma pessoa (cadastra unidade, equipamento,
-// medição fora da faixa e um membro) e o e2e confere, no SMTP, que os
-// e-mails de alerta e de boas-vindas chegaram com o conteúdo certo.
+// medição fora da faixa e convida um membro) e o e2e confere, no SMTP, que os
+// e-mails de alerta e de convite chegaram com o conteúdo certo e que o link do
+// convite cria a conta da pessoa convidada.
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 const CONTA = process.env.BOPRA_CONTA_TESTE || 'tmp/teste-local/etc/conta-teste.json';
 const MAILPIT = 'http://127.0.0.1:8025/api/v1';
@@ -19,7 +20,7 @@ async function textoDe(id: string): Promise<{ Text: string; HTML: string }> {
 }
 
 describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev opera o portal' } : {}) }, () => {
-  test('medição fora da faixa gera alerta por e-mail; membro novo recebe boas-vindas', async ({ app, screen, agent, browser }) => {
+  test('medição fora da faixa gera alerta por e-mail; membro convidado recebe o convite e entra', async ({ app, screen, agent, browser }) => {
     const conta = JSON.parse(await readFile(CONTA, 'utf8')) as { email: string; senha: string; empresa: string };
     const sufixo = Date.now().toString(36).slice(-4).toUpperCase();
     const unidadeNova = `Unidade Centro ${sufixo}`;
@@ -81,11 +82,13 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
     expect(corpo.Text).toContain('fora da faixa 0 °C a 5 °C');
     expect(corpo.HTML).toContain('Abrir temperaturas');
 
-    // Boas-vindas: membro novo da equipe recebe o e-mail de acesso.
+    // Convite: desde 02/11/2026 a conta nasce só por convite. A gestão convida
+    // pela tela, o e-mail sai pelo SMTP e o link cria a conta com a senha da pessoa.
     const membro = `equipe.${sufixo.toLowerCase()}@bopra.localhost`;
-    await agent.act('abra a área Equipe e membros pelo menu lateral');
+    await app.open('/portal/#team');
+    await expect(screen.getByRole('heading', { level: 1, name: 'Equipe e membros' })).toBeVisible();
     // A avaliação permite 3 membros ativos: com a equipe cheia, desativa um membro de
-    // uma rodada anterior deste teste antes de cadastrar o novo.
+    // uma rodada anterior deste teste antes de convidar o novo.
     const cheia = await browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? ''));
     if (cheia) {
       // Um membro de teste ainda ativo: o cartão tem o nome, a situação "Ativo" e o botão de desativar.
@@ -103,15 +106,29 @@ describe('notificações por e-mail (instalação real)', { tags: ['infra', 'jev
       await screen.getByRole('dialog', 'Desativar acesso').getByRole('button', 'Confirmar desativação').tap();
       await expect.poll(() => browser.evaluate(() => /MEMBROS ATIVOS\s*(\d+)\s*\/\s*\1\b/i.test(document.querySelector('main')?.innerText ?? '')), { timeout: 15_000 }).toBe(false);
     }
-    await agent.act('abra o formulário para cadastrar um membro');
-    dialogo = screen.getByRole('dialog', 'Cadastrar membro');
+    await screen.getByRole('button', 'Convidar pessoa').tap();
+    dialogo = screen.getByRole('dialog', 'Convidar pessoa');
     await dialogo.getByRole('textbox', 'Nome completo').fill(`Equipe ${sufixo}`);
     await dialogo.getByRole('textbox', 'E-mail de acesso').fill(membro);
-    await dialogo.getByLabel('Senha inicial · mínimo 12 caracteres').fill(`Provisoria-${sufixo}-9x!`);
     await dialogo.getByRole('checkbox', unidade).check();
-    await dialogo.getByRole('button', 'Criar conta').tap();
+    await dialogo.getByRole('button', 'Enviar convite').tap();
     await expect(dialogo).toBeHidden();
     await expect.poll(async () => (await caixa()).find((m) => m.To[0]?.Address === membro)?.Subject ?? '',
-      { timeout: 90_000, message: 'e-mail de boas-vindas do membro' }).toContain('Seu acesso ao Bopra');
+      { timeout: 90_000, message: 'e-mail de convite do membro' }).toContain('convidou você');
+    const convite = await textoDe((await caixa()).find((m) => m.To[0]?.Address === membro)!.ID);
+    expect(convite.HTML).toContain('Aceitar convite');
+    const link = convite.Text.match(/https:\/\/\S+\/portal\/convite\.html#convite=[\w-]+/)?.[0] ?? '';
+    expect(link, 'link do convite no texto do e-mail').not.toBe('');
+
+    // A pessoa convidada abre o link, escolhe a senha e entra no portal.
+    const url = new URL(link);
+    await app.open(`${url.pathname}${url.hash}`);
+    await expect(screen.getByRole('heading', { level: 1 })).toContainText('Entre na equipe de');
+    const senha = `Convidada-${sufixo}-9x!`;
+    await screen.getByLabel('Crie a sua senha').fill(senha);
+    await screen.getByLabel('Repita a senha').fill(senha);
+    await screen.getByRole('button', 'Aceitar convite e entrar').tap();
+    await expect.poll(() => browser.evaluate(() => location.pathname), { timeout: 15_000, message: 'portal depois do aceite' }).toBe('/portal/');
+    await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeVisible();
   });
 });

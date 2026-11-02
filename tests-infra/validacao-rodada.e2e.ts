@@ -29,7 +29,7 @@ async function registrar(id: string, caso: Caso) {
 // Só leitura, como evidência do que a API gravou.
 const sql = (consulta: string) =>
   execFileSync('docker', ['exec', 'saniflow-postgres-1', 'psql', '-U', 'postgres', '-d', 'bopra', '-Atc', consulta], { encoding: 'utf8' }).trim();
-const caixa = async () => ((await (await fetch(`${MAILPIT}/messages?limit=200`)).json()) as { messages: Array<{ Subject: string; To: Array<{ Address: string }> }> }).messages;
+const caixa = async () => ((await (await fetch(`${MAILPIT}/messages?limit=200`)).json()) as { messages: Array<{ ID: string; Subject: string; To: Array<{ Address: string }> }> }).messages;
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Resposta = { status: number; corpo: any };
@@ -148,28 +148,41 @@ describe('validação da rodada de testes (instalação real)', { tags: ['infra'
       evidencia: `respostas ${status.join(' e ')}; ${linhas} registro(s) no banco com esse id`,
     });
 
-    // ── Teste 5, C2: o mesmo cadastro de membro duas vezes ao mesmo tempo ──────
-    // A avaliação permite 3 membros ativos: desativa membros de teste antigos (deste arquivo e de notificacoes.e2e.ts) se a equipe estiver cheia.
+    // ── Teste 5, C2: o mesmo convite de membro duas vezes ao mesmo tempo ───────
+    // Desde 02/11/2026 a conta nasce só por convite. A avaliação permite 3 membros
+    // ativos (convite pendente ocupa vaga): desativa membros de teste antigos (deste
+    // arquivo e de notificacoes.e2e.ts) se a equipe estiver cheia.
     let membros = (await api.uma('/v1/portal/membros')).corpo;
+    const ocupadas = (m: any) => m.uso.membros + (m.uso.convites ?? 0);
     for (const antigo of membros.membros.filter((m: any) => m.ativo && /^(Validação|Equipe) [A-Z0-9]{4}$/.test(m.nome))) {
-      if (membros.uso.membros < membros.limites.membros) break;
+      if (ocupadas(membros) < membros.limites.membros) break;
       await api.uma(`/v1/portal/membros/${antigo.id}`, 'PATCH', { operacaoId: randomUUID(), versaoBase: antigo.versao, nome: antigo.nome, perfil: antigo.perfil, ativo: false, unidades: antigo.unidades });
       membros = (await api.uma('/v1/portal/membros')).corpo;
     }
-    expect(membros.uso.membros, 'vaga na equipe para o membro de validação').toBeLessThan(membros.limites.membros);
+    expect(ocupadas(membros), 'vaga na equipe para o membro de validação').toBeLessThan(membros.limites.membros);
     const email = `validacao.${sufixo.toLowerCase()}@bopra.localhost`;
     const senhaMembro = `Validacao-${sufixo}-9x!`;
-    const cadastro = { operacaoId: randomUUID(), nome: `Validação ${sufixo}`, email, senha: senhaMembro, perfil: 'equipeCozinha',
+    const convite = { operacaoId: randomUUID(), nome: `Validação ${sufixo}`, email, perfil: 'equipeCozinha',
       unidades: [{ unidadeId, modulos: ['temperaturas', 'visitas', 'validades'] }] };
-    const cadastros = await api.juntas([['/v1/portal/membros', 'POST', cadastro], ['/v1/portal/membros', 'POST', cadastro]]);
+    const convites = await api.juntas([['/v1/portal/convites', 'POST', convite], ['/v1/portal/convites', 'POST', convite]]);
     await esperar(20_000);
-    const boasVindas = (await caixa()).filter((m) => m.To[0]?.Address === email).length;
-    await registrar('t5-c2-boas-vindas-duplicada', {
-      teste: 5, achado: 'C2: o mesmo cadastro de membro ao mesmo tempo enfileira o e-mail de boas-vindas duas vezes',
-      situacao: boasVindas > 1 ? 'confirmado' : 'não reproduzido',
-      evidencia: `respostas ${cadastros.map((r) => r.status).join(' e ')}; ${boasVindas} e-mail(s) de boas-vindas para o membro`,
+    const cartas = (await caixa()).filter((m) => m.To[0]?.Address === email);
+    await registrar('t5-c2-convite-duplicado', {
+      teste: 5, achado: 'C2: o mesmo convite de membro ao mesmo tempo enfileira o e-mail duas vezes',
+      situacao: cartas.length > 1 ? 'confirmado' : 'não reproduzido',
+      evidencia: `respostas ${convites.map((r) => r.status).sort().join(' e ')}; ${cartas.length} e-mail(s) de convite para o membro`,
     });
-    expect(cadastros.some((r) => r.status === 200), 'o membro foi criado').toBe(true);
+    expect(convites.map((r) => r.status).sort(), 'um convite criado e a repetição devolve o mesmo').toEqual([200, 201]);
+    expect(cartas.length, 'um e-mail de convite só').toBe(1);
+    // A pessoa aceita pelo link do e-mail, com a própria senha (rota pública da página do convite).
+    const corpoCarta = await (await fetch(`${MAILPIT}/message/${cartas[0].ID}`)).json() as { Text: string };
+    const token = corpoCarta.Text.match(/#convite=([\w-]+)/)?.[1] ?? '';
+    expect(token, 'token do convite no e-mail').not.toBe('');
+    const aceite = await browser.evaluate(async ([t, senha]: [string, string]) => {
+      const r = await fetch('/v1/web/convites/aceitar', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ token: t, senha }) });
+      return r.status;
+    }, [token, senhaMembro]);
+    expect(aceite, 'aceite do convite').toBe(200);
 
     // ── Teste 3, T2 e T5: preparação como RT (visita, NC e lote) ────────────────
     await app.open(`/portal/?r=${Date.now()}#routines`);

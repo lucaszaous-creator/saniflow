@@ -123,19 +123,23 @@ export async function runMemberPostgresChecks({databaseUrl}){
       await registerMembers(app,{env:{},authAdmin,requireWebOrigin:()=>{},requireCsrf:()=>{},
         requireWebSession:async()=>({account:{id:d.admin,perfil:'responsavelTecnica',organizacao:{id:d.org,nome:'Empresa PG fictícia'}},supabase:{rpc}}),
         notify:(message,options)=>mailer.enqueue(message,options)});
+      // Desde 02/11/2026 a conta nasce só por convite (infra/postgres/migrations/
+      // 20261102170000_convites_de_membro.sql, coberto em native-postgres.integration.mjs).
+      // Aqui, no modelo legado, a rota antiga recusa o cadastro com senha e não enfileira nada.
       const operation=randomUUID(),payload={operacaoId:operation,nome:'Membro C2',email:randomUUID()+'@example.invalid',senha:'SenhaLocalSegura123!',perfil:'equipeCozinha',unidades:[{unidadeId:d.unit,modulos:['temperaturas']}]};
       const before=(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n;
       const both=await Promise.all([0,1].map(()=>app.inject({method:'POST',url:'/v1/portal/membros',payload})));
-      const welcome=await pool.query('select dedupe_key from auth.mail_outbox where dedupe_key=$1',['boas_vindas:'+operation]);
-      const after=(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n;
-      check('Membros/PG C2 duas criações simultâneas com o mesmo operacaoId: as duas 200, mesmo membro, uma boas-vindas na fila',
-        both.every(response=>response.statusCode===200)&&both[0].json().membro.id===both[1].json().membro.id
-        &&welcome.rowCount===1&&after===before+1);
-      const replay=await app.inject({method:'POST',url:'/v1/portal/membros',payload});
-      check('Membros/PG C2 reentrega depois da conclusão não enfileira outra boas-vindas',replay.statusCode===200
-        &&(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n===after);
-      check('Membros/PG C2 chave de deduplicação usa só a operação, sem dado pessoal',welcome.rows[0]?.dedupe_key==='boas_vindas:'+operation
-        &&!welcome.rows[0].dedupe_key.includes('@')&&!welcome.rows[0].dedupe_key.includes('Membro'));
+      check('Membros/PG cadastro com senha responde 410 CADASTRO_POR_CONVITE e não enfileira e-mail',
+        both.every(response=>response.statusCode===410&&/convite/i.test(response.json().message))
+        &&(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n===before);
+      // C2 na fila: a mesma chave de deduplicação, enfileirada duas vezes ao mesmo tempo, vira uma carta só.
+      const chave='convite:'+operation;
+      await Promise.all([0,1].map(()=>mailer.enqueue({tipo:'convite',email:payload.email,nome:payload.nome,url:'https://app.bopra.example/portal/convite.html#convite=fixture'},{dedupeKey:chave})));
+      await mailer.enqueue({tipo:'convite',email:payload.email,nome:payload.nome,url:'https://app.bopra.example/portal/convite.html#convite=fixture'},{dedupeKey:chave});
+      const carta=await pool.query('select dedupe_key from auth.mail_outbox where dedupe_key=$1',[chave]);
+      check('Membros/PG C2 a mesma chave enfileirada três vezes (duas simultâneas) vira uma carta só',carta.rowCount===1
+        &&(await pool.query('select count(*)::int as n from auth.mail_outbox')).rows[0].n===before+1);
+      check('Membros/PG C2 chave de deduplicação não carrega dado pessoal',!carta.rows[0].dedupe_key.includes('@')&&!carta.rows[0].dedupe_key.includes('Membro'));
       await mailer.enqueue({email:'outro@example.invalid',url:'https://app.bopra.example/#recovery_token=fixture'});
       await mailer.enqueue({email:'outro@example.invalid',url:'https://app.bopra.example/#recovery_token=fixture'});
       check('Membros/PG C2 e-mails sem chave (recuperação) continuam enfileirando normalmente',(await pool.query('select count(*)::int as n from auth.mail_outbox where dedupe_key is null')).rows[0].n>=2);
