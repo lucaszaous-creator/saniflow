@@ -1,0 +1,155 @@
+{
+  "versao": "2026-11-02",
+  "trilhas": [
+    {
+      "id": "primeiros-passos",
+      "titulo": "Primeiros passos"
+    },
+    {
+      "id": "seguranca-alimentar",
+      "titulo": "Segurança alimentar"
+    }
+  ],
+  "videos": [
+    {
+      "id": "tour-do-painel",
+      "titulo": "Tour do painel",
+      "resumo": "O menu, as pendências do dia, a busca e o guia de cada área.",
+      "trilha": "primeiros-passos",
+      "area": "dashboard",
+      "acao": "Abrir a Visão geral",
+      "duracao": 48,
+      "video": "tutoriais/tour-do-painel.mp4",
+      "webm": "tutoriais/tour-do-painel.webm",
+      "capa": "tutoriais/tour-do-painel.jpg",
+      "legendas": "tutoriais/tour-do-painel.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "A Visão geral"
+        },
+        {
+          "inicio": 15.3,
+          "titulo": "Pendências"
+        },
+        {
+          "inicio": 24.2,
+          "titulo": "Menu"
+        },
+        {
+          "inicio": 28.6,
+          "titulo": "Busca"
+        },
+        {
+          "inicio": 34,
+          "titulo": "Guia da área"
+        },
+        {
+          "inicio": 39.2,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Comece o dia pela Visão geral",
+        "Resolva a pendência pela própria linha",
+        "Busca com Ctrl K e guia em cada área"
+      ]
+    },
+    {
+      "id": "validades-e-lotes",
+      "titulo": "Validades e lotes",
+      "resumo": "Registrar um lote, acompanhar o semáforo e dar baixa com motivo.",
+      "trilha": "seguranca-alimentar",
+      "area": "lots",
+      "acao": "Abrir Validades e lotes",
+      "duracao": 48,
+      "video": "tutoriais/validades-e-lotes.mp4",
+      "webm": "tutoriais/validades-e-lotes.webm",
+      "capa": "tutoriais/validades-e-lotes.jpg",
+      "legendas": "tutoriais/validades-e-lotes.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O semáforo"
+        },
+        {
+          "inicio": 11.2,
+          "titulo": "Novo lote"
+        },
+        {
+          "inicio": 21.3,
+          "titulo": "A lista de lotes"
+        },
+        {
+          "inicio": 27.2,
+          "titulo": "Etiqueta e rastreio"
+        },
+        {
+          "inicio": 33.6,
+          "titulo": "Dar baixa"
+        },
+        {
+          "inicio": 39.9,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Registre cada lote produzido",
+        "Acompanhe o semáforo todo dia",
+        "Dê baixa sempre com o motivo"
+      ]
+    },
+    {
+      "id": "temperaturas",
+      "titulo": "Temperaturas",
+      "resumo": "Ler as medições, entender as cores e registrar uma nova leitura.",
+      "trilha": "seguranca-alimentar",
+      "area": "temperatures",
+      "acao": "Abrir Temperaturas",
+      "duracao": 49,
+      "video": "tutoriais/temperaturas.mp4",
+      "webm": "tutoriais/temperaturas.webm",
+      "capa": "tutoriais/temperaturas.jpg",
+      "legendas": "tutoriais/temperaturas.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "As medições"
+        },
+        {
+          "inicio": 17.6,
+          "titulo": "As cores"
+        },
+        {
+          "inicio": 23.3,
+          "titulo": "Nova medição"
+        },
+        {
+          "inicio": 33.6,
+          "titulo": "Fora da faixa"
+        },
+        {
+          "inicio": 40.6,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Medição nos horários combinados",
+        "Registre a leitura na hora",
+        "Fora da faixa pede ação corretiva"
+      ]
+    }
+  ]
+}

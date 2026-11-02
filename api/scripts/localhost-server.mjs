@@ -46,7 +46,7 @@ const app=await buildLocalApp({statePath,localMailKey,metricsToken,additionalOrg
 const mail=await createLocalMailWeb({recovery:app.localMailRecovery,adminKey:localMailKey});
 await mail.listen({host:'127.0.0.1',port:8291});
 await app.listen({host:'127.0.0.1',port:8080});
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.txt':'text/plain; charset=utf-8'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.vtt':'text/vtt; charset=utf-8','.jpg':'image/jpeg','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -70,6 +70,18 @@ const server=createServer(async(req,res)=>{
     if(path.endsWith('.html'))content=Buffer.from(content.toString()
       .replace(/<link[^>]*https:\/\/fonts\.[^>]*>/g,'')
       .replace('<title>','<title>TESTE LOCAL — '));
+    // Vídeo com Range, como o file_server do Caddy: sem ele o player não pula de capítulo.
+    const faixa=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
+    const media=['.mp4','.webm'].includes(extname(path));
+    if(media)res.setHeader('Accept-Ranges','bytes');
+    if(media&&faixa&&(faixa[1]||faixa[2])){
+      const total=content.length;
+      const inicio=faixa[1]?Number(faixa[1]):Math.max(0,total-Number(faixa[2]));
+      const fim=faixa[1]&&faixa[2]?Math.min(Number(faixa[2]),total-1):total-1;
+      if(inicio>=total||inicio>fim){res.writeHead(416,{'Content-Range':`bytes */${total}`});return res.end();}
+      res.writeHead(206,{'Content-Type':mime[extname(path)],'Content-Range':`bytes ${inicio}-${fim}/${total}`,'Content-Length':fim-inicio+1,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return res.end(req.method==='HEAD'?undefined:content.subarray(inicio,fim+1));
+    }
     res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store',
       'X-Content-Type-Options':'nosniff','X-Frame-Options':pathname==='/mobile-preview.html'?'SAMEORIGIN':'DENY',
       // Mirror the production policy while allowing the explicit loopback API.

@@ -78,8 +78,11 @@
     return linhas;
   }
 
-  function create({ api, dialog, getAccount, getUnits, getRole, paraRelatorio, toast, onChanged }) {
+  function create({ api, dialog, getAccount, getUnits, getRole, paraRelatorio, toast, onChanged, tutoriais }) {
     let dono = null, conteudo = null, painel = null, meus = null, carregando = false, falha = '', filtroUnidade = 'all';
+    // Abas da área: os cursos da equipe (registro de capacitação) e os vídeos
+    // "Como usar o Bopra" (tutoriais.js), que ensinam a usar o portal.
+    let aba = 'cursos';
     const demo = () => !getAccount();
     const modo = () => { const r = getRole(); return r === 'Equipe da cozinha' ? 'equipe' : r === 'Cliente' ? 'cliente' : 'gestao'; };
     const doConteudo = id => conteudo?.cursos.find(c => c.id === id);
@@ -122,9 +125,23 @@
 
     const cabecalho = (titulo, texto, acoes = '') => `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">${esc(titulo)}</h1><p>${esc(texto)}</p></div>${acoes}</header>`;
 
+    function abas(m) {
+      const lista = [['cursos', m === 'equipe' ? 'Meus cursos' : 'Cursos da equipe'], ['como-usar', 'Como usar o Bopra']];
+      return `<div class="client-tabs training-tabs" role="tablist" aria-label="Seções de treinamentos">${lista.map(([id, rotulo]) => `<button type="button" role="tab" class="client-tab" id="training-tab-${id}" aria-controls="training-panel" aria-selected="${aba === id}" tabindex="${aba === id ? 0 : -1}" data-training-tab="${id}">${rotulo}</button>`).join('')}</div>`;
+    }
+
     function render() {
       reiniciarSeTrocouConta();
       const m = modo();
+      if (aba === 'como-usar' && tutoriais) {
+        const titulo = m === 'equipe' ? 'Meus treinamentos' : 'Treinamentos';
+        return cabecalho(titulo, 'Vídeos curtos que mostram, passo a passo, como usar cada área do portal. Depois de assistir, o guia da área ajuda a repetir.')
+          + abas(m) + `<div id="training-panel" role="tabpanel" aria-labelledby="training-tab-como-usar">${tutoriais.render()}</div>`;
+      }
+      return renderAbaCursos(m);
+    }
+
+    function renderAbaCursos(m) {
       const pronto = conteudo && (m === 'equipe' ? meus : painel);
       if (!pronto && !falha) void carregar();
       const titulo = m === 'equipe' ? 'Meus treinamentos' : 'Treinamentos';
@@ -133,7 +150,7 @@
       const acoes = m === 'gestao' && pronto ? `<div class="page-header-actions"><button class="button button-primary" type="button" data-training-assign>Atribuir curso</button></div>` : '';
       if (falha) return `${cabecalho(titulo, texto)}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-training-retry>Tentar de novo</button></div>`;
       if (!pronto) return `${cabecalho(titulo, texto)}<section class="card card-pad" aria-busy="true"><p>Carregando treinamentos…</p></section>`;
-      return cabecalho(titulo, texto, acoes) + (m === 'equipe' ? renderEquipe() : renderPainel(m)) + rodape();
+      return cabecalho(titulo, texto, acoes) + (tutoriais ? abas(m) : '') + `<div id="training-panel" role="tabpanel" aria-labelledby="training-tab-cursos">${m === 'equipe' ? renderEquipe() : renderPainel(m)}${rodape()}</div>`;
     }
 
     function rodape() {
@@ -409,6 +426,17 @@
     }
 
     function bind(root) {
+      const botoesAba = [...root.querySelectorAll('[data-training-tab]')];
+      const irPara = (id, foco) => { if (aba === id) return; aba = id; onChanged(); if (foco) document.getElementById(`training-tab-${id}`)?.focus(); };
+      botoesAba.forEach((b, i) => {
+        b.addEventListener('click', () => irPara(b.dataset.trainingTab, true));
+        b.addEventListener('keydown', e => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          irPara(botoesAba[(i + (e.key === 'ArrowRight' ? 1 : botoesAba.length - 1)) % botoesAba.length].dataset.trainingTab, true);
+        });
+      });
+      if (aba === 'como-usar') { tutoriais?.bind(root); return; }
       root.querySelector('[data-training-retry]')?.addEventListener('click', () => { falha = ''; onChanged(); });
       root.querySelector('[data-training-unit]')?.addEventListener('change', e => { filtroUnidade = e.target.value; onChanged(); });
       root.querySelector('[data-training-assign]')?.addEventListener('click', () => painel && formAtribuir(null));
