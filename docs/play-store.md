@@ -18,38 +18,35 @@ enviado. O último do Royal Manutenção foi o 11 (tag `android-1.0.8-11`).
 - **O nome do desenvolvedor na loja é o da conta do Play.** Se a conta estiver no
   nome da Royal Hotéis, é esse nome que aparece embaixo do Bopra.
 
-## 1. Segredos no GitHub (uma vez)
+## 1. Onde o AAB é gerado
 
-Os segredos do repositório `royal-manutencao-mobile` não podem ser lidos nem
-copiados: o GitHub só guarda. É preciso o **arquivo da chave de upload original**
-(`.jks` ou `.keystore`) e as senhas dela.
+A chave de upload do Royal Manutenção só existe nos segredos do repositório
+`royal-manutencao-mobile` (o GitHub não deixa ler nem copiar segredo). Por isso o
+AAB do Bopra é montado **lá**, pelo workflow **Bopra para o Play**
+(`royal-manutencao-mobile/.github/workflows/bopra-play.yml`): ele baixa o código
+deste repositório, monta o Android com o pacote `com.royalhoteis.manutencao`
+(`-Psaniflow.applicationId`), assina com a chave que já está lá, confere pacote,
+versão e assinatura (`ferramentas/android-release-inspecionar.py`) e publica o
+AAB como release daquele repositório.
 
-Em `saniflow`, **Settings > Secrets and variables > Actions**, crie:
-
-| Segredo | Valor |
-| --- | --- |
-| `BOPRA_PLAY_KEYSTORE_BASE64` | o arquivo da chave em base64 (`base64 -w0 arquivo.keystore` no Linux; `[Convert]::ToBase64String([IO.File]::ReadAllBytes("arquivo.keystore"))` no PowerShell) |
-| `BOPRA_PLAY_KEYSTORE_PASSWORD` | a senha do keystore |
-| `BOPRA_PLAY_KEY_ALIAS` | o alias da chave |
-| `BOPRA_PLAY_KEY_PASSWORD` | a senha da chave |
-
-**Sem o arquivo da chave:** se o app usa a Assinatura de apps do Google Play (o
-padrão), dá para pedir a troca da chave de upload no Play Console (Configuração >
-Integridade do app > Assinatura de apps > Solicitar redefinição da chave de
-upload). O Google leva alguns dias para aprovar.
+Uma vez, no repositório `royal-manutencao-mobile`, crie o segredo
+**`SANIFLOW_TOKEN`**: um token de acesso fino (GitHub > Settings > Developer
+settings > Fine-grained tokens) só com **Contents: Read-only** no repositório
+`saniflow`, que é privado. Os segredos de assinatura (`ANDROID_KEYSTORE_*`,
+`ANDROID_KEY_*`) já estão lá.
 
 ## 2. Gerar o AAB
 
-Em **Actions > Android para a Play Store > Run workflow**:
+Em `royal-manutencao-mobile`, **Actions > Bopra para o Play > Run workflow**:
 
 - `version_code`: maior que o último enviado (12 na primeira vez; depois, sempre
   +1);
 - `version_name`: o número que aparece na loja (ex.: `2.0.0`);
-- `dominio`: `bopra.com.br`.
+- `dominio`: `bopra.com.br`;
+- `ref`: `main`.
 
-O workflow monta o AAB com o pacote do Play, confere pacote, versão e assinatura
-(`ferramentas/android-release-inspecionar.py`) e guarda o arquivo como artefato
-por 3 dias. Baixe-o na página da execução.
+O AAB fica na página de **Releases** daquele repositório, com a tag
+`bopra-<versão>-<código>`.
 
 ## 3. Atualizar a página da loja (Play Console)
 
