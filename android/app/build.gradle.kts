@@ -69,6 +69,12 @@ fun releaseOrigin(property: String, fallback: String): String {
     }
     return origin.trimEnd('/')
 }
+// Nome do pacote na loja. O padrão é o do Bopra; a publicação no Play usa o
+// pacote do cadastro já aprovado (docs/play-store.md), que não muda depois.
+val pacoteDoApp = providers.gradleProperty("saniflow.applicationId").getOrElse("br.com.bopra")
+require(pacoteDoApp.matches(Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+"))) {
+    "saniflow.applicationId inválido: use letras minúsculas, números e pontos (ex.: br.com.bopra)."
+}
 val releaseApiBase = releaseOrigin("saniflow.releaseApiBase", "https://api.bopra.example")
 val releasePortalBase = releaseOrigin("saniflow.releasePortalBase", "https://app.bopra.example")
 
@@ -77,7 +83,7 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "br.com.bopra"
+        applicationId = pacoteDoApp
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = releaseVersionCode!!
