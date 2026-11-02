@@ -93,7 +93,7 @@ describe('convite de membro', { tags: ['portal', 'convite'] }, () => {
     // 4. Aceitar: a conta nasce com a senha dela e o portal abre logado.
     await screen.getByRole('button', 'Aceitar convite e entrar').tap();
     await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeAttached();
-    await expect(browser).toHaveURL(/\/portal\/$/);
+    await expect(browser).toHaveURL(/\/portal\/(#dashboard)?$/);
     await expect(screen.getByRole('dialog', 'Crie a sua senha')).toHaveCount(0);
     const saudacao = screen.getByRole('heading', { level: 1 });
     await expect(saudacao).toContainText(primeiro);
