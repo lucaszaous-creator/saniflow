@@ -6,8 +6,16 @@
       "titulo": "Primeiros passos"
     },
     {
+      "id": "rotina-da-rt",
+      "titulo": "Rotina da responsável técnica"
+    },
+    {
       "id": "seguranca-alimentar",
       "titulo": "Segurança alimentar"
+    },
+    {
+      "id": "producao-e-equipe",
+      "titulo": "Produção e equipe"
     }
   ],
   "videos": [
@@ -149,6 +157,830 @@
         "Medição nos horários combinados",
         "Registre a leitura na hora",
         "Fora da faixa pede ação corretiva"
+      ]
+    },
+    {
+      "id": "rotinas-e-check-ins",
+      "titulo": "Rotinas e check-ins",
+      "resumo": "Acompanhar as rotinas do dia e iniciar um check-in.",
+      "trilha": "rotina-da-rt",
+      "area": "routines",
+      "acao": "Abrir Rotinas e check-ins",
+      "duracao": 39,
+      "video": "tutoriais/rotinas-e-check-ins.mp4",
+      "webm": "tutoriais/rotinas-e-check-ins.webm",
+      "capa": "tutoriais/rotinas-e-check-ins.jpg",
+      "legendas": "tutoriais/rotinas-e-check-ins.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O dia da carteira"
+        },
+        {
+          "inicio": 10.4,
+          "titulo": "A lista de rotinas"
+        },
+        {
+          "inicio": 19.4,
+          "titulo": "Novo check-in"
+        },
+        {
+          "inicio": 30.9,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Confira as rotinas do dia",
+        "Filtre por unidade e situação",
+        "Inicie o check-in aqui ou no app"
+      ]
+    },
+    {
+      "id": "nao-conformidades",
+      "titulo": "Não conformidades",
+      "resumo": "Do achado da visita à ação corretiva e à verificação.",
+      "trilha": "rotina-da-rt",
+      "area": "issues",
+      "acao": "Abrir Não conformidades",
+      "duracao": 40,
+      "video": "tutoriais/nao-conformidades.mp4",
+      "webm": "tutoriais/nao-conformidades.webm",
+      "capa": "tutoriais/nao-conformidades.jpg",
+      "legendas": "tutoriais/nao-conformidades.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O painel"
+        },
+        {
+          "inicio": 10.3,
+          "titulo": "As etapas"
+        },
+        {
+          "inicio": 23,
+          "titulo": "Registrar"
+        },
+        {
+          "inicio": 32.4,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Registre o achado na hora",
+        "Acompanhe cada etapa",
+        "Encerre só depois de verificar"
+      ]
+    },
+    {
+      "id": "plano-de-acao",
+      "titulo": "Plano de ação",
+      "resumo": "Ações corretivas com responsável, prazo e verificação.",
+      "trilha": "rotina-da-rt",
+      "area": "actions",
+      "acao": "Abrir Plano de ação",
+      "duracao": 38,
+      "video": "tutoriais/plano-de-acao.mp4",
+      "webm": "tutoriais/plano-de-acao.webm",
+      "capa": "tutoriais/plano-de-acao.jpg",
+      "legendas": "tutoriais/plano-de-acao.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O resumo"
+        },
+        {
+          "inicio": 9.4,
+          "titulo": "A lista"
+        },
+        {
+          "inicio": 19.5,
+          "titulo": "Nova ação"
+        },
+        {
+          "inicio": 29.9,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Toda ação tem dono e prazo",
+        "A etapa muda na própria linha",
+        "A verificação fecha o ciclo"
+      ]
+    },
+    {
+      "id": "ocorrencias",
+      "titulo": "Ocorrências e reclamações",
+      "resumo": "Reclamações, suspeitas de DTA e falhas de energia ou água.",
+      "trilha": "rotina-da-rt",
+      "area": "ocorrencias",
+      "acao": "Abrir Ocorrências",
+      "duracao": 39,
+      "video": "tutoriais/ocorrencias.mp4",
+      "webm": "tutoriais/ocorrencias.webm",
+      "capa": "tutoriais/ocorrencias.jpg",
+      "legendas": "tutoriais/ocorrencias.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O resumo"
+        },
+        {
+          "inicio": 11.5,
+          "titulo": "A lista"
+        },
+        {
+          "inicio": 22.2,
+          "titulo": "Registrar"
+        },
+        {
+          "inicio": 31.8,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Registre a ocorrência na hora",
+        "Investigue cada caso",
+        "Encerre com a conclusão"
+      ]
+    },
+    {
+      "id": "agenda",
+      "titulo": "Agenda",
+      "resumo": "Visitas, rotinas e retornos de toda a carteira.",
+      "trilha": "rotina-da-rt",
+      "area": "agenda",
+      "acao": "Abrir Agenda",
+      "duracao": 36,
+      "video": "tutoriais/agenda.mp4",
+      "webm": "tutoriais/agenda.webm",
+      "capa": "tutoriais/agenda.jpg",
+      "legendas": "tutoriais/agenda.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O resumo"
+        },
+        {
+          "inicio": 9,
+          "titulo": "Os compromissos"
+        },
+        {
+          "inicio": 17.4,
+          "titulo": "Novo compromisso"
+        },
+        {
+          "inicio": 27.3,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Planeje a semana da carteira",
+        "Filtre por unidade e tipo",
+        "Cada compromisso com responsável"
+      ]
+    },
+    {
+      "id": "relatorios",
+      "titulo": "Relatórios",
+      "resumo": "Indicadores da carteira, PDFs para a fiscalização e exportação.",
+      "trilha": "rotina-da-rt",
+      "area": "reports",
+      "acao": "Abrir Relatórios",
+      "duracao": 35,
+      "video": "tutoriais/relatorios.mp4",
+      "webm": "tutoriais/relatorios.webm",
+      "capa": "tutoriais/relatorios.jpg",
+      "legendas": "tutoriais/relatorios.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O recorte"
+        },
+        {
+          "inicio": 8.1,
+          "titulo": "Indicadores"
+        },
+        {
+          "inicio": 15.6,
+          "titulo": "Documentos"
+        },
+        {
+          "inicio": 20.7,
+          "titulo": "Exportar"
+        },
+        {
+          "inicio": 25.5,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Escolha unidade e período",
+        "Acompanhe os indicadores",
+        "PDF e planilhas quando precisar"
+      ]
+    },
+    {
+      "id": "mural",
+      "titulo": "Mural",
+      "resumo": "Avisos para a equipe e os clientes, com confirmação de leitura.",
+      "trilha": "rotina-da-rt",
+      "area": "mural",
+      "acao": "Abrir Mural",
+      "duracao": 26,
+      "video": "tutoriais/mural.mp4",
+      "webm": "tutoriais/mural.webm",
+      "capa": "tutoriais/mural.jpg",
+      "legendas": "tutoriais/mural.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "Os avisos"
+        },
+        {
+          "inicio": 7.2,
+          "titulo": "Quem leu"
+        },
+        {
+          "inicio": 12.6,
+          "titulo": "Novo aviso"
+        },
+        {
+          "inicio": 19.5,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Publique o aviso no mural",
+        "Acompanhe quem leu",
+        "Cobre quem ainda falta"
+      ]
+    },
+    {
+      "id": "clientes-e-contratos",
+      "titulo": "Clientes e contratos",
+      "resumo": "Contratos, horas trabalhadas e o financeiro da consultoria.",
+      "trilha": "rotina-da-rt",
+      "area": "clients",
+      "acao": "Abrir Clientes e contratos",
+      "duracao": 32,
+      "video": "tutoriais/clientes-e-contratos.mp4",
+      "webm": "tutoriais/clientes-e-contratos.webm",
+      "capa": "tutoriais/clientes-e-contratos.jpg",
+      "legendas": "tutoriais/clientes-e-contratos.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O mês"
+        },
+        {
+          "inicio": 9.6,
+          "titulo": "Os clientes"
+        },
+        {
+          "inicio": 15.2,
+          "titulo": "Lançar horas"
+        },
+        {
+          "inicio": 19.3,
+          "titulo": "Financeiro"
+        },
+        {
+          "inicio": 23.8,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Horas por contrato",
+        "Lance o trabalho avulso",
+        "Confira o financeiro do mês"
+      ]
+    },
+    {
+      "id": "documentos-e-pops",
+      "titulo": "Documentos e POPs",
+      "resumo": "Procedimentos, laudos e checklists com vencimento à vista.",
+      "trilha": "seguranca-alimentar",
+      "area": "documents",
+      "acao": "Abrir Documentos e POPs",
+      "duracao": 33,
+      "video": "tutoriais/documentos-e-pops.mp4",
+      "webm": "tutoriais/documentos-e-pops.webm",
+      "capa": "tutoriais/documentos-e-pops.jpg",
+      "legendas": "tutoriais/documentos-e-pops.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O acervo"
+        },
+        {
+          "inicio": 8.5,
+          "titulo": "Vencimentos"
+        },
+        {
+          "inicio": 15.2,
+          "titulo": "Filtros"
+        },
+        {
+          "inicio": 19.7,
+          "titulo": "Dossiê"
+        },
+        {
+          "inicio": 25,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Acervo de cada unidade",
+        "Renove o que o selo avisar",
+        "Pacote pronto para a fiscalização"
+      ]
+    },
+    {
+      "id": "plano-appcc",
+      "titulo": "Plano APPCC",
+      "resumo": "Fluxos, perigos e pontos críticos montados a partir das fichas.",
+      "trilha": "seguranca-alimentar",
+      "area": "appcc",
+      "acao": "Abrir Plano APPCC",
+      "duracao": 34,
+      "video": "tutoriais/plano-appcc.mp4",
+      "webm": "tutoriais/plano-appcc.webm",
+      "capa": "tutoriais/plano-appcc.jpg",
+      "legendas": "tutoriais/plano-appcc.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "De onde vem"
+        },
+        {
+          "inicio": 8.8,
+          "titulo": "Fluxos"
+        },
+        {
+          "inicio": 15.5,
+          "titulo": "Perigos e controles"
+        },
+        {
+          "inicio": 21.2,
+          "titulo": "PDF"
+        },
+        {
+          "inicio": 26.4,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Fichas técnicas em dia",
+        "Confira os pontos críticos",
+        "Valide, assine e baixe"
+      ]
+    },
+    {
+      "id": "alergenos",
+      "titulo": "Alérgenos",
+      "resumo": "A matriz de alérgenos das preparações, para o salão e o QR.",
+      "trilha": "seguranca-alimentar",
+      "area": "alergenos",
+      "acao": "Abrir Alérgenos",
+      "duracao": 34,
+      "video": "tutoriais/alergenos.mp4",
+      "webm": "tutoriais/alergenos.webm",
+      "capa": "tutoriais/alergenos.jpg",
+      "legendas": "tutoriais/alergenos.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "A matriz"
+        },
+        {
+          "inicio": 10,
+          "titulo": "Filtrar"
+        },
+        {
+          "inicio": 16.5,
+          "titulo": "Imprimir"
+        },
+        {
+          "inicio": 20.5,
+          "titulo": "QR"
+        },
+        {
+          "inicio": 26.1,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Insumos completos nas fichas",
+        "Filtre pelo alérgeno",
+        "Matriz à vista do cliente"
+      ]
+    },
+    {
+      "id": "manual-e-pops",
+      "titulo": "Manual e POPs",
+      "resumo": "O Manual de Boas Práticas e os quatro POPs obrigatórios.",
+      "trilha": "seguranca-alimentar",
+      "area": "manual",
+      "acao": "Abrir Manual e POPs",
+      "duracao": 29,
+      "video": "tutoriais/manual-e-pops.mp4",
+      "webm": "tutoriais/manual-e-pops.webm",
+      "capa": "tutoriais/manual-e-pops.jpg",
+      "legendas": "tutoriais/manual-e-pops.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O que falta"
+        },
+        {
+          "inicio": 12.2,
+          "titulo": "Os documentos"
+        },
+        {
+          "inicio": 16.5,
+          "titulo": "PDF"
+        },
+        {
+          "inicio": 21.8,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Complete o que falta",
+        "Confira cada seção",
+        "Valide e baixe o PDF"
+      ]
+    },
+    {
+      "id": "legislacao",
+      "titulo": "Legislação",
+      "resumo": "As normas que a operação segue, com o que cada uma exige.",
+      "trilha": "seguranca-alimentar",
+      "area": "legislation",
+      "acao": "Abrir Legislação",
+      "duracao": 28,
+      "video": "tutoriais/legislacao.mp4",
+      "webm": "tutoriais/legislacao.webm",
+      "capa": "tutoriais/legislacao.jpg",
+      "legendas": "tutoriais/legislacao.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "Mudanças"
+        },
+        {
+          "inicio": 8.7,
+          "titulo": "Buscar"
+        },
+        {
+          "inicio": 13.9,
+          "titulo": "A norma"
+        },
+        {
+          "inicio": 19.8,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Mudanças com data",
+        "Busque pelo assunto",
+        "O que a norma exige na prática"
+      ]
+    },
+    {
+      "id": "recolhimento",
+      "titulo": "Recolhimento",
+      "resumo": "Do insumo ao que foi produzido com ele, em todas as unidades.",
+      "trilha": "seguranca-alimentar",
+      "area": "recall",
+      "acao": "Abrir Recolhimento",
+      "duracao": 28,
+      "video": "tutoriais/recolhimento.mp4",
+      "webm": "tutoriais/recolhimento.webm",
+      "capa": "tutoriais/recolhimento.jpg",
+      "legendas": "tutoriais/recolhimento.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O insumo"
+        },
+        {
+          "inicio": 8.7,
+          "titulo": "Os lotes"
+        },
+        {
+          "inicio": 14.8,
+          "titulo": "Atalhos"
+        },
+        {
+          "inicio": 19.6,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Escolha o insumo recolhido",
+        "Veja os lotes atingidos",
+        "Retire de uso com registro"
+      ]
+    },
+    {
+      "id": "unidades",
+      "titulo": "Unidades",
+      "resumo": "As unidades da carteira, com conformidade e pendências.",
+      "trilha": "primeiros-passos",
+      "area": "units",
+      "acao": "Abrir Unidades",
+      "duracao": 34,
+      "video": "tutoriais/unidades.mp4",
+      "webm": "tutoriais/unidades.webm",
+      "capa": "tutoriais/unidades.jpg",
+      "legendas": "tutoriais/unidades.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "A carteira"
+        },
+        {
+          "inicio": 10.6,
+          "titulo": "Buscar"
+        },
+        {
+          "inicio": 14.8,
+          "titulo": "Nova unidade"
+        },
+        {
+          "inicio": 24.6,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Cadastre cada unidade",
+        "Acompanhe pelo cartão",
+        "Entre para ver os detalhes"
+      ]
+    },
+    {
+      "id": "equipe-e-acessos",
+      "titulo": "Equipe e acessos",
+      "resumo": "Convidar pessoas e definir o que cada perfil vê.",
+      "trilha": "primeiros-passos",
+      "area": "team",
+      "acao": "Abrir Equipe e acessos",
+      "duracao": 34,
+      "video": "tutoriais/equipe-e-acessos.mp4",
+      "webm": "tutoriais/equipe-e-acessos.webm",
+      "capa": "tutoriais/equipe-e-acessos.jpg",
+      "legendas": "tutoriais/equipe-e-acessos.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "A equipe"
+        },
+        {
+          "inicio": 8.4,
+          "titulo": "Perfis"
+        },
+        {
+          "inicio": 15.3,
+          "titulo": "Convidar"
+        },
+        {
+          "inicio": 25.1,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Convide cada pessoa",
+        "Escolha o perfil certo",
+        "Acesso só às suas unidades"
+      ]
+    },
+    {
+      "id": "configuracoes",
+      "titulo": "Configurações",
+      "resumo": "A identidade nos relatórios e os avisos por e-mail.",
+      "trilha": "primeiros-passos",
+      "area": "settings",
+      "acao": "Abrir Configurações",
+      "duracao": 29,
+      "video": "tutoriais/configuracoes.mp4",
+      "webm": "tutoriais/configuracoes.webm",
+      "capa": "tutoriais/configuracoes.jpg",
+      "legendas": "tutoriais/configuracoes.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "Identidade"
+        },
+        {
+          "inicio": 10,
+          "titulo": "Prévia"
+        },
+        {
+          "inicio": 14.9,
+          "titulo": "Avisos"
+        },
+        {
+          "inicio": 21,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Sua identidade nos relatórios",
+        "Confira a prévia do PDF",
+        "Escolha os avisos por e-mail"
+      ]
+    },
+    {
+      "id": "fichas-tecnicas",
+      "titulo": "Fichas técnicas",
+      "resumo": "Produtos, fichas com custo por porção e o cadastro de insumos.",
+      "trilha": "producao-e-equipe",
+      "area": "products",
+      "acao": "Abrir Fichas técnicas",
+      "duracao": 35,
+      "video": "tutoriais/fichas-tecnicas.mp4",
+      "webm": "tutoriais/fichas-tecnicas.webm",
+      "capa": "tutoriais/fichas-tecnicas.jpg",
+      "legendas": "tutoriais/fichas-tecnicas.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "Os produtos"
+        },
+        {
+          "inicio": 8.6,
+          "titulo": "Nova ficha"
+        },
+        {
+          "inicio": 20.5,
+          "titulo": "Insumos"
+        },
+        {
+          "inicio": 26.8,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Insumos com preço e alérgenos",
+        "Ficha com rendimento",
+        "Custo por porção na hora"
+      ]
+    },
+    {
+      "id": "fornecedores",
+      "titulo": "Fornecedores",
+      "resumo": "Quem entrega para as unidades e os documentos em dia.",
+      "trilha": "producao-e-equipe",
+      "area": "suppliers",
+      "acao": "Abrir Fornecedores",
+      "duracao": 34,
+      "video": "tutoriais/fornecedores.mp4",
+      "webm": "tutoriais/fornecedores.webm",
+      "capa": "tutoriais/fornecedores.jpg",
+      "legendas": "tutoriais/fornecedores.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "O resumo"
+        },
+        {
+          "inicio": 9.7,
+          "titulo": "Os documentos"
+        },
+        {
+          "inicio": 16.7,
+          "titulo": "Novo fornecedor"
+        },
+        {
+          "inicio": 25.9,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Cadastre quem entrega",
+        "Documentos com validade",
+        "Renove antes de vencer"
+      ]
+    },
+    {
+      "id": "cursos-da-equipe",
+      "titulo": "Cursos da equipe",
+      "resumo": "Atribuir cursos, acompanhar quem está em dia e o registro em PDF.",
+      "trilha": "producao-e-equipe",
+      "area": "trainings",
+      "acao": "Abrir Treinamentos",
+      "duracao": 36,
+      "video": "tutoriais/cursos-da-equipe.mp4",
+      "webm": "tutoriais/cursos-da-equipe.webm",
+      "capa": "tutoriais/cursos-da-equipe.jpg",
+      "legendas": "tutoriais/cursos-da-equipe.vtt",
+      "capitulos": [
+        {
+          "inicio": 0,
+          "titulo": "Abertura"
+        },
+        {
+          "inicio": 2.4,
+          "titulo": "Quem está em dia"
+        },
+        {
+          "inicio": 9.5,
+          "titulo": "Atribuir"
+        },
+        {
+          "inicio": 15.6,
+          "titulo": "Os cursos"
+        },
+        {
+          "inicio": 21.8,
+          "titulo": "Registro em PDF"
+        },
+        {
+          "inicio": 27.6,
+          "titulo": "Resumo"
+        }
+      ],
+      "pontos": [
+        "Atribua os cursos com prazo",
+        "Acompanhe quem está em dia",
+        "Guarde o registro em PDF"
       ]
     }
   ]

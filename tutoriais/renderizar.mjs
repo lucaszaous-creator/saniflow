@@ -71,7 +71,7 @@ for (const id of ids) {
   const composicao = await selectComposition({ serveUrl, id: 'Tutorial', inputProps, browserExecutable: NAVEGADOR });
   const mp4 = join(SAIDA, `${id}.mp4`);
   await renderMedia({
-    serveUrl, composition: composicao, inputProps, codec: 'h264', crf: 30, x264Preset: 'slow', audioBitrate: '96k',
+    serveUrl, composition: composicao, inputProps, codec: 'h264', crf: 30, x264Preset: 'medium', audioBitrate: '96k',
     outputLocation: mp4, browserExecutable: NAVEGADOR, imageFormat: 'jpeg', jpegQuality: 92, overwrite: true,
     onProgress: ({ progress }) => process.stdout.write(`\r${id}: ${Math.round(progress * 100)}%   `),
   });

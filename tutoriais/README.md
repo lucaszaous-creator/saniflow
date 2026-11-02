@@ -9,6 +9,15 @@ Nada aqui é desenhado à mão: as telas são capturas do portal de demonstraç�
 (`portal/index.html?demo=1`, dados fictícios), a narração é sintetizada e a montagem é
 uma composição do Remotion. Quando uma tela do portal mudar, rode a produção de novo.
 
+## Catálogo
+
+23 vídeos em quatro trilhas (a ordem e os textos estão em `roteiros.mjs`):
+
+- **Primeiros passos:** Tour do painel, Unidades, Equipe e acessos, Configurações.
+- **Rotina da responsável técnica:** Rotinas e check-ins, Não conformidades, Plano de ação, Ocorrências, Agenda, Relatórios, Mural, Clientes e contratos.
+- **Segurança alimentar:** Validades e lotes, Temperaturas, Documentos e POPs, Plano APPCC, Alérgenos, Manual e POPs, Legislação, Recolhimento.
+- **Produção e equipe:** Fichas técnicas, Fornecedores, Cursos da equipe.
+
 ## O que cada arquivo faz
 
 | Arquivo | Papel |
@@ -68,6 +77,6 @@ vídeo leva uns 3 minutos para renderizar. Depois, confira:
 
 ## Peso
 
-Cada vídeo publicado soma uns 11 MB (MP4 + WebM). O MP4 serve ao Safari e ao Chrome;
+Cada vídeo publicado soma de 6 a 11 MB (MP4 + WebM), uns 180 MB no catálogo inteiro. O MP4 serve ao Safari e ao Chrome;
 o WebM, aos navegadores sem H.264, como o Chromium do e2e. Com muitos vídeos, vale
 publicá-los fora do repositório (armazenamento de objetos) e manter aqui só o catálogo.

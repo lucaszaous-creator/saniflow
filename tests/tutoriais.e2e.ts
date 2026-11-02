@@ -31,16 +31,24 @@ describe('tutoriais: Como usar o Bopra', { tags: ['portal', 'treinamentos', 'tut
   test('a aba lista os vídeos por trilha, com duração e o destaque para começar', async ({ app, screen, browser, agent }) => {
     await abrirAba(app, screen);
     for (const v of CATALOGO.videos) {
-      const cartao = screen.getByRole('article').filter({ hasText: v.titulo });
-      await expect(cartao.getByRole('button', new RegExp(`^Assistir: ${v.titulo}`))).toBeVisible();
-      await expect(cartao.getByText('Novo', { exact: true })).toBeVisible();
+      // O cartão pelo id do vídeo: um título pode aparecer no resumo de outro.
+      await expect(browser.locator(`article[data-tutorial="${v.id}"] .tutorial-capa`)).toHaveAttribute('aria-label', new RegExp(`^Assistir: ${v.titulo}, `));
+      await expect(browser.locator(`article[data-tutorial="${v.id}"] .tutorial-card-rodape`)).toContainText('Novo');
     }
     await expect(browser.locator('.tutorial-hero h2')).toHaveText(CATALOGO.videos[0].titulo);
     await expect(browser.locator('.tutorial-progresso')).toContainText(`0 de ${CATALOGO.videos.length} vídeos assistidos`);
     const sobra = await browser.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra, 'a aba rola para o lado').toBeLessThanOrEqual(0);
-    // As capas carregaram (não ficaram quebradas).
-    const capas = await browser.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.tutorial-card img')].map((i) => i.naturalWidth));
+    // As capas carregam ao chegar na vista (loading="lazy"): rola até cada uma e espera.
+    const capas = await browser.evaluate(async () => {
+      const imgs = [...document.querySelectorAll<HTMLImageElement>('.tutorial-card img')];
+      for (const img of imgs) {
+        img.scrollIntoView({ block: 'center' });
+        if (!img.complete) await new Promise((ok) => { img.addEventListener('load', ok, { once: true }); img.addEventListener('error', ok, { once: true }); });
+      }
+      window.scrollTo(0, 0);
+      return imgs.map((i) => i.naturalWidth);
+    });
     expect(capas.every((w) => w > 0), 'todas as capas carregaram').toBe(true);
     if (comJev) {
       await browser.locator('.tutorial-hero').scrollIntoView();
@@ -108,8 +116,7 @@ describe('tutoriais: Como usar o Bopra', { tags: ['portal', 'treinamentos', 'tut
     await guia.getByRole('button', 'Pular guia').tap();
 
     await abrirAba(app, screen);
-    const cartao = screen.getByRole('article').filter({ hasText: 'Validades e lotes' });
-    await expect(cartao.getByText('Assistido', { exact: true })).toBeVisible();
+    await expect(browser.locator('article[data-tutorial="validades-e-lotes"] .tutorial-card-rodape')).toContainText('Assistido');
     await expect(browser.locator('.tutorial-progresso')).toContainText(`1 de ${CATALOGO.videos.length} vídeos assistidos`);
   });
 });
