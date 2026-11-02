@@ -198,7 +198,7 @@ fun TelaNovoDocumento(aoSalvar: () -> Unit, aoVoltar: () -> Unit) {
         if (concedida) {
             val arquivo = modelo.arquivoDeCaptura()
             caminhoDaFoto = arquivo.absolutePath
-            fotografar.launch(FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo))
+            if (!abrirCamera(contexto, fotografar, FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo))) caminhoDaFoto = null
         }
     }
 

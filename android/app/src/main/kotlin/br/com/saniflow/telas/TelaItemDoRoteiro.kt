@@ -332,7 +332,7 @@ fun TelaItemDoRoteiro(
         if (concedida) {
             val arquivo = modelo.arquivoDeCaptura()
             caminhoPendente = arquivo.absolutePath
-            capturar.launch(FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo))
+            if (!abrirCamera(contexto, capturar, FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo))) caminhoPendente = null
         }
     }
 
