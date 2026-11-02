@@ -196,13 +196,13 @@
     relatorios:'relatorios-pdf.js?v=20261102-1',exportacao:'exportacao.js?v=20261030-3',appcc:'appcc.js?v=20261101-20',
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
     financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
-    legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261101-20',
+    legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
     etiquetas:'etiquetas.js?v=20261102-1',recall:'recall.js?v=20261101-20'
   };
   const MODULOS_DA_AREA={
     reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],
     clients:['relatorios','financeiro','clientes'],suppliers:['fornecedores'],legislation:['legislacao'],mural:['mural'],
-    trainings:['relatorios','treinamentos'],lots:['etiquetas'],recall:['relatorios','recall']
+    trainings:['relatorios','treinamentos','tutoriais'],lots:['etiquetas'],recall:['relatorios','recall']
   };
   const BASE_DO_PORTAL=document.currentScript?.src||location.href;
   const scriptsCarregados=new Map(),scriptsProntos=new Set();
@@ -314,7 +314,10 @@
   // Clientes, contratos, horas e fornecedores (clientes.js, fornecedores.js): onda 2.
   const clientsManager=gerenteSobDemanda(()=>window.BopraClientes.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='clients'&&!portal.hidden)render('clients');}}));
   // Treinamentos (treinamentos.js): cursos curtos, atribuição por unidade ou pessoa e registro em PDF.
-  const trainingsManager=gerenteSobDemanda(()=>window.BopraTreinamentos.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,getRole:()=>currentPerson().role,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='trainings'&&!portal.hidden)render('trainings');}}));
+  // Vídeos "Como usar o Bopra" (aba de Treinamentos). "Fazer agora" abre a área do vídeo e, já desenhada, o guia dela.
+  function abrirComGuia(view){go(view);let tentativas=0;const esperar=()=>{if(currentView!==view)return;if(areaCarregada(view)&&!document.querySelector('#view-root [data-area-carregando]')){window.BopraGuia?.rever();return;}if(++tentativas<80)setTimeout(esperar,50);};setTimeout(esperar,50);}
+  const tutorialsManager=gerenteSobDemanda(()=>window.BopraTutoriais.create({dialog,podeVer:view=>isAllowed(view),abrirArea:abrirComGuia,pessoa:()=>account?account.id:`demo:${currentPerson().name}`,onChanged:()=>{if(currentView==='trainings'&&!portal.hidden)render('trainings');}}));
+  const trainingsManager=gerenteSobDemanda(()=>window.BopraTreinamentos.create({api,dialog,tutoriais:tutorialsManager,getAccount:()=>account,getUnits:()=>data.units,getRole:()=>currentPerson().role,paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='trainings'&&!portal.hidden)render('trainings');}}));
   const suppliersManager=gerenteSobDemanda(()=>window.BopraFornecedores.create({api,dialog,getAccount:()=>account,toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='suppliers'&&!portal.hidden)render('suppliers');}}));
   // Mural de avisos (mural.js): onda 3, item 11.
   const muralManager=gerenteSobDemanda(()=>window.BopraMural.create({api,dialog,getAccount:()=>account,getUnits:()=>data.units,pessoa:()=>currentPerson(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='mural'&&!portal.hidden)render('mural');}}));

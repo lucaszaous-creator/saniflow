@@ -1331,3 +1331,47 @@ td .inline-unit{gap:12px}
 @media(max-width:620px){.list-more{padding:14px 16px}.list-more .button{width:100%}}
 /* Aviso da janela de 90 dias nas Temperaturas: discreto, abaixo dos filtros. */
 .window-note{margin:6px 0 10px;color:var(--sf-info);font-size:13px;font-weight:600}
+/* Treinamentos > Como usar o Bopra (tutoriais.js): vídeos curtos do portal. */
+.training-tabs{margin:4px 0 22px}
+.tutorial-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px;margin-bottom:30px;border-radius:var(--sf-raio3);background:var(--sf-noite);color:var(--sf-papel)}
+.tutorial-hero-capa,.tutorial-capa{position:relative;display:block;width:100%;padding:0;border:0;border-radius:var(--sf-raio2);overflow:hidden;background:var(--sf-papel2);aspect-ratio:16/9;cursor:pointer}
+.tutorial-hero-capa img,.tutorial-capa img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s cubic-bezier(.16,1,.3,1)}
+.tutorial-hero-capa:hover img,.tutorial-capa:hover img{transform:scale(1.03)}
+.tutorial-play{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--sf-acento);box-shadow:var(--brilho);transition:transform .2s}
+.tutorial-play svg{width:28px;height:28px;margin-left:3px;fill:var(--sf-papel)}
+.tutorial-hero-capa:hover .tutorial-play,.tutorial-capa:hover .tutorial-play{transform:scale(1.08)}
+.tutorial-hero-apoio{margin:0 0 8px;color:var(--sf-menta);font-size:14px;font-weight:600}
+.tutorial-hero h2{margin:0 0 8px;font:800 clamp(28px,3vw,40px)/1.05 var(--titulo);letter-spacing:-.04em;color:var(--sf-papel)}
+.tutorial-hero-texto>p:not(.tutorial-hero-apoio){margin:0 0 18px;color:var(--sf-noiteTexto);font-size:15px;line-height:1.55}
+.tutorial-hero-acoes{display:flex;flex-wrap:wrap;gap:10px}
+.tutorial-progresso{display:grid;gap:8px;margin-top:22px;color:var(--sf-noiteTexto);font-size:13px}
+.tutorial-trilho{display:block;height:6px;border-radius:999px;background:color-mix(in srgb,var(--sf-papel) 14%,transparent);overflow:hidden}
+.tutorial-trilho i{display:block;height:100%;border-radius:inherit;background:var(--sf-menta)}
+.tutorial-trilha{margin-bottom:28px}
+.tutorial-trilha h2{margin:0 0 14px;font:700 22px/1.15 var(--titulo);letter-spacing:-.03em;color:var(--sf-tinta)}
+.tutorial-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.tutorial-card{display:flex;flex-direction:column;border:1px solid var(--sf-linha);border-radius:var(--sf-raio3);background:var(--sf-papel);overflow:hidden}
+.tutorial-card .tutorial-capa{border-radius:0}
+.tutorial-tempo{position:absolute;right:10px;bottom:10px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--sf-noite) 82%,transparent);color:var(--sf-papel);font:600 12px/1.4 var(--dado)}
+.tutorial-card-texto{display:flex;flex:1;flex-direction:column;padding:16px 18px 18px}
+.tutorial-card h3{margin:0 0 6px;font:700 19px/1.2 var(--titulo);letter-spacing:-.03em;color:var(--sf-tinta)}
+.tutorial-card-texto>p:not(.tutorial-card-rodape){margin:0 0 14px;color:var(--sf-tinta2);font-size:14px;line-height:1.55}
+.tutorial-card-rodape{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:auto 0 0;color:var(--sf-tinta3);font-size:13px}
+.tutorial-dialog{width:min(1040px,calc(100vw - 24px));max-width:1040px;max-height:calc(100vh - 24px)}
+.tutorial-player{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;padding:18px 21px 0}
+.tutorial-player video{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--sf-raio2);background:var(--sf-noite)}
+.tutorial-capitulos ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.tutorial-capitulos button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--sf-tinta2);font:600 14px/1.25 var(--texto);text-align:left;cursor:pointer}
+.tutorial-capitulos button:hover{background:var(--sf-papel2);color:var(--sf-tinta)}
+.tutorial-capitulos button[aria-current]{border-color:var(--sf-acentoFundo);background:var(--sf-acentoFundo);color:var(--sf-acentoForte)}
+.tutorial-capitulo-tempo{flex:none;min-width:34px;color:var(--sf-tinta3);font:500 12px var(--dado)}
+.tutorial-capitulos button[aria-current] .tutorial-capitulo-tempo{color:var(--sf-acento)}
+.tutorial-fazer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px 21px 21px;padding:16px 18px;border-radius:var(--sf-raio2);background:var(--sf-papel2)}
+.tutorial-fazer b{font:700 17px/1.2 var(--titulo);letter-spacing:-.02em;color:var(--sf-tinta)}
+.tutorial-fazer p{margin:2px 0 0;color:var(--sf-tinta2);font-size:14px}
+.tutorial-fazer.is-fim{background:var(--sf-acentoFundo)}
+.tutorial-fazer-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+@media(max-width:860px){.tutorial-hero{grid-template-columns:1fr;gap:18px;padding:16px}.tutorial-player{grid-template-columns:1fr;padding:14px 14px 0}.tutorial-capitulos ol{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.tutorial-fazer{flex-direction:column;align-items:stretch;margin:14px}.tutorial-fazer-acoes{justify-content:stretch}.tutorial-fazer-acoes .button{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.tutorial-hero-capa img,.tutorial-capa img,.tutorial-play{transition:none}}
+.tutorial-dialog .dialog-head::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5.5v13l10.5-6.5z'/%3E%3C/svg%3E")}
+.tutorial-player video{background:var(--sf-papel2)}

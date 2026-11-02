@@ -1,0 +1,24 @@
+{
+  "name": "bopra-tutoriais",
+  "version": "1.0.0",
+  "description": "Vídeos de 50 s que ensinam a usar o portal Bopra (aba Treinamentos > Como usar o Bopra)",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@remotion/cli": "4.0.529",
+    "@remotion/renderer": "4.0.529",
+    "@remotion/bundler": "4.0.529",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.529"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "lint": "tsc"
+  }
+}

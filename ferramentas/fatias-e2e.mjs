@@ -30,6 +30,8 @@ const SEGUNDOS = {
   portal: 22, recall: 106, 'recuperacao-app': 1, 'regras-do-servidor': 24, 'relatorios-pdf': 8,
   'sem-broto': 15, 'sem-dados-pessoais': 8, seo: 28, smoke: 2, treinamentos: 30,
   'validacao-rodada': 203, visual: 23,
+  // tutoriais: medido na rodada local de 02/11/2026 (6,7 s no desktop, 6,0 s no celular).
+  tutoriais: 7,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];
