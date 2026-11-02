@@ -35,8 +35,9 @@ describe('auditoria de cadastro', { tags: ['portal', 'site'] }, () => {
       await screen.getByRole('banner').getByRole('link', 'Solicitar acesso').tap();
     }
     await expect(browser).toHaveURL(/#contato$/);
-    await screen.getByText('Solicitar acesso de avaliação', { exact: true }).scrollIntoView();
-    await agent.assert('há um formulário com o título "Solicitar acesso de avaliação"');
+    // O título é conferido exato; o Jev fica só na confirmação, o fato novo da tela
+    // (na landing do celular cada pergunta ao Jev leva ~85 s e duas estouravam o tempo do teste).
+    await expect(screen.getByText('Solicitar acesso de avaliação', { exact: true })).toBeVisible();
 
     const antes = await contasNoServidor();
     const emailVisitante = `visitante.${unico()}@example.invalid`;
