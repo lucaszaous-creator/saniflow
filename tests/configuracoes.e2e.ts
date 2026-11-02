@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { deflateSync } from 'node:zlib';
+import { noServidor } from './apoio/estado.ts';
 
 // Configurações · identidade da consultoria nos relatórios
 // (docs/plano-ondas-1-4.md, item 1). A gestão preenche nome, registro, contato,
@@ -77,6 +78,59 @@ describe('configurações: identidade nos relatórios', { tags: ['portal', 'conf
       expect(pdf.texto).toContain('Assessoria técnica em segurança dos alimentos');
       expect(pdf.texto).toMatch(/pelo Bopra/);
       expect(pdf.imagens).toBeGreaterThanOrEqual(1);
+    } finally {
+      await app.open('/portal/#settings');
+      const voltar = screen.getByRole('button', 'Voltar ao cabeçalho padrão');
+      if (await voltar.count()) {
+        await browser.evaluate(() => { window.confirm = () => true; });
+        await voltar.tap();
+        await expect(screen.getByRole('status').filter({ hasText: 'cabeçalho padrão' }).first()).toBeVisible();
+      }
+    }
+  });
+
+  // Remover a logo (docs/auditoria-pre-cadastro-2026-11-01.md, "Funções ainda sem
+  // teste"): com a logo enviada, "Remover logo" tira a imagem da prévia e do
+  // servidor e mantém o resto da identidade; o botão volta a ser "Enviar logo".
+  test('"Remover logo" tira a logo da prévia e do servidor e mantém o nome', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev confere a tela' } : {}) }, async ({ app, screen, agent, browser }) => {
+    const nome = `${NOME} ${Math.random().toString(36).slice(2, 6)}`;
+    // O servidor local guarda identities[organização] = { nome, ..., logo: { mime, sha256 } | null }.
+    const identidadeNoServidor = async () => (await noServidor((o) => 'logo' in o && 'versao' in o && o.nome === nome))[0];
+    await app.open('/portal/#settings');
+    await expect(screen.getByRole('heading', 'Identidade nos relatórios')).toBeVisible();
+    try {
+      // O dado de que a remoção precisa: identidade salva com logo.
+      await screen.getByRole('textbox', 'Nome nos relatórios').fill(nome);
+      await screen.getByRole('button', 'Salvar identidade').tap();
+      await expect(screen.getByRole('status').filter({ hasText: 'Identidade salva' }).first()).toBeVisible();
+      const caminhoDoLogo = join(await mkdtemp(join(tmpdir(), 'bopra-logo-')), 'logo.png');
+      await writeFile(caminhoDoLogo, pngQuadrado());
+      await browser.locator('[data-identity-logo]').setInputFiles(caminhoDoLogo);
+      await expect(screen.getByRole('status').filter({ hasText: 'Logo atualizado' }).first()).toBeVisible();
+      await expect(browser.locator('[data-identity-preview-logo]')).toHaveCount(1);
+      await expect.poll(async () => (await identidadeNoServidor())?.logo?.sha256 ?? null, { message: 'a logo chegou ao servidor' }).toMatch(/^[0-9a-f]{64}$/);
+
+      // A remoção, pelo botão da tela.
+      await screen.getByRole('button', 'Remover logo').tap();
+      await expect(screen.getByRole('status').filter({ hasText: 'Logo removido' }).first()).toBeVisible();
+      await expect(browser.locator('[data-identity-preview-logo]')).toHaveCount(0);
+      await expect(screen.getByRole('button', 'Remover logo')).toHaveCount(0);
+
+      // O servidor guardou a identidade sem logo e com o mesmo nome.
+      await expect.poll(async () => { const i = await identidadeNoServidor(); return i ? { logo: i.logo, nome: i.nome } : 'sem identidade'; })
+        .toEqual({ logo: null, nome });
+
+      // Recarregar mostra o que o servidor guardou: nome mantido, sem logo.
+      await app.open(`/portal/?r=${Date.now()}#settings`);
+      await expect(browser).toHaveURL(/\/portal\/\?r=\d+#settings$/);
+      await expect(screen.getByRole('textbox', 'Nome nos relatórios')).toHaveValue(nome);
+      await expect(browser.locator('[data-identity-preview-logo]')).toHaveCount(0);
+      await expect(screen.getByRole('button', 'Remover logo')).toHaveCount(0);
+      const enviar = browser.locator('.identity-logo-actions label.identity-file');
+      await expect(enviar).toHaveText('Enviar logo');
+
+      await enviar.scrollIntoView();
+      await agent.assert('abaixo do título "Logo" aparece o botão "Enviar logo"', { vision: 'only' });
     } finally {
       await app.open('/portal/#settings');
       const voltar = screen.getByRole('button', 'Voltar ao cabeçalho padrão');
