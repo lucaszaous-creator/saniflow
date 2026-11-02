@@ -8,7 +8,8 @@
 // a ordem.
 //
 // As fatias se equilibram pelo tempo de cada arquivo medido na main (run
-// 40853987805, alvo celular; o desktop leva o mesmo). Arquivo sem medida
+// 40853987805, alvo celular; o desktop leva o mesmo; os arquivos de 01/11/2026
+// foram medidos na rodada local final). Arquivo sem medida
 // conta como PADRAO_S. Arquivo novo e lento entra na tabela no mesmo PR.
 //
 // Uso: node ferramentas/fatias-e2e.mjs <fatia> <total>
@@ -16,11 +17,11 @@
 import { readdirSync } from 'node:fs';
 
 const SEGUNDOS = {
-  'acao-5w2h-referencia': 26, alergenos: 78, aparelhos: 2, appcc: 33, aprovacao: 38,
-  avisos: 5, 'boas-praticas': 16, 'checkin-rotinas': 15, configuracoes: 6, cronograma: 6,
-  demonstracao: 4, etiquetas: 118, exportacao: 25, financeiro: 24, gestao: 16,
+  'acao-5w2h-referencia': 26, alergenos: 78, aparelhos: 2, appcc: 33, aprovacao: 38, 'auditoria-cadastro': 105,
+  avisos: 5, 'boas-praticas': 16, 'checkin-rotinas': 15, clientes: 18, configuracoes: 6, cronograma: 6,
+  demonstracao: 4, equipamentos: 10, etiquetas: 118, exportacao: 25, financeiro: 24, fornecedores: 9, gestao: 16,
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
-  marca: 8, 'modelos-peso-condicoes': 52, mural: 12, 'nota-do-dia': 4, ocorrencias: 19,
+  marca: 8, 'matriz-funcoes': 77, 'modelos-peso-condicoes': 52, mural: 12, 'nota-do-dia': 4, ocorrencias: 19,
   'portal-areas': 63, 'portal-funcionalidades': 200, 'portal-mapa': 73, 'portal-modelos': 27,
   portal: 22, recall: 106, 'recuperacao-app': 1, 'regras-do-servidor': 24, 'relatorios-pdf': 8,
   'sem-broto': 15, 'sem-dados-pessoais': 8, seo: 28, smoke: 2, treinamentos: 21,

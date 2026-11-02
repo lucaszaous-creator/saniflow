@@ -1,6 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 
 // Manutenção, chamados e calibração por equipamento (docs/varredura-concorrentes-2026-10-28.md, G9).
 // Da leitura fora da faixa sai um chamado ligado a ela; a gestão atende e
@@ -56,6 +57,7 @@ async function equipeNova(browser: any, nome: string): Promise<{ email: string; 
     return { email, senha };
   }, [nome, SENHA]);
   await lembrarDeDesativar(browser, nova.email);
+  await liberarSenhaProvisoria(nova.email, nova.senha);
   return nova;
 }
 

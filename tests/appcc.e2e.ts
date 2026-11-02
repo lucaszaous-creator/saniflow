@@ -159,6 +159,9 @@ describe('plano APPCC', { tags: ['portal', 'appcc', 'pdf'], session: 'rt' }, () 
       ? `há um cartão com o título "Cocção" que mostra o texto "${decisao}"`
       : `a linha da etapa "Cocção" na tabela mostra o texto "${decisao}"`, { vision: 'only' });
     await browser.evaluate(() => document.querySelector('.appcc-family')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await agent.assert('há um fluxo de etapas em caixas lado a lado, ligadas por setas, que começa em "Cocção"', { vision: 'only' });
+    // Um fato por pergunta (CLAUDE.md): a ordem do fluxo é medida; o Jev confere a primeira caixa.
+    const primeira = await browser.evaluate(() => document.querySelector('.appcc-family .appcc-flow li')?.textContent?.trim() ?? '');
+    expect(primeira, 'o fluxo da família começa na cocção').toMatch(/^Cocção/);
+    await agent.assert(`na seção "Fluxos por família de preparação", a primeira caixa do primeiro fluxo é "${primeira}"`, { vision: 'only' });
   });
 });

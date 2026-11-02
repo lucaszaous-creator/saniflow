@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Identidade da consultoria nos relatórios (docs/plano-ondas-1-4.md, item 1).
 const origin='http://localhost:4173';
@@ -77,6 +78,7 @@ test('equipe da cozinha lê a identidade mas não altera; sem CSRF nada muda',as
   const senha='MembroTeste123!';
   const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome:'Equipe',email:'equipe@example.invalid',senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(criado.statusCode,200,criado.body);
+  await trocarSenhaProvisoria(app,{email:'equipe@example.invalid',senha});
   const equipe=await login(app,{email:'equipe@example.invalid',senha});
   assert.equal((await ler(app,equipe)).statusCode,200);
   assert.equal((await salvar(app,equipe,0,{nomeDeExibicao:'Invasão'})).statusCode,403);

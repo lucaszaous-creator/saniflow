@@ -1,6 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 
 // Mural de avisos (docs/plano-ondas-1-4.md, item 11): a gestão publica um
 // aviso e vê quem leu e quem falta; a equipe da cozinha confirma "Li e entendi".
@@ -21,6 +22,7 @@ async function equipeNova(browser: any, nome: string): Promise<{ email: string; 
     return { email, senha };
   }, [nome, SENHA]);
   await lembrarDeDesativar(browser, nova.email);
+  await liberarSenhaProvisoria(nova.email, nova.senha);
   return nova;
 }
 

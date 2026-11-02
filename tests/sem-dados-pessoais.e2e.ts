@@ -27,7 +27,11 @@ const lerPagina = () => {
   const links = [...new Set([...document.querySelectorAll<HTMLAnchorElement>('a[href]')]
     .map((a) => a.href.split('#')[0])
     .filter((h) => h.startsWith(location.origin) && /\/(es\/)?guias\/[^/]+\.html$/.test(h)))];
-  return { texto: document.body.innerText, html: document.documentElement.outerHTML, autores, links };
+  // Os rótulos e campos dos formulários pedem dados do VISITANTE ("Telefone ou
+  // WhatsApp (opcional)" no pedido de acesso): não são contato do dono e saem da busca.
+  const copia = document.documentElement.cloneNode(true) as HTMLElement;
+  copia.querySelectorAll('form label, form input, form textarea, form select').forEach((n) => n.remove());
+  return { texto: document.body.innerText, html: copia.outerHTML, autores, links };
 };
 
 describe('sem dados pessoais do dono no site', { tags: ['conteudo'] }, () => {

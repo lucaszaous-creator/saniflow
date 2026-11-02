@@ -46,7 +46,9 @@ export async function registerMembers(app,{env,authAdmin,requireWebOrigin,requir
     if(result.error&&result.error.status!==404)throw fail(503,'Não foi possível confirmar o provisionamento Auth.');
     if(!result.data?.user){
       result=await admin.createUser({id:reservation.usuarioId,email,password:body.senha,email_confirm:true,
-        user_metadata:{display_name:body.nome.trim()},app_metadata:{saniflowProvision:{organizationId:reservation.organizacaoId,operationId:body.operacaoId,nonce:reservation.nonce}}});
+        user_metadata:{display_name:body.nome.trim()},app_metadata:{saniflowProvision:{organizationId:reservation.organizacaoId,operationId:body.operacaoId,nonce:reservation.nonce},
+          // A3: a senha que o gestor definiu é provisória; a pessoa troca no primeiro acesso.
+          trocaDeSenhaObrigatoria:true}});
       // A concurrent retry or a lost ACK may have created this exact UUID.
       if(result.error)result=await admin.getUserById(reservation.usuarioId);
     }

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 const origin='http://localhost:4173',password='MembroLocal123!';
 async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());await startLocalTrial(app);for(const other of options?.additionalOrganizations||[])await startLocalTrial(app,{credentials:{email:other.email,senha:other.senha}});return app;}
@@ -15,7 +16,12 @@ async function webLogin(app,credentials=localCredentials){
   return {origin,cookie:response.headers['set-cookie'].map(value=>value.split(';')[0]).join('; '),'x-csrf-token':response.json().csrfToken};
 }
 const input=(overrides={})=>({operacaoId:randomUUID(),nome:'Membro de teste',email:'membro@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}],...overrides});
-const create=(app,headers,body=input())=>app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:body});
+// A3: o membro criado passa pela troca da senha provisória (support/troca-de-senha.js).
+const create=async(app,headers,body=input())=>{
+  const response=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:body});
+  if(response.statusCode===200&&response.json().membro?.ativo)await trocarSenhaProvisoria(app,{email:body.email,senha:body.senha},{seNecessario:true});
+  return response;
+};
 const edit=(app,headers,member,overrides={})=>app.inject({method:'PATCH',url:'/v1/portal/membros/'+member.id,headers,payload:{operacaoId:randomUUID(),versaoBase:member.versao,nome:member.nome,perfil:member.perfil,ativo:member.ativo,unidades:member.unidades,...overrides}});
 async function mobileLogin(app,email){
   const response=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email,senha:password}});
@@ -115,7 +121,7 @@ test('JSON preserva hashes, acessos e auditoria no reinício sem senha ou tokens
   const member=(await create(app,admin)).json().membro,session=await mobileLogin(app,member.email);
   const bytes=await readFile(options.statePath,'utf8'),state=JSON.parse(bytes);
   assert.equal(bytes.includes(password),false);assert.equal(bytes.includes(localCredentials.senha),false);assert.equal(bytes.includes(session.token),false);assert.equal(bytes.includes(session.renovacao),false);
-  assert.equal(state.users.find(user=>user.id===member.id).password.algorithm,'scrypt');assert.equal(state.sessionMetadata.filter(row=>!row.revokedAt).length,2);assert.equal(state.sessionMetadata.filter(row=>row.revokedAt).length,1);
+  assert.equal(state.users.find(user=>user.id===member.id).password.algorithm,'scrypt');assert.equal(state.sessionMetadata.filter(row=>!row.revokedAt).length,3,'gestão, troca da senha provisória e app do membro');assert.equal(state.sessionMetadata.filter(row=>row.revokedAt).length,1);
   assert.equal(state.audit.find(event=>event.targetId===member.id).actorId,localIds.user);
   await app.close();const restarted=await setup(t,options),newSession=await mobileLogin(restarted,member.email);
   assert.equal(newSession.profissionalId,member.id);

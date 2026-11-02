@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { contaLocal } from './lotes-locais.mjs';
 import { CATEGORIAS_DE_OCORRENCIA } from '../src/ocorrencias.js';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Ocorrências e reclamações (G8, docs/varredura-concorrentes-2026-10-28.md).
 // 1) A regra do portal (site/portal/ocorrencias.js) segue os casos do núcleo
@@ -43,6 +44,7 @@ async function cenario(){
   const {app,headers:admin}=conta;
   const membro=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Lia Cozinha',email:'lia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(membro.statusCode,200,membro.body);
+  await trocarSenhaProvisoria(app,{email:'lia@example.invalid',senha:password});
   const bearer=async credentials=>{const r=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:credentials});assert.equal(r.statusCode,200,r.body);return {authorization:'Bearer '+r.json().token};};
   const equipe=await bearer({email:'lia@example.invalid',senha:password}),gestao=await bearer(localCredentials);
   const sync=async(h,change)=>(await app.inject({method:'POST',url:'/v1/sincronizacao/alteracoes',headers:h,payload:[change]})).json();

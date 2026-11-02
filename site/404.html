@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F6F5F0">
+<!-- Servida pelo Caddy (handle_errors 404) em qualquer caminho: <base> faz os endereços valerem a partir da raiz. Fora do índice e do sitemap. -->
+<base href="/">
+<meta name="robots" content="noindex">
+<title>Página não encontrada | Bopra</title>
+<link rel="icon" href="brand/bopra-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css?v=20261101-1">
+<style>
+  .nf{min-height:100vh;display:flex;flex-direction:column}
+  .nf-top{padding:20px 0}
+  .nf-main{flex:1;display:flex;align-items:center;padding:24px 0 64px}
+  .nf-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:stretch}
+  .nf-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px}
+  .nf-card h1{font-size:clamp(36px,6vw,56px);font-weight:800;letter-spacing:-.04em;margin:0 0 16px}
+  .nf-card p{margin:0 0 24px;color:var(--ink2);font-size:17px}
+  .nf-actions{display:flex;flex-wrap:wrap;gap:12px}
+  .nf-dark{background:var(--dark);color:#fff;border-radius:24px;padding:32px;display:flex;flex-direction:column;gap:12px}
+  .nf-dark h2{font-size:26px;margin:0;color:#fff}
+  .nf-dark p{margin:0;color:var(--tint2)}
+  .nf-dark .button{align-self:flex-start;margin-top:8px}
+  .nf-es{margin-top:20px;color:var(--mute);font-size:15px}
+  @media(max-width:760px){.nf-grid{grid-template-columns:1fr}.nf-card,.nf-dark{padding:24px}}
+</style>
+</head>
+<body>
+<div class="nf">
+  <header class="nf-top"><div class="container"><a class="brand" href="./" aria-label="Bopra, página inicial"><img src="brand/bopra-logotipo.svg" alt="Bopra" height="30" width="80"></a></div></header>
+  <main class="nf-main" id="conteudo">
+    <div class="container nf-grid">
+      <section class="nf-card" aria-labelledby="nf-titulo">
+        <h1 id="nf-titulo">Página não encontrada</h1>
+        <p>O endereço que você abriu não existe ou mudou de lugar. Confira o link ou siga por um destes caminhos.</p>
+        <div class="nf-actions">
+          <a class="button button-primary" href="./">Ir para a página inicial</a>
+          <a class="button button-secondary" href="guias/">Ver os guias</a>
+        </div>
+        <p class="nf-es" lang="es">¿Buscabas el sitio en español? <a href="es/">Ir a la página en español</a>.</p>
+      </section>
+      <aside class="nf-dark" aria-labelledby="nf-acesso">
+        <h2 id="nf-acesso">Quer conhecer o Bopra?</h2>
+        <p>Peça uma avaliação de 14 dias, sem cartão. A resposta chega no seu e-mail.</p>
+        <a class="button button-light" href="./#contato">Solicitar acesso</a>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

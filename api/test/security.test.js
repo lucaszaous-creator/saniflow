@@ -123,7 +123,7 @@ test('login recusa corpo inválido antes de acessar Auth',async t=>{
   assert.equal(response.statusCode,400);
   const unknown=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',headers:{origin},payload:{email:'test@example.invalid',senha:'FakePassword123!',organizationId:'foreign'}});
   assert.equal(unknown.statusCode,400);
-  assert.deepEqual(unknown.json(),{erro:'Revise os campos enviados.'});
+  assert.deepEqual(unknown.json(),{erro:'Revise os campos enviados.',codigo:'DADOS_INVALIDOS'});
 });
 
 test('sessão revogada no banco recebe 401 em vez de falha de infraestrutura',async t=>{

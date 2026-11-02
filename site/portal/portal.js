@@ -16,8 +16,15 @@
   // Entrada em português ou espanhol: ?lang=es, a última escolha ou o idioma
   // do navegador. Depois de entrar vale o idioma da conta (i18n.js); quem
   // troca o idioma aqui, na entrada, leva essa escolha para a conta.
+  // Site público: em produção o portal fica em app.DOMINIO e o site em DOMINIO
+  // (deployment.js, com o domínio trocado por ferramentas/publicar-site.mjs).
+  // No localhost, no build da avaliação e na demonstração servida pelo próprio
+  // site, tudo está na mesma origem e o caminho relativo vale.
+  const SITE=(()=>{try{const url=new URL(window.BopraDeployment?.site||'');if(url.protocol==='https:'&&!url.hostname.endsWith('.example')&&url.origin!==location.origin)return `${url.origin}/`;}catch{}return '../';})();
+  // Links do HTML para fora do portal (termos, contato, guias...) vão ao site; os assets ficam.
+  document.querySelectorAll('a[href^="../"]').forEach(link=>{const path=link.getAttribute('href').slice(3);if(!/^(portal|brand|alergenos|redefinir-senha)\//.test(path))link.setAttribute('href',SITE+path);});
   const ENTRADA={
-    pt:{painel:'Sobre o Bopra',voltarLogo:'Bopra, voltar ao site',site:'../index.html',idioma:'Idioma',
+    pt:{painel:'Sobre o Bopra',voltarLogo:'Bopra, voltar ao site',site:`${SITE}index.html`,idioma:'Idioma',
       titulo:'Da visita à evidência. Da produção ao controle.',
       apoioPainel:'Uma operação conectada por unidade, com registros de campo, ações, documentos e identificação da produção.',
       item1:'<b>Visitas e rotinas</b> Checklists, evidências e histórico.',
@@ -26,10 +33,10 @@
       acesse:'Acesse sua operação',apoio:'Entre com o e-mail e a senha cadastrados pela sua organização.',
       email:'E-mail',emailExemplo:'voce@empresa.com.br',senha:'Senha',esqueci:'Esqueci minha senha',senhaExemplo:'Sua senha',
       mostrar:'Mostrar',ocultar:'Ocultar',entrar:'Entrar na minha conta',conectando:'Conectando…',
-      nota:'Ainda não tem acesso? <a href="../index.html#contato">Solicite uma avaliação de 14 dias</a>, sem cartão.',
-      termos:'Ao entrar, você concorda com os <a href="../termos.html">Termos de Uso</a> e a <a href="../privacidade.html">Política de Privacidade</a>.',
+      nota:`Ainda não tem acesso? <a href="${SITE}index.html#contato">Solicite uma avaliação de 14 dias</a>, sem cartão.`,
+      termos:`Ao entrar, você concorda com os <a href="${SITE}termos.html">Termos de Uso</a> e a <a href="${SITE}privacidade.html">Política de Privacidade</a>.`,
       voltar:'Voltar ao site',sessao:'Sessão protegida'},
-    es:{painel:'Sobre Bopra',voltarLogo:'Bopra, volver al sitio',site:'../es/index.html',idioma:'Idioma',
+    es:{painel:'Sobre Bopra',voltarLogo:'Bopra, volver al sitio',site:`${SITE}es/index.html`,idioma:'Idioma',
       titulo:'De la visita a la evidencia. De la producción al control.',
       apoioPainel:'Una operación conectada por unidad, con registros de campo, acciones, documentos e identificación de la producción.',
       item1:'<b>Visitas y rutinas</b> Checklists, evidencias e historial.',
@@ -38,8 +45,8 @@
       acesse:'Accede a tu operación',apoio:'Ingresa con el correo y la contraseña registrados por tu organización.',
       email:'Correo electrónico',emailExemplo:'tu@empresa.com',senha:'Contraseña',esqueci:'¿Olvidaste tu contraseña?',senhaExemplo:'Tu contraseña',
       mostrar:'Mostrar',ocultar:'Ocultar',entrar:'Ingresar a mi cuenta',conectando:'Conectando…',
-      nota:'¿Aún no tienes acceso? <a href="../es/index.html#contato">Solicita una evaluación de 14 días</a>, sin tarjeta.',
-      termos:'Al ingresar, aceptas los <a href="../es/terminos.html">Términos de uso</a> y la <a href="../es/privacidad.html">Política de privacidad</a>.',
+      nota:`¿Aún no tienes acceso? <a href="${SITE}es/index.html#contato">Solicita una evaluación de 14 días</a>, sin tarjeta.`,
+      termos:`Al ingresar, aceptas los <a href="${SITE}es/terminos.html">Términos de uso</a> y la <a href="${SITE}es/privacidad.html">Política de privacidad</a>.`,
       voltar:'Volver al sitio',sessao:'Sesión protegida'}
   };
   let idiomaEntrada='pt';
@@ -245,7 +252,16 @@
   // demonstração é de uma empresa no Brasil.
   const SERVICO_DA_AREA={legislation:'legislacao'};
   function hasService(service){return !account?.region||account.region.servicos?.includes(service)===true;}
-  function isAllowed(view){if(SERVICO_DA_AREA[view]&&!hasService(SERVICO_DA_AREA[view]))return false;if(account&&view==='team'&&account.canManageUnits)return true;return accessByRole[currentPerson().role]?.includes(view)??view==='dashboard';}
+  // Áreas que dependem de um módulo liberado na unidade (unit_memberships.modules):
+  // o menu segue o que a pessoa recebeu, não só o perfil. A gestão tem todos.
+  const MODULO_DA_AREA={lots:'validades',routines:'visitas',temperatures:'temperaturas'};
+  function hasModule(view){
+    const module=MODULO_DA_AREA[view];
+    if(!account||!module||account.canManageUnits)return true;
+    const byModule=account.readUnitsByModule||(accountRole()==='Equipe da cozinha'?account.writeUnitsByModule:null);
+    return !byModule||(byModule[module]||[]).length>0;
+  }
+  function isAllowed(view){if(SERVICO_DA_AREA[view]&&!hasService(SERVICO_DA_AREA[view]))return false;if(!hasModule(view))return false;if(account&&view==='team'&&account.canManageUnits)return true;return accessByRole[currentPerson().role]?.includes(view)??view==='dashboard';}
   function scopedUnits(){if(account)return activeUnitId==='all'?data.units:data.units.filter(unit=>unit.id===activeUnitId);const person=currentPerson();return person.role==='Responsável técnica'?data.units:data.units.filter(unit=>unit.name===person.unit);}
   function scopedPeople(){if(account)return activeUnitId==='all'?data.team:data.team.filter(person=>person.unitIds?.includes(activeUnitId));const person=currentPerson();return person.role==='Responsável técnica'?data.team:data.team.filter(item=>item.name===person.name||item.unit===person.unit);}
   function inScope(items){if(account)return activeUnitId==='all'?items:items.filter(item=>(item._unitId||item.unitId)===activeUnitId);const person=currentPerson();return person.role==='Responsável técnica'?items:items.filter(item=>!item.unit||item.unit===person.unit||item.unit==='Todas as unidades');}
@@ -674,7 +690,7 @@
   function enterAccount(user,snapshot,view=location.hash.slice(1)){
     const source=snapshot?.dados??snapshot?.data??snapshot?.snapshot??snapshot;
     if(!source||typeof source!=='object')throw new Error('A API não devolveu os dados da operação.');
-    account={...user,canManageUnits:source.canManageUnits===true,canManageTemplates:source.canManageTemplates===true,canSeeCosts:source.canSeeCosts===true,organization:snapshot.organizacao??snapshot.organization??user.organization,canWriteVisits:source.canWriteVisits===true,writeModules:source.writeModules&&typeof source.writeModules==='object'?source.writeModules:{},writeUnitsByModule:source.writeUnitsByModule&&typeof source.writeUnitsByModule==='object'?source.writeUnitsByModule:{}};
+    account={...user,canManageUnits:source.canManageUnits===true,canManageTemplates:source.canManageTemplates===true,canSeeCosts:source.canSeeCosts===true,organization:snapshot.organizacao??snapshot.organization??user.organization,canWriteVisits:source.canWriteVisits===true,writeModules:source.writeModules&&typeof source.writeModules==='object'?source.writeModules:{},writeUnitsByModule:source.writeUnitsByModule&&typeof source.writeUnitsByModule==='object'?source.writeUnitsByModule:{},readUnitsByModule:source.readUnitsByModule&&typeof source.readUnitsByModule==='object'?source.readUnitsByModule:null};
     reportFilters.unit='all';reportFilters.range='Últimos 30 dias';reportFilters.model='all';
     data=Object.fromEntries(Object.keys(defaultData).map(key=>[key,Array.isArray(source[key])?source[key]:[]]));
     if(temperatureFilters.equipment!=='all'&&!data.equipment.some(item=>item.id===temperatureFilters.equipment)&&!data.temperatures.some(item=>item._equipmentId===temperatureFilters.equipment))temperatureFilters.equipment='all';
@@ -732,9 +748,18 @@
     }
     i18n.definir(next);
   }
+  // Senha inicial dada pelo gestor: a troca (troca-de-senha.js) vem antes de qualquer dado,
+  // porque a API recusa as outras rotas com TROCA_DE_SENHA_OBRIGATORIA.
+  function requirePasswordChange(user){
+    if(!user?.mustChangePassword)return Promise.resolve();
+    const troca=window.BopraTrocaDeSenha;
+    if(typeof troca?.exigirTrocaDeSenha!=='function')return Promise.reject(new Error('Esta conta precisa trocar a senha, mas a tela de troca não carregou. Atualize a página e tente novamente.'));
+    return new Promise((resolve,reject)=>troca.exigirTrocaDeSenha(user,{api,aoConcluir:resolve,aoCancelar:()=>reject(new Error('Troque a senha inicial para entrar na conta.'))}));
+  }
   async function restoreAccount(){
     if(demoOnly)return;
     const user=await api?.restoreSession();if(!user)return;
+    try{await requirePasswordChange(user);}catch(failure){await api.signOut().catch(()=>{});const error=document.getElementById('login-error');error.textContent=failure.message;error.hidden=false;return;}
     try{const snapshot=await api.loadSnapshot();await applyAccountLanguage(user);enterAccount(user,snapshot);}
     catch{document.getElementById('login-error').textContent='Sua sessão existe, mas não foi possível carregar os dados da organização. Tente novamente.';document.getElementById('login-error').hidden=false;}
   }
@@ -765,7 +790,8 @@
   }
   function field(label,name,type='text',placeholder='',required=true,attrs='',value='') { return `<label class="field-label">${escapeHtml(label)}<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" ${required?'required':''} placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" ${attrs}></label>`; }
   function selectField(label,name,options,selected=options[0]){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${options.map(v=>`<option value="${escapeHtml(v)}" ${v===selected?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select></label>`;}
-  function selectChoiceField(label,name,choices,selected=choices[0]?.value){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${choices.map(item=>`<option value="${escapeHtml(item.value)}" ${item.value===selected?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></label>`;}
+  // Com `optional`, a opção vazia (ex.: UF "Não informada") vale como resposta: sem `required`.
+  function selectChoiceField(label,name,choices,selected=choices[0]?.value,{optional=false}={}){return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}"${optional?'':' required'}>${choices.map(item=>`<option value="${escapeHtml(item.value)}" ${item.value===selected?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></label>`;}
   function selectRecordsField(label,name,records,{value=record=>record.id,text=record=>record.name,selected=''}={}){
     const eligible=records.filter(record=>value(record));
     return `<label class="field-label">${escapeHtml(label)}<select name="${escapeHtml(name)}" required>${eligible.map(record=>{const key=String(value(record));return `<option value="${escapeHtml(key)}" ${key===selected?'selected':''}>${escapeHtml(text(record))}</option>`;}).join('')}</select></label>`;
@@ -947,7 +973,7 @@
     if(unit?.timeZone&&!zones.includes(unit.timeZone))zones.push(unit.timeZone);
     const states=['','AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
     openForm({title:unit?'Editar cadastro da unidade':'Adicionar unidade à organização',kicker:'Unidades',submit:'Salvar unidade',
-      fields:`${field('Nome da unidade','name','text','Nome da operação',true,'maxlength="160"',unit?.name||'')}${selectChoiceField('Segmento','segment',segments,unit?.segment||'restaurante')}${hasService('cnpj')?field('CNPJ (opcional)','cnpj','text','14 dígitos',false,'maxlength="18"',unit?.cnpj||''):''}${hasService('uf')?`<div class="grid-two">${field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${selectChoiceField('UF','state',states.map(value=>({value,label:value||'Não informada'})),unit?.stateCode||'')}</div>`:field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${field('Responsável local','responsible','text','Nome do contato na unidade',false,'maxlength="160"',unit?.localResponsible||'')}${selectChoiceField('Fuso horário','zone',zones.map(value=>({value,label:value.replace(/^(America|Pacific)\//,'').replace('Argentina/','').replaceAll('_',' ')})),unit?.timeZone||zones[0])}`,
+      fields:`${field('Nome da unidade','name','text','Nome da operação',true,'maxlength="160"',unit?.name||'')}${selectChoiceField('Segmento','segment',segments,unit?.segment||'restaurante')}${hasService('cnpj')?field('CNPJ (opcional)','cnpj','text','14 dígitos',false,'maxlength="18"',unit?.cnpj||''):''}${hasService('uf')?`<div class="grid-two">${field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${selectChoiceField('UF','state',states.map(value=>({value,label:value||'Não informada'})),unit?.stateCode||'',{optional:true})}</div>`:field('Município','municipality','text','Cidade',false,'maxlength="120"',unit?.municipality||'')}${field('Responsável local','responsible','text','Nome do contato na unidade',false,'maxlength="160"',unit?.localResponsible||'')}${selectChoiceField('Fuso horário','zone',zones.map(value=>({value,label:value.replace(/^(America|Pacific)\//,'').replace('Argentina/','').replaceAll('_',' ')})),unit?.timeZone||zones[0])}`,
       hint:'O cadastro pertence à organização conectada e será registrado na trilha de auditoria. A equipe da cozinha só terá acesso após receber um vínculo com a unidade.',
       onSubmit:async form=>{
         const name=String(form.get('name')||'').trim(),cnpj=String(form.get('cnpj')||'').replace(/[.\/\-\s]/g,'');
@@ -1677,6 +1703,8 @@
       if(!api)throw new Error('O serviço seguro de autenticação não está configurado.');
       const user=await api.signIn(email,password);
       authenticated=true;
+      form.elements.senha.value='';
+      await requirePasswordChange(user);
       const snapshot=await api.loadSnapshot();
       form.elements.senha.value='';
       await applyAccountLanguage(user);

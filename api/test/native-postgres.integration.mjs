@@ -97,6 +97,16 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const uploaded=await app.inject({method:'POST',url:'/v1/portal/documentos/'+doc+'/arquivo',headers,payload:{nome:'manual.pdf',conteudo:bytes.toString('base64')}});
   assert.equal(uploaded.statusCode,201,uploaded.body);
   const path=uploaded.json().caminho;
+  // PDF repetido: o mesmo arquivo para o mesmo documento reaproveita o objeto.
+  const objects=async()=>(await admin.query("select count(*)::int as n from storage.objects where bucket_id='saniflow-documentos' and name like $1",[orgs[0]+'/'+unit+'/'+doc+'/%'])).rows[0].n;
+  const repeated=await app.inject({method:'POST',url:'/v1/portal/documentos/'+doc+'/arquivo',headers,payload:{nome:'manual de novo.pdf',conteudo:bytes.toString('base64')}});
+  assert.equal(repeated.statusCode,200,repeated.body);assert.equal(repeated.json().caminho,path);assert.equal(repeated.json().reaproveitado,true);
+  assert.equal(await objects(),1);
+  // A5: sem sessão, o corpo nem é lido: JSON quebrado é recusado pela sessão, não pelo parser.
+  const anonymous=await app.inject({method:'POST',url:'/v1/portal/documentos/'+doc+'/arquivo',headers:{origin,'content-type':'application/json'},payload:'{quebrado'});
+  assert.equal(anonymous.statusCode,403,anonymous.body);
+  const noBearer=await app.inject({method:'POST',url:'/v1/documentos/'+doc+'/arquivo',headers:{'content-type':'application/json'},payload:'{quebrado'});
+  assert.equal(noBearer.statusCode,401,noBearer.body);
   assert.ok((await first.c.storage.from('saniflow-documentos').download(path)).error);
   await admin.query("update public.synced_records set body=body||jsonb_build_object('arquivoCaminho',$2::text) where record_id=$1",[doc,path]);
   const own=await first.c.storage.from('saniflow-documentos').download(path);assert.equal(own.error,null);assert.deepEqual(Buffer.from(await own.data.arrayBuffer()),bytes);
@@ -845,6 +855,27 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   assert.deepEqual(replay.json(),response.json());
   assert.equal((await backend.createClient().auth.signInWithPassword({email:payload.email,password})).error,null);
   assert.equal((await admin.query('select count(*)::int as n from public.organization_memberships where organization_id=$1',[orgs[0]])).rows[0].n,2);
+  // A3: a senha do gestor é provisória. Entrar avisa; dados ficam fechados até a troca.
+  const member=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',remoteAddress:'198.51.100.31',headers:{origin},payload:{email:payload.email,senha:password}});
+  assert.equal(member.statusCode,200,member.body);assert.equal(member.json().trocaDeSenhaObrigatoria,true);
+  const memberHeaders={origin,cookie:member.cookies.map(c=>c.name+'='+c.value).join('; '),'x-csrf-token':member.cookies.find(c=>c.name==='__Host-sf_csrf').value};
+  const blocked=await app.inject({url:'/v1/portal/snapshot',headers:memberHeaders});
+  assert.equal(blocked.statusCode,403);assert.equal(blocked.json().codigo,'TROCA_DE_SENHA_OBRIGATORIA');
+  assert.equal((await app.inject({url:'/v1/web/acesso/sessao',headers:memberHeaders})).json().usuario.trocaDeSenhaObrigatoria,true);
+  const wrong=await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:memberHeaders,payload:{senhaAtual:'Errada-Senha!123',novaSenha:nextPassword}});
+  assert.equal(wrong.json().codigo,'SENHA_ATUAL_INCORRETA');
+  const weak=await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:memberHeaders,payload:{senhaAtual:password,novaSenha:'minusculasapenas'}});
+  assert.equal(weak.statusCode,400);assert.equal(weak.json().codigo,'SENHA_FRACA');
+  const changed=await app.inject({method:'POST',url:'/v1/web/acesso/trocar-senha',headers:memberHeaders,payload:{senhaAtual:password,novaSenha:nextPassword}});
+  assert.equal(changed.statusCode,200,changed.body);
+  assert.equal((await app.inject({url:'/v1/portal/snapshot',headers:memberHeaders})).statusCode,200);
+  const flag=await admin.query("select raw_app_meta_data ? 'trocaDeSenhaObrigatoria' as pending from auth.users where email=$1",[payload.email]);
+  assert.equal(flag.rows[0].pending,false);
+  assert.ok((await backend.createClient().auth.signInWithPassword({email:payload.email,password})).error);
+  assert.equal((await backend.createClient().auth.signInWithPassword({email:payload.email,password:nextPassword})).error,null);
+  // B1: senha só com minúsculas não cria membro e diz por quê.
+  const lower=await app.inject({method:'POST',url:'/v1/portal/membros',headers,payload:{...payload,operacaoId:randomUUID(),email:'member-lower@example.invalid',senha:'minusculasapenas'}});
+  assert.equal(lower.statusCode,400);assert.equal(lower.json().codigo,'SENHA_FRACA');
  });
  await t.test('sessão/refresh são armazenados somente como hash; rotação e replay revogam família',async()=>{
   const row=(await admin.query('select * from auth.sessions where id=$1',[first.session.session_id])).rows[0];

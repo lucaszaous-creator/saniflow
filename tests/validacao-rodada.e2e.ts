@@ -1,6 +1,7 @@
 import { describe, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 
 // Validação, no navegador, dos achados da rodada de testes de 28/10/2026
 // (docs/rodada-de-testes-2026-10-28.md) que o portal mostra. Cada caso
@@ -619,6 +620,7 @@ describe('validação da rodada de testes (portal.js, perfil da equipe)', { tags
       await novo.getByRole('checkbox', 'Cozinha local de teste').check();
       await novo.getByRole('button', 'Criar login local').tap();
       await expect(novo).toBeHidden();
+      await liberarSenhaProvisoria(email, senha);
       // Entrar com o membro troca os cookies deste navegador; a sessão "rt"
       // continua valendo no servidor para os outros testes.
       await esquecerCookies(browser);

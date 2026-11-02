@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Financeiro da consultoria (docs/varredura-concorrentes-2026-10-28.md, G13).
 // 1) A conta da margem do portal (site/portal/financeiro.js) segue os casos de
@@ -154,6 +155,7 @@ test('só a gestão vê e grava o financeiro; sem CSRF nada muda',async t=>{
   const senha='Equipe-Financeiro!123';
   const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome:'Equipe',email:'equipe-fin@example.invalid',senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(criado.statusCode,200,criado.body);
+  await trocarSenhaProvisoria(app,{email:'equipe-fin@example.invalid',senha});
   const equipe=await login(app,{email:'equipe-fin@example.invalid',senha});
   const leitura=await app.inject({url:'/v1/portal/gestao/financeiro',headers:equipe});
   assert.equal(leitura.statusCode,403);assert.match(leitura.json().erro,/gestão/);

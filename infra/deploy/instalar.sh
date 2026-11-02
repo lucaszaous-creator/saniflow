@@ -10,7 +10,8 @@
 #
 # Endereços criados: https://DOMINIO (site), https://app.DOMINIO (portal) e
 # https://api.DOMINIO (API dos aplicativos). Os três precisam apontar para o IP
-# da VPS no DNS antes da instalação (registros A).
+# da VPS no DNS antes da instalação (registros A). https://www.DOMINIO só
+# redireciona para o site; o certificado dele sai quando o registro do www existir.
 #
 # Primeira conta (a organização do cliente ou a sua, para testar):
 #   infra/deploy/instalar.sh --dominio ... --criar-conta email@x.com "Nome" "Empresa"
@@ -129,6 +130,10 @@ PAGAMENTO="$ETC/pagamento.env"; [ -f "$PAGAMENTO" ] || : > "$PAGAMENTO"
 cat > "$ETC/api.env" <<EOF
 NODE_ENV=production
 WEB_ORIGINS=https://$PORTAL
+# "Solicitar acesso" da landing: a API aceita o site nesta rota e manda o pedido
+# para o e-mail de contato (o mesmo que o publicar-site.mjs põe nas páginas).
+SITE_ORIGIN=https://$SITE
+CONTATO_EMAIL=contato@$SITE
 API_PUBLIC_URL=https://$API
 PASSWORD_RECOVERY_URL=https://$PORTAL/portal/
 COOKIE_SECURE=true
@@ -228,7 +233,7 @@ if [ "$TESTE_LOCAL" = 1 ]; then "${COMPOSE[@]}" up -d mailpit; fi
 passo "Conferência pelo HTTPS"
 CURL=(curl --silent --show-error --fail --max-time 15)
 if [ "$TESTE_LOCAL" = 1 ]; then
-  CURL+=(--insecure --resolve "$API:443:127.0.0.1" --resolve "$PORTAL:443:127.0.0.1" --resolve "$SITE:443:127.0.0.1")
+  CURL+=(--insecure --resolve "$API:443:127.0.0.1" --resolve "$PORTAL:443:127.0.0.1" --resolve "$SITE:443:127.0.0.1" --resolve "www.$SITE:443:127.0.0.1")
 fi
 for tentativa in $(seq 1 30); do
   "${CURL[@]}" "https://$API/health" >/dev/null 2>&1 && break
@@ -241,6 +246,12 @@ contem "https://$API/health" '"ok"' || erro "a API não respondeu em https://$AP
 contem "https://$SITE/" "<html" || erro "o site não respondeu em https://$SITE/"
 contem "https://$PORTAL/portal/" "<html" || erro "o portal não respondeu em https://$PORTAL/portal/"
 echo "Site, portal e API respondendo pelo HTTPS."
+# www: só avisa. O registro A/AAAA do www é manual; sem ele o Caddy não emite o
+# certificado e o endereço não abre (infra/deploy/README.md).
+CURL_WWW=(); for arg in "${CURL[@]}"; do [ "$arg" = --fail ] || CURL_WWW+=("$arg"); done
+WWW_DESTINO="$("${CURL_WWW[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' "https://www.$SITE/" 2>/dev/null || true)"
+if [ "$WWW_DESTINO" = "308 https://$SITE/" ]; then echo "www.$SITE redireciona para https://$SITE/."
+else echo "Aviso: https://www.$SITE/ ainda não redireciona (crie o registro A/AAAA do www no DNS)." >&2; fi
 
 if [ "$TESTE_LOCAL" != 1 ] && [ -d /etc/cron.d ]; then
   passo "Backup diário às 03:17 (/etc/cron.d/bopra-backup, arquivos em /var/backups/bopra)"

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 const origin='http://localhost:4173';
 async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());await startLocalTrial(app);return app;}
@@ -100,6 +101,7 @@ test('equipe cozinha com validades registra produção; alias etiquetagem só am
       unidades:[{unidadeId:localIds.unit,modulos:[module]}]
     }});
     assert.equal(response.statusCode,200,response.body);
+    await trocarSenhaProvisoria(app,{email,senha:password});
     const loginResponse=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email,senha:password}});
     assert.equal(loginResponse.statusCode,200,loginResponse.body);
     assert.equal(loginResponse.json().perfil,'EQUIPE_COZINHA');

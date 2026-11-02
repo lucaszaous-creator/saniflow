@@ -53,7 +53,7 @@ const seed=()=>{
     }};
 };
 
-export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,memberRateLimitMax=30,statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
+export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwordChangeRateLimitMax,memberRateLimitMax=30,statePath,now=()=>Date.now(),webOrigin='http://localhost:4173',additionalOrganizations=[],localMailKey,metricsToken,allowBillingSimulation=false}={}){
   if(!['http://localhost:4173','http://127.0.0.1:4173'].includes(webOrigin))throw failure('Origem local inválida.');
   let state=seed();
   if(statePath){
@@ -132,9 +132,11 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
   };
   // Sessão por PIN (item 9): `notAfterMs` limita a vida total, também na
   // renovação, e `sharedDeviceId` liga a sessão ao aparelho da cozinha.
+  // A3: senha provisória, como raw_app_meta_data.trocaDeSenhaObrigatoria no banco.
+  const appMetadataFor=userId=>userFor(userId)?.mustChangePassword?{trocaDeSenhaObrigatoria:true}:{};
   const mintSession=async(userId,{notAfterMs=null,sharedDeviceId=null}={})=>{
     if(!membershipFor(userId))throw failure('Conta sem acesso ativo.',403);
-    const stored=userFor(userId),user={id:stored.id,email:stored.email};
+    const stored=userFor(userId),user={id:stored.id,email:stored.email,app_metadata:appMetadataFor(userId)};
     const refresh=randomBytes(32).toString('base64url'),exp=Math.min(Math.floor(now()/1000)+3600,notAfterMs?Math.floor(notAfterMs/1000):Infinity),id=randomUUID();
     const access=`eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({sub:user.id,exp,session_id:id})).toString('base64url')}.${randomBytes(32).toString('base64url')}`;
     const data={access_token:access,refresh_token:refresh,token_type:'bearer',expires_in:Math.max(1,exp-Math.floor(now()/1000)),expires_at:exp,user};
@@ -160,9 +162,10 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
       if(!membershipFor(userId))throw failure('Conta sem acesso ativo.',403);
       const hash=await hashPassword(password),user=userFor(userId),oldPassword=user.password;
       const metadata=state.sessionMetadata.map(meta=>({...meta}));
-      user.password=hash;
+      const oldPending=user.mustChangePassword;
+      user.password=hash;delete user.mustChangePassword;
       for(const meta of state.sessionMetadata)if(meta.userId===userId&&!meta.revokedAt)meta.revokedAt=now();
-      try{await persist();}catch(error){user.password=oldPassword;state.sessionMetadata=metadata;throw error;}
+      try{await persist();}catch(error){user.password=oldPassword;if(oldPending)user.mustChangePassword=true;state.sessionMetadata=metadata;throw error;}
       revoke(userId);
     })
   });
@@ -424,7 +427,7 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
     const relevantMembers=state.memberships.filter(item=>item.organization_id===orgId);
     const visibleProfiles=state.users.filter(item=>relevantMembers.some(membership=>membership.user_id===item.id));
     const recordSnapshot=()=>Object.fromEntries(Object.entries(state.records).map(([entity,rows])=>[entity,rows.filter(row=>permitted(actor,row.unidadeId,entityModule[entity])).map(row=>isManager(member.role)?row:{...row,corpo:withoutFinancial(row.corpo)})]));
-    if(url.pathname==='/auth/v1/user')return json(session.user);
+    if(url.pathname==='/auth/v1/user')return json({...session.user,app_metadata:appMetadataFor(session.user.id)});
     if(url.pathname==='/auth/v1/logout'){
       return serialized(async()=>{
       const scope=url.searchParams.get('scope');
@@ -1043,7 +1046,35 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
     }
     return json({message:'Operação não implementada no ambiente local simulado'},501);
   };
-  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken},logger:false,fetchImplementation,localMemberRoutes:true,sharedDevicesImplementation:localSharedDeviceService({state,persist,serialized,now,userFor,membershipFor,tokenSession:mintSession,revokeDeviceSessions}),...(globalRateLimitMax?{globalRateLimitMax}:{}),...(loginRateLimitMax?{loginRateLimitMax}:{})});
+  // A3: troca da senha pela própria pessoa, com as regras do Auth nativo
+  // (src/postgres/auth.js changePassword): confere a senha atual, recusa a mesma,
+  // tira a marca de provisória e derruba as outras sessões.
+  const changePasswordImplementation=({userId,accessToken,currentPassword,newPassword})=>serialized(async()=>{
+    const user=userFor(userId),session=sessions.get(accessToken);
+    if(!user||!membershipFor(userId)||session?.user.id!==userId)return {error:{code:'28000',status:401}};
+    if(!await checkPassword(currentPassword,user.password))return {error:{code:'SENHA_ATUAL_INCORRETA',status:400}};
+    if(currentPassword===newPassword)return {error:{code:'SENHA_IGUAL_A_ATUAL',status:400}};
+    user.password=await hashPassword(newPassword);delete user.mustChangePassword;
+    for(const [token,data] of sessions)if(data.user.id===userId&&token!==accessToken){sessions.delete(token);refreshes.delete(data.refresh_token);}
+    let currentId=null;try{currentId=JSON.parse(Buffer.from(accessToken.split('.')[1],'base64url')).session_id;}catch{}
+    for(const meta of state.sessionMetadata)if(meta.userId===userId&&!meta.revokedAt&&meta.id!==currentId)meta.revokedAt=now();
+    if(state.userPins)delete state.userPins[userId];
+    await persist();return {error:null};
+  });
+  // Pedido de acesso da landing (B2): fica no estado e na caixa local (porta
+  // 8291), como a fila auth.mail_outbox no banco. O destino é o comercial.
+  const notifyImplementation=message=>serialized(async()=>{
+    if(message?.tipo!=='pedido_acesso')return false;
+    state.pedidosDeAcesso??=[];
+    const pedido={id:randomUUID(),recebidoEm:new Date(now()).toISOString(),nome:message.nome,email:message.contato,empresa:message.empresa,
+      telefone:message.telefone||null,mensagem:message.mensagem||null,destino:message.email};
+    state.pedidosDeAcesso.push(pedido);
+    while(state.pedidosDeAcesso.length>200)state.pedidosDeAcesso.shift();
+    recovery.capture({recipient:message.email,assunto:`Pedido de acesso ao Bopra: ${pedido.empresa}`,
+      texto:`Nome: ${pedido.nome}\nEmpresa: ${pedido.empresa}\nE-mail: ${pedido.email}\nTelefone: ${pedido.telefone||'—'}\n\nMensagem:\n${pedido.mensagem||'(sem mensagem)'}`});
+    await persist();return true;
+  });
+  const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken,CONTATO_EMAIL:'contato@bopra.example'},logger:false,fetchImplementation,localMemberRoutes:true,loginLimiterOptions:{now},changePasswordImplementation,notifyImplementation,sharedDevicesImplementation:localSharedDeviceService({state,persist,serialized,now,userFor,membershipFor,tokenSession:mintSession,revokeDeviceSessions}),...(globalRateLimitMax?{globalRateLimitMax}:{}),...(loginRateLimitMax?{loginRateLimitMax}:{}),...(passwordChangeRateLimitMax?{passwordChangeRateLimitMax}:{})});
   app.decorate('localMailRecovery',recovery);
   if(localMailKey)registerLocalMailRoutes(app,{recovery,adminKey:localMailKey});
   else app.addHook('onClose',async()=>recovery.clear());
@@ -1057,7 +1088,9 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
     const session=await app.inject({url:'/v1/web/acesso/sessao',headers:{origin:request.headers.origin||'',cookie:request.headers.cookie||''}});
     if(session.statusCode!==200)throw failure('Autenticação local necessária.',session.statusCode);
     if(session.headers['set-cookie'])reply.header('set-cookie',session.headers['set-cookie']);
-    return session.json().usuario;
+    const usuario=session.json().usuario;
+    if(usuario.trocaDeSenhaObrigatoria)throw Object.assign(failure('Troque a senha provisória antes de continuar.',403),{codigo:'TROCA_DE_SENHA_OBRIGATORIA'});
+    return usuario;
   };
   const requireManager=async(request,reply,mutating=false)=>{
     const account=await requireLocalSession(request,reply,mutating);
@@ -1106,7 +1139,7 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,member
       if(usage(orgId).membros>=currentPlan(orgId).membros)throw failure('Limite de membros do plano atingido. Desative um membro ou altere o plano.',409);
       const email=body.email.trim().toLowerCase();
       if(state.users.some(user=>user.email===email))throw failure('Este e-mail já possui uma conta. Escolha outro e-mail.',409);
-      const user={id:randomUUID(),email,display_name:body.nome.trim(),professional_registration:null,password:op.passwordDigest};
+      const user={id:randomUUID(),email,display_name:body.nome.trim(),professional_registration:null,password:op.passwordDigest,mustChangePassword:true};
       const member={organization_id:orgId,user_id:user.id,role:body.perfil,status:'active',version:1};
       state.users.push(user);state.memberships.push(member);saveGrants(user.id,orgId,body.unidades);
       auditMember(account,'membro.criado',user.id,body.operacaoId);

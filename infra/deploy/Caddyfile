@@ -5,18 +5,30 @@
     {$CADDY_GLOBAL_EXTRA}
 }
 
+# Linhas de cabeçalho comuns (usadas dentro de `header { }`).
+(base_headers) {
+    -Server
+    -Via
+    # includeSubDomains: www, app. e api. respondem só em HTTPS. Sem `preload`
+    # de propósito: a lista dos navegadores é difícil de desfazer (README).
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+}
+
+(strict_frame_csp) {
+    X-Frame-Options DENY
+    Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://{$API_DOMAIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+}
+
 (static_security) {
     header {
-        -Server
-        Strict-Transport-Security "max-age=31536000"
-        X-Content-Type-Options nosniff
-        Referrer-Policy strict-origin-when-cross-origin
-        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        import base_headers
     }
     @standalone not path /mobile-preview.html
     header @standalone {
-        X-Frame-Options DENY
-        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://{$API_DOMAIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        import strict_frame_csp
     }
     header /mobile-preview.html {
         X-Frame-Options SAMEORIGIN
@@ -24,8 +36,27 @@
     }
 }
 
+# Arquivo inexistente: a página 404 do site (site/404.html), com o status 404.
+(static_errors) {
+    handle_errors 404 {
+        # A resposta de erro é outra rota: repete os cabeçalhos de segurança.
+        header {
+            import base_headers
+            import strict_frame_csp
+        }
+        root * /srv/site
+        rewrite * /404.html
+        file_server
+    }
+}
+
 {$API_DOMAIN} {
-    header -Server
+    header {
+        -Server
+        -Via
+        # A API não é página: fora do índice dos buscadores.
+        X-Robots-Tag "noindex, nofollow"
+    }
     @internal path /internal/*
     respond @internal 404
     reverse_proxy api:8080
@@ -33,14 +64,32 @@
 
 {$PORTAL_DOMAIN} {
     import static_security
+    import static_errors
     header Cache-Control no-store
-    # O domínio do portal também serve as páginas do site: fora do índice para não duplicar o site.
     header X-Robots-Tag "noindex, nofollow"
+    # O host do portal serve só o portal. O resto (termos, guias, contato, o site
+    # inteiro) vai para o site público, para não duplicar páginas em app.DOMINIO.
+    # Ficam: o portal e o que ele carrega de fora de /portal/ (marca,
+    # deployment.js, plans.js), a API, a redefinição de senha dos aplicativos e a
+    # página pública de alérgenos, cujos QR impressos apontam para este host e
+    # que lê /v1/publico/ na mesma origem.
+    @fora_do_portal not path / /portal /portal/* /v1/* /redefinir-senha /redefinir-senha/* /alergenos /alergenos/* /brand/* /deployment.js /plans.js /favicon.ico /robots.txt /404.html
+    redir @fora_do_portal https://{$SITE_DOMAIN}{uri} 308
     handle /v1/* {
         reverse_proxy api:8080
     }
+    # robots.txt próprio: o do site fecha /portal/, e assim o buscador nunca lia o
+    # noindex. Liberado, ele lê o X-Robots-Tag e tira o portal do índice.
+    handle /robots.txt {
+        header Content-Type "text/plain; charset=utf-8"
+        respond <<ROBOTS
+            User-agent: *
+            Allow: /
+            ROBOTS 200
+    }
     handle {
         redir / /portal/ 302
+        rewrite /favicon.ico /brand/bopra-mark.png
         root * /srv/site
         file_server
     }
@@ -48,6 +97,7 @@
 
 {$SITE_DOMAIN} {
     import static_security
+    import static_errors
     # Portal, demonstração e prévia embutida do app nunca entram no índice.
     # O site institucional só abre a demonstração (portal/index.html?demo=1).
     # Entrar com e-mail e senha acontece no endereço do portal, à parte.
@@ -63,6 +113,31 @@
     header @markdown Content-Type "text/markdown; charset=utf-8"
     @llms path /llms.txt /llms-full.txt
     header @llms Content-Type "text/plain; charset=utf-8"
-    root * /srv/site
-    file_server
+    # "Solicitar acesso" da landing (site/app.js): só este caminho da API, só POST,
+    # na mesma origem do site. A API aceita a origem do site (SITE_ORIGIN).
+    @pedido_acesso {
+        path /v1/web/pedido-acesso
+        method POST
+    }
+    handle @pedido_acesso {
+        request_body {
+            max_size 16KB
+        }
+        reverse_proxy api:8080
+    }
+    handle {
+        rewrite /favicon.ico /brand/bopra-mark.png
+        root * /srv/site
+        file_server
+    }
+}
+
+# www só redireciona para o domínio sem www. O certificado sai sozinho quando o
+# registro A/AAAA do www existir no DNS (manual; veja o README).
+www.{$SITE_DOMAIN} {
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+    redir https://{$SITE_DOMAIN}{uri} 308
 }

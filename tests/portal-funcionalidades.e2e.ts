@@ -81,7 +81,10 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     await expect(screen.getByRole('main').getByText(achado).first()).toBeVisible();
 
     // 1. Definir a ação: o Jev abre o acompanhamento da ocorrência.
-    await agent.act(`abra o acompanhamento do plano da não conformidade "${achado}"`);
+    // A meta nomeia o botão do cartão e a janela que ele abre: com "abra o
+    // acompanhamento" o Jev abria a janela e não reconhecia a meta cumprida.
+    await screen.getByRole('article').filter({ hasText: achado }).scrollIntoView();
+    await agent.act(`no cartão da não conformidade "${achado}", toque em "Acompanhar plano →" para abrir a janela "Definir ação corretiva"`);
     const definir = screen.getByRole('dialog', 'Definir ação corretiva');
     await definir.getByRole('textbox', 'Ação necessária').fill('Calibrar o termômetro em laboratório credenciado');
     await definir.getByRole('textbox', 'Responsável pela execução').fill('Equipe de manutenção');

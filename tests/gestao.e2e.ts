@@ -43,6 +43,8 @@ describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal'
     await expect(linha.getByText(/Assessoria mensal · R\$\s?3\.500,00\/mês/)).toBeVisible();
 
     await screen.getByRole('button', 'Lançar horas').first().tap();
+    // As horas vão para o cliente deste teste, não para o último da lista.
+    await screen.getByRole('dialog', 'Lançar horas').getByRole('combobox', 'Cliente').selectOption(CLIENTE);
     await browser.evaluate((d: string) => { const i = document.querySelector('input[name="data"]') as HTMLInputElement; i.value = d; }, dataDasHoras);
     await screen.getByRole('textbox', 'Duração').fill('2:30');
     await screen.getByRole('textbox', 'O que foi feito').fill('Revisão do manual de boas práticas');
@@ -90,16 +92,18 @@ describe('gestão: clientes, contratos, horas e fornecedores', { tags: ['portal'
     await app.open('/portal/#clients');
     await expect(screen.getByText('Assessoria mensal', { exact: false }).first()).toBeVisible();
     // O Jev só vê a tela: no celular a linha do contrato fica abaixo da dobra.
-    await browser.evaluate(() => [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Assessoria mensal'))?.scrollIntoView({ block: 'center' }));
+    // A linha é a do cliente deste arquivo ("Rede Sabor"): tests/financeiro.e2e.ts
+    // cria antes outros contratos "Assessoria mensal", sem horas lançadas.
+    await browser.evaluate(() => [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Rede Sabor') && l.textContent?.includes('Assessoria mensal'))?.scrollIntoView({ block: 'center' }));
     // A barra de horas tem 4 px de altura, pequena demais para o Jev julgar:
     // ela é medida, e o Jev confere o que se lê na linha.
     const barraDeHoras = await browser.evaluate(() => {
-      const linha = [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Assessoria mensal'));
+      const linha = [...document.querySelectorAll('tr')].find(l => l.textContent?.includes('Rede Sabor') && l.textContent?.includes('Assessoria mensal'));
       const barras = [...(linha?.querySelectorAll('.client-bar i') ?? [])] as HTMLElement[];
       return Math.max(0, ...barras.map(b => b.getBoundingClientRect().width));
     });
     expect(barraDeHoras, 'a linha do contrato mostra o andamento das horas lançadas').toBeGreaterThan(0);
-    await agent.assert('há uma tabela de clientes em que uma linha mostra o contrato "Assessoria mensal" com o valor por mês', { vision: 'only' });
+    await agent.assert('há uma tabela de clientes em que a linha do cliente "Rede Sabor" mostra o contrato "Assessoria mensal" com o valor por mês', { vision: 'only' });
     await app.open('/portal/#suppliers');
     await expect(screen.getByText(/^Vencido em /).first()).toBeVisible();
     await browser.evaluate(() => [...document.querySelectorAll('.status-pill')].find(p => p.textContent?.startsWith('Vencido em'))?.scrollIntoView({ block: 'center' }));

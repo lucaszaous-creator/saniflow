@@ -1,6 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
+import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 
 // G7 (check-in e check-out da visita com localização) e G18 (rotinas da equipe
 // com cobrança), docs/varredura-concorrentes-2026-10-28.md.
@@ -156,6 +157,7 @@ describe('rotinas da equipe: equipe da cozinha', { tags: ['portal', 'rotinas'], 
     await browser.evaluate(async ([n, e, s, u]: string[]) => (window as any).SaniflowPortalApi.createMember({ operacaoId: crypto.randomUUID(), nome: n, email: e, senha: s,
       perfil: 'equipeCozinha', unidades: [{ unidadeId: u, modulos: ['visitas'] }] }), [pessoa, email, SENHA, unidade]);
     await lembrarDeDesativar(browser, email);
+    await liberarSenhaProvisoria(email, SENHA);
 
     await virarCozinha(browser, email, SENHA);
     await app.open(`/portal/?r=${Date.now()}#routines`);

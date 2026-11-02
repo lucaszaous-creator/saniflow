@@ -41,11 +41,13 @@ test('páginas carregam o modo antes dos scripts e referências locais existem',
   }
   for (const file of (await inventory(output)).filter(file => file.endsWith('.html'))) {
     const html = await readFile(file, 'utf8');
-    for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
+    // <base href="/"> (site/404.html, servida em qualquer caminho): os endereços valem a partir da raiz.
+    const base = /<base href="\/">/.test(html) ? output : dirname(file);
+    for (const match of html.replace(/<base href="\/">/, '').matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const target = match[1].split(/[?#]/)[0];
       if (!target || /^(https?:|data:|mailto:|tel:)/i.test(target)) continue;
       // Link de pasta (`es/`, `../`) vale pelo index.html dela, como no servidor.
-      const asset = resolve(dirname(file), /(^|\/|^\.\.?)$/.test(target) ? join(target, 'index.html') : target);
+      const asset = resolve(base, /(^|\/|^\.\.?)$/.test(target) ? join(target, 'index.html') : target);
       assert.ok(asset.startsWith(output), `Referência fora do site em ${file}`);
       assert.ok((await stat(asset)).isFile(), `Asset ausente: ${target}`);
     }

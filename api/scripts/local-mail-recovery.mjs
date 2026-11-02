@@ -18,12 +18,18 @@ export function createLocalMailRecovery({ findUser, isActive, createSession, com
     for (const [key, item] of tokens) if (item.expiresAt <= now()) tokens.delete(key);
     for (const [key, item] of recoverySessions) if (item.expiresAt <= now()) recoverySessions.delete(key);
   };
-  const metadata = ({ id, recipient, createdAt, expiresAt }) => ({ id, destinatario: recipient, assunto: 'Recupere seu acesso à Bopra · teste local', criadoEm: new Date(createdAt).toISOString(), expiraEm: new Date(expiresAt).toISOString(), modo: 'captura-local-sem-envio' });
+  const metadata = ({ id, recipient, createdAt, expiresAt, assunto }) => ({ id, destinatario: recipient, assunto: assunto || 'Recupere seu acesso à Bopra · teste local', criadoEm: new Date(createdAt).toISOString(), expiraEm: new Date(expiresAt).toISOString(), modo: 'captura-local-sem-envio' });
   return {
     list() { prune(); return messages.map(metadata); },
     read(id) {
       prune(); const message = messages.find(item => item.id === id);
+      if (message && !message.digest) return { ...metadata(message), texto: message.texto, linkDisponivel: false };
       return message ? { ...metadata(message), link: message.link, texto: 'Você solicitou uma nova senha. Abra o link para definir sua senha. Se não solicitou, ignore. Esta mensagem foi capturada localmente e não foi enviada por e-mail.', linkDisponivel: tokens.has(message.digest) && isActive(tokens.get(message.digest).userId) } : null;
+    },
+    // Outras cartas (pedido de acesso da landing), sem link nem token.
+    capture({ recipient, assunto, texto }) {
+      messages.unshift({ id: randomUUID(), recipient, createdAt: now(), expiresAt: now() + lifetimeMs, assunto: String(assunto).slice(0, 200), texto: String(texto).slice(0, 4000) });
+      while (messages.length > maxMessages) { const old = messages.pop(); if (old.digest) tokens.delete(old.digest); }
     },
     clear() { tokens.clear(); messages.length = 0; recoverySessions.clear(); },
     async handleAuth({ url, method = 'GET', body = {}, token, session }) {
@@ -39,7 +45,7 @@ export function createLocalMailRecovery({ findUser, isActive, createSession, com
           // Como o Supabase, respeita o redirect_to da API quando ele fica no portal.
           const requested = url.searchParams.get('redirect_to'), target = requested && URL.canParse(requested) && new URL(requested).origin === portal.origin ? new URL(requested) : portal;
           messages.unshift({ id: randomUUID(), recipient: user.email, createdAt: now(), expiresAt, digest: key, link: `${target.origin}${target.pathname}#recovery_token=${raw}` });
-          while (messages.length > maxMessages) { const old = messages.pop(); tokens.delete(old.digest); }
+          while (messages.length > maxMessages) { const old = messages.pop(); if (old.digest) tokens.delete(old.digest); }
         }
         return response({});
       }

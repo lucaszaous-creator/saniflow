@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { contaLocal } from './lotes-locais.mjs';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 import { MENSAGENS,proximaPreventiva,prazo,dentroDaTolerancia,proximaCalibracao,graus,erroNaAbertura,erroNaTransicao,proximasSituacoes,
   pendencias,projetarManutencao,hojeEmSaoPaulo,somarMeses } from '../src/manutencao.js';
 
@@ -50,6 +51,7 @@ async function cenario(){
   assert.equal(membro.statusCode,200,membro.body);
   const semModulo=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Bia Validades',email:'bia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['validades']}]}});
   assert.equal(semModulo.statusCode,200,semModulo.body);
+  for(const email of ['rui@example.invalid','bia@example.invalid'])await trocarSenhaProvisoria(app,{email,senha:password});
   const bearer=async credentials=>{const r=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:credentials});assert.equal(r.statusCode,200,r.body);return {authorization:'Bearer '+r.json().token};};
   const equipe=await bearer({email:'rui@example.invalid',senha:password}),validades=await bearer({email:'bia@example.invalid',senha:password}),gestao=await bearer(localCredentials);
   const app_=(h,url,payload)=>app.inject({method:payload?'POST':'GET',url,headers:h,...(payload?{payload}:{})});

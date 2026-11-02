@@ -42,7 +42,7 @@ const localRateLimit=Number(process.env.BOPRA_LOCAL_RATE_LIMIT||0);
 // que vem da conta e os serviços que dependem do país (api/src/paises.js).
 const contaDoChile=Object.freeze({id:'6d1f2a40-6b1e-4c39-9a51-0c4f1d2e3a01',userId:'6d1f2a40-6b1e-4c39-9a51-0c4f1d2e3a02',
   email:'chile@example.invalid',senha:'LocalTeste123!',nome:'Cocina Andina (prueba local)',nomeAdmin:'Valentina Rojas',pais:'CL',idioma:'es'});
-const app=await buildLocalApp({statePath,localMailKey,metricsToken,additionalOrganizations:[contaDoChile],...(localRateLimit>0?{globalRateLimitMax:localRateLimit,loginRateLimitMax:Math.min(localRateLimit,200),memberRateLimitMax:Math.min(localRateLimit,200)}:{})});
+const app=await buildLocalApp({statePath,localMailKey,metricsToken,additionalOrganizations:[contaDoChile],...(localRateLimit>0?{globalRateLimitMax:localRateLimit,loginRateLimitMax:Math.min(localRateLimit,200),memberRateLimitMax:Math.min(localRateLimit,200),passwordChangeRateLimitMax:Math.min(localRateLimit,200)}:{})});
 const mail=await createLocalMailWeb({recovery:app.localMailRecovery,adminKey:localMailKey});
 await mail.listen({host:'127.0.0.1',port:8291});
 await app.listen({host:'127.0.0.1',port:8080});

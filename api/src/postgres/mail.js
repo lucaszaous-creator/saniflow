@@ -40,6 +40,8 @@ export async function createMailer(env,pool,{transport}={}){
           }
           const email=renderizar(message);
           await transport.sendMail({from:env.SMTP_FROM,to:message.email,subject:email.assunto,
+            // Pedido de acesso: responder vai para quem pediu (e-mail já validado no schema).
+            ...(message.tipo==='pedido_acesso'&&typeof message.responderPara==='string'?{replyTo:message.responderPara}:{}),
             text:email.texto,html:email.html,disableFileAccess:true,disableUrlAccess:true});
           await c.query('update auth.mail_outbox set delivered_at=now(),payload=$2 where id=$1',[row.id,'']);
         }catch{

@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import * as api from '../src/alergenos.js';
+import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
 
 // Alérgenos para o salão (docs/varredura-concorrentes-2026-10-28.md, G11).
 // 1) A regra da API (src/alergenos.js) e a do portal (site/portal/alergenos.js)
@@ -147,6 +148,7 @@ test('quem não é da gestão não cria, não lista e não revoga; mutação ped
   const senha='Alergenos-Equipe!123',email='equipe-alergenos@example.invalid';
   const membro=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome:'Caio Cozinha',email,senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['fichas']}]}});
   assert.equal(membro.statusCode,200,membro.body);
+  await trocarSenhaProvisoria(app,{email,senha});
   const equipe=await login(app,{email,senha});
   assert.equal((await criar(app,equipe,{id:randomUUID(),unidadeId:localIds.unit})).statusCode,403);
   assert.equal((await app.inject({url:'/v1/portal/alergenos/links',headers:equipe})).statusCode,403);
