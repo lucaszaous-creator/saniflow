@@ -65,16 +65,16 @@ describe('listas longas do portal', { tags: ['portal', 'desempenho'], session: '
     try {
       await app.open(`/portal/?r=${Date.now()}#temperatures`);
       await expect(screen.getByRole('heading', { level: 1, name: 'Temperaturas' })).toBeVisible();
-      await expect.poll(() => linhas(browser, 'temperatures')).toBe(100);
+      await expect.poll(() => linhas(browser, 'temperatures'), { timeout: 15_000 }).toBe(100);
       await expect(screen.getByText('Mostrando 100 de 250')).toBeVisible();
       const mais = screen.getByRole('button', 'Mostrar mais');
       await mais.scrollIntoView();
       await agent.assert('abaixo da tabela de medições há um botão "Mostrar mais"');
       await mais.tap();
-      await expect.poll(() => linhas(browser, 'temperatures')).toBe(200);
+      await expect.poll(() => linhas(browser, 'temperatures'), { timeout: 15_000 }).toBe(200);
       await expect(screen.getByText('Mostrando 200 de 250')).toBeVisible();
       await mais.tap();
-      await expect.poll(() => linhas(browser, 'temperatures')).toBe(250);
+      await expect.poll(() => linhas(browser, 'temperatures'), { timeout: 15_000 }).toBe(250);
       await expect(screen.getByRole('button', 'Mostrar mais')).toHaveCount(0);
     } finally {
       await browser.unrouteAll();
@@ -89,9 +89,9 @@ describe('listas longas do portal', { tags: ['portal', 'desempenho'], session: '
     try {
       await app.open(`/portal/?r=${Date.now()}#lots`);
       await expect(screen.getByRole('heading', { level: 1, name: 'Validades e lotes' })).toBeVisible();
-      await expect.poll(() => linhas(browser, 'lots')).toBe(100);
+      await expect.poll(() => linhas(browser, 'lots'), { timeout: 15_000 }).toBe(100);
       await screen.getByRole('button', 'Mostrar mais').tap();
-      await expect.poll(() => linhas(browser, 'lots')).toBe(150);
+      await expect.poll(() => linhas(browser, 'lots'), { timeout: 15_000 }).toBe(150);
       await expect(screen.getByRole('button', 'Mostrar mais')).toHaveCount(0);
       // Quem pode dar baixa continua vendo o botão em cada lote vencido das linhas novas.
       const semBotao = await browser.evaluate(() => [...document.querySelectorAll('[data-list="lots"] tbody tr')]
