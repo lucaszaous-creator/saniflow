@@ -63,7 +63,34 @@ services:
       front:
         ipv4_address: 172.31.50.10
   postgres:
-    command: [postgres, -c, shared_buffers=256MB]
+    # Ajuste para a VPS de 4 GB (README, "Desempenho e escala"). A soma dos
+    # mem_limit (API 768m, proxy 256m, PostgreSQL 2g, operações 256m) fica em
+    # 3,3 GB e deixa folga para o sistema. max_connections=60 cobre os pools de
+    # uma instância da API (32) e, com DATABASE_POOL_MAX=8 e
+    # AUTH_DATABASE_POOL_MAX=4, os de duas (48), mais psql, backup e migrations.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=2560MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - max_connections=60
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+      - -c
+      - log_min_duration_statement=500ms
+    mem_limit: 2g
+    # Consultas paralelas usam /dev/shm; os 64 MB padrão do Docker não bastam.
+    shm_size: 256m
     image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     env_file:
       - path: ${BOPRA_POSTGRES_ENV_FILE:?Informe arquivo externo do PostgreSQL}
@@ -90,6 +117,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    mem_limit: 256m
     networks: [database]
 networks:
   database:

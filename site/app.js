@@ -73,12 +73,18 @@
   // Revelação ao rolar: só marca os blocos quando há IntersectionObserver e o
   // usuário não pediu menos movimento; sem JS, tudo aparece normalmente.
   if(reducedMotion.matches||!('IntersectionObserver' in window))return;
+  // Animações contínuas (cartões flutuantes do topo e a faixa de segmentos) só andam enquanto o bloco aparece na tela.
+  const continuas=new IntersectionObserver(entries=>entries.forEach(entry=>entry.target.classList.toggle('fora-da-tela',!entry.isIntersecting)));
+  document.querySelectorAll('.stage,.context-strip').forEach(node=>continuas.observe(node));
   const groups=['.section-heading','.trust-grid>*','.guide-grid>*','.contact-box>*','.mosaic>*','.workflow-list>*','.mobile-grid>*','.devs>*','.pricing-grid>*','.faq-list>*','.band .devices'];
   const targets=[];
-  groups.forEach(selector=>document.querySelectorAll(selector).forEach((node,index)=>{
-    if(node.getBoundingClientRect().top<window.innerHeight*.9)return;
+  // Primeiro todas as leituras de posição, depois as escritas: intercalar as duas forçava um layout por bloco.
+  const limite=window.innerHeight*.9;
+  const medidos=groups.flatMap(selector=>[...document.querySelectorAll(selector)].map((node,index)=>({node,index,top:node.getBoundingClientRect().top})));
+  for(const {node,index,top} of medidos){
+    if(top<limite)continue;
     node.classList.add('reveal');node.style.setProperty('--reveal-delay',`${Math.min(index,5)*70}ms`);targets.push(node);
-  }));
+  }
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;const node=entry.target;node.classList.add('is-visible');observer.unobserve(node);node.addEventListener('transitionend',()=>node.classList.remove('reveal','is-visible'),{once:true});}),{rootMargin:'0px 0px -8% 0px',threshold:.12});
   targets.forEach(node=>observer.observe(node));
 

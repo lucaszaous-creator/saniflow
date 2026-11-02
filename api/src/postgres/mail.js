@@ -1,7 +1,7 @@
 import { createCipheriv,createDecipheriv,randomBytes } from 'node:crypto';
 import { transaction } from './database.js';
 import { renderizar } from '../notificacoes/modelos.js';
-export async function createMailer(env,pool,{transport}={}){
+export async function createMailer(env,pool,{transport,worker=true}={}){
   if(!env.SMTP_HOST&&!transport)return null;
   const key=Buffer.from(env.MAIL_ENCRYPTION_KEY||'','base64');
   if(key.length!==32)throw new Error('MAIL_ENCRYPTION_KEY deve conter 32 bytes em base64.');
@@ -52,7 +52,8 @@ export async function createMailer(env,pool,{transport}={}){
     }).catch(()=>{}).finally(()=>{running=null;});
     await running;
   }
-  const timer=setInterval(drain,5000);timer.unref();
+  // Só a instância WORKER=1 envia; as outras só põem na fila (auth.mail_outbox).
+  const timer=worker?setInterval(drain,5000):null;timer?.unref();
   return {
     // dedupeKey (opcional) identifica a operação que gerou o e-mail, nunca a
     // pessoa: a mesma chave enfileira uma vez só, mesmo com chamadas simultâneas.
@@ -64,6 +65,6 @@ export async function createMailer(env,pool,{transport}={}){
     // Enfileira dentro de uma transação já aberta (alertas marcados no mesmo commit).
     enqueueWith:async(client,message)=>{await client.query('insert into auth.mail_outbox(payload)values($1)',[seal(message)]);},
     drain,
-    close:async()=>{stopped=true;clearInterval(timer);await running;transport.close?.();}
+    close:async()=>{stopped=true;if(timer)clearInterval(timer);await running;transport.close?.();}
   };
 }

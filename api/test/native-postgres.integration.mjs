@@ -883,7 +883,8 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const rotated=await first.c.auth.refreshSession({refresh_token:first.session.refresh_token});assert.equal(rotated.error,null);
   assert.ok((await first.c.auth.getUser(first.session.access_token)).error);
   const concurrent=await backend.createClient().auth.refreshSession({refresh_token:first.session.refresh_token});assert.deepEqual(concurrent.data.session,rotated.data.session);
-  await new Promise(resolve=>setTimeout(resolve,5100));
+  // Janela de tolerância de 10 s, no banco (auth.used_refresh.rotated_at): depois dela, o replay derruba a família.
+  await new Promise(resolve=>setTimeout(resolve,10_100));
   assert.ok((await first.c.auth.refreshSession({refresh_token:first.session.refresh_token})).error);
   assert.ok((await first.c.auth.getUser(rotated.data.session.access_token)).error);
   first=await login(0);

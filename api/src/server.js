@@ -4,13 +4,14 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { postgresBackend } from './postgres/backend.js';
+import { databaseUnavailable,wasUnavailable } from './postgres/database.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { validateEnvironment } from './environment.js';
 import { bindRequestSignal } from './network.js';
 import { accountLimiter,failureLimiter } from './account-limit.js';
 import { emailSchema,strongPasswordSchema,strongPasswordPattern,passwordRule } from './member-contracts.js';
-import { validatedPdf } from './pdf-validation.js';
+import { validatedPdf,warmPdfValidation } from './pdf-validation.js';
 import { registerStripe } from './stripe-billing.js';
 import { postgresStripeReadiness } from './stripe-readiness.js';
 import { postgresDocumentStore } from './document-store.js';
@@ -34,7 +35,7 @@ import { registerManutencao } from './manutencao.js';
 import { registerRotinas } from './rotinas.js';
 import { localizacaoDaVisita } from './checkin.js';
 
-export async function buildApp({env=process.env,logger,notifyImplementation,changePasswordImplementation,loginLimiterOptions={},fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5,passwordChangeRateLimitMax=10}={}){
+export async function buildApp({env=process.env,logger,notifyImplementation,changePasswordImplementation,loginLimiterOptions={},fetchImplementation=globalThis.fetch,stripeClientImplementation,billingStoreImplementation,stripeReadinessImplementation,documentStoreImplementation,evidenceStoreImplementation,localMemberRoutes=false,backendImplementation,sharedDevicesImplementation,environmentValidator=validateEnvironment,globalRateLimitMax=120,loginRateLimitMax=5,passwordChangeRateLimitMax=10,snapshotConcurrency}={}){
 environmentValidator(env);
 const backend=backendImplementation??await postgresBackend(env);
 const webOrigins=new Set((env.WEB_ORIGINS||'https://app.bopra.example').split(',').map(value=>value.trim()).filter(Boolean));
@@ -103,6 +104,20 @@ await app.register(cors,{
 await app.register(rateLimit,{global:true,max:globalRateLimitMax,timeWindow:'1 minute',errorResponseBuilder:()=>({statusCode:429,message:'Muitas requisições. Aguarde e tente novamente.'})});
 
 const jsonObject={type:'object',additionalProperties:false};
+// Proteção contra pico (relatório de 02/11, tarefa 3): no máximo N snapshots
+// montados ao mesmo tempo por processo (SNAPSHOT_SIMULTANEOS, padrão 3). Cada
+// um ocupa CPU e memória por centenas de milissegundos; o excedente recebe 503
+// com Retry-After em vez de empilhar até estourar a memória.
+const snapshotLimit=(()=>{const value=snapshotConcurrency??env.SNAPSHOT_SIMULTANEOS??3;const n=Number(value);
+  if(!Number.isInteger(n)||n<1||n>64)throw new Error('SNAPSHOT_SIMULTANEOS inválido.');return n;})();
+let snapshotsAtivos=0;
+const busyError=(reply,message,codigo)=>{reply.header('Retry-After','2');return Object.assign(new Error(message),{statusCode:503,codigo,expor:true});};
+async function withSnapshotSlot(reply,action){
+  if(snapshotsAtivos>=snapshotLimit)throw busyError(reply,'O servidor está ocupado. Tente de novo em instantes.','SNAPSHOT_OCUPADO');
+  snapshotsAtivos++;
+  try{return await action();}finally{snapshotsAtivos--;}
+}
+const unavailableError=()=>Object.assign(new Error('Banco indisponível.'),{bancoIndisponivel:true,statusCode:503});
 const validUnitZones=new Set();
 function unitTimeZone(unit){
   const zone=unit.time_zone;
@@ -116,13 +131,16 @@ function unitTimeZone(unit){
 const signInSchema={body:{...jsonObject,required:['email','senha'],properties:{email:emailSchema,senha:{type:'string',minLength:8,maxLength:128}}}};
 // A1: por conta, contam só as falhas; o sucesso zera; espera progressiva de
 // no máximo 1 minuto no lugar do bloqueio de 15 (account-limit.js).
-const loginFailures=failureLimiter(loginLimiterOptions);
+// Com o PostgreSQL, as janelas ficam em auth.rate_limits e valem para todas as
+// instâncias (tarefa 5); o simulador e os testes seguem na memória.
+const limitStore=backend.limitStore||null;
+const loginFailures=failureLimiter({...loginLimiterOptions,store:loginLimiterOptions.store??limitStore,scope:'login'});
 const loginPreHandler=async(request,reply)=>loginFailures.check(request,reply);
 const loginOnResponse=async request=>loginFailures.release(request);
 // A4: a recuperação também tem limite por conta. Passado o limite, a resposta é
 // a mesma 202 de sempre, sem carta nova: não revela se a conta existe.
-const recoveryPerAccount=accountLimiter({max:3});
-const accountLimited=(limiter,request)=>{try{limiter(request,{header(){}});return false;}catch(error){if(error.statusCode===429)return true;throw error;}};
+const recoveryPerAccount=accountLimiter({max:3,store:limitStore,scope:'recuperacao'});
+const accountLimited=async(limiter,request)=>{try{await limiter(request,{header(){}});return false;}catch(error){if(error.statusCode===429)return true;throw error;}};
 const passwordChangeRequired=user=>user?.app_metadata?.trocaDeSenhaObrigatoria===true;
 const passwordChangeError=()=>Object.assign(new Error('Troque a senha provisória antes de continuar.'),{statusCode:403,codigo:'TROCA_DE_SENHA_OBRIGATORIA'});
 // Accept existing client refresh-token contracts; the backend validates token format.
@@ -206,6 +224,7 @@ async function requireBearer(request,{allowPendingPassword=false}={}){
   const token=match[1];
   const supabase=client({Authorization:`Bearer ${token}`},request.serviceSignal);
   const {data,error}=await supabase.auth.getUser(token);
+  if(error?.code==='BANCO_INDISPONIVEL')throw unavailableError();
   if(error||!data?.user)throw Object.assign(new Error('Sessão inválida ou expirada.'),{statusCode:401});
   if(!allowPendingPassword&&passwordChangeRequired(data.user))throw passwordChangeError();
   return {supabase,user:data.user,token,sessionId:data.sessionId};
@@ -217,9 +236,12 @@ async function requireWebSession(request,reply,{allowPendingPassword=false}={}){
   if(!access||!refresh){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.setSession({access_token:access,refresh_token:refresh});
+  // Banco fora do ar não encerra a sessão: o cookie fica e o portal tenta de novo.
+  if(error?.code==='BANCO_INDISPONIVEL')throw unavailableError();
   if(error||!data?.session){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   const session=data.session;
   const {data:verified,error:verifyError}=await supabase.auth.getUser(session.access_token);
+  if(verifyError?.code==='BANCO_INDISPONIVEL')throw unavailableError();
   if(verifyError||!verified?.user){clearAuthCookies(reply);throw Object.assign(new Error('Sessão encerrada.'),{statusCode:401});}
   authCookies(reply,session);
   if(!allowPendingPassword&&passwordChangeRequired(verified.user))throw passwordChangeError();
@@ -280,18 +302,21 @@ function portalRecords(snapshot,entity){
     body:row.corpo&&typeof row.corpo==='object'?row.corpo:{}
   })):[];
 }
+// Um formatador para o fuso do portal, criado uma vez (criar a cada linha dominava o snapshot).
+const DIA_SP=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+const HORA_SP=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
 function localDate(value){
   if(value==null||value==='')return '';
   if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value))return value.slice(0,10);
   const numeric=typeof value==='number'||/^\d+$/.test(String(value))?Number(value):Date.parse(String(value));
   const date=new Date(numeric);
-  return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date):'';
+  return Number.isFinite(date.getTime())?DIA_SP.format(date):'';
 }
 function localTime(value){
   if(value==null||value==='')return '—';
   const numeric=typeof value==='number'||/^\d+$/.test(String(value))?Number(value):Date.parse(String(value));
   const date=new Date(numeric);
-  return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(date):'—';
+  return Number.isFinite(date.getTime())?HORA_SP.format(date):'—';
 }
 function roleLabel(value){return ({responsavelTecnica:'Responsável técnica',nutricionista:'Nutricionista',equipeCozinha:'Equipe da cozinha',cliente:'Cliente'})[value]||'Cliente';}
 function portalStatus(value){
@@ -318,7 +343,7 @@ async function visitTemplatesFor(supabase,organizationId,log,carregados){
       .map(row=>({id:row.id,versao:Number(row.versao)||1,atualizadoEm:row.atualizadoEm||null,corpo:{...row.corpo,id:row.id}}))];
 }
 
-async function projectPortalData(supabase,account,snapshot,templates=[]){
+async function projectPortalData(supabase,account,snapshot,templates=[],{recorte=false,janela=null}={}){
   const organizationId=account.organizacao?.id;
   if(!organizationId)throw Object.assign(new Error('Esta conta não tem uma organização ativa.'),{statusCode:403});
   const manager=['responsavelTecnica','nutricionista'].includes(account.perfil);
@@ -435,7 +460,9 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
     _roteiroVersao:Number.isInteger(row.body.roteiroVersao)?row.body.roteiroVersao:(templatesById.get(String(row.body.roteiroId||''))?.versao??null),
     _itensExtras:Array.isArray(row.body.itensExtras)?row.body.itensExtras:[],_dono:row.body.donoId===account.id,_closed:Boolean(row.body.encerradaEmMillis),_nota:visitNote(row),
     // Check-in e check-out com localização (G7): frase e link do mapa prontos, no fuso da unidade.
-    _localizacao:localizacaoDaVisita(row.body,unitsById.has(row.unitId)?unitTimeZone(unitsById.get(row.unitId)):'America/Sao_Paulo')}));
+    _localizacao:localizacaoDaVisita(row.body,unitsById.has(row.unitId)?unitTimeZone(unitsById.get(row.unitId)):'America/Sao_Paulo'),
+    // Snapshot com janela: visita encerrada fora dela vem sem respostas (GET /v1/portal/registros?entidade=resposta_de_visita&visita=).
+    ...(janela&&row.body.encerradaEmMillis&&Date.parse(row.updatedAt)<Date.parse(janela)?{_respostasForaDaJanela:true}:{})}));
   const issueRows=issues.map(row=>{
     const closed=['true',true].includes(row.body.fechada)||Boolean(row.body.fechadaEmMillis);
     const actionStatus=String(row.body.situacaoAcao||'').toUpperCase();
@@ -479,7 +506,7 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
     notes:row.body.baixaObservacao||'',person:row.body.baixaAutorNome||'Autoria não informada',
     date:localDate(row.body.baixaEmMillis),
     cost:canSeeCosts&&row.body.baixaCustoEstimado!=null&&Number.isFinite(Number(row.body.baixaCustoEstimado))?Number(row.body.baixaCustoEstimado)/100:null,
-    _unitId:row.unitId
+    _unitId:row.unitId,...(recorte?{_recordId:row.id}:{})
   })).sort((a,b)=>b.date.localeCompare(a.date));
   const measureUnits={GRAMA:{family:'mass',factor:1},QUILO:{family:'mass',factor:1000},MILILITRO:{family:'volume',factor:1},LITRO:{family:'volume',factor:1000},UNIDADE:{family:'count',factor:1}};
   const insumoRows=portalRecords(snapshot,'insumo').filter(row=>unitsById.has(row.unitId)).map(row=>({
@@ -550,7 +577,7 @@ async function projectPortalData(supabase,account,snapshot,templates=[]){
       _unidadeDeMedida:typeof row.body.unidadeDeMedida==='string'?row.body.unidadeDeMedida:null};
   });
   const actions=issueRows.map(row=>({id:`A-${row.id}`,title:row._actionText||'Ação ainda não definida',issueTitle:row.title,unit:row.unit,person:row.person,due:row.due,status:row.status,source:row.source,_unitId:row._unitId,_recordId:row._recordId,_version:row._version,_actionStatus:row._actionStatus,_actionText:row._actionText,_execution:row._execution,_executionAt:row._executionAt,_efficacy:row._efficacy,_verification:row._verification,_verificationAt:row._verificationAt,_porQue:row._porQue,_onde:row._onde,_como:row._como,_custoCentavos:row._custoCentavos}));
-  const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,timeZone:row.timeZone,validityOrigin:row.validityOrigin,person:row.owner,_unitId:row._unitId}));
+  const labels=lotRows.map(row=>({id:row.id,product:row.product,unit:row.unit,prepared:row.prepared,expires:row.expires,timeZone:row.timeZone,validityOrigin:row.validityOrigin,person:row.owner,_unitId:row._unitId,...(recorte?{_recordId:row._recordId}:{})}));
   const visibleMemberships=(memberships||[]).filter(member=>manager||member.user_id===account.id||(grantsByUser.get(member.user_id)||[]).some(grant=>unitsById.has(grant.unit_id)));
   const team=visibleMemberships.map(member=>{
     const grants=grantsByUser.get(member.user_id)||[];
@@ -585,8 +612,8 @@ app.post('/v1/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler,onR
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email,password:request.body.senha});
   if(error&&error.status>=500)return reply.code(503).send({erro:'O acesso está indisponível. Tente novamente em alguns minutos.'});
-  if(error||!data?.session||!data?.user){loginFailures.failure(request);return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
-  loginFailures.success(request);
+  if(error||!data?.session||!data?.user){await loginFailures.failure(request);return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
+  await loginFailures.success(request);
   try{return reply.send(mobileSessionBody(data.session,await accountFor(supabase,data.user)));}
   catch(error){await supabase.auth.signOut({scope:'local'}).catch(()=>{});throw error;}
 });
@@ -627,7 +654,7 @@ app.post('/v1/acesso/sair',{schema:logoutSchema},async(request,reply)=>{
 
 await registerLotRanges(app,{requireBearer,accountFor,requireWebSession,requireWebOrigin,requireCsrf});
 // Item 9: aparelho da cozinha e PIN por pessoa (src/shared-devices.js).
-await registerSharedDevices(app,{service:sharedDevicesImplementation??backend.sharedDevices,client,requireBearer,accountFor,mobileSessionBody,requireWebSession,requireWebOrigin,requireCsrf});
+await registerSharedDevices(app,{limitStore,service:sharedDevicesImplementation??backend.sharedDevices,client,requireBearer,accountFor,mobileSessionBody,requireWebSession,requireWebOrigin,requireCsrf});
 if(!localMemberRoutes)await registerMembers(app,{env,authAdmin:backend.authAdmin?(signal)=>typeof backend.authAdmin==='function'?backend.authAdmin(signal):backend.authAdmin:null,requireWebSession,requireWebOrigin,requireCsrf,notify:backend.notify||null});
 
 app.post('/v1/sincronizacao/alteracoes',async(request,reply)=>{
@@ -652,7 +679,7 @@ app.post('/v1/sincronizacao/trilha',async(request,reply)=>{
 // A rota móvel retorna o mesmo snapshot sob bearer. Unidades e equipe são
 // incluídas junto da RPC porque cadastro e memberships não fazem parte de
 // synced_records. Todas as consultas usam o JWT do profissional e respeitam RLS.
-app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
+app.get('/v1/sincronizacao/snapshot',async(request,reply)=>withSnapshotSlot(reply,async()=>{
   const {supabase,user}=await requireBearer(request);
   const account=await accountFor(supabase,user,{comRoteiros:true});
   const organizationId=account.organizacao?.id;
@@ -744,7 +771,7 @@ app.get('/v1/sincronizacao/snapshot',async(request,reply)=>{
       }):[]
     ]))
   });
-});
+}));
 
 // Recuperação compartilhada entre portal e app. As rotas web exigem a origem do
 // portal; as do app seguem /v1/acesso/entrar, sem cookies e sem origem.
@@ -759,7 +786,7 @@ const recoveryResetOptions={
   }}},config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
 };
 async function requestRecovery(request,reply,redirectTo){
-  if(accountLimited(recoveryPerAccount,request))return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
+  if(await accountLimited(recoveryPerAccount,request))return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
   const {error}=await client({},request.serviceSignal).auth.resetPasswordForEmail(request.body.email.trim().toLowerCase(),{redirectTo});
   if(error&&(!error.status||error.status>=500))return reply.code(503).send({erro:'A recuperação está indisponível. Tente novamente em alguns minutos.'});
   return reply.code(202).send({mensagem:'Se houver uma conta para este e-mail, você receberá as instruções de recuperação.'});
@@ -799,8 +826,8 @@ app.post('/v1/web/acesso/entrar',{schema:signInSchema,preHandler:loginPreHandler
   const supabase=client({},request.serviceSignal);
   const {data,error}=await supabase.auth.signInWithPassword({email:request.body.email.trim().toLowerCase(),password:request.body.senha});
   if(error&&error.status>=500)return reply.code(503).send({erro:'O acesso está indisponível. Tente novamente em alguns minutos.'});
-  if(error||!data?.session||!data?.user){loginFailures.failure(request);return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
-  loginFailures.success(request);
+  if(error||!data?.session||!data?.user){await loginFailures.failure(request);return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
+  await loginFailures.success(request);
   const {data:verified,error:verifyError}=await supabase.auth.getUser(data.session.access_token);
   if(verifyError||!verified?.user){await supabase.auth.signOut({scope:'local'});return reply.code(401).send({erro:'E-mail ou senha não conferem.'});}
   let account;
@@ -837,7 +864,7 @@ app.post('/v1/web/acesso/sair',{schema:{body:{type:'object',additionalProperties
 const passwordChangeSchema={body:{...jsonObject,required:['senhaAtual','novaSenha'],properties:{
   senhaAtual:{type:'string',minLength:1,maxLength:128},novaSenha:strongPasswordSchema
 }}};
-const passwordChangeFailures=failureLimiter({keyOf:request=>request.passwordChangeAccount});
+const passwordChangeFailures=failureLimiter({keyOf:request=>request.passwordChangeAccount,store:limitStore,scope:'troca_de_senha'});
 const passwordChangeErrors={
   SENHA_ATUAL_INCORRETA:'A senha atual não confere.',
   SENHA_IGUAL_A_ATUAL:'Escolha uma senha diferente da atual.',
@@ -847,20 +874,20 @@ async function changePassword(request,reply,context,accessToken){
   // A janela de falhas é da conta (id), não do corpo enviado.
   request.passwordChangeAccount=context.user.id;
   try{
-    passwordChangeFailures.check(request,reply);
+    await passwordChangeFailures.check(request,reply);
     const {senhaAtual,novaSenha}=request.body;
     const outcome=typeof context.supabase.auth.changePassword==='function'
       ?await context.supabase.auth.changePassword({currentPassword:senhaAtual,newPassword:novaSenha})
       :changePasswordImplementation?await changePasswordImplementation({userId:context.user.id,accessToken,currentPassword:senhaAtual,newPassword:novaSenha})
       :{error:{code:'INDISPONIVEL',status:503}};
     const code=outcome?.error?.code;
-    if(!outcome?.error)passwordChangeFailures.success(request);
-    else if(code==='SENHA_ATUAL_INCORRETA')passwordChangeFailures.failure(request);
+    if(!outcome?.error)await passwordChangeFailures.success(request);
+    else if(code==='SENHA_ATUAL_INCORRETA')await passwordChangeFailures.failure(request);
     if(passwordChangeErrors[code])return reply.code(400).send({erro:passwordChangeErrors[code],codigo:code});
     if(outcome?.error?.status===401||code==='28000'){clearAuthCookies(reply);return reply.code(401).send({erro:'Sessão encerrada. Entre novamente.'});}
     if(outcome?.error)return reply.code(503).send({erro:'A troca de senha está indisponível. Tente novamente em alguns minutos.',codigo:'TROCA_INDISPONIVEL'});
     return reply.send({mensagem:'Senha trocada.',trocaDeSenhaObrigatoria:false});
-  }finally{passwordChangeFailures.release(request);}
+  }finally{await passwordChangeFailures.release(request);}
 }
 app.post('/v1/web/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimit:{max:passwordChangeRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
   requireWebOrigin(request);requireCsrf(request);
@@ -920,23 +947,130 @@ app.post('/v1/web/conta/idioma',{
   return reply.send({usuario:await accountFor(context.supabase,context.user)});
 });
 
+// Snapshot do portal (tarefa 2 do relatório de 02/11). Sem parâmetros, completo
+// como sempre. ?dias=N recorta medição, resposta de visita, lote baixado e
+// movimento de lote; ?desde=<ISO> traz só o que mudou, com lápides (delta).
+const invalidParameters=message=>Object.assign(new Error(message),{statusCode:400,codigo:'PARAMETROS_INVALIDOS'});
+const isoInstant=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})$/;
+const JANELA_ENTIDADES=['medicao','resposta_de_visita','lote_baixado','movimento_de_lote'];
+// Margem do delta: uma gravação que começou antes do snapshot anterior e só
+// confirmou depois tem updated_at anterior a geradoEm. Reenviar o último minuto
+// é inofensivo (o portal mescla por _recordId).
+const DELTA_MARGEM_MS=60_000;
+function snapshotWindow(query){
+  const {dias,desde}=query||{};
+  if(dias===undefined&&desde===undefined)return null;
+  if(dias!==undefined&&desde!==undefined)throw invalidParameters('Use dias ou desde, não os dois.');
+  if(dias!==undefined){
+    if(typeof dias!=='string'||!/^\d{1,3}$/.test(dias)||Number(dias)<1||Number(dias)>400)throw invalidParameters('dias precisa ser um inteiro de 1 a 400.');
+    return {dias:Number(dias),janela:new Date(Date.now()-Number(dias)*86_400_000).toISOString()};
+  }
+  const ms=typeof desde==='string'&&isoInstant.test(desde)?Date.parse(desde):NaN;
+  if(!Number.isFinite(ms)||ms>Date.now()+5000)throw invalidParameters('desde precisa ser um instante ISO 8601 com fuso, não futuro.');
+  return {desde,consulta:new Date(Math.min(ms,Date.now())-DELTA_MARGEM_MS).toISOString()};
+}
+const DELTA_COMPLETAS=['products','fichas','insumos','equipment','roteiros','team','canManageUnits','writeModules','writeUnitsByModule','readUnitsByModule','canSeeCosts','canWriteVisits','canManageTemplates','_geradoEm'];
+const DELTA_PARCIAIS=['temperatures','lots','labels','disposals','routines','issues','actions','appointments','documents','ocorrencias'];
 app.get('/v1/portal/snapshot',async(request,reply)=>{
   requireWebOrigin(request);
+  const recorte=snapshotWindow(request.query);
   const context=await requireWebSession(request,reply);
-  const {data,error}=await context.supabase.rpc('portal_snapshot_json');
-  if(error){request.log.error({code:error.code},'Falha ao carregar o snapshot do portal');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
-  const snapshot=Array.isArray(data)?data[0]:data;
-  if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});
-  const templates=await visitTemplatesFor(context.supabase,context.account.organizacao.id,request.log);
-  const dados=await projectPortalData(context.supabase,context.account,snapshot,templates);
-  const identidade=await identityFor(context.supabase,context.account.organizacao.id,request.log);
-  return reply.send({usuario:context.account,organizacao:context.account.organizacao,identidade,dados});
+  return withSnapshotSlot(reply,async()=>{
+    const {data,error}=recorte
+      ?await context.supabase.rpc('portal_snapshot_window_json',{p_janela:recorte.janela??null,p_desde:recorte.consulta??null})
+      :await context.supabase.rpc('portal_snapshot_json');
+    if(error?.message==='PARAMETROS_INVALIDOS')throw invalidParameters('Parâmetros do snapshot inválidos.');
+    if(error){request.log.error({code:error.code},'Falha ao carregar o snapshot do portal');throw Object.assign(new Error('Os dados da operação não estão disponíveis.'),{statusCode:503});}
+    const snapshot=Array.isArray(data)?data[0]:data;
+    if(!snapshot||typeof snapshot!=='object')throw Object.assign(new Error('Snapshot inválido.'),{statusCode:503});
+    const templates=await visitTemplatesFor(context.supabase,context.account.organizacao.id,request.log);
+    const dados=await projectPortalData(context.supabase,context.account,snapshot,templates,recorte?{recorte:true,janela:recorte.janela||null}:{});
+    const identidade=await identityFor(context.supabase,context.account.organizacao.id,request.log);
+    const base={usuario:context.account,organizacao:context.account.organizacao,identidade};
+    if(!recorte)return reply.send({...base,dados});
+    if(recorte.dias)return reply.send({...base,dados,janela:{dias:recorte.dias,desde:recorte.janela,geradoEm:snapshot.geradoEm||null,entidades:JANELA_ENTIDADES}});
+    // Delta: units vem completo (o cadastro sai de consulta própria), mas os
+    // agregados (nota do dia, score, pendências) de uma unidade já conhecida
+    // precisam da janela inteira: o portal mantém os do último ?dias= e só usa
+    // os do delta para unidade nova (que tem todos os registros no delta).
+    const parcial=Object.fromEntries([...DELTA_COMPLETAS,...DELTA_PARCIAIS,'units'].filter(key=>key in dados).map(key=>[key,dados[key]]));
+    const excluidos=(Array.isArray(snapshot.excluidos)?snapshot.excluidos:[]).map(row=>({entidade:row.entidade,id:row.id,unidadeId:row.unidadeId,versao:Number(row.versao)||1,atualizadoEm:row.atualizadoEm,excluido:true}));
+    return reply.send({...base,dados:parcial,delta:{desde:recorte.desde,geradoEm:snapshot.geradoEm||null,excluidos}});
+  });
+});
+
+// Histórico paginado por período (tarefa 2): uma entidade da janela por vez,
+// com cursor. O período vale sobre a data do fato (emMillis de medição e
+// movimento; atualizadoEm das outras), no fuso de São Paulo, ate inclusivo.
+const HISTORICO_ENTIDADES=new Set(['medicao','resposta_de_visita','lote','movimento_de_lote']);
+const uuidText=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PORTAL_ZONE='America/Sao_Paulo';
+const zoneParts=new Intl.DateTimeFormat('en-US',{timeZone:PORTAL_ZONE,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function zonedMidnight(day){
+  const [y,m,d]=day.split('-').map(Number);
+  const guess=Date.UTC(y,m-1,d,0,0,0);
+  const offsetAt=ms=>{const p=Object.fromEntries(zoneParts.formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+    return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour),Number(p.minute),Number(p.second))-ms;};
+  let ms=guess-offsetAt(guess);ms=guess-offsetAt(ms);
+  return new Date(ms).toISOString();
+}
+const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+const encodeCursor=(em,id)=>Buffer.from(JSON.stringify({em,id})).toString('base64url');
+function decodeCursor(value){
+  if(value===undefined)return null;
+  try{
+    if(typeof value!=='string'||value.length>200||!/^[A-Za-z0-9_-]+$/.test(value))throw new Error();
+    const parsed=JSON.parse(Buffer.from(value,'base64url').toString('utf8'));
+    if(!parsed||typeof parsed.em!=='string'||typeof parsed.id!=='string'||!uuidText.test(parsed.id)||!Number.isFinite(Date.parse(parsed.em))||Object.keys(parsed).length!==2)throw new Error();
+    return parsed;
+  }catch{throw invalidParameters('cursor inválido.');}
+}
+app.get('/v1/portal/registros',async(request,reply)=>{
+  requireWebOrigin(request);
+  const q=request.query||{};
+  const known=['entidade','de','ate','unidade','visita','limite','cursor'];
+  if(Object.keys(q).some(key=>!known.includes(key))||Object.values(q).some(value=>typeof value!=='string'))throw invalidParameters('Parâmetro desconhecido ou repetido.');
+  if(!HISTORICO_ENTIDADES.has(q.entidade))throw invalidParameters('entidade precisa ser medicao, resposta_de_visita, lote ou movimento_de_lote.');
+  if(!validDay(q.de)||!validDay(q.ate)||q.ate<q.de)throw invalidParameters('de e ate precisam ser datas AAAA-MM-DD, com ate depois de de.');
+  const dias=Math.round((Date.parse(q.ate+'T12:00:00Z')-Date.parse(q.de+'T12:00:00Z'))/86_400_000);
+  if(dias>400)throw invalidParameters('O período vai até 400 dias.');
+  const limite=q.limite===undefined?200:/^\d{1,3}$/.test(q.limite)?Number(q.limite):NaN;
+  if(!Number.isInteger(limite)||limite<1||limite>500)throw invalidParameters('limite precisa ser de 1 a 500.');
+  for(const key of ['unidade','visita'])if(q[key]!==undefined&&!uuidText.test(q[key]))throw invalidParameters(key+' precisa ser um uuid.');
+  if(q.visita!==undefined&&q.entidade!=='resposta_de_visita')throw invalidParameters('visita só vale com entidade=resposta_de_visita.');
+  const cursor=decodeCursor(q.cursor);
+  const proximoDia=new Date(Date.parse(q.ate+'T12:00:00Z')+86_400_000).toISOString().slice(0,10);
+  const context=await requireWebSession(request,reply);
+  return withSnapshotSlot(reply,async()=>{
+    const organizationId=context.account.organizacao.id;
+    const {data,error}=await context.supabase.rpc('portal_records_page_json',{p_organization_id:organizationId,p_entity:q.entidade,
+      p_de:zonedMidnight(q.de),p_ate:zonedMidnight(proximoDia),p_unit_id:q.unidade??null,p_visit_id:q.visita??null,p_limit:limite,
+      p_cursor_em:cursor?.em??null,p_cursor_id:cursor?.id??null});
+    if(error?.message==='PARAMETROS_INVALIDOS')throw invalidParameters('Parâmetros do histórico inválidos.');
+    if(error){request.log.error({code:error.code},'Falha ao carregar o histórico do portal');throw Object.assign(new Error('O histórico não está disponível.'),{statusCode:503});}
+    const page=Array.isArray(data)?data[0]:data;
+    const rows=Array.isArray(page?.registros)?page.registros:[];
+    const registros=rows.slice(0,limite);
+    const last=registros.at(-1);
+    const proximoCursor=rows.length>limite&&last?encodeCursor(String(last.em),last.id):null;
+    let itens=[];
+    const clean=registros.map(({em,...row})=>row);
+    if(q.entidade==='medicao'||q.entidade==='lote'){
+      const dados=await projectPortalData(context.supabase,context.account,{registros:{[q.entidade]:clean}},[],{recorte:true});
+      itens=q.entidade==='medicao'?dados.temperatures:dados.lots;
+    }else if(q.entidade==='resposta_de_visita'&&q.visita&&page?.visita){
+      const templates=await visitTemplatesFor(context.supabase,organizationId,request.log);
+      const dados=await projectPortalData(context.supabase,context.account,{registros:{visita:[page.visita],resposta_de_visita:clean}},templates,{recorte:true});
+      itens=dados.routines[0]?.answers||[];
+    }
+    return reply.send({entidade:q.entidade,de:q.de,ate:q.ate,itens,registros:clean,proximoCursor,limite});
+  });
 });
 
 // Item 4 · Exportação CSV (site/portal/exportacao.js): os resfriamentos não
 // estão no snapshot do portal. Só leitura, com o mesmo recorte do snapshot: o
 // banco filtra por módulo e as unidades são as de projectPortalData.
-app.get('/v1/portal/resfriamentos',async(request,reply)=>{
+app.get('/v1/portal/resfriamentos',async(request,reply)=>withSnapshotSlot(reply,async()=>{
   requireWebOrigin(request);
   const context=await requireWebSession(request,reply);
   const {data,error}=await context.supabase.rpc('portal_snapshot_json');
@@ -956,7 +1090,7 @@ app.get('/v1/portal/resfriamentos',async(request,reply)=>{
     concludedAt:millis(row.body.concluidoEmMillis),person:row.body.autorNome||'Atribuição indisponível'
   })).filter(row=>row.startedAt!==null).sort((a,b)=>a.startedAt-b.startedAt);
   return reply.header('Cache-Control','no-store').send({resfriamentos});
-});
+}));
 
 app.post('/v1/portal/acessos',{
   schema:{body:{type:'object',additionalProperties:false,required:['usuarioId','unidadeId','operacaoId','versaoBase','modulos','ativo'],properties:{
@@ -1654,7 +1788,16 @@ await registerStripe(app,{env,requireWebSession,requireWebOrigin,requireCsrf,
 
 app.setErrorHandler((error,request,reply)=>{
   if(reply.sent)return;
-  const status=Number.isInteger(error.statusCode)&&error.statusCode>=400&&error.statusCode<600?error.statusCode:500;
+  let status=Number.isInteger(error.statusCode)&&error.statusCode>=400&&error.statusCode<600?error.statusCode:500;
+  // Banco ou pool indisponível (tarefa 3): 503 com Retry-After, nunca 500. A
+  // rota pode ter trocado o erro do banco por uma mensagem própria; o sinal da
+  // requisição guarda que o banco falhou.
+  if(status>=500&&(databaseUnavailable(error)||wasUnavailable(request.serviceSignal))){
+    request.log.warn({name:error.name},'Banco indisponível');
+    reply.header('Retry-After','2');
+    return reply.code(503).send({erro:'O serviço está indisponível no momento. Tente de novo em instantes.',codigo:'BANCO_INDISPONIVEL'});
+  }
+  if(error.expor===true&&status===503)return reply.code(503).send({erro:error.message,codigo:error.codigo});
   if(status>=500)request.log.error({name:error.name},'Falha inesperada na API');
   if(error.validation&&weakPasswordValidation(error,request))return reply.code(400).send({erro:passwordRule,codigo:'SENHA_FRACA'});
   const message=error.code==='FST_ERR_HANDLER_TIMEOUT'?'O serviço demorou para responder. Tente novamente.':status>=500?'Serviço temporariamente indisponível.':error.validation?'Revise os campos enviados.':error.message;
@@ -1681,6 +1824,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const app=await buildApp();
   const port=Number(process.env.API_PORT||8080),host=process.env.API_HOST||'0.0.0.0';
   await app.listen({port,host});
+  // Dois Workers de PDF prontos antes do primeiro envio (pdf-validation.js).
+  warmPdfValidation();
   let closing=false;
   const shutdown=async()=>{
     if(closing)return;

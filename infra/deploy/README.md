@@ -83,6 +83,7 @@ Google Search Console e no Bing Webmaster Tools e envie o `sitemap.xml`.
   ainda não redireciona.
 - Arquivo inexistente no site e no portal: `site/404.html`, com status 404. `/favicon.ico`
   serve o símbolo da marca (`brand/bopra-mark.png`).
+- Compressão e cache nos três hosts: veja "Desempenho e escala".
 
 ### HSTS
 
@@ -155,8 +156,87 @@ Na raiz do checkout, o prefixo dos comandos é:
    webhook Stripe. Validar memória/disco/latência na VPS escolhida.
 
 A porta PostgreSQL não é publicada. Caddy é o único acesso à API, que confia
-somente no IP 172.31.50.10. Manter uma instância da API. Portal usa mesma origem
+somente no IP 172.31.50.10. Manter uma instância da API até seguir os passos de
+"Desempenho e escala". Portal usa mesma origem
 para /v1; atualizar endpoints dos aplicativos antes dos builds assinados.
+
+## Desempenho e escala
+
+Tudo roda na mesma VPS de 4 GB, sem serviço pago: PostgreSQL 16, Caddy e a API.
+
+**PostgreSQL** (`command` do serviço `postgres` no `compose.yaml`):
+
+| Parâmetro | Valor | Por quê |
+|---|---|---|
+| `shared_buffers` | 1GB | um quarto da RAM; `synced_records` e índices cabem |
+| `effective_cache_size` | 2560MB | o cache do SO que o planejador pode contar |
+| `work_mem` | 16MB | ordenações e hashes do snapshot sem arquivo temporário |
+| `maintenance_work_mem` | 256MB | `CREATE INDEX` e vacuum mais rápidos |
+| `random_page_cost` | 1.1 | disco SSD da VPS |
+| `max_connections` | 60 | pools da API, com folga para psql, backup e migrations |
+| `shared_preload_libraries` | `pg_stat_statements` | consultas mais caras: `select * from extensions.pg_stat_statements order by total_exec_time desc` (como `postgres`) |
+| `log_min_duration_statement` | 500ms | consulta lenta aparece no log do contêiner |
+
+O contêiner do PostgreSQL tem `mem_limit: 2g` e `shm_size: 256m`. A soma dos
+`mem_limit` (API 768m, proxy 256m, PostgreSQL 2g, operações 256m) dá 3,3 GB, e o
+resto fica com o sistema. A migration `20261102140000_ajustes_do_postgres.sql`
+cria a extensão e põe o autovacuum de `synced_records` e `record_versions` em
+2% (vacuum) e 1% (analyze), em vez dos 20% e 10% padrão, que nessas tabelas
+grandes deixavam as estatísticas velhas por semanas.
+
+A leitura de registros (view `accessible_synced_records`, policies e snapshot)
+junta com o escopo da sessão, `app_private.session_read_scope()`, calculado uma
+vez por consulta, em vez de chamar funções de permissão a cada linha
+(`20261102100000_rls_por_juncao.sql`). Os índices parciais dos alertas de
+temperatura e do resumo de validades estão em `20261102110000_indices_de_desempenho.sql`.
+
+**Caddy**: `encode zstd gzip` no site, no portal e na API. O estático pedido com
+`?v=` (CSS, JS, fonte e imagem) leva `Cache-Control: public, max-age=31536000,
+immutable`. O HTML, o Markdown e todo arquivo pedido sem `?v=` levam `no-cache`
+(o navegador revalida pelo ETag). As respostas da API no portal levam `no-store`.
+Ao mudar um CSS ou um JS, mude o `?v=` em quem o carrega (HTML, ou o mapa de
+módulos do `portal.js`): sem isso, quem já visitou continua com a versão antiga
+por até um ano. O proxy da API fecha as conexões ociosas em 60 s, antes dos 72 s
+do Fastify, e assim não reaproveita uma conexão já fechada (o 502 esporádico). O
+corpo dos pedidos à API vai até 16 MB.
+
+**API e a variável `WORKER`**: `WORKER` (padrão 1). Com `WORKER=1`, a instância
+roda as tarefas de fundo: a fila de e-mails (envio e novas tentativas), os
+alertas de temperatura, o resumo de validades e a limpeza periódica de sessões,
+tickets e e-mails vencidos. Com duas instâncias da API atrás do Caddy, deixe
+`WORKER=1` numa só e `WORKER=0` na outra. Com 0, a instância só atende
+requisições e continua pondo e-mails na fila (`auth.mail_outbox`), que a
+instância com `WORKER=1` envia. A API não guarda estado em memória entre
+requisições: a renovação de token (janela de 10 s em `auth.used_refresh`) e os
+limites de login e de recuperação (tabela UNLOGGED `auth.rate_limits`) ficam no
+PostgreSQL. Por isso qualquer instância atende qualquer pedido, sem sessão presa
+e sem Redis. Se o PostgreSQL reiniciar sem desligamento limpo, a tabela UNLOGGED
+volta vazia, e o efeito é só zerar as contagens de tentativas.
+
+**`SNAPSHOT_SIMULTANEOS`** (padrão 3, de 1 a 64): quantos snapshots (portal,
+app, resfriamentos e histórico) cada instância monta ao mesmo tempo. O pedido
+excedente recebe 503 com `Retry-After: 2` e `codigo` `SNAPSHOT_OCUPADO`. Banco ou
+pool indisponível também dá 503, com `codigo` `BANCO_INDISPONIVEL`, em vez de 500.
+
+**Conexões**: cada instância da API abre até 32 conexões: API 12
+(`DATABASE_POOL_MAX`), Auth 8 (`AUTH_DATABASE_POOL_MAX`), documentos 3,
+evidências 3, Stripe 5 e prontidão do Stripe 1. Uma instância cabe com folga em
+`max_connections=60`.
+
+**Duas instâncias no futuro, na mesma VPS e sem custo novo:**
+
+1. No `compose.yaml`, crie um segundo serviço igual ao `api` (por exemplo
+   `api2`), com `WORKER=0` no `environment`. O `api` continua com `WORKER=1`. Só
+   uma instância pode ter `WORKER=1`.
+2. Nas duas, use `DATABASE_POOL_MAX=8` e `AUTH_DATABASE_POOL_MAX=4`: 24 conexões
+   por instância e 48 no total, abaixo de `max_connections=60`. Não suba
+   `max_connections` em vez disso: cada conexão reserva `work_mem` por operação.
+3. No `Caddyfile`, troque `reverse_proxy api:8080` por
+   `reverse_proxy api:8080 api2:8080` com `lb_policy least_conn`, `health_uri
+   /health` e `health_interval 10s`, mantendo o `import api_transport`. Faça
+   isso nos três blocos (API, `/v1/*` do portal e pedido de acesso do site).
+4. Reduza o `mem_limit` das duas instâncias para 512m: a soma fica em 3,5 GB,
+   abaixo dos 4 GB. Antes, meça com `docker stats` o pico real de uma instância.
 
 ## Backup e restauração
 

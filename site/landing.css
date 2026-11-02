@@ -1,5 +1,8 @@
 /* Bopra · landing pública (proposta v3 "Cozinha viva", paleta cobalto).
    Os valores repetem design-system/tokens.json; o verde fica só na marca e no estado "conforme". */
+/* Fonte do título hospedada no site (OFL, fonts/bricolage-grotesque-OFL.txt): o index faz o preload dela.
+   Um arquivo variável cobre os pesos 600 a 800 e o eixo opsz. */
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-stretch:100%;font-display:swap;src:url(fonts/bricolage-grotesque-latin.woff2?v=20261102-1) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#F6F5F0;--card:#FFFFFF;--ink:#0B1324;--ink2:#2B3550;--mute:#55607A;--line:#E3E4EA;--line2:#C9CDD9;--soft:#EEF0F5;
   --brand:#1D4ED8;--brand-h:#1E3A8A;--tint:#E8EEFF;--tint2:#BFD3FF;--dark:#0B1324;
@@ -95,6 +98,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @keyframes gfloat{from{translate:0 0}to{translate:0 -12px}}
+/* Animação contínua fora da tela fica parada (app.js marca o bloco com .fora-da-tela). */
+.fora-da-tela .float-chip,.fora-da-tela .track{animation-play-state:paused}
 
 /* Aparelhos: moldura fina, tela clara. iPhone e Pixel em proporção real. */
 .ios,.iph,.pixel,.and{position:relative;flex:none}

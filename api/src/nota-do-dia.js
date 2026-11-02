@@ -29,8 +29,23 @@ export function notaDoDia(fatos) {
 // Mesmas réguas da nota da visita (FaixaDeConformidade): < 70 crítica, < 85 atenção.
 export const semaforo = (valor) => (valor < 70 ? 'VERMELHO' : valor < 85 ? 'AMARELO' : 'VERDE');
 
-const diaLocal = (ms, fuso) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
-const horaLocal = (ms, fuso) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: fuso, hour: '2-digit', hour12: false }).format(new Date(ms)));
+// Criar um Intl.DateTimeFormat custa caro (dezenas de microssegundos e memória);
+// a tendência chama estas funções unidades × 30 dias × medições vezes. Um
+// formatador por fuso, criado uma vez, dá a mesma saída (relatório de 02/11).
+const formatadores = new Map();
+const formatador = (tipo, fuso) => {
+  const chave = tipo + '|' + fuso;
+  let f = formatadores.get(chave);
+  if (!f) {
+    f = tipo === 'dia'
+      ? new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' })
+      : new Intl.DateTimeFormat('en-GB', { timeZone: fuso, hour: '2-digit', hour12: false });
+    formatadores.set(chave, f);
+  }
+  return f;
+};
+const diaLocal = (ms, fuso) => formatador('dia', fuso).format(new Date(ms));
+const horaLocal = (ms, fuso) => Number(formatador('hora', fuso).format(new Date(ms)));
 const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 const somaDias = (dia, n) => new Date(Date.parse(dia + 'T12:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 const fora = (b) => {
@@ -89,10 +104,18 @@ export function tendencia({ agoraMs, fuso, dias = 30, ...registros }) {
   const primeiro = datas.length ? datas.reduce((a, b) => (a < b ? a : b)) : hoje;
   const desde = [somaDias(hoje, -(dias - 1)), primeiro < hoje ? primeiro : hoje].reduce((a, b) => (a > b ? a : b));
   const quantos = Math.round((Date.parse(hoje + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 86_400_000) + 1;
+  // Medições agrupadas por dia local uma vez só: cada dia da série olha só as suas.
+  const porDia = new Map();
+  for (const m of registros.medicoes || []) {
+    const ms = numero(m.body?.emMillis); if (ms === null) continue;
+    const d = diaLocal(ms, fuso);
+    if (!porDia.has(d)) porDia.set(d, []);
+    porDia.get(d).push(m);
+  }
   const serie = [];
   for (let atras = quantos - 1; atras >= 0; atras -= 1) {
     const dia = somaDias(hoje, -atras);
-    serie.push({ dia, ...notaDoDia(fatosDoDia({ dia, agoraMs, fuso, ...registros })) });
+    serie.push({ dia, ...notaDoDia(fatosDoDia({ dia, agoraMs, fuso, ...registros, medicoes: porDia.get(dia) || [] })) });
   }
   const anteriores = serie.slice(0, -1).slice(-7);
   const media = anteriores.length ? Math.round(anteriores.reduce((s, n) => s + n.valor, 0) / anteriores.length) : null;

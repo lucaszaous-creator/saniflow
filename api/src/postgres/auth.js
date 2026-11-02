@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { transaction,result } from './database.js';
+import { randomUUID,createHmac } from 'node:crypto';
+import { transaction,result,databaseUnavailable } from './database.js';
 import { hashPassword,verifyPassword,token,digest } from './passwords.js';
 const denied=()=>Object.assign(new Error('Sessão inválida.'),{code:'28000',statusCode:401});
 const publicUser=u=>({id:u.id,email:u.email,app_metadata:u.raw_app_meta_data||{},user_metadata:u.raw_user_meta_data||{}});
@@ -29,21 +29,16 @@ export function authService(pool,{sendRecovery,origin}={}){
     if(r.rowCount!==1)throw denied();
     return r.rows[0];
   }
-  // A single API process coalesces browser requests refreshing the same cookie.
-  // Only five seconds of in-memory reuse; revocation is checked on every reuse.
-  const rotations=new Map();
-  async function rotateOnce(value,operation){
-    const key=digest(value),cached=rotations.get(key);
-    if(cached&&cached.until>Date.now()){
-      const out=await cached.promise;
-      if(!out.error)try{await validate(out.data.session.access_token);}catch{return {data:null,error:{code:'28000',status:401}};}
-      return out;
-    }
-    const promise=operation(),entry={promise,until:Date.now()+5000};
-    rotations.set(key,entry);
-    const timer=setTimeout(()=>{if(rotations.get(key)===entry)rotations.delete(key);},5000);timer.unref();
-    const out=await promise;if(out.error)rotations.delete(key);return out;
-  }
+  // Renovação sem estado na API (tarefa 5 do relatório de 02/11): a janela de
+  // tolerância fica no banco (auth.used_refresh.rotated_at), e duas renovações
+  // simultâneas do mesmo token, na mesma instância ou em instâncias diferentes,
+  // recebem o mesmo par. O par sucessor é derivado do token antigo com HMAC e
+  // de um nonce gravado: o banco só guarda hashes, e só quem tem o token antigo
+  // chega ao par. Fora da janela, ou com o sucessor já renovado, é reuso: a
+  // sessão inteira cai.
+  const REFRESH_GRACE_SECONDS=10;
+  const successorPair=(value,nonce)=>({access:createHmac('sha256',value).update('access:'+nonce).digest('base64url'),
+    refresh:createHmac('sha256',value).update('refresh:'+nonce).digest('base64url')});
   const admin={
     getUserById:id=>result(async()=>{const r=await pool.query('select id,email,raw_user_meta_data,raw_app_meta_data from auth.users where id=$1',[id]);
       if(!r.rowCount)throw Object.assign(new Error('Ausente'),{statusCode:404});return {user:publicUser(r.rows[0])};}),
@@ -80,9 +75,12 @@ export function authService(pool,{sendRecovery,origin}={}){
           if(!bound.rowCount)throw denied();
           currentToken=args.access_token;session={...args,session_id:user.session_id,user:publicUser(user),
             expires_at:Number(user.expires_at),expires_in:Math.max(1,Number(user.expires_at)-Math.floor(Date.now()/1000))};
-        }catch{
+        }catch(error){
+          // Banco fora do ar não é sessão inválida: não renova nem derruba o cookie.
+          if(databaseUnavailable(error))throw error;
           const out=await thisRefresh(args.refresh_token);
-          if(out.error)throw denied();session=out.data.session;currentToken=session.access_token;
+          if(out.error)throw out.error.code==='BANCO_INDISPONIVEL'?Object.assign(new Error('Banco indisponível.'),{bancoIndisponivel:true}):denied();
+          session=out.data.session;currentToken=session.access_token;
         }
         return {session,user:session.user};
       }),
@@ -152,25 +150,45 @@ export function authService(pool,{sendRecovery,origin}={}){
       })
     };
     async function thisRefresh(value){
-      const out=await rotateOnce(value,()=>result(async()=>{
+      const out=await result(async()=>{
         if(typeof value!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(value))throw denied();
         const refreshed=await transaction(pool,async c=>{
           const old=(await c.query("select s.*,u.email,u.raw_user_meta_data,u.raw_app_meta_data,u.disabled from auth.sessions s join auth.users u on u.id=s.user_id where refresh_hash=$1 and purpose='access' for update of s",[digest(value)])).rows[0];
           if(!old){
-            const used=(await c.query('select session_id from auth.used_refresh where hash=$1',[digest(value)])).rows[0];
-            if(used)await c.query('delete from auth.sessions where id=$1',[used.session_id]);
-            return null; // Commit reuse revocation before returning the error.
+            const used=(await c.query(`select session_id,rotation_nonce,rotated_at>now()-($2::int*interval '1 second') as fresh
+              from auth.used_refresh where hash=$1`,[digest(value),REFRESH_GRACE_SECONDS])).rows[0];
+            if(!used)return null;
+            if(used.fresh&&used.rotation_nonce){
+              // Dentro da janela: o mesmo par da renovação que ganhou a corrida,
+              // se ele ainda é o par vivo da sessão.
+              const pair=successorPair(value,used.rotation_nonce);
+              const current=(await c.query(`select s.*,u.email,u.raw_user_meta_data,u.raw_app_meta_data,u.disabled,
+                extract(epoch from s.access_expires_at)::bigint as access_expires_epoch,
+                greatest(1,extract(epoch from s.access_expires_at-r.rotated_at)::bigint) as lifetime
+                from auth.sessions s join auth.users u on u.id=s.user_id join auth.used_refresh r on r.hash=$4
+                where s.id=$1 and s.purpose='access' and s.refresh_hash=$2 and s.access_hash=$3 for update of s`,
+                [used.session_id,digest(pair.refresh),digest(pair.access),digest(value)])).rows[0];
+              if(current&&!current.disabled&&new Date(current.not_after)>new Date()&&await active(c,current.user_id)){
+                const expires=Number(current.access_expires_epoch);
+                // expires_in contado da renovação original: as duas respostas saem iguais.
+                return {access_token:pair.access,refresh_token:pair.refresh,expires_in:Number(current.lifetime),
+                  expires_at:expires,session_id:current.id,user:publicUser({...current,id:current.user_id})};
+              }
+            }
+            // Reuso: derruba a família (a sessão) e confirma antes do erro.
+            await c.query('delete from auth.sessions where id=$1',[used.session_id]);
+            return null;
           }
           if(old.disabled||new Date(old.not_after)<=new Date()||!await active(c,old.user_id))return null;
-          const access=token(),refresh=token();
-          await c.query('insert into auth.used_refresh(hash,session_id,expires_at) values($1,$2,$3)',[digest(value),old.id,old.not_after]);
-          const r=await c.query("update auth.sessions set access_hash=$2,refresh_hash=$3,access_expires_at=least(not_after,now()+interval '15 minutes') where id=$1 returning extract(epoch from access_expires_at)::bigint as expires_at",[old.id,digest(access),digest(refresh)]);
-          return {access_token:access,refresh_token:refresh,expires_in:Math.max(1,Number(r.rows[0].expires_at)-Math.floor(Date.now()/1000)),
+          const nonce=token(),pair=successorPair(value,nonce);
+          await c.query('insert into auth.used_refresh(hash,session_id,expires_at,rotation_nonce,rotated_at) values($1,$2,$3,$4,now())',[digest(value),old.id,old.not_after,nonce]);
+          const r=await c.query("update auth.sessions set access_hash=$2,refresh_hash=$3,access_expires_at=least(not_after,now()+interval '15 minutes') where id=$1 returning extract(epoch from access_expires_at)::bigint as expires_at,greatest(1,extract(epoch from access_expires_at-now())::bigint) as lifetime",[old.id,digest(pair.access),digest(pair.refresh)]);
+          return {access_token:pair.access,refresh_token:pair.refresh,expires_in:Number(r.rows[0].lifetime),
             expires_at:Number(r.rows[0].expires_at),session_id:old.id,user:publicUser({...old,id:old.user_id})};
         });
         if(!refreshed)throw denied();session=refreshed;currentToken=session.access_token;
         return {session,user:session.user};
-      }));
+      });
       if(!out.error){session=out.data.session;currentToken=session.access_token;}
       return out;
     }
