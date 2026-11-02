@@ -123,7 +123,7 @@ Isso avisa o Bing e os parceiros do IndexNow; o ChatGPT e o Copilot buscam pelo
 
 | Tarefa | Comando |
 | --- | --- |
-| Atualizar o sistema depois de um merge na main | `cd ~/bopra && git pull && sudo infra/deploy/instalar.sh --dominio seudominio.com.br --email-operacao voce@seudominio.com.br` (mantém senhas, SMTP e Stripe) |
+| Atualizar o sistema depois de um merge na main | Automático pelo workflow Deploy (seção 9). À mão: `cd ~/bopra && git pull && sudo infra/deploy/instalar.sh --dominio seudominio.com.br --email-operacao voce@seudominio.com.br` (mantém senhas, SMTP e Stripe) |
 | Backup manual | `sudo infra/deploy/backup.sh` (o diário roda sozinho às 03:17) |
 | Restaurar um backup | `sudo infra/deploy/restaurar.sh /var/backups/bopra/ARQUIVO.dump` |
 | Ver o que a API está fazendo | `sudo docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml logs -f api` |
@@ -132,6 +132,48 @@ Isso avisa o Bing e os parceiros do IndexNow; o ChatGPT e o Copilot buscam pelo
 
 Copie a pasta `/var/backups/bopra` para fora da VPS com frequência, por exemplo
 no armazenamento de objetos do próprio provedor.
+
+## 9. Deploy automático
+
+O workflow **Deploy** (`.github/workflows/deploy.yml`) põe a main no ar sozinho:
+quando a Verificação termina verde num push para a main, ele entra na VPS por SSH,
+avança o repositório até aquele commit e roda o mesmo `instalar.sh` da seção 8.
+Depois confere o site, o portal e a API no ar. Também dá para rodar à mão em
+**Actions > Deploy > Run workflow**.
+
+Para ligar, uma vez:
+
+1. Na VPS, crie uma chave só para o deploy e autorize-a:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C deploy-github -f ~/.ssh/deploy-github
+   cat ~/.ssh/deploy-github.pub >> ~/.ssh/authorized_keys
+   ```
+
+2. Ainda na VPS, copie a chave privada e a chave do servidor:
+
+   ```bash
+   cat ~/.ssh/deploy-github
+   ssh-keyscan -t ed25519 localhost | sed "s/^localhost/IP-DA-VPS/"
+   ```
+
+   Troque `IP-DA-VPS` pelo IP. Depois apague a cópia da chave privada da VPS
+   (`rm ~/.ssh/deploy-github`): ela só precisa ficar no GitHub.
+
+3. No GitHub, em **Settings > Secrets and variables > Actions**, crie:
+
+   | Segredo | Valor |
+   | --- | --- |
+   | `BOPRA_SSH_HOST` | o IP da VPS |
+   | `BOPRA_SSH_USUARIO` | o usuário do SSH (ex.: `root`) |
+   | `BOPRA_SSH_CHAVE` | a chave privada inteira do passo 2 |
+   | `BOPRA_SSH_KNOWN_HOSTS` | a linha do `ssh-keyscan` do passo 2 |
+   | `BOPRA_DOMINIO` | o domínio, ex.: `bopra.com.br` |
+   | `BOPRA_EMAIL_OPERACAO` | o mesmo e-mail da instalação |
+   | `BOPRA_PASTA` | opcional, se o repositório não estiver em `~/bopra` |
+
+O deploy só avança o repositório (`git merge --ff-only`): se alguém tiver
+mudado arquivos à mão na VPS, ele para com erro em vez de apagar a mudança.
 
 ## O que os e-mails fazem
 

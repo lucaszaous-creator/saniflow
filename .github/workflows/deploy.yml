@@ -1,0 +1,96 @@
+name: Deploy
+
+# Coloca a main no ar na VPS: entra por SSH, traz o commit e roda o mesmo
+# comando de atualização do docs/lancamento-na-vps.md (infra/deploy/instalar.sh),
+# que mantém senhas, SMTP e Stripe. Depois confere o site e o portal no ar.
+#
+# Roda sozinho quando a Verificação termina verde num push para a main (nada
+# vai ao ar sem passar no CI) e também com "Run workflow", em Actions. Não usa
+# o job `mudancas`: não é verificação, e todo merge na main precisa chegar ao
+# ar, mesmo o que só mexe em docs.
+#
+# Segredos (Settings > Secrets and variables > Actions), passo a passo no
+# docs/lancamento-na-vps.md, seção "Deploy automático":
+#   BOPRA_SSH_HOST         IP ou nome da VPS
+#   BOPRA_SSH_USUARIO      usuário do SSH (o que roda o instalar.sh com sudo)
+#   BOPRA_SSH_CHAVE        chave privada só deste deploy
+#   BOPRA_SSH_KNOWN_HOSTS  linha da chave do servidor (sem ela o SSH recusa)
+#   BOPRA_DOMINIO          ex.: bopra.com.br
+#   BOPRA_EMAIL_OPERACAO   o mesmo e-mail da instalação
+#   BOPRA_PASTA            opcional; padrão ~/bopra
+
+on:
+  workflow_run:
+    workflows: [Verificação]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um deploy por vez e nenhum cortado no meio: o seguinte espera.
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Atualizar a VPS
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: producao
+    env:
+      # O commit que passou na Verificação; no "Run workflow", a ponta da main.
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DOMINIO: ${{ secrets.BOPRA_DOMINIO }}
+    steps:
+      - name: Preparar o SSH
+        env:
+          CHAVE: ${{ secrets.BOPRA_SSH_CHAVE }}
+          KNOWN_HOSTS: ${{ secrets.BOPRA_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$CHAVE" ] || [ -z "$KNOWN_HOSTS" ] || [ -z "$DOMINIO" ]; then
+            echo "::error::Faltam segredos do deploy. Veja docs/lancamento-na-vps.md, seção Deploy automático."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Atualizar e instalar na VPS
+        env:
+          HOST: ${{ secrets.BOPRA_SSH_HOST }}
+          USUARIO: ${{ secrets.BOPRA_SSH_USUARIO }}
+          EMAIL_OPERACAO: ${{ secrets.BOPRA_EMAIL_OPERACAO }}
+          PASTA: ${{ secrets.BOPRA_PASTA }}
+        run: |
+          # Os valores vão como argumentos citados: nada do segredo vira comando.
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "$USUARIO@$HOST" bash -s -- "${PASTA:-bopra}" "$COMMIT" "$DOMINIO" "$EMAIL_OPERACAO" <<'REMOTO'
+          set -euo pipefail
+          pasta="$1"; commit="$2"; dominio="$3"; email="$4"
+          cd ~ && cd "$pasta"
+          # O download tenta até 3 vezes: uma queda de rede não derruba o deploy.
+          for tentativa in 1 2 3; do git fetch --quiet origin main && break; echo "git fetch falhou (tentativa $tentativa de 3)"; sleep 10; done
+          # Só avança: se a VPS tiver mudança local, o deploy para em vez de apagar.
+          git merge --ff-only "$commit"
+          echo "No ar a partir de $(git log -1 --format='%h %s')"
+          sudo infra/deploy/instalar.sh --dominio "$dominio" --email-operacao "$email"
+          REMOTO
+
+      - name: Conferir o site e o portal no ar
+        run: |
+          for url in "https://$DOMINIO/" "https://app.$DOMINIO/portal/" "https://api.$DOMINIO/health"; do
+            ok=
+            for tentativa in 1 2 3 4 5 6; do
+              codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+              if [ "$codigo" = 200 ]; then ok=1; break; fi
+              sleep 10
+            done
+            [ -n "$ok" ] || { echo "::error::$url respondeu $codigo depois do deploy"; exit 1; }
+            echo "$url: 200"
+          done
