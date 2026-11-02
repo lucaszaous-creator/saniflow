@@ -92,3 +92,34 @@ Pendências que já estavam no relatório de 28/10 e continuam:
 3. A1, A2, B1, A3 (login, pacotes, senha, convite).
 4. P3, P4, B3 e os baixos.
 5. Corrigir os dois testes da suíte; cada correção roda de novo `npx e2e run` e `tests-producao/`.
+
+## Correções aplicadas (01/11/2026, noite)
+
+Decisão do proprietário: sem autocadastro por enquanto; o caminho de entrada
+é "Solicitar acesso". Três agentes corrigiram, com o e2e e o Jev.
+
+| Achado | Situação |
+|---|---|
+| A1 bloqueio por conta | corrigido: só falhas contam, espera progressiva até 60 s, a senha certa entra |
+| A2 pacotes | corrigido: `npm audit --omit=dev` 0 em `api/` |
+| B1 regra de senha | corrigido na API (`SENHA_FRACA`) e no formulário |
+| A3 senha provisória | corrigido: troca obrigatória no primeiro acesso; antes dela a API responde 403 |
+| A4 recuperação | corrigido: 3 por conta a cada 15 min, mesma resposta 202 |
+| A5 upload de PDF | corrigido: sessão conferida antes de ler o corpo |
+| PDF repetido | corrigido: mesmo hash reaproveita o objeto |
+| B2 Solicitar acesso | corrigido: `POST /v1/web/pedido-acesso` + confirmação na tela (pt e es) |
+| B3 menu por módulo | corrigido |
+| P3 links do portal | corrigido no portal e no Caddy |
+| UF "Não informada" | corrigido |
+| P2, P4, P5, P6, P7 | corrigidos no `Caddyfile` (validado com `caddy validate` e curl num Caddy local) |
+| P8 SPF, DKIM, DMARC e DNS do www | registros recomendados no `infra/deploy/README.md`; são configuração manual de DNS |
+| P1 produção atrás da `main` | depende do deploy do proprietário |
+
+Provas:
+
+- `npm --prefix api test`: 301/301; PostgreSQL real: `native-postgres` 30/30 e `testar-postgres-local.py` 303 aprovadas na última rodada (uma rodada anterior, com o mesmo código, reprovou o p95 com a máquina dividida entre três agentes).
+- e2e completo com o Jev no desktop: 237 passaram, 3 falharam, 1 pulado; os 3 arquivos foram corrigidos (`appcc` e `sem-dados-pessoais` eram erro do teste) e passaram de novo, 7/7. `portal-modelos` saiu com `WORKER_CRASH` sem asserção julgada e passou na nova rodada: **causa não identificada, investigar**.
+- celular: a suíte completa **não rodou** por tempo; os arquivos novos e alterados passaram um a um.
+
+Novas variáveis da API para o deploy: `SITE_ORIGIN` e `CONTATO_EMAIL` (o `instalar.sh` grava).
+Funções ainda sem teste: editar e encerrar aviso do mural, prazo e remoção de treinamento, reagendar e cancelar agenda, revisar ficha técnica, remover logo, busca global no celular.
