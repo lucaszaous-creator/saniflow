@@ -2,10 +2,10 @@ import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { readFile } from 'node:fs/promises';
 
-// Cada funcionalidade do portal do começo ao fim, como a RT usaria. O Jev
-// navega e abre o que a pessoa abriria (a visita, a não conformidade, a
-// leitura fora da faixa, o compromisso); o e2e preenche pelo nome exato do
-// campo e confere o resultado na tela. Complementa portal-areas.e2e.ts (a ação
+// Cada funcionalidade do portal do começo ao fim, como a RT usaria. O e2e toca
+// e preenche pelo papel e pelo nome exato e confere o resultado na tela; o Jev
+// confere a tela que se abriu (agir pelo Jev falhava quando ele não achava o
+// botão, como na main de 02/11). Complementa portal-areas.e2e.ts (a ação
 // principal de cada área) com os desdobramentos: roteiro da visita, ciclo da
 // não conformidade até a eficácia, ação corretiva de temperatura, edição,
 // filtros, exportação, baixa de lote, documentos, insumos, membros e plano.
@@ -80,12 +80,13 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     await expect(nc).toBeHidden();
     await expect(screen.getByRole('main').getByText(achado).first()).toBeVisible();
 
-    // 1. Definir a ação: o Jev abre o acompanhamento da ocorrência.
-    // A meta nomeia o botão do cartão e a janela que ele abre: com "abra o
-    // acompanhamento" o Jev abria a janela e não reconhecia a meta cumprida.
-    await screen.getByRole('article').filter({ hasText: achado }).scrollIntoView();
-    await agent.act(`no cartão da não conformidade "${achado}", toque em "Acompanhar plano →" para abrir a janela "Definir ação corretiva"`);
+    // 1. Definir a ação, pelo botão do cartão da ocorrência.
+    const cartao = screen.getByRole('article').filter({ hasText: achado });
+    await cartao.scrollIntoView();
+    await cartao.getByRole('button', 'Acompanhar plano →').tap();
     const definir = screen.getByRole('dialog', 'Definir ação corretiva');
+    await expect(definir).toBeVisible();
+    await agent.assert('a janela "Definir ação corretiva" está aberta na tela', { vision: 'only' });
     await definir.getByRole('textbox', 'Ação necessária').fill('Calibrar o termômetro em laboratório credenciado');
     await definir.getByRole('textbox', 'Responsável pela execução').fill('Equipe de manutenção');
     await definir.getByRole('button', 'Iniciar ação').tap();
@@ -312,8 +313,10 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     const linha = () => screen.getByRole('row').filter({ hasText: descricao }).first();
     await expect(linha()).toContainText(/Agendad|Programad/i);
 
-    await agent.act(`abra os detalhes do compromisso "${descricao}"`);
-    const edicao = screen.getByRole('dialog');
+    await linha().getByRole('button', 'Detalhes →').tap();
+    const edicao = screen.getByRole('dialog', 'Editar compromisso');
+    await expect(edicao).toBeVisible();
+    await agent.assert('a janela "Editar compromisso" está aberta na tela', { vision: 'only' });
     await edicao.getByRole('combobox', 'Situação').selectOption('Concluída');
     await edicao.getByRole('button', /Salvar/).tap();
     await expect(edicao).toBeHidden();

@@ -5,6 +5,12 @@ name: Verificação
 # Android faz a mesma cozinha imprimir duas etiquetas contraditórias para o
 # mesmo lote — por isso os dois lados são testados no mesmo fluxo, e não em
 # fluxos separados que ninguém compara.
+#
+# Um workflow só para PR e main: a rodada inteira cabe em 8 minutos e cada job
+# declara `timeout-minutes: 10`. O job `mudancas` decide o que roda; o filtro
+# fica no `if:` de cada job, nunca no `paths:`, para a verificação exigida não
+# ficar esperando. No push para a main não rodam o e2e com o Jev nem a
+# instalação completa: os dois já passaram no PR que chegou à main.
 
 on:
   push:
@@ -20,8 +26,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Roda em segundos e decide os outros jobs: cada um só roda quando os
-  # arquivos de que depende mudaram (ferramentas/mudancas-ci.sh).
   mudancas:
     name: O que mudou
     runs-on: ubuntu-latest
@@ -33,182 +37,29 @@ jobs:
       api: ${{ steps.areas.outputs.api }}
       banco: ${{ steps.areas.outputs.banco }}
       e2e: ${{ steps.areas.outputs.e2e }}
+      instalacao: ${{ steps.areas.outputs.instalacao }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
       # No PR, o checkout é o merge com a base, e HEAD^1 é a base; no push, a
-      # base é o commit anterior.
+      # base é o commit anterior. No workflow_dispatch não há base: tudo roda.
       - id: areas
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
 
-  vercel:
-    name: Prévia estática (Vercel)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: '22'
-      - run: node --test ferramentas/testar-vercel.mjs ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
-
-  # Site e portal num navegador de verdade, no desktop e no celular, contra o
-  # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
-  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual; sem ele, só os passos
-  # exatos.
-  #
-  # Em série a suíte passava de 50 minutos (362 testes, dois alvos e
-  # `workers: 1`, porque o servidor e o estado são um só). Cada fatia roda numa
-  # máquina própria, com servidor e estado próprios. A fatia é um conjunto de
-  # arquivos por alvo (ferramentas/fatias-e2e.mjs), nunca um corte por teste:
-  # dentro de um arquivo o teste do Jev confere o que o teste anterior criou.
-  # Pelo mesmo motivo os PRs não usam o filtro do Jev (`--changed-since`), que
-  # deixava de fora o teste que cria e mantinha o que confere. Quem decide se o
-  # e2e roda é o job `mudancas`. Se uma fatia chegar perto dos 10 minutos,
-  # aumente o número de fatias aqui e no comando.
-  e2e:
-    name: Site e portal no navegador (e2e ${{ matrix.fatia }}/12)
-    needs: mudancas
-    if: needs.mudancas.outputs.e2e == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    env:
-      E2E_TELEMETRY_DISABLED: '1'
-      TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            api/package-lock.json
-      - run: npm ci --ignore-scripts
-      - run: npm ci --ignore-scripts
-        working-directory: api
-      - run: npx e2e-web install chromium --with-deps
-      # Uma execução por alvo, cada uma com o seu relatório: a segunda não
-      # apaga os traços da primeira. As duas rodam mesmo se a primeira falhar.
-      # Se todas as falhas de um alvo forem queda do serviço do Jev
-      # (MODEL_PROVIDER_FAILED, nenhuma asserção julgada), os arquivos atingidos
-      # rodam de novo uma vez, na hora (ferramentas/e2e-queda-do-jev.mjs).
-      # Reprovação de verdade fica vermelha sem nova tentativa.
-      - name: Rodar a fatia da suíte
-        run: |
-          falhou=0
-          while read -r alvo arquivos; do
-            if ! npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo" $arquivos < /dev/null; then
-              queda=$(node ferramentas/e2e-queda-do-jev.mjs ".e2e/$alvo/report.json")
-              if [ -n "$queda" ]; then
-                echo "::warning::O serviço do Jev não respondeu em $alvo; nova tentativa só de: $queda"
-                npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo-nova-tentativa" $queda < /dev/null || falhou=1
-              else
-                falhou=1
-              fi
-            fi
-          done < <(node ferramentas/fatias-e2e.mjs ${{ matrix.fatia }} 12)
-          exit $falhou
-      # `.e2e/` começa com ponto: sem `include-hidden-files` o upload não
-      # achava nada (foi o que aconteceu na falha de 29/10).
-      - name: Guardar os traços das falhas
-        if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4
-        with:
-          retention-days: 5
-          name: e2e-resultados-${{ matrix.fatia }}
-          path: .e2e/
-          include-hidden-files: true
-          if-no-files-found: ignore
-
-  api:
-    name: API (contratos e segurança)
-    needs: mudancas
-    if: needs.mudancas.outputs.api == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: api
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: api/package-lock.json
-      - run: npm ci --ignore-scripts
-      - run: npm run check
-      - run: npm test
-      - run: npm audit --omit=dev --audit-level=high
-
-  banco:
-    name: PostgreSQL 15 (isolamento, contratos e carga local)
-    needs: mudancas
-    if: needs.mudancas.outputs.banco == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: api/package-lock.json
-      - run: npm ci --ignore-scripts
-        working-directory: api
-      # Ubuntu 24.04 inclui PostgreSQL 16. Instala a versão de produção pelo
-      # repositório oficial; o runner cria e encerra seu próprio cluster isolado.
-      - name: Instalar PostgreSQL 15 pelo repositório oficial
-        run: |
-          sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl --fail --silent --show-error \
-            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
-          printf '%s\n' \
-            'Types: deb' \
-            'URIs: https://apt.postgresql.org/pub/repos/apt' \
-            'Suites: noble-pgdg' \
-            'Components: main' \
-            'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
-            | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
-          sudo apt-get update -qq
-          sudo apt-get install -y postgresql-15
-          /usr/lib/postgresql/15/bin/postgres --version
-      - name: Testar RLS, RPCs, arquivos, sessões e carga SQL/HTTP
-        run: >-
-          python3 ferramentas/testar-postgres-local.py
-          --bin /usr/lib/postgresql/15/bin --load-mixed --profile --compare-load-validation
-          --api-hook api/scripts/test-api-postgres.mjs
-          --output tmp/ci-postgres/postgres-ci.json
-      - name: Guardar somente evidências sem credenciais
-        if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          retention-days: 5
-          name: postgres-15-resultados
-          path: |
-            tmp/ci-postgres/postgres-ci.json
-            tmp/ci-postgres/api-postgres-local.json
-          if-no-files-found: ignore
-
-  # Roda primeiro e em segundos: se as duas implementações divergiram no texto,
-  # não vale gastar quatro máquinas para descobrir isso depois.
+  # Roda sempre e em segundos: se as duas implementações divergiram no texto,
+  # não vale gastar as máquinas maiores para descobrir isso depois.
   espelho:
     name: Conferências rápidas
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
 
       # Um token para web, Android e iOS; a etapa falha em qualquer divergência.
       - name: Conferir o design system nas três plataformas
@@ -246,6 +97,174 @@ jobs:
       - name: Conferir que nada estoura no layout
         run: python3 ferramentas/conferir-layout.py
 
+      # O site como a VPS o publica (domínio, sitemap, referências locais e
+      # dados estruturados) e a regra da nova tentativa do e2e.
+      - name: Testar a publicação do site e a nova tentativa do Jev
+        run: node --test ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
+
+  # Site e portal num navegador de verdade, no desktop e no celular, contra o
+  # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
+  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual; sem ele, só os passos
+  # exatos.
+  #
+  # Em série a suíte passava de 50 minutos (dois alvos e `workers: 1`, porque o
+  # servidor e o estado são um só). Cada fatia roda numa máquina própria, com
+  # servidor e estado próprios. A fatia é um conjunto de arquivos por alvo
+  # (ferramentas/fatias-e2e.mjs), nunca um corte por teste: dentro de um
+  # arquivo o teste do Jev confere o que o teste anterior criou. Pelo mesmo
+  # motivo os PRs não usam o filtro do Jev (`--changed-since`). Se uma fatia
+  # chegar perto do limite, aumente o número de fatias aqui e no comando.
+  e2e:
+    name: Site e portal no navegador (e2e ${{ matrix.fatia }}/12)
+    needs: mudancas
+    if: github.event_name != 'push' && needs.mudancas.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    env:
+      E2E_TELEMETRY_DISABLED: '1'
+      TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+      - name: Instalar as dependências e o navegador
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix api
+          npx e2e-web install chromium --with-deps
+      # Uma execução por alvo, cada uma com o seu relatório; as duas rodam
+      # mesmo se a primeira falhar. Se todas as falhas de um alvo forem queda
+      # do serviço do Jev (MODEL_PROVIDER_FAILED, nenhuma asserção julgada), os
+      # arquivos atingidos rodam de novo uma vez (ferramentas/e2e-queda-do-jev.mjs).
+      # Reprovação de verdade fica vermelha sem nova tentativa.
+      - name: Rodar a fatia da suíte
+        run: |
+          falhou=0
+          while read -r alvo arquivos; do
+            if ! npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo" $arquivos < /dev/null; then
+              queda=$(node ferramentas/e2e-queda-do-jev.mjs ".e2e/$alvo/report.json")
+              if [ -n "$queda" ]; then
+                echo "::warning::O serviço do Jev não respondeu em $alvo; nova tentativa só de: $queda"
+                npx e2e run --retries 0 --target "$alvo" --output ".e2e/$alvo-nova-tentativa" $queda < /dev/null || falhou=1
+              else
+                falhou=1
+              fi
+            fi
+          done < <(node ferramentas/fatias-e2e.mjs ${{ matrix.fatia }} 12)
+          exit $falhou
+      # `.e2e/` começa com ponto: sem `include-hidden-files` o upload não acha nada.
+      - name: Guardar os traços das falhas
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: e2e-resultados-${{ matrix.fatia }}
+          path: .e2e/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 5
+
+  api:
+    name: API (contratos e segurança)
+    needs: mudancas
+    if: needs.mudancas.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  # PostgreSQL 16, a versão da produção, nos dois caminhos: o banco do serviço
+  # (migrações, auth, RLS, revogação, recuperação e backup) e o cluster próprio
+  # do ferramentas/testar-postgres-local.py (isolamento, RPCs, arquivos,
+  # sessões e carga SQL/HTTP comparada com a referência da mesma máquina).
+  banco:
+    name: PostgreSQL 16 (auth, RLS, recuperação, contratos e carga)
+    needs: mudancas
+    if: needs.mudancas.outputs.banco == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: bopra_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bopra_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: api
+
+      - name: Migração, auth, RLS, revogação e recuperação
+        working-directory: api
+        env:
+          MIGRATION_DATABASE_URL: postgresql://postgres:disposable-ci-only@127.0.0.1:5432/bopra_test
+          DATABASE_TLS: 'false'
+        run: npm run test:native
+
+      - name: Restaurar backup completo do esquema atual
+        working-directory: api
+        env:
+          MIGRATION_DATABASE_URL: postgresql://postgres:disposable-ci-only@127.0.0.1:5432/bopra_test
+          DATABASE_TLS: 'false'
+        run: node --test test/backup-native.integration.mjs
+
+      # O ubuntu-24.04 traz o PostgreSQL 16 pelo apt; o teste cria e encerra
+      # o próprio cluster, numa porta livre.
+      - name: Conferir os binários do PostgreSQL 16
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-16
+          fi
+          /usr/lib/postgresql/16/bin/postgres --version
+
+      - name: Testar RLS, RPCs, arquivos, sessões e carga SQL/HTTP
+        run: >-
+          python3 ferramentas/testar-postgres-local.py
+          --bin /usr/lib/postgresql/16/bin --load-mixed --profile --compare-load-validation
+          --api-hook api/scripts/test-api-postgres.mjs
+          --output tmp/ci-postgres/postgres-ci.json
+
+      - name: Guardar somente evidências sem credenciais
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: postgres-16-resultados
+          path: |
+            tmp/ci-postgres/postgres-ci.json
+            tmp/ci-postgres/api-postgres-local.json
+          if-no-files-found: ignore
+          retention-days: 5
+
   nucleo:
     name: Núcleo (Kotlin)
     needs: mudancas
@@ -254,16 +273,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-
+      # Grava o cache também em PR: sem ele cada execução compilava do zero
+      # (8 a 9 minutos por job).
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          # Grava o cache também em PR: sem ele cada execução compilava o
-          # Android do zero (8 a 9 minutos por job).
           cache-read-only: false
 
       - name: Testar o domínio
@@ -274,10 +291,10 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          retention-days: 5
           name: relatorio-nucleo
           path: core/build/reports/tests/test
           if-no-files-found: ignore
+          retention-days: 5
 
   android:
     name: Android (Kotlin e Compose)
@@ -287,45 +304,29 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          # Grava o cache também em PR: sem ele cada execução compilava o
-          # Android do zero (8 a 9 minutos por job).
           cache-read-only: false
 
-      # Testes e APK numa invocação só: a mesma compilação serve aos dois. O
-      # lint roda em paralelo no job abaixo.
+      # Testes e compilação numa invocação só: a mesma compilação serve aos
+      # dois. O lint roda em paralelo no job abaixo. O APK para instalar sai do
+      # workflow manual apk-cliente.yml.
       - name: Testes de unidade e aplicativo de depuração
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
-
-      # O APK sai separado dos relatórios de propósito: quem vai instalar no
-      # celular para testar não precisa baixar vinte megabytes de relatório de
-      # lint junto. O identificador é `br.com.bopra.debug`, então convive com
-      # uma futura versão de loja no mesmo aparelho.
-      - name: Guardar o aplicativo para instalar
-        if: success()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          retention-days: 5
-          name: bopra-android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
 
       - name: Guardar os relatórios
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          retention-days: 5
           name: relatorios-android
           path: android/app/build/reports
           if-no-files-found: ignore
+          retention-days: 5
 
   android-lint:
     name: Android (lint e dependências)
@@ -335,16 +336,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          # Grava o cache também em PR: sem ele cada execução compilava o
-          # Android do zero (8 a 9 minutos por job).
           cache-read-only: false
 
       - name: Lint
@@ -357,31 +354,24 @@ jobs:
           --xml android/app/build/intermediates/lint_vital_report_lint_model/release/generateReleaseLintVitalReportModel/release-artifact-dependencies.xml
           --output tmp/dependencias-android.json
 
-      - name: Guardar inventário consultado sem credenciais
-        if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          retention-days: 5
-          name: dependencias-android
-          path: tmp/dependencias-android.json
-          if-no-files-found: ignore
-
       # O Gradle imprime só a primeira falha do lint, e o relatório inteiro é
-      # dominado pelas dezenas de avisos de versão nova de biblioteca. O que
-      # interrompe a construção são os erros — são esses que saem aqui.
+      # dominado pelos avisos de versão nova de biblioteca. O que interrompe a
+      # construção são os erros — são esses que saem aqui.
       - name: Mostrar os erros do lint
         if: failure()
         working-directory: android
         run: find app/build -name 'lint-results-*.txt' -exec grep -B2 -A4 'Error:' {} +
 
-      - name: Guardar os relatórios do lint
+      - name: Guardar os relatórios do lint e o inventário consultado
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          retention-days: 5
           name: relatorios-android-lint
-          path: android/app/build/reports
+          path: |
+            android/app/build/reports
+            tmp/dependencias-android.json
           if-no-files-found: ignore
+          retention-days: 5
 
   dominio-ios:
     name: Domínio iOS (Swift)
@@ -391,33 +381,34 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      # Roda sem simulador: o pacote é Swift puro, sem UIKit e sem SwiftUI.
-      # É o teste mais barato do repositório e o que espelha o do Kotlin.
+      # Sem simulador: o pacote é Swift puro, sem UIKit e sem SwiftUI. É o
+      # teste mais barato do macOS e o que espelha o do Kotlin.
       - name: Testar o SaniflowKit
         working-directory: ios/SaniflowKit
         run: swift test
 
   aplicativo-ios:
     name: Aplicativo iOS (SwiftUI)
-    runs-on: macos-15
-    timeout-minutes: 10
     needs: [mudancas, dominio-ios]
     if: needs.mudancas.outputs.ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
 
       # Sem fixar versão de Xcode: o runner só traz os runtimes de simulador que
-      # combinam com o Xcode padrão dele. Fixar o 16.2 deixava o SDK do iOS 18.2
-      # sem runtime correspondente, e o catálogo de assets não compilava.
-      #
-      # O .xcodeproj não é versionado: é gerado, enorme e a origem mais comum de
-      # conflito de merge inútil. A fonte da verdade é o project.yml.
+      # combinam com o Xcode padrão dele (fixar o 16.2 deixava o SDK do iOS 18.2
+      # sem runtime, e o catálogo de assets não compilava). O .xcodeproj não é
+      # versionado; a fonte da verdade é o project.yml.
       - name: Instalar o XcodeGen e o formatador de saída
         run: |
-          # A imagem do runner traz `aws/tap` sem confiança declarada, e o brew
-          # avisa a cada invocação. Nada aqui vem desse tap; soltá-lo tira o
-          # aviso sem afrouxar a checagem de confiança do brew.
+          # A imagem traz `aws/tap` sem confiança declarada e o brew avisa a
+          # cada invocação; nada aqui vem desse tap.
           brew untap aws/tap >/dev/null 2>&1 || true
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
@@ -429,11 +420,9 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
-      # O `-derivedDataPath` fixa onde o .app compilado cai: sem ele o produto
-      # some dentro do DerivedData com hash no nome, e o passo de empacotar
-      # abaixo não teria caminho estável para apontar.
+      # O `-derivedDataPath` é o mesmo do teste abaixo, que reaproveita esta
+      # compilação.
       - name: Compilar para o simulador
-        id: build_ios
         working-directory: ios
         run: |
           set -o pipefail
@@ -444,25 +433,6 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | xcbeautify --renderer github-actions
-
-      # Sem `--renderer github-actions` aqui, e de propósito.
-      #
-      # Em `xcodebuild test` a saída de **execução** do aplicativo entra no mesmo
-      # cano que os diagnósticos do compilador: o CoreData do simulador imprime
-      # `Failed to stat path .../default.store` na primeira abertura, porque o
-      # arquivo ainda não existe, e o renderizador transformava cada uma dessas
-      # linhas em anotação de erro. Dez erros vermelhos numa execução verde, toda
-      # vez — e anotação de erro contra a qual ninguém pode agir é o que ensina a
-      # próxima pessoa a ignorar a que importa.
-      #
-      # O passo de compilação acima continua com o renderizador: ali a anotação
-      # aponta arquivo e linha de verdade. Aqui a falha de teste continua
-      # derrubando a execução pelo `pipefail` e sai escrita no registro.
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: api/package-lock.json
 
       - name: Iniciar API fixture em localhost para o login nativo
         run: |
@@ -478,6 +448,11 @@ jobs:
       - name: Preparar trial fictício pelos endpoints locais antes da escrita nativa
         run: node api/scripts/prepare-native-local-fixture.mjs
 
+      # Sem `--renderer github-actions` aqui, de propósito: em `xcodebuild test`
+      # a saída de execução do app entra no mesmo cano, e o `Failed to stat
+      # path .../default.store` que o CoreData imprime na primeira abertura
+      # virava dez anotações de erro numa execução verde. A falha de teste
+      # continua derrubando a execução pelo `pipefail`.
       - name: Testar o alvo do aplicativo
         working-directory: ios
         run: |
@@ -493,7 +468,7 @@ jobs:
             | tee build/xcode-test.log | xcbeautify
 
       - name: Exportar resumo e anexos legíveis dos testes iOS
-        if: always()
+        if: failure()
         working-directory: ios
         run: |
           if [[ -d build/ResultadosDeTeste.xcresult ]]; then
@@ -505,7 +480,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          retention-days: 5
           name: bopra-ios-testes
           path: |
             ios/build/ResultadosDeTeste.xcresult
@@ -513,26 +487,195 @@ jobs:
             ios/build/resumo-testes.json
             ios/build/AnexosDeTeste
           if-no-files-found: ignore
+          retention-days: 5
 
-      # O build de simulador é como quem desenvolve sem Mac enxerga as telas:
-      # este zip sobe direto no Appetize (appetize.io) e o aplicativo roda no
-      # navegador. O `ditto` preserva symlinks e a estrutura do bundle, que o
-      # `zip` comum quebra — e bundle quebrado o Appetize recusa sem explicar.
-      - name: Empacotar o aplicativo para o Appetize
-        if: always() && steps.build_ios.conclusion == 'success'
-        working-directory: ios
-        run: >
-          ditto -c -k --sequesterRsrc --keepParent
-          build/Build/Products/Debug-iphonesimulator/Saniflow.app
-          Saniflow-simulador.zip
-
-      # Bluetooth, câmera e Live Activity não existem no simulador — o que dá
-      # para conferir por aqui são as telas e os fluxos; o resto pede aparelho.
-      - name: Guardar o aplicativo de simulador
-        if: always() && steps.build_ios.conclusion == 'success'
+  # Configuração da VPS sem instalar: Compose, Caddy, imagens e scanner.
+  template-vps:
+    name: Template VPS (Compose, Caddy e imagens)
+    needs: mudancas
+    if: github.event_name != 'push' && needs.mudancas.outputs.instalacao == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Preparar somente configuração fictícia
+        run: |
+          mkdir -p tmp
+          cat > tmp/api-deploy.env <<'EOF'
+          NODE_ENV=production
+          WEB_ORIGINS=https://app.bopra-ci.com
+          API_PUBLIC_URL=https://api.bopra-ci.com
+          PASSWORD_RECOVERY_URL=https://app.bopra-ci.com/portal/
+          COOKIE_SECURE=true
+          DATABASE_URL=postgresql://bopra_api:ci-only-password@postgres:5432/bopra
+          AUTH_DATABASE_URL=postgresql://bopra_auth:ci-only-password@postgres:5432/bopra
+          DOCUMENT_DATABASE_URL=postgresql://saniflow_document_validator:ci-only-password@postgres:5432/bopra
+          EVIDENCE_DATABASE_URL=postgresql://saniflow_evidence_validator:ci-only-password@postgres:5432/bopra
+          DATABASE_TLS=false
+          SMTP_HOST=smtp.bopra-ci.com
+          SMTP_FROM=Bopra <ci@bopra-ci.com>
+          MAIL_ENCRYPTION_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+          EOF
+          cat > tmp/deploy.env <<EOF
+          ACME_EMAIL=operacao@example.invalid
+          API_DOMAIN=api.bopra.example
+          PORTAL_DOMAIN=app.bopra.example
+          SITE_DOMAIN=bopra.example
+          SANIFLOW_API_ENV_FILE=$PWD/tmp/api-deploy.env
+          BOPRA_POSTGRES_ENV_FILE=$PWD/tmp/api-deploy.env
+          BOPRA_OPERATIONS_ENV_FILE=$PWD/tmp/api-deploy.env
+          EOF
+          touch tmp/api.env tmp/postgres.env tmp/operations.env
+      # Com arquivos de ambiente vazios e com os fictícios: o Compose precisa
+      # aceitar os dois.
+      - name: Validar o Compose, a imagem de operações e o Caddy sem emitir certificados
+        run: |
+          SANIFLOW_API_ENV_FILE="$PWD/tmp/api.env" BOPRA_POSTGRES_ENV_FILE="$PWD/tmp/postgres.env" BOPRA_OPERATIONS_ENV_FILE="$PWD/tmp/operations.env" ACME_EMAIL=ci@example.invalid docker compose -f infra/deploy/compose.yaml config --quiet
+          docker compose --env-file tmp/deploy.env -f infra/deploy/compose.yaml config --quiet
+          docker build -f infra/postgres/Dockerfile -t bopra-operations .
+          docker build -t bopra-proxy-local infra/deploy/caddy
+          docker run --rm \
+            -e ACME_EMAIL=operacao@example.invalid \
+            -e API_DOMAIN=api.bopra.example \
+            -e PORTAL_DOMAIN=app.bopra.example \
+            -e SITE_DOMAIN=bopra.example \
+            -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            bopra-proxy-local caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Construir e iniciar API com as restrições de produção
+        run: |
+          docker build -t saniflow-api-local ./api
+          docker run --rm --entrypoint node saniflow-api-local -e "if(require('fs').existsSync('/app/node_modules/@supabase/supabase-js'))process.exit(1)"
+          docker run -d --name saniflow-api-local --read-only --tmpfs /tmp:size=16m,noexec,nosuid \
+            --cap-drop ALL --security-opt no-new-privileges:true --memory 768m --cpus 2 --pids-limit 128 \
+            --env-file tmp/api-deploy.env -p 127.0.0.1:8080:8080 saniflow-api-local
+          for attempt in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:8080/health > tmp/container-health.json; then break; fi
+            sleep 1
+          done
+          node -e "if(JSON.parse(require('fs').readFileSync('tmp/container-health.json')).status!=='ok')process.exit(1)"
+          test "$(curl --silent -o tmp/container-ready.json -w '%{http_code}' http://127.0.0.1:8080/ready)" = 503
+          test "$(docker inspect -f '{{.Config.User}}' saniflow-api-local)" = node
+      - name: Verificar vulnerabilidades conhecidas da imagem da API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          scan-type: image
+          image-ref: saniflow-api-local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: tmp/trivy-api.json
+      - name: Verificar vulnerabilidades conhecidas do proxy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          skip-setup-trivy: 'true'
+          scan-type: image
+          image-ref: bopra-proxy-local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          # Exceções com motivo e validade: infra/deploy/caddy/trivyignore.
+          trivyignores: infra/deploy/caddy/trivyignore
+          exit-code: '1'
+          format: json
+          output: tmp/trivy-caddy.json
+      - name: Listar vulnerabilidades encontradas
+        if: failure()
+        run: |
+          for report in tmp/trivy-*.json; do
+            [ -f "$report" ] || continue
+            echo "== $report"
+            jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.Severity)\t\(.VulnerabilityID)\t\(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // "sem correção")\t\($t)"' "$report"
+          done
+      - name: Guardar resultados do scanner
+        if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          name: vulnerabilidades-imagens
+          path: tmp/trivy-*.json
+          if-no-files-found: ignore
           retention-days: 5
-          name: bopra-ios-simulador
-          path: ios/Saniflow-simulador.zip
-          if-no-files-found: warn
+
+  # Instalação completa em Docker, como numa VPS (infra/deploy/instalar.sh
+  # --teste-local), em duas máquinas em paralelo: a instalação leva ~4 minutos
+  # e, numa máquina só, pagamento, backup e e2e passavam dos 8 da rodada. Cada
+  # job instala do zero; o e2e não depende do pagamento nem da restauração.
+  instalacao-operacao:
+    name: Instalação na VPS (pagamento, backup e restauração)
+    needs: mudancas
+    if: github.event_name != 'push' && needs.mudancas.outputs.instalacao == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Instalar como numa VPS (modo teste local)
+        run: |
+          docker pull --quiet stripe/stripe-mock:latest > /dev/null &
+          infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"
+          wait
+      - name: Pagamentos contra o simulador da Stripe
+        run: |
+          docker network create bopra-stripe-teste
+          docker run -d --name stripemock --network bopra-stripe-teste stripe/stripe-mock:latest
+          sleep 3
+          echo sk_test_ci123 | BOPRA_ETC="$PWD/tmp/teste-local/etc" STRIPE_API_BASE=http://stripemock:12111 \
+            STRIPE_TESTE_REDE=bopra-stripe-teste STRIPE_WEBHOOK_SECRET_TESTE=whsec_ci123 infra/deploy/configurar-pagamento.sh
+      - name: Backup e restauração
+        run: |
+          export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_BACKUP_DIR="$PWD/tmp/teste-local/backups"
+          infra/deploy/backup.sh
+          BOPRA_RESTAURAR_SEM_PERGUNTA=1 infra/deploy/restaurar.sh "$(ls -t tmp/teste-local/backups/*.dump | head -1)"
+      - name: Registros da instalação em caso de falha
+        if: failure()
+        run: |
+          C="docker compose --env-file tmp/teste-local/etc/deploy.env -f infra/deploy/compose.yaml -f infra/deploy/compose.teste.yaml"
+          $C ps; $C logs --tail 80 api proxy
+
+  instalacao-navegador:
+    name: Instalação na VPS (navegador e Jev)
+    needs: mudancas
+    if: github.event_name != 'push' && needs.mudancas.outputs.instalacao == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      E2E_TELEMETRY_DISABLED: '1'
+      TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      # O navegador e o certutil se instalam enquanto as imagens compilam.
+      - name: Instalar como numa VPS (modo teste local)
+        run: |
+          ( npm ci --ignore-scripts && npx e2e-web install chromium --with-deps && sudo apt-get install -y -qq libnss3-tools ) \
+            > "$RUNNER_TEMP/navegador.log" 2>&1 &
+          navegador=$!
+          infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"
+          wait "$navegador" || { cat "$RUNNER_TEMP/navegador.log"; exit 1; }
+      - name: Navegador confiando na CA local do Caddy
+        run: |
+          docker cp saniflow-proxy-1:/data/caddy/pki/authorities/local/root.crt tmp/caddy-root.crt
+          mkdir -p "$HOME/.pki/nssdb"
+          certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
+          certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n "Bopra teste local" -i tmp/caddy-root.crt
+      - name: e2e + Jev contra a instalação
+        run: npx e2e run --config e2e.infra.config.ts
+      - name: Registros da instalação em caso de falha
+        if: failure()
+        run: |
+          C="docker compose --env-file tmp/teste-local/etc/deploy.env -f infra/deploy/compose.yaml -f infra/deploy/compose.teste.yaml"
+          $C ps; $C logs --tail 80 api proxy
+      - name: Guardar os traços das falhas
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: e2e-instalacao
+          path: .e2e/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 5

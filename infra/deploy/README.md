@@ -10,7 +10,7 @@ Os scripts desta pasta fazem tudo na VPS:
 | `backup.sh` / `restaurar.sh` | Backup diário do banco, com retenção, e restauração. |
 | `compose.yaml` | Serviços de produção. `compose.teste.yaml` acrescenta o SMTP de teste. |
 
-Teste local completo, como no CI (job `integration` do workflow "PostgreSQL próprio"):
+Teste local completo, como no CI (jobs "Instalação na VPS" do workflow "Verificação"):
 
 ```bash
 infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"

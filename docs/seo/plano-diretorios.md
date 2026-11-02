@@ -12,7 +12,7 @@ autoridade às páginas que convertem.
 
 | Requisito da skill | Situação | Bloqueia? |
 | --- | --- | --- |
-| Produto acessível sem senha | Portal de demonstração público na Vercel | Não |
+| Produto acessível sem senha | Portal de demonstração público em bopra.com.br | Não |
 | Página de preços | Planos na landing (pt: R$ 99/249/599; es: US$ 19/49/119) | Não |
 | Política de privacidade e termos de uso | **Não existem** | **Sim** |
 | Domínio próprio no ar e indexado | **Ainda não comprado** | **Sim** |

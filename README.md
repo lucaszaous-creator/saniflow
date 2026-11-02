@@ -65,7 +65,7 @@ Atalhos equivalentes a partir da raiz (só delegam; a raiz não tem dependência
 
 ```bash
 npm run dev          # = npm --prefix api run local:simulado (rode npm ci em api/ antes)
-npm test             # testes da API + teste da prévia Vercel
+npm test             # testes da API + testes da publicação do site
 npm run check:site   # conferências rápidas em Python (as mesmas do CI)
 ```
 
@@ -77,7 +77,7 @@ As versões abaixo são as usadas nos fluxos de `.github/workflows/`.
 |---|---|---|---|
 | API e portal local | `api/`, `site/` | Node **22** (`.nvmrc`; `nvm use`) | `npm ci && npm test` |
 | Conferências rápidas | `ferramentas/` | Python 3 (sem dependências externas) | `python3 ferramentas/conferir-design.py` etc. |
-| Banco local | `infra/` | Docker + Supabase CLI **2.119.0**; PostgreSQL 15 para `ferramentas/testar-postgres-local.py` | `supabase start --workdir infra` |
+| Banco local | `infra/` | Docker + Supabase CLI **2.119.0**; PostgreSQL 16 para `ferramentas/testar-postgres-local.py` | `supabase start --workdir infra` |
 | Núcleo de domínio | `core/` | JDK **21** (Temurin no CI; o bytecode mira Java 17) | `./gradlew test` |
 | Android | `android/` | JDK **21** + Android SDK com `compileSdk 36` | `./gradlew testDebugUnitTest lintDebug` |
 | iOS | `ios/` | macOS + Xcode 16+ e XcodeGen | `xcodegen generate` |
@@ -127,11 +127,9 @@ abra `site/index.html` no navegador ou sirva a pasta:
 python3 -m http.server 8000 --directory site
 ```
 
-A prévia publicada na Vercel **tem** uma etapa de build: `npm run build` (ou
-`vercel-build`) executa `ferramentas/build-vercel.mjs`, que copia `site/` para
-`dist/vercel` e `.vercel/output`, deixa de fora `test/` e os arquivos da marca anterior
-e troca os textos de avaliação local pelos de demonstração. O teste
-`node --test ferramentas/testar-vercel.mjs` confere essa saída.
+Na VPS, o `infra/deploy/instalar.sh` publica o site com `ferramentas/publicar-site.mjs`,
+que copia `site/` deixando de fora `test/` e os arquivos da marca anterior e troca o domínio
+provisório pelo real. O teste `node --test ferramentas/testar-publicacao.mjs` confere essa saída.
 
 O site publicado pelo Sites continua uma prévia privada. Esta branch de trabalho ainda não foi
 implantada nela; não trate o conteúdo do PR como versão publicada. `site/` é a fonte mantida no
@@ -348,6 +346,6 @@ Rodada vermelha vira linha lá, não só correção.
 - Sem migração destrutiva de banco: apagar significaria perder registro de campo não sincronizado
 - Trilha de auditoria é somente-adição; correção entra como versão nova
 - Sem framework no site: HTML, CSS e JavaScript direto; a única etapa de build é a cópia
-  da prévia Vercel (`ferramentas/build-vercel.mjs`)
+  do site para a VPS (`ferramentas/publicar-site.mjs`)
 - Todo texto voltado ao usuário em português do Brasil
 - Commits em português, no imperativo

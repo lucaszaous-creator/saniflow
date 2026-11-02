@@ -31,9 +31,7 @@ funciona de ponta a ponta, sem surpresa no primeiro cliente.
   FAQPage), Open Graph, favicon SVG, `apple-touch-icon`, `site.webmanifest`, `llms.txt`,
   títulos falsos do mock rebaixados a texto, captura Android em WebP (30 KB em vez de 191 KB).
   Quatro guias em `site/guias/`, gerados por `ferramentas/gerar-guias.py`; um teste em
-  `ferramentas/testar-vercel.mjs` garante que o FAQ do JSON-LD repete o texto visível.
-- **Demonstração na Vercel:** `ferramentas/build-vercel.mjs` troca o texto comercial pelos
-  avisos de demonstração e falha se a frase de origem sumir.
+  `ferramentas/testar-publicacao.mjs` garante que o FAQ do JSON-LD repete o texto visível.
 - **Portal (CX):** faixa de assinatura com dias restantes da avaliação e atalho para os
   planos, cartão "Primeiros passos" para contas novas, estado vazio de unidades, rodapé
   com Guias e Suporte, login sem o aviso "não é ambiente de produção" fora da demonstração.
@@ -63,8 +61,8 @@ com **uma instância** — o limite de contas e o rate limit são em memória.
 2. Subir a API no PaaS com o `api/Dockerfile`, 1 réplica, sem autoscale.
    Atenção: `TRUSTED_PROXIES` exige CIDR explícita (`api/src/environment.js:20-25`);
    sem isso todos os usuários dividem o limite de 5 logins/15 min do IP do balanceador.
-3. Projeto Vercel de staging com rewrite de `/v1/*` para a API (o portal usa
-   `location.origin`) e build sem `demoOnly`.
+3. Site e portal de staging servidos pelo Caddy da VPS (`infra/deploy/`), com `/v1/*`
+   na mesma origem da API (o portal usa `location.origin`).
 4. Uptime check de `/health` e `/ready`; log drain do PaaS.
 5. Rodar `api/scripts/preflight-deploy.mjs` e os e2e `site/test/*.e2e.cjs` contra o staging.
 6. Ensaiar backup e restauração (`ferramentas/backup-local.py`, `backup-testar.py`) e
@@ -111,7 +109,6 @@ No lançamento (com domínio):
   e `BOPRA_SITE_DIR=../../dist/site` no deploy (ver `infra/deploy/README.md`). O script troca
   o domínio provisório, libera a indexação das páginas públicas, gera `sitemap.xml` com
   `hreflang` e `robots.txt`, e recusa publicar com sobras do domínio provisório.
-- A demonstração na Vercel continua com `noindex` e `Disallow: /` de propósito.
 - Search Console e Bing Webmaster com o `sitemap.xml`.
 
 ## 4. Infra e DX
