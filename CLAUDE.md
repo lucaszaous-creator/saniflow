@@ -1,5 +1,7 @@
 # Regras do projeto Bopra
 
+As lições que deram origem a várias destas regras estão em `docs/licoes-2026-11-02.md`.
+
 - **Mapear é rodar, não ler.** Sempre que for mapear onde algo aparece ou como algo
   se comporta no site ou no portal (marca, textos, telas, fluxos, links), use o e2e
   com o Jev: um teste em `tests/` que abre as páginas e registra o que encontrou,
@@ -23,9 +25,23 @@
   do workflow, que deixaria a verificação exigida esperando. Artefato tem
   `retention-days` curto, e relatório sobe só em falha. Workflow só manual
   (`workflow_dispatch`, como `apk-cliente.yml`) não precisa do `mudancas`.
+- **"Fora do CI" se confere, não se supõe.** Antes de dizer que um arquivo não
+  roda no CI, procure-o em `verificacao.yml` e nos scripts que ele chama:
+  `api/test/*.integration.mjs` rodam pelo hook `api/scripts/test-api-postgres.mjs`
+  do job PostgreSQL 16, e `tests-infra/` roda no job da instalação com o Jev.
+- **Remover ou mudar o contrato de uma rota ou de um fluxo procura todos os
+  chamadores**, não só o código dela: `api/test/`, `api/scripts/` (simulador e
+  provisionamento), `tests/`, `tests-infra/`, `tests-producao/`, os apps Android e
+  iOS (`grep`) e `docs/`. Antes de mudar uma tela, rode os e2e que passam por ela.
 - **Teste de desempenho no CI compara com uma referência medida na mesma máquina**,
   nunca com um tempo absoluto: o runner varia, e limite absoluto reprova máquina
-  lenta, não código lento.
+  lenta, não código lento. Meça em rodadas alternadas e compare os mínimos: carga
+  na máquina só acrescenta tempo, e a mediana de poucas medições ainda carrega
+  esse ruído.
+- **Falha de rede se trata no download, nunca repetindo o teste.** `npm ci`, `apt`
+  e módulos Go tentam de novo dentro do próprio passo (como em `api/Dockerfile` e
+  `infra/deploy/caddy/Dockerfile`); a lentidão de um espelho não vira `--retries`
+  nem rodada manual.
 - **O padrão visual é o da landing page**, no site, no portal e nos dois apps:
   fundo papel morno, títulos grandes em Bricolage Grotesque, azul forte na ação
   com brilho, âmbar como segunda cor, cartões brancos bem arredondados, selos
@@ -38,7 +54,9 @@
   GitHub cobra cada minuto de rodada repetida. Asserção do Jev confere um fato
   só, concreto e visível na tela que ele vê: role até o elemento antes, e meça
   no código o que é pequeno demais para olho (barra de 4 px, destaque de botão).
-  Mudança de layout revisa os testes do Jev que rolam até um elemento. A única
+  Mudança de layout revisa os testes do Jev que rolam até um elemento, e mudança
+  em quando a tela aparece (área carregada sob demanda, aviso "Carregando…")
+  revisa as esperas: espere o conteúdo de verdade, não qualquer cartão. A única
   nova tentativa automática é a queda do serviço do Jev (`MODEL_PROVIDER_FAILED`,
   nenhuma asserção julgada), feita pelo próprio CI e só nos arquivos atingidos
   (`ferramentas/e2e-queda-do-jev.mjs`). Nunca suba `--retries` nem peça para
