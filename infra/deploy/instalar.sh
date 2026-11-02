@@ -264,15 +264,28 @@ if [ "$TESTE_LOCAL" != 1 ] && [ -d /etc/cron.d ]; then
 fi
 
 if [ -n "$CONTA_EMAIL" ]; then
-  passo "Primeira conta: $CONTA_EMAIL (país $CONTA_PAIS)"
-  SENHA_CONTA="$(segredo | head -c 16)@Bp7"
+  # Cadastro só por convite (02/11/2026): a organização nasce com a avaliação
+  # de 14 dias e um convite de uso único, válido por 7 dias, para a primeira
+  # responsável técnica. Ninguém define senha aqui: a pessoa abre o link e
+  # escolhe a dela. Com SMTP, o convite também vai para a fila de e-mail.
+  passo "Primeira conta: convite para $CONTA_EMAIL (país $CONTA_PAIS)"
   SLUG="$(printf '%s' "$CONTA_EMPRESA" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '-' | sed 's/^-*//;s/-*$//' | head -c 40)"
-  printf '{"email":"%s","senha":"%s","nome":"%s","empresa":"%s","slug":"%s","pais":"%s","idioma":"%s"}' \
-    "$CONTA_EMAIL" "$SENHA_CONTA" "$CONTA_NOME" "$CONTA_EMPRESA" "${SLUG:-empresa}" "$CONTA_PAIS" "$CONTA_IDIOMA" \
-    | "${COMPOSE[@]}" --profile tools run --rm -T operations scripts/provision-postgres.mjs >/dev/null
-  echo "Conta criada. Senha provisória (troque no primeiro acesso): $SENHA_CONTA"
-  # Só no teste local: o e2e da infra lê a conta daqui (tests-infra/).
+  CONVITE="$(printf '{"email":"%s","nome":"%s","empresa":"%s","slug":"%s","pais":"%s","idioma":"%s"}' \
+    "$CONTA_EMAIL" "$CONTA_NOME" "$CONTA_EMPRESA" "${SLUG:-empresa}" "$CONTA_PAIS" "$CONTA_IDIOMA" \
+    | PASSWORD_RECOVERY_URL="https://$PORTAL/portal/" MAIL_ENCRYPTION_KEY="$MAIL_ENCRYPTION_KEY" SMTP_HOST="$SMTP_HOST" SMTP_FROM="$SMTP_REMETENTE" \
+      "${COMPOSE[@]}" --profile tools run --rm -T -e PASSWORD_RECOVERY_URL -e MAIL_ENCRYPTION_KEY -e SMTP_HOST -e SMTP_FROM \
+      operations scripts/provision-postgres.mjs | tail -n 1)"
+  LINK_CONVITE="$(printf '%s' "$CONVITE" | sed -n 's/.*"link":"\([^"]*\)".*/\1/p')"
+  [ -n "$LINK_CONVITE" ] || { echo "O convite da primeira conta não foi criado." >&2; exit 1; }
+  echo "Organização criada. Convite da primeira responsável técnica (vale 7 dias, uso único):"
+  echo "  $LINK_CONVITE"
+  echo "O mesmo link vai por e-mail para $CONTA_EMAIL. Abra, escolha a senha e o portal já entra."
+  # Só no teste local: o instalador aceita o convite pela API, como a pessoa faria
+  # na página, e o e2e da infra lê a conta daqui (tests-infra/).
   if [ "$TESTE_LOCAL" = 1 ]; then
+    SENHA_CONTA="$(segredo | head -c 16)@Bp7"
+    "${CURL[@]}" -o /dev/null -X POST -H "Origin: https://$PORTAL" -H 'Content-Type: application/json' \
+      --data "{\"token\":\"${LINK_CONVITE#*#convite=}\",\"senha\":\"$SENHA_CONTA\"}" "https://$PORTAL/v1/web/convites/aceitar"
     printf '{"email":"%s","senha":"%s","empresa":"%s"}\n' "$CONTA_EMAIL" "$SENHA_CONTA" "$CONTA_EMPRESA" > "$ETC/conta-teste.json"
   fi
 fi

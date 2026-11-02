@@ -74,12 +74,13 @@ O instalador:
 - publica o site com o domínio, as canônicas, o sitemap e a liberação de indexação;
 - sobe o banco, aplica as migrações, sobe a API e o proxy com HTTPS (Let's Encrypt);
 - confere o site, o portal e a API pelo HTTPS;
-- cria a sua conta e mostra uma senha provisória;
+- cria a sua organização e mostra o link do convite (também enviado por e-mail);
 - agenda o backup diário.
 
-Ao final, abra `https://app.seudominio.com.br/portal/` e entre com o e-mail e a
-senha provisória. Troque a senha em "Esqueci minha senha": isso também prova que
-o e-mail está saindo.
+Ao final, abra o link do convite, escolha a sua senha e o portal já entra. O
+convite vale 7 dias e só uma vez; se vencer, rode o instalador de novo. Ver o
+convite chegar na sua caixa prova que o e-mail está saindo. Para trazer a equipe,
+use **Equipe e membros → Convidar pessoa**: cada pessoa recebe o próprio link.
 
 **Guarde fora da VPS** (gerenciador de senhas ou outro computador) uma cópia de
 `/etc/bopra/segredos.env`. Sem ele não dá para restaurar os backups.
@@ -126,7 +127,7 @@ Isso avisa o Bing e os parceiros do IndexNow; o ChatGPT e o Copilot buscam pelo
 | Backup manual | `sudo infra/deploy/backup.sh` (o diário roda sozinho às 03:17) |
 | Restaurar um backup | `sudo infra/deploy/restaurar.sh /var/backups/bopra/ARQUIVO.dump` |
 | Ver o que a API está fazendo | `sudo docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml logs -f api` |
-| Criar a conta de um cliente | `sudo infra/deploy/instalar.sh --dominio ... --email-operacao ... --criar-conta email "Nome" "Empresa"` |
+| Criar a conta de um cliente (organização + convite da primeira RT) | `sudo infra/deploy/instalar.sh --dominio ... --email-operacao ... --criar-conta email "Nome" "Empresa"` |
 | Criar a conta de um cliente de outro país | `... --criar-conta email "Nome" "Empresa" --pais CL` (idioma segue o país; `--idioma pt-BR` muda o padrão). Países: `api/src/paises.js` |
 
 Copie a pasta `/var/backups/bopra` para fora da VPS com frequência, por exemplo
@@ -137,7 +138,7 @@ no armazenamento de objetos do próprio provedor.
 | E-mail | Quando sai | Para quem |
 | --- | --- | --- |
 | Redefina sua senha | Pedido em "Esqueci minha senha" | Quem pediu |
-| Seu acesso ao Bopra | Um membro novo é cadastrado na equipe | O membro |
+| … convidou você para … no Bopra | A gestão convida alguém (ou reenvia o convite) em Equipe e membros; a organização nova recebe o da primeira responsável técnica | A pessoa convidada (link de uso único, 7 dias) |
 | Alerta de temperatura | Leitura fora da faixa do equipamento, sem ação corretiva, em até 1 minuto | RT e nutricionistas da organização |
 | Validades do dia | Uma vez por dia, a partir das 7h (Brasília), se houver lote vencendo até amanhã ou vencido | RT e nutricionistas da organização |
 

@@ -149,8 +149,12 @@ Na raiz do checkout, o prefixo dos comandos é:
 3. `up -d postgres`.
 4. `run --rm operations scripts/migrate-postgres.mjs`.
 5. `run --rm operations scripts/configure-database-roles.mjs`.
-6. Provisionar primeira conta via stdin:
-   `run --rm -T operations scripts/provision-postgres.mjs`.
+6. Provisionar a primeira organização via stdin, sem senha (cadastro só por
+   convite): `run --rm -T -e PASSWORD_RECOVERY_URL operations scripts/provision-postgres.mjs`
+   com `{"email","nome","empresa","slug"}`. Sai o link do convite da primeira
+   responsável técnica (uso único, 7 dias); com `-e MAIL_ENCRYPTION_KEY -e SMTP_HOST
+   -e SMTP_FROM` ele também vai para a fila de e-mail. O `instalar.sh --criar-conta`
+   faz este passo e mostra o link.
 7. Após domínio/SMTP/cobrança configurados, `up -d api proxy`.
 8. Conferir `/ready`, login, recuperação real, dois tenants, PDF/foto e
    webhook Stripe. Validar memória/disco/latência na VPS escolhida.

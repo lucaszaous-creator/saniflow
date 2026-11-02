@@ -1,7 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
-import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { aceitarConvite } from './apoio/convite.ts';
 
 // Manutenção, chamados e calibração por equipamento (docs/varredura-concorrentes-2026-10-28.md, G9).
 // Da leitura fora da faixa sai um chamado ligado a ela; a gestão atende e
@@ -46,18 +46,18 @@ async function abrirManutencao(app: any, screen: any, nome: string) {
   return dialogo;
 }
 
-/** Na página com a sessão rt: cadastra uma pessoa da cozinha com temperaturas na unidade local. */
+/** Na página com a sessão rt: convida (e a pessoa aceita) uma pessoa da cozinha com temperaturas na unidade local. */
 async function equipeNova(browser: any, nome: string): Promise<{ email: string; senha: string }> {
   const nova = await browser.evaluate(async ([n, senha]: string[]) => {
     const r = await fetch('/v1/portal/snapshot', { credentials: 'include' });
     const unidade = ((await r.json()).dados?.units ?? []).find((u: any) => String(u.name).startsWith('Cozinha local de teste'));
     const email = `${n.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.invalid`;
-    await (window as any).SaniflowPortalApi.createMember({ operacaoId: crypto.randomUUID(), nome: n, email, senha, perfil: 'equipeCozinha',
+    await (window as any).SaniflowPortalApi.createInvite({ operacaoId: crypto.randomUUID(), nome: n, email, perfil: 'equipeCozinha',
       unidades: [{ unidadeId: unidade.id, modulos: ['temperaturas'] }] });
     return { email, senha };
   }, [nome, SENHA]);
   await lembrarDeDesativar(browser, nova.email);
-  await liberarSenhaProvisoria(nova.email, nova.senha);
+  await aceitarConvite(nova.email, nova.senha);
   return nova;
 }
 

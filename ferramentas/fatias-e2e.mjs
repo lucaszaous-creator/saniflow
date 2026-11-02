@@ -23,6 +23,8 @@ const SEGUNDOS = {
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
   marca: 8, 'matriz-funcoes': 77, 'modelos-peso-condicoes': 52, mural: 20, 'nota-do-dia': 4, ocorrencias: 19,
   'portal-areas': 63, 'portal-funcionalidades': 200, 'portal-mapa': 73, 'portal-modelos': 27,
+  // convite: estimado em 45 s por alvo até a medida da rodada local (cadastro só por convite, 02/11/2026).
+  convite: 45,
   // previa-flutuante: medido na rodada local de 02/11/2026 (16,6 s no desktop, 15,8 s no celular).
   'previa-flutuante': 17,
   portal: 22, recall: 106, 'recuperacao-app': 1, 'regras-do-servidor': 24, 'relatorios-pdf': 8,

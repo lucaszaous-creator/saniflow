@@ -1,7 +1,7 @@
 import { describe, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { aceitarConvite, convidarPelaTela } from './apoio/convite.ts';
 
 // Validação, no navegador, dos achados da rodada de testes de 28/10/2026
 // (docs/rodada-de-testes-2026-10-28.md) que o portal mostra. Cada caso
@@ -611,16 +611,9 @@ describe('validação da rodada de testes (portal.js, perfil da equipe)', { tags
       como = `sessão de "${salvo.nome}" aberta no outro alvo`;
     } else {
       const nome = `Rita Campos B6 ${onde}`, email = `rita.b6.${onde}.${Date.now()}@example.invalid`, senha = 'Cozinha-Teste-2026';
-      await screen.getByRole('button', 'Cadastrar membro').tap();
-      const novo = screen.getByRole('dialog', 'Cadastrar membro');
-      await novo.getByRole('textbox', 'Nome completo').fill(nome);
-      await novo.getByRole('textbox', 'E-mail de acesso').fill(email);
-      await novo.getByLabel('Senha de teste · mínimo 12 caracteres').fill(senha);
-      await expect(novo.getByRole('combobox', 'Perfil')).toHaveValue('equipeCozinha');
-      await novo.getByRole('checkbox', 'Cozinha local de teste').check();
-      await novo.getByRole('button', 'Criar login local').tap();
-      await expect(novo).toBeHidden();
-      await liberarSenhaProvisoria(email, senha);
+      // Cadastro só por convite: a RT convida pela tela e a pessoa aceita com a própria senha.
+      await convidarPelaTela(screen, { nome, email });
+      await aceitarConvite(email, senha);
       // Entrar com o membro troca os cookies deste navegador; a sessão "rt"
       // continua valendo no servidor para os outros testes.
       await esquecerCookies(browser);

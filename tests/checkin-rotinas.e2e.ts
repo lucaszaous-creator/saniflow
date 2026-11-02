@@ -1,7 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
-import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { aceitarConvite, convidar } from './apoio/convite.ts';
 
 // G7 (check-in e check-out da visita com localização) e G18 (rotinas da equipe
 // com cobrança), docs/varredura-concorrentes-2026-10-28.md.
@@ -154,10 +154,9 @@ describe('rotinas da equipe: equipe da cozinha', { tags: ['portal', 'rotinas'], 
     const roteiroId = await modeloPublicado(browser, modelo);
     await programar(browser, { unidadeId: unidade, roteiroId, nome, horarios: [{ turno: 'MANHA', inicio: '11:00' }], dias: [1, 2, 3, 4, 5, 6, 7], toleranciaMin: 30, ativa: true });
     const email = `${pessoa.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.invalid`;
-    await browser.evaluate(async ([n, e, s, u]: string[]) => (window as any).SaniflowPortalApi.createMember({ operacaoId: crypto.randomUUID(), nome: n, email: e, senha: s,
-      perfil: 'equipeCozinha', unidades: [{ unidadeId: u, modulos: ['visitas'] }] }), [pessoa, email, SENHA, unidade]);
+    await convidar(browser, { nome: pessoa, email, perfil: 'equipeCozinha', unidades: [{ unidadeId: unidade, modulos: ['visitas'] }] });
     await lembrarDeDesativar(browser, email);
-    await liberarSenhaProvisoria(email, SENHA);
+    await aceitarConvite(email, SENHA);
 
     await virarCozinha(browser, email, SENHA);
     await app.open(`/portal/?r=${Date.now()}#routines`);

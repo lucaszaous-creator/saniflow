@@ -45,11 +45,14 @@ e os testes de integração existentes. Sessões são revogadas ao reiniciar.
 
 ## Criar e administrar membros
 
-No portal, abra **Equipe e membros → Cadastrar membro**. Informe nome, e-mail
-fictício, senha de pelo menos 12 caracteres, perfil, unidades e módulos. O cadastro
-cria uma conta ativa com login próprio; nenhum convite ou e-mail é enviado. Use
-uma janela privada para conferir o login da nova pessoa sem encerrar a sessão
-do administrador. A conta também pode entrar no app Android.
+No portal, abra **Equipe e membros → Convidar pessoa**. Informe nome, e-mail
+fictício, perfil, unidades e módulos; não há senha. O convite aparece em
+**Convites pendentes** e o e-mail cai na caixa local (`http://localhost:8291`,
+chave em `tmp/localhost/local-mail.key`). Abra o link numa janela privada, escolha
+a senha (12 a 128 caracteres, com maiúscula, minúscula, número e símbolo) e o
+portal entra com a conta nova sem encerrar a sessão do administrador. **Reenviar**
+troca o link (o anterior deixa de valer) e **Cancelar** invalida o convite. A conta
+também pode entrar no app Android.
 
 Responsável técnica e nutricionista têm acesso de gestão a todas as unidades.
 Equipe da cozinha trabalha apenas nas unidades e módulos atribuídos. Cliente

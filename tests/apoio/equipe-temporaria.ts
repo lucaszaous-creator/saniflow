@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 // Equipe temporária dos testes. Desktop e celular rodam no MESMO servidor, com
-// a mesma conta: cada pessoa da cozinha que um teste cadastra ocupa uma vaga do
-// plano até alguém desativá-la. Sem limpeza, a suíte inteira passa do limite do
+// a mesma conta: cada pessoa da cozinha que um teste convida ocupa uma vaga do
+// plano (o convite pendente também) até alguém desativá-la ou cancelar o convite. Sem limpeza, a suíte inteira passa do limite do
 // Profissional (15 membros ativos) e a troca de plano, com razão, fica travada.
 // Por isso cada teste que cadastra alguém registra aqui e, ao terminar (passe ou
 // falhe), desativa quem cadastrou — como faria a gestão em "Desativar acesso".
@@ -37,7 +37,14 @@ export async function desativarEquipeTemporaria(): Promise<void> {
     const cabecalhos = { accept: 'application/json', origin: BASE, cookie: p.cookie };
     const lista = await fetch(`${BASE}/v1/portal/membros`, { headers: cabecalhos });
     if (!lista.ok) { falhas.push(`${p.email}: lista da equipe ${lista.status}`); continue; }
-    const membro = ((await lista.json()).membros ?? []).find((m: any) => String(m.email).toLowerCase() === p.email);
+    const equipe = await lista.json();
+    // Convite que ficou pendente (o teste caiu antes do aceite) também ocupa vaga: cancela.
+    for (const convite of (equipe.convites ?? []).filter((c: any) => String(c.email).toLowerCase() === p.email)) {
+      const c = await fetch(`${BASE}/v1/portal/convites/${encodeURIComponent(convite.id)}/cancelar`, { method: 'POST',
+        headers: { ...cabecalhos, 'content-type': 'application/json', 'x-csrf-token': p.csrf }, body: '{}' });
+      if (!c.ok) falhas.push(`${p.email}: cancelar convite ${c.status}`);
+    }
+    const membro = (equipe.membros ?? []).find((m: any) => String(m.email).toLowerCase() === p.email);
     if (!membro || !membro.ativo) continue;
     const r = await fetch(`${BASE}/v1/portal/membros/${encodeURIComponent(membro.id)}`, {
       method: 'PATCH',

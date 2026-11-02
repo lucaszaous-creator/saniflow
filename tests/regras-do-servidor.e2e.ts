@@ -1,6 +1,6 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { aceitarConvite, convidarPelaTela } from './apoio/convite.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // T1 a T5 da auditoria de segurança (docs/rodada-de-testes-2026-10-28.md,
@@ -49,16 +49,9 @@ describe('validação T1 a T5 (servidor local)', { tags: ['validacao', 'portal']
     const onde = await alvo(browser);
     const sufixo = Date.now().toString(36).slice(-4);
     const membro = `Rita Campos T15 ${onde}`, email = `rita.t15.${onde}.${Date.now()}@example.invalid`, senha = 'Cozinha-Teste-2026';
-    await screen.getByRole('button', 'Cadastrar membro').tap();
-    const novo = screen.getByRole('dialog', 'Cadastrar membro');
-    await novo.getByRole('textbox', 'Nome completo').fill(membro);
-    await novo.getByRole('textbox', 'E-mail de acesso').fill(email);
-    await novo.getByLabel('Senha de teste · mínimo 12 caracteres').fill(senha);
-    await expect(novo.getByRole('combobox', 'Perfil')).toHaveValue('equipeCozinha');
-    await novo.getByRole('checkbox', 'Cozinha local de teste').check();
-    await novo.getByRole('button', 'Criar login local').tap();
-    await expect(novo).toBeHidden();
-    await liberarSenhaProvisoria(email, senha);
+    // Cadastro só por convite: a RT convida pela tela e a pessoa aceita com a própria senha.
+    await convidarPelaTela(screen, { nome: membro, email });
+    await aceitarConvite(email, senha);
 
     // A RT prepara pela tela o que só ela pode cadastrar: o equipamento (0 a 5 °C)
     // e a visita a que a NC da equipe se liga.

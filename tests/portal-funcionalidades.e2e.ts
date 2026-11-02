@@ -1,6 +1,7 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { readFile } from 'node:fs/promises';
+import { aceitarConvite, convidarPelaTela } from './apoio/convite.ts';
 
 // Cada funcionalidade do portal do começo ao fim, como a RT usaria. O e2e toca
 // e preenche pelo papel e pelo nome exato e confere o resultado na tela; o Jev
@@ -260,7 +261,7 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     await expect(screen.getByRole('status').filter({ hasText: 'Nenhuma ficha técnica está vinculada a este produto' }).first()).toBeVisible();
   });
 
-  test('Equipe: cadastra, muda o perfil e desativa o acesso de um membro', async ({ app, screen, browser }) => {
+  test('Equipe: convida, a pessoa aceita, muda o perfil e desativa o acesso de um membro', async ({ app, screen, browser }) => {
     await app.open('/portal/#team');
     const quem = await alvo(browser);
     const nome = `Bianca Reis ${quem} ${Date.now() % 10000}`;
@@ -274,14 +275,10 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     }
     await plano.getByRole('button', 'Fechar').first().tap();
 
-    await screen.getByRole('button', 'Cadastrar membro').tap();
-    const novo = screen.getByRole('dialog', 'Cadastrar membro');
-    await novo.getByRole('textbox', 'Nome completo').fill(nome);
-    await novo.getByRole('textbox', 'E-mail de acesso').fill(`bianca.${quem}.${Date.now()}@example.invalid`);
-    await novo.getByLabel('Senha de teste · mínimo 12 caracteres').fill('Cozinha-Teste-2026');
-    await novo.getByRole('checkbox', 'Cozinha local de teste').check();
-    await novo.getByRole('button', 'Criar login local').tap();
-    await expect(novo).toBeHidden();
+    const email = `bianca.${quem}.${Date.now()}@example.invalid`;
+    await convidarPelaTela(screen, { nome, email });
+    await aceitarConvite(email, 'Cozinha-Teste-2026');
+    await screen.getByRole('button', 'Atualizar equipe').tap();
 
     const cartao = () => screen.getByRole('main').getByRole('article').filter({ hasText: nome }).first();
     await cartao().getByRole('button', 'Editar membro').tap();

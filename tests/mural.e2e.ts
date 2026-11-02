@@ -1,7 +1,7 @@
 import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
-import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { aceitarConvite } from './apoio/convite.ts';
 import { noServidor } from './apoio/estado.ts';
 
 // Mural de avisos (docs/plano-ondas-1-4.md, item 11): a gestão publica um
@@ -13,18 +13,18 @@ const comJev = { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o
 const unico = () => Math.random().toString(36).slice(2, 7).toUpperCase();
 const SENHA = 'Equipe-Mural!123';
 
-/** Cadastra, com a sessão de gestão aberta na página, uma pessoa da equipe com acesso à unidade local. */
+/** Convida, com a sessão de gestão aberta, na página, uma pessoa da equipe com acesso à unidade local. */
 async function equipeNova(browser: any, nome: string): Promise<{ email: string; senha: string }> {
   const nova = await browser.evaluate(async ([n, senha]: string[]) => {
     const r = await fetch('/v1/portal/snapshot', { credentials: 'include' });
     const unidade = ((await r.json()).dados?.units ?? []).find((u: any) => String(u.name).startsWith('Cozinha local de teste'));
     const email = `${n.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.invalid`;
-    await (window as any).SaniflowPortalApi.createMember({ operacaoId: crypto.randomUUID(), nome: n, email, senha, perfil: 'equipeCozinha',
+    await (window as any).SaniflowPortalApi.createInvite({ operacaoId: crypto.randomUUID(), nome: n, email, perfil: 'equipeCozinha',
       unidades: [{ unidadeId: unidade.id, modulos: ['temperaturas'] }] });
     return { email, senha };
   }, [nome, SENHA]);
   await lembrarDeDesativar(browser, nova.email);
-  await liberarSenhaProvisoria(nova.email, nova.senha);
+  await aceitarConvite(nova.email, nova.senha);
   return nova;
 }
 

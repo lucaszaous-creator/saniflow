@@ -5,7 +5,7 @@ import { renderizar } from '../api/src/notificacoes/modelos.js';
 // @ts-expect-error módulo JS de apoio dos testes da API, sem tipos
 import { EXEMPLOS } from '../api/test/support/emails-exemplo.js';
 
-// Os 6 e-mails transacionais (api/src/notificacoes/modelos.js) abertos no
+// Os 7 e-mails transacionais (api/src/notificacoes/modelos.js) abertos no
 // navegador com os dados de exemplo de api/test/support/emails-exemplo.js.
 // O HTML é servido por uma rota interceptada em /__emails/<tipo>.html: nada
 // passa pelo servidor nem pela fila. Primeiro as conferências exatas (título,
@@ -66,6 +66,7 @@ describe('e-mails transacionais', { tags: ['emails'] }, () => {
 const NA_TELA: Record<string, { rolarAte: string; fato: string }> = {
   recuperacao: { rolarAte: 'a.e-botao', fato: 'o botão azul "Definir nova senha" aparece abaixo do título "Redefina sua senha"' },
   boas_vindas: { rolarAte: 'a.e-botao', fato: 'o botão azul "Entrar no Bopra" aparece na tela' },
+  convite: { rolarAte: '.e-selo[data-estado="atencao"]', fato: 'um selo âmbar diz "Vale até 09/11 às 14:30"' },
   pedido_acesso: { rolarAte: '.e-pendencia', fato: 'a mensagem "Temos 3 unidades e queremos testar o registro de temperaturas." aparece num quadro claro' },
   alerta_temperatura: { rolarAte: '.e-noite', fato: 'um cartão escuro mostra a leitura "7,8 °C" em números grandes e brancos' },
   resumo_validades: { rolarAte: '.e-selo[data-estado="critico"]', fato: 'o lote "Molho de tomate" aparece com um selo vermelho "Vencido em 01/11/2026"' },

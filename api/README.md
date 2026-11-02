@@ -18,8 +18,12 @@ desenvolvimento apenas para preservar fixtures históricas de regressão.
 5. Preparar variáveis da API com `.env.example`. A API recebe somente as
    conexões das roles dedicadas, nunca a credencial de manutenção.
 6. Criar a primeira empresa com `npm run account:create`, fornecendo por stdin
-   JSON com `email,senha,nome,empresa,slug`. Não colocar a senha em argumentos
-   nem no histórico do terminal. Membros seguintes são cadastrados pelo portal.
+   JSON com `email,nome,empresa,slug` (e `pais`, `idioma` opcionais), com
+   `AUTH_DATABASE_URL` e `PASSWORD_RECOVERY_URL` no ambiente. Não há senha: o
+   script cria a organização e um convite de uso único (7 dias) para a primeira
+   responsável técnica, imprime o link e, com SMTP configurado, põe o convite na
+   fila de e-mail. Rodar de novo com o mesmo `organizacaoId` troca o link. Os
+   membros seguintes entram por convite pelo portal (Equipe e membros).
 7. Iniciar com `npm start`.
 
 As migrações históricas continuam em `infra/supabase/migrations` para preservar
