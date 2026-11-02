@@ -81,7 +81,9 @@ async function pesquisarEIrAoResultado(screen: any, browser: any, agent: any, pr
   await resultado.tap();
   await expect.poll(() => browser.evaluate(() => location.hash)).toBe('#lots');
   await expect(screen.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Validades e lotes');
-  await expect(campo).toHaveValue('');
+  // No celular a busca fecha depois de escolher o resultado (o campo sai da árvore
+  // de acessibilidade); o valor limpo é conferido no código, igual nos dois alvos.
+  await expect.poll(() => browser.evaluate(() => (document.getElementById('global-search') as HTMLInputElement).value)).toBe('');
   const linha = screen.getByRole('row').filter({ hasText: produto }).first();
   await expect(linha).toBeVisible();
   await linha.scrollIntoView();
