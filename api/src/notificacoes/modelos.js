@@ -16,6 +16,15 @@ const dataHora = (iso, fuso = 'America/Sao_Paulo') => {
   const data = new Date(iso);
   return Number.isNaN(data.getTime()) ? '' : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: fuso }).format(data);
 };
+// "09/11 às 14:30" no fuso da organização (validade do convite).
+const diaEHora = (iso, fuso = 'America/Sao_Paulo') => {
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return '';
+  let partes;
+  try { partes = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: fuso }).formatToParts(data).map((p) => [p.type, p.value])); }
+  catch { return diaEHora(iso); }
+  return `${partes.day}/${partes.month} às ${partes.hour}:${partes.minute}`;
+};
 const dataCurta = (iso) => { const [a, m, d] = String(iso || '').slice(0, 10).split('-'); return a && m && d ? `${d}/${m}/${a}` : String(iso || ''); };
 
 // Pilhas de fonte: a do token primeiro, depois as que todo cliente tem.
@@ -107,6 +116,27 @@ export function renderizar(mensagem) {
         preheader: `${mensagem.organizacao} criou seu acesso. Entre com a senha provisória e crie a sua no primeiro acesso.`,
         corpoHtml: p(`Olá, ${escapar(mensagem.nome)}. ${escapar(mensagem.organizacao)} criou seu acesso ao Bopra, onde a equipe registra temperaturas, validades, visitas e ações corretivas.`) + `<div style="margin:0 0 4px">${selo('Acesso criado', 'ok')}</div>` + tabela([['E-mail de acesso', mensagem.email], ['Perfil', mensagem.perfil || '—']]) + p(`Entre com a senha provisória que recebeu de quem fez seu cadastro. No primeiro acesso, você cria a sua própria senha. Se não recebeu, use <b>Esqueci minha senha</b> na tela de entrada.`, ';margin-top:14px'),
         botao: { texto: 'Entrar no Bopra', url: mensagem.url },
+      }),
+    };
+  }
+  if (tipo === 'convite') {
+    // Convite da gestão (cadastro só por convite). O link leva o token no
+    // fragmento (#convite=...), que não vai para o servidor nem para o Referer.
+    const validade = diaEHora(mensagem.expiraEm, mensagem.fuso);
+    const quem = String(mensagem.convidadoPor || 'A equipe');
+    return {
+      assunto: `${quem} convidou você para ${mensagem.organizacao} no Bopra`,
+      texto: `Olá, ${mensagem.nome}. ${quem} convidou você para a equipe de ${mensagem.organizacao} no Bopra, com o perfil ${mensagem.perfil || '—'} e o e-mail ${mensagem.email}. Para aceitar e criar a sua senha, abra ${mensagem.url} . O convite vale até ${validade} e só pode ser usado uma vez. Se não esperava este convite, ignore este e-mail: sem aceitar, nenhuma conta é criada.`,
+      html: moldura({
+        titulo: { antes: 'Seu convite para ', destaque: String(mensagem.organizacao ?? '') },
+        preheader: `${quem} convidou você para a equipe de ${mensagem.organizacao}. O convite vale até ${validade}.`,
+        corpoHtml: p(`Olá, ${escapar(mensagem.nome)}. ${escapar(quem)} convidou você para a equipe de ${escapar(mensagem.organizacao)} no Bopra, onde a equipe registra temperaturas, validades, visitas e ações corretivas.`)
+          + `<div style="margin:0 0 4px">${selo(`Vale até ${validade}`, 'atencao')} ${selo('Uso único', 'ok')}</div>`
+          + tabela([['Organização', mensagem.organizacao], ['Convidado por', quem], ['E-mail de acesso', mensagem.email], ['Perfil', mensagem.perfil || '—']])
+          + p('Ao aceitar, você escolhe a sua própria senha e já entra no painel.', ';margin-top:14px'),
+        botao: { texto: 'Aceitar convite', url: mensagem.url },
+        depoisDoBotao: `<p class="e-apoio" style="margin:18px 0 0;font:400 13px/19px ${CORPO};color:${COR.tinta4}">Se o botão não abrir, copie este endereço no navegador:<br><a class="e-link" href="${escapar(mensagem.url)}" style="color:${COR.acento};word-break:break-all">${escapar(mensagem.url)}</a></p>`,
+        rodape: `Você recebe este e-mail porque ${escapar(quem)} convidou este endereço para ${escapar(mensagem.organizacao)}. Se não esperava, ignore: sem aceitar, nenhuma conta é criada.`,
       }),
     };
   }

@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { contaLocal } from './lotes-locais.mjs';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 import { MENSAGENS,proximaPreventiva,prazo,dentroDaTolerancia,proximaCalibracao,graus,erroNaAbertura,erroNaTransicao,proximasSituacoes,
   pendencias,projetarManutencao,hojeEmSaoPaulo,somarMeses } from '../src/manutencao.js';
 
@@ -47,9 +48,9 @@ test('projeção marca a calibração vigente e dá o prazo pronto ao portal',()
 async function cenario(){
   const conta=await contaLocal();
   const {app,headers:admin}=conta;
-  const membro=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Rui Cozinha',email:'rui@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
+  const membro=await convidarEAceitar(app,{headers:admin,payload:{operacaoId:randomUUID(),nome:'Rui Cozinha',email:'rui@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(membro.statusCode,200,membro.body);
-  const semModulo=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Bia Validades',email:'bia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['validades']}]}});
+  const semModulo=await convidarEAceitar(app,{headers:admin,payload:{operacaoId:randomUUID(),nome:'Bia Validades',email:'bia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['validades']}]}});
   assert.equal(semModulo.statusCode,200,semModulo.body);
   for(const email of ['rui@example.invalid','bia@example.invalid'])await trocarSenhaProvisoria(app,{email,senha:password});
   const bearer=async credentials=>{const r=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:credentials});assert.equal(r.statusCode,200,r.body);return {authorization:'Bearer '+r.json().token};};

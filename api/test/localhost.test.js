@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 const origin='http://localhost:4173';
 async function setup(t,options){const app=await buildLocalApp(options);t.after(()=>app.close());await startLocalTrial(app);return app;}
@@ -96,7 +97,7 @@ test('reserva de lote repete requestId sem reutilizar faixas entre aparelhos',as
 test('equipe cozinha com validades registra produção; alias etiquetagem só amplia leitura',async t=>{
   const app=await setup(t),admin=await login(app),password='CozinhaLocal123!';
   const createCook=async(module,email)=>{
-    const response=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{
+    const response=await convidarEAceitar(app,{headers:admin,payload:{
       operacaoId:randomUUID(),nome:'Equipe da cozinha',email,senha:password,perfil:'equipeCozinha',
       unidades:[{unidadeId:localIds.unit,modulos:[module]}]
     }});

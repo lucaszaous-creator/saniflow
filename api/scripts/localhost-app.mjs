@@ -6,7 +6,10 @@ import { applyLocalBillingEvent,localBillingEventSchema } from './local-subscrip
 import { randomUUID, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { hashPassword,checkPassword,isManager,localModules,createMemberSchema,editMemberSchema } from './local-members.mjs';
+import { hashPassword,checkPassword,isManager,localModules,editMemberSchema,createInviteSchema,resendInviteSchema,revokeInviteSchema,previewInviteSchema,acceptInviteSchema,INVITE_DAYS,roleLabels } from './local-members.mjs';
+import { renderizar } from '../src/notificacoes/modelos.js';
+import { inviteLink } from '../src/member-management.js';
+import { PAISES } from '../src/paises.js';
 import { createLocalMailRecovery, registerLocalMailRoutes } from './local-mail-recovery.mjs';
 import { localSharedDeviceService } from './local-shared-devices.mjs';
 import { ocorrenciaContractError,ocorrenciaLinhaDoTempo } from '../src/ocorrencias.js';
@@ -74,13 +77,14 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
     state.memberships=[{organization_id:localIds.organization,user_id:localIds.user,role:'responsavelTecnica',status:'active',version:1}];
     state.organizations=[{id:localIds.organization,name:'Empresa fictícia local',subscription:state.subscription,trialUsed:state.trialUsed}];
   }
-  state.sessionMetadata??=[];state.memberOperations??={};
+  state.sessionMetadata??=[];state.memberOperations??={};state.invites??=[];
   for(const org of additionalOrganizations){
     if(state.organizations.some(item=>item.id===org.id))continue;
     if(!uuid.test(org.id)||!uuid.test(org.userId)||state.users.some(item=>item.email===org.email?.trim().toLowerCase()))throw failure('Conta adicional local inválida.');
     state.organizations.push({id:org.id,name:org.nome||'Empresa fictícia adicional',subscription:null,trialUsed:false,
       ...(org.pais?{country_code:org.pais}:{}),...(org.idioma?{default_locale:org.idioma}:{})});
-    state.users.push({id:org.userId,email:org.email.trim().toLowerCase(),display_name:org.nomeAdmin||'Administrador local',professional_registration:null,password:await hashPassword(org.senha)});
+    // senhaProvisoria: conta antiga, de antes do convite, ainda com a senha que o gestor definiu (A3).
+    state.users.push({id:org.userId,email:org.email.trim().toLowerCase(),display_name:org.nomeAdmin||'Administrador local',professional_registration:null,password:await hashPassword(org.senha),...(org.senhaProvisoria===true?{mustChangePassword:true}:{})});
     state.memberships.push({organization_id:org.id,user_id:org.userId,role:'responsavelTecnica',status:'active',version:1});
   }
   await persist();
@@ -1171,26 +1175,12 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
   };
   app.get('/v1/portal/membros',async(request,reply)=>{
     const account=await requireManager(request,reply),orgId=account.organizacao.id,plan=currentPlan(orgId);
-    return {modo:'local',cadastroDisponivel:true,membros:state.memberships.filter(member=>member.organization_id===orgId).map(publicMember),uso:usage(orgId),limites:{membros:plan.membros,unidades:plan.unidades}};
+    const convites=state.invites.filter(invite=>invite.organization_id===orgId&&!invite.accepted_at&&!invite.revoked_at).sort((a,b)=>b.created_at-a.created_at).map(inviteJson);
+    return {modo:'local',cadastroDisponivel:true,conviteDisponivel:true,membros:state.memberships.filter(member=>member.organization_id===orgId).map(publicMember),
+      convites,uso:{...usage(orgId),convites:convites.filter(item=>item.estado==='valido').length},limites:{membros:plan.membros,unidades:plan.unidades}};
   });
-  app.post('/v1/portal/membros',{schema:createMemberSchema,config:{rateLimit:{max:memberRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
-    const account=await requireManager(request,reply,true);
-    return serialized(async()=>{
-      if(!isManager(membershipFor(account.id)?.role))throw failure('Sessão de gestão encerrada.',403);
-      const body=request.body,orgId=account.organizacao.id,op=await memberOperation(account,body);
-      if(op.old)return op.old.result;
-      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)throw subscriptionRequiredError();
-      validateUnits(body.unidades,orgId);
-      if(usage(orgId).membros>=currentPlan(orgId).membros)throw failure('Limite de membros do plano atingido. Desative um membro ou altere o plano.',409);
-      const email=body.email.trim().toLowerCase();
-      if(state.users.some(user=>user.email===email))throw failure('Este e-mail já possui uma conta. Escolha outro e-mail.',409);
-      const user={id:randomUUID(),email,display_name:body.nome.trim(),professional_registration:null,password:op.passwordDigest,mustChangePassword:true};
-      const member={organization_id:orgId,user_id:user.id,role:body.perfil,status:'active',version:1};
-      state.users.push(user);state.memberships.push(member);saveGrants(user.id,orgId,body.unidades);
-      auditMember(account,'membro.criado',user.id,body.operacaoId);
-      const result={membro:publicMember(member)};state.memberOperations[op.key]={digest:op.digest,passwordDigest:op.passwordDigest,result};await persist();return result;
-    });
-  });
+  // Cadastro com senha provisória: substituído pelo convite (02/11/2026), como na API publicada.
+  app.post('/v1/portal/membros',async()=>{throw Object.assign(failure('O cadastro com senha foi substituído pelo convite. Use "Convidar pessoa" em Equipe e membros.',410),{codigo:'CADASTRO_POR_CONVITE'});});
   app.patch('/v1/portal/membros/:id',{schema:editMemberSchema,config:{rateLimit:{max:memberRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
     const account=await requireManager(request,reply,true);
     return serialized(async()=>{
@@ -1213,6 +1203,164 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
       const result={membro:publicMember(member)};state.memberOperations[op.key]={digest:op.digest,passwordDigest:op.passwordDigest,result};await persist();return result;
     });
   });
+  // Convites de membro: a mesma regra da migration 20261102170000 (token só
+  // como hash, 7 dias, uso único, reenviar troca o token, cancelar, vagas do
+  // plano contam os convites pendentes). O e-mail cai na caixa local (8291) com
+  // o link; o token não vai para o arquivo de estado.
+  const inviteError=(codigo,status,message)=>Object.assign(failure(message,status),{codigo});
+  const inviteMessages={
+    EMAIL_CADASTRADO:[409,'Este e-mail já possui uma conta. Para quem já foi da equipe, use "Reativar membro".'],
+    CONVITE_PENDENTE:[409,'Já existe um convite pendente para este e-mail. Use "Reenviar" na lista de convites pendentes.'],
+    LIMITE_DE_MEMBROS:[409,'Limite do plano atingido. Desative um membro, cancele um convite pendente ou altere o plano.'],
+    OPERACAO_REUTILIZADA:[409,'Os dados mudaram ou a operação foi reutilizada. Atualize a equipe.'],
+    CONVITE_INDISPONIVEL:[404,'Este convite não está disponível. Atualize a equipe.'],
+    CONVITE_INVALIDO:[404,'Este link de convite não é válido. Confira se copiou o endereço inteiro ou peça um novo convite.'],
+    CONVITE_EXPIRADO:[410,'Este convite expirou. Peça a quem convidou para reenviar.'],
+    CONVITE_USADO:[409,'Este convite já foi usado. Entre com o seu e-mail e a sua senha.'],
+    CONVITE_CANCELADO:[410,'Este convite foi cancelado. Se ainda precisa de acesso, fale com quem convidou.'],
+    ASSINATURA_NECESSARIA:[402,'A assinatura desta organização não está vigente. Fale com quem convidou.']
+  };
+  const inviteFail=codigo=>inviteError(codigo,...inviteMessages[codigo]);
+  const hashToken=token=>createHash('sha256').update(token).digest('hex');
+  const inviteState=invite=>invite.accepted_at?'usado':invite.revoked_at?(invite.revoked_reason==='cancelado'?'cancelado':'substituido'):invite.expires_at<=now()?'expirado':'valido';
+  const inviterName=invite=>(userFor(invite.actor_id)?.display_name||'').trim()||'Equipe Bopra';
+  const inviteJson=invite=>({id:invite.id,nome:invite.nome,email:invite.email,perfil:invite.perfil,unidades:invite.unidades,criadoEm:new Date(invite.created_at).toISOString(),
+    expiraEm:new Date(invite.expires_at).toISOString(),estado:inviteState(invite),convidadoPor:inviterName(invite)});
+  const seatsInUse=orgId=>usage(orgId).membros+state.invites.filter(invite=>invite.organization_id===orgId&&inviteState(invite)==='valido').length;
+  const activeUnits=(orgId,units)=>units.filter(item=>state.units.some(unit=>unit.id===item.unidadeId&&unit.organization_id===orgId&&unit.active));
+  const assertInviteUsable=invite=>{
+    const estado=inviteState(invite);
+    if(estado==='usado')throw inviteFail('CONVITE_USADO');
+    if(estado==='cancelado'||estado==='substituido')throw inviteFail('CONVITE_CANCELADO');
+    if(estado==='expirado')throw inviteFail('CONVITE_EXPIRADO');
+  };
+  const sendLocalInvite=(account,invite,token)=>{
+    const org=organization(invite.organization_id);
+    const message={tipo:'convite',email:invite.email,nome:invite.nome,organizacao:org?.name||'sua organização',perfil:roleLabels[invite.perfil]||invite.perfil,
+      convidadoPor:account?.nome||inviterName(invite),expiraEm:new Date(invite.expires_at).toISOString(),fuso:PAISES[org?.country_code||'BR']?.fusos?.[0]||'America/Sao_Paulo',
+      url:inviteLink({PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html'},token)};
+    const email=renderizar(message);
+    recovery.capture({recipient:invite.email,assunto:email.assunto,texto:email.texto,link:message.url,expiresAt:invite.expires_at});
+  };
+  const newInvite=(orgId,actorId,fields,operationKey,digest,replacesId=null)=>{
+    const token=randomBytes(32).toString('base64url');
+    const invite={id:randomUUID(),organization_id:orgId,operation_key:operationKey,digest,actor_id:actorId,email:fields.email,nome:fields.nome,perfil:fields.perfil,unidades:fields.unidades,
+      token_hash:hashToken(token),expires_at:now()+INVITE_DAYS*86_400_000,created_at:now(),replaces_id:replacesId,claimed_at:null,accepted_at:null,accepted_user_id:null,revoked_at:null,revoked_reason:null};
+    state.invites.push(invite);return {invite,token};
+  };
+  app.post('/v1/portal/convites',{schema:createInviteSchema,config:{rateLimit:{max:memberRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
+    const account=await requireManager(request,reply,true);
+    const result=await serialized(async()=>{
+      if(!isManager(membershipFor(account.id)?.role))throw failure('Sessão de gestão encerrada.',403);
+      const body=request.body,orgId=account.organizacao.id,email=body.email.trim().toLowerCase();
+      const fields={nome:body.nome.trim(),email,perfil:body.perfil,unidades:body.unidades};
+      const key=`${orgId}:${account.id}:${body.operacaoId}`,digest=createHash('sha256').update(JSON.stringify(fields)).digest('hex');
+      const old=state.invites.find(invite=>invite.operation_key===key);
+      if(old){if(old.digest!==digest||old.replaces_id)throw inviteFail('OPERACAO_REUTILIZADA');return {status:200,convite:inviteJson(old)};}
+      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)throw subscriptionRequiredError();
+      validateUnits(body.unidades,orgId);
+      if(state.users.some(user=>user.email===email))throw inviteFail('EMAIL_CADASTRADO');
+      for(const invite of state.invites)if(invite.organization_id===orgId&&invite.email===email&&!invite.accepted_at&&!invite.revoked_at&&invite.expires_at<=now())Object.assign(invite,{revoked_at:now(),revoked_reason:'substituido'});
+      if(state.invites.some(invite=>invite.organization_id===orgId&&invite.email===email&&!invite.accepted_at&&!invite.revoked_at))throw inviteFail('CONVITE_PENDENTE');
+      if(seatsInUse(orgId)>=currentPlan(orgId).membros)throw inviteFail('LIMITE_DE_MEMBROS');
+      const {invite,token}=newInvite(orgId,account.id,fields,key,digest);
+      auditMember(account,'convite.criado',invite.id,body.operacaoId);
+      sendLocalInvite(account,invite,token);
+      await persist();return {status:201,convite:inviteJson(invite)};
+    });
+    return reply.code(result.status).send({convite:result.convite,enviado:true});
+  });
+  app.post('/v1/portal/convites/:id/reenviar',{schema:resendInviteSchema,config:{rateLimit:{max:memberRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
+    const account=await requireManager(request,reply,true);
+    return serialized(async()=>{
+      if(!isManager(membershipFor(account.id)?.role))throw failure('Sessão de gestão encerrada.',403);
+      const orgId=account.organizacao.id,key=`${orgId}:${account.id}:${request.body.operacaoId}`,digest=createHash('sha256').update('reenvio:'+request.params.id).digest('hex');
+      const old=state.invites.find(invite=>invite.operation_key===key);
+      if(old){if(old.digest!==digest)throw inviteFail('OPERACAO_REUTILIZADA');return {convite:inviteJson(old),enviado:true};}
+      const prev=state.invites.find(invite=>invite.id===request.params.id&&invite.organization_id===orgId);
+      if(!prev)throw inviteFail('CONVITE_INDISPONIVEL');
+      if(prev.accepted_at)throw inviteFail('CONVITE_USADO');
+      if(prev.revoked_at)throw inviteFail('CONVITE_CANCELADO');
+      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)throw subscriptionRequiredError();
+      if(state.users.some(user=>user.email===prev.email))throw inviteFail('EMAIL_CADASTRADO');
+      if(prev.expires_at<=now()&&seatsInUse(orgId)>=currentPlan(orgId).membros)throw inviteFail('LIMITE_DE_MEMBROS');
+      Object.assign(prev,{revoked_at:now(),revoked_reason:'reenviado'});
+      const {invite,token}=newInvite(orgId,account.id,{nome:prev.nome,email:prev.email,perfil:prev.perfil,unidades:activeUnits(orgId,prev.unidades)},key,digest,prev.id);
+      auditMember(account,'convite.reenviado',invite.id,request.body.operacaoId);
+      sendLocalInvite(account,invite,token);
+      await persist();return {convite:inviteJson(invite),enviado:true};
+    });
+  });
+  app.post('/v1/portal/convites/:id/cancelar',{schema:revokeInviteSchema,config:{rateLimit:{max:memberRateLimitMax,timeWindow:'15 minutes'}}},async(request,reply)=>{
+    const account=await requireManager(request,reply,true);
+    return serialized(async()=>{
+      if(!isManager(membershipFor(account.id)?.role))throw failure('Sessão de gestão encerrada.',403);
+      const invite=state.invites.find(item=>item.id===request.params.id&&item.organization_id===account.organizacao.id);
+      if(!invite)throw inviteFail('CONVITE_INDISPONIVEL');
+      if(invite.accepted_at)throw inviteFail('CONVITE_USADO');
+      if(!invite.revoked_at){Object.assign(invite,{revoked_at:now(),revoked_reason:'cancelado'});auditMember(account,'convite.cancelado',invite.id,randomUUID());await persist();}
+      return {convite:inviteJson(invite)};
+    });
+  });
+  const publicOrigin=request=>{
+    const origin=request.headers.origin;
+    if(origin&&!['http://localhost:4173','http://127.0.0.1:4173'].includes(origin))throw failure('Origem não permitida.',403);
+    return origin;
+  };
+  app.get('/v1/web/convites/:token',{schema:previewInviteSchema,config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
+    publicOrigin(request);
+    reply.header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow');
+    const invalido=()=>reply.code(404).send({erro:inviteMessages.CONVITE_INVALIDO[1],codigo:'CONVITE_INVALIDO',estado:'invalido'});
+    if(!/^[A-Za-z0-9_-]{43}$/.test(request.params.token))return invalido();
+    const invite=state.invites.find(item=>item.token_hash===hashToken(request.params.token));
+    if(!invite)return invalido();
+    const estado=inviteState(invite);
+    if(estado!=='valido')return {estado:estado==='substituido'?'cancelado':estado,substituido:estado==='substituido',...(estado==='usado'?{email:invite.email}:{})};
+    return {estado,organizacao:organization(invite.organization_id)?.name||'',nome:invite.nome,email:invite.email,perfil:invite.perfil,perfilNome:roleLabels[invite.perfil]||invite.perfil,
+      expiraEm:new Date(invite.expires_at).toISOString(),convidadoPor:inviterName(invite)};
+  });
+  app.post('/v1/web/convites/aceitar',{schema:acceptInviteSchema,config:{rateLimit:{max:Math.max(10,memberRateLimitMax),timeWindow:'15 minutes'}}},async(request,reply)=>{
+    const origin=publicOrigin(request);
+    if(!origin)throw failure('Origem não permitida.',403);
+    reply.header('Referrer-Policy','no-referrer');
+    const {token,senha}=request.body;
+    // Uma fila só no simulador: dois aceites do mesmo link correm em série e o
+    // segundo encontra o convite usado.
+    const accepted=await serialized(async()=>{
+      const invite=state.invites.find(item=>item.token_hash===hashToken(token));
+      if(!invite)throw inviteFail('CONVITE_INVALIDO');
+      assertInviteUsable(invite);
+      const orgId=invite.organization_id;
+      if(!subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}).permiteOperacoes)throw inviteFail('ASSINATURA_NECESSARIA');
+      if(state.users.some(user=>user.email===invite.email))throw inviteFail('EMAIL_CADASTRADO');
+      if(usage(orgId).membros>=currentPlan(orgId).membros)throw inviteFail('LIMITE_DE_MEMBROS');
+      // A senha é da própria pessoa: sem mustChangePassword.
+      const user={id:randomUUID(),email:invite.email,display_name:invite.nome,professional_registration:null,password:await hashPassword(senha)};
+      const member={organization_id:orgId,user_id:user.id,role:invite.perfil,status:'active',version:1};
+      state.users.push(user);state.memberships.push(member);saveGrants(user.id,orgId,activeUnits(orgId,invite.unidades));
+      Object.assign(invite,{accepted_at:now(),accepted_user_id:user.id});
+      state.audit.push({id:invite.id,organizationId:orgId,actorId:user.id,targetId:user.id,action:'membro.entrou_por_convite',at:now()});
+      await persist();
+      return {email:invite.email,organizacao:organization(orgId)?.name||null};
+    });
+    const entrada=await app.inject({method:'POST',url:'/v1/web/acesso/entrar',remoteAddress:request.ip,headers:{origin,'content-type':'application/json'},payload:{email:accepted.email,senha}});
+    if(entrada.statusCode!==200)return {ok:true,...accepted,entrou:false};
+    if(entrada.headers['set-cookie'])reply.header('set-cookie',entrada.headers['set-cookie']);
+    const corpo=entrada.json();
+    return {ok:true,...accepted,entrou:true,usuario:corpo.usuario,csrfToken:corpo.csrfToken};
+  });
+  // Operador local (chave da caixa, só loopback): vence o convite pendente de um
+  // e-mail, para o e2e conferir a tela de convite expirado sem esperar 7 dias.
+  if(localMailKey)app.post('/v1/local/convites/vencer',{schema:{body:{type:'object',additionalProperties:false,required:['email'],properties:{email:{type:'string',maxLength:254}}}},
+    config:{rateLimit:{max:30,timeWindow:'1 minute'}},preHandler:async(request,reply)=>{
+      const supplied=Buffer.from(request.headers.authorization?.replace(/^Bearer /,'')||''),key=Buffer.from(localMailKey);
+      const local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.ip),host=/^(localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/.test(request.headers.host||'');
+      if(!local||!host||request.headers.origin||supplied.length!==key.length||!timingSafeEqual(supplied,key))return reply.code(401).send({erro:'Rota local restrita ao operador.'});
+    }},async request=>serialized(async()=>{
+      const email=request.body.email.trim().toLowerCase();let vencidos=0;
+      for(const invite of state.invites)if(invite.email===email&&inviteState(invite)==='valido'){invite.expires_at=now()-1000;vencidos++;}
+      await persist();return {vencidos};
+    }));
   app.get('/v1/portal/assinatura',async(request,reply)=>{
     const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,assinaturaOnline:account.regiao?.servicos?.includes('assinaturaOnline')!==false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),acesso:subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}),uso:usage(orgId)};
   });
@@ -1263,6 +1411,6 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
   });
   app.get('/v1/portal/assinatura/faturas',async(request,reply)=>{await requireManager(request,reply);return {simulado:true,faturas:[]};});
   // Recover/reset and storage aren't silently reported as working.
-  app.get('/v1/local/ambiente',async()=>({modo:'local',auth:'simulado',banco:'fixture-json',cobranca:'simulada',arquivos:'indisponiveis',cadastroEquipe:'contas locais individuais com senha hash',conta:localCredentials.email}));
+  app.get('/v1/local/ambiente',async()=>({modo:'local',auth:'simulado',banco:'fixture-json',cobranca:'simulada',arquivos:'indisponiveis',cadastroEquipe:'convite por e-mail (caixa local) e senha escolhida pela pessoa',conta:localCredentials.email}));
   return app;
 }

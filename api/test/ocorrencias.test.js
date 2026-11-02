@@ -7,6 +7,7 @@ import { localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { contaLocal } from './lotes-locais.mjs';
 import { CATEGORIAS_DE_OCORRENCIA } from '../src/ocorrencias.js';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 // Ocorrências e reclamações (G8, docs/varredura-concorrentes-2026-10-28.md).
 // 1) A regra do portal (site/portal/ocorrencias.js) segue os casos do núcleo
@@ -42,7 +43,7 @@ test('regra do portal igual à do núcleo: registro, grafo, categorias e frases'
 async function cenario(){
   const conta=await contaLocal();
   const {app,headers:admin}=conta;
-  const membro=await app.inject({method:'POST',url:'/v1/portal/membros',headers:admin,payload:{operacaoId:randomUUID(),nome:'Lia Cozinha',email:'lia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
+  const membro=await convidarEAceitar(app,{headers:admin,payload:{operacaoId:randomUUID(),nome:'Lia Cozinha',email:'lia@example.invalid',senha:password,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(membro.statusCode,200,membro.body);
   await trocarSenhaProvisoria(app,{email:'lia@example.invalid',senha:password});
   const bearer=async credentials=>{const r=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:credentials});assert.equal(r.statusCode,200,r.body);return {authorization:'Bearer '+r.json().token};};

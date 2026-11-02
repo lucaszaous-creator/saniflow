@@ -23,12 +23,15 @@ export function createLocalMailRecovery({ findUser, isActive, createSession, com
     list() { prune(); return messages.map(metadata); },
     read(id) {
       prune(); const message = messages.find(item => item.id === id);
-      if (message && !message.digest) return { ...metadata(message), texto: message.texto, linkDisponivel: false };
+      // Cartas sem token de recuperação (pedido de acesso, convite): o link do
+      // convite vem como foi enviado; quem decide se ainda vale é a página do convite.
+      if (message && !message.digest) return { ...metadata(message), texto: message.texto, ...(message.link ? { link: message.link } : {}), linkDisponivel: Boolean(message.link) };
       return message ? { ...metadata(message), link: message.link, texto: 'Você solicitou uma nova senha. Abra o link para definir sua senha. Se não solicitou, ignore. Esta mensagem foi capturada localmente e não foi enviada por e-mail.', linkDisponivel: tokens.has(message.digest) && isActive(tokens.get(message.digest).userId) } : null;
     },
-    // Outras cartas (pedido de acesso da landing), sem link nem token.
-    capture({ recipient, assunto, texto }) {
-      messages.unshift({ id: randomUUID(), recipient, createdAt: now(), expiresAt: now() + lifetimeMs, assunto: String(assunto).slice(0, 200), texto: String(texto).slice(0, 4000) });
+    // Outras cartas: pedido de acesso da landing (sem link) e convite de membro
+    // (com o link do convite, que vale 7 dias pela regra do próprio convite).
+    capture({ recipient, assunto, texto, link, expiresAt }) {
+      messages.unshift({ id: randomUUID(), recipient, createdAt: now(), expiresAt: expiresAt ?? now() + lifetimeMs, assunto: String(assunto).slice(0, 200), texto: String(texto).slice(0, 4000), ...(link ? { link: String(link) } : {}) });
       while (messages.length > maxMessages) { const old = messages.pop(); if (old.digest) tokens.delete(old.digest); }
     },
     clear() { tokens.clear(); messages.length = 0; recoverySessions.clear(); },

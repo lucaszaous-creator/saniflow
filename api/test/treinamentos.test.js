@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 // Treinamentos (docs/plano-ondas-1-4.md, item 12). A pessoa manda só as
 // respostas; quem decide nota, aprovação e validade é o servidor.
@@ -24,7 +25,7 @@ async function login(app,credentials=localCredentials){
 }
 async function membro(app,gestor,{nome,email,perfil='equipeCozinha',unidades=[localIds.unit]}){
   const senha='Treino-Equipe!123';
-  const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome,email,senha,perfil,unidades:unidades.map(unidadeId=>({unidadeId,modulos:['temperaturas']}))}});
+  const criado=await convidarEAceitar(app,{headers:gestor,payload:{operacaoId:randomUUID(),nome,email,senha,perfil,unidades:unidades.map(unidadeId=>({unidadeId,modulos:['temperaturas']}))}});
   assert.equal(criado.statusCode,200,criado.body);
   await trocarSenhaProvisoria(app,{email,senha});
   return {headers:await login(app,{email,senha}),credenciais:{email,senha}};

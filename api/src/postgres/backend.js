@@ -19,6 +19,10 @@ const rpcTypes={
  prepare_member_creation:{p_operation_id:'uuid',p_body:'jsonb'},
  finalize_member_creation:{p_operation_id:'uuid',p_user_id:'uuid'},
  save_organization_member:{p_user_id:'uuid',p_operation_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
+ // Convites de membro (migration 20261102170000): os três últimos rodam sem sessão (anon).
+ organization_member_invites:{},create_member_invite:{p_operation_id:'uuid',p_token_hash:'text',p_body:'jsonb'},
+ resend_member_invite:{p_invite_id:'uuid',p_operation_id:'uuid',p_token_hash:'text'},revoke_member_invite:{p_invite_id:'uuid'},
+ member_invite_preview:{p_token_hash:'text'},claim_member_invite:{p_token_hash:'text'},finalize_member_invite:{p_token_hash:'text',p_user_id:'uuid',p_nonce:'uuid'},
  save_portal_unit:{p_organization_id:'uuid',p_id:'uuid',p_request_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
  organization_identity:{p_organization_id:'uuid'},organization_identity_logo:{p_organization_id:'uuid'},
  save_organization_identity:{p_organization_id:'uuid',p_base_version:'bigint',p_body:'jsonb'},
@@ -54,7 +58,7 @@ const rpcTypes={
  team_routines:{p_organization_id:'uuid'},save_team_routine:{p_organization_id:'uuid',p_id:'uuid',p_base_version:'bigint',p_body:'jsonb'}
 };
 // RPCs executadas sem sessão (role anon); todas as outras exigem token válido.
-const anonymousRpcs=new Set(['api_readiness_v2','public_allergen_matrix']);
+const anonymousRpcs=new Set(['api_readiness_v2','public_allergen_matrix','member_invite_preview','claim_member_invite','finalize_member_invite']);
 const tables={
  profiles:['id','email','display_name','professional_registration'],
  organization_memberships:['organization_id','user_id','role','status','created_at'],
@@ -186,7 +190,7 @@ export async function postgresBackend(env,{sendRecovery,mailTransport}={}){
  return {createClient,authAdmin:auth.admin,downloadTicket,limitStore,worker,
    // Aparelho da cozinha e PIN (item 9); depende da migration 20261030110000.
    sharedDevices:sharedDeviceService(authPool,{mint:auth.mint,active:auth.active}),
-   // E-mails avulsos (boas-vindas de membro); null quando o SMTP não está configurado.
+   // E-mails avulsos (convite de membro); null quando o SMTP não está configurado.
    notify:mailer?(message,options)=>mailer.enqueue(message,options):null,
    alertas,
    ready:async()=>{

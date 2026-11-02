@@ -6,6 +6,7 @@ import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-ap
 import { startLocalTrial } from './local-trial.mjs';
 import { frase,linkDoMapa,metros,pontoValido,checkInError,localizacaoDaVisita } from '../src/checkin.js';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 // Check-in e check-out da visita com localização (G7, docs/varredura-concorrentes-2026-10-28.md).
 // 1) api/src/checkin.js segue os casos do núcleo (core/src/test/resources/checkin-casos.json).
@@ -57,7 +58,7 @@ test('servidor local: check-in da dona aceito, imutável, check-out no encerrame
   const web={origin,cookie:login.headers['set-cookie'].map(v=>v.split(';')[0]).join('; '),'x-csrf-token':login.json().csrfToken};
   const mobile=await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:localCredentials});
   const dona={authorization:'Bearer '+mobile.json().token};
-  const membro=await app.inject({method:'POST',url:'/v1/portal/membros',headers:web,payload:{operacaoId:randomUUID(),nome:'Ana Visitas',email:'ana-checkin@example.invalid',senha:password,perfil:'nutricionista',unidades:[{unidadeId:localIds.unit,modulos:['visitas']}]}});
+  const membro=await convidarEAceitar(app,{headers:web,payload:{operacaoId:randomUUID(),nome:'Ana Visitas',email:'ana-checkin@example.invalid',senha:password,perfil:'nutricionista',unidades:[{unidadeId:localIds.unit,modulos:['visitas']}]}});
   assert.equal(membro.statusCode,200,membro.body);
   await trocarSenhaProvisoria(app,{email:'ana-checkin@example.invalid',senha:password});
   const outra={authorization:'Bearer '+(await app.inject({method:'POST',url:'/v1/acesso/entrar',payload:{email:'ana-checkin@example.invalid',senha:password}})).json().token};

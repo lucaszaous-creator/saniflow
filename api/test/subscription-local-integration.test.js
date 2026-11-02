@@ -24,7 +24,7 @@ test('assinatura local: sem plano mantém autenticação/leitura, nega portal/fa
   assert.equal(portal.json().recusados[0].motivo, 'ASSINATURA_NECESSARIA');
   const sync = await post(app, '/v1/sincronizacao/alteracoes', native, [item]);assert.equal(sync.statusCode, 200);assert.deepEqual(sync.json().aceitos, []);assert.equal(sync.json().recusados[0].id, item.id);
   const range = await post(app, '/v1/portal/lotes/faixa', headers, { unidadeId: localIds.unit, deviceId: randomUUID(), data: new Date().toISOString().slice(0, 10), requestId: randomUUID() });assert.equal(range.statusCode, 402, range.body);
-  const member = await post(app, '/v1/portal/membros', headers, { operacaoId: randomUUID(), nome: 'Membro', email: 'new@example.invalid', senha: 'SenhaMembro123!', perfil: 'cliente', unidades: [] });assert.equal(member.statusCode, 402, member.body);
+  const member = await post(app, '/v1/portal/convites', headers, { operacaoId: randomUUID(), nome: 'Membro', email: 'new@example.invalid', perfil: 'cliente', unidades: [] });assert.equal(member.statusCode, 402, member.body);
   assert.equal((await app.inject({ url: '/v1/portal/snapshot', headers })).statusCode, 200);
   assert.equal((await app.inject({ url: '/v1/sincronizacao/snapshot', headers: native })).statusCode, 200);
 });

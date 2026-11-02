@@ -47,6 +47,15 @@ export function authService(pool,{sendRecovery,origin}={}){
       const r=await pool.query('insert into auth.users(id,email,password_hash,raw_user_meta_data,raw_app_meta_data) values($1,$2,$3,$4,$5) returning id,email,raw_user_meta_data,raw_app_meta_data',
         [body.id||randomUUID(),body.email.trim().toLowerCase(),password,body.user_metadata||{},body.app_metadata||{}]);
       return {user:publicUser(r.rows[0])};
+    }),
+    // Só o aceite de convite usa: retomada de uma tentativa que caiu entre criar a
+    // conta e concluir o vínculo (a conta ainda não tem organização).
+    updateUserById:(id,body)=>result(async()=>{
+      const password=body.password===undefined?null:await hashPassword(body.password);
+      const r=await pool.query('update auth.users set password_hash=coalesce($2,password_hash),raw_app_meta_data=coalesce($3,raw_app_meta_data) where id=$1 returning id,email,raw_user_meta_data,raw_app_meta_data',
+        [id,password,body.app_metadata===undefined?null:body.app_metadata]);
+      if(!r.rowCount)throw Object.assign(new Error('Ausente'),{statusCode:404});
+      return {user:publicUser(r.rows[0])};
     })
   };
   function client(initialToken){

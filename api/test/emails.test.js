@@ -1,4 +1,4 @@
-// Os 6 e-mails no padrão do design system: assunto, pré-cabeçalho, escape do
+// Os 7 e-mails no padrão do design system: assunto, pré-cabeçalho, escape do
 // que vem de usuário, link de preferências, botão e cores só dos tokens.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,10 +18,11 @@ test('cores.js repete design-system/tokens.json valor por valor', () => {
   assert.deepEqual({ ...FONTE }, tokens.fontFamilies);
 });
 
-test('assunto de cada um dos 6 tipos', () => {
+test('assunto de cada um dos 7 tipos', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(porId).map(([id, e]) => [id, e.assunto])), {
     recuperacao: 'Redefina sua senha Bopra',
     boas_vindas: 'Seu acesso ao Bopra (Cozinha Sul)',
+    convite: 'Ana Souza convidou você para Cozinha Sul no Bopra',
     pedido_acesso: 'Pedido de acesso ao Bopra: Restaurante Bom Prato',
     alerta_temperatura: 'Alerta: Geladeira 2 a 7,8 °C (Hospital Sul)',
     resumo_validades: 'Validades: 3 lotes pedem atenção hoje',
@@ -88,7 +89,7 @@ test('link de preferências no rodapé de quem recebe alertas e resumos', () => 
   for (const id of ['alerta_temperatura', 'resumo_validades', 'resumo_semanal']) {
     assert.match(porId[id].html, new RegExp(`<a class="e-link" href="${PREFERENCIAS}"[^>]*>Escolher o que recebo</a>`), id);
   }
-  for (const id of ['recuperacao', 'boas_vindas', 'pedido_acesso']) assert.doesNotMatch(porId[id].html, /Escolher o que recebo/);
+  for (const id of ['recuperacao', 'boas_vindas', 'convite', 'pedido_acesso']) assert.doesNotMatch(porId[id].html, /Escolher o que recebo/);
   // Mensagem antiga da fila, sem o campo: o rodapé sai sem o link.
   const { preferencias, ...semPreferencias } = EXEMPLOS.find((e) => e.id === 'alerta_temperatura').mensagem;
   assert.ok(preferencias);
@@ -101,6 +102,7 @@ test('HTML malicioso vindo de usuário sai escapado em todos os tipos', () => {
   const casos = [
     { url: `https://x.example/?a="><script>` },
     { tipo: 'boas_vindas', nome: mal, organizacao: mal, email: mal, perfil: mal, url: 'https://x.example/' },
+    { tipo: 'convite', nome: mal, organizacao: mal, email: mal, perfil: mal, convidadoPor: mal, expiraEm: '2026-11-09T17:30:00Z', url: 'https://x.example/#convite="><script>' },
     { tipo: 'pedido_acesso', nome: mal, empresa: mal, contato: mal, telefone: mal, mensagem: mal, recebidoEm: '2026-11-02T10:00:00Z' },
     { tipo: 'alerta_temperatura', unidade: mal, equipamento: mal, autor: mal, leitura: 9, minimo: 0, maximo: 5, em: '2026-11-02T10:00:00Z', url: 'https://x.example/', preferencias: 'https://x.example/"><b>' },
     { tipo: 'resumo_validades', dia: '2026-11-02', url: 'https://x.example/', lotes: [{ produto: mal, codigo: mal, unidade: mal, vence: '2026-11-01' }] },
@@ -112,7 +114,7 @@ test('HTML malicioso vindo de usuário sai escapado em todos os tipos', () => {
     if (caso.tipo && caso.tipo !== 'resumo_validades') assert.ok(html.includes(seguro), caso.tipo);
   }
   // Pré-cabeçalho também escapado.
-  const alerta = renderizar({ email: 'a@example.invalid', ...casos[3] }).html;
+  const alerta = renderizar({ email: 'a@example.invalid', ...casos[4] }).html;
   assert.ok(preheader(alerta)[2].startsWith('&lt;img src=x'), preheader(alerta)[2]);
 });
 
@@ -123,4 +125,22 @@ test('validades: o lote mais urgente vem primeiro, no HTML e no texto', () => {
     const [a, b, c] = ordem(s);
     assert.ok(a > -1 && a < b && b < c, 'vencido (01/11), depois 02/11, depois 03/11');
   }
+});
+
+test('convite: validade "vale até DD/MM às HH:MM" no fuso, selos, quem convidou e texto puro coerente', () => {
+  const { html, texto, assunto } = porId.convite;
+  assert.match(html, /data-estado="atencao"[^>]*>Vale até 09\/11 às 14:30<\/span>/);
+  assert.match(html, /data-estado="ok"[^>]*>Uso único<\/span>/);
+  for (const valor of ['Cozinha Sul', 'Ana Souza', 'bruno@example.invalid', 'Equipe da cozinha']) assert.ok(html.includes(valor), valor);
+  assert.match(preheader(html)[2], /Ana Souza convidou você para a equipe de Cozinha Sul\. O convite vale até 09\/11 às 14:30\./);
+  // O texto puro diz o mesmo que o HTML: quem, onde, perfil, link, validade e uso único.
+  for (const trecho of ['Ana Souza convidou você para a equipe de Cozinha Sul', 'perfil Equipe da cozinha', 'bruno@example.invalid',
+    'https://app.bopra.example/portal/convite.html#convite=', 'vale até 09/11 às 14:30', 'só pode ser usado uma vez']) assert.ok(texto.includes(trecho), trecho);
+  assert.match(assunto, /^Ana Souza convidou você/);
+  // Outro fuso muda a hora; fuso inválido cai em São Paulo.
+  const chile = renderizar({ ...EXEMPLOS.find((e) => e.id === 'convite').mensagem, fuso: 'America/Santiago' }).html;
+  assert.match(chile, /Vale até 09\/11 às 14:30|Vale até 09\/11 às 13:30/);
+  assert.match(renderizar({ ...EXEMPLOS.find((e) => e.id === 'convite').mensagem, fuso: 'Nada/Disso' }).html, /Vale até 09\/11 às 14:30/);
+  // Sem quem convidou (organização nova, criada pela equipe Bopra), não quebra.
+  assert.match(renderizar({ ...EXEMPLOS.find((e) => e.id === 'convite').mensagem, convidadoPor: '' }).assunto, /^A equipe convidou você/);
 });

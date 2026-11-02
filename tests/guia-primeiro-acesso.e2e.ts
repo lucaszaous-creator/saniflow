@@ -6,7 +6,8 @@ import { copyFile, mkdir } from 'node:fs/promises';
 // nascem com o guia desligado (e2e.config.ts); aqui cada teste o liga antes de
 // abrir a página. O e2e confere de forma exata o passo, o controle apontado,
 // o foco e a chave gravada; o Jev confere na tela um fato só por vez, com o
-// controle já rolado para a vista. Sem a chave da TypeSafe, os passos do Jev
+// controle já rolado para a vista. Que a seta aponta para o controle é medido
+// no código (posição da ponta): a relação espacial ficou indecisa para o Jev. Sem a chave da TypeSafe, os passos do Jev
 // se pulam e o resto roda.
 const comJev = Boolean(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 const CAPTURAS = process.env.BOPRA_GUIA_CAPTURAS;
@@ -68,7 +69,7 @@ test('Temperaturas: a primeira visita aponta "Registre a leitura aqui" para o bo
     await agent.assert(
       m.celular
         ? 'um cartão com o título "Registre a leitura aqui" aparece no rodapé da tela'
-        : 'um balão com o título "Registre a leitura aqui" aparece logo abaixo do botão "Nova medição"',
+        : 'um balão do guia com o título "Registre a leitura aqui" está aberto na tela',
       { vision: 'only' },
     );
   }
@@ -119,7 +120,7 @@ test('Unidades: Próximo percorre os passos, Concluir fecha e Esc pula', { sessi
     await agent.assert(
       larg <= 640
         ? 'um cartão com o título "Cadastre uma unidade" aparece no rodapé da tela'
-        : 'um balão com o título "Cadastre uma unidade" aparece logo abaixo do botão "Nova unidade"',
+        : 'um balão do guia com o título "Cadastre uma unidade" está aberto na tela',
       { vision: 'only' },
     );
   }

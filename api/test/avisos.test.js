@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { buildLocalApp,localCredentials,localIds } from '../scripts/localhost-app.mjs';
 import { startLocalTrial } from './local-trial.mjs';
 import { trocarSenhaProvisoria } from './support/troca-de-senha.js';
+import { convidarEAceitar } from './support/convite.js';
 
 // Avisos por e-mail e prévia do resumo semanal (docs/plano-ondas-1-4.md, item 2).
 const origin='http://localhost:4173';
@@ -49,7 +50,7 @@ test('a gestão vê a prévia do resumo semanal com a semana passada e o assunto
 
 test('equipe da cozinha guarda a própria escolha, não recebe resumos e não vê a prévia',async t=>{
   const app=await setup(t),gestor=await login(app),senha='Equipe-Avisos!123';
-  const criado=await app.inject({method:'POST',url:'/v1/portal/membros',headers:gestor,payload:{operacaoId:randomUUID(),nome:'Equipe',email:'equipe@example.invalid',senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
+  const criado=await convidarEAceitar(app,{headers:gestor,payload:{operacaoId:randomUUID(),nome:'Equipe',email:'equipe@example.invalid',senha,perfil:'equipeCozinha',unidades:[{unidadeId:localIds.unit,modulos:['temperaturas']}]}});
   assert.equal(criado.statusCode,200,criado.body);
   await trocarSenhaProvisoria(app,{email:'equipe@example.invalid',senha});
   const equipe=await login(app,{email:'equipe@example.invalid',senha});

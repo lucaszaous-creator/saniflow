@@ -1,4 +1,4 @@
-// Mensagens de exemplo dos 6 e-mails, uma por tipo, com os campos da fila
+// Mensagens de exemplo dos 7 e-mails, uma por tipo, com os campos da fila
 // (auth.mail_outbox). Usadas pelos testes de unidade (test/emails.test.js) e
 // pelo e2e em que o Jev confere cada e-mail na tela (tests/emails.e2e.ts).
 // Dados fictícios.
@@ -17,6 +17,14 @@ export const EXEMPLOS = [
     titulo: 'Você entrou na equipe de Cozinha Sul',
     botao: 'Entrar no Bopra',
     mensagem: { tipo: 'boas_vindas', email: 'ana@example.invalid', nome: 'Ana Souza', organizacao: 'Cozinha Sul', perfil: 'Nutricionista', url: PORTAL },
+  },
+  {
+    id: 'convite',
+    titulo: 'Seu convite para Cozinha Sul',
+    botao: 'Aceitar convite',
+    // 09/11/2026 17:30 UTC = 14:30 em São Paulo.
+    mensagem: { tipo: 'convite', email: 'bruno@example.invalid', nome: 'Bruno Lima', organizacao: 'Cozinha Sul', perfil: 'Equipe da cozinha', convidadoPor: 'Ana Souza',
+      expiraEm: '2026-11-09T17:30:00Z', fuso: 'America/Sao_Paulo', url: 'https://app.bopra.example/portal/convite.html#convite=exemplo-de-token-do-convite-0000000000000' },
   },
   {
     id: 'pedido_acesso',

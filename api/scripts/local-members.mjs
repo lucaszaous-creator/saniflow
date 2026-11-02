@@ -1,7 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { memberRoles,memberModules } from '../src/member-contracts.js';
-export { createMemberSchema,editMemberSchema } from '../src/member-contracts.js';
+export { editMemberSchema,createInviteSchema,resendInviteSchema,revokeInviteSchema,previewInviteSchema,acceptInviteSchema,INVITE_DAYS,roleLabels } from '../src/member-contracts.js';
 
 const derive=promisify(scrypt);
 export { memberRoles };

@@ -1,7 +1,7 @@
 /* Guia de primeiro acesso (guia.js): mini-cartão flutuante do design system,
    cabeçalho em acentoFundo, botão primário acento com brilho e secundário
    branco com borda. No celular vira cartão fixo no rodapé. */
-.guia-balao{position:absolute;z-index:60;width:min(360px,calc(100vw - 32px));background:var(--sf-papel);border:1px solid var(--sf-linha);border-radius:var(--sf-raio3);box-shadow:0 8px 24px -14px rgba(17,24,39,.3),0 24px 48px -28px rgba(17,24,39,.35);color:var(--sf-tinta)}
+.guia-balao{position:absolute;z-index:60;width:min(360px,calc(100vw - 32px));background:var(--sf-papel);border:1px solid var(--sf-linhaForte);border-radius:var(--sf-raio3);box-shadow:0 8px 24px -14px rgba(17,24,39,.3),0 28px 60px -20px rgba(17,24,39,.4);color:var(--sf-tinta)}
 .guia-balao[hidden]{display:none}
 /* O foco vai para o balão (diálogo), mas o contorno azul fica só no controle apontado. */
 .guia-balao:focus,.guia-balao:focus-visible{outline:none}
