@@ -9,7 +9,6 @@ dist/
 build/
 out/
 .next/
-.vercel/
 .expo/
 .expo-shared/
 *.tsbuildinfo

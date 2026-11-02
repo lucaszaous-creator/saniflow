@@ -2,7 +2,7 @@
 
 Roteiro para quem vai comprar o domínio, a VPS e ligar os pagamentos. Tudo o
 que roda na VPS já foi instalado e testado em Docker, do mesmo jeito, pelo CI
-(job `integration` do workflow "PostgreSQL próprio"): HTTPS, login, e-mails,
+(jobs "Instalação na VPS" do workflow "Verificação"): HTTPS, login, e-mails,
 pagamentos de teste, backup e restauração.
 
 Tempo estimado: 1 hora, fora a espera do DNS e da ativação da conta Stripe.

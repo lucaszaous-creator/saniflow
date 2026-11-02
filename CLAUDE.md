@@ -8,16 +8,18 @@
   diz como lançar e dirigir.
 - Rode a suíte do e2e (`npx e2e run`, Node 24 em `/opt/nvm/versions/node/v24.22.1/bin`)
   antes de dar qualquer mudança no site ou no portal por pronta.
-- **O CI não passa de 10 minutos.** Do push ao último job verde, a rodada inteira
-  de `.github/workflows/` cabe em 10 minutos, e todo job declara
-  `timeout-minutes: 10`. Teste novo que empurre um job para perto do limite vem
+- **A rodada do CI cabe em 8 minutos.** Do push ao último job verde, a rodada
+  inteira de `.github/workflows/verificacao.yml` (o único workflow de PR e main)
+  cabe em 8 minutos de relógio, e todo job declara `timeout-minutes: 10`. No push
+  para a main não rodam o e2e com o Jev nem a instalação completa, que já
+  passaram no PR. Teste novo que empurre a rodada para perto do limite vem
   com a solução no mesmo PR: mais fatias no e2e (`ferramentas/fatias-e2e.mjs`),
   job em paralelo, cache ou um teste mais enxuto. Não suba o limite e não pule
   testes para caber.
 - **O CI só roda o que a mudança pode afetar.** O GitHub cobra minuto de runner
   (o macOS vale dez do Linux) e armazenamento de artefato. Cada job depende do job
-  `mudancas` e roda só quando a sua área mudou (`ferramentas/mudancas-ci.sh`); job
-  novo entra lá com a sua área. O filtro fica no `if:` do job, nunca no `paths:`
+  `mudancas` (um só, no `verificacao.yml`) e roda só quando a sua área mudou
+  (`ferramentas/mudancas-ci.sh`); job novo entra lá com a sua área. O filtro fica no `if:` do job, nunca no `paths:`
   do workflow, que deixaria a verificação exigida esperando. Artefato tem
   `retention-days` curto, e relatório sobe só em falha. Workflow só manual
   (`workflow_dispatch`, como `apk-cliente.yml`) não precisa do `mudancas`.

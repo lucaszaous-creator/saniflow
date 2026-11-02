@@ -21,4 +21,4 @@ landing-links|desktop|default|Follow every link and button on the landing and re
 ```
 
 ## Gotchas
-The hero h1 accessible name ends in "sozinho ." (the underline SVG sits inside the em). Scroll reveal is off under reduced motion; tests do not depend on it. Vercel builds swap some commercial text for demo notices (`ferramentas/build-vercel.mjs`); the local server serves the source text.
+The hero h1 accessible name ends in "sozinho ." (the underline SVG sits inside the em). Scroll reveal is off under reduced motion; tests do not depend on it.

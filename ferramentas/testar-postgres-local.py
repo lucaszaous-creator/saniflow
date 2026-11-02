@@ -365,7 +365,7 @@ select json_build_object('sql_ms',extract(epoch from(finished-started))*1000)::t
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    default_bin=Path('C:/Program Files/PostgreSQL/18/bin') if os.name=='nt' else Path('/usr/lib/postgresql/15/bin')
+    default_bin=Path('C:/Program Files/PostgreSQL/18/bin') if os.name=='nt' else Path('/usr/lib/postgresql/16/bin')
     if os.name!='nt' and shutil.which('pg_config'):
         default_bin=Path(subprocess.check_output(['pg_config','--bindir'],text=True).strip())
     parser.add_argument('--bin',type=Path,default=default_bin)

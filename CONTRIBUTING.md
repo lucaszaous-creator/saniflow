@@ -29,8 +29,8 @@ Auth, banco, Storage ou Stripe reais. Núcleo e Android pedem JDK 21; iOS pede m
 Os mesmos comandos do `.github/workflows/verificacao.yml` que rodam sem toolchain móvel:
 
 ```bash
-# Prévia estática (Vercel)
-node --test ferramentas/testar-vercel.mjs
+# Publicação do site e nova tentativa do Jev (nas conferências rápidas)
+node --test ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
 
 # API (contratos e segurança)
 cd api && npm run check && npm test && npm audit --omit=dev --audit-level=high && cd ..
@@ -46,7 +46,7 @@ python3 ferramentas/conferir-promessas.py
 python3 ferramentas/conferir-layout.py
 ```
 
-Atalhos na raiz: `npm test` (API + prévia Vercel) e `npm run check:site` (as oito
+Atalhos na raiz: `npm test` (API + publicação do site) e `npm run check:site` (as oito
 conferências). Conforme a área tocada, rode também:
 
 | Mexeu em | Rode |
@@ -54,7 +54,7 @@ conferências). Conforme a área tocada, rode também:
 | `core/` | `cd core && ./gradlew test` |
 | `android/` | `cd android && ./gradlew lintDebug lintVitalRelease testDebugUnitTest` |
 | `ios/SaniflowKit/` | `cd ios/SaniflowKit && swift test` (macOS) |
-| `infra/supabase/` ou SQL da API | `python3 ferramentas/testar-postgres-local.py --help` (PostgreSQL 15) e o fluxo `Supabase localhost` |
+| `infra/supabase/` ou SQL da API | `python3 ferramentas/testar-postgres-local.py --bin /usr/lib/postgresql/16/bin` (PostgreSQL 16, a versão da produção) |
 
 ## Convenções de arquivos
 
@@ -67,7 +67,7 @@ conferências). Conforme a área tocada, rode também:
   `docs/validacao-funcional-2026-10-03/` (e as demais pastas datadas em `docs/`) guardam
   bytes com hash registrado. Nunca reformate, renomeie, corrija texto ou rode formatador
   nelas; uma revisão nova entra como pasta nova.
-- `dist/`, `.vercel/` e `tmp/` são gerados localmente; não versione.
+- `dist/` e `tmp/` são gerados localmente; não versione.
 - Dados de teste sempre fictícios (`example.invalid`, `bopra.example`); credenciais nunca
   entram no Git.
 - Todo texto voltado ao usuário em português do Brasil.
