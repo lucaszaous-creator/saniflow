@@ -84,7 +84,7 @@ describe('tutoriais: Como usar o Bopra', { tags: ['portal', 'treinamentos', 'tut
     const seguinte = screen.getByRole('dialog', 'Temperaturas');
     await expect(seguinte).toBeVisible();
     await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLVideoElement>('dialog[open] video')?.currentSrc.split('/').pop())).toMatch(/^temperaturas\.(webm|mp4)$/);
-    await expect(browser.locator('dialog[open]')).toHaveClass(/tutorial-dialog/);
+    expect(await browser.evaluate(() => document.querySelector('dialog[open]')?.classList.contains('tutorial-dialog')), 'a janela continua sendo o player').toBe(true);
     await expect(seguinte.getByRole('button', /Abertura/)).toHaveAttribute('aria-current', '');
     await seguinte.getByRole('button', 'Fechar').tap();
   });
