@@ -2,10 +2,12 @@ import { afterEach, describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { desativarEquipeTemporaria, lembrarDeDesativar } from './apoio/equipe-temporaria.ts';
 import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
+import { noServidor } from './apoio/estado.ts';
 
 // Mural de avisos (docs/plano-ondas-1-4.md, item 11): a gestão publica um
 // aviso e vê quem leu e quem falta; a equipe da cozinha confirma "Li e entendi".
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
+const comJev = { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev confere a tela' } : {}) };
 // Desktop e celular rodam no mesmo servidor e o arquivo é lido a cada teste:
 // cada teste cria os próprios nomes e não depende de outro.
 const unico = () => Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -110,6 +112,82 @@ describe('mural de avisos: gestão', { tags: ['portal', 'mural'], session: 'rt' 
     await expect(cartao).toBeVisible();
     await cartao.scrollIntoView();
     await agent.assert(`há um aviso com o título "${titulo}", marcado como "Importante", e abaixo do texto uma linha dizendo quantas pessoas confirmaram a leitura, com o link "Quem leu e quem falta"`, { vision: 'only' });
+  });
+});
+
+/** O aviso como o servidor guardou (tmp/localhost/e2e-state.json), pela versão mais nova. */
+async function avisoNoServidor(id: string) {
+  const achados = await noServidor((o) => o.id === id && typeof o.titulo === 'string' && 'versao' in o);
+  return achados.sort((a, b) => Number(b.versao) - Number(a.versao))[0];
+}
+
+/** Aceita a próxima confirmação do navegador e guarda a pergunta para o teste conferir. */
+const aceitarConfirmacao = (browser: any) => browser.evaluate(() => {
+  (window as any).__pergunta = '';
+  window.confirm = (m?: string) => { (window as any).__pergunta = String(m ?? ''); return true; };
+});
+
+// Editar e encerrar pelos botões do cartão. O aviso nasce pela API (a tela de
+// publicar tem teste próprio acima); a mudança sai pelos controles da tela e
+// é conferida no servidor e na tela recarregada.
+describe('mural de avisos: editar e encerrar', { tags: ['portal', 'mural'], session: 'rt' }, () => {
+  test('a gestão edita o título e o texto de um aviso pelo botão "Editar"', comJev, async ({ app, screen, agent, browser }) => {
+    const id = unico(), antes = `Câmara fria ${id}`, depois = `Câmara 2 interditada ${id}`;
+    const textoNovo = 'A câmara 2 fica interditada até a troca da borracha da porta.';
+    await app.open('/portal/#mural');
+    await expect(screen.getByRole('heading', 'Mural')).toBeVisible();
+    const aviso = await publicar(browser, antes, 'A câmara 1 fica fechada na terça.');
+
+    await app.open(`/portal/?r=${Date.now()}#mural`);
+    await screen.getByRole('article').filter({ hasText: antes }).getByRole('button', 'Editar').tap();
+    const dialogo = screen.getByRole('dialog', 'Editar aviso');
+    await expect(dialogo.getByRole('textbox', 'Título')).toHaveValue(antes);
+    await dialogo.getByRole('textbox', 'Título').fill(depois);
+    await dialogo.getByRole('textbox', 'Texto').fill(textoNovo);
+    await dialogo.getByRole('button', 'Salvar').tap();
+    await expect(dialogo).toBeHidden();
+    await expect(screen.getByRole('status').filter({ hasText: 'Aviso atualizado.' }).first()).toBeVisible();
+
+    // O servidor guardou a versão nova do mesmo aviso.
+    const gravado = await avisoNoServidor(aviso);
+    expect([gravado?.titulo, gravado?.texto, gravado?.versao]).toEqual([depois, textoNovo, 2]);
+
+    await app.open(`/portal/?r=${Date.now()}#mural`);
+    const cartao = screen.getByRole('article').filter({ hasText: depois });
+    await expect(cartao.getByRole('heading', depois)).toBeVisible();
+    await expect(cartao.getByText(textoNovo, { exact: true })).toBeVisible();
+    await expect(cartao.getByText(/ · texto alterado em \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
+    await expect(screen.getByRole('article').filter({ hasText: antes })).toHaveCount(0);
+    await cartao.scrollIntoView();
+    await agent.assert(`há um aviso com o título "${depois}" e, abaixo dele, o texto "${textoNovo}"`, { vision: 'only' });
+  });
+
+  test('a gestão encerra um aviso e ele passa para "Encerrados e vencidos"', comJev, async ({ app, screen, agent, browser }) => {
+    const titulo = `Dedetização ${unico()}`;
+    await app.open('/portal/#mural');
+    await expect(screen.getByRole('heading', 'Mural')).toBeVisible();
+    const aviso = await publicar(browser, titulo, 'A cozinha fecha às 15h na quinta para a dedetização.');
+
+    await app.open(`/portal/?r=${Date.now()}#mural`);
+    const vigente = screen.getByRole('article').filter({ hasText: titulo });
+    await expect(vigente).toBeVisible();
+    await aceitarConfirmacao(browser);
+    await vigente.getByRole('button', 'Encerrar aviso').tap();
+    await expect(screen.getByRole('status').filter({ hasText: 'Aviso encerrado.' }).first()).toBeVisible();
+    expect(await browser.evaluate(() => (window as any).__pergunta)).toBe(`Encerrar "${titulo}"? O aviso sai do mural de quem recebe; você continua vendo quem leu.`);
+
+    const gravado = await avisoNoServidor(aviso);
+    expect(gravado?.encerradoEm, 'o servidor guardou o encerramento').toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    await app.open(`/portal/?r=${Date.now()}#mural`);
+    await expect(screen.getByRole('heading', 'Encerrados e vencidos')).toBeVisible();
+    const encerrado = screen.getByRole('article').filter({ hasText: titulo });
+    await expect(encerrado.getByText('Encerrado', { exact: true })).toBeVisible();
+    // Encerrado não se edita nem se encerra de novo.
+    await expect(encerrado.getByRole('button', 'Editar')).toHaveCount(0);
+    await expect(encerrado.getByRole('button', 'Encerrar aviso')).toHaveCount(0);
+    await encerrado.scrollIntoView();
+    await agent.assert(`o aviso com o título "${titulo}" tem o selo "Encerrado"`, { vision: 'only' });
   });
 });
 

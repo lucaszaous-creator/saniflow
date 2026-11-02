@@ -583,7 +583,10 @@
   }
   function renderProducts() {
     const insumos=inScope(data.insumos);
-    const fichas=inScope(data.fichas||[]);
+    // Só a versão vigente de cada ficha: a revisada some quando outra a substitui (como em appcc.js e boas-praticas.js).
+    const todasFichas=inScope(data.fichas||[]);
+    const fichasSubstituidas=new Set(todasFichas.map(f=>f.replaces).filter(Boolean));
+    const fichas=todasFichas.filter(f=>!fichasSubstituidas.has(f._recordId||f.id));
     const nutritionLabels={kcal:'Energia kcal',carboidratos:'Carboidratos g',acucaresTotais:'Açúcares totais g',acucaresAdicionados:'Açúcares adicionados g',proteinas:'Proteínas g',gordurasTotais:'Gorduras totais g',gordurasSaturadas:'Gorduras saturadas g',gordurasTrans:'Gorduras trans g',fibra:'Fibras g',sodio:'Sódio mg'};
     const nutritionDetails=item=>Object.keys(item.composition||{}).length?`<details class="nutrition-details"><summary>Composição por 100</summary><small>${Object.entries(nutritionLabels).map(([key,label])=>`${label}: ${Number(item.composition[key]||0).toLocaleString('pt-BR')}`).map(escapeHtml).join(' · ')}</small></details>`:'';
     const canArchive=Boolean(account?.canManageUnits&&account.writeModules?.fichas);
@@ -1680,8 +1683,12 @@
     const action=event.target.closest('[data-action]')?.dataset.action;if(action){handleAction(action);return;}
     const view=event.target.closest('[data-view]')?.dataset.view;if(view){go(view);return;}
     const searchView=event.target.closest('[data-search-view]')?.dataset.searchView;if(searchView){document.getElementById('global-search').value='';document.getElementById('search-results').hidden=true;go(searchView);return;}
-    if(!event.target.closest('.global-search'))document.getElementById('search-results').hidden=true;
+    // No celular o campo fica escondido até a busca abrir: o toque na caixa (a lupa) abre e põe o foco no campo.
+    const busca=event.target.closest('.global-search');
+    if(busca&&!event.target.closest('input,.search-results')){busca.classList.add('aberta');document.getElementById('global-search').focus();return;}
+    if(!busca)document.getElementById('search-results').hidden=true;
   });
+  document.body.addEventListener('focusout',event=>{const busca=event.target.closest?.('.global-search');if(busca&&!busca.contains(event.relatedTarget))busca.classList.remove('aberta');});
   document.body.addEventListener('input',event=>{if(event.target.matches('[data-filter]'))applyFilters();if(event.target.id==='global-search'){clearTimeout(searchTimer);searchTimer=setTimeout(()=>showSearchResults(event.target.value),100);}});
   document.body.addEventListener('change',event=>{
     if(event.target.matches('[data-temperature-filter]')){const key=event.target.dataset.temperatureFilter;if(Object.hasOwn(temperatureFilters,key)){temperatureFilters[key]=event.target.value;render('temperatures');document.querySelector(`[data-temperature-filter="${key}"]`)?.focus();}return;}

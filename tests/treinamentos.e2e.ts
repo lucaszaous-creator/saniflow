@@ -5,12 +5,14 @@ import { liberarSenhaProvisoria } from './apoio/troca-de-senha.ts';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
+import { noServidor } from './apoio/estado.ts';
 
 // Treinamentos (docs/plano-ondas-1-4.md, item 12): a gestão atribui cursos e vê
 // quem está em dia; a pessoa da cozinha lê as lições, responde o questionário,
 // erra, refaz e passa; a gestão baixa o registro em PDF dessa pessoa, que sai
 // com o curso, a data, a nota, a validade e a assinatura.
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
+const comJev = { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY: o Jev confere a tela' } : {}) };
 // Desktop e celular rodam no mesmo servidor e o arquivo é lido a cada teste:
 // cada teste cria a própria pessoa (nome único) e não depende de outro teste.
 const unico = () => Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -151,6 +153,84 @@ describe('treinamentos: gestão', { tags: ['portal', 'treinamentos'], session: '
     await expect(dialogo.getByText(`Lição 1 de ${TEMPERATURAS.licoes.length}`)).toBeVisible();
     await agent.assert(`há uma janela com o título "Temperaturas seguras", o texto "Lição 1 de ${TEMPERATURAS.licoes.length}", o título de lição "A zona de perigo", parágrafos de texto e um botão "Próxima lição"`, { vision: 'only' });
     await dialogo.getByRole('button', 'Fechar').tap();
+  });
+});
+
+/** Atribuições do curso para a pessoa como o servidor guardou (tmp/localhost/e2e-state.json). */
+async function atribuicoesNoServidor(browser: any, nome: string, cursoId: string) {
+  const pessoaId = await browser.evaluate(async (n: string) => (await (window as any).SaniflowPortalApi.loadTrainings()).pessoas.find((p: any) => p.nome === n)?.id, nome);
+  expect(pessoaId, `${nome} na equipe`).toBeTruthy();
+  const vistas = await noServidor((o) => o.cursoId === cursoId && o.pessoaId === pessoaId && 'prazo' in o);
+  // Uma linha por atribuição: a de versão mais nova de cada id.
+  const porId = new Map<string, any>();
+  for (const a of vistas) if (!porId.has(a.id) || Number(a.versao) > Number(porId.get(a.id).versao)) porId.set(a.id, a);
+  return [...porId.values()];
+}
+const daquiA = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
+const br = (iso: string) => iso.split('-').reverse().join('/');
+
+// Mudar o prazo e remover pela lista "Atribuições". A atribuição nasce pela API
+// (a tela de atribuir tem teste próprio acima); a mudança sai pelos botões da
+// lista e é conferida no servidor e na tela recarregada.
+describe('treinamentos: prazo e remoção de atribuição', { tags: ['portal', 'treinamentos'], session: 'rt' }, () => {
+  test('a gestão muda o prazo de uma atribuição pelo botão "Mudar prazo"', comJev, async ({ app, screen, agent, browser }) => {
+    const pessoa = `Lia Prazo ${unico()}`, prazo = daquiA(20);
+    await app.open('/portal/#trainings');
+    await expect(screen.getByRole('heading', 'Treinamentos')).toBeVisible();
+    await equipeNova(browser, pessoa);
+    await atribuirPelaApi(browser, pessoa, 'alergenicos');
+
+    await app.open(`/portal/?r=${Date.now()}#trainings`);
+    const item = screen.getByRole('listitem').filter({ hasText: pessoa }).filter({ hasText: 'Alergênicos' });
+    await expect(item.getByText(/sem prazo/)).toBeVisible();
+    await item.getByRole('button', 'Mudar prazo').tap();
+    const dialogo = screen.getByRole('dialog', 'Mudar prazo');
+    await dialogo.getByRole('textbox', 'Prazo (vazio = sem prazo)').fill(prazo);
+    await dialogo.getByRole('button', 'Salvar').tap();
+    await expect(dialogo).toBeHidden();
+    await expect(screen.getByRole('status').filter({ hasText: 'Prazo atualizado.' }).first()).toBeVisible();
+
+    const gravadas = await atribuicoesNoServidor(browser, pessoa, 'alergenicos');
+    expect(gravadas.map((a) => a.prazo)).toEqual([prazo]);
+
+    await app.open(`/portal/?r=${Date.now()}#trainings`);
+    const depois = screen.getByRole('listitem').filter({ hasText: pessoa }).filter({ hasText: 'Alergênicos' });
+    await expect(depois.getByText(`${pessoa} · prazo ${br(prazo)}`, { exact: true })).toBeVisible();
+    await expect(screen.getByRole('row').filter({ hasText: pessoa }).getByText(`prazo ${br(prazo)}`, { exact: true })).toBeAttached();
+    await depois.scrollIntoView();
+    await agent.assert(`na lista "Atribuições", o curso "Alergênicos" para "${pessoa}" mostra "prazo ${br(prazo)}"`, { vision: 'only' });
+  });
+
+  test('a gestão remove uma atribuição pelo botão "Remover"', comJev, async ({ app, screen, agent, browser }) => {
+    const pessoa = `Téo Remove ${unico()}`;
+    await app.open('/portal/#trainings');
+    await expect(screen.getByRole('heading', 'Treinamentos')).toBeVisible();
+    await equipeNova(browser, pessoa);
+    await atribuirPelaApi(browser, pessoa, 'alergenicos');
+    await atribuirPelaApi(browser, pessoa, 'higiene-das-maos');
+
+    await app.open(`/portal/?r=${Date.now()}#trainings`);
+    const daPessoa = () => screen.getByRole('listitem').filter({ hasText: pessoa });
+    await expect(daPessoa()).toHaveCount(2);
+    await browser.evaluate(() => {
+      (window as any).__pergunta = '';
+      window.confirm = (m?: string) => { (window as any).__pergunta = String(m ?? ''); return true; };
+    });
+    await daPessoa().filter({ hasText: 'Alergênicos' }).getByRole('button', 'Remover').tap();
+    await expect(screen.getByRole('status').filter({ hasText: 'Atribuição removida.' }).first()).toBeVisible();
+    expect(await browser.evaluate(() => (window as any).__pergunta)).toBe('Remover a atribuição de Alergênicos? As conclusões já registradas continuam valendo.');
+
+    // No servidor (treinamentos.atribuicoes) a de Alergênicos saiu; a outra continua.
+    expect(await atribuicoesNoServidor(browser, pessoa, 'alergenicos'), 'atribuição de Alergênicos no servidor').toEqual([]);
+    expect(await atribuicoesNoServidor(browser, pessoa, 'higiene-das-maos')).toHaveLength(1);
+
+    await app.open(`/portal/?r=${Date.now()}#trainings`);
+    await expect(daPessoa()).toHaveCount(1);
+    const restante = daPessoa().filter({ hasText: 'Higiene pessoal e das mãos' });
+    await expect(restante).toBeVisible();
+    await expect(screen.getByRole('row').filter({ hasText: pessoa }).getByText('Pendente', { exact: true })).toHaveCount(1);
+    await restante.scrollIntoView();
+    await agent.assert(`na lista "Atribuições", o curso "Higiene pessoal e das mãos" aparece para "${pessoa}"`, { vision: 'only' });
   });
 });
 
