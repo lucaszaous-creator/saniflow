@@ -1,5 +1,6 @@
 package br.com.saniflow.notificacao
 
+import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -41,8 +42,29 @@ class ServicoDeResfriamento : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (laco == null) iniciarAcompanhamento()
+        if (laco == null) {
+            // Primeiro a notificação, depois o banco: ler o banco leva tempo, e o
+            // Android encerra o app se o serviço não mostrar a notificação logo.
+            promover(Notificacoes.resfriamentoIniciando(this))
+            iniciarAcompanhamento()
+        }
         return START_STICKY
+    }
+
+    private fun promover(notificacao: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceCompat.startForeground(
+                this,
+                Notificacoes.ID_RESFRIAMENTO,
+                notificacao,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                else ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            startForeground(Notificacoes.ID_RESFRIAMENTO, notificacao)
+        }
     }
 
     private fun iniciarAcompanhamento() {
@@ -75,19 +97,7 @@ class ServicoDeResfriamento : Service() {
                     resfriamentoId = maisUrgente.id
                 )
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ServiceCompat.startForeground(
-                        this@ServicoDeResfriamento,
-                        Notificacoes.ID_RESFRIAMENTO,
-                        notificacao,
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-                            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                        else ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
-                    )
-                } else {
-                    @Suppress("DEPRECATION")
-                    startForeground(Notificacoes.ID_RESFRIAMENTO, notificacao)
-                }
+                promover(notificacao)
 
                 delay(INTERVALO_DE_ATUALIZACAO)
             }
