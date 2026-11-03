@@ -360,8 +360,7 @@ const ZOOM_MAX = 1.1;
 const camera = (focos: Foco[], t: number, larg: number, alt: number) => {
   const alvo = (f: Foco) => {
     const barra = f.y === 0 ? BARRA : 0;
-    // Fora da visão geral, a câmera aceita cortar um pouco das laterais para ler melhor.
-    const s = Math.min(ZOOM_MAX, (barra ? 1 : 1.35) * AREA.w / f.w, AREA.h / (f.h + barra));
+    const s = Math.min(ZOOM_MAX, AREA.w / f.w, AREA.h / (f.h + barra));
     return { s, cx: f.x + f.w / 2, cy: f.y + f.h / 2 - barra / 2 };
   };
   const geral = alvo({ t: 0, x: 0, y: 0, w: larg, h: alt });
