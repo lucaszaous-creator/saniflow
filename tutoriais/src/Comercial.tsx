@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  AbsoluteFill, Audio, Easing, Img, Sequence, continueRender, delayRender, interpolate, spring, staticFile,
+  AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, continueRender, delayRender, interpolate, spring, staticFile,
   useCurrentFrame, useVideoConfig,
 } from 'remotion';
 
@@ -24,15 +24,20 @@ const TONS: Record<Tom, { cor: string; fundo: string }> = {
   ok: { cor: C.ok, fundo: C.okFundo }, acento: { cor: C.acento, fundo: C.acentoFundo },
 };
 
-export type Selo = { t: number; texto: string; detalhe?: string; tom: Tom; x: number; y: number; giro?: number };
+export type Selo = { t: number; ate?: number; texto: string; detalhe?: string; tom: Tom; x: number; y: number; giro?: number };
 export type Cena =
   | { tipo: 'gancho'; inicio: number; fim: number; linhas: { t: number; texto: string; destaque?: boolean }[]; selos?: Selo[]; numero?: { t: number; de: number; ate: number; sufixo: string; rotulo: string } }
   | { tipo: 'riscar'; inicio: number; fim: number; itens: { t: number; texto: string }[]; risco: number; frase: string }
   | { tipo: 'marca'; inicio: number; fim: number; antes: string }
   | { tipo: 'celular'; inicio: number; fim: number; telas: { t: number; imagem: string; rolar?: [number, number] }[]; selos?: Selo[]; chamada?: { t: number; texto: string } }
-  | { tipo: 'final'; inicio: number; fim: number; cta: string; endereco: string };
+  | { tipo: 'final'; inicio: number; fim: number; cta: string; endereco: string }
+  | { tipo: 'uso'; inicio: number; fim: number; video: string; largura: number; trechos: Trecho[]; toques: Toque[]; selos?: Selo[] };
+// Trecho da gravação (de/ate, segundos do vídeo gravado) tocado entre inicio e
+// fim da narração; a velocidade se ajusta para caber.
+export type Trecho = { inicio: number; fim: number; de: number; ate: number; zoom?: [number, number] };
+export type Toque = { t: number; x: number; y: number };
 export type Palavra = { p: string; i: number; f: number };
-export type RoteiroComercial = { duracao: number; narracao: string; atrasoNarracao: number; cenas: Cena[]; palavras: Palavra[]; aviso: string };
+export type RoteiroComercial = { legendaNoTopo?: boolean; duracao: number; narracao: string; atrasoNarracao: number; cenas: Cena[]; palavras: Palavra[]; aviso: string };
 
 const sobe = (frame: number, fps: number, atraso = 0, rigidez = 140) =>
   spring({ frame: frame - atraso, fps, config: { damping: 16, stiffness: rigidez, mass: 0.7 } });
@@ -64,7 +69,7 @@ export const Comercial: React.FC<{ roteiro: RoteiroComercial }> = ({ roteiro }) 
           </Transicao>
         </Sequence>
       ))}
-      {!roteiro.cenas.some((c) => c.tipo === 'final' && t >= c.inicio) && <Legenda palavras={roteiro.palavras} t={t} />}
+      {!roteiro.cenas.some((c) => c.tipo === 'final' && t >= c.inicio) && <Legenda palavras={roteiro.palavras} t={t} topo={roteiro.legendaNoTopo} />}
       <Aviso texto={roteiro.aviso} roteiro={roteiro} />
     </AbsoluteFill>
   );
@@ -85,6 +90,7 @@ const CenaComercial: React.FC<{ cena: Cena }> = ({ cena }) => {
     case 'marca': return <Marca cena={cena} />;
     case 'celular': return <Celular cena={cena} />;
     case 'final': return <Final cena={cena} />;
+    case 'uso': return <Uso cena={cena} />;
   }
 };
 
@@ -98,7 +104,8 @@ const useRelogio = (inicio: number) => {
 
 const SeloFlutuante: React.FC<{ selo: Selo; inicio: number }> = ({ selo, inicio }) => {
   const { frame, fps, desde } = useRelogio(inicio);
-  const p = sobe(frame, fps, desde(selo.t), 170);
+  const sai = selo.ate === undefined ? 1 : interpolate(frame, [desde(selo.ate), desde(selo.ate) + 8], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const p = sobe(frame, fps, desde(selo.t), 170) * sai;
   const flutua = Math.sin((frame + selo.x) / 18) * 6;
   const tom = TONS[selo.tom];
   return (
@@ -268,13 +275,13 @@ const frasesDe = (palavras: Palavra[]) => {
   if (atual.length) frases.push(atual);
   return frases;
 };
-const Legenda: React.FC<{ palavras: Palavra[]; t: number }> = ({ palavras, t }) => {
+const Legenda: React.FC<{ palavras: Palavra[]; t: number; topo?: boolean }> = ({ palavras, t, topo }) => {
   const frases = frasesDe(palavras);
   const frase = frases.find((fr, i) => t >= fr[0].i - 0.05 && t < (frases[i + 1]?.[0].i ?? fr[fr.length - 1].f + 0.4) - 0.05);
   if (!frase) return null;
   return (
-    <div style={{ position: 'absolute', left: 60, right: 60, top: 1408, display: 'flex', justifyContent: 'center' }}>
-      <div style={{ background: C.cartao, borderRadius: 30, padding: '18px 32px', boxShadow: '0 14px 40px rgba(11,19,36,.14)', font: `800 50px/1.15 ${TITULO}`, letterSpacing: '-0.025em', textAlign: 'center', color: C.tinta }}>
+    <div style={{ position: 'absolute', left: 60, right: 60, top: topo ? 300 : 1408, display: 'flex', justifyContent: 'center' }}>
+      <div style={{ background: C.cartao, borderRadius: 30, padding: '18px 32px', boxShadow: '0 14px 40px rgba(11,19,36,.14)', font: `800 ${topo ? 64 : 50}px/1.12 ${TITULO}`, letterSpacing: '-0.025em', textAlign: 'center', color: C.tinta }}>
         {frase.map((w, i) => (
           <span key={i} style={{ color: t >= w.i - 0.02 ? (t < w.f + 0.05 ? C.acento : C.tinta) : '#A3A8B6' }}>{w.p}{i < frase.length - 1 ? ' ' : ''}</span>
         ))}
@@ -289,4 +296,53 @@ const Aviso: React.FC<{ texto: string; roteiro: RoteiroComercial }> = ({ texto, 
   const t = frame / fps - roteiro.atrasoNarracao;
   const visivel = roteiro.cenas.some((c) => c.tipo === 'celular' && t >= c.inicio && t < c.fim);
   return visivel ? <div style={{ position: 'absolute', left: 0, right: 0, top: 304, textAlign: 'center', font: `500 24px/1 ${TEXTO}`, color: C.tinta3 }}>{texto}</div> : null;
+};
+
+// Celular com a gravação de uma pessoa usando o portal. O mesmo aparelho fica
+// na tela a cena inteira; os trechos trocam por baixo, e cada toque vira um
+// círculo azul que se expande no ponto tocado.
+const LARG_USO = 680, ALT_USO = Math.round(680 * 844 / 390);
+const Uso: React.FC<{ cena: Extract<Cena, { tipo: 'uso' }> }> = ({ cena }) => {
+  const { frame, fps, desde } = useRelogio(cena.inicio);
+  const t = cena.inicio + frame / fps;
+  const p = sobe(frame, fps, 0, 110);
+  const escala = LARG_USO / cena.largura;
+  const trecho = cena.trechos.find((tr) => t >= tr.inicio && t < tr.fim) ?? cena.trechos[cena.trechos.length - 1];
+  const taxa = (trecho.ate - trecho.de) / (trecho.fim - trecho.inicio);
+  const tGravado = trecho.de + (t - trecho.inicio) * taxa;
+  const [z0, z1] = trecho.zoom ?? [1, 1];
+  const zoom = interpolate(t, [trecho.inicio, trecho.fim], [z0, z1], { easing: Easing.inOut(Easing.quad) });
+  const giro = interpolate(frame, [0, desde(cena.fim)], [-1.5, 1.5]);
+  return (
+    <AbsoluteFill>
+      <div style={{
+        position: 'absolute', left: (1080 - LARG_USO - 28) / 2, top: 500, width: LARG_USO + 28, height: ALT_USO + 28,
+        borderRadius: 100, background: C.noite, padding: 14, boxShadow: '0 50px 120px rgba(11,19,36,.28), 0 0 0 2px rgba(11,19,36,.4)',
+        transform: `translateY(${(1 - p) * 700}px) rotate(${giro}deg) scale(${zoom})`, transformOrigin: '50% 30%',
+      }}>
+        <div style={{ width: LARG_USO, height: ALT_USO, borderRadius: 86, overflow: 'hidden', position: 'relative', background: C.papel }}>
+          {cena.trechos.map((tr, i) => (
+            <Sequence key={i} from={desde(tr.inicio)} durationInFrames={Math.max(1, desde(tr.fim) - desde(tr.inicio))} layout="none">
+              <OffthreadVideo src={staticFile(cena.video)} muted startFrom={Math.round(tr.de * fps)} playbackRate={(tr.ate - tr.de) / (tr.fim - tr.inicio)}
+                style={{ position: 'absolute', left: 0, top: 58, width: LARG_USO }} />
+            </Sequence>
+          ))}
+          {cena.toques.map((tq, i) => {
+            const d = tGravado - tq.t;
+            if (d < -0.05 || d > 0.7 || tq.t < trecho.de || tq.t > trecho.ate) return null;
+            const k = Math.max(0, d) / 0.7;
+            return (
+              <div key={i} style={{ position: 'absolute', left: tq.x * escala, top: 58 + tq.y * escala, width: 0, height: 0 }}>
+                <div style={{ position: 'absolute', width: 90 + k * 70, height: 90 + k * 70, left: -(45 + k * 35), top: -(45 + k * 35), borderRadius: '50%',
+                  border: `5px solid ${C.acento}`, opacity: 1 - k, background: `rgba(29,78,216,${0.22 * (1 - k)})` }} />
+                <div style={{ position: 'absolute', width: 46, height: 46, left: -23, top: -23, borderRadius: '50%', background: 'rgba(11,19,36,.35)', opacity: k < 0.5 ? 1 : 2 - 2 * k }} />
+              </div>
+            );
+          })}
+          <div style={{ position: 'absolute', top: 16, left: '50%', marginLeft: -80, width: 160, height: 44, borderRadius: 22, background: C.noite }} />
+        </div>
+      </div>
+      {cena.selos?.map((s, i) => <SeloFlutuante key={i} selo={s} inicio={cena.inicio} />)}
+    </AbsoluteFill>
+  );
 };
