@@ -2,3 +2,4 @@ node_modules/
 .modelos/
 public/*/
 !public/fontes/
+saida-comercial/
