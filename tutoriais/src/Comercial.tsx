@@ -298,7 +298,7 @@ const Aviso: React.FC<{ texto: string; roteiro: RoteiroComercial }> = ({ texto, 
   const { fps } = useVideoConfig();
   const t = frame / fps - roteiro.atrasoNarracao;
   const visivel = roteiro.cenas.some((c) => ['celular', 'uso', 'desktop'].includes(c.tipo) && t >= c.inicio && t < c.fim);
-  return visivel ? <div style={{ position: 'absolute', left: 0, right: 0, top: roteiro.legendaNoTopo ? 1500 : 304, textAlign: 'center', font: `500 24px/1 ${TEXTO}`, color: C.tinta3 }}>{texto}</div> : null;
+  return visivel ? <div style={{ position: 'absolute', left: 0, right: 0, top: roteiro.legendaNoTopo ? 1500 : 304, display: 'flex', justifyContent: 'center' }}><span style={{ background: 'rgba(255,255,255,.94)', borderRadius: 999, padding: '8px 20px', font: `500 24px/1 ${TEXTO}`, color: C.tinta3, boxShadow: '0 6px 18px rgba(11,19,36,.10)' }}>{texto}</span></div> : null;
 };
 
 // Celular com a gravação de uma pessoa usando o portal. O mesmo aparelho fica
