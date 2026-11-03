@@ -40,7 +40,7 @@ await page.clock.setFixedTime(new Date('2026-11-03T08:00:00-03:00'));
 await page.addInitScript(() => {
   window.BopraGuiaAutomatico = false;
   // Os avisos da demonstração citam a prévia; no vídeo, só o fato registrado.
-  const limpar = (n) => { if (n.nodeType === 3 && /\s(nesta|na) prévia/.test(n.data)) n.data = n.data.replace(/\s(nesta|na) prévia/g, ''); };
+  const limpar = (n) => { if (n.nodeType === 3 && /\s(nesta|na|desta) prévia|\sneste navegador/.test(n.data)) n.data = n.data.replace(/\s(nesta|na|desta) prévia|\sneste navegador/g, ''); };
   new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => { limpar(n); n.querySelectorAll && document.createTreeWalker(n, 4).nextNode && (() => { const w = document.createTreeWalker(n, 4); let x; while ((x = w.nextNode())) limpar(x); })(); }); if (m.type === 'characterData') limpar(m.target); }))
     .observe(document, { subtree: true, childList: true, characterData: true });
 });
@@ -92,11 +92,11 @@ const raiz = () => page.locator('#view-root');
 try {
   await espera(0.6);
   marca('painel');
-  await espera(1.4);
+  await espera(3.4);
   const vencido = raiz().locator('text=Molho bechamel').first();
   await rolarAte(vencido);
   marca('vencido');
-  await espera(0.8);
+  await espera(2.2);
   await tocar(raiz().getByRole('button', { name: /Dar baixa/ }).first());
   await espera(0.6);
   marca('baixa');
@@ -141,7 +141,9 @@ try {
   await espera(1.2);
   marca('lote-ok');
   await rolarAte(raiz().locator('table').first(), 'start');
-  await espera(1.6);
+  await espera(1.8);
+  await rolarAte(raiz().getByText(/Motivos registrados/).first(), 'start');
+  await espera(2.2);
   marca('fim');
 } finally {
   await cdp.send('Page.stopScreencast').catch(() => {});
@@ -151,7 +153,8 @@ try {
 }
 
 // Montagem: lista do concat com a duração de cada quadro, saída em 30 qps.
-const total = quadros.at(-1).t + 0.5;
+// A tela parada não gera quadro: o último fica até a marca final.
+const total = Math.max(quadros.at(-1).t, ...Object.values(marcas)) + 0.5;
 const linhas = quadros.map((q, i) => `file '${join(QUADROS, q.arquivo)}'\nduration ${((quadros[i + 1]?.t ?? total) - q.t).toFixed(4)}`);
 linhas.push(`file '${join(QUADROS, quadros.at(-1).arquivo)}'`);
 await writeFile(join(PASTA, 'quadros.txt'), linhas.join('\n'));
