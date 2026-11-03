@@ -30,12 +30,14 @@ export type Cena =
   | { tipo: 'riscar'; inicio: number; fim: number; itens: { t: number; texto: string }[]; risco: number; frase: string }
   | { tipo: 'marca'; inicio: number; fim: number; antes: string }
   | { tipo: 'celular'; inicio: number; fim: number; telas: { t: number; imagem: string; rolar?: [number, number] }[]; selos?: Selo[]; chamada?: { t: number; texto: string } }
-  | { tipo: 'final'; inicio: number; fim: number; cta: string; endereco: string }
+  | { tipo: 'final'; inicio: number; fim: number; cta: string; endereco: string; texto?: string; provas?: string[] }
+  | { tipo: 'desktop'; inicio: number; fim: number; video: string; largura: number; altura: number; trechos: Trecho[]; cliques: Toque[]; cursor: Toque[]; focos: Foco[]; atos: { t: number; texto: string; tom: Tom }[]; selos?: Selo[] }
   | { tipo: 'uso'; inicio: number; fim: number; video: string; largura: number; trechos: Trecho[]; toques: Toque[]; selos?: Selo[] };
 // Trecho da gravação (de/ate, segundos do vídeo gravado) tocado entre inicio e
 // fim da narração; a velocidade se ajusta para caber.
 export type Trecho = { inicio: number; fim: number; de: number; ate: number; zoom?: [number, number] };
 export type Toque = { t: number; x: number; y: number };
+export type Foco = { t: number; x: number; y: number; w: number; h: number };
 export type Palavra = { p: string; i: number; f: number };
 export type RoteiroComercial = { legendaNoTopo?: boolean; duracao: number; narracao: string; atrasoNarracao: number; cenas: Cena[]; palavras: Palavra[]; aviso: string };
 
@@ -91,6 +93,7 @@ const CenaComercial: React.FC<{ cena: Cena }> = ({ cena }) => {
     case 'celular': return <Celular cena={cena} />;
     case 'final': return <Final cena={cena} />;
     case 'uso': return <Uso cena={cena} />;
+    case 'desktop': return <Desktop cena={cena} />;
   }
 };
 
@@ -231,7 +234,7 @@ const Final: React.FC<{ cena: Extract<Cena, { tipo: 'final' }> }> = ({ cena }) =
   const botao = sobe(frame, fps, 20, 160);
   const pulso = 0.5 + 0.5 * Math.sin(frame / 7);
   const zoom = interpolate(frame, [0, fps * 8], [1, 1.035], { extrapolateRight: 'clamp' });
-  const provas = ['Temperaturas', 'Validades', 'Visitas'];
+  const provas = cena.provas ?? ['Temperaturas', 'Validades', 'Visitas'];
   return (
     <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', transform: `scale(${zoom})` }}>
       <div style={{ position: 'absolute', top: 1430, display: 'flex', gap: 18 }}>
@@ -252,7 +255,7 @@ const Final: React.FC<{ cena: Extract<Cena, { tipo: 'final' }> }> = ({ cena }) =
         <div style={{ font: `800 104px/1.0 ${TITULO}`, letterSpacing: '-0.045em', color: '#fff' }}>
           Boas práticas<br />com <span style={{ color: '#9DB5FF', boxShadow: `inset 0 ${-0.14 * linha}em 0 ${C.ambar}` }}>prova.</span>
         </div>
-        <div style={{ font: `500 36px/1.35 ${TEXTO}`, color: '#B9BCC6' }}>Temperaturas, validades e visitas de todas as cozinhas num lugar só.</div>
+        <div style={{ font: `500 36px/1.35 ${TEXTO}`, color: '#B9BCC6' }}>{cena.texto ?? 'Temperaturas, validades e visitas de todas as cozinhas num lugar só.'}</div>
         <div style={{
           transform: `scale(${0.8 + botao * 0.2})`, opacity: botao, background: C.acento, color: '#fff', borderRadius: 999, padding: '30px 54px',
           font: `700 44px/1 ${TEXTO}`, boxShadow: `0 0 ${30 + pulso * 40}px rgba(29,78,216,${0.45 + pulso * 0.3}), 0 14px 40px rgba(29,78,216,.45)`,
@@ -294,8 +297,8 @@ const Aviso: React.FC<{ texto: string; roteiro: RoteiroComercial }> = ({ texto, 
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps - roteiro.atrasoNarracao;
-  const visivel = roteiro.cenas.some((c) => c.tipo === 'celular' && t >= c.inicio && t < c.fim);
-  return visivel ? <div style={{ position: 'absolute', left: 0, right: 0, top: 304, textAlign: 'center', font: `500 24px/1 ${TEXTO}`, color: C.tinta3 }}>{texto}</div> : null;
+  const visivel = roteiro.cenas.some((c) => ['celular', 'uso', 'desktop'].includes(c.tipo) && t >= c.inicio && t < c.fim);
+  return visivel ? <div style={{ position: 'absolute', left: 0, right: 0, top: roteiro.legendaNoTopo ? 1500 : 304, textAlign: 'center', font: `500 24px/1 ${TEXTO}`, color: C.tinta3 }}>{texto}</div> : null;
 };
 
 // Celular com a gravação de uma pessoa usando o portal. O mesmo aparelho fica
@@ -343,6 +346,88 @@ const Uso: React.FC<{ cena: Extract<Cena, { tipo: 'uso' }> }> = ({ cena }) => {
         </div>
       </div>
       {cena.selos?.map((s, i) => <SeloFlutuante key={i} selo={s} inicio={cena.inicio} />)}
+    </AbsoluteFill>
+  );
+};
+
+// Portal no computador dentro do vídeo vertical: a janela do navegador inteira
+// é movida por uma câmera que aproxima o foco de cada passo (formulário,
+// tabela, cartão). O cursor e os cliques são desenhados por cima, no tamanho
+// de tela, para não crescerem com o zoom.
+const AREA = { x: 40, y: 480, w: 1000, h: 900 };
+const BARRA = 120;
+const ZOOM_MAX = 1.1;
+const camera = (focos: Foco[], t: number, larg: number, alt: number) => {
+  const alvo = (f: Foco) => {
+    const barra = f.y === 0 ? BARRA : 0;
+    // Fora da visão geral, a câmera aceita cortar um pouco das laterais para ler melhor.
+    const s = Math.min(ZOOM_MAX, (barra ? 1 : 1.35) * AREA.w / f.w, AREA.h / (f.h + barra));
+    return { s, cx: f.x + f.w / 2, cy: f.y + f.h / 2 - barra / 2 };
+  };
+  const geral = alvo({ t: 0, x: 0, y: 0, w: larg, h: alt });
+  let i = -1;
+  for (let k = 0; k < focos.length; k++) if (focos[k].t <= t) i = k;
+  const atual = i >= 0 ? alvo(focos[i]) : geral;
+  const antes = i >= 1 ? alvo(focos[i - 1]) : geral;
+  if (i < 0) return geral;
+  const k = Easing.inOut(Easing.cubic)(Math.min(1, (t - focos[i].t) / 0.75));
+  const ls = Math.log(antes.s) + (Math.log(atual.s) - Math.log(antes.s)) * k;
+  return { s: Math.exp(ls), cx: antes.cx + (atual.cx - antes.cx) * k, cy: antes.cy + (atual.cy - antes.cy) * k };
+};
+const noCaminho = (pontos: Toque[], t: number) => {
+  if (t <= pontos[0].t) return pontos[0];
+  for (let k = 1; k < pontos.length; k++) {
+    if (pontos[k].t >= t) {
+      const a = pontos[k - 1], b = pontos[k], q = (t - a.t) / Math.max(0.001, b.t - a.t);
+      return { t, x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q };
+    }
+  }
+  return pontos[pontos.length - 1];
+};
+const Desktop: React.FC<{ cena: Extract<Cena, { tipo: 'desktop' }> }> = ({ cena }) => {
+  const { frame, fps, desde } = useRelogio(cena.inicio);
+  const t = cena.inicio + frame / fps;
+  const entra = sobe(frame, fps, 0, 100);
+  const trecho = cena.trechos.find((tr) => t >= tr.inicio && t < tr.fim) ?? cena.trechos[cena.trechos.length - 1];
+  const tg = trecho.de + (t - trecho.inicio) * ((trecho.ate - trecho.de) / (trecho.fim - trecho.inicio));
+  const cam = camera(cena.focos, tg, cena.largura, cena.altura);
+  const ox = AREA.x + AREA.w / 2 - cam.cx * cam.s, oy = AREA.y + AREA.h / 2 - cam.cy * cam.s;
+  const naTela = (x: number, y: number) => ({ x: ox + x * cam.s, y: oy + y * cam.s });
+  const cur = naTela(noCaminho(cena.cursor, tg).x, noCaminho(cena.cursor, tg).y);
+  const ato = [...cena.atos].reverse().find((a) => a.t <= t);
+  return (
+    <AbsoluteFill>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: cena.largura, transformOrigin: '0 0', transform: `translate(${ox}px, ${oy + (1 - entra) * 900}px) scale(${cam.s})`, opacity: entra }}>
+        <div style={{ position: 'absolute', left: 0, top: -BARRA, width: cena.largura, height: BARRA, background: '#E9E8E2', borderRadius: '36px 36px 0 0', display: 'flex', alignItems: 'center', gap: 22, padding: '0 40px', boxSizing: 'border-box' }}>
+          {['#E2593F', '#F2B544', '#7FE0A8'].map((c) => <span key={c} style={{ width: 30, height: 30, borderRadius: '50%', background: c }} />)}
+          <span style={{ marginLeft: 30, flex: 1, height: 64, borderRadius: 32, background: '#fff', display: 'flex', alignItems: 'center', padding: '0 34px', font: `500 34px/1 ${TEXTO}`, color: C.tinta3 }}>app.bopra.com.br/portal</span>
+        </div>
+        <div style={{ position: 'relative', width: cena.largura, height: cena.altura, overflow: 'hidden', borderRadius: '0 0 36px 36px', boxShadow: '0 60px 160px rgba(11,19,36,.30)', background: C.papel }}>
+          {cena.trechos.map((tr, i) => (
+            <Sequence key={i} from={desde(tr.inicio)} durationInFrames={Math.max(1, desde(tr.fim) - desde(tr.inicio))} layout="none">
+              <OffthreadVideo src={staticFile(cena.video)} muted startFrom={Math.round(tr.de * fps)} playbackRate={(tr.ate - tr.de) / (tr.fim - tr.inicio)}
+                style={{ position: 'absolute', left: 0, top: 0, width: cena.largura, height: cena.altura }} />
+            </Sequence>
+          ))}
+        </div>
+      </div>
+      {cena.cliques.map((c, i) => {
+        const d = tg - c.t;
+        if (d < -0.02 || d > 0.6 || c.t < trecho.de || c.t > trecho.ate) return null;
+        const k = Math.max(0, d) / 0.6, p = naTela(c.x, c.y);
+        return <div key={i} style={{ position: 'absolute', left: p.x - (30 + k * 50), top: p.y - (30 + k * 50), width: 60 + k * 100, height: 60 + k * 100, borderRadius: '50%', border: `5px solid ${C.acento}`, background: `rgba(29,78,216,${0.25 * (1 - k)})`, opacity: 1 - k }} />;
+      })}
+      <svg width="46" height="58" viewBox="0 0 23 29" style={{ position: 'absolute', left: cur.x - 3, top: cur.y - 2, opacity: entra, filter: 'drop-shadow(0 4px 6px rgba(11,19,36,.35))' }}>
+        <path d="M2 1.5v22.5l6-5.6 4 9 4-1.8-4-8.8h8.3z" fill={C.noite} stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
+      </svg>
+      {ato && (() => {
+        const q = sobe(frame, fps, desde(ato.t), 170);
+        const tom = TONS[ato.tom];
+        return <div key={ato.texto} style={{ position: 'absolute', left: 0, right: 0, top: 1418, display: 'flex', justifyContent: 'center', opacity: q, transform: `translateY(${(1 - q) * 30}px)` }}>
+          <span style={{ background: tom.fundo, color: tom.cor, borderRadius: 999, padding: '14px 32px', font: `700 38px/1 ${TEXTO}`, boxShadow: '0 12px 30px rgba(11,19,36,.10)' }}>{ato.texto}</span>
+        </div>;
+      })()}
+      {cena.selos?.map((sl, i) => <SeloFlutuante key={i} selo={sl} inicio={cena.inicio} />)}
     </AbsoluteFill>
   );
 };
