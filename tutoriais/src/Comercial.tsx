@@ -32,6 +32,8 @@ export type Cena =
   | { tipo: 'celular'; inicio: number; fim: number; telas: { t: number; imagem: string; rolar?: [number, number] }[]; selos?: Selo[]; chamada?: { t: number; texto: string } }
   | { tipo: 'final'; inicio: number; fim: number; cta: string; endereco: string; texto?: string; provas?: string[] }
   | { tipo: 'desktop'; inicio: number; fim: number; video: string; largura: number; altura: number; trechos: Trecho[]; cliques: Toque[]; cursor: Toque[]; focos: Foco[]; atos: { t: number; texto: string; tom: Tom }[]; selos?: Selo[] }
+  | { tipo: 'app'; inicio: number; fim: number; largura: number; altura: number; barra: number; quadros: { t: number; imagem: string; rolar?: [number, number] }[]; toques: Toque[]; ato?: { texto: string; tom: Tom }; selos?: Selo[] }
+  | { tipo: 'montagem'; inicio: number; fim: number; web: string; celulares: string[] }
   | { tipo: 'uso'; inicio: number; fim: number; video: string; largura: number; trechos: Trecho[]; toques: Toque[]; selos?: Selo[] };
 // Trecho da gravação (de/ate, segundos do vídeo gravado) tocado entre inicio e
 // fim da narração; a velocidade se ajusta para caber.
@@ -94,6 +96,8 @@ const CenaComercial: React.FC<{ cena: Cena }> = ({ cena }) => {
     case 'final': return <Final cena={cena} />;
     case 'uso': return <Uso cena={cena} />;
     case 'desktop': return <Desktop cena={cena} />;
+    case 'app': return <App cena={cena} />;
+    case 'montagem': return <Montagem cena={cena} />;
   }
 };
 
@@ -427,6 +431,94 @@ const Desktop: React.FC<{ cena: Extract<Cena, { tipo: 'desktop' }> }> = ({ cena 
         </div>;
       })()}
       {cena.selos?.map((sl, i) => <SeloFlutuante key={i} selo={sl} inicio={cena.inicio} />)}
+    </AbsoluteFill>
+  );
+};
+
+// Barra de status desenhada: o emulador mostra a do Android antigo; no vídeo
+// fica uma barra limpa, de aparelho atual.
+const BarraDeStatus: React.FC<{ altura: number; largura: number }> = ({ altura, largura }) => (
+  <div style={{ position: 'absolute', left: 0, top: 0, width: largura, height: altura, background: C.papel, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${largura * 0.075}px`, boxSizing: 'border-box', font: `700 ${altura * 0.42}px/1 ${TEXTO}`, color: C.tinta }}>
+    <span>9:41</span>
+    <span style={{ display: 'flex', gap: altura * 0.16, alignItems: 'center' }}>
+      <svg width={altura * 0.5} height={altura * 0.36} viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill={C.tinta} /><rect x="5" y="5" width="3" height="7" rx="1" fill={C.tinta} /><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill={C.tinta} /><rect x="15" y="0" width="3" height="12" rx="1" fill={C.tinta} /></svg>
+      <svg width={altura * 0.48} height={altura * 0.36} viewBox="0 0 16 12"><path d="M8 11.5l2.4-3a3.4 3.4 0 0 0-4.8 0zM3.2 6.2a7 7 0 0 1 9.6 0l1.6-1.9a9.6 9.6 0 0 0-12.8 0zM0 2.4l1.6 1.9a11.6 11.6 0 0 1 12.8 0L16 2.4a14.2 14.2 0 0 0-16 0z" fill={C.tinta} /></svg>
+      <svg width={altura * 0.7} height={altura * 0.36} viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3" fill="none" stroke={C.tinta} strokeOpacity=".45" /><rect x="2" y="2" width="17" height="8" rx="1.8" fill={C.tinta} /><rect x="23.6" y="4" width="1.6" height="4" rx=".8" fill={C.tinta} fillOpacity=".45" /></svg>
+    </span>
+  </div>
+);
+
+// App no celular: as telas capturadas no emulador entram em sequência, cada
+// troca com um deslize curto, e o toque aparece onde o dedo tocou.
+const LARG_APP = 600;
+const App: React.FC<{ cena: Extract<Cena, { tipo: 'app' }> }> = ({ cena }) => {
+  const { frame, fps, desde } = useRelogio(cena.inicio);
+  const t = cena.inicio + frame / fps;
+  const k = LARG_APP / cena.largura, altTela = Math.round(cena.altura * k);
+  const entra = sobe(frame, fps, 0, 100);
+  let i = 0;
+  for (let j = 0; j < cena.quadros.length; j++) if (cena.quadros[j].t <= t) i = j;
+  const q = cena.quadros[i], ant = i > 0 ? cena.quadros[i - 1] : null;
+  const troca = interpolate(frame, [desde(q.t), desde(q.t) + 7], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const fimQ = i + 1 < cena.quadros.length ? cena.quadros[i + 1].t : cena.fim;
+  const rolar = (qq: typeof q, ate: number) => {
+    const [a, b] = qq.rolar ?? [0, 0];
+    return interpolate(t, [qq.t + 0.4, ate], [a, b], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.quad) }) * k;
+  };
+  const giro = interpolate(frame, [0, desde(cena.fim)], [-1.2, 1.2]);
+  const topo = 500;
+  return (
+    <AbsoluteFill>
+      {cena.ato && (() => {
+        const p = sobe(frame, fps, 6, 170), tom = TONS[cena.ato.tom];
+        return <div style={{ position: 'absolute', left: 0, right: 0, top: 432, display: 'flex', justifyContent: 'center', opacity: p }}>
+          <span style={{ background: tom.fundo, color: tom.cor, borderRadius: 999, padding: '10px 26px', font: `700 30px/1 ${TEXTO}` }}>{cena.ato.texto}</span></div>;
+      })()}
+      <div style={{ position: 'absolute', left: (1080 - LARG_APP - 32) / 2, top: topo, width: LARG_APP + 32, height: altTela + 32, borderRadius: 92, background: C.noite, padding: 16,
+        boxShadow: '0 60px 140px rgba(11,19,36,.30), 0 0 0 3px #2B3550 inset', transform: `translateY(${(1 - entra) * 800}px) rotate(${giro}deg)` }}>
+        <div style={{ width: LARG_APP, height: altTela, borderRadius: 76, overflow: 'hidden', position: 'relative', background: C.papel }}>
+          {ant && troca < 1 && <Img src={staticFile(ant.imagem)} style={{ position: 'absolute', left: 0, top: -rolar(ant, q.t), width: LARG_APP, opacity: 1 - troca }} />}
+          <Img src={staticFile(q.imagem)} style={{ position: 'absolute', left: 0, top: -rolar(q, fimQ) + (1 - troca) * 40, width: LARG_APP, opacity: troca }} />
+          {cena.toques.map((tq, n) => {
+            const d = t - tq.t;
+            if (d < -0.02 || d > 0.6) return null;
+            const kk = Math.max(0, d) / 0.6;
+            return <div key={n} style={{ position: 'absolute', left: tq.x * k - (34 + kk * 46), top: tq.y * k - (34 + kk * 46), width: 68 + kk * 92, height: 68 + kk * 92, borderRadius: '50%',
+              border: `5px solid ${C.acento}`, background: `rgba(29,78,216,${0.25 * (1 - kk)})`, opacity: 1 - kk }} />;
+          })}
+          <BarraDeStatus altura={Math.round(cena.barra * k)} largura={LARG_APP} />
+          <div style={{ position: 'absolute', top: 14, left: '50%', marginLeft: -62, width: 124, height: 36, borderRadius: 20, background: C.noite }} />
+        </div>
+      </div>
+      {cena.selos?.map((sl, n) => <SeloFlutuante key={n} selo={sl} inicio={cena.inicio} />)}
+    </AbsoluteFill>
+  );
+};
+
+// Fechamento: o portal no computador e o app nos celulares, juntos.
+const Montagem: React.FC<{ cena: Extract<Cena, { tipo: 'montagem' }> }> = ({ cena }) => {
+  const { frame, fps } = useRelogio(cena.inicio);
+  const web = sobe(frame, fps, 0, 90), c1 = sobe(frame, fps, 30, 110), c2 = sobe(frame, fps, 60, 110);
+  const zoom = interpolate(frame, [0, fps * 10], [1, 1.05]);
+  const cel = (img: string, x: number, y: number, p: number, g: number) => (
+    <div style={{ position: 'absolute', left: x, top: y, width: 330, height: 330 * 2400 / 1080 + 20, borderRadius: 54, background: C.noite, padding: 10, boxShadow: '0 40px 100px rgba(11,19,36,.30)',
+      transform: `translateY(${(1 - p) * 600}px) rotate(${g}deg)`, opacity: p }}>
+      <div style={{ width: 310, height: 310 * 2400 / 1080, borderRadius: 44, overflow: 'hidden', background: C.papel, position: 'relative' }}>
+        <Img src={staticFile(img)} style={{ width: 310 }} />
+        <BarraDeStatus altura={Math.round(63 * 310 / 1080)} largura={310} />
+      </div>
+    </div>
+  );
+  return (
+    <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
+      <div style={{ position: 'absolute', left: 40, top: 520, width: 1000, borderRadius: 24, overflow: 'hidden', boxShadow: '0 50px 120px rgba(11,19,36,.25)', transform: `translateY(${(1 - web) * 300}px)`, opacity: web, background: '#fff' }}>
+        <div style={{ height: 40, background: '#E9E8E2', display: 'flex', alignItems: 'center', gap: 10, padding: '0 18px' }}>
+          {['#E2593F', '#F2B544', '#7FE0A8'].map((c) => <span key={c} style={{ width: 12, height: 12, borderRadius: '50%', background: c }} />)}
+        </div>
+        <Img src={staticFile(cena.web)} style={{ width: 1000, display: 'block' }} />
+      </div>
+      {cena.celulares[0] && cel(cena.celulares[0], 90, 860, c1, -4)}
+      {cena.celulares[1] && cel(cena.celulares[1], 660, 900, c2, 4)}
     </AbsoluteFill>
   );
 };
