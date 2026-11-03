@@ -184,6 +184,23 @@ object Notificacoes {
 
     // ── Live Update: resfriamento ─────────────────────────────────────────
 
+    /**
+     * O que o serviço mostra no instante em que começa, antes de ler o banco:
+     * o Android exige a notificação de um serviço em primeiro plano em poucos
+     * segundos, e a pessoa precisa ver na hora que o acompanhamento começou.
+     */
+    fun resfriamentoIniciando(contexto: Context): Notification =
+        NotificationCompat.Builder(contexto, CANAL_PROCESSOS)
+            .setSmallIcon(R.drawable.ic_bopra)
+            .setContentTitle("Resfriamento em andamento")
+            .setContentText("Iniciando o acompanhamento…")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(abrir(contexto, "temperaturas"))
+            .build()
+
     /** Cronômetro de resfriamento visível fora do aplicativo. */
     fun resfriamentoEmAndamento(
         contexto: Context,
@@ -214,6 +231,8 @@ object Notificacoes {
             .setOngoing(true)
             .setOnlyAlertOnce(estado.situacao != AnaliseDeResfriamento.Situacao.ESTOURADO)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            // Sem isto o Android 12+ segura a notificação do serviço por até 10 s.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(abrir(contexto, "resfriamento/${resfriamentoId.valor}"))
             .addAction(
                 R.drawable.ic_bopra,
