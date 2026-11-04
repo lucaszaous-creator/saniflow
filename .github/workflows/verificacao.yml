@@ -555,10 +555,26 @@ jobs:
           node -e "if(JSON.parse(require('fs').readFileSync('tmp/container-health.json')).status!=='ok')process.exit(1)"
           test "$(curl --silent -o tmp/container-ready.json -w '%{http_code}' http://127.0.0.1:8080/ready)" = 503
           test "$(docker inspect -f '{{.Config.User}}' saniflow-api-local)" = node
+      # O instalador da trivy-action baixa sem nova tentativa: um tropeço de DNS
+      # no runner (curl saída 6) reprovava o job. Aqui o download tenta de novo
+      # no próprio passo e confere o checksum publicado da versão.
+      - name: Instalar o Trivy
+        run: |
+          v=0.74.0
+          base="https://github.com/aquasecurity/trivy/releases/download/v$v"
+          baixar() { curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 -o "$1" "$2"; }
+          baixar /tmp/trivy.tgz "$base/trivy_${v}_Linux-64bit.tar.gz"
+          baixar /tmp/trivy-checksums.txt "$base/trivy_${v}_checksums.txt"
+          esperado="$(grep " trivy_${v}_Linux-64bit.tar.gz\$" /tmp/trivy-checksums.txt | cut -d' ' -f1)"
+          echo "$esperado  /tmp/trivy.tgz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin/trivy-bin"
+          tar -xzf /tmp/trivy.tgz -C "$HOME/.local/bin/trivy-bin" trivy
+          echo "$HOME/.local/bin/trivy-bin" >> "$GITHUB_PATH"
       - name: Verificar vulnerabilidades conhecidas da imagem da API
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.74.0
+          skip-setup-trivy: 'true'
           scan-type: image
           image-ref: saniflow-api-local
           scanners: vuln
