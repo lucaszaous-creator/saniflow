@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -187,7 +188,7 @@ internal fun SecaoDaArea(titulo: String, modifier: Modifier = Modifier, detalhe:
  */
 @Composable
 internal fun LinkDaArea(texto: String, modifier: Modifier = Modifier, aoTocar: () -> Unit) {
-    Text(texto, modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = aoTocar)
+    Text(texto, modifier.clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button, onClick = aoTocar)
         .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically),
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = LocalCores.current.acento)
 }
@@ -231,8 +232,8 @@ internal fun IndicadoresDaArea(indicadores: List<Pair<String, String>>) {
     Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().height(IntrinsicSize.Max).padding(horizontal = PadraoVisual.margem, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         indicadores.forEach { (valor, rotulo) ->
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(cores.papel)
-                .border(1.dp, cores.linha, RoundedCornerShape(20.dp)).padding(16.dp),
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween) {
                 Text(rotulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -269,7 +270,7 @@ internal fun CartaoDeRegistro(
         .heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Quadro de ícone de 40dp com o fundo claro da cor do estado.
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(marcador?.copy(alpha = 0.12f) ?: cores.acentoFundo), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(Medidas.raio1)).background(marcador?.copy(alpha = 0.12f) ?: cores.acentoFundo), contentAlignment = Alignment.Center) {
             Icon(icone.imagem, contentDescription = null, tint = marcador ?: cores.acento, modifier = Modifier.size(PadraoVisual.icone))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -295,7 +296,7 @@ internal fun EstadoDaArea(titulo: String, detalhe: String, modifier: Modifier = 
     icone: IconeDaArea = IconeDaArea.DOCUMENTO, acao: (@Composable () -> Unit)? = null) {
     BlocoDaArea(modifier.widthIn(max = 680.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(LocalCores.current.acentoFundo),
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(Medidas.raio1)).background(LocalCores.current.acentoFundo),
                 contentAlignment = Alignment.Center) {
                 Icon(icone.imagem, null, tint = LocalCores.current.acento, modifier = Modifier.size(PadraoVisual.icone))
             }

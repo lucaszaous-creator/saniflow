@@ -1480,7 +1480,7 @@
       const actions=[button('Ver itens',`template-detail:${template.id}`,true)];
       if(manage){
         if(!system&&body.situacao==='rascunho')actions.push(button('Editar rascunho',`template-edit:${template.id}`,true),button('Publicar',`template-publish:${template.id}`,true),button('Excluir rascunho',`template-delete:${template.id}`,true));
-        if(!system&&template.vigente)actions.push(button('Nova versão',`template-version:${template.id}`,true));
+        if(!system&&template.vigente)actions.push(button('Criar nova versão',`template-version:${template.id}`,true));
         if(!system&&body.situacao==='publicado')actions.push(button('Arquivar',`template-archive:${template.id}`,true));
         if(!system&&body.situacao==='arquivado')actions.push(button('Desarquivar',`template-unarchive:${template.id}`,true));
         actions.push(button('Duplicar',`template-duplicate:${template.id}`,true));

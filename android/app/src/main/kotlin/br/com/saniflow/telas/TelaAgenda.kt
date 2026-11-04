@@ -416,7 +416,7 @@ private fun DiaDoCalendario(
     aoTocar: () -> Unit
 ) {
     val cores = LocalCores.current
-    val forma = RoundedCornerShape(14.dp)
+    val forma = RoundedCornerShape(Medidas.raio2)
     // Sobre o `acento` cheio o texto é branco; no tema escuro, o `papel`.
     val sobreAcento = if (cores.escuro) cores.papel else Color.White
     Box(

@@ -97,7 +97,7 @@ fun ReguaDeFaixas(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        faixa.rotulo.uppercase(),
+                        faixa.rotulo,
                         style = MaterialTheme.typography.bodySmall,
                         color = cores.tinta3,
                         maxLines = 1,
@@ -143,7 +143,7 @@ fun LinhaDeEquipamento(
         TomDeSelo.NEUTRO -> cores.tinta4
     }
     val critica = tom == TomDeSelo.CRITICO
-    val forma = RoundedCornerShape(20.dp)
+    val forma = RoundedCornerShape(Medidas.raio3)
 
     Row(
         modifier

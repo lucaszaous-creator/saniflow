@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,7 +111,7 @@ internal fun CabecalhoDoInicio(
                     color = if (cores.escuro) cores.papel else Color.White)
             }
             Row(
-                Modifier.weight(1f).padding(start = 10.dp).clip(RoundedCornerShape(10.dp))
+                Modifier.weight(1f).padding(start = 10.dp).clip(RoundedCornerShape(Medidas.raio1))
                     .clickable(role = Role.Button, onClick = aoTrocarUnidade)
                     .semantics(mergeDescendants = true) { contentDescription = "Trocar unidade: $linha" }
                     .heightIn(min = 48.dp).padding(horizontal = 4.dp),
@@ -154,7 +155,7 @@ internal fun SecaoDoInicio(
             Box(Modifier.weight(1f))
         }
         if (acao != null && aoTocarAcao != null) {
-            Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = aoTocarAcao)
+            Box(Modifier.clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button, onClick = aoTocarAcao)
                 .heightIn(min = 48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 Text(acao, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.acento,
                     maxLines = 1)
@@ -187,7 +188,7 @@ internal fun CartaoDoInicio(
 @Composable
 internal fun BotaoDaLinha(texto: String, primario: Boolean = false, aoTocar: () -> Unit) {
     val cores = LocalCores.current
-    val forma = RoundedCornerShape(14.dp)
+    val forma = RoundedCornerShape(Medidas.raio2)
     Box(
         Modifier.heightIn(min = 48.dp).clip(forma)
             .background(if (primario) cores.acento else cores.papel)
@@ -204,7 +205,7 @@ internal fun BotaoDaLinha(texto: String, primario: Boolean = false, aoTocar: () 
 /** Quadro de ícone colorido no começo da linha: 40dp, raio 12, fundo claro do estado. */
 @Composable
 internal fun IconeDaLinha(icone: ImageVector, cor: Color, fundo: Color) {
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(fundo), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(Medidas.raio1)).background(fundo), contentAlignment = Alignment.Center) {
         Icon(icone, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
     }
 }

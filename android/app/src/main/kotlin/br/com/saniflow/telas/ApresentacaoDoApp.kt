@@ -63,7 +63,7 @@ fun ApresentacaoDoApp(aoConcluir: () -> Unit) {
                             contentAlignment = Alignment.Center) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 // Cabeçalho de janela do padrão: área `acentoFundo` com o ícone em quadro `acento`.
-                                Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(cores.acento),
+                                Box(Modifier.size(56.dp).clip(RoundedCornerShape(Medidas.raio2)).background(cores.acento),
                                     contentAlignment = Alignment.Center) {
                                     Icon(when (atual) { 0 -> Icons.Outlined.RestaurantMenu; 1 -> Icons.Outlined.Sync; else -> Icons.Outlined.TaskAlt },
                                         null, tint = if (cores.escuro) cores.papel else Color.White, modifier = Modifier.size(28.dp))

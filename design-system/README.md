@@ -44,6 +44,8 @@ A cor sempre diz alguma coisa: estado, ação ou destaque. Cada estado também t
 
 ### Componentes
 
+- **Raios, uma escala só:** `raio1` (10) em quadro de ícone e marca pequena, `raio2` (16) em ação, campo, chip e botão de contador, `raio3` (24) em cartão e linha de lista, `raio4` (28) em janela; selo e avatar são pílula ou círculo. Raio fora dessa escala é defeito, não escolha (só barras de dado de 2 a 4 ficam de fora).
+- **Fundo liso:** nenhuma mancha borrada, luz animada ou grade com máscara atrás de painel; o cartão escuro é `noite` liso.
 - **Cartão:** raio `raio3` (24), borda `linha`, padding de 20 a 24. Janela: raio `raio4` (28), cabeçalho em `acentoFundo` com ícone em quadro `acento`.
 - **Indicador:** rótulo, ícone em quadro arredondado de 40 com fundo claro da cor do estado, e número grande em Bricolage. O indicador crítico ganha o fundo `criticoFundo`.
 - **Selo (pílula):** raio total, 13 px, peso 600. Crítico vem cheio (`critico` com texto branco); os outros vêm em fundo claro com texto escuro da mesma cor.

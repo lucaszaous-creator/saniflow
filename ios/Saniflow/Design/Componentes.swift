@@ -143,7 +143,7 @@ struct QuadroDeIcone: View {
             .font(.system(size: 18, weight: .medium))
             .foregroundStyle(frente)
             .frame(width: 40, height: 40)
-            .background(fundo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio1, style: .continuous))
             .accessibilityHidden(true)
     }
 

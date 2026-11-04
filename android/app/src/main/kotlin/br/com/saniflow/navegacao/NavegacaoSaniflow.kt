@@ -1,5 +1,6 @@
 package br.com.saniflow.navegacao
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -698,8 +699,8 @@ private fun NavegacaoLateral(
             // menu do portal no padrão da landing.
             val atual = aba.rota == rotaAtual
             val frenteAtual = if (cores.escuro) cores.papel else Color.White
-            Row(Modifier.fillMaxWidth().brilhoDeAcao(RoundedCornerShape(14.dp), cores.acento, ativo = atual && !cores.escuro)
-                .clip(RoundedCornerShape(14.dp))
+            Row(Modifier.fillMaxWidth().brilhoDeAcao(RoundedCornerShape(Medidas.raio2), cores.acento, ativo = atual && !cores.escuro)
+                .clip(RoundedCornerShape(Medidas.raio2))
                 .background(if (atual) cores.acento else Color.Transparent)
                 .selectable(selected = atual, onClick = { aoTrocar(aba.rota) })
                 .semantics { contentDescription = aba.titulo }.padding(14.dp),
@@ -759,8 +760,8 @@ private fun BarraDeAbas(
     val cores = LocalCores.current
     Box(Modifier.fillMaxWidth().background(cores.papel2)
         .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        NavigationBar(modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp)).border(1.dp, cores.linha, RoundedCornerShape(24.dp)).height(68.dp),
+        NavigationBar(modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(Medidas.raio3))
+            .clip(RoundedCornerShape(Medidas.raio3)).border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).height(68.dp),
             containerColor = cores.papel, tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0)) {
             abas.forEach { aba ->

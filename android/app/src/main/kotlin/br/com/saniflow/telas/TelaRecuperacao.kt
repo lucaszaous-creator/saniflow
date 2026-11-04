@@ -219,8 +219,8 @@ private fun TelaDeRecuperacao(
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())
             .heightIn(min = maxHeight).padding(horizontal = Medidas.margem, vertical = 16.dp)) {
             Box(
-                Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(cores.papel)
-                    .border(1.dp, cores.linha, RoundedCornerShape(14.dp))
+                Modifier.size(48.dp).clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel)
+                    .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
                     .clickable(role = Role.Button, onClick = aoVoltar)
                     .semantics { contentDescription = "Voltar" },
                 contentAlignment = Alignment.Center

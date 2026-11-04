@@ -412,7 +412,7 @@ private fun Contador(produto: Produto, quantidade: Int, aoMais: () -> Unit, aoMe
 @Composable
 private fun BotaoDoContador(texto: String, descricao: String, cheio: Boolean, habilitado: Boolean = true, aoTocar: () -> Unit) {
     val cores = LocalCores.current
-    val forma = RoundedCornerShape(14.dp)
+    val forma = RoundedCornerShape(Medidas.raio2)
     Box(
         Modifier.size(48.dp).clip(forma)
             .background(if (cheio) cores.acento else cores.papel)

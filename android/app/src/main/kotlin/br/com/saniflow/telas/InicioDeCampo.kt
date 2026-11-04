@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -306,7 +307,7 @@ private fun LinhaDoDiaEmAndamento(item: ItemDoDia, aoTocar: () -> Unit) {
         }
         item.progresso?.let { BarraNoite(it) }
         Box(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).background(TextoSobreNoite)
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(Medidas.raio2)).background(TextoSobreNoite)
                 .clickable(role = Role.Button, onClick = aoTocar),
             contentAlignment = Alignment.Center
         ) {
@@ -350,7 +351,7 @@ internal fun CartaoDeAlerta(alerta: AlertaDoPainel, modifier: Modifier, aoTocar:
         GravidadeDoAlerta.INFORMATIVA -> TomDeSelo.INFO
     }
     val critica = tom == TomDeSelo.CRITICO
-    val forma = RoundedCornerShape(20.dp)
+    val forma = RoundedCornerShape(Medidas.raio3)
     val icone: ImageVector = when (alerta.tipo) {
         TipoDeAlerta.ACOES_ATRASADAS -> Icons.Outlined.TaskAlt
         TipoDeAlerta.OCORRENCIAS -> Icons.Outlined.ReportProblem
@@ -568,7 +569,7 @@ private fun BlocoDaCarteira(carteira: List<UnidadeNaCarteira>, nomeDaUnidade: St
                 if (indice > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(cores.linha2))
                 val atual = unidade.nome == nomeDaUnidade
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio1))
                         .clickable(role = Role.Button, onClick = { aoAbrir(unidade) })
                         .semantics(mergeDescendants = true) {
                             contentDescription = listOfNotNull(unidade.nome, unidade.ultimoPercentual?.let { "$it%" },
@@ -638,7 +639,7 @@ private fun BlocoDaEquipe(equipe: EquipeDaSemana, aoAbrirAgenda: () -> Unit) {
 @Composable
 private fun BotaoNovo(modifier: Modifier, aoTocar: () -> Unit) {
     val cores = LocalCores.current
-    val forma = RoundedCornerShape(16.dp)
+    val forma = RoundedCornerShape(Medidas.raio2)
     val frente = if (cores.escuro) cores.papel else Color.White
     Row(
         modifier.then(if (cores.escuro) Modifier.shadow(8.dp, forma) else Modifier.brilhoDeAcao(forma, cores.acento))
@@ -685,7 +686,7 @@ private fun FolhaDoNovo(podeAgendar: Boolean, acoes: AcoesDoInicio, aoFechar: ()
 private fun OpcaoDoNovo(icone: ImageVector, titulo: String, apoio: String, aoTocar: () -> Unit) {
     val cores = LocalCores.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = aoTocar)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).clickable(role = Role.Button, onClick = aoTocar)
             .heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
