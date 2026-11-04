@@ -353,8 +353,11 @@ describe('validação da rodada de testes (portal.js, conta)', { tags: ['validac
     const linhaMatriz = screen.getByRole('row').filter({ hasText: matriz }).first();
     const linhaFilial = screen.getByRole('row').filter({ hasText: daFilial }).first();
     await expect(linhaFilial).toBeVisible();
-    const codigoMatriz = ((await linhaMatriz.getByRole('cell').first().textContent()) ?? '').trim();
-    const codigoFilial = ((await linhaFilial.getByRole('cell').first().textContent()) ?? '').trim();
+    // O código vem do texto da linha: a primeira célula é a caixa de seleção da reimpressão em lote.
+    const codigoMatriz = ((await linhaMatriz.textContent()) ?? '').match(/L-\d{4}-\d{2,4}/)?.[0] ?? '';
+    const codigoFilial = ((await linhaFilial.textContent()) ?? '').match(/L-\d{4}-\d{2,4}/)?.[0] ?? '';
+    expect(codigoMatriz).toMatch(/^L-/);
+    expect(codigoFilial).toMatch(/^L-/);
     await linhaFilial.getByRole('button', 'Dar baixa', { exact: false }).tap();
     const dialogo = screen.getByRole('dialog', 'Registrar baixa de lote');
     await expect(dialogo).toBeVisible();

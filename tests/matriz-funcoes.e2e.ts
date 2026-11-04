@@ -12,7 +12,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 
 const AREAS: Array<[rota: string, menu: string]> = [
-  ['dashboard', 'Visão geral'], ['routines', 'Rotinas e check-ins'], ['issues', 'Não conformidades'],
+  ['dashboard', 'Visão geral'], ['etiquetar', 'Etiquetar'], ['routines', 'Rotinas e check-ins'], ['issues', 'Não conformidades'],
   ['actions', 'Plano de ação'], ['ocorrencias', 'Ocorrências'], ['agenda', 'Agenda'], ['reports', 'Relatórios'],
   ['lots', 'Validades e lotes'], ['temperatures', 'Temperaturas'], ['documents', 'Documentos e POPs'],
   ['appcc', 'Plano APPCC'], ['alergenos', 'Alérgenos'], ['manual', 'Manual e POPs'], ['legislation', 'Legislação'],
