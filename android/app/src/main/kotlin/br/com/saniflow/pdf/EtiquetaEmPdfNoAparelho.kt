@@ -101,7 +101,8 @@ class EtiquetaEmPdfNoAparelho(private val contexto: Context) {
         val pad = min(largura, altura) * 0.065f
         val base = floatArrayOf(6f, if (larga) 12f else 10f, 5.5f, 7.5f, 9f, 6f, 5f) // cab, tít, rót, val, lote, alérg, rodapé
         val necessario = base[0] * 1.4f + c.titulo.size * base[1] * 1.15f + 3f + 4 * base[3] * 1.35f + base[4] * 1.35f +
-            c.alergicos.size * base[5] * 1.2f + (if (c.alergicos.isEmpty()) 0f else 2f) + base[6] * 1.4f
+            c.alergicos.size * base[5] * 1.2f + (if (c.alergicos.isEmpty()) 0f else 2f) +
+            c.avisos.size * base[5] * 1.2f + (if (c.avisos.isEmpty()) 0f else 1f) + base[6] * 1.4f
         val escala = max(0.55f, min(1f, (altura - 2 * pad) / necessario))
         val (cab, tit, rot, valor, lote, ale, rod) = base.map { it * escala }
         val esquerda = x + pad
@@ -123,15 +124,20 @@ class EtiquetaEmPdfNoAparelho(private val contexto: Context) {
         topo += 2f
         cinzaNegrito.textSize = rot
         val coluna = c.campos.maxOf { cinzaNegrito.measureText(it.rotulo) } + 4f
-        c.campos.forEach { campo ->
+        // A segunda linha é sempre a validade (VALIDADE ou, no descongelamento, CONSUMIR ATÉ).
+        c.campos.forEachIndexed { i, campo ->
             val ehLote = campo.rotulo == EtiquetaEmPdf.ROTULO_LOTE
-            val destaque = ehLote || campo.rotulo == EtiquetaEmPdf.ROTULO_VALIDADE
+            val destaque = ehLote || i == 1
             val tamanho = if (ehLote) lote else valor
             val altLinha = tamanho * 1.35f
             cinzaNegrito.textSize = rot
             tela.drawText(campo.rotulo, esquerda, topo + (altLinha + rot) / 2 - 0.5f, cinzaNegrito)
             texto(campo.valor, if (destaque) negrito else normal, tamanho, coluna)
             topo += altLinha
+        }
+        if (c.avisos.isNotEmpty()) {
+            topo += 1f
+            c.avisos.forEach { texto(it, negrito, ale); topo += ale * 1.2f }
         }
         if (c.alergicos.isNotEmpty()) {
             topo += 2f

@@ -25,7 +25,7 @@ const casos=async()=>JSON.parse(await readFile(new URL('../../core/src/test/reso
 
 test('conteúdo da etiqueta igual ao do núcleo',async()=>{
   const regras=await regrasDoPortal(),c=await casos();
-  assert.equal(c.casos.length,5);
+  assert.equal(c.casos.length,8);
   for(const caso of c.casos){
     const conteudo=regras.conteudo(caso.dados,caso.formato);
     assert.equal(conteudo.cabecalho,caso.conteudo.cabecalho,caso.nome);
@@ -33,6 +33,7 @@ test('conteúdo da etiqueta igual ao do núcleo',async()=>{
     assert.deepEqual(simples(conteudo.campos),caso.conteudo.campos,caso.nome);
     assert.deepEqual(simples(conteudo.alergicos),caso.conteudo.alergicos,caso.nome);
     assert.equal(conteudo.rodape,caso.conteudo.rodape,caso.nome);
+    assert.deepEqual(simples(conteudo.avisos),caso.conteudo.avisos,caso.nome);
   }
   assert.deepEqual(simples(Object.keys(regras.FORMATOS)),Object.keys(c.formatos));
   for(const [chave,f] of Object.entries(c.formatos))for(const [campo,valor] of Object.entries(f))assert.equal(regras.FORMATOS[chave][campo],valor,`${chave}.${campo}`);
@@ -49,6 +50,14 @@ test('hora com fuso vira hora local da unidade; norma estadual só onde vale',as
   const insumos=new Map([['leite',{alergenicos:['LEITE'],podeConter:[]}],['farinha',{alergenicos:['TRIGO'],podeConter:['SOJA','LEITE']}],['ovo',{alergenicos:['OVOS'],podeConter:[]}]]);
   const r=regras.alergicosDoProduto(fichas,insumos);
   assert.deepEqual(simples(r),{alergenicos:['LEITE','TRIGO'],podeConter:['SOJA']});
+});
+
+test('prazo após descongelar vem da regra DESCONGELAMENTO do produto',async()=>{
+  const regras=await regrasDoPortal();
+  assert.deepEqual(simples(regras.aposDescongelarDoProduto({DESCONGELAMENTO:{quantidade:72,unidade:'HORAS',base:'FIM_DO_DESCONGELAMENTO'}})),{quantidade:72,unidade:'HORAS'});
+  assert.equal(regras.aposDescongelarDoProduto({CONGELADO:{quantidade:90,unidade:'DIAS'}}),null);
+  assert.equal(regras.aposDescongelarDoProduto({DESCONGELAMENTO:{quantidade:0,unidade:'HORAS'}}),null);
+  assert.equal(regras.aposDescongelarDoProduto(undefined),null);
 });
 
 test('servidor registra a emissão no lote e o snapshot traz o que a etiqueta precisa',async()=>{

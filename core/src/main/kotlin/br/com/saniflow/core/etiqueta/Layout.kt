@@ -1,5 +1,8 @@
 package br.com.saniflow.core.etiqueta
 
+import br.com.saniflow.core.modelo.Conservacao
+import br.com.saniflow.core.modelo.formatoBr
+
 /**
  * Layout semântico da etiqueta.
  *
@@ -54,12 +57,13 @@ object LayoutPadrao {
         larguraEmMm = larguraEmMm,
         alturaEmMm = alturaEmMm,
         blocos = buildList {
-            add(BlocoDeEtiqueta.Cabecalho("SANIFLOW", "UN. " + etiqueta.nomeDaUnidade.uppercase()))
+            add(BlocoDeEtiqueta.Cabecalho(TextosDaEtiqueta.CABECALHO, "UN. " + etiqueta.nomeDaUnidade.uppercase()))
             add(BlocoDeEtiqueta.Titulo(etiqueta.nomeDoProduto.uppercase()))
             add(BlocoDeEtiqueta.Separador)
-            add(BlocoDeEtiqueta.Campo("MANIPULAÇÃO", etiqueta.linhaDeManipulacao()))
-            add(BlocoDeEtiqueta.Destaque("VALIDADE", etiqueta.linhaDeValidade()))
+            add(BlocoDeEtiqueta.Campo(rotuloDoInicio(etiqueta.conservacao), etiqueta.linhaDeManipulacao()))
+            add(BlocoDeEtiqueta.Destaque(rotuloDaValidade(etiqueta.conservacao), etiqueta.linhaDeValidade()))
             add(BlocoDeEtiqueta.Campo("CONSERVAÇÃO", etiqueta.conservacao.descricaoEtiqueta))
+            addAll(avisos(etiqueta))
             etiqueta.quantidade?.let { add(BlocoDeEtiqueta.Campo("QTD. DO LOTE", it)) }
             add(BlocoDeEtiqueta.Campo("LOTE", etiqueta.codigoDoLote))
             add(BlocoDeEtiqueta.Campo("RESPONSÁVEL", etiqueta.responsavel))
@@ -67,6 +71,34 @@ object LayoutPadrao {
             add(BlocoDeEtiqueta.Rodape(etiqueta.normas))
         }
     )
+
+    /** Congelado e descongelamento têm a primeira data com nome próprio. */
+    fun rotuloDoInicio(c: Conservacao): String = when (c) {
+        Conservacao.CONGELADO -> TextosDaEtiqueta.ROTULO_CONGELADO_EM
+        Conservacao.DESCONGELAMENTO -> TextosDaEtiqueta.ROTULO_INICIO_DESCONGELAMENTO
+        else -> TextosDaEtiqueta.ROTULO_MANIPULACAO
+    }
+
+    fun rotuloDaValidade(c: Conservacao): String =
+        if (c == Conservacao.DESCONGELAMENTO) TextosDaEtiqueta.ROTULO_CONSUMIR_ATE else TextosDaEtiqueta.ROTULO_VALIDADE
+
+    /**
+     * Congelado: `APÓS DESCONG. 72 H EM 0 A 5 °C` (com a regra do produto) e
+     * `ATENÇÃO NÃO RECONGELAR`. Descongelamento: `CONGELADO EM` e o mesmo
+     * aviso. As outras conservações não têm aviso.
+     */
+    fun avisos(etiqueta: EtiquetaDeManipulado): List<BlocoDeEtiqueta> = when (etiqueta.conservacao) {
+        Conservacao.CONGELADO -> listOfNotNull(
+            etiqueta.aposDescongelar?.takeIf { it.quantidade > 0 }
+                ?.let { BlocoDeEtiqueta.Campo(TextosDaEtiqueta.ROTULO_APOS_DESCONGELAR, "${EtiquetaEmPdf.prazo(it)} EM 0 A 5 °C") },
+            BlocoDeEtiqueta.Campo(TextosDaEtiqueta.ROTULO_ATENCAO, TextosDaEtiqueta.AVISO_NAO_RECONGELAR)
+        )
+        Conservacao.DESCONGELAMENTO -> listOfNotNull(
+            etiqueta.congeladoEm?.let { BlocoDeEtiqueta.Campo(TextosDaEtiqueta.ROTULO_CONGELADO_EM, it.toLocalDate().formatoBr()) },
+            BlocoDeEtiqueta.Campo(TextosDaEtiqueta.ROTULO_ATENCAO, TextosDaEtiqueta.AVISO_NAO_RECONGELAR)
+        )
+        else -> emptyList()
+    }
 
     /** Etiqueta menor, para pote de porcionamento: só o essencial e o QR. */
     fun compacto(

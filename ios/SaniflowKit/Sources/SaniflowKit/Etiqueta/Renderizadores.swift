@@ -58,13 +58,14 @@ public enum LayoutPadrao {
         alturaEmMm: Double = 40
     ) -> LayoutDeEtiqueta {
         var blocos: [BlocoDeEtiqueta] = [
-            .cabecalho(marca: "SANIFLOW", unidade: "UN. " + etiqueta.nomeDaUnidade.uppercased()),
+            .cabecalho(marca: TextosDaEtiqueta.cabecalho, unidade: "UN. " + etiqueta.nomeDaUnidade.uppercased()),
             .titulo(etiqueta.nomeDoProduto.uppercased()),
             .separador,
-            .campo(rotulo: "MANIPULAÇÃO", valor: etiqueta.linhaDeManipulacao),
-            .destaque(rotulo: "VALIDADE", valor: etiqueta.linhaDeValidade),
+            .campo(rotulo: rotuloDoInicio(etiqueta.conservacao), valor: etiqueta.linhaDeManipulacao),
+            .destaque(rotulo: rotuloDaValidade(etiqueta.conservacao), valor: etiqueta.linhaDeValidade),
             .campo(rotulo: "CONSERVAÇÃO", valor: etiqueta.conservacao.descricaoEtiqueta)
         ]
+        blocos.append(contentsOf: avisos(etiqueta))
         if let quantidade = etiqueta.quantidade {
             blocos.append(.campo(rotulo: "QUANTIDADE", valor: quantidade))
         }
@@ -74,6 +75,39 @@ public enum LayoutPadrao {
         blocos.append(.rodape(etiqueta.normas))
 
         return LayoutDeEtiqueta(larguraEmMm: larguraEmMm, alturaEmMm: alturaEmMm, blocos: blocos)
+    }
+
+    /// Congelado e descongelamento têm a primeira data com nome próprio (igual ao `LayoutPadrao` do núcleo).
+    public static func rotuloDoInicio(_ c: Conservacao) -> String {
+        switch c {
+        case .congelado: TextosDaEtiqueta.rotuloCongeladoEm
+        case .descongelamento: TextosDaEtiqueta.rotuloInicioDescongelamento
+        default: TextosDaEtiqueta.rotuloManipulacao
+        }
+    }
+
+    public static func rotuloDaValidade(_ c: Conservacao) -> String {
+        c == .descongelamento ? TextosDaEtiqueta.rotuloConsumirAte : TextosDaEtiqueta.rotuloValidade
+    }
+
+    /// Congelado: prazo após descongelar (com a regra do produto) e "não recongelar".
+    /// Descongelamento: quando congelou e o mesmo aviso.
+    public static func avisos(_ etiqueta: EtiquetaDeManipulado) -> [BlocoDeEtiqueta] {
+        let naoRecongelar = BlocoDeEtiqueta.campo(rotulo: TextosDaEtiqueta.rotuloAtencao, valor: TextosDaEtiqueta.avisoNaoRecongelar)
+        switch etiqueta.conservacao {
+        case .congelado:
+            var blocos: [BlocoDeEtiqueta] = []
+            if let prazo = etiqueta.aposDescongelar, prazo.quantidade > 0 {
+                blocos.append(.campo(rotulo: TextosDaEtiqueta.rotuloAposDescongelar, valor: "\(prazo.texto) EM 0 A 5 °C"))
+            }
+            return blocos + [naoRecongelar]
+        case .descongelamento:
+            var blocos: [BlocoDeEtiqueta] = []
+            if let dia = etiqueta.linhaDoCongelamento { blocos.append(.campo(rotulo: TextosDaEtiqueta.rotuloCongeladoEm, valor: dia)) }
+            return blocos + [naoRecongelar]
+        default:
+            return []
+        }
     }
 
     /// Etiqueta menor, para pote de porcionamento: só o essencial e o QR.

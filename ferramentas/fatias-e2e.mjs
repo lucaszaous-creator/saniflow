@@ -34,6 +34,8 @@ const SEGUNDOS = {
   tutoriais: 7,
   // produtos-cozinha: medido na rodada local de 04/11/2026 (5,2 s no desktop, 4,9 s no celular).
   'produtos-cozinha': 5,
+  // congelado: medido na rodada local de 04/11/2026 (15,7 s no desktop, 18,1 s no celular).
+  congelado: 17,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];

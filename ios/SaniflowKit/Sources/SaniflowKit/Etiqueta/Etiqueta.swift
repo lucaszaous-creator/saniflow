@@ -18,13 +18,18 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
     public let quantidade: String?
     public let urlDoQr: String
     public let timeZone: String
+    /// Congelado: prazo da regra DESCONGELAMENTO do produto, impresso como "após descongelar".
+    public let aposDescongelar: PrazoDaEtiqueta?
+    /// Descongelamento: quando o lote de origem foi congelado.
+    public let congeladoEm: Date?
 
     public static let baseDoQr = "https://app.bopra.example/l/"
 
     public init(
         loteId: Id, nomeDaUnidade: String, nomeDoProduto: String, manipuladoEm: Date,
         venceEm: Date, conservacao: Conservacao, codigoDoLote: String, responsavel: String,
-        normas: String = NormasDaEtiqueta.federal, quantidade: String? = nil, urlDoQr: String, timeZone: String = TimeZone.current.identifier
+        normas: String = NormasDaEtiqueta.federal, quantidade: String? = nil, urlDoQr: String, timeZone: String = TimeZone.current.identifier,
+        aposDescongelar: PrazoDaEtiqueta? = nil, congeladoEm: Date? = nil
     ) {
         self.loteId = loteId; self.nomeDaUnidade = nomeDaUnidade
         self.nomeDoProduto = nomeDoProduto; self.manipuladoEm = manipuladoEm
@@ -32,6 +37,7 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
         self.codigoDoLote = codigoDoLote; self.responsavel = responsavel
         self.normas = normas; self.quantidade = quantidade; self.urlDoQr = urlDoQr
         self.timeZone = timeZone
+        self.aposDescongelar = aposDescongelar; self.congeladoEm = congeladoEm
     }
 
     public init(
@@ -39,7 +45,9 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
         nomeDaUnidade: String,
         autoria: Autoria? = nil,
         normas: String = NormasDaEtiqueta.federal,
-        timeZone: String = TimeZone.current.identifier
+        timeZone: String = TimeZone.current.identifier,
+        aposDescongelar: PrazoDaEtiqueta? = nil,
+        congeladoEm: Date? = nil
     ) {
         self.init(
             loteId: lote.id,
@@ -52,7 +60,8 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
             responsavel: (autoria ?? lote.autoria).rotuloEtiqueta,
             normas: normas,
             quantidade: Self.formataQuantidade(lote.quantidade, lote.unidadeDeMedida),
-            urlDoQr: Self.baseDoQr + lote.id.valor, timeZone: timeZone
+            urlDoQr: Self.baseDoQr + lote.id.valor, timeZone: timeZone,
+            aposDescongelar: aposDescongelar, congeladoEm: congeladoEm
         )
     }
 
@@ -71,9 +80,25 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
         return FormatoBr.completo(venceEm, calendario: calendario)
     }
 
+    /// `26/08/2026`: o dia em que o lote de origem foi congelado.
+    public var linhaDoCongelamento: String? { congeladoEm.map { FormatoBr.data($0, calendario: calendario) } }
+
     private static func formataQuantidade(_ valor: Double, _ unidade: String) -> String {
         if valor == valor.rounded() { return "\(Int(valor)) \(unidade)" }
         return String(format: "%.2f", valor).replacingOccurrences(of: ".", with: ",") + " " + unidade
+    }
+}
+
+/// Prazo de uma regra de validade do produto (quantidade e HORAS ou DIAS).
+public struct PrazoDaEtiqueta: Hashable, Sendable {
+    public let quantidade: Int
+    public let unidade: String
+    public init(quantidade: Int, unidade: String) { self.quantidade = quantidade; self.unidade = unidade }
+
+    /// `72 H`, `1 DIA`, `3 DIAS`, como no núcleo Kotlin (`EtiquetaEmPdf.prazo`).
+    public var texto: String {
+        if unidade.uppercased() == "HORAS" { return "\(quantidade) H" }
+        return quantidade == 1 ? "1 DIA" : "\(quantidade) DIAS"
     }
 }
 

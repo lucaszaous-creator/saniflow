@@ -246,7 +246,10 @@ class ModeloDeRastreio(
             responsavelRegistro = lote.autoria.registroProfissional,
             alergenicos = contem,
             podeConter = podeConter,
-            normas = aplicacao.repositorioDeLotes.normasDaUnidade(lote.unidadeId)
+            normas = aplicacao.repositorioDeLotes.normasDaUnidade(lote.unidadeId),
+            // Congelado: o prazo da regra de descongelamento do produto sai como "após descongelar".
+            aposDescongelar = produto?.paraDominio()?.regraPara(br.com.saniflow.core.modelo.Conservacao.DESCONGELAMENTO)
+                ?.let { br.com.saniflow.core.etiqueta.PrazoDaEtiqueta(it.quantidade, it.unidade.name) }
         )
     }
 

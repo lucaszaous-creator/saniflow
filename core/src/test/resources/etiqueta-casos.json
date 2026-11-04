@@ -1,5 +1,5 @@
 {
-  "descricao": "Conteúdo da etiqueta em PDF (item 14). Vale para o núcleo (EtiquetaEmPdfTest.kt) e para o portal (api/test/etiquetas.test.js, sobre site/portal/etiquetas.js): campos, ordem, datas e cortes iguais nos dois lados.",
+  "descricao": "Conteúdo da etiqueta em PDF (item 14). Vale para o núcleo (EtiquetaEmPdfTest.kt) e para o portal (api/test/etiquetas.test.js, sobre site/portal/etiquetas.js): campos, ordem, datas, avisos do congelado e cortes iguais nos dois lados.",
   "formatos": {
     "ETIQUETA_60X40": { "larguraMm": 60, "alturaMm": 40, "colunas": 1, "linhas": 1, "limiteDoTitulo": 24, "limiteDaLinha": 30 },
     "ETIQUETA_100X50": { "larguraMm": 100, "alturaMm": 50, "colunas": 1, "linhas": 1, "limiteDoTitulo": 38, "limiteDaLinha": 48 },
@@ -34,7 +34,8 @@
           ["RESPONSÁVEL", "A. RIBEIRO · CRN-3 12345"]
         ],
         "alergicos": ["ALÉRGICOS: CONTÉM LEITE E", "TRIGO.", "ALÉRGICOS: PODE CONTER SOJA.", "CONTÉM GLÚTEN."],
-        "rodape": "RDC 216/2004 · CVS 5/2013"
+        "rodape": "RDC 216/2004 · CVS 5/2013",
+        "avisos": []
       }
     },
     {
@@ -57,14 +58,15 @@
         "cabecalho": "ESCOLA PRIMAVERA",
         "titulo": ["FEIJÃO CARIOCA COZIDO"],
         "campos": [
-          ["MANIPULAÇÃO", "01/11/2026"],
+          ["CONGELADO EM", "01/11/2026"],
           ["VALIDADE", "30/01/2027"],
           ["CONSERVAÇÃO", "CONGELADO -18 °C OU MENOS"],
           ["LOTE", "L-0111-112"],
           ["RESPONSÁVEL", "JÚLIA"]
         ],
         "alergicos": [],
-        "rodape": "RDC 216/2004"
+        "rodape": "RDC 216/2004",
+        "avisos": ["NÃO RECONGELAR."]
       }
     },
     {
@@ -94,7 +96,8 @@
           ["RESPONSÁVEL", "M. LIMA · CRN-3 9876"]
         ],
         "alergicos": ["ALÉRGICOS: CONTÉM AMÊNDOA,", "CASTANHA-DE-CAJU E OVOS."],
-        "rodape": "RDC 216/2004"
+        "rodape": "RDC 216/2004",
+        "avisos": []
       }
     },
     {
@@ -117,14 +120,15 @@
         "cabecalho": "HOTEL MAR AZUL",
         "titulo": ["PÃO DE QUEIJO"],
         "campos": [
-          ["MANIPULAÇÃO", "28/10/2026 · 00:00"],
-          ["VALIDADE", "28/10/2026"],
+          ["INÍCIO DESCONG.", "28/10/2026 · 00:00"],
+          ["CONSUMIR ATÉ", "28/10/2026"],
           ["CONSERVAÇÃO", "EM DESCONGELAMENTO 0 A 5 °C"],
           ["LOTE", "LOTE-EXTERNO-2026-10-28-ABCDEFGHIJKLMNOPQRSTUVW…"],
           ["RESPONSÁVEL", "CARLOS"]
         ],
         "alergicos": ["ALÉRGICOS: CONTÉM LEITE, MOSTARDA E OVOS.", "ALÉRGICOS: PODE CONTER CEVADA.", "PODE CONTER GLÚTEN."],
-        "rodape": "RDC 216/2004"
+        "rodape": "RDC 216/2004",
+        "avisos": ["NÃO RECONGELAR."]
       }
     },
     {
@@ -154,7 +158,104 @@
           ["RESPONSÁVEL", "A. RIBEIRO"]
         ],
         "alergicos": [],
-        "rodape": "RDC 216/2004"
+        "rodape": "RDC 216/2004",
+        "avisos": []
+      }
+    },
+    {
+      "nome": "congelado 60 x 40: após descongelar em horas e não recongelar",
+      "formato": "ETIQUETA_60X40",
+      "dados": {
+        "nomeDaUnidade": "Cozinha Central Vila Nova",
+        "nomeDoProduto": "Molho bolonhesa",
+        "codigoDoLote": "L-0411-03",
+        "manipuladoEmIso": "2026-11-04T14:20",
+        "venceEmIso": "2027-02-02T23:59",
+        "conservacao": "CONGELADO",
+        "responsavelNome": "Carlos Mota",
+        "responsavelRegistro": null,
+        "alergenicos": ["TRIGO"],
+        "podeConter": [],
+        "normas": "RDC 216/2004 · CVS 5/2013",
+        "aposDescongelar": { "quantidade": 72, "unidade": "HORAS" }
+      },
+      "conteudo": {
+        "cabecalho": "COZINHA CENTRAL VILA NOVA",
+        "titulo": ["MOLHO BOLONHESA"],
+        "campos": [
+          ["CONGELADO EM", "04/11/2026 · 14:20"],
+          ["VALIDADE", "02/02/2027"],
+          ["CONSERVAÇÃO", "CONGELADO -18 °C OU MENOS"],
+          ["LOTE", "L-0411-03"],
+          ["RESPONSÁVEL", "C. MOTA"]
+        ],
+        "alergicos": ["ALÉRGICOS: CONTÉM TRIGO.", "CONTÉM GLÚTEN."],
+        "rodape": "RDC 216/2004 · CVS 5/2013",
+        "avisos": ["APÓS DESCONGELAR: 72 H EM 0 A", "5 °C.", "NÃO RECONGELAR."]
+      }
+    },
+    {
+      "nome": "descongelamento 100 x 50: consumir até, não recongelar e quando congelou",
+      "formato": "ETIQUETA_100X50",
+      "dados": {
+        "nomeDaUnidade": "Cozinha Central Vila Nova",
+        "nomeDoProduto": "Molho bolonhesa",
+        "codigoDoLote": "L-1011-01",
+        "manipuladoEmIso": "2026-11-10T08:00",
+        "venceEmIso": "2026-11-13T08:00",
+        "conservacao": "DESCONGELAMENTO",
+        "responsavelNome": "Carlos Mota",
+        "responsavelRegistro": null,
+        "alergenicos": [],
+        "podeConter": [],
+        "normas": "RDC 216/2004",
+        "congeladoEmIso": "2026-11-04T14:20"
+      },
+      "conteudo": {
+        "cabecalho": "COZINHA CENTRAL VILA NOVA",
+        "titulo": ["MOLHO BOLONHESA"],
+        "campos": [
+          ["INÍCIO DESCONG.", "10/11/2026 · 08:00"],
+          ["CONSUMIR ATÉ", "13/11/2026 · 08:00"],
+          ["CONSERVAÇÃO", "EM DESCONGELAMENTO 0 A 5 °C"],
+          ["LOTE", "L-1011-01"],
+          ["RESPONSÁVEL", "C. MOTA"]
+        ],
+        "alergicos": [],
+        "rodape": "RDC 216/2004",
+        "avisos": ["NÃO RECONGELAR.", "CONGELADO EM 04/11/2026."]
+      }
+    },
+    {
+      "nome": "congelado com prazo de 1 dia após descongelar",
+      "formato": "A4_14",
+      "dados": {
+        "nomeDaUnidade": "Padaria Centro",
+        "nomeDoProduto": "Massa de pão",
+        "codigoDoLote": "L-0511-02",
+        "manipuladoEmIso": "2026-11-05",
+        "venceEmIso": "2026-12-05",
+        "conservacao": "CONGELADO",
+        "responsavelNome": "Ana",
+        "responsavelRegistro": null,
+        "alergenicos": [],
+        "podeConter": [],
+        "normas": "RDC 216/2004",
+        "aposDescongelar": { "quantidade": 1, "unidade": "DIAS" }
+      },
+      "conteudo": {
+        "cabecalho": "PADARIA CENTRO",
+        "titulo": ["MASSA DE PÃO"],
+        "campos": [
+          ["CONGELADO EM", "05/11/2026"],
+          ["VALIDADE", "05/12/2026"],
+          ["CONSERVAÇÃO", "CONGELADO -18 °C OU MENOS"],
+          ["LOTE", "L-0511-02"],
+          ["RESPONSÁVEL", "ANA"]
+        ],
+        "alergicos": [],
+        "rodape": "RDC 216/2004",
+        "avisos": ["APÓS DESCONGELAR: 1 DIA EM 0 A 5 °C.", "NÃO RECONGELAR."]
       }
     }
   ]

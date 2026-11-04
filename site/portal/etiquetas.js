@@ -21,7 +21,9 @@
     A4_14: { rotulo: 'Folha A4 · 14 etiquetas (99,1 × 38,1 mm)', larguraMm: 99.1, alturaMm: 38.1, colunas: 2, linhas: 7, margemSuperiorMm: 15.15, margemEsquerdaMm: 4.65, passoHorizontalMm: 101.6, passoVerticalMm: 38.1, limiteDoTitulo: 38, limiteDaLinha: 48 },
   });
   const porFolha = f => f.colunas * f.linhas;
-  const ROTULOS = Object.freeze({ manipulacao: 'MANIPULAÇÃO', validade: 'VALIDADE', conservacao: 'CONSERVAÇÃO', lote: 'LOTE', responsavel: 'RESPONSÁVEL' });
+  const ROTULOS = Object.freeze({ manipulacao: 'MANIPULAÇÃO', validade: 'VALIDADE', conservacao: 'CONSERVAÇÃO', lote: 'LOTE', responsavel: 'RESPONSÁVEL',
+    congeladoEm: 'CONGELADO EM', descongelamento: 'INÍCIO DESCONG.', consumirAte: 'CONSUMIR ATÉ' });
+  const AVISO_NAO_RECONGELAR = 'NÃO RECONGELAR.';
   const RETICENCIAS = '…';
   const CONSERVACOES = Object.freeze({
     CONGELADO: 'CONGELADO -18 °C OU MENOS',
@@ -103,19 +105,38 @@
     if (!formato) throw new Error('Formato de etiqueta desconhecido.');
     const limite = formato.limiteDaLinha;
     const conservacao = String(dados.conservacao || '').toUpperCase();
+    // Congelado e descongelamento têm etiqueta própria; a segunda linha é sempre a validade.
+    const [inicio, validade] = conservacao === 'CONGELADO' ? [ROTULOS.congeladoEm, ROTULOS.validade]
+      : conservacao === 'DESCONGELAMENTO' ? [ROTULOS.descongelamento, ROTULOS.consumirAte] : [ROTULOS.manipulacao, ROTULOS.validade];
     return {
       cabecalho: cortar(String(dados.nomeDaUnidade || '').trim().toUpperCase(), limite),
       titulo: quebrar(String(dados.nomeDoProduto || '').trim().toUpperCase(), formato.limiteDoTitulo, 2),
       campos: [
-        [ROTULOS.manipulacao, dataHora(dados.manipuladoEmIso, false)],
-        [ROTULOS.validade, dataHora(dados.venceEmIso, true)],
+        [inicio, dataHora(dados.manipuladoEmIso, false)],
+        [validade, dataHora(dados.venceEmIso, true)],
         [ROTULOS.conservacao, cortar(CONSERVACOES[conservacao] || conservacao, limite)],
         [ROTULOS.lote, cortar(String(dados.codigoDoLote || '').trim(), limite)],
         [ROTULOS.responsavel, cortar(rotuloDoResponsavel(dados.responsavelNome, dados.responsavelRegistro), limite)],
       ],
       alergicos: frasesDeAlergicos(dados.alergenicos || [], dados.podeConter || []).flatMap(f => quebrar(f, limite, Infinity)),
       rodape: cortar(dados.normas || NORMA_FEDERAL, limite),
+      avisos: avisos(conservacao, dados.aposDescongelar, dados.congeladoEmIso).flatMap(f => quebrar(f, limite, Infinity)),
     };
+  }
+  /** `72 H`, `1 DIA`, `3 DIAS`. */
+  const prazo = p => (String(p.unidade).toUpperCase() === 'HORAS' ? `${p.quantidade} H` : p.quantidade === 1 ? '1 DIA' : `${p.quantidade} DIAS`);
+  /** Congelado: o prazo depois de descongelar e não recongelar. Descongelamento: não recongelar e quando congelou. */
+  function avisos(conservacao, aposDescongelar, congeladoEmIso) {
+    const c = String(conservacao || '').toUpperCase();
+    if (c === 'CONGELADO') return [aposDescongelar && aposDescongelar.quantidade > 0 ? `APÓS DESCONGELAR: ${prazo(aposDescongelar)} EM 0 A 5 °C.` : null, AVISO_NAO_RECONGELAR].filter(Boolean);
+    if (c === 'DESCONGELAMENTO') return [AVISO_NAO_RECONGELAR, String(congeladoEmIso || '').trim() ? `CONGELADO EM ${dataHora(congeladoEmIso, true).split(' ·')[0]}.` : null].filter(Boolean);
+    return [];
+  }
+  /** Prazo da regra DESCONGELAMENTO do produto, como sai em "após descongelar". */
+  function aposDescongelarDoProduto(regras) {
+    const r = regras?.DESCONGELAMENTO;
+    const quantidade = Number(r?.quantidade);
+    return Number.isInteger(quantidade) && quantidade > 0 && ['HORAS', 'DIAS'].includes(String(r.unidade).toUpperCase()) ? { quantidade, unidade: String(r.unidade).toUpperCase() } : null;
   }
   /** Alérgicos das fichas vigentes do produto (sem ficha, nenhum). */
   function alergicosDoProduto(fichas, insumosPorId) {
@@ -168,7 +189,7 @@
     const base = { cab: 6, tit: larga ? 12 : 10, rot: 5.5, val: 7.5, lote: 9, ale: 6, rod: 5 };
     const pad = Math.min(largura, altura) * 0.065;
     const necessario = base.cab * 1.4 + c.titulo.length * base.tit * 1.15 + 3 + 4 * base.val * 1.35 + base.lote * 1.35
-      + c.alergicos.length * base.ale * 1.2 + (c.alergicos.length ? 2 : 0) + base.rod * 1.4;
+      + c.alergicos.length * base.ale * 1.2 + (c.alergicos.length ? 2 : 0) + (c.avisos?.length || 0) * base.ale * 1.2 + (c.avisos?.length ? 1 : 0) + base.rod * 1.4;
     const escala = Math.max(0.55, Math.min(1, (altura - 2 * pad) / necessario));
     return { pad, ...Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * escala])) };
   }
@@ -191,14 +212,15 @@
     pagina.drawLine({ start: { x: esquerda, y: topo }, end: { x: esquerda + util, y: topo }, thickness: 0.5, color: cinza });
     topo -= 2;
     const coluna = Math.max(...c.campos.map(([r]) => negrito.widthOfTextAtSize(limpar(negrito, r), m.rot))) + 4;
-    for (const [rotulo, valor] of c.campos) {
-      const lote = rotulo === ROTULOS.lote, destaque = lote || rotulo === ROTULOS.validade;
+    c.campos.forEach(([rotulo, valor], i) => {
+      const lote = rotulo === ROTULOS.lote, destaque = lote || i === 1;
       const tam = lote ? m.lote : m.val;
       const altLinha = tam * 1.35;
       pagina.drawText(limpar(negrito, rotulo), { x: esquerda, y: topo - altLinha + (altLinha - m.rot) / 2 - 0.5, size: m.rot, font: negrito, color: cinza });
       texto(valor, destaque ? negrito : normal, tam, tinta, coluna);
       topo -= altLinha;
-    }
+    });
+    if (c.avisos.length) { topo -= 1; for (const l of c.avisos) { texto(l, negrito, m.ale, tinta); topo -= m.ale * 1.2; } }
     if (c.alergicos.length) { topo -= 2; for (const l of c.alergicos) { texto(l, negrito, m.ale, tinta); topo -= m.ale * 1.2; } }
     const rodape = limpar(normal, c.rodape);
     pagina.drawText(rodape, { x: esquerda, y: y + m.pad, size: m.rod, font: normal, color: cinza });
@@ -232,8 +254,8 @@
   // ---- Visual (prévia e impressão) ----
   function etiquetaHtml(c) {
     return `<div class="label-pdf-cab">${esc(c.cabecalho)}</div>${c.titulo.map(l => `<div class="label-pdf-tit">${esc(l)}</div>`).join('')}<hr>
-      <dl>${c.campos.map(([r, v]) => `<div class="${r === ROTULOS.lote ? 'is-lote' : r === ROTULOS.validade ? 'is-val' : ''}"><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${c.alergicos.length ? `<p class="label-pdf-ale">${c.alergicos.map(esc).join(' ')}</p>` : ''}<div class="label-pdf-rod">${esc(c.rodape)}</div>`;
+      <dl>${c.campos.map(([r, v], i) => `<div class="${r === ROTULOS.lote ? 'is-lote' : i === 1 ? 'is-val' : ''}"><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${c.avisos?.length ? `<p class="label-pdf-ale">${c.avisos.map(esc).join(' ')}</p>` : ''}${c.alergicos.length ? `<p class="label-pdf-ale">${c.alergicos.map(esc).join(' ')}</p>` : ''}<div class="label-pdf-rod">${esc(c.rodape)}</div>`;
   }
   const CSS_ETIQUETA = '.label-pdf{box-sizing:border-box;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;line-height:1.15;display:flex;flex-direction:column}'
     + '.label-pdf hr{border:0;border-top:.2mm solid #555;margin:.6mm 0}.label-pdf dl{margin:0}.label-pdf dl>div{display:flex;gap:1.2mm;align-items:baseline}'
@@ -321,6 +343,8 @@
         responsavelRegistro: lote._autorRegistro || null,
         ...alergicosDoProduto(fichas, insumos),
         normas: normasPara(unidade?.stateCode),
+        aposDescongelar: aposDescongelarDoProduto(produto?._regras),
+        congeladoEmIso: lote._congeladoEmIso ? isoLocal(lote._congeladoEmIso, fuso) : null,
       };
     }
 
@@ -356,7 +380,7 @@
         const c = conteudo(dados, chaveF);
         estiloPrevia.textContent = CSS_ETIQUETA + estiloDoFormato(f, '.label-dialog-preview .label-pdf');
         previa.innerHTML = etiquetaHtml(c);
-        previa.setAttribute('aria-label', `Prévia: ${[...c.titulo, ...c.campos.map(([r, v]) => `${r} ${v}`), ...c.alergicos].join(', ')}`);
+        previa.setAttribute('aria-label', `Prévia: ${[...c.titulo, ...c.campos.map(([r, v]) => `${r} ${v}`), ...c.avisos, ...c.alergicos].join(', ')}`);
         campoPosicao.hidden = porFolha(f) === 1;
         form.elements.posicao.max = String(porFolha(f));
         if (porFolha(f) > 1 && Number(form.elements.copias.value) === 1 && form.dataset.copiasTocadas !== 'sim') form.elements.copias.value = String(porFolha(f));
@@ -430,6 +454,6 @@
 
   window.BopraEtiquetas = Object.freeze({
     create, gerarPdf, imprimirHtml,
-    regras: Object.freeze({ FORMATOS, ROTULOS, CONSERVACOES, ALERGENICOS, cortar, quebrar, dataHora, rotuloDoResponsavel, frasesDeAlergicos, conteudo, alergicosDoProduto, normasPara, isoLocal }),
+    regras: Object.freeze({ FORMATOS, ROTULOS, CONSERVACOES, ALERGENICOS, cortar, quebrar, dataHora, rotuloDoResponsavel, frasesDeAlergicos, conteudo, avisos, aposDescongelarDoProduto, alergicosDoProduto, normasPara, isoLocal }),
   });
 })();

@@ -475,7 +475,9 @@ async function projectPortalData(supabase,account,snapshot,templates=[],{recorte
     return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),...dates,owner:row.body.autorNome||'—',_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade),
       // Etiqueta em PDF e recolhimento (itens 14 e 15): o que a etiqueta imprime e o motivo da baixa.
       _conservacao:row.body.conservacao||null,_manipuladoEmIso:row.body.manipuladoEmIso||null,_venceEmIso:row.body.venceEmIso||null,
-      _autorRegistro:row.body.autorRegistro||null,_etiquetas:Number.isInteger(row.body.etiquetasImpressas)?row.body.etiquetasImpressas:0,_baixaMotivo:row.body.baixaMotivo||null};
+      _autorRegistro:row.body.autorRegistro||null,_etiquetas:Number.isInteger(row.body.etiquetasImpressas)?row.body.etiquetasImpressas:0,_baixaMotivo:row.body.baixaMotivo||null,
+      // Descongelamento: o lote nasce de um congelado e a etiqueta diz quando ele foi congelado.
+      _unidadeDeMedida:typeof row.body.unidadeDeMedida==='string'?row.body.unidadeDeMedida:null,_loteDeOrigemId:row.body.loteDeOrigemId||null,_congeladoEmIso:row.body.congeladoEmIso||null};
   });
   // Revisão da ação corretiva pela gestão (item 10): fica fora da medição, que é imutável.
   const {data:reviewList}=await supabase.rpc('corrective_action_reviews',{p_organization_id:organizationId});

@@ -1,11 +1,14 @@
 package br.com.saniflow.core
 
+import br.com.saniflow.core.etiqueta.BlocoDeEtiqueta
 import br.com.saniflow.core.etiqueta.ConferenciaDeEtiqueta
 import br.com.saniflow.core.etiqueta.Dialeto
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
+import br.com.saniflow.core.etiqueta.LayoutDeEtiqueta
 import br.com.saniflow.core.etiqueta.LayoutPadrao
 import br.com.saniflow.core.etiqueta.ModeloDeImpressora
 import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
+import br.com.saniflow.core.etiqueta.PrazoDaEtiqueta
 import br.com.saniflow.core.etiqueta.Renderizador
 import br.com.saniflow.core.etiqueta.TextoDeImpressora
 import br.com.saniflow.core.lote.FaixaDeSequencial
@@ -181,7 +184,8 @@ class EtiquetaTest {
         val saida = renderiza(ModeloDeImpressora.ZEBRA_ZD220)
 
         assertContains(saida, "FRANGO GRELHADO DESFIADO")
-        assertContains(saida, "MANIPULAÇÃO")
+        // Lote congelado: a manipulação sai como "CONGELADO EM".
+        assertContains(saida, "CONGELADO EM")
         assertContains(saida, "26/08/2026 · 14:20")
         assertContains(saida, "VALIDADE")
         assertContains(saida, "22/11/2026")
@@ -281,9 +285,9 @@ class EtiquetaTest {
     fun `dialetos sem utf8 recebem o texto transliterado`() {
         val saida = renderiza(ModeloDeImpressora.ARGOX_OS214)
 
-        assertContains(saida, "MANIPULACAO")
+        assertContains(saida, "CONSERVACAO")
         assertContains(saida, "RESPONSAVEL")
-        assertFalse(saida.contains("MANIPULAÇÃO"))
+        assertFalse(saida.contains("CONSERVAÇÃO"))
     }
 
     @Test
@@ -356,5 +360,48 @@ class EtiquetaTest {
             return true
         }
         return false
+    }
+
+    // ── Congelado e descongelamento ───────────────────────────────────────
+
+    private fun rotulos(layout: LayoutDeEtiqueta) =
+        layout.blocos.mapNotNull { (it as? BlocoDeEtiqueta.Campo)?.let { c -> c.rotulo to c.valor } ?: (it as? BlocoDeEtiqueta.Destaque)?.let { d -> d.rotulo to d.valor } }
+
+    @Test
+    fun `congelado sai com congelado em, prazo apos descongelar e nao recongelar`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(aposDescongelar = PrazoDaEtiqueta(72, "HORAS"))))
+        assertEquals("CONGELADO EM" to "26/08/2026 · 14:20", campos[0])
+        assertEquals("VALIDADE" to "22/11/2026", campos[1])
+        assertTrue("APÓS DESCONG." to "72 H EM 0 A 5 °C" in campos)
+        assertTrue("ATENÇÃO" to "NÃO RECONGELAR" in campos)
+        assertEquals("BOPRA", (LayoutPadrao.manipulado(etiqueta).blocos.first() as BlocoDeEtiqueta.Cabecalho).marca)
+    }
+
+    @Test
+    fun `congelado sem regra de descongelamento ainda avisa para nao recongelar`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta))
+        assertFalse(campos.any { it.first == "APÓS DESCONG." })
+        assertTrue("ATENÇÃO" to "NÃO RECONGELAR" in campos)
+    }
+
+    @Test
+    fun `descongelamento sai com inicio, consumir ate e quando congelou`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(
+            conservacao = Conservacao.DESCONGELAMENTO,
+            manipuladoEm = LocalDateTime.of(2026, 11, 10, 8, 0),
+            venceEm = LocalDateTime.of(2026, 11, 13, 8, 0),
+            congeladoEm = LocalDateTime.of(2026, 8, 26, 14, 20)
+        )))
+        assertEquals("INÍCIO DESCONG." to "10/11/2026 · 08:00", campos[0])
+        assertEquals("CONSUMIR ATÉ" to "13/11/2026 · 08:00", campos[1])
+        assertTrue("CONGELADO EM" to "26/08/2026" in campos)
+        assertTrue("ATENÇÃO" to "NÃO RECONGELAR" in campos)
+    }
+
+    @Test
+    fun `resfriado continua sem aviso`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(conservacao = Conservacao.RESFRIADO)))
+        assertEquals("MANIPULAÇÃO", campos[0].first)
+        assertFalse(campos.any { it.first == "ATENÇÃO" })
     }
 }

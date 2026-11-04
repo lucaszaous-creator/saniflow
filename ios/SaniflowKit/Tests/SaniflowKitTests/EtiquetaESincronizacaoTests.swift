@@ -123,7 +123,8 @@ final class EtiquetaTests: XCTestCase {
         let saida = try texto(.zebraZD220)
 
         XCTAssertTrue(saida.contains("FRANGO GRELHADO DESFIADO"))
-        XCTAssertTrue(saida.contains("MANIPULAÇÃO"))
+        // Lote congelado: a manipulação sai como "CONGELADO EM".
+        XCTAssertTrue(saida.contains("CONGELADO EM"))
         XCTAssertTrue(saida.contains("26/08/2026 · 14:20"))
         XCTAssertTrue(saida.contains("VALIDADE"))
         XCTAssertTrue(saida.contains("22/11/2026"))
@@ -225,9 +226,9 @@ final class EtiquetaTests: XCTestCase {
     func testDialetosSemUtf8RecebemTextoTransliterado() throws {
         let saida = try texto(.argoxOS214)
 
-        XCTAssertTrue(saida.contains("MANIPULACAO"))
+        XCTAssertTrue(saida.contains("CONSERVACAO"))
         XCTAssertTrue(saida.contains("RESPONSAVEL"))
-        XCTAssertFalse(saida.contains("MANIPULAÇÃO"))
+        XCTAssertFalse(saida.contains("CONSERVAÇÃO"))
     }
 
     func testTransliteracaoTrocaAcentoEPontuacao() {
@@ -441,5 +442,44 @@ final class SincronizacaoTests: XCTestCase {
             .aceitar
         )
         XCTAssertEqual(ResolucaoDeConflito.paraRegistroDeCampo(), .aceitar)
+    }
+
+    // MARK: - Congelado e descongelamento (igual a EtiquetaTest.kt no núcleo)
+
+    private func campos(_ layout: LayoutDeEtiqueta) -> [[String]] {
+        layout.blocos.compactMap {
+            switch $0 {
+            case let .campo(rotulo, valor), let .destaque(rotulo, valor): [rotulo, valor]
+            default: nil
+            }
+        }
+    }
+
+    func testCongeladoSaiComPrazoAposDescongelarENaoRecongelar() {
+        let comPrazo = EtiquetaDeManipulado(
+            loteId: etiqueta.loteId, nomeDaUnidade: etiqueta.nomeDaUnidade, nomeDoProduto: etiqueta.nomeDoProduto,
+            manipuladoEm: etiqueta.manipuladoEm, venceEm: etiqueta.venceEm, conservacao: .congelado,
+            codigoDoLote: etiqueta.codigoDoLote, responsavel: etiqueta.responsavel, urlDoQr: etiqueta.urlDoQr,
+            timeZone: etiqueta.timeZone, aposDescongelar: PrazoDaEtiqueta(quantidade: 72, unidade: "HORAS")
+        )
+        let lista = campos(LayoutPadrao.manipulado(comPrazo))
+        XCTAssertEqual(lista[0][0], "CONGELADO EM")
+        XCTAssertEqual(lista[1][0], "VALIDADE")
+        XCTAssertTrue(lista.contains(["APÓS DESCONG.", "72 H EM 0 A 5 °C"]))
+        XCTAssertTrue(lista.contains(["ATENÇÃO", "NÃO RECONGELAR"]))
+    }
+
+    func testDescongelamentoSaiComConsumirAteENaoRecongelar() {
+        let descongelando = EtiquetaDeManipulado(
+            loteId: etiqueta.loteId, nomeDaUnidade: etiqueta.nomeDaUnidade, nomeDoProduto: etiqueta.nomeDoProduto,
+            manipuladoEm: etiqueta.manipuladoEm, venceEm: etiqueta.venceEm, conservacao: .descongelamento,
+            codigoDoLote: etiqueta.codigoDoLote, responsavel: etiqueta.responsavel, urlDoQr: etiqueta.urlDoQr,
+            timeZone: etiqueta.timeZone, congeladoEm: etiqueta.manipuladoEm
+        )
+        let lista = campos(LayoutPadrao.manipulado(descongelando))
+        XCTAssertEqual(lista[0][0], "INÍCIO DESCONG.")
+        XCTAssertEqual(lista[1][0], "CONSUMIR ATÉ")
+        XCTAssertTrue(lista.contains(["CONGELADO EM", "26/08/2026"]))
+        XCTAssertTrue(lista.contains(["ATENÇÃO", "NÃO RECONGELAR"]))
     }
 }

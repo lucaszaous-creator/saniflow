@@ -197,7 +197,7 @@
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
     financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
     legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
-    etiquetas:'etiquetas.js?v=20261102-1',recall:'recall.js?v=20261101-20'
+    etiquetas:'etiquetas.js?v=20261104-1',recall:'recall.js?v=20261101-20'
   };
   const MODULOS_DA_AREA={
     reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],
@@ -676,6 +676,20 @@
   // O primeiro registro de cada chave vale, como no find() de antes.
   const primeiroPorChave=(items,key)=>{const map=new Map();for(const item of items||[]){const k=key(item);if(!map.has(k))map.set(k,item);}return map;};
   function indexar(){indices.lots=primeiroPorChave(data.lots,lotKey);indices.lotsSource=data.lots;indices.equipment=primeiroPorChave(data.equipment,item=>item.id);indices.equipmentSource=data.equipment;}
+  // Descongelamento: do lote congelado nasce um lote novo, EM DESCONGELAMENTO, com etiqueta própria.
+  // A validade conta do início do descongelamento pela regra DESCONGELAMENTO do produto; sem regra,
+  // vale a sugestão de implantação do núcleo (24 h, RegraDeValidade.SUGESTAO_POR_CONSERVACAO), marcada como sugerida.
+  function podeDescongelar(lot){return Boolean(account&&lot&&lot._conservacao==='CONGELADO'&&lot.status!=='Baixado'&&lot._recordId&&lot._produtoId&&account.writeUnitsByModule?.validades?.includes(lot._unitId));}
+  function regraDeDescongelamento(lot){
+    const r=(data.products||[]).find(p=>p._recordId===lot._produtoId)?._regras?.DESCONGELAMENTO;const q=Number(r?.quantidade);
+    return Number.isInteger(q)&&q>0&&['HORAS','DIAS'].includes(String(r.unidade).toUpperCase())?{quantidade:q,unidade:String(r.unidade).toUpperCase(),sugerida:false}:{quantidade:24,unidade:'HORAS',sugerida:true};
+  }
+  function agoraNaUnidade(fuso){
+    const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:fuso||'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+    return `${p.year}-${p.month}-${p.day}T${p.hour==='24'?'00':p.hour}:${p.minute}`;
+  }
+  function somarPrazo(isoLocal,regra){const passo=regra.unidade==='HORAS'?3600e3:86400e3;return new Date(Date.parse(`${isoLocal}:00Z`)+regra.quantidade*passo).toISOString().slice(0,16);}
+  const dataHoraBr=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)} · ${iso.slice(11,16)}`;
   function lotByKey(key){if(indices.lotsSource!==data.lots)indexar();return indices.lots.get(key);}
   function equipmentById(id){if(indices.equipmentSource!==data.equipment)indexar();return indices.equipment.get(id);}
   // Listas longas (temperaturas, lotes, rotinas e pendências): 100 linhas por vez e "Mostrar mais".
@@ -693,7 +707,7 @@
     return `<div class="list-more" data-list-more="${key}"><span>Mostrando ${numeroInteiro(shown)} de ${numeroInteiro(total)}</span><button class="button button-secondary" type="button" data-action="show-more:${key}">Mostrar mais</button></div>`;
   }
   function validityOriginText(origin){return ({ORIGEM_INDISPONIVEL:'Data informada · origem da regra indisponível',REGRA_REGISTRADA:'Regra registrada no lote',REGRA_SUGERIDA:'Sugestão registrada · revisar com responsável'})[origin]||'Origem da regra indisponível';}
-  function lotRow(lot){return `<tr><td class="cell-mono">${escapeHtml(lot.id)}</td><td><b>${previaManager.gatilho('lote',lotKey(lot),escapeHtml(lot.product))}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${labelsManager.pode(lot)?`<button class="inline-link" type="button" data-action="label-lot:${escapeHtml(lotKey(lot))}">Etiqueta (PDF)</button> `:''}${isAllowed('recall')?`<button class="inline-link" type="button" data-action="recall-lot:${escapeHtml(lotKey(lot))}">Rastrear</button> `:''}${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`;}
+  function lotRow(lot){return `<tr><td class="cell-mono">${escapeHtml(lot.id)}</td><td><b>${previaManager.gatilho('lote',lotKey(lot),escapeHtml(lot.product))}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${labelsManager.pode(lot)?`<button class="inline-link" type="button" data-action="label-lot:${escapeHtml(lotKey(lot))}">Etiqueta (PDF)</button> `:''}${podeDescongelar(lot)?`<button class="inline-link" type="button" data-action="thaw-lot:${escapeHtml(lotKey(lot))}">Descongelar</button> `:''}${isAllowed('recall')?`<button class="inline-link" type="button" data-action="recall-lot:${escapeHtml(lotKey(lot))}">Rastrear</button> `:''}${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`;}
   function renderLots() {
     const lots=inScope(data.lots),disposals=inScope(data.disposals);
     const losses=disposals.filter(item=>item.isLoss),valued=losses.filter(item=>Number.isFinite(item.cost));
@@ -1832,6 +1846,38 @@
       }
       const demoFields=`${selectField('Unidade','unit',unitNames('fichas'))}${selectField('Responsável','person',scopedPeople().map(person=>person.name))}`;
       const draft=creationDraft();openForm({title:'Registrar lote de produção',kicker:'Lotes e validades',submit:account?'Salvar lote':'Salvar e atualizar prévia',fields:`${productField}${account?accountFields+measureField:demoFields}<div class="grid-two">${field('Data de preparo','prepared','date',preparedDefault,true,'',preparedDefault)}${field('Validade','expires','date',expiryDefault,true,'',expiryDefault)}</div>`,hint:account?'Datas informadas manualmente; a origem da regra de validade fica indisponível neste registro. Confira as datas e o processo com o responsável antes de salvar.':'Confirme as regras de validade antes de usar no processo. O código é ilustrativo nesta prévia.',onSubmit:async f=>{const prepared=f.get('prepared'),expires=f.get('expires');if(expires<prepared)throw new Error('A validade não pode ser anterior à data de preparo.');if(account){const product=accountProducts.find(item=>item._recordId===f.get('product'));if(!product)throw new Error('Selecione um produto sincronizado.');const id=draft.id,unit=scopedUnits().find(item=>item.id===product._unitId);if(!unit)throw new Error('A unidade do produto não está disponível nesta sessão.');const quantity=Number(f.get('quantity'));if(!Number.isFinite(quantity)||quantity<=0)throw new Error('Informe uma quantidade positiva para o lote.');const reserved=await draft.lotCode({accountId:account.id,unidadeId:unit.id,data:prepared}),code=reserved.codigo;await saveAccountChange({entity:'lote',recordId:id,body:{id,unidadeId:unit.id,produtoId:product._recordId,nomeDoProduto:product.name,codigo:code,reservaId:reserved.reservaId,manipuladoEmIso:prepared,venceEmIso:expires,conservacao:f.get('conservacao'),regra:{},regraSugerida:false,quantidade:quantity,unidadeDeMedida:({'un.':'UNIDADE','porções':'UNIDADE','g':'GRAMA','kg':'QUILO','ml':'MILILITRO','L':'LITRO'})[f.get('measure')],autorId:account.id,autorNome:account.name,criadoEmMillis:draft.now(),etiquetasImpressas:0},success:'Lote salvo e vinculado à unidade. Confira as regras de validade da operação.'});return;}const item={id:`L-${prepared.slice(8,10)}${prepared.slice(5,7)}-${String(data.lots.length+2).padStart(2,'0')}`,product:f.get('product'),unit:f.get('unit'),prepared,expires,person:f.get('person')};data.lots.unshift({id:item.id,product:item.product,unit:item.unit,prepared,expires,owner:item.person,status:expires<isoToday?'Vencido':expires===isoToday?'Vence hoje':expires===plusDays(today,1)?'Vence em 1 dia':'No prazo'});persist();render();toast('Lote registrado nesta prévia.');}});return;
+    }
+    if(action.startsWith('thaw-lot:')){
+      const lot=lotByKey(action.slice('thaw-lot:'.length));
+      if(!podeDescongelar(lot)){toast('Este lote não pode ser descongelado.');return;}
+      const regra=regraDeDescongelamento(lot),fuso=lot.timeZone||'America/Sao_Paulo',prazo=regra.unidade==='HORAS'?`${regra.quantidade} h`:regra.quantidade===1?'1 dia':`${regra.quantidade} dias`;
+      const previsto=somarPrazo(agoraNaUnidade(fuso),regra),draft=creationDraft();
+      openForm({title:'Iniciar descongelamento',kicker:`Lote ${lot.id}`,submit:'Iniciar descongelamento',
+        fields:`<div class="callout"><b>${escapeHtml(lot.product)}</b> · ${escapeHtml(lot.unit)} · congelado em ${formatDate(lot.prepared)}</div>${field('Quantidade a descongelar','quantity','number','',true,'min="0.001" step="any"',lot._quantidade==null?'':String(lot._quantidade))}<p class="field-hint" data-thaw-deadline>Consumir até ${escapeHtml(dataHoraBr(previsto))}: ${escapeHtml(prazo)} em 0 a 5 °C${regra.sugerida?', sugestão de implantação, porque o produto não tem regra de descongelamento':', pela regra do produto'}.</p>`,
+        hint:'Sai um lote novo, em descongelamento, com etiqueta própria: início, consumir até e "não recongelar". Descongelar o lote inteiro encerra o lote congelado.',
+        onSubmit:async f=>{
+          const qtd=Number(String(f.get('quantity')||'').replace(',','.')),total=Number(lot._quantidade);
+          if(!Number.isFinite(qtd)||qtd<=0)throw new Error('Informe uma quantidade positiva para descongelar.');
+          if(Number.isFinite(total)&&total>0&&qtd>total)throw new Error('A quantidade passa do que o lote congelado tem.');
+          const inicio=agoraNaUnidade(fuso),vence=somarPrazo(inicio,regra),em=draft.now(),id=draft.id;
+          const reservado=await draft.lotCode({accountId:account.id,unidadeId:lot._unitId,data:inicio.slice(0,10)});
+          await saveAccountChange({entity:'lote',recordId:id,body:{id,unidadeId:lot._unitId,produtoId:lot._produtoId,nomeDoProduto:lot.product,codigo:reservado.codigo,reservaId:reservado.reservaId,
+            manipuladoEmIso:inicio,venceEmIso:vence,conservacao:'DESCONGELAMENTO',regra:{quantidade:regra.quantidade,unidade:regra.unidade,base:'MANIPULACAO',venceNoFimDoDia:false},regraSugerida:regra.sugerida,
+            quantidade:qtd,unidadeDeMedida:lot._unidadeDeMedida||'UNIDADE',autorId:account.id,autorNome:account.name,criadoEmMillis:em,etiquetasImpressas:0,
+            loteDeOrigemId:lot._recordId,congeladoEmIso:lot._manipuladoEmIso||lot.prepared},
+            success:`Descongelamento iniciado no lote ${reservado.codigo}, consumir até ${dataHoraBr(vence)}. Imprima a etiqueta do lote novo.`});
+          // No congelado fica o movimento; descongelado por inteiro, ele se encerra como consumo.
+          const movimento=randomUuid(),mudanca=randomUuid();
+          const gravado=await api.saveChange({id:mudanca,entidade:'movimento_de_lote',registroId:movimento,tipo:'criacao',criadaEmMillis:em,versaoBase:0,corpo:JSON.stringify({id:movimento,loteId:lot._recordId,unidadeId:lot._unitId,
+            tipo:'DESCONGELAMENTO_INICIADO',detalhe:`Descongelamento iniciado · ${String(qtd).replace('.',',')} · lote ${reservado.codigo}`,temperatura:null,autorId:account.id,autorNome:account.name,emMillis:em,latitude:null,longitude:null})});
+          if(!(Array.isArray(gravado?.aceitos)&&gravado.aceitos.includes(mudanca)))throw new Error('O lote em descongelamento foi criado, mas o movimento no lote congelado não foi aceito. Tente de novo.');
+          if(Number.isFinite(total)&&total>0&&qtd>=total){
+            const atual=lotByKey(lotKey(lot))||lot;
+            await saveAccountChange({entity:'lote',recordId:lot._recordId,type:'atualizacao',version:atual._version,body:{unidadeId:lot._unitId,baixaMotivo:'CONSUMO',baixaQuantidade:total,baixaObservacao:`Descongelado por inteiro no lote ${reservado.codigo}.`,baixaEmMillis:em,autorId:account.id,autorNome:account.name},
+              success:`Descongelamento iniciado no lote ${reservado.codigo}, consumir até ${dataHoraBr(vence)}. O lote congelado foi encerrado.`});
+          }
+        }});
+      return;
     }
     if(action==='new-disposal'||action.startsWith('dispose-lot:')){
       const lotId=action.startsWith('dispose-lot:')?action.slice(12):'';const lot=inScope(data.lots).find(l=>lotKey(l)===lotId)||inScope(data.lots).find(l=>l.status==='Vencido')||inScope(data.lots).find(l=>l.status!=='Baixado');

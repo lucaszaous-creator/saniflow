@@ -9,6 +9,7 @@ import br.com.saniflow.core.appcc.textos
 import br.com.saniflow.core.etiqueta.DadosDaEtiqueta
 import br.com.saniflow.core.etiqueta.EtiquetaEmPdf
 import br.com.saniflow.core.etiqueta.FormatoDeEtiqueta
+import br.com.saniflow.core.etiqueta.PrazoDaEtiqueta
 import br.com.saniflow.core.modelo.Autoria
 import br.com.saniflow.core.modelo.Id
 import java.time.Instant
@@ -24,7 +25,7 @@ class EtiquetaEmPdfTest {
     @Test
     fun `casos compartilhados com o portal`() {
         val casos = arquivo.objetos("casos")
-        assertEquals(5, casos.size)
+        assertEquals(8, casos.size)
         for (caso in casos) {
             val d = caso.obj("dados")
             val dados = DadosDaEtiqueta(
@@ -38,7 +39,11 @@ class EtiquetaEmPdfTest {
                 responsavelRegistro = d.textoOuNulo("responsavelRegistro"),
                 alergenicos = d.textos("alergenicos"),
                 podeConter = d.textos("podeConter"),
-                normas = d.texto("normas")
+                normas = d.texto("normas"),
+                aposDescongelar = (d["aposDescongelar"] as? Map<*, *>)?.let {
+                    PrazoDaEtiqueta((it["quantidade"] as Double).toInt(), it["unidade"] as String)
+                },
+                congeladoEmIso = d.textoOuNulo("congeladoEmIso")
             )
             val conteudo = EtiquetaEmPdf.conteudo(dados, FormatoDeEtiqueta.valueOf(caso.texto("formato")))
             val esperado = caso.obj("conteudo")
@@ -50,6 +55,7 @@ class EtiquetaEmPdfTest {
             assertEquals(campos, conteudo.campos.map { it.rotulo to it.valor }, nome)
             assertEquals(esperado.textos("alergicos"), conteudo.alergicos, nome)
             assertEquals(esperado.texto("rodape"), conteudo.rodape, nome)
+            assertEquals(esperado.textos("avisos"), conteudo.avisos, nome)
         }
     }
 
