@@ -238,7 +238,8 @@ fun TelaOcorrencias(aoVoltar: () -> Unit, aoAbrirLote: (Id) -> Unit) {
                 if (estado.linhas.isEmpty()) item {
                     EstadoVazio("Nenhuma ocorrência nesta unidade",
                         if (estado.podeRegistrar) "Reclamação de cliente, suspeita de DTA, corpo estranho ou falta de energia: registre assim que acontecer."
-                        else "As ocorrências registradas pela equipe aparecem aqui.")
+                        else "As ocorrências registradas pela equipe aparecem aqui.",
+                        modifier = Modifier.padding(top = 10.dp), comMargem = false)
                 }
                 items(estado.linhas, key = { it.registro.id }) { item -> CartaoDaOcorrencia(item) { aviso = null; aberta = item.registro.id } }
             }

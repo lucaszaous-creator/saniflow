@@ -134,7 +134,7 @@ fun TelaProdutos(
 
         BuscaDaArea(busca, "Buscar produto") { busca = it }
         LazyColumn(Modifier.weight(1f)) {
-            item { SecaoDaArea("${visiveis.size} produtos", detalhe = "Regras de validade por conservação") }
+            item { SecaoDaArea(if (visiveis.size == 1) "1 produto" else "${visiveis.size} produtos", detalhe = "Regras de validade por conservação") }
             if (visiveis.isEmpty()) item { EstadoDaArea("Nenhum resultado", "Tente outro nome na busca.") }
             registrosEmColunas(visiveis, colunas, key = { it.id.valor }) { produto ->
                 LinhaDeProduto(produto, podeEditar) { aoEditar(produto.id) }
@@ -158,7 +158,7 @@ private fun LinhaDeProduto(produto: Produto, podeEditar: Boolean, aoTocar: () ->
         detalhe = produto.conservacoesDisponiveis.joinToString(" · ") { conservacao ->
             "${conservacao.rotulo} ${produto.regraPara(conservacao)?.rotulo().orEmpty()}"
         }.ifBlank { produto.categoria.orEmpty() },
-        selo = { Selo(texto = "${produto.conservacoesDisponiveis.size} regras", tom = TomDeSelo.NEUTRO) },
+        selo = { Selo(texto = produto.conservacoesDisponiveis.size.let { if (it == 1) "1 regra" else "$it regras" }, tom = TomDeSelo.NEUTRO) },
         aoTocar = if (podeEditar) aoTocar else null
     )
 }
@@ -256,7 +256,7 @@ fun TelaProduto(
             }
 
             item {
-                SecaoDaArea("Prazos de conservação", Modifier.padding(vertical = 8.dp),
+                SecaoDaArea("Prazos de conservação",
                     detalhe = "Ative as formas usadas na cozinha e confira os prazos sugeridos.")
                 erros.firstOrNull { it.conservacao == null && it.mensagem.contains("conservação") }
                     ?.let {

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.saniflow.core.sync.MotivoDeRecusa
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.design.LocalCores
 import br.com.saniflow.design.MarcaSaniflow
@@ -89,11 +90,14 @@ fun PendenciasDeSincronizacao(aoFechar: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(if (linha.ultimoErro == null) Icons.Outlined.Sync else Icons.Outlined.WarningAmber, null,
                         tint = if (linha.ultimoErro == null) cores.acento else cores.atencao, modifier = Modifier.size(18.dp))
-                    Text(linha.entidade.lowercase(Locale.ROOT).replace('_', ' '), style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+                    Text(linha.entidade.lowercase(Locale.ROOT).replace('_', ' ').replaceFirstChar { it.titlecase(Locale.ROOT) },
+                        style = MaterialTheme.typography.titleMedium, color = cores.tinta)
                 }
-                Text(linha.ultimoErro ?: "Aguardando conexão para enviar.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+                Text(linha.ultimoErro?.let(MotivoDeRecusa::mensagem) ?: "Aguardando conexão para enviar.",
+                    style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 TextButton(onClick = { executar(linha.id, false) }, enabled = !trabalhando) { Text("Tentar enviar novamente") }
-                if (linha.ultimoErro != null || linha.versaoBase == null) TextButton(onClick = { confirmar = linha.id }, enabled = !trabalhando && sessao?.emDemonstracao == false) {
+                // Recusa por assinatura não é conflito: arquivar descartaria um registro que vale assim que o plano voltar.
+                if ((linha.ultimoErro != null || linha.versaoBase == null) && !MotivoDeRecusa.ehDeAssinatura(linha.ultimoErro)) TextButton(onClick = { confirmar = linha.id }, enabled = !trabalhando && sessao?.emDemonstracao == false) {
                     Text("Arquivar e usar versão do servidor")
                 }
                 HorizontalDivider(color = cores.linha2)

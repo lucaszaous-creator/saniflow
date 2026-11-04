@@ -313,10 +313,11 @@ fun TelaAgenda(
                     TextButton(onClick = { modelo.escolher(hoje) }, modifier = Modifier.padding(horizontal = 20.dp)) { Text("Voltar para hoje") }
                 })
                 SecaoDaArea(
-                    "%02d/%02d · %d compromisso(s)".format(
-                        estado.dia.dayOfMonth, estado.dia.monthValue, estado.doDia.size
-                    ),
-                    Modifier.padding(Medidas.margem, Medidas.espaco)
+                    "%02d/%02d · %s".format(
+                        estado.dia.dayOfMonth, estado.dia.monthValue,
+                        if (estado.doDia.size == 1) "1 compromisso" else "${estado.doDia.size} compromissos"
+                    )
+                    // Sem modifier de margem: SecaoDaArea já tem a margem e o ritmo da seção.
                 )
             }
 

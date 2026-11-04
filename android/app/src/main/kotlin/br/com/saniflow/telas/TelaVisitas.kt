@@ -37,7 +37,6 @@ import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.SituacaoDaVisita
 import br.com.saniflow.core.modelo.Visita
 import br.com.saniflow.design.BotaoPrimario
-import br.com.saniflow.design.BotaoSecundario
 import br.com.saniflow.core.modelo.Roteiro
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
@@ -215,10 +214,7 @@ fun TelaVisitas(aoAbrirVisita: (Id) -> Unit, aoGerenciarModelos: () -> Unit = {}
                 Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                     BotaoPrimario("Iniciar visita técnica", habilitado = !criando, emAndamento = criando) { antesDeIniciar { modelo.iniciar() } }
                     erro?.let { AvisoDeFormulario(it, modifier = Modifier.padding(top = 8.dp)) }
-                    if (gerencia) {
-                        Spacer(Modifier.height(8.dp))
-                        BotaoSecundario("Modelos de visita", aoTocar = aoGerenciarModelos)
-                    }
+                    if (gerencia) LinkDaArea("Gerenciar modelos de visita", Modifier.padding(top = 4.dp), aoGerenciarModelos)
                 }
             }
 

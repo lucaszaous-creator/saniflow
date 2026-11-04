@@ -111,7 +111,7 @@ fun TelaMinhaConta(
                 atual.registroProfissional?.takeIf(String::isNotBlank)?.let {
                     LinhaDeLista("Registro profissional", it)
                 }
-                Regua()
+                Regua(Modifier.padding(horizontal = Medidas.margem))
                 }
             }
 
@@ -127,7 +127,7 @@ fun TelaMinhaConta(
                     modifier = Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espaco),
                     aoTocar = aoTrocarUnidade
                 )
-                Regua(forte = true)
+                Regua(Modifier.padding(horizontal = Medidas.margem), forte = true)
                 }
             }
 
@@ -164,7 +164,7 @@ fun TelaMinhaConta(
                         color = cores.tinta3
                     )
                 }
-                Regua(forte = true)
+                Regua(Modifier.padding(horizontal = Medidas.margem), forte = true)
                 }
             }
 
@@ -276,7 +276,7 @@ private fun SecaoDeAvisos(app: SaniflowApp) {
             AvisoDeFormulario(it, modifier = Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto))
             if (avisos == null) BotaoSecundario(texto = "Tentar de novo", modifier = Modifier.padding(horizontal = Medidas.margem), aoTocar = { falha = null; tentativa++ })
         }
-        Regua(forte = true)
+        Regua(Modifier.padding(horizontal = Medidas.margem), forte = true)
     }
 }
 

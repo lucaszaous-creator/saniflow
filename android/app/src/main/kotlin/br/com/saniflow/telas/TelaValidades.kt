@@ -130,7 +130,7 @@ fun TelaValidades(aoAbrirLote: (Id) -> Unit, aoRegistrarLote: (() -> Unit)? = nu
             aoVoltar = aoVoltar,
             acessorio = {
                 if (estado.resumo.criticos > 0) {
-                    Selo("${estado.resumo.criticos} críticos", TomDeSelo.CRITICO)
+                    Selo(if (estado.resumo.criticos == 1) "1 crítico" else "${estado.resumo.criticos} críticos", TomDeSelo.CRITICO)
                 }
             }
         )

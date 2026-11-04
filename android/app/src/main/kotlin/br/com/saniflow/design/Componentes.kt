@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -108,7 +109,9 @@ fun CabecalhoDeTela(
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
                 .padding(start = Medidas.margem, end = Medidas.margem, top = 14.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            // Topo, não centro: com subtítulo de duas linhas o voltar e a marca
+            // desciam para o meio do bloco e saíam da linha do título.
+            verticalAlignment = Alignment.Top
         ) {
             if (aoVoltar != null) {
                 Box(
@@ -131,29 +134,37 @@ fun CabecalhoDeTela(
             }
             Column(Modifier.weight(1f)) {
                 // Tela de aba abre com o título grande da landing (34sp); tela
-                // empilhada, com o voltar ao lado, fica no degrau de baixo.
-                Text(
-                    titulo,
-                    style = if (aoVoltar == null) MaterialTheme.typography.displayMedium
-                        else MaterialTheme.typography.headlineMedium.copy(fontSize = PadraoVisual.tituloDeTela),
-                    color = cores.tinta,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                // empilhada, com o voltar ao lado, fica no degrau de baixo. A
+                // caixa de 48dp centraliza a primeira linha com o botão de voltar.
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(
+                        titulo,
+                        style = if (aoVoltar == null) MaterialTheme.typography.displayMedium
+                            else MaterialTheme.typography.headlineMedium.copy(fontSize = PadraoVisual.tituloDeTela),
+                        color = cores.tinta,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (subtitulo != null) {
                     Text(
                         subtitulo,
-                        Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.tinta3,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                // O selo de estado fica embaixo do contexto: ao lado do título ele
+                // espremia "Plano APPCC" e "Manual e POPs" em duas linhas.
+                if (acessorio != null) Box(Modifier.padding(top = 8.dp)) { acessorio() }
             }
-            MarcaSaniflow(tamanho = PadraoVisual.marcaDeCabecalho)
-            if (acessorio != null) Spacer(Modifier.width(8.dp))
-            acessorio?.invoke()
+            Spacer(Modifier.width(Medidas.espacoCurto))
+            Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+                // bopra_mark.png tem 174 de 512 px transparentes à direita do "b":
+                // sem compensar, a marca termina 8dp antes da borda dos cartões.
+                MarcaSaniflow(Modifier.offset(x = PadraoVisual.marcaDeCabecalho * (174f / 512f)), tamanho = PadraoVisual.marcaDeCabecalho)
+            }
         }
     }
 }
@@ -467,13 +478,15 @@ fun EstadoVazio(
     titulo: String,
     detalhe: String,
     modifier: Modifier = Modifier,
+    /** Falso quando a lista em volta já tem a margem lateral; senão o cartão fica mais estreito que os vizinhos. */
+    comMargem: Boolean = true,
     acao: (@Composable () -> Unit)? = null
 ) {
     val cores = LocalCores.current
     Column(
         modifier
             .fillMaxWidth()
-            .padding(Medidas.margem)
+            .padding(if (comMargem) Medidas.margem else 0.dp)
             .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel)
             .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))

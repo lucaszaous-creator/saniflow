@@ -150,7 +150,7 @@ private fun ListaDeCursos(catalogo: CatalogoDeTreinamentos, estado: Treinamentos
                         Text(c.titulo, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
                         Text(c.resumo, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                         // Duração, lições e nota são contagens: em mono, como os dados do padrão.
-                        Text("${c.duracaoMinutos} min · ${c.licoes.size} lições · nota mínima ${c.notaMinima}%", style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada), color = cores.tinta3)
+                        Text("${c.duracaoMinutos} min · ${c.licoes.size} lições · mínimo ${c.notaMinima}%", style = MaterialTheme.typography.bodySmall.copy(fontFamily = Monoespacada), color = cores.tinta3)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (aguardando) Selo("Aguardando envio", TomDeSelo.INFO)

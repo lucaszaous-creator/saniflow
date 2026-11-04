@@ -635,7 +635,13 @@ fun NavegacaoSaniflow(
     }
     LaunchedEffect(rotaPendente) {
         rotaPendente?.let {
-            controlador.navigate(Rotas.rotaOperacional(it)) { launchSingleTop = true }
+            // A rota vem de fora (notificação, atalho, outro app): uma rota que o
+            // grafo não conhece abre o Início em vez de fechar o aplicativo.
+            try {
+                controlador.navigate(Rotas.rotaOperacional(it)) { launchSingleTop = true }
+            } catch (_: IllegalArgumentException) {
+                controlador.navigate(Rotas.INICIO) { launchSingleTop = true }
+            }
             aoConsumirRota()
         }
     }

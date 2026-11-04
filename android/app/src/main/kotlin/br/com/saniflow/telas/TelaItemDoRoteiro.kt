@@ -490,7 +490,7 @@ fun TelaItemDoRoteiro(
                     (resposta != null && resposta != RespostaDeItem.NAO_SE_APLICA && item.tipo != TipoDeItem.CONFORMIDADE)) {
                     val fotos = estado.resposta?.anexos.orEmpty().size
                     BotaoDeResposta(
-                        texto = if (fotos == 0) "Tirar foto" else "Tirar outra foto · $fotos registrada(s)",
+                        texto = if (fotos == 0) "Tirar foto" else "Tirar outra foto · " + if (fotos == 1) "1 registrada" else "$fotos registradas",
                         icone = Icons.Outlined.PhotoCamera,
                         escolhido = fotos > 0,
                         cor = cores.acento,
