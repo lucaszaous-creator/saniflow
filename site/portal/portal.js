@@ -197,12 +197,12 @@
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
     financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
     legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
-    etiquetas:'etiquetas.js?v=20261104-1',recall:'recall.js?v=20261101-20'
+    etiquetas:'etiquetas.js?v=20261104-2',recall:'recall.js?v=20261101-20'
   };
   const MODULOS_DA_AREA={
     reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],
     clients:['relatorios','financeiro','clientes'],suppliers:['fornecedores'],legislation:['legislacao'],mural:['mural'],
-    trainings:['relatorios','treinamentos','tutoriais'],lots:['etiquetas'],recall:['relatorios','recall']
+    trainings:['relatorios','treinamentos','tutoriais'],lots:['qr','etiquetas'],recall:['relatorios','recall']
   };
   const BASE_DO_PORTAL=document.currentScript?.src||location.href;
   const scriptsCarregados=new Map(),scriptsProntos=new Set();
@@ -1785,7 +1785,7 @@
     if(action==='enter-demo'){enterDemo();return;}
     if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
-    if(action.startsWith('label-lot:')){const id=action.slice('label-lot:'.length);comModulos(['etiquetas'],()=>labelsManager.abrir(id));return;}
+    if(action.startsWith('label-lot:')){const id=action.slice('label-lot:'.length);comModulos(['qr','etiquetas'],()=>labelsManager.abrir(id));return;}
     if(action.startsWith('routine-')){rotinasManager.acao(action);return;}
     if(action.startsWith('maintenance:')){manutencaoManager.abrir(action.slice('maintenance:'.length));return;}
     if(action.startsWith('maintenance-ticket:')){manutencaoManager.abrirChamado(action.slice('maintenance-ticket:'.length));return;}

@@ -64,7 +64,9 @@ const server=createServer(async(req,res)=>{
       res.writeHead(response.statusCode,response.headers);return res.end(response.rawPayload);
     }
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
-    const path=resolve(root,'.'+(pathname.endsWith('/')?pathname+'index.html':pathname));
+    // QR da etiqueta (/l/<id do lote>): uma página só, que lê o id do endereço (como o rewrite do Caddyfile).
+    const pagina=/^\/l\/[0-9a-f-]{36}$/i.test(pathname)?'/l/index.html':pathname;
+    const path=resolve(root,'.'+(pagina.endsWith('/')?pagina+'index.html':pagina));
     if(!path.startsWith(root+sep)){res.writeHead(403);return res.end();}
     let content=await readFile(path);
     if(path.endsWith('.html'))content=Buffer.from(content.toString()

@@ -109,8 +109,9 @@
     # Ficam: o portal e o que ele carrega de fora de /portal/ (marca,
     # deployment.js, plans.js), a API, a redefinição de senha dos aplicativos e a
     # página pública de alérgenos, cujos QR impressos apontam para este host e
-    # que lê /v1/publico/ na mesma origem.
-    @fora_do_portal not path / /portal /portal/* /v1/* /redefinir-senha /redefinir-senha/* /alergenos /alergenos/* /brand/* /deployment.js /plans.js /favicon.ico /robots.txt /404.html
+    # que lê /v1/publico/ na mesma origem. O mesmo vale para o QR da etiqueta do
+    # lote (/l/<id>, site/l/), que usa os tokens e a fonte do site.
+    @fora_do_portal not path / /portal /portal/* /v1/* /redefinir-senha /redefinir-senha/* /alergenos /alergenos/* /l /l/* /design-tokens.css /fonts/* /brand/* /deployment.js /plans.js /favicon.ico /robots.txt /404.html
     redir @fora_do_portal https://{$SITE_DOMAIN}{uri} 308
     handle /v1/* {
         # Resposta da API com dados da conta: nunca em cache (se a própria API
@@ -133,6 +134,9 @@
         import static_cache
         redir / /portal/ 302
         rewrite /favicon.ico /brand/bopra-mark.png
+        # QR da etiqueta: /l/<id do lote> abre site/l/index.html, que lê o id do endereço.
+        @lote_do_qr path_regexp ^/l/[0-9a-fA-F-]{36}$
+        rewrite @lote_do_qr /l/index.html
         root * /srv/site
         file_server
     }

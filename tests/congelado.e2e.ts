@@ -127,3 +127,43 @@ describe('etiqueta do congelado e descongelamento', { tags: ['portal', 'lotes', 
     await expect(screen.getByRole('row').filter({ hasText: produto })).toHaveCount(2);
   });
 });
+
+describe('QR da etiqueta abre o lote', { tags: ['portal', 'lotes', 'etiquetas', 'qr'], session: 'rt' }, () => {
+  test('com login mostra quem etiquetou; sem login, só o que a etiqueta imprime', async ({ app, screen, browser, agent }) => {
+    const produto = `Molho Q1${sufixo}`;
+    const linha = await loteCongelado(app, screen, browser, produto);
+    await linha.getByRole('button', 'Etiqueta (PDF)').tap();
+    const dialogo = screen.getByRole('dialog', 'Etiqueta do lote');
+    // A prévia já traz o QR do lote.
+    await expect(browser.locator('dialog[open] [data-label-preview] .label-pdf-qr svg')).toHaveCount(1);
+    await browser.waitForDownload(() => dialogo.getByRole('button', 'Baixar PDF').tap());
+    await expect(screen.getByRole('status').filter({ hasText: /1 etiqueta registrada no lote L-/ }).first()).toBeVisible();
+
+    const id = await browser.evaluate(async (nome: string) => {
+      const dados = (await (await fetch('/v1/portal/snapshot', { credentials: 'include' })).json()).dados;
+      return (dados?.lots ?? []).find((l: any) => l.product === nome)?._recordId ?? '';
+    }, produto);
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+
+    await app.open(`/l/${id}`);
+    await expect(screen.getByRole('heading', produto)).toBeVisible();
+    await expect(screen.getByText('Dentro da validade', { exact: true })).toBeVisible();
+    await expect(screen.getByText('Congelado, -18 °C ou menos', { exact: true })).toBeVisible();
+    await expect(screen.getByText('Não recongelar', { exact: true })).toBeVisible();
+    const quem = screen.getByRole('region', 'Quem etiquetou');
+    await expect(quem.getByText('Etiqueta emitida', { exact: true })).toBeVisible();
+    await quem.scrollIntoView();
+    if (!semJev) await agent.assert('A seção "Quem etiquetou" mostra o item "Etiqueta emitida".');
+
+    // Sem sessão o histórico responde 401: a página fica no resumo e oferece a entrada da equipe.
+    await browser.route('**/v1/portal/lote/**', (route: any) => route.fulfill({ status: 401, json: { erro: 'Sessão expirada.' } }));
+    try {
+      await app.open(`/l/${id}?anonimo=${Date.now()}`);
+      await expect(screen.getByRole('heading', produto)).toBeVisible();
+      await expect(screen.getByRole('link', 'Entrar no portal')).toBeVisible();
+      await expect(screen.getByRole('region', 'Quem etiquetou')).toHaveCount(0);
+    } finally {
+      await browser.unrouteAll();
+    }
+  });
+});

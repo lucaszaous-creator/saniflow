@@ -8,6 +8,7 @@ import { runStripePostgresChecks } from '../test/stripe-postgres.integration.mjs
 import { runStripeReadinessPostgresChecks } from '../test/stripe-readiness-postgres.integration.mjs';
 import { runLotRangePostgresChecks } from '../test/lot-range-postgres.integration.mjs';
 import { runPortalChangePostgresChecks } from '../test/portal-change-postgres.integration.mjs';
+import { runLotTracePostgresChecks } from '../test/rastreio-postgres.integration.mjs';
 import { runMemberPostgresChecks } from '../test/member-postgres.integration.mjs';
 import { runSubscriptionPostgresChecks } from '../test/subscription-postgres.integration.mjs';
 
@@ -239,6 +240,7 @@ try{
   check(load.referencia_ms?`Carga HTTP local: p95 <= ${HTTP_RAZAO_MAXIMA}× a referência (SQL + Node) na mesma máquina`:'Carga HTTP local atende referência p95 <= 5s',load.passou);
   cases.push(...await runLotRangePostgresChecks({request,pool,uid}));
   cases.push(...await runPortalChangePostgresChecks({base,origin,pool,uid}));
+  cases.push(...await runLotTracePostgresChecks({pool,uid}));
   cases.push(...await runMemberPostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   cases.push(...await runSubscriptionPostgresChecks({databaseUrl:process.env.SANIFLOW_TEST_DATABASE_URL}));
   // Billing scenarios intentionally replace the domain fixture state.

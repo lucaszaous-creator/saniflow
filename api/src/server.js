@@ -1401,6 +1401,31 @@ app.get('/v1/publico/alergenos/:token',{config:{rateLimit:{max:30,timeWindow:'1 
   return reply.send(alergenosDaPaginaPublica(data));
 });
 
+// Rastreio do lote pelo QR da etiqueta (/l/<id>, site/l/). Sem login, só o que a
+// etiqueta já imprime; com login e acesso aos lotes da unidade, quem gerou cada
+// etiqueta e o histórico (20261104100000_rastreio_do_lote).
+app.get('/v1/publico/lote/:id',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
+  reply.header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow').header('Cache-Control','no-store');
+  const indisponivel=()=>reply.code(404).send({erro:'Este lote não foi encontrado. Confira a etiqueta com a equipe da unidade.'});
+  const id=String(request.params.id||'');
+  if(!uuidText.test(id))return indisponivel();
+  const {data,error}=await client({},request.serviceSignal).rpc('public_lot_summary',{p_lot_id:id.toLowerCase()});
+  if(error){request.log.warn({err:{message:error.message,code:error.code}},'resumo público do lote indisponível');return reply.code(503).send({erro:'Consulta indisponível agora. Tente de novo em instantes.'});}
+  if(!data||typeof data!=='object')return indisponivel();
+  return reply.send(data);
+});
+app.get('/v1/portal/lote/:id/historico',async(request,reply)=>{
+  requireWebOrigin(request);
+  reply.header('Cache-Control','no-store');
+  const id=String(request.params.id||'');
+  if(!uuidText.test(id))throw invalidParameters('id precisa ser um uuid.');
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('portal_lot_history',{p_lot_id:id.toLowerCase()});
+  if(error){request.log.error({code:error.code},'Falha ao carregar o histórico do lote');throw Object.assign(new Error('O histórico do lote não está disponível.'),{statusCode:503});}
+  if(!data||typeof data!=='object')return reply.code(404).send({erro:'Sua conta não tem acesso aos lotes desta unidade.'});
+  return reply.send(data);
+});
+
 // Financeiro da consultoria (varredura G13): despesas, cobranças por mês a partir
 // dos contratos, custo da hora técnica e margem por cliente. Só a gestão.
 Object.assign(gestaoMensagens,{VALOR_INVALIDO:'Informe um valor válido em reais.',CATEGORIA_INVALIDA:'Escolha a categoria da despesa.',
