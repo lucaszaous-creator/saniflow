@@ -53,9 +53,9 @@ describe('produtos: cadastro da cozinha', { tags: ['portal', 'produtos'], sessio
     await expect(screen.getByRole('button', 'Cadastrar insumo')).toBeHidden();
 
     await screen.getByRole('button', 'Novo produto').tap();
-    const dialogo = screen.getByRole('dialog', 'Adicionar produto');
+    const dialogo = screen.getByRole('dialog', 'Novo produto');
     await dialogo.getByRole('textbox', 'Nome do produto').fill(produto);
-    await dialogo.getByRole('textbox', 'Categoria').fill('Guarnição');
+    await dialogo.getByRole('textbox', 'Ou uma categoria nova').fill('Guarnição');
     await dialogo.getByRole('button', 'Salvar produto').tap();
     await expect(screen.getByRole('status').filter({ hasText: 'Produto salvo no catálogo' }).first()).toBeVisible();
 

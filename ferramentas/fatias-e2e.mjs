@@ -36,6 +36,8 @@ const SEGUNDOS = {
   'produtos-cozinha': 5,
   // congelado: medido na rodada local de 04/11/2026, com o QR (18,8 s no desktop, 23,5 s no celular).
   congelado: 21,
+  // etiquetar: medido na rodada local de 04/11/2026 (11,2 s no desktop, 17,0 s no celular).
+  etiquetar: 14,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];

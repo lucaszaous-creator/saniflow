@@ -295,10 +295,10 @@ async function novaUnidade(app: any, screen: any, nome: string) {
 async function novoProduto(app: any, screen: any, browser: any, nome: string, unidade: string) {
   await app.open('/portal/#products');
   await screen.getByRole('button', 'Novo produto').tap();
-  const dialogo = screen.getByRole('dialog', 'Adicionar produto');
+  const dialogo = screen.getByRole('dialog', 'Novo produto');
   await dialogo.getByRole('textbox', 'Nome do produto').fill(nome);
   await escolherNoDialogo(browser, 'unit', unidade);
-  await dialogo.getByRole('textbox', 'Categoria').fill('Molhos');
+  await dialogo.getByRole('textbox', 'Ou uma categoria nova').fill('Molhos');
   await dialogo.getByRole('button', 'Salvar produto').tap();
   await expect(dialogo).toBeHidden();
 }

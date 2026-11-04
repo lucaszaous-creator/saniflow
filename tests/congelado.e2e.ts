@@ -35,10 +35,10 @@ async function loteCongelado(app: any, screen: any, browser: any, produto: strin
   await expect(screen.getByRole('heading', 'Produtos e fichas técnicas')).toBeVisible();
   await focarUnidade(browser);
   await screen.getByRole('button', 'Novo produto').tap();
-  const novoProduto = screen.getByRole('dialog', 'Adicionar produto');
+  const novoProduto = screen.getByRole('dialog', 'Novo produto');
   await novoProduto.getByRole('textbox', 'Nome do produto').fill(produto);
   await escolherNoDialogo(browser, 'unit', UNIDADE);
-  await novoProduto.getByRole('textbox', 'Categoria').fill('Molho');
+  await novoProduto.getByRole('textbox', 'Ou uma categoria nova').fill('Molho');
   await novoProduto.getByRole('button', 'Salvar produto').tap();
   await expect(novoProduto).toBeHidden();
 
@@ -79,8 +79,8 @@ describe('etiqueta do congelado e descongelamento', { tags: ['portal', 'lotes', 
 
     await linha.getByRole('button', 'Descongelar').tap();
     const dialogo = screen.getByRole('dialog', 'Iniciar descongelamento');
-    // Produto sem regra de descongelamento: vale a sugestão de 24 h, e a tela diz isso.
-    await expect(dialogo.getByText(/Consumir até .*24 h em 0 a 5 °C, sugestão de implantação/)).toBeVisible();
+    // O cadastro já sugere 24 h de descongelamento; a validade sai da regra do produto, e a tela diz isso.
+    await expect(dialogo.getByText(/Consumir até .*24 h em 0 a 5 °C, pela regra do produto/)).toBeVisible();
     await expect(dialogo.getByRole('spinbutton', 'Quantidade a descongelar')).toHaveValue('4');
     await dialogo.getByRole('button', 'Iniciar descongelamento').tap();
     await expect(screen.getByRole('status').filter({ hasText: 'O lote congelado foi encerrado' }).first()).toBeVisible();

@@ -16,6 +16,8 @@ object Rotas {
     const val INICIO = "inicio"
     const val NOVA_ETIQUETA = "nova-etiqueta"
     const val NOVO_LOTE = "novo-lote"
+    /** Etiquetar: vários produtos, um lote cada, e as etiquetas de uma vez (aba Produção). */
+    const val ETIQUETAR = "etiquetar"
     const val VALIDADES = "validades"
     const val TEMPERATURAS = "temperaturas"
     const val VISITAS = "visitas"
@@ -146,7 +148,7 @@ object Rotas {
      */
     val abas = listOf(
         Aba(INICIO, "Início"),
-        Aba(NOVO_LOTE, "Produção"),
+        Aba(ETIQUETAR, "Produção"),
         Aba(VALIDADES, "Validades"),
         Aba(TEMPERATURAS, "Temperaturas"),
         Aba(VISITAS, "Visitas")

@@ -92,7 +92,7 @@ app/src/main/kotlin/br/com/saniflow/
 |---|---|---|
 | Início | `TelaInicio.kt`, `InicioDeCampo.kt`, `InicioDaCozinha.kt` | Por perfil: dia, alertas, conformidade, carteira e equipe (RT e nutricionista); turno e tarefas (cozinha); resumo somente leitura (cliente) |
 | Mais | `TelaMais.kt` | Busca local (lote, ficha, unidade, pessoa) e módulos agrupados com estado |
-| Produção | `TelaNovoLote.kt` | Registro de lote, quantidade e validade, com rastreio e fila offline |
+| Produção | `TelaEtiquetar.kt`, `TelaNovoLote.kt` | Etiquetar: vários produtos de uma vez, um lote cada e as etiquetas num trabalho só; o passo a passo registra um lote com quantidade e unidade |
 | Validades | `TelaValidades.kt` | Semáforo por câmara, prateleira e lote |
 | Rastreio | `TelaRastreio.kt` | Histórico completo na leitura do QR |
 | Visitas | `TelaVisitas.kt` | Abertura com escolha do modelo vigente e histórico de vistorias |
@@ -130,9 +130,18 @@ e do iOS que `conferir-telas.py` cobra; a barra do Android vem de `Rotas.abasDe(
 
 ## Produção e impressão de etiquetas
 
-A aba **Produção** registra um lote com produto, conservação, quantidade, unidade de medida,
-validade e autoria, sem depender de impressora: registrar o lote não cria trabalho de
-impressão (`ProducaoSemImpressaoTest`). A etiqueta sai quando a pessoa pede, na tela do lote:
+A aba **Produção** abre o **Etiquetar** (`TelaEtiquetar.kt`): busca, filtro por categoria e
+"Mais usados" (pelos lotes ativos da unidade), −/+ em cada produto e uma revisão com a
+conservação e a validade calculada pela regra do produto. "Imprimir N etiquetas" registra um
+lote por produto (a quantidade do lote é o número de etiquetas, em `un.`) e põe todas num
+trabalho só da impressora padrão (`RepositorioDeImpressao.enfileirarVarios`); sem impressora
+escolhida, abre Mais › Impressoras antes de criar qualquer lote. Em Validades, "Reimprimir
+vários lotes" marca os lotes e reimprime de uma vez, com o motivo pedido uma vez só.
+
+"Registrar lote passo a passo" (`TelaNovoLote.kt`) registra um lote com produto, conservação,
+quantidade, unidade de medida, validade e autoria, sem depender de impressora: registrar o lote
+não cria trabalho de impressão (`ProducaoSemImpressaoTest`). A etiqueta sai quando a pessoa
+pede, na tela do lote:
 
 - **Imprimir na impressora:** direto na térmica padrão do aparelho (Mais › Impressoras),
   por Bluetooth já pareado no Android ou por Wi-Fi/cabo na porta 9100. Cada impressora guarda

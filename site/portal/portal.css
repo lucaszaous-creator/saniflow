@@ -1375,3 +1375,53 @@ td .inline-unit{gap:12px}
 @media(prefers-reduced-motion:reduce){.tutorial-hero-capa img,.tutorial-capa img,.tutorial-play{transition:none}}
 .tutorial-dialog .dialog-head::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5.5v13l10.5-6.5z'/%3E%3C/svg%3E")}
 .tutorial-player video{background:var(--sf-papel2)}
+
+/* Etiquetar e cadastro de produto (proposta aprovada em 04/11/2026). */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.et-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.et-catalogo{display:grid;gap:14px;min-width:0}
+.et-busca input{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--sf-linhaForte);border-radius:16px;background:#fff;color:var(--sf-tinta);font:500 15px var(--texto)}
+.et-busca input:focus-visible{outline:3px solid var(--sf-acento);outline-offset:2px}
+.et-filtros{display:flex;flex-wrap:wrap;gap:8px}
+.et-chip,.et-chip-radio span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--sf-linhaForte);border-radius:14px;background:#fff;color:var(--sf-tinta);font:500 14px/1.2 var(--texto);cursor:pointer}
+.et-chip[aria-pressed="true"],.et-chip-radio input:checked+span{border-color:var(--sf-acento);background:var(--sf-acento);color:#fff;font-weight:600}
+.et-chip:focus-visible,.et-chip-radio input:focus-visible+span{outline:3px solid var(--sf-acento);outline-offset:2px}
+.et-chip-radio{position:relative}.et-chip-radio input{position:absolute;opacity:0;width:1px;height:1px}
+.et-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.et-card{display:flex;flex-direction:column;gap:3px;padding:16px;border:1px solid var(--sf-linha);border-radius:20px;background:#fff}
+.et-card b{font-size:15px;color:var(--sf-tinta)}
+.et-card-on{border-color:var(--sf-acento);box-shadow:inset 0 0 0 1px var(--sf-acento)}
+.et-card-meta{color:var(--sf-tinta3);font-size:13px}
+.et-card-aviso{margin-top:8px;color:var(--sf-atencao);font-size:13px;font-weight:600}
+.et-stepper{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.et-stepper button,.et-adicionar{min-width:44px;min-height:44px;border:1px solid var(--sf-linhaForte);border-radius:12px;background:#fff;color:var(--sf-tinta);font:600 20px var(--texto);cursor:pointer}
+.et-stepper output{font:700 18px var(--dado)}
+.et-stepper .et-mais{border-color:var(--sf-acento);background:var(--sf-acento);color:#fff}
+.et-adicionar{margin-top:10px;font-size:15px;color:var(--sf-acento)}
+.et-stepper button:focus-visible,.et-adicionar:focus-visible{outline:3px solid var(--sf-acento);outline-offset:2px}
+.et-lista{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:24px;background:var(--sf-noite);color:#fff}
+.et-lista h2{margin:0;font:800 22px var(--display);letter-spacing:-.03em}
+.et-lista ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.et-linha{display:grid;gap:6px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.08)}
+.et-linha-topo{display:flex;justify-content:space-between;gap:10px}
+.et-qtd{font:700 15px var(--dado)}
+.et-linha-meta,.et-vazia,.et-nota{color:var(--sf-noiteTexto);font-size:13px;margin:0}
+.et-linha-meta b{color:#fff;font-family:var(--dado)}
+.et-conservacao,.et-formato{display:grid;gap:5px;color:var(--sf-noiteTexto);font-size:13px;font-weight:600}
+.et-conservacao select,.et-formato select{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#fff;color:var(--sf-tinta);font:500 14px var(--texto)}
+.et-acoes{display:grid;gap:8px}
+.et-acoes .button{min-height:48px;justify-content:center}
+.et-acoes .inline-link{justify-self:start;color:#fff;min-height:44px}
+.et-erro{margin:0;padding:10px 12px;border-radius:12px;background:var(--sf-criticoFundo);color:var(--sf-critico);font-size:13px;font-weight:600}
+.produto-prazos{margin:4px 0 0;color:var(--sf-tinta2);font-size:13px}
+.form-fieldset{display:grid;gap:10px;margin:0;padding:14px;border:1px solid var(--sf-linha);border-radius:16px}
+.form-fieldset legend{padding:0 6px;color:var(--sf-tinta2);font-size:13px;font-weight:700}
+.prazo-linha{display:grid;grid-template-columns:minmax(0,1fr) 96px 104px;gap:8px;align-items:center}
+.prazo-linha input[type=number],.prazo-linha select{min-height:44px;padding:0 10px;border:1px solid var(--sf-linha);border-radius:12px;background:#fff;font:600 14px var(--dado)}
+.prazo-marca{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--sf-tinta);font-size:14px;font-weight:600}
+.prazo-marca input{width:20px;height:20px;accent-color:var(--sf-acento)}
+.lote-marca{width:20px;height:20px;accent-color:var(--sf-acento)}
+.lotes-barra{position:sticky;bottom:16px;z-index:5;display:flex;align-items:center;gap:16px;width:max-content;max-width:100%;margin:14px auto 0;padding:10px 12px 10px 20px;border-radius:20px;background:var(--sf-noite);color:#fff;box-shadow:0 18px 40px -20px rgba(11,19,36,.6)}
+.lotes-barra .button{min-height:44px}.lotes-barra .inline-link{color:#fff;min-height:44px}
+@media(max-width:1100px){.et-layout{grid-template-columns:1fr}.et-lista{position:static}.et-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.et-grade{grid-template-columns:1fr}.lotes-barra{flex-wrap:wrap;width:auto}.prazo-linha{grid-template-columns:1fr 84px 96px}}

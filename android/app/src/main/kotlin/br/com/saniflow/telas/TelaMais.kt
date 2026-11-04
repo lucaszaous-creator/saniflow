@@ -219,7 +219,7 @@ fun TelaMais(
     val gestao = estado.perfil.veCusto
     val grupos = listOf(
         "Operação" to listOfNotNull(
-            ModuloDeMais("Produção e lotes", "Registrar lote", Icons.Outlined.Inventory2) { aoAbrir(DestinoDeMais.PRODUCAO) }.takeIf { campo },
+            ModuloDeMais("Produção e lotes", "Etiquetar o que foi produzido", Icons.Outlined.Inventory2) { aoAbrir(DestinoDeMais.PRODUCAO) }.takeIf { campo },
             ModuloDeMais("Validades", null, Icons.Outlined.Schedule) { aoAbrir(DestinoDeMais.VALIDADES) }.takeIf { campo },
             ModuloDeMais("Temperaturas", null, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.TEMPERATURAS) }.takeIf { campo },
             ModuloDeMais("Plano de ação", estado.modulos.planoDeAcao, Icons.Outlined.Assignment) { aoAbrir(DestinoDeMais.PLANO_DE_ACAO) },

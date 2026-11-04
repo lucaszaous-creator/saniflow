@@ -122,9 +122,9 @@ describe('portal por dentro', { tags: ['portal', 'areas'], session: 'rt' }, () =
   test('Fichas técnicas: cadastra um produto', async ({ app, screen }) => {
     await app.open('/portal/#products');
     await screen.getByRole('button', 'Novo produto').tap();
-    const dialogo = screen.getByRole('dialog', 'Adicionar produto');
+    const dialogo = screen.getByRole('dialog', 'Novo produto');
     await dialogo.getByRole('textbox', 'Nome do produto').fill('Molho de tomate da casa');
-    await dialogo.getByRole('textbox', 'Categoria').fill('Molhos');
+    await dialogo.getByRole('textbox', 'Ou uma categoria nova').fill('Molhos');
     await dialogo.getByRole('button', 'Salvar produto').tap();
     await expect(dialogo).toBeHidden();
     await expect(screen.getByRole('main').getByText('Molho de tomate da casa').first()).toBeVisible();

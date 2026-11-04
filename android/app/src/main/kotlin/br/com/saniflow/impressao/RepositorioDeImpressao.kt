@@ -103,38 +103,56 @@ class RepositorioDeImpressao(
         motivo: MotivoDeReimpressao?,
         nomeDaUnidade: String,
         em: Instant = Instant.now()
+    ): Result<Id> = enfileirarVarios(listOf(Pedido(loteId, copias, motivo)), formato, nomeDaUnidade, em)
+
+    /** Um lote da fila: quantas etiquetas e, na reimpressão, o motivo. */
+    data class Pedido(val loteId: Id, val copias: Int, val motivo: MotivoDeReimpressao?)
+
+    /**
+     * Enfileira as etiquetas de vários lotes num trabalho só (Etiquetar e
+     * reimpressão em lote, proposta aprovada em 04/11/2026). A conferência dos
+     * campos obrigatórios acontece aqui, antes de a fila existir: deixar para o
+     * envio produziria uma fila com itens que nunca vão imprimir.
+     */
+    suspend fun enfileirarVarios(
+        pedidos: List<Pedido>,
+        formato: FormatoDeEtiqueta,
+        nomeDaUnidade: String,
+        em: Instant = Instant.now()
     ): Result<Id> = runCatching {
         if (permissaoDeEscrita.bloqueiaEscrita()) throw SecurityException("Entre com uma conta autorizada para registrar operações.")
         require(!formato.emFolhaA4) { "A impressora térmica imprime etiqueta avulsa: 60 × 40 ou 100 × 50 mm." }
-        require(copias in 1..200) { "Informe de 1 a 200 cópias." }
+        require(pedidos.isNotEmpty()) { "Nada a imprimir." }
+        require(pedidos.all { it.copias in 1..200 }) { "Informe de 1 a 200 cópias por lote." }
         val impressora = dao.impressoraPadrao() ?: error("Escolha a impressora em Mais › Impressoras.")
-        val lote = lotes.buscar(loteId) ?: error("Lote indisponível neste aparelho.")
-        require(lote.etiquetasImpressas == 0 || motivo != null) { "Escolha o motivo da reimpressão." }
-        val etiqueta = etiquetaDoLote(loteId, nomeDaUnidade) ?: error("Lote indisponível neste aparelho.")
-        val faltas = ConferenciaDeEtiqueta.faltas(etiqueta)
-        if (faltas.isNotEmpty()) error(faltas.joinToString("; ") { it.motivo })
-
+        val itens = pedidos.mapIndexed { ordem, pedido ->
+            val lote = lotes.buscar(pedido.loteId) ?: error("Lote indisponível neste aparelho.")
+            require(lote.etiquetasImpressas == 0 || pedido.motivo != null) { "Escolha o motivo da reimpressão do lote ${lote.codigo}." }
+            val etiqueta = etiquetaDoLote(pedido.loteId, nomeDaUnidade) ?: error("Lote indisponível neste aparelho.")
+            val faltas = ConferenciaDeEtiqueta.faltas(etiqueta)
+            if (faltas.isNotEmpty()) error("${lote.codigo}: ${faltas.joinToString("; ") { it.motivo }}")
+            lote to ItemDeImpressaoEntidade(
+                id = Id.novo().valor,
+                trabalhoId = "",
+                loteId = pedido.loteId.valor,
+                descricao = "${lote.nomeDoProduto} · ${if (pedido.copias == 1) "1 etiqueta" else "${pedido.copias} etiquetas"}",
+                quantidade = pedido.copias,
+                ordem = ordem,
+                motivo = pedido.motivo?.name,
+                formato = formato.name
+            )
+        }
         val trabalhoId = Id.novo()
+        val primeiro = itens.first().first
         dao.salvarFila(
             TrabalhoDeImpressaoEntidade(
                 id = trabalhoId.valor,
-                unidadeId = lote.unidadeId.valor,
-                nome = "${lote.codigo} · ${lote.nomeDoProduto}",
+                unidadeId = primeiro.unidadeId.valor,
+                nome = if (itens.size == 1) "${primeiro.codigo} · ${primeiro.nomeDoProduto}" else "${itens.size} lotes",
                 impressora = impressora.nome,
                 criadoEm = em
             ),
-            listOf(
-                ItemDeImpressaoEntidade(
-                    id = Id.novo().valor,
-                    trabalhoId = trabalhoId.valor,
-                    loteId = loteId.valor,
-                    descricao = "${lote.nomeDoProduto} · ${if (copias == 1) "1 etiqueta" else "$copias etiquetas"}",
-                    quantidade = copias,
-                    ordem = 0,
-                    motivo = motivo?.name,
-                    formato = formato.name
-                )
-            )
+            itens.map { it.second.copy(trabalhoId = trabalhoId.valor) }
         )
         trabalhoId
     }

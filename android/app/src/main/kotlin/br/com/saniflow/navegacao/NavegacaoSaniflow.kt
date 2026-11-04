@@ -98,6 +98,7 @@ import br.com.saniflow.telas.TelaProduto
 import br.com.saniflow.telas.TelaProdutos
 import br.com.saniflow.telas.TelaImpressoras
 import br.com.saniflow.telas.TelaNovoLote
+import br.com.saniflow.telas.TelaEtiquetar
 import br.com.saniflow.telas.TelaRastreio
 import br.com.saniflow.telas.TelaResfriamento
 import br.com.saniflow.telas.TelaTemperaturas
@@ -190,7 +191,7 @@ fun NavegacaoSaniflow(
                             aoAbrirValidades = { abrir(Rotas.VALIDADES) },
                             aoAbrirDocumentos = { controlador.navigate(Rotas.DOCUMENTOS) },
                             aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
-                            aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
+                            aoRegistrarLote = { abrir(Rotas.ETIQUETAR) },
                             aoNovoCompromisso = { controlador.navigate(Rotas.compromisso(null)) },
                             aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) },
                             aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
@@ -199,6 +200,15 @@ fun NavegacaoSaniflow(
                             aoAbrirOcorrencias = { controlador.navigate(Rotas.OCORRENCIAS) },
                             aoAbrirManutencao = { id -> controlador.navigate(id?.let(Rotas::manutencao) ?: Rotas.EQUIPAMENTOS) }
                         )
+                    )
+                }
+
+                composable(Rotas.ETIQUETAR) {
+                    TelaEtiquetar(
+                        aoAbrirImpressoras = { controlador.navigate(Rotas.IMPRESSORAS) },
+                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
+                        aoRegistrarPassoAPasso = { abrir(Rotas.NOVO_LOTE) },
+                        aoVoltar = voltarSeEmpilhada(Rotas.ETIQUETAR)
                     )
                 }
 
@@ -213,7 +223,8 @@ fun NavegacaoSaniflow(
                 composable(Rotas.VALIDADES) {
                     TelaValidades(
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
-                        aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
+                        aoRegistrarLote = { abrir(Rotas.ETIQUETAR) },
+                        aoAbrirImpressoras = { controlador.navigate(Rotas.IMPRESSORAS) },
                         aoVoltar = voltarSeEmpilhada(Rotas.VALIDADES)
                     )
                 }
@@ -230,7 +241,7 @@ fun NavegacaoSaniflow(
                     TelaMais(
                         aoAbrir = { destino ->
                             when (destino) {
-                                DestinoDeMais.PRODUCAO -> abrir(Rotas.NOVO_LOTE)
+                                DestinoDeMais.PRODUCAO -> abrir(Rotas.ETIQUETAR)
                                 DestinoDeMais.VALIDADES -> abrir(Rotas.VALIDADES)
                                 DestinoDeMais.TEMPERATURAS -> abrir(Rotas.TEMPERATURAS)
                                 DestinoDeMais.PLANO_DE_ACAO -> abrir(Rotas.PLANO_DE_ACAO)
@@ -796,7 +807,7 @@ private fun contadorDaAba(rota: String, contadores: RepositorioDoPainel.Contador
 @Composable
 private fun iconeDaAba(rota: String): Painter = when (rota) {
     Rotas.INICIO -> painterResource(R.drawable.ic_aba_inicio)
-    Rotas.NOVO_LOTE -> painterResource(R.drawable.ic_aba_etiquetar)
+    Rotas.ETIQUETAR, Rotas.NOVO_LOTE -> painterResource(R.drawable.ic_aba_etiquetar)
     Rotas.VALIDADES -> painterResource(R.drawable.ic_aba_validades)
     Rotas.TEMPERATURAS -> painterResource(R.drawable.ic_aba_temperaturas)
     Rotas.AGENDA -> rememberVectorPainter(Icons.Outlined.CalendarMonth)

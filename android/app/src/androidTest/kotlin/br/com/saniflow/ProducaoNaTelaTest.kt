@@ -69,6 +69,10 @@ class ProducaoNaTelaTest {
                 app.repositorioDeCadastro.resumoDaUnidade(Semente.UNIDADE, "Vila Nova", LocalDateTime.now()).lotesAtivos
             }
             abrirNoMais("Produção e lotes")
+            // Produção abre o Etiquetar; o registro de um lote com quantidade em kg segue no passo a passo.
+            tela.waitUntil(15_000) { tela.onAllNodesWithText("Escolha o que foi produzido").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNode(rolagemVertical).performScrollToNode(hasText("Registrar lote passo a passo"))
+            tela.onNodeWithText("Registrar lote passo a passo").performClick()
             tela.waitUntil(15_000) {
                 tela.onAllNodes(hasText("Avançar") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
             }
@@ -96,7 +100,9 @@ class ProducaoNaTelaTest {
             tela.onNodeWithText("Rastreio do lote").assertIsDisplayed()
             tela.onNodeWithText("2,5 kg").assertIsDisplayed()
             tela.onNodeWithContentDescription("Voltar").performClick()
-            // Produção não é aba da responsável técnica: a tela tem voltar, e volta ao Mais.
+            // Do passo a passo volta ao Etiquetar; Produção não é aba da responsável técnica, então ele também tem voltar, e volta ao Mais.
+            tela.onNodeWithContentDescription("Voltar").performClick()
+            tela.onNodeWithText("Escolha o que foi produzido").assertIsDisplayed()
             tela.onNodeWithContentDescription("Voltar").performClick()
             tela.onNodeWithContentDescription("Início").performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }

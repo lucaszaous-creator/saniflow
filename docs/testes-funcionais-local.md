@@ -86,7 +86,7 @@ O emulador Android usa 1284 × 2778 pixels e densidade 480, equivalentes a
 428 × 926 dp na área total: a proporção solicitada do iPhone 13 Pro Max,
 executando Android API 36. A interface usa painéis brancos, listas compactas,
 verde nas ações e cinco abas. **Minha conta → Trocar unidade** permite voltar à carteira.
-**Registrar lote** percorre Produto → Prazo → Quantidade, com revisão antes da gravação.
+**Produção** abre o Etiquetar: escolha os produtos com −/+, revise e imprima; **Registrar lote passo a passo** percorre Produto → Prazo → Quantidade, com revisão antes da gravação.
 A apresentação do primeiro acesso pode ser pulada em **Agora não** e reaberta em
 **Conhecer o app**. O aplicativo guarda a conclusão por perfil neste aparelho.
 Em **Todos os módulos**, a dashboard expande os acessos de gestão.
