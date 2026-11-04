@@ -131,4 +131,56 @@ describe('SEO das páginas públicas', { tags: ['seo', 'site'] }, () => {
     await screen.getByRole('heading', { level: 1 }).scrollIntoView();
     await agent.assert('o título "Glosario de inocuidad alimentaria y buenas prácticas" aparece no topo da página', { vision: 'only' });
   });
+
+  // GEO: a página mais forte do site leva aos guias das normas (as buscas de
+  // maior volume), a página Sobre diz o que é o Bopra e como os guias são
+  // feitos, e os guias-pilar declaram a norma como entidade (Legislation).
+  test('a landing leva aos guias das normas e ao Sobre, e os guias-pilar declaram a norma', async ({ app, browser, screen }) => {
+    const caminhos = (seletor: string) => browser.evaluate((s) => [...document.querySelectorAll<HTMLAnchorElement>(`${s} a[href]`)].map((a) => new URL(a.href).pathname), seletor);
+    await app.open('/');
+    const normas = await caminhos('#normas');
+    for (const guia of ['rdc-216-resumo', 'manual-de-boas-praticas', 'pops-obrigatorios-rdc-216', 'rdc-275-resumo']) {
+      expect(normas, `a seção de guias da landing liga ${guia}`).toContain(`/guias/${guia}.html`);
+    }
+    expect(await caminhos('footer'), 'o rodapé da landing liga o Sobre').toContain('/sobre.html');
+    const perguntas = await browser.evaluate(() => [...document.querySelectorAll('#perguntas summary')].map((s) => s.textContent?.trim()));
+    expect(perguntas[0], 'a primeira pergunta do FAQ define o Bopra').toBe('O que é o Bopra?');
+
+    await app.open('/es/');
+    expect(await caminhos('#normas'), 'a landing em espanhol liga o resumen da NOM-251').toContain('/es/guias/nom-251-ssa1-2009-resumen.html');
+    expect(await caminhos('footer'), 'o rodapé em espanhol liga o Acerca de').toContain('/es/acerca.html');
+
+    await app.open('/sobre.html');
+    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Sobre o Bopra');
+    await expect(screen.getByRole('heading', { name: 'Como fazemos os guias' })).toBeVisible();
+
+    await app.open('/guias/rdc-275-resumo.html');
+    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('RDC 275/2002: resumo dos POPs e da lista de verificação');
+    const dados = await browser.evaluate(() => {
+      const grafo = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}')['@graph'] ?? [];
+      const artigo = grafo.find((n: { '@type': string }) => n['@type'] === 'Article');
+      const lei = grafo.find((n: { '@type': string }) => n['@type'] === 'Legislation');
+      return {
+        imagem: document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content ?? '',
+        lei: lei?.legislationIdentifier ?? '',
+        sobre: (artigo?.about ?? []).map((a: { '@id': string }) => a['@id']),
+        idLei: lei?.['@id'] ?? '',
+      };
+    });
+    expect(dados.imagem, 'imagem de compartilhamento do guia').toMatch(/brand\/bopra-app-icon\.png$/);
+    expect(dados.lei).toBe('RDC nº 275/2002');
+    expect(dados.sobre, 'o Article aponta para a norma').toContain(dados.idLei);
+  });
+
+  test('o Jev vê os cartões das normas na seção de guias da landing', {
+    tags: ['jev'],
+    ...(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY ? {} : { skip: 'sem TYPESAFE_AI_API_KEY' }),
+  }, async ({ app, agent, browser, screen }) => {
+    await browser.emulateMedia({ reducedMotion: 'reduce' });
+    await app.open('/');
+    const cartao = screen.getByRole('link', { name: /RDC 216\/2004: resumo do que a norma exige/ });
+    await cartao.scrollIntoView();
+    await expect(cartao).toBeVisible();
+    await agent.assert('aparece um cartão com o título "RDC 216/2004: resumo do que a norma exige"', { vision: 'only' });
+  });
 });

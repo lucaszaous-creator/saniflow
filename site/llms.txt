@@ -4,40 +4,49 @@
 
 ## Páginas
 
-- [Bopra — página inicial e planos](https://bopra.example/): visão geral da plataforma, módulos, planos e perguntas frequentes.
-- [Guias de boas práticas](https://bopra.example/guias/): índice dos guias técnicos.
-- [Controle de validade de alimentos manipulados](https://bopra.example/guias/controle-de-validade-alimentos-manipulados.html): identificação, prazos, PVPS e registro de descarte segundo a RDC 216/2004.
-- [Planilha de temperatura da geladeira (RDC 216)](https://bopra.example/guias/planilha-temperatura-geladeira-rdc-216.html): campos da planilha, referências de temperatura com fonte e conduta diante de desvios.
-- [Etiqueta de alimentos manipulados](https://bopra.example/guias/etiqueta-de-manipulados-anvisa.html): campos mínimos exigidos pela RDC 216/2004 e campos recomendados.
-- [Checklist de boas práticas: RDC 216 e RDC 275](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html): diferença entre as normas, adaptação da lista de verificação e acompanhamento de não conformidades.
-- [Glossário de boas práticas e segurança alimentar](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html): definições curtas de Boas Práticas, RT, POP, APPCC, PCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.
-- [Como escolher um software de boas práticas e segurança alimentar](https://bopra.example/guias/como-escolher-software-boas-praticas.html): dez critérios de avaliação, perguntas para o fornecedor, erros comuns e limites atuais do Bopra.
-- [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html): comparação em sete critérios e quando cada meio de registro faz sentido.
-- [Manual de Boas Práticas: o que é, o que deve conter e como elaborar](https://bopra.example/guias/manual-de-boas-praticas.html): definição e obrigatoriedade pela RDC 216/2004, modelo de seções com o item da norma, passo a passo e revisão.
-- [RDC 216/2004: resumo do que a norma exige](https://bopra.example/guias/rdc-216-resumo.html): âmbito, capítulos 4.1 a 4.12 com o número de cada item, temperaturas e prazos, registros exigidos e a alteração pela RDC 52/2014.
-- [POPs obrigatórios da RDC 216: quais são e como escrever](https://bopra.example/guias/pops-obrigatorios-rdc-216.html): os quatro POPs do item 4.11.4, conteúdo mínimo de cada um, diferença para os oito POPs da RDC 275/2002 e registros.
+Cada página tem uma versão em Markdown no mesmo endereço com `.md` no fim (ou `index.html.md` nas pastas), indicada entre parênteses.
+
+- [Bopra — página inicial e planos](https://bopra.example/) ([Markdown](https://bopra.example/index.html.md)): visão geral da plataforma, módulos, planos e perguntas frequentes.
+- [Guias de boas práticas](https://bopra.example/guias/) ([Markdown](https://bopra.example/guias/index.html.md)): índice dos guias técnicos.
+- [Controle de validade de alimentos manipulados](https://bopra.example/guias/controle-de-validade-alimentos-manipulados.html) ([Markdown](https://bopra.example/guias/controle-de-validade-alimentos-manipulados.html.md)): identificação, prazos, PVPS e registro de descarte segundo a RDC 216/2004.
+- [Planilha de controle de temperatura de geladeira (RDC 216)](https://bopra.example/guias/planilha-temperatura-geladeira-rdc-216.html) ([Markdown](https://bopra.example/guias/planilha-temperatura-geladeira-rdc-216.html.md)): campos da planilha, referências de temperatura com fonte e conduta diante de desvios.
+- [Etiqueta de validade de alimentos manipulados](https://bopra.example/guias/etiqueta-de-manipulados-anvisa.html) ([Markdown](https://bopra.example/guias/etiqueta-de-manipulados-anvisa.html.md)): campos mínimos exigidos pela RDC 216/2004 e campos recomendados.
+- [Checklist de boas práticas: RDC 216 e RDC 275](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html) ([Markdown](https://bopra.example/guias/checklist-boas-praticas-rdc-216-275.html.md)): diferença entre as normas, adaptação da lista de verificação e acompanhamento de não conformidades.
+- [Glossário de boas práticas e segurança alimentar](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html) ([Markdown](https://bopra.example/guias/glossario-boas-praticas-seguranca-alimentar.html.md)): definições curtas de Boas Práticas, RT, POP, APPCC, PCC, PVPS, não conformidade, ação corretiva, lote, rastreabilidade, RDC 216/2004 e RDC 275/2002.
+- [Software para nutricionista RT: como escolher um software de boas práticas](https://bopra.example/guias/como-escolher-software-boas-praticas.html) ([Markdown](https://bopra.example/guias/como-escolher-software-boas-praticas.html.md)): dez critérios de avaliação, perguntas para o fornecedor, erros comuns e limites atuais do Bopra.
+- [Planilha, papel ou aplicativo para boas práticas](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html) ([Markdown](https://bopra.example/guias/planilha-papel-ou-aplicativo-boas-praticas.html.md)): comparação em sete critérios e quando cada meio de registro faz sentido.
+- [Manual de Boas Práticas: o que é, o que deve conter e como elaborar](https://bopra.example/guias/manual-de-boas-praticas.html) ([Markdown](https://bopra.example/guias/manual-de-boas-praticas.html.md)): definição e obrigatoriedade pela RDC 216/2004, modelo de seções com o item da norma, passo a passo e revisão.
+- [RDC 216/2004: resumo do que a norma exige](https://bopra.example/guias/rdc-216-resumo.html) ([Markdown](https://bopra.example/guias/rdc-216-resumo.html.md)): âmbito, capítulos 4.1 a 4.12 com o número de cada item, temperaturas e prazos, registros exigidos e a alteração pela RDC 52/2014.
+- [POPs obrigatórios da RDC 216: quais são e como escrever](https://bopra.example/guias/pops-obrigatorios-rdc-216.html) ([Markdown](https://bopra.example/guias/pops-obrigatorios-rdc-216.html.md)): os quatro POPs do item 4.11.4, conteúdo mínimo de cada um, diferença para os oito POPs da RDC 275/2002 e registros.
+- [RDC 275/2002: resumo dos POPs e da lista de verificação](https://bopra.example/guias/rdc-275-resumo.html) ([Markdown](https://bopra.example/guias/rdc-275-resumo.html.md)): a quem se aplica, os oito POPs do item 4.1.1, monitoramento e registros (5.1 a 5.4), os cinco blocos do Anexo II e a classificação em Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).
+- [POP de higienização de instalações, equipamentos e móveis](https://bopra.example/guias/pop-higienizacao-instalacoes-equipamentos.html) ([Markdown](https://bopra.example/guias/pop-higienizacao-instalacoes-equipamentos.html.md)): limpeza, desinfecção e higienização (itens 2.6 a 2.8), exigências da seção 4.2, conteúdo mínimo do item 4.11.5, modelo para copiar e registros.
 
 ## Español (América Latina)
 
-Bopra para América Latina está en acceso anticipado: la plataforma todavía está en portugués y la versión en español está en preparación. Precios de lanzamiento por organización, en dólares: Esencial US$19/mes (1 unidad, 3 miembros activos), Profesional US$49/mes (5 unidades, 15 miembros activos) y Red US$119/mes (20 unidades, 50 miembros activos). Cubre buenas prácticas de manufactura (BPM), HACCP/APPCC según el Codex Alimentarius y la normativa sanitaria de cada país.
+Bopra para América Latina está en acceso anticipado: la plataforma todavía está en portugués y la versión en español está en preparación. Precios de lanzamiento por organización, en dólares: Esencial US$19/mes (1 local, 3 miembros activos), Profesional US$49/mes (5 locales, 15 miembros activos) y Red US$119/mes (20 locales, 50 miembros activos). Cubre buenas prácticas de manufactura (BPM), HACCP/APPCC según el Codex Alimentarius y la normativa sanitaria de cada país.
 
-- [Bopra en español — inicio, planes y acceso anticipado](https://bopra.example/es/): qué es, para quién, precios en US$ y preguntas frecuentes.
-- [Guías de buenas prácticas en inocuidad alimentaria](https://bopra.example/es/guias/): índice de las guías en español.
-- [Control de vencimientos de alimentos preparados](https://bopra.example/es/guias/control-de-vencimientos-alimentos-preparados.html): rotulado, plazos, PEPS y registro de descarte (México, Colombia, Argentina, Codex).
-- [Registro de temperatura de refrigeradores y cámaras](https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html): qué registrar, referencias por país con fuente y qué hacer ante un desvío.
-- [Checklist de BPM para servicios de alimentos](https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html): estructura de la lista de verificación y seguimiento de no conformidades.
-- [Etiqueta de alimentos preparados](https://bopra.example/es/guias/rotulado-alimentos-preparados.html): campos recomendados para el rotulado interno.
-- [Glosario de inocuidad alimentaria y buenas prácticas](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html): definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251, Resolución 2674 y Codex CXC 1-1969.
-- [Cómo elegir un software de buenas prácticas e inocuidad alimentaria](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html): diez criterios, preguntas para el proveedor, errores comunes y estado actual de Bopra en español.
-- [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html): comparación en siete criterios y cuándo conviene cada medio de registro.
-- [NOM-251-SSA1-2009: resumen para restaurantes y cocinas](https://bopra.example/es/guias/nom-251-ssa1-2009-resumen.html): alcance, capítulos, temperaturas con su numeral, lista de verificación construida con la norma, registros y qué es el Distintivo H.
+- [Bopra en español — inicio, planes y acceso anticipado](https://bopra.example/es/) ([Markdown](https://bopra.example/es/index.html.md)): qué es, para quién, precios en US$ y preguntas frecuentes.
+- [Guías de buenas prácticas en inocuidad alimentaria](https://bopra.example/es/guias/) ([Markdown](https://bopra.example/es/guias/index.html.md)): índice de las guías en español.
+- [Control de vencimientos de alimentos preparados](https://bopra.example/es/guias/control-de-vencimientos-alimentos-preparados.html) ([Markdown](https://bopra.example/es/guias/control-de-vencimientos-alimentos-preparados.html.md)): rotulado, plazos, PEPS y registro de descarte (México, Colombia, Argentina, Codex).
+- [Registro de temperatura de refrigeradores y cámaras](https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html) ([Markdown](https://bopra.example/es/guias/registro-temperatura-refrigeradores-camaras.html.md)): qué registrar, referencias por país con fuente y qué hacer ante un desvío.
+- [Checklist de BPM para servicios de alimentos](https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html) ([Markdown](https://bopra.example/es/guias/checklist-bpm-servicios-de-alimentos.html.md)): estructura de la lista de verificación y seguimiento de no conformidades.
+- [Etiqueta de alimentos preparados](https://bopra.example/es/guias/rotulado-alimentos-preparados.html) ([Markdown](https://bopra.example/es/guias/rotulado-alimentos-preparados.html.md)): campos recomendados para el rotulado interno.
+- [Glosario de inocuidad alimentaria y buenas prácticas](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html) ([Markdown](https://bopra.example/es/guias/glosario-inocuidad-alimentaria.html.md)): definiciones breves de BPM, POES, HACCP, PCC, PEPS, no conformidad, acción correctiva, verificación, trazabilidad, NOM-251, Resolución 2674 y Codex CXC 1-1969.
+- [Cómo elegir un software de buenas prácticas e inocuidad alimentaria](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html) ([Markdown](https://bopra.example/es/guias/como-elegir-software-inocuidad-alimentaria.html.md)): diez criterios, preguntas para el proveedor, errores comunes y estado actual de Bopra en español.
+- [Planilla, papel o aplicación para inocuidad](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html) ([Markdown](https://bopra.example/es/guias/planilla-papel-o-aplicacion-inocuidad.html.md)): comparación en siete criterios y cuándo conviene cada medio de registro.
+- [NOM-251-SSA1-2009: resumen para restaurantes y cocinas](https://bopra.example/es/guias/nom-251-ssa1-2009-resumen.html) ([Markdown](https://bopra.example/es/guias/nom-251-ssa1-2009-resumen.html.md)): alcance, capítulos, temperaturas con su numeral, lista de verificación construida con la norma, registros y qué es el Distintivo H.
+
+## Sobre o Bopra
+
+- [Sobre o Bopra](https://bopra.example/sobre.html) ([Markdown](https://bopra.example/sobre.html.md)): o que é, para quem é, em que fase está o produto e como os guias são feitos (fontes oficiais com o número do item, datas visíveis, sem valores inventados, interesse comercial declarado).
+- [Acerca de Bopra](https://bopra.example/es/acerca.html) ([Markdown](https://bopra.example/es/acerca.html.md)): versión en español, con los precios en US$ y el estado del acceso anticipado.
 
 ## Documentos legais
 
-- [Política de Privacidade](https://bopra.example/privacidade.html): dados tratados, papéis de controlador e operador, bases legais da LGPD, compartilhamento (Stripe, e-mail transacional, hospedagem), retenção, cookies essenciais do portal, segurança e direitos do titular.
-- [Termos de Uso](https://bopra.example/termos.html): contas e perfis, avaliação de 14 dias sem cartão, planos mensais sem fidelidade, cancelamento ao fim do período, limites por plano, responsabilidade técnica da RT, dados e exportação, foro no Brasil.
-- [Política de Privacidad](https://bopra.example/es/privacidad.html): versión en español para América Latina; el servicio se presta desde Brasil.
-- [Términos de Uso](https://bopra.example/es/terminos.html): versión en español, con precios en US$ del acceso anticipado.
+- [Política de Privacidade](https://bopra.example/privacidade.html) ([Markdown](https://bopra.example/privacidade.html.md)): dados tratados, papéis de controlador e operador, bases legais da LGPD, compartilhamento (Stripe, e-mail transacional, hospedagem), retenção, cookies essenciais do portal, segurança e direitos do titular.
+- [Termos de Uso](https://bopra.example/termos.html) ([Markdown](https://bopra.example/termos.html.md)): contas e perfis, avaliação de 14 dias sem cartão, planos mensais sem fidelidade, cancelamento ao fim do período, limites por plano, responsabilidade técnica da RT, dados e exportação, foro no Brasil.
+- [Política de Privacidad](https://bopra.example/es/privacidad.html) ([Markdown](https://bopra.example/es/privacidad.html.md)): versión en español para América Latina; el servicio se presta desde Brasil.
+- [Términos de Uso](https://bopra.example/es/terminos.html) ([Markdown](https://bopra.example/es/terminos.html.md)): versión en español, con precios en US$ del acceso anticipado.
 
 ## Limites desta fase
 

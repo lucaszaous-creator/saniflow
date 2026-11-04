@@ -14,6 +14,9 @@ BASE = 'https://bopra.example/'
 PUBLISHED = '2026-10-26'   # primeira publicação dos guias em português
 DATE = '2026-10-27'        # última revisão do conteúdo (dateModified)
 DATE_BR = '27/10/2026'
+# Páginas criadas ou revistas depois de DATE declaram `published` e `modified`
+# próprios; o sitemap usa o dateModified de cada página como lastmod.
+REVISAO = '2026-11-03'
 e = html.escape
 
 # Autoria institucional: sem nome nem dados pessoais do dono do produto.
@@ -27,6 +30,34 @@ PUBLISHER = {'@type': 'Organization', '@id': ORG_ID, 'name': 'Bopra', 'url': BAS
              'logo': {'@type': 'ImageObject', 'url': BASE + 'brand/bopra-mark.png'}}
 # WebSite de cada idioma, também declarado nas landings.
 SITE_ID = {'pt': BASE + '#site', 'es': BASE + 'es/#site'}
+# Como os guias são feitos (fontes, datas, limites): página Sobre de cada idioma.
+PRINCIPIOS = {'pt': BASE + 'sobre.html#como-fazemos-os-guias', 'es': BASE + 'es/acerca.html#como-hacemos-las-guias'}
+
+# Normas citadas como entidades (schema.org/Legislation), com o mesmo @id em
+# todas as páginas. Datas e órgãos conferidos no texto oficial em 03/11/2026:
+# RDC 216 e RDC 275 na BVS do Ministério da Saúde, NOM-251 no DOF.
+LEIS = {
+    'rdc216': {'@type': 'Legislation', '@id': BASE + '#rdc-216-2004', 'name': 'Resolução RDC nº 216, de 15 de setembro de 2004',
+               'alternateName': 'RDC 216/2004', 'legislationIdentifier': 'RDC nº 216/2004', 'legislationDate': '2004-09-15',
+               'legislationType': 'Resolução da Diretoria Colegiada', 'inLanguage': 'pt-BR',
+               'legislationJurisdiction': {'@type': 'Country', 'name': 'Brasil'},
+               'legislationPassedBy': {'@type': 'GovernmentOrganization', 'name': 'Agência Nacional de Vigilância Sanitária (Anvisa)'},
+               'description': 'Regulamento Técnico de Boas Práticas para Serviços de Alimentação.',
+               'url': 'https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2004/res0216_15_09_2004.html'},
+    'rdc275': {'@type': 'Legislation', '@id': BASE + '#rdc-275-2002', 'name': 'Resolução RDC nº 275, de 21 de outubro de 2002',
+               'alternateName': 'RDC 275/2002', 'legislationIdentifier': 'RDC nº 275/2002', 'legislationDate': '2002-10-21',
+               'legislationType': 'Resolução da Diretoria Colegiada', 'inLanguage': 'pt-BR',
+               'legislationJurisdiction': {'@type': 'Country', 'name': 'Brasil'},
+               'legislationPassedBy': {'@type': 'GovernmentOrganization', 'name': 'Agência Nacional de Vigilância Sanitária (Anvisa)'},
+               'description': 'Regulamento Técnico de Procedimentos Operacionais Padronizados e Lista de Verificação das Boas Práticas de Fabricação em estabelecimentos produtores e industrializadores de alimentos.',
+               'url': 'https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2002/rdc0275_21_10_2002.html'},
+    'nom251': {'@type': 'Legislation', '@id': BASE + '#nom-251-ssa1-2009', 'name': 'NOM-251-SSA1-2009, Prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios',
+               'alternateName': 'NOM-251', 'legislationIdentifier': 'NOM-251-SSA1-2009', 'datePublished': '2010-03-01',
+               'legislationType': 'Norma Oficial Mexicana', 'inLanguage': 'es-MX',
+               'legislationJurisdiction': {'@type': 'Country', 'name': 'México'},
+               'legislationPassedBy': {'@type': 'GovernmentOrganization', 'name': 'Secretaría de Salud (México)'},
+               'url': 'https://dof.gob.mx/nota_detalle.php?codigo=5133449&fecha=01/03/2010'},
+}
 
 # Frase de entidade: a mesma definição do Bopra em todos os guias do idioma,
 # alinhada ao site/llms.txt, para que buscadores e assistentes leiam um só
@@ -68,7 +99,7 @@ GUIDES = []
 
 GUIDES.append(dict(
     slug='controle-de-validade-alimentos-manipulados',
-    lang='pt', pair='control-de-vencimientos-alimentos-preparados',
+    lang='pt', pair='control-de-vencimientos-alimentos-preparados', about=['rdc216'],
     title='Controle de validade de alimentos manipulados | Bopra',
     desc='Como controlar a validade de alimentos manipulados: o que diz a RDC 216/2004, passo a passo, tabela de registros, erros comuns e PVPS.',
     h1='Como fazer o controle de validade de alimentos manipulados',
@@ -141,8 +172,8 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='planilha-temperatura-geladeira-rdc-216',
-    lang='pt', pair='registro-temperatura-refrigeradores-camaras',
-    title='Planilha de temperatura de geladeira e RDC 216 | Bopra',
+    lang='pt', pair='registro-temperatura-refrigeradores-camaras', about=['rdc216'], modified=REVISAO,
+    title='Planilha de controle de temperatura de geladeira | Bopra',
     desc='Modelo de planilha de temperatura de geladeira e freezer: o que a RDC 216/2004 diz, campos, frequência, desvios e erros comuns.',
     h1='Planilha de temperatura da geladeira: como registrar conforme a RDC 216',
     eyebrow='Temperaturas',
@@ -222,9 +253,9 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='etiqueta-de-manipulados-anvisa',
-    lang='pt', pair='rotulado-alimentos-preparados',
-    title='Etiqueta de manipulados: o que a Anvisa exige | Bopra',
-    desc='Quais informações a etiqueta de alimentos manipulados precisa ter segundo a RDC 216/2004, modelo de campos, erros comuns e normas locais.',
+    lang='pt', pair='rotulado-alimentos-preparados', about=['rdc216'], modified=REVISAO,
+    title='Etiqueta de validade de alimentos manipulados | Bopra',
+    desc='Etiqueta de validade de manipulados: o que a Anvisa exige pela RDC 216/2004, modelo de campos, erros comuns e normas locais.',
     h1='Etiqueta de alimentos manipulados: o que a Anvisa exige',
     eyebrow='Identificação',
     lede='Os campos mínimos da norma federal, o que costuma ser acrescentado e como padronizar a identificação na cozinha.',
@@ -296,7 +327,7 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='checklist-boas-praticas-rdc-216-275',
-    lang='pt', pair='checklist-bpm-servicios-de-alimentos',
+    lang='pt', pair='checklist-bpm-servicios-de-alimentos', about=['rdc216', 'rdc275'], modified=REVISAO,
     title='Check list RDC 216: boas práticas e RDC 275 | Bopra',
     desc='Check list da RDC 216: como montar e aplicar a lista de verificação de boas práticas da RDC 216/2004, adaptar a da RDC 275/2002 e tratar não conformidades.',
     h1='Checklist de boas práticas: como usar a RDC 216 e a RDC 275',
@@ -317,7 +348,7 @@ GUIDES.append(dict(
 </tbody>
 </table>
 </div>
-<p>O <a href="rdc-216-resumo.html">resumo da RDC 216/2004</a> mostra os doze capítulos da norma com o número de cada item, que servem de roteiro para os blocos do checklist. A lista de verificação da RDC 275/2002 é muito usada como base para checklists em serviços de alimentação, mas precisa ser <strong>adaptada</strong>: os requisitos aplicáveis a restaurantes e cozinhas vêm da RDC 216/2004 e das normas estaduais e municipais. Pela RDC 275/2002, o estabelecimento é classificado pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).</p>
+<p>O <a href="rdc-216-resumo.html">resumo da RDC 216/2004</a> mostra os doze capítulos da norma com o número de cada item, que servem de roteiro para os blocos do checklist. A lista de verificação da RDC 275/2002 é muito usada como base para checklists em serviços de alimentação, mas precisa ser <strong>adaptada</strong>: os requisitos aplicáveis a restaurantes e cozinhas vêm da RDC 216/2004 e das normas estaduais e municipais. Pela RDC 275/2002, o estabelecimento é classificado pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%). Os cinco blocos da lista e os oito POPs estão no <a href="rdc-275-resumo.html">resumo da RDC 275/2002</a>.</p>
 
 <h2>O que um checklist de boas práticas deve cobrir?</h2>
 <ul>
@@ -828,9 +859,9 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='como-escolher-software-boas-praticas',
-    lang='pt', pair='como-elegir-software-inocuidad-alimentaria', group='decisao',
-    title='Como escolher software de boas práticas | Bopra',
-    desc='Dez critérios para escolher um software de boas práticas e segurança alimentar, perguntas para o fornecedor, erros comuns e o que o Bopra cobre hoje.',
+    lang='pt', pair='como-elegir-software-inocuidad-alimentaria', group='decisao', modified=REVISAO,
+    title='Software para nutricionista RT: como escolher | Bopra',
+    desc='Software para nutricionista RT e consultorias: dez critérios de boas práticas, perguntas para o fornecedor, erros comuns e o que o Bopra cobre hoje.',
     h1='Como escolher um software de boas práticas e segurança alimentar',
     eyebrow='Escolha de software',
     lede='Critérios objetivos para nutricionistas responsáveis técnicas, consultorias e serviços de alimentação compararem ferramentas antes de contratar.',
@@ -1175,7 +1206,7 @@ BOPRA_DOCS_PT = '''<h2>Como o Bopra ajuda na documentação</h2>
 
 GUIDES.append(dict(
     slug='manual-de-boas-praticas',
-    lang='pt', pair=None, group='normas',
+    lang='pt', pair=None, group='normas', about=['rdc216'],
     title='Manual de Boas Práticas: o que é e como elaborar | Bopra',
     desc='Manual de Boas Práticas: o que é, quando é obrigatório, o que deve conter segundo a RDC 216/2004, modelo de seções para copiar e como elaborar.',
     h1='Manual de Boas Práticas: o que é, o que deve conter e como elaborar',
@@ -1258,7 +1289,7 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='rdc-216-resumo',
-    lang='pt', pair=None, group='normas',
+    lang='pt', pair=None, group='normas', about=['rdc216'],
     title='RDC 216/2004: resumo do que a norma exige | Bopra',
     desc='Resumo da RDC 216/2004 da Anvisa por tema, com o número de cada item: instalações, higienização, água, manipuladores, preparo, POPs e registros.',
     h1='RDC 216/2004: resumo do que a norma exige',
@@ -1352,7 +1383,7 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='pops-obrigatorios-rdc-216',
-    lang='pt', pair=None, group='normas',
+    lang='pt', pair=None, group='normas', about=['rdc216', 'rdc275'], modified=REVISAO,
     title='POPs obrigatórios da RDC 216 e como escrever | Bopra',
     desc='Quais são os quatro POPs obrigatórios da RDC 216/2004, o que cada um deve conter, os oito POPs da RDC 275/2002 para indústrias e os registros.',
     h1='POPs obrigatórios da RDC 216: quais são e como escrever',
@@ -1398,12 +1429,12 @@ GUIDES.append(dict(
 </tbody>
 </table>
 </div>
-<p>Um serviço de alimentação não precisa dos oito POPs da indústria, mas pode usar a RDC 275/2002 como referência de boa prática, por exemplo para monitorar e revisar os seus quatro POPs.</p>
+<p>Um serviço de alimentação não precisa dos oito POPs da indústria, mas pode usar a RDC 275/2002 como referência de boa prática, por exemplo para monitorar e revisar os seus quatro POPs. O <a href="rdc-275-resumo.html">resumo da RDC 275/2002</a> mostra os oito POPs e a lista de verificação da indústria.</p>
 
 <h2>Como escrever um POP, passo a passo</h2>
 <p>Esta estrutura cobre o que a RDC 216/2004 exige (marcado com o item) e acrescenta campos recomendados que facilitam o uso na cozinha.</p>
 <ol class="modelo">
-<li><strong>Título e código</strong> (recomendado): por exemplo, "POP 01: Higienização de instalações, equipamentos e móveis".</li>
+<li><strong>Título e código</strong> (recomendado): por exemplo, "POP 01: Higienização de instalações, equipamentos e móveis" (veja o <a href="pop-higienizacao-instalacoes-equipamentos.html">modelo desse POP</a>).</li>
 <li><strong>Objetivo e onde se aplica</strong> (recomendado): áreas, equipamentos ou pessoas abrangidos.</li>
 <li><strong>Responsáveis</strong> (4.11.2): nome, cargo ou função de quem executa e de quem confere.</li>
 <li><strong>Frequência</strong> (4.11.2): diária, por turno, semanal, semestral, conforme a operação.</li>
@@ -1450,7 +1481,7 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='nom-251-ssa1-2009-resumen',
-    lang='es', pair=None, group='normas',
+    lang='es', pair=None, group='normas', about=['nom251'],
     title='NOM-251-SSA1-2009: resumen para restaurantes | Bopra',
     desc='Resumen de la NOM-251-SSA1-2009: a quién aplica, capítulos, temperaturas, PEPS, lista de verificación por numeral y qué es el Distintivo H.',
     h1='NOM-251-SSA1-2009: resumen para restaurantes y cocinas',
@@ -1575,21 +1606,207 @@ GUIDES.append(dict(
     sources=[NOM251_DOF, NOM251, SECTUR_H, CODEX],
 ))
 
-FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
-CSS_VERSION = '20261027-5'
+# ---------------------------------------------------------------------------
+# Páginas-pilar de 03/11/2026: RDC 275/2002 ("checklist rdc 275") e o POP de
+# higienização ("pop higienização"). Cada item citado foi conferido em
+# 03/11/2026 no texto oficial: RDC 275/2002 e seu Anexo II (PDF republicado)
+# na BVS, RDC 216/2004 na BVS. Sem par de idioma.
+# ---------------------------------------------------------------------------
+
+S275_ANEXO = ('RDC nº 275/2002 (Anvisa) — Anexo II, Lista de Verificação das Boas Práticas de Fabricação em estabelecimentos produtores/industrializadores de alimentos (PDF republicado), na Biblioteca Virtual em Saúde do Ministério da Saúde',
+              'https://bvsms.saude.gov.br/bvs/saudelegis/anvisa/2002/anexos/anexo_res0275_21_10_2002_rep.pdf')
+
+GUIDES.append(dict(
+    slug='rdc-275-resumo',
+    lang='pt', pair=None, group='normas', about=['rdc275'], published=REVISAO, modified=REVISAO,
+    title='RDC 275/2002: resumo, POPs e lista de verificação | Bopra',
+    desc='Resumo da RDC 275/2002 da Anvisa: a quem se aplica, os oito POPs, registros e revisão, os cinco blocos da lista de verificação e os grupos 1 a 3.',
+    h1='RDC 275/2002: resumo dos POPs e da lista de verificação',
+    eyebrow='Norma',
+    lede='O que a resolução aprova, para quem ela vale, os oito POPs da indústria, como monitorar e registrar, e como é organizada a lista de verificação do Anexo II.',
+    card='A quem se aplica, os oito POPs, monitoramento e registros, os blocos da lista de verificação e a classificação.',
+    answer='A RDC 275/2002 da Anvisa vale para estabelecimentos produtores e industrializadores de alimentos. Ela exige oito Procedimentos Operacionais Padronizados (Anexo I) e traz a Lista de Verificação das Boas Práticas de Fabricação (Anexo II), que classifica o estabelecimento pelo percentual de itens atendidos: Grupo 1 (76% a 100%), Grupo 2 (51% a 75%) e Grupo 3 (0% a 50%).',
+    body='''
+<h2>A quem se aplica a RDC 275/2002?</h2>
+<p>Pelo Anexo I (item 1.2), a resolução vale para os estabelecimentos produtores e industrializadores de alimentos, ou seja, os que fazem a produção, o fracionamento, o armazenamento ou o transporte de alimentos industrializados. A lista de verificação do Anexo II não se aplica aos estabelecimentos que têm regulamento técnico específico (art. 4º). Restaurantes, cozinhas industriais, padarias e outros serviços de alimentação seguem a <a href="rdc-216-resumo.html">RDC 216/2004</a>, que pede quatro POPs, e não oito.</p>
+
+<h2>O que a resolução aprova?</h2>
+<ul>
+<li><strong>Anexo I:</strong> o Regulamento Técnico de Procedimentos Operacionais Padronizados, que complementa as Boas Práticas de Fabricação (art. 1º e item 1.1).</li>
+<li><strong>Anexo II:</strong> a Lista de Verificação das Boas Práticas de Fabricação, usada para avaliar o cumprimento do Anexo I e da Portaria SVS/MS nº 326/1997 (art. 3º).</li>
+<li><strong>Prazos:</strong> 180 dias, contados da publicação, para atender ao Anexo I (art. 2º); os demais itens da lista devem ser atendidos de imediato (art. 3º, § 1º).</li>
+<li><strong>Controle sanitário:</strong> atender à lista não dispensa as exigências de controle sanitário do processo produtivo (art. 5º).</li>
+</ul>
+
+<h2>Quais são os oito POPs da RDC 275?</h2>
+<p>O item 4.1.1 do Anexo I lista oito Procedimentos Operacionais Padronizados. Na lista de verificação, o bloco 5.2 confere, para cada um, se o POP existe e se está sendo cumprido.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: os oito POPs da RDC 275/2002">
+<table>
+<caption>Os oito POPs da RDC 275/2002 e o item correspondente na lista de verificação</caption>
+<thead><tr><th scope="col">POP (Anexo I, item 4.1.1)</th><th scope="col">Item da lista (Anexo II)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Higienização das instalações, equipamentos, móveis e utensílios</th><td>5.2.1</td></tr>
+<tr><th scope="row">Controle da potabilidade da água</th><td>5.2.2</td></tr>
+<tr><th scope="row">Higiene e saúde dos manipuladores</th><td>5.2.3</td></tr>
+<tr><th scope="row">Manejo dos resíduos</th><td>5.2.4</td></tr>
+<tr><th scope="row">Manutenção preventiva e calibração de equipamentos</th><td>5.2.5</td></tr>
+<tr><th scope="row">Controle integrado de vetores e pragas urbanas</th><td>5.2.6</td></tr>
+<tr><th scope="row">Seleção das matérias-primas, ingredientes e embalagens</th><td>5.2.7</td></tr>
+<tr><th scope="row">Programa de recolhimento de alimentos</th><td>5.2.8</td></tr>
+</tbody>
+</table>
+</div>
+<p>Os POPs devem ser aprovados, datados e assinados pelo responsável técnico, pelo responsável pela operação, pelo responsável legal e ou pelo proprietário, que se comprometem a implementá-los, monitorá-los, avaliá-los, registrá-los e mantê-los (item 4.1.2). Cada POP especifica a frequência da operação e o nome, o cargo e ou a função dos responsáveis (item 4.1.3). Para os quatro POPs dos serviços de alimentação, veja <a href="pops-obrigatorios-rdc-216.html">POPs obrigatórios da RDC 216</a>.</p>
+
+<h2>Como monitorar, registrar e revisar os POPs</h2>
+<ol>
+<li><strong>Monitorar</strong> a implementação regularmente e, diante de desvio, aplicar <a href="glossario-boas-praticas-seguranca-alimentar.html#acao-corretiva">ação corretiva</a> que trate o destino do produto, a restauração das condições sanitárias e a reavaliação do POP (item 5.1).</li>
+<li><strong>Registrar</strong> a execução, o monitoramento e as ações corretivas em registros periódicos, datados e assinados por quem executou a operação, guardados por período superior ao tempo de vida de prateleira do produto (item 5.2).</li>
+<li><strong>Avaliar a efetividade</strong> dos POPs regularmente e ajustá-los quando necessário (item 5.3).</li>
+<li><strong>Revisar</strong> o POP sempre que houver mudança que altere as operações documentadas (item 5.4).</li>
+</ol>
+
+<h2>Como é a lista de verificação do Anexo II?</h2>
+<p>A lista tem seis partes: A, identificação da empresa; B, avaliação; C, considerações finais; D, classificação do estabelecimento; E, responsáveis pela inspeção; e F, responsável pela empresa. Na parte B, cada item é marcado como SIM, NÃO ou NA (não se aplica), em cinco blocos:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: blocos da lista de verificação da RDC 275/2002">
+<table>
+<caption>Os cinco blocos da avaliação (parte B) da lista de verificação</caption>
+<thead><tr><th scope="col">Bloco</th><th scope="col">O que avalia</th></tr></thead>
+<tbody>
+<tr><th scope="row">1. Edificação e instalações</th><td>Área externa, acesso, área interna, piso, tetos, paredes e divisórias, portas, janelas, escadas e estruturas auxiliares, instalações sanitárias e vestiários, lavatórios na produção, iluminação, ventilação e climatização, higienização das instalações, controle de vetores e pragas, abastecimento de água, manejo dos resíduos, esgotamento sanitário e leiaute (itens 1.1 a 1.20)</td></tr>
+<tr><th scope="row">2. Equipamentos, móveis e utensílios</th><td>Equipamentos, móveis, utensílios e a higienização de equipamentos, maquinários, móveis e utensílios (2.1 a 2.4)</td></tr>
+<tr><th scope="row">3. Manipuladores</th><td>Vestuário, hábitos higiênicos, estado de saúde, programa de controle de saúde, equipamento de proteção individual e programa de capacitação e supervisão (3.1 a 3.6)</td></tr>
+<tr><th scope="row">4. Produção e transporte do alimento</th><td>Matéria-prima, ingredientes e embalagens, fluxo de produção, rotulagem e armazenamento, controle de qualidade e transporte do produto final (4.1 a 4.5)</td></tr>
+<tr><th scope="row">5. Documentação</th><td>Manual de Boas Práticas de Fabricação e os oito POPs, com existência e cumprimento de cada um (5.1 e 5.2)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Como funciona a classificação em grupos?</h2>
+<p>A parte D classifica o estabelecimento pelo percentual de atendimento dos itens: Grupo 1, de 76% a 100%; Grupo 2, de 51% a 75%; e Grupo 3, de 0% a 50%. Pela própria lista, os dados servem às vigilâncias sanitárias estaduais e distrital para montar o panorama sanitário dos estabelecimentos e priorizar as ações de intervenção. O texto da lista não detalha a conta; ao aplicá-la numa autoinspeção, documente o critério adotado, por exemplo como os itens marcados NA entram no cálculo.</p>
+
+<h2>RDC 275 ou RDC 216: qual usar?</h2>
+<p>A regra depende do tipo de estabelecimento: indústria e fracionadores seguem a RDC 275/2002; serviços de alimentação seguem a RDC 216/2004. Muitos checklists de serviços de alimentação partem da lista da RDC 275/2002, mas precisam ser adaptados aos itens da RDC 216/2004 e às normas estaduais e municipais. O guia <a href="checklist-boas-praticas-rdc-216-275.html">checklist de boas práticas: RDC 216 e RDC 275</a> mostra como fazer essa adaptação.</p>
+''' + BOPRA_DOCS_PT.format(texto='Nas visitas técnicas, o checklist registra cada item com evidência, e o que não está conforme vira <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a> com ação corretiva, responsável, prazo e verificação da eficácia. A área de documentos reúne os POPs e o manual de cada unidade.'),
+    faq=[
+        ('A RDC 275/2002 vale para restaurantes?',
+         'Não diretamente. A RDC 275/2002 foi feita para estabelecimentos produtores e industrializadores de alimentos. Restaurantes, cozinhas industriais, padarias e outros serviços de alimentação seguem a RDC 216/2004, que exige quatro POPs. A lista de verificação da RDC 275 pode servir de base para um checklist, desde que adaptada à RDC 216 e às normas locais.'),
+        ('Quantos POPs a RDC 275/2002 exige?',
+         'Oito, pelo item 4.1.1 do Anexo I: higienização de instalações, equipamentos, móveis e utensílios; potabilidade da água; higiene e saúde dos manipuladores; manejo dos resíduos; manutenção preventiva e calibração; controle de vetores e pragas; seleção de matérias-primas, ingredientes e embalagens; e programa de recolhimento de alimentos.'),
+        ('Como é calculada a classificação da RDC 275/2002?',
+         'A lista de verificação classifica o estabelecimento pelo percentual de itens atendidos: Grupo 1, de 76% a 100%; Grupo 2, de 51% a 75%; e Grupo 3, de 0% a 50%. Cada item é marcado como SIM, NÃO ou NA. O texto não detalha a conta, então documente o critério adotado para os itens que não se aplicam.'),
+        ('Por quanto tempo guardar os registros dos POPs na indústria?',
+         'Pelo item 5.2 do Anexo I da RDC 275/2002, os registros da execução, do monitoramento e das ações corretivas devem ser datados, assinados por quem executou a operação e guardados por período superior ao tempo de vida de prateleira do produto. Nos serviços de alimentação, a RDC 216/2004 pede no mínimo 30 dias.'),
+    ],
+    sources=[S275, S275_ANEXO, S216, SANV],
+))
+
+GUIDES.append(dict(
+    slug='pop-higienizacao-instalacoes-equipamentos',
+    lang='pt', pair=None, group='normas', about=['rdc216'], published=REVISAO, modified=REVISAO,
+    title='POP de higienização de instalações e equipamentos | Bopra',
+    desc='Como escrever o POP de higienização de instalações, equipamentos e móveis da RDC 216/2004: conteúdo mínimo do item 4.11.5, modelo e registros.',
+    h1='POP de higienização de instalações, equipamentos e móveis: como escrever',
+    eyebrow='POPs',
+    lede='O que a RDC 216/2004 pede na higienização, o conteúdo mínimo do POP, um modelo de estrutura para copiar e os registros que comprovam a rotina.',
+    card='Limpeza e desinfecção, o que o item 4.11.5 exige, modelo de POP para copiar e registros.',
+    answer='O POP de higienização é um dos quatro POPs exigidos pela RDC 216/2004 (item 4.11.4). Pelo item 4.11.5, ele informa a natureza da superfície, o método de higienização, o princípio ativo e sua concentração, o tempo de contato, a temperatura e, quando aplicável, o desmonte dos equipamentos, com frequência e responsáveis definidos.',
+    body='''
+<h2>Limpeza, desinfecção e higienização: qual a diferença?</h2>
+<p>A RDC 216/2004 define os três termos no capítulo 2:</p>
+<ul>
+<li><strong>Limpeza</strong> (item 2.8): remoção de substâncias minerais ou orgânicas indesejáveis, como terra, poeira, gordura e outras sujidades.</li>
+<li><strong>Desinfecção</strong> (item 2.6): redução, por método físico ou agente químico, do número de microrganismos a um nível que não comprometa a qualidade higiênico-sanitária do alimento.</li>
+<li><strong>Higienização</strong> (item 2.7): a operação que compreende as duas etapas, limpeza e desinfecção.</li>
+</ul>
+<p>Os produtos usados nessas etapas são os <strong>saneantes</strong> (item 2.16). O POP descreve como a unidade faz as duas etapas em cada superfície.</p>
+
+<h2>O que a RDC 216/2004 exige na higienização?</h2>
+<ul>
+<li>Instalações, equipamentos, móveis e utensílios mantidos em condições higiênico-sanitárias apropriadas, com a higienização feita por funcionários comprovadamente capacitados e em frequência que minimize o risco de contaminação (4.2.1).</li>
+<li>Caixas de gordura limpas periodicamente (4.2.2).</li>
+<li>Registro das operações de limpeza e, se for o caso, de desinfecção que não forem feitas rotineiramente (4.2.3).</li>
+<li>Área de preparação higienizada quantas vezes for necessário e imediatamente após o término do trabalho, sem odorizantes ou desodorantes nas áreas de preparo e armazenamento (4.2.4).</li>
+<li>Saneantes regularizados pelo Ministério da Saúde, com diluição, tempo de contato e modo de uso conforme o fabricante, identificados e guardados em local reservado (4.2.5).</li>
+<li>Utensílios de limpeza próprios, conservados e em número suficiente; os usados nas instalações devem ser distintos dos usados nas partes de equipamentos e utensílios que entram em contato com o alimento (4.2.6).</li>
+<li>Uniforme diferenciado para quem higieniza as instalações sanitárias (4.2.7).</li>
+</ul>
+
+<h2>O que o POP de higienização deve conter?</h2>
+<p>O item 4.11.5 pede, para as operações de higienização de instalações, equipamentos e móveis: natureza da superfície a ser higienizada, método de higienização, princípio ativo selecionado e sua concentração, tempo de contato dos agentes químicos ou físicos, temperatura e outras informações necessárias, além da operação de desmonte dos equipamentos quando aplicável. Como todo POP, ele também traz as instruções sequenciais, a frequência e o nome, o cargo ou a função dos responsáveis, e é aprovado, datado e assinado pelo responsável do estabelecimento (4.11.2).</p>
+
+<h2>Modelo de POP de higienização para copiar</h2>
+<p>A estrutura abaixo segue a RDC 216/2004 (item entre parênteses) e acrescenta campos recomendados. Os valores de concentração, tempo de contato e temperatura vêm do rótulo do saneante e do critério do <a href="glossario-boas-praticas-seguranca-alimentar.html#responsavel-tecnico">responsável técnico</a>; o modelo não traz números para não substituir essa definição.</p>
+<ol class="modelo">
+<li><strong>Título e código</strong> (recomendado): "POP 01: Higienização de instalações, equipamentos e móveis".</li>
+<li><strong>Objetivo e onde se aplica</strong> (recomendado): áreas, equipamentos e móveis abrangidos.</li>
+<li><strong>Responsáveis</strong> (4.11.2): quem executa e quem confere, com nome, cargo ou função.</li>
+<li><strong>Produtos</strong> (4.2.5 e 4.11.5): nome do saneante, princípio ativo, concentração de uso, diluição e tempo de contato conforme o fabricante.</li>
+<li><strong>Procedimento por superfície</strong> (4.11.5): para cada item, a natureza da superfície, o método, a temperatura e o desmonte, quando aplicável, em passos numerados.</li>
+<li><strong>Frequência</strong> (4.11.2 e 4.2.4): por exemplo, após o uso, ao fim do turno ou semanal.</li>
+<li><strong>Registro</strong> (4.2.3): qual planilha comprova as operações que não são diárias, quem preenche e onde fica.</li>
+<li><strong>Aprovação</strong> (4.11.2): data, nome e assinatura do responsável do estabelecimento.</li>
+</ol>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: modelo de quadro do POP de higienização">
+<table>
+<caption>Quadro do procedimento por superfície (preencha com os dados da unidade)</caption>
+<thead><tr><th scope="col">Superfície ou equipamento</th><th scope="col">Natureza da superfície</th><th scope="col">Método e desmonte</th><th scope="col">Saneante: princípio ativo e concentração</th><th scope="col">Tempo de contato e temperatura</th><th scope="col">Frequência e responsável</th></tr></thead>
+<tbody>
+<tr><td>Bancada de manipulação</td><td>Ex.: aço inoxidável</td><td>Passos da limpeza e da desinfecção</td><td>Conforme rótulo e responsável técnico</td><td>Conforme rótulo do fabricante</td><td>Após o uso e ao fim do trabalho (4.2.4)</td></tr>
+<tr><td>Fatiador ou processador</td><td>Ex.: aço e plástico</td><td>Inclui o desmonte das partes</td><td>Conforme rótulo e responsável técnico</td><td>Conforme rótulo do fabricante</td><td>Definida pela unidade</td></tr>
+<tr><td>Piso e ralos da cozinha</td><td>Ex.: piso cerâmico</td><td>Com utensílios exclusivos das instalações (4.2.6)</td><td>Conforme rótulo e responsável técnico</td><td>Conforme rótulo do fabricante</td><td>Definida pela unidade</td></tr>
+<tr><td>Câmara fria</td><td>Ex.: painel e prateleiras</td><td>Retirada dos alimentos antes da operação</td><td>Conforme rótulo e responsável técnico</td><td>Conforme rótulo do fabricante</td><td>Definida pela unidade, com registro (4.2.3)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Quais registros acompanham o POP?</h2>
+<p>Para a RDC 216/2004, registro é a anotação em planilha ou documento com data e identificação de quem preencheu (item 2.14). As operações de limpeza e desinfecção que não são feitas rotineiramente, como a de câmaras, coifas ou caixas de gordura, devem ser registradas (4.2.3), e os registros são guardados por no mínimo 30 dias a partir da data de preparação dos alimentos (4.11.3). Os outros três POPs obrigatórios estão em <a href="pops-obrigatorios-rdc-216.html">POPs obrigatórios da RDC 216</a>.</p>
+
+<h2>Erros comuns no POP de higienização</h2>
+<ul>
+<li>Citar o produto pelo nome comercial, sem princípio ativo, concentração e tempo de contato.</li>
+<li>Usar o mesmo pano ou escova no piso e nas superfícies que tocam o alimento.</li>
+<li>Escrever "higienizar diariamente" sem dizer quem faz, como faz e em que ordem.</li>
+<li>Não prever o desmonte de fatiadores, moedores e processadores.</li>
+<li>Não registrar as limpezas que não são diárias, como a da câmara fria ou da caixa de gordura.</li>
+<li>Guardar saneantes junto dos alimentos, sem identificação.</li>
+</ul>
+''' + BOPRA_DOCS_PT.format(texto='A área de <strong>documentos</strong> guarda o POP de higienização e os demais materiais de cada unidade. Nas visitas técnicas, o checklist ajuda a conferir se a rotina segue o que está escrito, e cada desvio vira <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a> com ação corretiva, responsável, prazo e verificação da eficácia.'),
+    faq=[
+        ('Qual a diferença entre limpeza e desinfecção na RDC 216?',
+         'Pela RDC 216/2004, limpeza é a remoção de sujidades como terra, poeira e gordura (item 2.8), e desinfecção é a redução do número de microrganismos a um nível que não comprometa o alimento, por método físico ou agente químico (item 2.6). Higienização é a operação que reúne as duas etapas (item 2.7).'),
+        ('Quem pode fazer a higienização na cozinha?',
+         'Pelo item 4.2.1 da RDC 216/2004, funcionários comprovadamente capacitados, com frequência que garanta as condições higiênico-sanitárias. Quem higieniza as instalações sanitárias deve usar uniforme apropriado e diferente do usado na manipulação de alimentos (item 4.2.7). Registre a capacitação, como pede o POP de higiene e saúde dos manipuladores.'),
+        ('Que produto de limpeza posso usar na cozinha?',
+         'Saneantes regularizados pelo Ministério da Saúde, com diluição, tempo de contato e modo de uso conforme as instruções do fabricante, identificados e guardados em local reservado (item 4.2.5 da RDC 216/2004). Odorizantes e desodorantes não podem ser usados nas áreas de preparação e armazenamento dos alimentos (item 4.2.4).'),
+        ('O POP de higienização precisa incluir os utensílios?',
+         'O item 4.11.4 da RDC 216/2004 fala em instalações, equipamentos e móveis, mas a seção 4.2 da mesma norma também trata da higienização dos utensílios, e a RDC 275/2002 inclui os utensílios no POP da indústria. Incluí-los no mesmo POP deixa a rotina completa e evita um procedimento solto.'),
+    ],
+    sources=[S216, SCART, SANV],
+))
+
+# A Bricolage Grotesque (títulos) vem do próprio site, como na landing: um
+# pedido a menos ao Google Fonts no caminho crítico e o h1 sem troca de fonte.
+FONT_VERSION = '20261102-1'
+FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
+CSS_VERSION = '20261103-1'
+# Imagem de compartilhamento: a mesma da landing, até existir arte própria 1200×630.
+OG_IMAGE = BASE + 'brand/bopra-app-icon.png'
 
 # Textos fixos por idioma. `root` é o caminho relativo até site/ e `land`
 # a landing do idioma, ambos a partir da pasta de guias daquele idioma.
 L = {
     'pt': dict(
         html_lang='pt-BR', og_locale='pt_BR', dir='guias', root='../', land='../index.html',
-        css='guias.css', landing_url=BASE,
+        css='guias.css', landing_url=BASE, og_alt='Símbolo do Bopra',
+        about_href='../sobre.html#como-fazemos-os-guias', about_label='Como fazemos os guias',
         disclaimer=f'Conteúdo informativo. Não substitui a avaliação de um profissional habilitado nem a legislação vigente. Recomendamos validar as orientações com o responsável técnico da sua unidade. Atualizado em {DATE_BR}.',
         skip='Pular para o conteúdo', home_label='Bopra, página inicial', nav_label='Navegação dos guias',
         nav='<a href="index.html">Guias</a><a class="hide-sm" href="../index.html#planos">Planos</a><a class="header-cta" href="../index.html#contato">Solicitar acesso</a>',
         foot='<p>Segurança alimentar, com contexto.<br>© 2026 Bopra. Produto em desenvolvimento.</p>',
         foot_nav_label='Navegação do rodapé',
-        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html?demo=1">Demonstração</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
+        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html?demo=1">Demonstração</a><a href="../sobre.html">Sobre o Bopra</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
         cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Organize esses registros no Bopra</h2><p>Visitas, não conformidades, temperaturas, validades e lotes no mesmo contexto, por unidade. 14 dias de avaliação por organização.</p><div class="cta-actions"><a class="cta-primary" href="../index.html#planos">Conhecer os planos</a><a class="cta-secondary" href="../index.html#contato">Falar com a equipe</a></div></aside>\n',
         crumb_label='Você está em', guides='Guias', published='Publicado em', updated='Atualizado em',
         answer='Resposta rápida', faq='Perguntas frequentes', sources='Fontes',
@@ -1603,13 +1820,14 @@ L = {
     ),
     'es': dict(
         html_lang='es', og_locale='es_LA', dir='es/guias', root='../../', land='../index.html',
-        css='../../guias/guias.css', landing_url=BASE + 'es/',
+        css='../../guias/guias.css', landing_url=BASE + 'es/', og_alt='Símbolo de Bopra',
+        about_href='../acerca.html#como-hacemos-las-guias', about_label='Cómo hacemos las guías',
         disclaimer=f'Contenido informativo. No sustituye la evaluación de un profesional calificado ni la normativa vigente de su país. Recomendamos validar estas orientaciones con el responsable técnico o profesional competente de su establecimiento. Actualizado el {DATE_BR}.',
         skip='Saltar al contenido', home_label='Bopra en español, página inicial', nav_label='Navegación de las guías',
         nav='<a href="index.html">Guías</a><a class="header-cta" href="../index.html">Acceso anticipado</a>',
         foot='<p>Seguridad alimentaria, con contexto.<br>© 2026 Bopra. Producto en desarrollo; en español, en acceso anticipado.</p>',
         foot_nav_label='Navegación del pie de página',
-        foot_nav='<a href="index.html">Guías</a><a href="../index.html">Bopra en español</a><a href="../privacidad.html">Privacidad</a><a href="../terminos.html">Términos de uso</a><a href="../../guias/index.html" hreflang="pt-BR" lang="pt-BR">Guias em português</a>',
+        foot_nav='<a href="index.html">Guías</a><a href="../index.html">Bopra en español</a><a href="../acerca.html">Acerca de Bopra</a><a href="../privacidad.html">Privacidad</a><a href="../terminos.html">Términos de uso</a><a href="../../guias/index.html" hreflang="pt-BR" lang="pt-BR">Guias em português</a>',
         cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Bopra en español: acceso anticipado</h2><p>Visitas, no conformidades, temperaturas, vencimientos y lotes en un mismo lugar, por local. Hoy la plataforma está en portugués; la versión en español está en preparación.</p><div class="cta-actions"><a class="cta-primary" href="../index.html">Conocer Bopra en español</a></div></aside>\n',
         crumb_label='Usted está en', guides='Guías', published='Publicado el', updated='Actualizado el',
         answer='Respuesta rápida', faq='Preguntas frecuentes', sources='Fuentes',
@@ -1637,6 +1855,10 @@ def other_href(lang, slug=None):
 def head(lang, title, desc, og_type, url, alternates):
     t = L[lang]
     links = f'<link rel="canonical" href="{url}">\n'
+    if not alternates:
+        # Página sem tradução: hreflang só de si mesma, com x-default.
+        links += (f'<link rel="alternate" hreflang="{t["html_lang"]}" href="{url}">\n'
+                  f'<link rel="alternate" hreflang="x-default" href="{url}">\n')
     if alternates:
         links += (f'<link rel="alternate" hreflang="pt-BR" href="{alternates["pt"]}">\n'
                   f'<link rel="alternate" hreflang="es" href="{alternates["es"]}">\n'
@@ -1657,9 +1879,17 @@ def head(lang, title, desc, og_type, url, alternates):
 <meta property="og:url" content="{url}">
 <meta property="og:locale" content="{t['og_locale']}">
 """ + (f'<meta property="og:locale:alternate" content="{other_locale}">\n' if alternates else '') + f"""<meta property="og:site_name" content="Bopra">
+<meta property="og:image" content="{OG_IMAGE}">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta property="og:image:alt" content="{t['og_alt']}">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
 <link rel="icon" href="{t['root']}brand/bopra-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{t['root']}brand/bopra-app-icon.png">
 <link rel="manifest" href="{t['root']}site.webmanifest">
+<link rel="preload" href="{t['root']}fonts/bricolage-grotesque-latin.woff2?v={FONT_VERSION}" as="font" type="font/woff2" crossorigin>
 {FONTS}
 <link rel="stylesheet" href="{t['css']}?v={CSS_VERSION}">
 """
@@ -1763,15 +1993,22 @@ def build_guide(g):
     # Nome curto da página no breadcrumb: o mesmo no HTML e no JSON-LD.
     crumb = g['title'].removesuffix(' | Bopra')
     published = g.get('published', PUBLISHED if lang == 'pt' and kind == 'guia' and g.get('group', 'pratico') == 'pratico' else DATE)
+    modified = g.get('modified', DATE)
+    assert published <= modified, ('datas', g['slug'])
+    leis = [LEIS[k] for k in g.get('about', [])]
     graph = [
         {'@type': 'Article', '@id': url + '#artigo', 'headline': g['h1'], 'description': g['desc'],
-         'inLanguage': t['html_lang'], 'datePublished': published, 'dateModified': DATE,
-         'author': author_jsonld(lang), 'publisher': PUBLISHER,
+         'inLanguage': t['html_lang'], 'datePublished': published, 'dateModified': modified,
+         'author': author_jsonld(lang), 'publisher': PUBLISHER, 'publishingPrinciples': PRINCIPIOS[lang],
          'mainEntityOfPage': url, 'isPartOf': {'@id': SITE_ID[lang]},
-         'image': BASE + 'brand/bopra-app-icon.png',
+         'image': OG_IMAGE,
          # As mesmas fontes oficiais listadas em "Fontes", visíveis na página.
          'citation': [{'@type': 'CreativeWork', 'name': s, 'url': u} for s, u in g['sources']]},
     ]
+    if leis:
+        # A norma de que o guia trata, como entidade própria (mesmo @id em todo o site).
+        graph[0]['about'] = [{'@id': lei['@id']} for lei in leis]
+        graph += leis
     if g['faq']:
         graph.append({'@type': 'FAQPage', '@id': url + '#perguntas', 'inLanguage': t['html_lang'],
                       'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in g['faq']]})
@@ -1787,8 +2024,10 @@ def build_guide(g):
         {'@type': 'ListItem', 'position': 1, 'name': 'Bopra', 'item': t['landing_url']},
         {'@type': 'ListItem', 'position': 2, 'name': t['guides'], 'item': page_url(lang)},
         {'@type': 'ListItem', 'position': 3, 'name': crumb, 'item': url}]})
-    answer = (f'<section class="answer-box" aria-labelledby="resposta-rapida"><h2 id="resposta-rapida">{t["answer"]}</h2><p>{e(g["answer"])}</p></section>\n'
-              if g.get('answer') else '')
+    # A resposta direta (40 a 60 palavras) é o primeiro parágrafo depois do h1:
+    # é o trecho que buscadores e assistentes extraem para responder ao título.
+    lede = g['answer'] if g.get('answer') else g['lede']
+    answer = ''
     terms = glossary_html(g, t) if kind == 'glossario' else ''
     # [[BOPRA]] marca onde entra a frase de entidade do idioma.
     body = g['body'].strip().replace('[[BOPRA]]', BOPRA_PT if lang == 'pt' else BOPRA_ES)
@@ -1800,17 +2039,18 @@ def build_guide(g):
     src_html = ''.join(f'<li><a href="{u}" rel="noopener">{e(s)}</a></li>\n' for s, u in g['sources'])
     related = ''.join(f'<li><a href="{o["slug"]}.html">{e(o["h1"])}</a></li>' for o in GUIDES if o is not g and o['lang'] == lang)
     dates = f'<span>{t["published"]} <time datetime="{published}">{br_date(published)}</time></span>'
-    if published != DATE:
-        dates += f'<span>{t["updated"]} <time datetime="{DATE}">{DATE_BR}</time></span>'
+    if published != modified:
+        dates += f'<span>{t["updated"]} <time datetime="{modified}">{br_date(modified)}</time></span>'
+    dates += f'<span><a href="{t["about_href"]}">{t["about_label"]}</a></span>'
     page = head(lang, g['title'], g['desc'], 'article', url, alternates) + jsonld({'@context': 'https://schema.org', '@graph': graph}) + '</head>\n<body>\n' + header(lang) + f"""<main id="conteudo">
 <article class="article-wrap">
 <ol class="breadcrumb" aria-label="{t['crumb_label']}"><li><a href="{t['land']}">Bopra</a></li><li><a href="index.html">{t['guides']}</a></li><li aria-current="page">{e(crumb)}</li></ol>
 {lang_switch(lang, g['pair']) if alternates else ''}<header class="article-head">
 <span class="eyebrow">{e(g['eyebrow'])}</span>
 <h1>{e(g['h1'])}</h1>
-<p class="lede">{e(g['lede'])}</p>
+<p class="lede">{e(lede)}</p>
 <p class="byline"><span>{e(byline(lang))}</span>{dates}</p>
-<p class="disclaimer">{e(t['disclaimer'])}</p>
+<p class="disclaimer">{e(t['disclaimer'].replace(DATE_BR, br_date(modified)))}</p>
 </header>
 <div class="article-body">
 {answer}{terms}{body}

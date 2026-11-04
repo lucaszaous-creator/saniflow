@@ -229,6 +229,11 @@ test('guias em português e espanhol têm idioma, canonical, robots e hreflang r
       assert.doesNotMatch(html, /revisão técnica por nutricionista|revisión técnica por nutricionista/i, `${page}: autoria sem revisão técnica inexistente`);
       const alternates = Object.fromEntries([...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map(match => [match[1], match[2]]));
       if (!Object.keys(alternates).length) continue;
+      // Página sem tradução: hreflang só de si mesma, com x-default nela própria.
+      if (Object.keys(alternates).length === 2) {
+        assert.deepEqual(alternates, { [lang]: url, 'x-default': url }, `${page}: hreflang de página sem par`);
+        continue;
+      }
       assert.deepEqual(Object.keys(alternates).sort(), ['es', 'pt-BR', 'x-default'], `${page}: hreflang`);
       assert.equal(alternates[lang], url, `${page}: hreflang aponta para a própria página`);
       assert.equal(alternates['x-default'], alternates['pt-BR'], `${page}: x-default na versão em português`);
