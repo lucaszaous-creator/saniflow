@@ -151,17 +151,19 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                // O selo do perfil vai embaixo: ao lado, ele espremia o nome em
+                // duas linhas cortadas e o e-mail em reticências.
+                Spacer(Modifier.height(6.dp))
+                Selo(
+                    texto = if (pessoa.ativo) pessoa.perfil.rotulo.lowercase() else "inativa",
+                    tom = when {
+                        !pessoa.ativo -> TomDeSelo.NEUTRO
+                        pessoa.perfil == Perfil.RESPONSAVEL_TECNICA -> TomDeSelo.OK
+                        pessoa.perfil == Perfil.CLIENTE -> TomDeSelo.INFO
+                        else -> TomDeSelo.NEUTRO
+                    }
+                )
             }
-            Spacer(Modifier.width(Medidas.espaco))
-            Selo(
-                texto = if (pessoa.ativo) pessoa.perfil.rotulo.lowercase() else "inativa",
-                tom = when {
-                    !pessoa.ativo -> TomDeSelo.NEUTRO
-                    pessoa.perfil == Perfil.RESPONSAVEL_TECNICA -> TomDeSelo.OK
-                    pessoa.perfil == Perfil.CLIENTE -> TomDeSelo.INFO
-                    else -> TomDeSelo.NEUTRO
-                }
-            )
         }
 
         Spacer(Modifier.height(Medidas.espaco))
@@ -181,11 +183,13 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
         // FlowRow porque são até nove selos: em linha única eles sairiam da tela
         // no aparelho estreito, e cortar o nome de um módulo esconde justamente
         // a informação que a tela existe para dar.
+        val liberados = Modulo.entries.filter { pessoa.podeUsar(it) }
+        if (liberados.isEmpty()) Text("Nenhum módulo liberado para esta pessoa.", style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Modulo.entries.filter { pessoa.podeUsar(it) }.forEach { modulo ->
+            liberados.forEach { modulo ->
                 Selo(
                     texto = when (modulo) {
                         Modulo.ETIQUETAGEM -> "Catálogo"

@@ -282,11 +282,8 @@ fun TelaDocumentos(aoVoltar: () -> Unit, aoNovoDocumento: () -> Unit = {}) {
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 IndicadoresDaArea(listOf(documentos.size.toString() to "Arquivos", pendentes.toString() to "A renovar"))
-                if (podeCadastrar) {
-                    androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        br.com.saniflow.design.BotaoSecundario("Cadastrar documento", aoTocar = aoNovoDocumento)
-                    }
-                }
+                // Cadastrar é ação da lista: link no título dela, não um botão largo acima dos filtros.
+                SecaoDaArea("Documentos da unidade", acao = if (podeCadastrar) "Cadastrar" to aoNovoDocumento else null)
                 ChipsDaArea(listOf("Todos", "A renovar", "Vencidos"), filtro, { it }, { filtro = it })
             }
             if (baixandoDocumento) item { SecaoDaArea("Preparando PDF…", detalhe = "O arquivo ficará disponível offline após baixar.") }
@@ -357,14 +354,13 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
     val dossie = estado.dossie
 
     BlocoDaArea(modifier = Modifier.animateContentSize()) {
+        // BlocoDaArea já espaça os filhos em 12dp; Spacer a mais abria um vão sob o título.
         TituloDeCartao("Dossiê de inspeção")
-        Spacer(Modifier.height(Medidas.espacoCurto))
         Text(
             "PDF com produção, baixas, temperaturas, visitas e documentos dos últimos seis meses.",
             style = MaterialTheme.typography.bodySmall,
             color = cores.tinta3
         )
-        Spacer(Modifier.height(Medidas.espaco))
 
         BotaoPrimario(
             texto = "Gerar e compartilhar PDF",
@@ -373,10 +369,7 @@ private fun BlocoDoDossie(estado: ModeloDeDocumentos.Estado, aoGerar: () -> Unit
             aoTocar = aoGerar
         )
 
-        estado.erro?.let {
-            Spacer(Modifier.height(Medidas.espacoCurto))
-            AvisoDeFormulario(it)
-        }
+        estado.erro?.let { AvisoDeFormulario(it) }
 
         AnimatedVisibility(dossie != null) {
             val gerado = dossie ?: return@AnimatedVisibility

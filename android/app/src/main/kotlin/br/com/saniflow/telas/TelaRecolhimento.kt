@@ -306,7 +306,7 @@ fun TelaRecolhimento(loteId: Id?, aoVoltar: () -> Unit, aoAbrirLote: (Id) -> Uni
                         Text("Recolhimento ${r.referencia}", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                         Text(buildString {
                             append(if (r.recolhidos == 1) "1 lote recolhido" else "${r.recolhidos} lotes recolhidos")
-                            if (r.falhas.isNotEmpty()) append(", ${r.falhas.size} não gravado(s)")
+                            if (r.falhas.isNotEmpty()) append(if (r.falhas.size == 1) ", 1 não gravado" else ", ${r.falhas.size} não gravados")
                             append(". A baixa segue para o servidor na próxima sincronização.")
                         }, style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                         r.falhas.forEach { (codigo, unidade, motivoDaFalha) ->

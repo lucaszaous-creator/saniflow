@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.School
@@ -47,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +63,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import br.com.bopra.BuildConfig
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.dados.EnderecosDoSite
+import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.core.painel.BuscaLocal
@@ -69,6 +76,7 @@ import br.com.saniflow.core.sync.FilaDeSaida
 import br.com.saniflow.dados.repositorio.RepositorioDoPainel
 import br.com.saniflow.design.CabecalhoDeTela
 import br.com.saniflow.design.LocalCores
+import br.com.saniflow.design.PadraoVisual
 import br.com.saniflow.sync.paraDominio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -197,6 +205,12 @@ fun TelaMais(
     val termo by modelo.termo.collectAsStateWithLifecycle()
     val resultados by modelo.resultados.collectAsStateWithLifecycle()
     var mostrandoPendencias by remember { mutableStateOf(false) }
+    val abrirLink = LocalUriHandler.current
+    val enderecos = remember { EnderecosDoSite(BuildConfig.PORTAL_BASE) }
+    var falhaDoLink by remember { mutableStateOf<String?>(null) }
+    fun abrir(url: String, semApp: String) {
+        falhaDoLink = if (runCatching { abrirLink.openUri(url) }.isFailure) semApp else null
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { modelo.atualizar() }
     if (mostrandoPendencias) PendenciasDeSincronizacao { mostrandoPendencias = false }
 
@@ -234,6 +248,20 @@ fun TelaMais(
             ModuloDeMais("Minha conta", if (estado.emDemonstracao) "Demonstração local" else estado.perfil.rotulo,
                 Icons.Outlined.PersonOutline) { aoAbrir(DestinoDeMais.CONTA) },
             ModuloDeMais("Sincronização", estado.sincronizacao.ifBlank { null }, Icons.Outlined.Sync) { mostrandoPendencias = true }
+        ),
+        // O mesmo caminho do rodapé do portal: guias públicos, suporte e as páginas legais.
+        "Ajuda" to listOfNotNull(
+            ModuloDeMais("Guias de boas práticas", "RDC 216, temperaturas, validades e POPs", Icons.AutoMirrored.Outlined.MenuBook) {
+                abrir(enderecos.guias, "Nenhum navegador disponível para abrir os guias. Acesse ${enderecos.guias}.")
+            },
+            enderecos.mailtoDeSuporte?.let { mailto ->
+                ModuloDeMais("Falar com o suporte", enderecos.emailDeSuporte, Icons.Outlined.Email) {
+                    abrir(mailto, "Nenhum app de e-mail neste aparelho. Escreva para ${enderecos.emailDeSuporte}.")
+                }
+            },
+            ModuloDeMais("Privacidade e termos", "Como os dados da operação são tratados", Icons.Outlined.Policy) {
+                abrir(enderecos.privacidade, "Nenhum navegador disponível. Acesse ${enderecos.privacidade}.")
+            }
         )
     )
 
@@ -271,6 +299,7 @@ fun TelaMais(
                     }
                 }
             }
+            falhaDoLink?.let { item { AvisoDeFormulario(it, modifier = Modifier.padding(horizontal = PadraoVisual.margem, vertical = 6.dp)) } }
             grupos.filter { it.second.isNotEmpty() }.forEach { (titulo, modulos) ->
                 item {
                     GrupoDeMais(titulo) {
@@ -287,7 +316,7 @@ fun TelaMais(
 
 @Composable
 private fun GrupoDeMais(titulo: String, conteudo: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SecaoDoInicio(titulo)
         CartaoDoInicio { conteudo() }
     }

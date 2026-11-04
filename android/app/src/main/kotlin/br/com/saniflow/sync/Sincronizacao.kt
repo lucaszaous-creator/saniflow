@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.saniflow.core.sync.MotivoDeRecusa
 import br.com.saniflow.SaniflowApp
 import br.com.saniflow.core.sync.AlteracaoPendente
 import br.com.saniflow.core.sync.Entidade
@@ -136,7 +137,9 @@ class TrabalhoDeSincronizacao(
                 }
                 if (faltantes.isNotEmpty()) aplicacao.sessao.registrarFalhaDeSincronizacao(
                     credencial.profissionalId,
-                    "Há registros recusados pelo servidor. Confira os motivos na fila antes de continuar."
+                    if (recebida.recusados.any { MotivoDeRecusa.ehDeAssinatura(it.motivo) })
+                        "A assinatura da consultoria não está vigente. Os registros continuam no aparelho e seguem quando o plano for regularizado no portal."
+                    else "Há registros recusados pelo servidor. Confira os motivos na fila antes de continuar."
                 )
                 val falhaNoSnapshot = !baixarESalvarSnapshot(aplicacao, banco, api, credencial)
                 // Ainda há fila: pede outra rodada em vez de esperar o período.

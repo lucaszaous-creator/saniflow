@@ -1,5 +1,9 @@
 package br.com.saniflow.telas
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
@@ -156,13 +161,35 @@ internal enum class IconeDaArea(val imagem: ImageVector) {
 
 /** Seções editoriais pequenas: o dado principal aparece antes da explicação. */
 @Composable
-internal fun SecaoDaArea(titulo: String, modifier: Modifier = Modifier, detalhe: String? = null) {
+internal fun SecaoDaArea(titulo: String, modifier: Modifier = Modifier, detalhe: String? = null,
+    acao: Pair<String, () -> Unit>? = null) {
     val cores = LocalCores.current
-    Column(modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
-        detalhe?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
+    // Mais ar antes do título que depois: a seção abre um grupo novo e fica
+    // colada ao que ela apresenta, o mesmo ritmo em todas as áreas.
+    // Com link, a linha do título já cresce para o alvo de 48dp; sem os 3dp
+    // a dica fica à mesma distância do título que nas seções sem link.
+    Column(modifier.fillMaxWidth().padding(start = PadraoVisual.margem, end = PadraoVisual.margem, top = if (acao != null) 12.dp else 20.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (acao != null) 0.dp else 3.dp)) {
+        // O link divide a linha com o título, não com o bloco: fica na altura dele.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
+            // Ação secundária da seção como link, para não virar um segundo botão grande.
+            acao?.let { (rotulo, aoTocar) -> LinkDaArea(rotulo, Modifier.padding(start = 12.dp), aoTocar) }
+        }
+        detalhe?.let { Text(it, if (acao != null) Modifier.offset(y = (-6).dp) else Modifier, style = MaterialTheme.typography.bodySmall, color = cores.tinta3) }
     }
+}
+
+/**
+ * Ação secundária em texto azul, com alvo de 48dp. Fica ao lado do título da
+ * seção ou embaixo da ação principal: dois botões grandes empilhados disputam
+ * a atenção e deixam a tela sem uma ação clara.
+ */
+@Composable
+internal fun LinkDaArea(texto: String, modifier: Modifier = Modifier, aoTocar: () -> Unit) {
+    Text(texto, modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = aoTocar)
+        .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically),
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = LocalCores.current.acento)
 }
 
 @Composable
@@ -199,12 +226,14 @@ internal fun <T> ChipsDaArea(opcoes: List<T>, escolhida: T, rotulo: (T) -> Strin
 internal fun IndicadoresDaArea(indicadores: List<Pair<String, String>>) {
     val cores = LocalCores.current
     // Indicadores em grade de dois: cartão branco, rótulo e número grande em Bricolage.
-    Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = PadraoVisual.margem, vertical = 12.dp),
+    // Altura do mais alto: um rótulo de duas linhas ("Lotes baixados") não deixa
+    // um cartão maior que o vizinho, e o número fica na mesma linha em todos.
+    Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().height(IntrinsicSize.Max).padding(horizontal = PadraoVisual.margem, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         indicadores.forEach { (valor, rotulo) ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(cores.papel)
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(cores.papel)
                 .border(1.dp, cores.linha, RoundedCornerShape(20.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                verticalArrangement = Arrangement.SpaceBetween) {
                 Text(rotulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(valor, style = MaterialTheme.typography.displayMedium.copy(fontSize = 36.sp, lineHeight = 38.sp), color = cores.tinta,
@@ -244,14 +273,18 @@ internal fun CartaoDeRegistro(
             Icon(icone.imagem, contentDescription = null, tint = marcador ?: cores.acento, modifier = Modifier.size(PadraoVisual.icone))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = cores.tinta,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // O selo divide a linha com o título, não com o bloco inteiro: o
+            // detalhe e o rodapé usam a largura toda e não quebram por causa dele.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    color = cores.tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (statusNaDireita) selo?.invoke()
+            }
             if (!detalhe.isNullOrBlank()) Text(detalhe, style = MaterialTheme.typography.bodySmall.copy(fontSize = PadraoVisual.textoPrincipal),
                 color = cores.tinta3, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!statusNaDireita) selo?.invoke()
             rodape?.invoke()
         }
-        if (statusNaDireita) selo?.invoke()
         if (aoTocar != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
             tint = cores.tinta4, modifier = Modifier.size(20.dp))
     }

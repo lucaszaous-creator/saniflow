@@ -86,7 +86,7 @@ fun TelaEquipamentos(aoAbrir: (Id?) -> Unit, aoVoltar: () -> Unit, aoAbrirManute
                 CartaoDeRegistro(
                     icone = IconeDaArea.TEMPERATURA,
                     titulo = equipamento.nome,
-                    detalhe = "${equipamento.faixa.minimo ?: "—"} a ${equipamento.faixa.maximo ?: "—"} °C · " +
+                    detalhe = "${equipamento.faixa.rotulo()} · " +
                         equipamento.turnosObrigatorios.sortedBy { it.ordinal }.joinToString(", ") { it.rotulo },
                     marcador = if (equipamento.ativo) cores.ok else cores.tinta4,
                     selo = { Selo(if (equipamento.ativo) "ativo" else "inativo", if (equipamento.ativo) TomDeSelo.OK else TomDeSelo.NEUTRO) },

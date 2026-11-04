@@ -348,7 +348,7 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
             subtitulo = "Turno da ${modelo.turno.rotulo.lowercase()}",
             aoVoltar = aoVoltar,
             acessorio = {
-                if (desvios > 0) Selo("$desvios desvio", TomDeSelo.CRITICO)
+                if (desvios > 0) Selo(if (desvios == 1) "1 desvio" else "$desvios desvios", TomDeSelo.CRITICO)
                 else if (linhas.isNotEmpty() && linhas.none { it.pendenteNoTurno }) Selo("em dia", TomDeSelo.OK)
             }
         )
@@ -409,7 +409,8 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
             }
 
             item {
-                SecaoDaArea("Equipamentos", detalhe = "Toque para medir · faixa ideal em °C")
+                SecaoDaArea("Equipamentos", detalhe = "Toque no equipamento para registrar a leitura",
+                    acao = "Gerenciar" to aoGerenciarEquipamentos)
             }
 
             if (porUrgencia.none { when (filtro) { "Pendentes" -> it.pendenteNoTurno; "Desvios" -> it.desvio; else -> true } }) item {
@@ -423,8 +424,8 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                     // leitura em mono — a coluna que a cozinha varre na vertical.
                     CartaoDeRegistro(
                         titulo = linha.equipamento.nome,
-                        detalhe = "Faixa ideal: ${linha.equipamento.faixa.rotulo()}" +
-                            (linha.ultimaLeitura?.let { " · " + it.autoria.em.atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } ?: " · Sem leitura"),
+                        detalhe = "Faixa ${linha.equipamento.faixa.rotulo()}" +
+                            (linha.ultimaLeitura?.let { " · lido às " + it.autoria.em.atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } ?: " · sem leitura no turno"),
                         icone = IconeDaArea.TEMPERATURA,
                         marcador = when {
                             linha.desvio -> cores.critico
@@ -440,10 +441,11 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                             medindo = if (medindo == linha.equipamento.id) null else linha.equipamento.id
                             leitura = ""
                         }),
-                        rodape = {
+                        // Sem leitura não há onde marcar na faixa: o selo "A medir" já diz isso.
+                        rodape = if (linha.ultimaLeitura == null) null else ({
                             val (fracao, tom) = barraDaLeitura(linha.equipamento.faixa, linha.ultimaLeitura?.leitura)
                             BarraDeTemperatura(fracao, tom, Modifier.padding(top = 4.dp))
-                        }
+                        })
                     )
 
                     if (medindo == linha.equipamento.id) {
@@ -530,22 +532,13 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                 Regua()
             }
 
+            // Resfriamento é outro fluxo: seção própria, com a explicação junto do botão
+            // que ela explica. Equipamentos virou o link "Gerenciar" da seção acima.
             item {
-                Spacer(Modifier.height(Medidas.espacoLongo))
-                Column(
-                    Modifier.padding(horizontal = Medidas.margem),
-                    verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
-                ) {
-                    BotaoSecundario("Iniciar resfriamento", habilitado = !salvandoResfriamento) {
-                        validandoInicio = false
-                        mostrandoInicio = true
-                    }
-                    BotaoSecundario("Equipamentos", aoTocar = aoGerenciarEquipamentos)
-                    Text(
-                        "O cronômetro continua contando com a tela apagada e aparece na notificação.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cores.tinta3
-                    )
+                SecaoDaArea("Resfriamento", detalhe = "O cronômetro continua contando com a tela apagada e aparece na notificação.")
+                BotaoSecundario("Iniciar resfriamento", Modifier.padding(horizontal = Medidas.margem), habilitado = !salvandoResfriamento) {
+                    validandoInicio = false
+                    mostrandoInicio = true
                 }
                 Spacer(Modifier.height(96.dp))
             }
