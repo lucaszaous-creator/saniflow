@@ -61,3 +61,8 @@ As lições que deram origem a várias destas regras estão em `docs/licoes-2026
   nenhuma asserção julgada), feita pelo próprio CI e só nos arquivos atingidos
   (`ferramentas/e2e-queda-do-jev.mjs`). Nunca suba `--retries` nem peça para
   rodar de novo na mão.
+- **Antes de enviar o iOS para a Apple, rode a skill `app-store-review`**
+  (`.claude/skills/app-store-review`) contra `ios/` e registre o resultado em `docs/`,
+  como em `docs/revisao-app-store-2026-11-04.md`. A skill não cobre o manifesto de
+  privacidade: confira `ios/Privacidade/*/PrivacyInfo.xcprivacy` quando entrar API de
+  motivo declarado (UserDefaults, data de arquivo, espaço em disco, tempo de boot).

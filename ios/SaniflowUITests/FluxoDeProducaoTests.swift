@@ -187,8 +187,20 @@ final class FluxoDeProducaoTests: XCTestCase {
     private func escolherUnidade(_ id: String, em app: XCUIApplication) throws {
         let unidade = app.buttons["unit.choice.\(id)"]
         if !unidade.waitForExistence(timeout: 10) {
-            let pular = ["Agora não", "Seguir sem os avisos", "Começar"]
-                .map { app.buttons[$0] }.first { $0.exists }
+            // O preparo tem um botão só antes da caixa do sistema (5.1.1(iv)):
+            // "Continuar" abre a caixa, o teste recusa, e o preparo oferece seguir sem os avisos.
+            let continuar = app.buttons["preparo.continuar"]
+            if continuar.exists {
+                revelar(continuar, em: app)
+                continuar.tap()
+                let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+                let recusar = springboard.buttons.matching(
+                    NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow", "Não Permitir", "Não permitir"])
+                ).firstMatch
+                if recusar.waitForExistence(timeout: 5) { recusar.tap() }
+            }
+            let pular = ["Seguir sem os avisos", "Começar"]
+                .map { app.buttons[$0] }.first { $0.waitForExistence(timeout: 5) }
             let botao = try XCTUnwrap(pular, "O preparo deve permitir seguir sem notificação.")
             revelar(botao, em: app)
             botao.tap()

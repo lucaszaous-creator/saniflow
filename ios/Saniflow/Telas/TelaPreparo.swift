@@ -19,7 +19,6 @@ struct TelaPreparo: View {
     let aoConcluir: () -> Void
 
     @State private var situacoes: [PermissaoDoAparelho: SituacaoDaPermissao] = [:]
-    @State private var jaPedimos = false
 
     private var resumo: ResumoDoPreparo { ResumoDoPreparo(situacoes: situacoes) }
 
@@ -65,18 +64,16 @@ struct TelaPreparo: View {
             BotaoSecundario(texto: "Seguir sem os avisos", aoTocar: aoConcluir)
                 .padding(.top, Medidas.espaco)
         } else {
-            BotaoPrimario(texto: "Permitir os avisos") { Task { await pedir() } }
-            BotaoSecundario(
-                texto: jaPedimos ? "Seguir sem os avisos" : "Agora não",
-                aoTocar: aoConcluir
-            )
-            .padding(.top, Medidas.espaco)
+            // Antes da caixa do sistema, um botão só e neutro (App Review 5.1.1(iv)):
+            // recusar fica na própria caixa do iOS, e quem recusa cai no ramo acima.
+            BotaoPrimario(texto: "Continuar") { Task { await pedir() } }
+                .accessibilityIdentifier("preparo.continuar")
         }
     }
 
     /// Lê a situação real antes de mostrar qualquer botão.
     ///
-    /// Quem já concedeu não pode ver "Permitir os avisos" — é o tipo de tela que
+    /// Quem já concedeu não pode ver o pedido de novo — é o tipo de tela que
     /// faz a pessoa achar que o aplicativo não guardou a resposta dela.
     private func recarregar() async {
         let atual = await UNUserNotificationCenter.current().notificationSettings()
@@ -94,7 +91,6 @@ struct TelaPreparo: View {
     /// vira `.denied` e só os Ajustes revertem. Por isso o botão só aparece
     /// depois da explicação — a caixa do sistema não tem espaço para ela.
     private func pedir() async {
-        jaPedimos = true
         let concedida = try? await UNUserNotificationCenter.current()
             .requestAuthorization(options: [.alert, .sound, .badge])
         situacoes[.notificacao] = (concedida ?? false) ? .concedida : .bloqueada
