@@ -443,7 +443,10 @@ final class SincronizacaoTests: XCTestCase {
         )
         XCTAssertEqual(ResolucaoDeConflito.paraRegistroDeCampo(), .aceitar)
     }
+}
 
+// Os casos de etiqueta usam a etiqueta de exemplo de `EtiquetaTests`.
+extension EtiquetaTests {
     // MARK: - Congelado e descongelamento (igual a EtiquetaTest.kt no núcleo)
 
     private func campos(_ layout: LayoutDeEtiqueta) -> [[String]] {
