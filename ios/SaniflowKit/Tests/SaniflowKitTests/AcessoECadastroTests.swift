@@ -264,3 +264,11 @@ final class CadastroDeProdutoTests: XCTestCase {
         return r
     }
 }
+
+/// Os mesmos casos de `CategoriasDeProdutoTest.kt`.
+final class CategoriasDeProdutoTests: XCTestCase {
+    func testAsDePartidaPrimeiroEAsDaCozinhaDepoisSemRepetir() {
+        let lista = CategoriasDeProduto.sugeridas(["Saladas", "Molhos", " ", "Bebidas", "Saladas"])
+        XCTAssertEqual(lista, CategoriasDeProduto.padrao + ["Bebidas", "Saladas"])
+    }
+}

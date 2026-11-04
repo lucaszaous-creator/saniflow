@@ -37,6 +37,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         let producao = app.tabBars.buttons["Produção"]
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
         producao.tap()
+        // Produção abre o Etiquetar; o registro de um lote avulso segue no passo a passo.
+        try abrirPassoAPasso(em: app)
         let registrar = app.buttons["production.save"]
         XCTAssertTrue(registrar.waitForExistence(timeout: 10))
         revelar(registrar, em: app)
@@ -98,6 +100,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
         XCTAssertFalse(app.tabBars.buttons["Etiquetar"].exists)
         producao.tap()
+        try abrirPassoAPasso(em: app)
 
         let registrar = app.buttons["production.save"]
         XCTAssertTrue(registrar.waitForExistence(timeout: 10))
@@ -110,6 +113,47 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Quantidade"].exists)
         XCTAssertFalse(app.buttons["Imprimir"].exists)
         XCTAssertTrue(app.tabBars.buttons["Validades"].isSelected)
+    }
+
+    /// Etiquetar: dois toques num produto, a revisão mostra o botão com as duas etiquetas.
+    func testEtiquetarJuntaEtiquetasEMostraARevisao() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+        let producao = app.tabBars.buttons["Produção"]
+        XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        producao.tap()
+        XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
+        let todas = app.buttons["Todas"]
+        XCTAssertTrue(todas.waitForExistence(timeout: 10))
+        todas.tap()
+        let adicionar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Adicionar ")).firstMatch
+        XCTAssertTrue(adicionar.waitForExistence(timeout: 10))
+        let produto = String(adicionar.label.dropFirst("Adicionar ".count))
+        adicionar.tap()
+        let mais = app.buttons["Mais uma etiqueta de \(produto)"]
+        XCTAssertTrue(mais.waitForExistence(timeout: 5))
+        mais.tap()
+        XCTAssertTrue(app.staticTexts["2 etiquetas"].waitForExistence(timeout: 5))
+        app.buttons["Revisar e imprimir"].tap()
+        XCTAssertTrue(app.buttons["etiquetar.emitir"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["etiquetar.emitir"].label, "Gerar 2 etiquetas")
+    }
+
+    private func abrirPassoAPasso(em app: XCUIApplication) throws {
+        let passoAPasso = app.buttons["etiquetar.passoAPasso"]
+        guard passoAPasso.waitForExistence(timeout: 10) else {
+            registrarDiagnostico(em: app, etapa: "etiquetar-sem-passo-a-passo")
+            throw FalhaDoFluxo.elementoIndisponivel
+        }
+        revelar(passoAPasso, em: app)
+        passoAPasso.tap()
     }
 
     private func escolherUnidade(_ id: String, em app: XCUIApplication) throws {

@@ -17,4 +17,11 @@ class CategoriasDeProdutoTest {
         val trecho = Regex("""const CATEGORIAS_PADRAO=\[([^\]]*)\]""").find(portal)?.groupValues?.get(1).orEmpty()
         assertEquals(CategoriasDeProduto.PADRAO, Regex("'([^']*)'").findAll(trecho).map { it.groupValues[1] }.toList())
     }
+
+    @Test
+    fun `mesma lista do iOS`() {
+        val swift = java.io.File("../ios/SaniflowKit/Sources/SaniflowKit/Cadastro/CategoriasDeProduto.swift").readText()
+        val trecho = Regex("""padrao: \[String\] = \[([^\]]*)\]""").find(swift)?.groupValues?.get(1).orEmpty()
+        assertEquals(CategoriasDeProduto.PADRAO, Regex("\"([^\"]*)\"").findAll(trecho).map { it.groupValues[1] }.toList())
+    }
 }

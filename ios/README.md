@@ -88,15 +88,26 @@ O CI existente executa `swift test`, build e testes do app em macOS e exporta
 iPhone exige assinatura Apple e build para aparelho. Windows não possui Xcode,
 SDK nem simulador iOS: alterações feitas aqui precisam dessa validação macOS.
 
-## Produção sem impressão
+## Produção e Etiquetar
 
-A aba **Produção** registra produto, conservação, quantidade, armazenamento,
-autoria e validade. O código inicial exige uma faixa reservada pelo servidor;
-os demais códigos da faixa podem ser usados offline. O limite é 999 códigos por
-unidade e dia. Depois de registrar, o app abre o rastreio e tenta sincronizar.
+A aba **Produção** abre o **Etiquetar** (`TelaEtiquetar.swift`), o mesmo fluxo do
+portal e do Android: busca, chips de categoria e "Mais usados", −/+ em cada produto
+e uma revisão com a conservação e a validade calculada pela regra do produto.
+"Gerar N etiquetas" registra um lote por produto (a quantidade do lote é o número
+de etiquetas), conta as etiquetas no lote e monta um PDF só, uma etiqueta por
+página em 60 × 40 ou 100 × 50 mm (`Pdf/EtiquetasEmPdf.swift`, com o desenho da
+prévia). O PDF sai pelo AirPrint ou é compartilhado com o aplicativo da
+impressora. O cadastro de produto tem chips de categoria e "Salvar e cadastrar
+outro", e a lista de produtos filtra por categoria.
 
-Impressão de etiquetas, busca de impressoras, transporte Bluetooth/rede e o
-widget de impressão estão fora desta versão. Links `saniflow://impressao/...`
+"Registrar lote passo a passo" (`TelaNovoLote.swift`) registra produto,
+conservação, quantidade, armazenamento, autoria e validade. O código inicial
+exige uma faixa reservada pelo servidor; os demais códigos da faixa podem ser
+usados offline. O limite é 999 códigos por unidade e dia. Depois de registrar, o
+app abre o rastreio e tenta sincronizar.
+
+A impressão direta na térmica (busca de impressoras, transporte Bluetooth/rede e
+o widget de impressão) continua fora desta versão. Links `saniflow://impressao/...`
 são ignorados. O schema, os contadores e históricos anteriores permanecem no
 banco, sem migração destrutiva. As Live Activities ativas acompanham resfriamento
 e visita; atividades antigas de impressão são encerradas na abertura.

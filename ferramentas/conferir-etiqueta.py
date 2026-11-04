@@ -110,10 +110,10 @@ def main() -> int:
         print('  ✓ Android: produção e tela de impressoras na navegação')
     if not grafo_ios or any(alvo in grafo_ios for alvo in ['TelaFilaDeImpressao(', 'TelaPreviaDaEtiqueta(', 'TelaImpressoras(']):
         achados.append('iOS: navegação expõe impressão que não está no target')
-    elif 'TelaNovoLote(' not in grafo_ios:
-        achados.append('iOS: produção sem impressão ausente')
+    elif 'TelaEtiquetar(' not in grafo_ios or 'TelaNovoLote(' not in texto(RAIZ / 'ios/Saniflow/Telas/TelaEtiquetar.swift'):
+        achados.append('iOS: a aba Produção deve abrir o Etiquetar, com o registro passo a passo a um toque')
     else:
-        print('  ✓ iOS: produção sem impressão na navegação')
+        print('  ✓ iOS: Etiquetar (PDF pelo AirPrint) na aba Produção, com o passo a passo')
     conferidos += 1
     if (not manifesto or 'br.com.saniflow.impressao.ServicoDeImpressao' not in manifesto
             or 'android.permission.BLUETOOTH_CONNECT' not in manifesto
