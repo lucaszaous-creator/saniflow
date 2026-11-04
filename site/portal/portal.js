@@ -197,7 +197,7 @@
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
     financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
     legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
-    etiquetas:'etiquetas.js?v=20261104-4',etiquetar:'etiquetar.js?v=20261104-1',recall:'recall.js?v=20261101-20'
+    etiquetas:'etiquetas.js?v=20261104-4',etiquetar:'etiquetar.js?v=20261104-2',recall:'recall.js?v=20261101-20'
   };
   const MODULOS_DA_AREA={
     reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],

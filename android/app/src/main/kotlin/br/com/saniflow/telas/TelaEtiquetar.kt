@@ -99,8 +99,11 @@ class ModeloDeEtiquetar(private val app: SaniflowApp) : ViewModel() {
         val total get() = escolhas.values.sumOf { it.quantidade }
         val categorias get() = CategoriasDeProduto.sugeridas(produtos.mapNotNull { it.categoria })
             .filter { c -> produtos.any { it.categoria == c } }
+        /** Categoria que ficou sem produto volta para "Mais usados", em vez de uma grade vazia sem chip marcado. */
+        val filtroEfetivo: String get() = filtro.takeIf { it == MAIS_USADOS || it == TODAS || it in categorias } ?: MAIS_USADOS
         val visiveis: List<Produto> get() {
             val termo = busca.trim()
+            val filtro = filtroEfetivo
             return when {
                 termo.isNotEmpty() -> produtos.filter { it.nome.contains(termo, true) || it.categoria.orEmpty().contains(termo, true) }.sortedBy { it.nome }
                 filtro == MAIS_USADOS && usos.isNotEmpty() -> produtos.filter { (usos[it.id] ?: 0) > 0 }.sortedByDescending { usos[it.id] ?: 0 }
@@ -274,7 +277,7 @@ fun TelaEtiquetar(
             BuscaDaArea(estado.busca, "Buscar produto", modelo::buscar)
             Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto)) {
                 SeletorDeOpcoes(listOf(ModeloDeEtiquetar.MAIS_USADOS, ModeloDeEtiquetar.TODAS) + estado.categorias,
-                    if (estado.busca.isBlank()) estado.filtro else "", { it }, aoEscolher = modelo::filtrar)
+                    if (estado.busca.isBlank()) estado.filtroEfetivo else "", { it }, aoEscolher = modelo::filtrar)
             }
             estado.aviso?.let { AvisoDeFormulario(it, Modifier.padding(horizontal = Medidas.margem, vertical = 4.dp), erro = false) }
             estado.erro?.let { AvisoDeFormulario(it, Modifier.padding(horizontal = Medidas.margem, vertical = 4.dp)) }

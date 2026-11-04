@@ -83,11 +83,19 @@
     }
 
     function render() {
-      const lista = produtos(), cats = categoriasPresentes(lista), vis = visiveis(lista);
+      const lista = produtos(), cats = categoriasPresentes(lista);
       const porId = new Map(lista.map(p => [p._recordId, p]));
-      for (const id of [...itens.keys()]) if (!porId.has(id)) itens.delete(id);
+      // O produto pode ter saído do catálogo ou perdido a regra da conservação escolhida
+      // (cadastro editado em outra aba): o item cai para a primeira conservação válida ou sai da lista.
+      for (const [id, item] of [...itens.entries()]) {
+        const p = porId.get(id), opcoes = p ? conservacoesDe(p) : [];
+        if (!opcoes.length) itens.delete(id);
+        else if (!opcoes.includes(item.conservacao)) item.conservacao = opcoes[0];
+      }
+      // Categoria que ficou sem produto volta para "Mais usados", em vez de uma grade vazia sem chip marcado.
+      if (filtro !== 'mais' && filtro !== 'todas' && !cats.includes(filtro)) filtro = 'mais';
       const filtros = [['mais', 'Mais usados'], ['todas', 'Todas'], ...cats.map(c => [c, c])];
-      const n = total(), formatos = window.BopraEtiquetas?.regras?.FORMATOS || {};
+      const vis = visiveis(lista), n = total(), formatos = window.BopraEtiquetas?.regras?.FORMATOS || {};
       const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Etiquetar</h1><p>Escolha o que foi produzido. A validade sai da regra de cada produto, e todas as etiquetas saem de uma vez.</p></div></header>`;
       if (!conta()) return `${cabecalho}<section class="card card-pad"><p class="empty-state"><b>Entre com a sua conta para etiquetar</b>Na demonstração não há produtos cadastrados para gerar lotes.</p></section>`;
       if (!lista.length) return `${cabecalho}<section class="card card-pad"><p class="empty-state"><b>Nenhum produto para etiquetar</b>Cadastre os produtos da unidade em Produtos, com a categoria e o prazo de cada conservação.</p></section>`;

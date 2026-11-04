@@ -108,7 +108,9 @@ fun TelaProdutos(
     var categoria by remember(unidade) { mutableStateOf(TODAS) }
     val categoriasPresentes = produtos.mapNotNull { it.categoria?.trim()?.takeIf(String::isNotEmpty) }.distinct()
         .let { usadas -> CategoriasDeProduto.sugeridas(usadas).filter { it in usadas } }
-    val visiveis = produtos.filter { it.nome.contains(busca, ignoreCase = true) && (categoria == TODAS || it.categoria == categoria) }
+    // Categoria que ficou sem produto (arquivado, renomeado) volta para Todas em vez de deixar a lista vazia sem chip marcado.
+    val categoriaEfetiva = categoria.takeIf { it == TODAS || it in categoriasPresentes } ?: TODAS
+    val visiveis = produtos.filter { it.nome.contains(busca, ignoreCase = true) && (categoriaEfetiva == TODAS || it.categoria?.trim() == categoriaEfetiva) }
 
     AreaResponsiva {
         val colunas = colunasDaArea()
@@ -139,7 +141,7 @@ fun TelaProdutos(
         BuscaDaArea(busca, "Buscar produto") { busca = it }
         if (categoriasPresentes.isNotEmpty()) {
             Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto)) {
-                br.com.saniflow.design.SeletorDeOpcoes(listOf(TODAS) + categoriasPresentes, categoria, { it }) { categoria = it }
+                br.com.saniflow.design.SeletorDeOpcoes(listOf(TODAS) + categoriasPresentes, categoriaEfetiva, { it }) { categoria = it }
             }
         }
         LazyColumn(Modifier.weight(1f)) {
