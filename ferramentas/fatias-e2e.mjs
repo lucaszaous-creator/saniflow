@@ -32,6 +32,8 @@ const SEGUNDOS = {
   'validacao-rodada': 203, visual: 23,
   // tutoriais: medido na rodada local de 02/11/2026 (6,7 s no desktop, 6,0 s no celular).
   tutoriais: 7,
+  // produtos-cozinha: medido na rodada local de 04/11/2026 (5,2 s no desktop, 4,9 s no celular).
+  'produtos-cozinha': 5,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];

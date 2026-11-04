@@ -96,7 +96,7 @@ fun TelaProdutos(
 
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val unidade = sessao?.unidadeAtual
-    val podeEditar = sessao?.perfil?.editaCadastro == true
+    val podeEditar = sessao?.perfil?.cadastraProduto == true
 
     val produtos by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.produtos(it) }
@@ -121,7 +121,7 @@ fun TelaProdutos(
                     "Cadastre o primeiro produto para registrar a produção. " +
                         "É o cadastro que carrega a regra de validade."
                 } else {
-                    "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
+                    "O acesso do cliente só consulta o cadastro de produtos."
                 },
                 acao = if (podeEditar) {
                     { BotaoPrimario(texto = "Novo produto") { aoNovo() } }
@@ -204,7 +204,7 @@ fun TelaProduto(
     }
 
     val atual = rascunho
-    val podeEditar = sessao?.perfil?.editaCadastro == true
+    val podeEditar = sessao?.perfil?.cadastraProduto == true
 
     AreaResponsiva(larguraMaxima = 760.dp) {
         CabecalhoDeTela(
@@ -220,9 +220,9 @@ fun TelaProduto(
 
         if (!podeEditar) {
             EstadoVazio(
-                titulo = "Seu perfil não altera cadastro",
+                titulo = "O acesso do cliente só consulta",
                 detalhe = "Mudar a regra de validade de um produto altera os prazos de " +
-                    "toda a produção seguinte. Peça à responsável técnica da unidade."
+                    "toda a produção seguinte. Quem altera é a equipe da unidade."
             )
             return@AreaResponsiva
         }
@@ -305,7 +305,7 @@ fun TelaProduto(
                                     android.widget.Toast.makeText(contexto, "Produto arquivado", android.widget.Toast.LENGTH_SHORT).show()
                                     aoSalvar()
                                 }
-                                is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao -> recusado = "Seu perfil não altera cadastro."
+                                is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao -> recusado = "Sua conta não cadastra produtos nesta unidade. Peça à responsável técnica para liberar Validades."
                                 is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
                                     recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
                             }
@@ -350,7 +350,7 @@ fun TelaProduto(
                             aoSalvar()
                         }
                         is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao ->
-                            recusado = "Seu perfil não altera cadastro."
+                            recusado = "Sua conta não cadastra produtos nesta unidade. Peça à responsável técnica para liberar Validades."
                         is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
                             recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
                     }

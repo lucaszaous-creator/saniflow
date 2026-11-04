@@ -19,7 +19,7 @@ struct TelaProdutos: View {
     @State private var produtos: [Produto] = []
     @State private var emEdicao: ProdutoEmEdicao?
 
-    private var podeEditar: Bool { sessao.perfil.editaCadastro }
+    private var podeEditar: Bool { sessao.perfil.cadastraProduto }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,7 +36,7 @@ struct TelaProdutos: View {
                     titulo: "Nenhum produto cadastrado",
                     detalhe: podeEditar
                         ? "Cadastre o primeiro produto para registrar lotes de produção. O cadastro define a regra de validade."
-                        : "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
+                        : "O acesso do cliente só consulta o cadastro de produtos."
                 ) {
                     if podeEditar {
                         BotaoPrimario(texto: "Novo produto") { emEdicao = novoRascunho() }
@@ -222,7 +222,7 @@ struct TelaProduto: View {
             aoSalvar()
             fechar()
         case .semPermissao:
-            recusado = "Seu perfil não altera cadastro."
+            recusado = "Sua conta não cadastra produtos nesta unidade. Peça à responsável técnica para liberar Validades."
         case let .invalido(mensagens):
             recusado = mensagens.joined(separator: " ")
         }

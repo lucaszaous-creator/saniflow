@@ -354,7 +354,7 @@
   const accessByRole={
     'Responsável técnica':Object.keys(labels),
     'Nutricionista':['dashboard','routines','issues','actions','agenda','reports','lots','temperatures','documents','appcc','alergenos','manual','legislation','suppliers','units','products','clients','mural','settings','trainings','recall','ocorrencias'],
-    'Equipe da cozinha':['dashboard','routines','lots','temperatures','alergenos','legislation','suppliers','mural','trainings','ocorrencias'],
+    'Equipe da cozinha':['dashboard','routines','lots','products','temperatures','alergenos','legislation','suppliers','mural','trainings','ocorrencias'],
     'Cliente':['dashboard','routines','issues','reports','lots','temperatures','documents','alergenos','legislation','units','products','mural','trainings','ocorrencias']
   };
   function refreshToday(){today=new Date();isoToday=toLocalIso(today);document.getElementById('today-date').textContent=fullDate.format(today);}
@@ -378,7 +378,7 @@
   function hasService(service){return !account?.region||account.region.servicos?.includes(service)===true;}
   // Áreas que dependem de um módulo liberado na unidade (unit_memberships.modules):
   // o menu segue o que a pessoa recebeu, não só o perfil. A gestão tem todos.
-  const MODULO_DA_AREA={lots:'validades',routines:'visitas',temperatures:'temperaturas'};
+  const MODULO_DA_AREA={lots:'validades',products:'validades',routines:'visitas',temperatures:'temperaturas'};
   function hasModule(view){
     const module=MODULO_DA_AREA[view];
     if(!account||!module||account.canManageUnits)return true;
@@ -808,7 +808,7 @@
   }
   function renderTeam() {
     if(account)return memberManager.render()+kitchenDevicesManager.render();
-    const permissionRows=[['Responsável técnica','Todas as áreas','Carteira de unidades','Custos e administração'],['Nutricionista','Visitas, temperaturas e ações','Unidades atribuídas','Sem configuração comercial'],['Equipe da cozinha','Rotinas, lotes e registros','Unidade atribuída','Sem acesso a custos']];
+    const permissionRows=[['Responsável técnica e nutricionista','Visitas, plano de ação, Manual e POPs, APPCC, fichas técnicas, agenda, equipe e assinatura','Todas as unidades','Vê custos e margem'],['Equipe da cozinha','Produtos, lotes e etiquetas, temperaturas, rotinas e ocorrências, nos módulos liberados','Unidades atribuídas','Sem acesso a custos'],['Cliente','Consulta','Unidades atribuídas','Só leitura']];
     return `${pageHeader('ADMINISTRAÇÃO · PAPÉIS E ACESSOS','Equipe e acessos','Entenda o escopo de cada perfil e a unidade a que a pessoa pertence.',button('Convidar pessoa','new-person'))}
       <div class="record-grid">${data.team.map(person=>`<article class="record-card"><div class="record-card-head"><span class="avatar">${escapeHtml(person.initials)}</span>${pill(person.role==='Responsável técnica'?'Acesso integral demonstrativo':'Unidade atribuída')}</div><h2>${escapeHtml(person.name)}</h2><p>${escapeHtml(person.role)}</p><div class="record-facts"><span>Acesso<b>${escapeHtml(person.access)}</b></span><span>Escopo<b>${escapeHtml(person.unit)}</b></span></div><div class="record-card-foot"><span>Permissões de referência</span><button class="inline-link" type="button" data-action="team-detail:${escapeHtml(person.name)}">Ver perfil →</button></div></article>`).join('')}</div>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Perfis do produto</span><h2>Acesso por função e unidade</h2></div></div><div class="table-wrap"><table><thead><tr><th>PERFIL</th><th>MÓDULOS</th><th>UNIDADES</th><th>DADOS RESTRITOS</th></tr></thead><tbody>${permissionRows.map(row=>`<tr>${row.map((v,i)=>`<td>${i===0?`<b>${v}</b>`:escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
@@ -825,7 +825,8 @@
     if(action==='new-appointment')return canWrite('agenda')&&data.units.some(item=>item.id)&&data.team.some(item=>item.id);
     if(action==='new-temperature')return canWrite('temperaturas')&&data.equipment.some(item=>item.id&&item.active&&Number.isFinite(item.minimum)&&Number.isFinite(item.maximum));
     if(action==='new-lot')return canWrite('validades')&&data.products.some(item=>item._recordId&&item._unitId);
-    if(action==='new-product')return account.canManageUnits===true&&canWrite('validades')&&data.units.some(item=>item.id);
+    // O cadastro de produtos é da cozinha (docs/perfis.md): basta Validades na unidade, como no servidor.
+    if(action==='new-product')return canWrite('validades')&&unitNames('validades').length>0;
     if(action==='new-insumo')return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id);
     if(action==='new-ficha'||action.startsWith('revise-ficha:'))return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id)&&data.insumos.some(item=>item._recordId&&item._unitId);
     if(action==='new-issue')return canWrite('visitas')&&data.routines.some(item=>item._recordId&&item._unitId);
@@ -1852,7 +1853,7 @@
     }
     if(action==='new-product'){
       const fields=`${field('Nome do produto','name','text','Ex.: Sopa de legumes')}<div class="grid-two">${selectField('Unidade','unit',unitNames('validades'))}${field('Categoria','category','text','Preparação base')}</div>`+(!account?`<div class="grid-two">${field('Rendimento','yield','text','20 porções')}${field('Custo total','cost','number','0,00',true,'min="0" step="0.01"')}</div>${field('Custo por porção','portion','number','0,00',true,'min="0" step="0.01"')}`:'');
-      const draft=creationDraft();openForm({title:'Adicionar produto',kicker:'Produção',submit:account?'Salvar produto':'Adicionar produto',fields,hint:account?'Este cadastro cria o produto. Ingredientes, ficha técnica e custos continuam no app Android.':'Cálculo de custo ilustrativo: cadastre ingredientes e medidas no aplicativo para calcular uma ficha completa.',onSubmit:async f=>{const name=f.get('name').trim();if(name.length<3)throw new Error('O nome precisa ter pelo menos 3 caracteres.');if(account){const unit=unitRecord(f.get('unit')),id=draft.id;await saveAccountChange({entity:'produto',recordId:id,body:{id,unidadeId:unit.id,nome:name,categoria:f.get('category').trim()||null,ativo:true,regras:{}},success:'Produto salvo no catálogo e registrado na trilha.'});return;}data.products.push({name,category:f.get('category'),yield:f.get('yield'),cost:Number(f.get('cost')),portion:Number(f.get('portion')),price:Number(f.get('portion'))*3.33});persist();render();toast('Produto adicionado à prévia.');}});return;
+      const draft=creationDraft();openForm({title:'Adicionar produto',kicker:'Produção',submit:account?'Salvar produto':'Adicionar produto',fields,hint:account?'Este cadastro cria o produto da unidade. A ficha técnica e os custos ficam com a responsável técnica e a nutricionista.':'Cálculo de custo ilustrativo: cadastre ingredientes e medidas no aplicativo para calcular uma ficha completa.',onSubmit:async f=>{const name=f.get('name').trim();if(name.length<3)throw new Error('O nome precisa ter pelo menos 3 caracteres.');if(account){const unit=unitRecord(f.get('unit')),id=draft.id;await saveAccountChange({entity:'produto',recordId:id,body:{id,unidadeId:unit.id,nome:name,categoria:f.get('category').trim()||null,ativo:true,regras:{}},success:'Produto salvo no catálogo e registrado na trilha.'});return;}data.products.push({name,category:f.get('category'),yield:f.get('yield'),cost:Number(f.get('cost')),portion:Number(f.get('portion')),price:Number(f.get('portion'))*3.33});persist();render();toast('Produto adicionado à prévia.');}});return;
     }
     if(action==='new-ficha'||action.startsWith('revise-ficha:')){
       const source=action.startsWith('revise-ficha:')?data.fichas.find(item=>item.id===action.slice(13)):null;

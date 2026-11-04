@@ -802,8 +802,8 @@ extension Repositorio {
         perfil: Perfil,
         em agora: Date = .now
     ) -> ResultadoDoProduto {
-        guard podeRegistrar(em: rascunho.unidadeId, modulo: .validades, autoria: autoria, tecnico: true) else { return .semPermissao }
-        guard perfil.editaCadastro else { return .semPermissao }
+        guard podeRegistrar(em: rascunho.unidadeId, modulo: .validades, autoria: autoria) else { return .semPermissao }
+        guard perfil.cadastraProduto else { return .semPermissao }
 
         let erros = ValidacaoDeProduto.validar(rascunho)
         guard erros.isEmpty else { return .invalido(erros.map(\.mensagem)) }

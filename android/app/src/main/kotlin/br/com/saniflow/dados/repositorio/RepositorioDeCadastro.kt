@@ -676,7 +676,11 @@ class RepositorioDeCadastro(
         perfil: Perfil,
         em: Instant = Instant.now()
     ): ResultadoDoProduto {
-        if (permissaoDeEscrita.bloqueiaEscrita() || !perfil.editaCadastro) {
+        if (permissaoDeEscrita.bloqueiaEscrita() || !perfil.cadastraProduto) {
+            return ResultadoDoProduto.SemPermissao
+        }
+        // A cozinha cadastra só na unidade em que tem Validades, como no servidor (`can_write_unit`).
+        if (runCatching { permissaoDeEscrita.exigirModulo(rascunho.unidadeId, "validades") }.isFailure) {
             return ResultadoDoProduto.SemPermissao
         }
 
