@@ -2,7 +2,8 @@
 
 Aplicativo nativo em Kotlin com Jetpack Compose. Não usa Expo, React Native nem
 camada intermediária: as telas são Compose, o banco é Room, o trabalho de fundo é
-WorkManager. A produção registra lotes sem impressão de etiquetas.
+WorkManager. A produção registra lotes sem depender de impressora; a etiqueta sai
+direto na térmica (Bluetooth ou Wi-Fi) ou em PDF, quando a pessoa pede.
 
 ## Requisitos
 
@@ -127,13 +128,22 @@ Tela que é aba para um perfil abre empilhada, com voltar, para o outro. O table
 mesmas abas na navegação lateral. `Rotas.abas` continua sendo a lista da prévia do site
 e do iOS que `conferir-telas.py` cobra; a barra do Android vem de `Rotas.abasDe(perfil)`.
 
-## Produção sem impressão
+## Produção e impressão de etiquetas
 
 A aba **Produção** registra um lote com produto, conservação, quantidade, unidade de medida,
-validade e autoria. O lote entra no banco Room e na fila de sincronização sem impressora,
-pareamento ou trabalho de impressão. Links antigos de impressão retornam ao Início.
-A implementação de impressão e suas permissões Bluetooth foram retiradas; tabelas e
-registros históricos permanecem preservados, sem mudança de versão ou migração destrutiva.
+validade e autoria, sem depender de impressora: registrar o lote não cria trabalho de
+impressão (`ProducaoSemImpressaoTest`). A etiqueta sai quando a pessoa pede, na tela do lote:
+
+- **Imprimir na impressora:** direto na térmica padrão do aparelho (Mais › Impressoras),
+  por Bluetooth já pareado no Android ou por Wi-Fi/cabo na porta 9100. Cada impressora guarda
+  a sua linguagem (ZPL, EPL/PPLB, ESC/POS ou CPCL) e o núcleo traduz a mesma etiqueta para ela;
+  "Imprimir teste" confere a escolha. A fila roda num serviço em primeiro plano, retoma de onde
+  parou e registra cada etiqueta no lote, com quem imprimiu (`registrarEtiquetaImpressa`), o que
+  o QR da etiqueta mostra em "Quem etiquetou".
+- **PDF:** pelo diálogo de impressão do sistema ou compartilhado.
+
+O app só usa impressora já pareada: pede `BLUETOOTH_CONNECT` e não pede busca nem localização.
+A Elgin L42 Pro sai em EPL/PPLB e fica fora dos homologados até o teste com a impressora física.
 
 ## Live Updates
 

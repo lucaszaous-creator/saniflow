@@ -228,7 +228,7 @@ class EtiquetaTest {
     @Test
     fun `escpos inicializa a impressora e escolhe a pagina de codigo`() {
         val bytes = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050
         )
 
         assertEquals(0x1B.toByte(), bytes[0])
@@ -239,7 +239,7 @@ class EtiquetaTest {
     @Test
     fun `escpos monta a sequencia de qr nativa`() {
         val bytes = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050
         )
 
         // GS ( k ... 31 50 30 — comando de armazenamento do dado do QR.
@@ -253,10 +253,10 @@ class EtiquetaTest {
     @Test
     fun `escpos repete a etiqueta inteira a cada copia`() {
         val uma = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO, copias = 1
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050, copias = 1
         )
         val tres = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO, copias = 3
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050, copias = 3
         )
 
         assertEquals(uma.size * 3, tres.size)
@@ -403,5 +403,39 @@ class EtiquetaTest {
         val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(conservacao = Conservacao.RESFRIADO)))
         assertEquals("MANIPULAÇÃO", campos[0].first)
         assertFalse(campos.any { it.first == "ATENÇÃO" })
+    }
+
+    // ── Impressora de cada cozinha ────────────────────────────────────────
+
+    @Test
+    fun `elgin l42 pro sai em epl e fica fora dos homologados ate o teste com a impressora`() {
+        assertEquals(Dialeto.EPL, ModeloDeImpressora.ELGIN_L42PRO.dialeto)
+        assertFalse(ModeloDeImpressora.ELGIN_L42PRO.homologado)
+        val saida = String(
+            Renderizador.para(ModeloDeImpressora.ELGIN_L42PRO).renderizar(LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO),
+            Charsets.US_ASCII
+        )
+        assertTrue(saida.startsWith("N\n"))
+        assertContains(saida, "CONGELADO EM")
+    }
+
+    @Test
+    fun `nome anunciado no bluetooth escolhe a linguagem`() {
+        assertEquals(Dialeto.EPL, ModeloDeImpressora.reconhecer("ELGIN L42PRO-2")?.dialeto)
+        assertEquals(Dialeto.ZPL, ModeloDeImpressora.reconhecer("ZD220-ABC")?.dialeto)
+        assertEquals(Dialeto.CPCL, ModeloDeImpressora.reconhecer("Zebra ZQ220")?.dialeto)
+        val generica = assertNotNull(ModeloDeImpressora.reconhecer("MPT-II Printer"))
+        assertEquals(Dialeto.ESC_POS, generica.dialeto)
+        assertFalse(generica.homologado)
+        assertNull(ModeloDeImpressora.reconhecer("Fone da Ana"))
+    }
+
+    @Test
+    fun `impressora fora do catalogo usa a linguagem escolhida`() {
+        val outra = ModeloDeImpressora.generica(Dialeto.ZPL, larguraMaximaEmMm = 72)
+        assertEquals(Dialeto.ZPL, outra.dialeto)
+        assertEquals(72, outra.larguraMaximaEmMm)
+        assertFalse(outra.homologado)
+        assertTrue(String(Renderizador.para(outra).renderizar(LayoutPadrao.manipulado(etiqueta), outra), Charsets.UTF_8).startsWith("^XA"))
     }
 }

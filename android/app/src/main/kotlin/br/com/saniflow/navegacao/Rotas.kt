@@ -182,7 +182,7 @@ object Rotas {
 
     /** Links legados não retomam emissão, pareamento ou fila de impressão. */
     fun rotaOperacional(rota: String): String = when {
-        rota == NOVA_ETIQUETA || rota == IMPRESSORAS || rota.startsWith("impressao/") -> INICIO
+        rota == NOVA_ETIQUETA || rota.startsWith("impressao/") -> INICIO
         else -> rota
     }
 }

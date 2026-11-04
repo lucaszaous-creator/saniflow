@@ -94,23 +94,35 @@ def main() -> int:
         else:
             print(f"  ✓ {plataforma}")
 
-    print("\nImpressão retirada da fase atual; domínio histórico preservado")
+    # Etapa 2 da impressão de etiquetas (04/11/2026): o Android imprime direto
+    # na térmica, por Bluetooth já pareado ou Wi-Fi, sem varrer o ambiente (sem
+    # BLUETOOTH_SCAN nem localização para imprimir). O iOS segue com a impressão
+    # fora do target até ser compilada e testada num Mac.
+    print("\nImpressão direta: Android ligado, iOS fora do target")
     grafo_android = texto(RAIZ / 'android/app/src/main/kotlin/br/com/saniflow/navegacao/NavegacaoSaniflow.kt')
     grafo_ios = texto(RAIZ / 'ios/Saniflow/Telas/TelaRaiz.swift')
     manifesto = texto(RAIZ / 'android/app/src/main/AndroidManifest.xml')
     projeto = texto(RAIZ / 'ios/project.yml')
-    for plataforma, grafo in [('Android', grafo_android), ('iOS', grafo_ios)]:
-        conferidos += 1
-        if not grafo or any(alvo in grafo for alvo in ['TelaFilaDeImpressao(', 'TelaPreviaDaEtiqueta(', 'TelaImpressoras(']):
-            achados.append(f'{plataforma}: navegação ainda expõe impressão')
-        elif 'TelaNovoLote(' not in grafo:
-            achados.append(f'{plataforma}: produção sem impressão ausente')
-        else:
-            print(f'  ✓ {plataforma}: navegação de produção sem impressão')
-    if not manifesto or 'ServicoDeImpressao' in manifesto or 'android.permission.BLUETOOTH' in manifesto:
-        achados.append('Android: serviço/permissão de impressão ainda ativo')
+    conferidos += 2
+    if not grafo_android or 'TelaImpressoras(' not in grafo_android or 'TelaNovoLote(' not in grafo_android:
+        achados.append('Android: navegação sem a tela de impressoras ou sem a produção')
+    else:
+        print('  ✓ Android: produção e tela de impressoras na navegação')
+    if not grafo_ios or any(alvo in grafo_ios for alvo in ['TelaFilaDeImpressao(', 'TelaPreviaDaEtiqueta(', 'TelaImpressoras(']):
+        achados.append('iOS: navegação expõe impressão que não está no target')
+    elif 'TelaNovoLote(' not in grafo_ios:
+        achados.append('iOS: produção sem impressão ausente')
+    else:
+        print('  ✓ iOS: produção sem impressão na navegação')
+    conferidos += 1
+    if (not manifesto or 'br.com.saniflow.impressao.ServicoDeImpressao' not in manifesto
+            or 'android.permission.BLUETOOTH_CONNECT' not in manifesto
+            or 'BLUETOOTH_SCAN' in manifesto or 'BLUETOOTH_ADMIN' in manifesto):
+        achados.append('Android: impressão direta precisa do serviço e só da permissão de conexão Bluetooth')
+    else:
+        print('  ✓ Android: serviço de impressão e só a permissão de conexão Bluetooth')
     if not all(alvo in projeto for alvo in ['Impressao/**', 'Telas/TelaImpressaoEImpressoras.swift', 'Telas/TelaPreviaDaEtiqueta.swift']):
-        achados.append('iOS: implementação de impressão não foi excluída do target')
+        achados.append('iOS: implementação de impressão entrou no target sem ser compilada e testada')
 
     print("\nRótulos históricos compartilhados")
     print("─" * 15)

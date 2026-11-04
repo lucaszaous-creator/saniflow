@@ -154,11 +154,24 @@ struct TelaImpressoras: View {
                         ForEach(guardadas, id: \.identificador) { impressora in
                             LinhaDeLista(
                                 titulo: "\(impressora.fabricante) \(impressora.modelo)",
-                                detalhe: "\(impressora.dialeto) · \(impressora.larguraMaximaEmMm) mm",
+                                detalhe: "\((Dialeto(rawValue: impressora.dialeto) ?? .escPos).rotulo) · \(impressora.larguraMaximaEmMm) mm",
                                 marcador: impressora.padrao ? cores.acento : nil
                             ) {
                                 if impressora.padrao { Selo(texto: "padrão", tom: .ok) }
                             }
+                            // Cada cozinha usa a impressora que tem: a linguagem vem do
+                            // manual dela, e a mesma etiqueta é traduzida para ela.
+                            Menu {
+                                ForEach(Dialeto.allCases, id: \.self) { dialeto in
+                                    Button(dialeto.rotulo) { trocarLinguagem(impressora, para: dialeto) }
+                                }
+                            } label: {
+                                Text("Linguagem: \((Dialeto(rawValue: impressora.dialeto) ?? .escPos).rotulo)")
+                                    .font(Tipografia.miudo)
+                                    .foregroundStyle(cores.acento)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            }
+                            .padding(.horizontal, Medidas.margem)
                             Regua()
                         }
                     }
@@ -206,8 +219,8 @@ struct TelaImpressoras: View {
                                 .foregroundStyle(cores.tinta2)
                         }
                         Text(
-                            "Outros modelos costumam funcionar em ESC/POS. Homologar um modelo exige "
-                                + "a impressora física em mãos, então a lista cresce com demanda real."
+                            "ZPL nas Zebra de mesa; EPL ou PPLB nas Argox e na Elgin L42 Pro; ESC/POS nas térmicas "
+                                + "de cupom; CPCL nas portáteis Zebra. Homologar um modelo exige a impressora física em mãos."
                         )
                         .font(Tipografia.monoMiudo)
                         .foregroundStyle(cores.tinta3)
@@ -225,8 +238,15 @@ struct TelaImpressoras: View {
         guardadas = Repositorio(contexto: contexto).impressoras()
     }
 
+    private func trocarLinguagem(_ impressora: ImpressoraLocal, para dialeto: Dialeto) {
+        impressora.dialeto = dialeto.rawValue
+        Repositorio(contexto: contexto).salvar()
+        carregar()
+    }
+
     private func usar(_ encontrada: ImpressoraBluetooth.ImpressoraEncontrada) {
-        let modelo = encontrada.modelo ?? ModeloDeImpressora.elginL42Pro
+        // Nome que não diz a marca: ESC/POS, o mais comum; a linguagem se troca depois.
+        let modelo = encontrada.modelo ?? ModeloDeImpressora.generica(.escPos)
         let repositorio = Repositorio(contexto: contexto)
 
         for existente in repositorio.impressoras() { existente.padrao = false }

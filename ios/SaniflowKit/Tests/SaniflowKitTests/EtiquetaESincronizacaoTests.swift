@@ -168,7 +168,7 @@ final class EtiquetaTests: XCTestCase {
     func testEscPosInicializaEEscolheAPaginaDeCodigo() throws {
         let dados = try XCTUnwrap(
             RenderizadorEscPos().renderizar(
-                LayoutPadrao.manipulado(etiqueta), impressora: .elginL42Pro, copias: 1
+                LayoutPadrao.manipulado(etiqueta), impressora: .brotherRJ2050, copias: 1
             )
         )
         let bytes = [UInt8](dados)
@@ -181,7 +181,7 @@ final class EtiquetaTests: XCTestCase {
     func testEscPosMontaASequenciaDeQrNativa() throws {
         let dados = try XCTUnwrap(
             RenderizadorEscPos().renderizar(
-                LayoutPadrao.manipulado(etiqueta), impressora: .elginL42Pro, copias: 1
+                LayoutPadrao.manipulado(etiqueta), impressora: .brotherRJ2050, copias: 1
             )
         )
         let bytes = [UInt8](dados)
@@ -194,12 +194,12 @@ final class EtiquetaTests: XCTestCase {
     func testEscPosRepeteAEtiquetaInteiraACadaCopia() throws {
         let uma = try XCTUnwrap(
             RenderizadorEscPos().renderizar(
-                LayoutPadrao.manipulado(etiqueta), impressora: .elginL42Pro, copias: 1
+                LayoutPadrao.manipulado(etiqueta), impressora: .brotherRJ2050, copias: 1
             )
         )
         let tres = try XCTUnwrap(
             RenderizadorEscPos().renderizar(
-                LayoutPadrao.manipulado(etiqueta), impressora: .elginL42Pro, copias: 3
+                LayoutPadrao.manipulado(etiqueta), impressora: .brotherRJ2050, copias: 3
             )
         )
 

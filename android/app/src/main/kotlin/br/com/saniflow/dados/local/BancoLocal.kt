@@ -48,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
         FaixaDeSequencialEntidade::class,
         OcorrenciaEntidade::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 @TypeConverters(Conversores::class)
@@ -88,6 +88,16 @@ abstract class BancoLocal : RoomDatabase() {
          * conformidade, sem tocar no que já existe. `MigracaoDo5W2HTest` confere
          * com o esquema que o Room gera (schemas/…/17.json).
          */
+        /** Impressão direta (etapa 2): motivo da reimpressão e tamanho da etiqueta em cada item da fila. */
+        val SQL_17_18 = listOf(
+            "ALTER TABLE item_de_impressao ADD COLUMN motivo TEXT",
+            "ALTER TABLE item_de_impressao ADD COLUMN formato TEXT"
+        )
+        val MIGRACAO_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SQL_17_18.forEach(db::execSQL)
+            }
+        }
         val SQL_16_17 = listOf(
             "ALTER TABLE nao_conformidade ADD COLUMN porQue TEXT",
             "ALTER TABLE nao_conformidade ADD COLUMN onde TEXT",
@@ -237,7 +247,7 @@ abstract class BancoLocal : RoomDatabase() {
 
         private fun construir(contexto: Context, nome: String): BancoLocal =
             Room.databaseBuilder(contexto, BancoLocal::class.java, nome)
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14, MIGRACAO_14_15, MIGRACAO_15_16, MIGRACAO_16_17)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7, MIGRACAO_7_8, MIGRACAO_8_9, MIGRACAO_9_10, MIGRACAO_10_11, MIGRACAO_11_12, MIGRACAO_12_13, MIGRACAO_13_14, MIGRACAO_14_15, MIGRACAO_15_16, MIGRACAO_16_17, MIGRACAO_17_18)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // Chave estrangeira ligada: a fila de saída envia pai antes

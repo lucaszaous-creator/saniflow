@@ -14,7 +14,8 @@ enum class Dialeto(val rotulo: String, val aceitaUtf8: Boolean) {
     ZPL("ZPL II", aceitaUtf8 = true),
     ESC_POS("ESC/POS", aceitaUtf8 = false),
     CPCL("CPCL", aceitaUtf8 = false),
-    EPL("EPL2", aceitaUtf8 = false)
+    /** EPL2 da Zebra e PPLB da Argox e da Elgin: os comandos são os mesmos. */
+    EPL("EPL2 / PPLB", aceitaUtf8 = false)
 }
 
 /** Como a impressora é alcançada. */
@@ -60,14 +61,53 @@ data class ModeloDeImpressora(
             "Argox", "OS-214 plus", Dialeto.EPL, 8, 104,
             setOf(Transporte.USB)
         )
+        /**
+         * Elgin L42 Pro: impressora de etiquetas da mesma família da Argox
+         * OS-214 plus, com as linguagens PPLA e PPLB. O PPLB fala os comandos do
+         * EPL2. Fica fora dos homologados até sair uma etiqueta numa L42 Pro de
+         * verdade: o catálogo só afirma o que alguém já imprimiu.
+         */
         val ELGIN_L42PRO = ModeloDeImpressora(
-            "Elgin", "L42 Pro", Dialeto.ESC_POS, 8, 104,
-            setOf(Transporte.USB, Transporte.BLUETOOTH_CLASSICO)
+            "Elgin", "L42 Pro", Dialeto.EPL, 8, 104,
+            setOf(Transporte.USB, Transporte.WIFI),
+            homologado = false
         )
         val BROTHER_RJ2050 = ModeloDeImpressora(
             "Brother", "RJ-2050", Dialeto.ESC_POS, 8, 48,
             setOf(Transporte.BLUETOOTH_CLASSICO, Transporte.BLUETOOTH_LE)
         )
+
+        /**
+         * Impressora fora do catálogo, pela linguagem que ela fala. É o que
+         * deixa cada cozinha usar a impressora que já tem: a pessoa escolhe a
+         * linguagem no manual dela, e o Bopra traduz a mesma etiqueta.
+         */
+        fun generica(dialeto: Dialeto, larguraMaximaEmMm: Int = 104) = ModeloDeImpressora(
+            "Outra impressora", dialeto.rotulo, dialeto, 8, larguraMaximaEmMm,
+            setOf(Transporte.BLUETOOTH_CLASSICO, Transporte.WIFI), homologado = false
+        )
+
+        /**
+         * Reconhece o modelo pelo nome anunciado no Bluetooth (igual ao
+         * `reconhecer` do SaniflowKit). Modelo desconhecido de marca conhecida
+         * herda a linguagem da marca, sem selo de homologado; nome genérico de
+         * térmica ("PRINTER", "POS") cai em ESC/POS, o mais comum. Nome que não
+         * diz nada volta nulo e a pessoa escolhe a linguagem na tela.
+         */
+        fun reconhecer(nomeAnunciado: String): ModeloDeImpressora? {
+            val nome = nomeAnunciado.uppercase()
+            val semEspacos = nome.replace(" ", "")
+            HOMOLOGADOS.firstOrNull { semEspacos.contains(it.modelo.uppercase().replace(" ", "")) }?.let { return it }
+            fun desconhecido(base: ModeloDeImpressora) = base.copy(modelo = nomeAnunciado, homologado = false)
+            return when {
+                nome.contains("ZEBRA") || nome.startsWith("ZD") || nome.startsWith("ZQ") -> desconhecido(ZEBRA_ZD220)
+                nome.contains("ARGOX") || nome.startsWith("OS-") -> desconhecido(ARGOX_OS214)
+                nome.contains("ELGIN") -> desconhecido(ELGIN_L42PRO)
+                nome.contains("BROTHER") || nome.startsWith("RJ-") || nome.startsWith("QL-") -> desconhecido(BROTHER_RJ2050)
+                nome.contains("PRINTER") || nome.contains("POS") -> generica(Dialeto.ESC_POS).copy(modelo = nomeAnunciado)
+                else -> null
+            }
+        }
 
         /** Catálogo exibido na tela de pareamento. */
         val HOMOLOGADOS = listOf(

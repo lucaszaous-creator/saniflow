@@ -96,6 +96,7 @@ import br.com.saniflow.telas.TelaInicio
 import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.telas.TelaProduto
 import br.com.saniflow.telas.TelaProdutos
+import br.com.saniflow.telas.TelaImpressoras
 import br.com.saniflow.telas.TelaNovoLote
 import br.com.saniflow.telas.TelaRastreio
 import br.com.saniflow.telas.TelaResfriamento
@@ -239,6 +240,7 @@ fun NavegacaoSaniflow(
                                 DestinoDeMais.MODELOS -> controlador.navigate(Rotas.MODELOS)
                                 DestinoDeMais.FICHAS -> controlador.navigate(Rotas.FICHAS)
                                 DestinoDeMais.PRODUTOS -> controlador.navigate(Rotas.PRODUTOS)
+                                DestinoDeMais.IMPRESSORAS -> controlador.navigate(Rotas.IMPRESSORAS)
                                 DestinoDeMais.EQUIPAMENTOS -> controlador.navigate(Rotas.EQUIPAMENTOS)
                                 DestinoDeMais.LEGISLACAO -> controlador.navigate(Rotas.LEGISLACAO)
                                 DestinoDeMais.FORNECEDORES -> controlador.navigate(Rotas.FORNECEDORES)
@@ -412,6 +414,10 @@ fun NavegacaoSaniflow(
                     )
                 }
 
+                composable(Rotas.IMPRESSORAS) {
+                    TelaImpressoras(aoVoltar = { controlador.popBackStack() })
+                }
+
                 composable(Rotas.PRODUTOS) {
                     TelaProdutos(
                         aoNovo = { controlador.navigate(Rotas.NOVO_PRODUTO) },
@@ -546,7 +552,8 @@ fun NavegacaoSaniflow(
                     TelaRastreio(
                         loteId = entrada.id(Rotas.ARG_LOTE),
                         aoVoltar = { controlador.popBackStack() },
-                        aoAbrirRecolhimento = { controlador.navigate(Rotas.recolhimento(it)) }
+                        aoAbrirRecolhimento = { controlador.navigate(Rotas.recolhimento(it)) },
+                        aoAbrirImpressoras = { controlador.navigate(Rotas.IMPRESSORAS) }
                     )
                 }
 

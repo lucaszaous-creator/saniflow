@@ -225,6 +225,50 @@ class ModeloDeRastreio(
         }
     }
 
+    // ── Impressão direta na térmica (etapa 2) ──
+
+    private val avisoInterno = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** Frase de andamento da impressão direta: enviando, impresso ou o que fazer. */
+    val avisoDeImpressao: StateFlow<String?> = avisoInterno
+    private var trabalhoAtual: String? = null
+
+    init {
+        viewModelScope.launch {
+            br.com.saniflow.impressao.ServicoDeImpressao.ultimoResultado.collect { resultado ->
+                if (resultado == null || resultado.trabalhoId != trabalhoAtual) return@collect
+                avisoInterno.value = resultado.erro ?: "Etiquetas impressas e registradas no lote."
+            }
+        }
+    }
+
+    /**
+     * Põe as etiquetas na fila da impressora padrão e inicia o serviço que
+     * imprime. Cada etiqueta que sai fica registrada no lote, com quem imprimiu.
+     * Sem impressora escolhida, `faltaImpressora` liga e a tela abre as impressoras.
+     */
+    private val faltaImpressoraInterno = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val faltaImpressora: StateFlow<Boolean> = faltaImpressoraInterno
+    fun impressorasAbertas() { faltaImpressoraInterno.value = false }
+
+    fun imprimirNaImpressora(formato: FormatoDeEtiqueta, copias: Int, motivo: MotivoDeReimpressao?) {
+        viewModelScope.launch {
+            falha.value = null
+            if (aplicacao.repositorioDeImpressao.impressoraPadrao() == null) {
+                avisoInterno.value = "Escolha a impressora da cozinha para imprimir."
+                faltaImpressoraInterno.value = true
+                return@launch
+            }
+            val sessao = aplicacao.estadoDaSessao()
+            aplicacao.repositorioDeImpressao.enfileirar(loteId, copias, formato, motivo, sessao.nomeDaUnidadeAtual)
+                .onSuccess { trabalho ->
+                    trabalhoAtual = trabalho.valor
+                    avisoInterno.value = "Enviando para a impressora…"
+                    br.com.saniflow.impressao.ServicoDeImpressao.iniciar(aplicacao, trabalho)
+                }
+                .onFailure { falha.value = it.message ?: "Não foi possível enviar para a impressora." }
+        }
+    }
+
     /** O que a etiqueta imprime; alérgicos só quando a ficha do produto os traz. */
     private suspend fun dadosDaEtiqueta(lote: Lote): DadosDaEtiqueta {
         val cadastro = aplicacao.banco.cadastroDao()
@@ -268,7 +312,7 @@ class ModeloDeRastreio(
 }
 
 @Composable
-fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) -> Unit)? = null) {
+fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) -> Unit)? = null, aoAbrirImpressoras: (() -> Unit)? = null) {
     val modelo: ModeloDeRastreio = lembrarModelo { ModeloDeRastreio(it, loteId) }
     val erro by modelo.erro.collectAsStateWithLifecycle()
     val carregando by modelo.carregando.collectAsStateWithLifecycle()
@@ -286,6 +330,12 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) ->
     val podeRecolher by modelo.podeRecolher.collectAsStateWithLifecycle()
     // null: fechado; true: compartilhar o PDF; false: abrir a impressão do sistema.
     var etiquetaPara by remember(loteId) { mutableStateOf<Boolean?>(null) }
+    var naImpressora by remember(loteId) { mutableStateOf(false) }
+    val avisoDeImpressao by modelo.avisoDeImpressao.collectAsStateWithLifecycle()
+    val faltaImpressora by modelo.faltaImpressora.collectAsStateWithLifecycle()
+    LaunchedEffect(faltaImpressora) {
+        if (faltaImpressora) { modelo.impressorasAbertas(); aoAbrirImpressoras?.invoke() }
+    }
     val contexto = LocalContext.current
     LaunchedEffect(pedidoDeEtiqueta) {
         val pedido = pedidoDeEtiqueta ?: return@LaunchedEffect
@@ -304,6 +354,22 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) ->
         } catch (_: Exception) {
         } finally {
             modelo.pedidoAtendido()
+        }
+    }
+    if (naImpressora) {
+        lote?.let { atual ->
+            DialogoDeEtiqueta(
+                reimpressao = atual.etiquetasImpressas > 0,
+                jaImpressas = atual.etiquetasImpressas,
+                compartilhar = false,
+                gerando = false,
+                naImpressora = true,
+                aoConfirmar = { formato, copias, _, motivo ->
+                    naImpressora = false
+                    modelo.imprimirNaImpressora(formato, copias, motivo)
+                },
+                aoCancelar = { naImpressora = false }
+            )
         }
     }
     etiquetaPara?.let { compartilhar ->
@@ -469,9 +535,11 @@ fun TelaRastreio(loteId: Id, aoVoltar: () -> Unit, aoAbrirRecolhimento: ((Id) ->
                     verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
                 ) {
                     if (atual.ativo) {
-                        BotaoSecundario(if (gerandoEtiqueta) "Gerando etiqueta…" else "Imprimir etiqueta", habilitado = !gerandoEtiqueta) { etiquetaPara = false }
+                        BotaoPrimario("Imprimir na impressora", habilitado = !gerandoEtiqueta) { naImpressora = true }
+                        avisoDeImpressao?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta2) }
+                        BotaoSecundario(if (gerandoEtiqueta) "Gerando etiqueta…" else "Imprimir pelo sistema (PDF)", habilitado = !gerandoEtiqueta) { etiquetaPara = false }
                         BotaoSecundario("Compartilhar PDF da etiqueta", habilitado = !gerandoEtiqueta) { etiquetaPara = true }
-                        Text("A etiqueta sai por qualquer impressora que o celular já usa. Cada emissão fica no histórico do lote.",
+                        Text("Na impressora térmica a etiqueta sai direto, com o QR do lote. O PDF sai por qualquer impressora que o celular já usa. Cada emissão fica no histórico do lote.",
                             style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                     }
                     if (podeRecolher && aoAbrirRecolhimento != null) {
@@ -525,6 +593,7 @@ private fun DialogoDeEtiqueta(
     jaImpressas: Int,
     compartilhar: Boolean,
     gerando: Boolean,
+    naImpressora: Boolean = false,
     aoConfirmar: (FormatoDeEtiqueta, Int, Int, MotivoDeReimpressao?) -> Unit,
     aoCancelar: () -> Unit
 ) {
@@ -552,7 +621,9 @@ private fun DialogoDeEtiqueta(
                 if (reimpressao) Text(if (jaImpressas == 1) "Este lote já tem 1 etiqueta emitida." else "Este lote já tem $jaImpressas etiquetas emitidas.",
                     style = MaterialTheme.typography.bodySmall, color = cores.tinta2)
                 Text("Formato", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
-                br.com.saniflow.design.SeletorDeOpcoes(FormatoDeEtiqueta.entries, formato, rotuloCurto) { escolhido ->
+                // A térmica imprime etiqueta avulsa; folha A4 é só do PDF.
+                val formatos = if (naImpressora) FormatoDeEtiqueta.entries.filterNot { it.emFolhaA4 } else FormatoDeEtiqueta.entries
+                br.com.saniflow.design.SeletorDeOpcoes(formatos, formato, rotuloCurto) { escolhido ->
                     formato = escolhido
                     copias = if (escolhido.emFolhaA4) escolhido.porFolha.toString() else "1"
                 }
@@ -574,7 +645,7 @@ private fun DialogoDeEtiqueta(
         confirmButton = {
             TextButton(enabled = !gerando && copiasOk && posicaoOk && (!reimpressao || motivo != null), onClick = {
                 aoConfirmar(formato, nCopias ?: 1, nPosicao ?: 1, motivo)
-            }) { Text(if (compartilhar) "Gerar e compartilhar" else "Abrir impressão") }
+            }) { Text(when { naImpressora -> "Enviar para a impressora"; compartilhar -> "Gerar e compartilhar"; else -> "Abrir impressão" }) }
         },
         dismissButton = { TextButton(enabled = !gerando, onClick = aoCancelar) { Text("Cancelar") } })
 }

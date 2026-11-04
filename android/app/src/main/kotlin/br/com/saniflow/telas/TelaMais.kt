@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.ReportProblem
@@ -96,7 +97,7 @@ import java.time.LocalDate
 /** Para onde cada linha da tela Mais leva. A navegação traduz em rota. */
 enum class DestinoDeMais {
     PRODUCAO, VALIDADES, TEMPERATURAS, PLANO_DE_ACAO, DOCUMENTOS, PERDAS, EQUIPE,
-    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
+    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, IMPRESSORAS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
 }
 
 /**
@@ -238,7 +239,9 @@ fun TelaMais(
             ModuloDeMais("Modelos de visita", estado.modulos.modelos, Icons.Outlined.Checklist) { aoAbrir(DestinoDeMais.MODELOS) }.takeIf { gestao },
             ModuloDeMais("Fichas técnicas", "Fichas e insumos", Icons.Outlined.RestaurantMenu) { aoAbrir(DestinoDeMais.FICHAS) }.takeIf { gestao },
             ModuloDeMais("Produtos", "Catálogo e regras de validade", Icons.Outlined.Storefront) { aoAbrir(DestinoDeMais.PRODUTOS) },
-            ModuloDeMais("Equipamentos", estado.modulos.equipamentos, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.EQUIPAMENTOS) }
+            ModuloDeMais("Equipamentos", estado.modulos.equipamentos, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.EQUIPAMENTOS) },
+            ModuloDeMais("Impressoras", "Etiqueta direto na térmica, por Bluetooth ou Wi-Fi", Icons.Outlined.Print) { aoAbrir(DestinoDeMais.IMPRESSORAS) }
+                .takeIf { estado.perfil != Perfil.CLIENTE }
         ),
         "Consulta" to listOf(
             ModuloDeMais("Legislação", "Normas e o que cada uma exige", Icons.Outlined.Gavel) { aoAbrir(DestinoDeMais.LEGISLACAO) },
