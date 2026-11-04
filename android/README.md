@@ -320,10 +320,10 @@ e preserve a identidade e a chave de upload cadastrada para este app.
 
 As origens HTTPS de release são configuráveis por `-ApiBase` / `-PortalBase`
 no script, ou `saniflow.releaseApiBase` / `saniflow.releasePortalBase` no Gradle.
-Os padrões `https://api.bopra.example` e `https://app.bopra.example` são
-endereços previstos, **não serviços publicados ou validados**. O link de rastreio
-do manifesto ainda usa `app.bopra.example`; se o domínio mudar, ajuste também
-essa declaração e configure o `assetlinks.json` correspondente na implantação.
+Os padrões são `https://api.bopra.com.br` e `https://app.bopra.com.br`, os
+endereços de produção. O link de rastreio do manifesto e o QR da etiqueta
+(`EtiquetaDeManipulado.BASE_DO_QR`) usam `app.bopra.com.br`; um build para outro
+domínio ajusta também essas duas declarações e o `assetlinks.json` da implantação.
 
 Veja [evidência e roteiro de distribuição local](../docs/preparacao-local/android-release.md).
 Nenhum comando deste roteiro envia o aplicativo ao Google Play.

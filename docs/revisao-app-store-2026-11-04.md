@@ -23,22 +23,22 @@ versão 1.5.0, licença MIT), contra o código de `ios/`.
 - `ITSAppUsesNonExemptEncryption: false` (só HTTPS do sistema).
 - Reinício de sessão dos testes de interface só em Debug.
 
-## Depende de você antes de enviar
+## Corrigido na segunda rodada
 
-1. **Domínio real (2.1).** O build de Release aponta para `https://api.bopra.example`, e o QR da
-   etiqueta e o link universal para `app.bopra.example`. Sem o domínio real, o revisor não entra
-   com conta (só na demonstração) e o QR leva a uma página que não existe. Trocar em `ios/project.yml`
-   (`SANIFLOW_API_URL`, `SANIFLOW_SITE_URL`) e em `EtiquetaDeManipulado.baseDoQr`.
-2. **Política de privacidade (5.1.1(i)).** O app grava a localização na foto da não conformidade e no
-   registro da visita; a política cita fotos, mas não a localização. Também não cita Face ID nem
-   notificações. O texto jurídico é decisão sua.
-3. **Exclusão de conta (5.1.1(v)).** O app não cria conta (o acesso vem por convite no portal), então
-   a exigência não se aplica hoje. Se o app passar a criar conta, precisa de "Excluir conta" dentro dele.
-4. **Rede local e testes (2.2).** O texto `NSLocalNetworkUsageDescription` diz "durante os testes do
-   aplicativo" e a exceção de ATS para `localhost` vai também no Release. Se o Bopra não roda em
-   servidor da rede da cozinha, tire os dois do Release.
-5. **App Store Connect.** Ficha de privacidade (e-mail, nome, fotos, localização, identificadores),
+| Item | O que ficou |
+|---|---|
+| Domínio real (2.1) | Release do iOS com a API `https://api.bopra.com.br` e o site `https://bopra.com.br`; QR da etiqueta (núcleo Kotlin e Swift) e links que abrem o app em `app.bopra.com.br`; padrões de Release do Android (Gradle e `android-release.ps1`) e o manifesto Android no mesmo domínio |
+| Política de privacidade (5.1.1(i)) | `privacidade.html` e `es/privacidad.html` listam cada permissão dos apps: câmera, localização gravada na foto e na visita, fotos do aparelho, Face ID, notificações e Bluetooth |
+| Rede local (2.2) | O texto de `NSLocalNetworkUsageDescription` deixa de falar em testes e diz quando é usado: servidor da empresa na rede local. A exceção de ATS para `localhost` continua, porque os testes de interface do Debug usam o servidor local e ela não tem efeito em produção |
+
+## Fica para o envio
+
+1. **App Store Connect.** Ficha de privacidade (e-mail, nome, fotos, localização, identificadores),
    questionário de classificação etária (inclui as perguntas de rede social), notas para o revisor
    com o caminho da demonstração e as funções novas (Etiquetar e reimpressão), e capturas sem preço.
-6. **iPad.** O app declara iPhone e iPad; a Apple revisa num iPad Air 11". Rodar os fluxos principais
+2. **iPad.** O app declara iPhone e iPad; a Apple revisa num iPad Air 11". Rodar os fluxos principais
    no simulador de iPad antes de enviar.
+3. **Servidor no ar.** `api.bopra.com.br` e `app.bopra.com.br` precisam responder antes do envio:
+   o revisor entra com conta e o QR abre o resumo do lote.
+4. **Exclusão de conta (5.1.1(v)).** O app não cria conta (o acesso vem por convite no portal), então
+   a exigência não se aplica hoje. Se o app passar a criar conta, precisa de "Excluir conta" dentro dele.

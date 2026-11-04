@@ -17,8 +17,9 @@ migra automaticamente o banco de outro aplicativo/bundle instalado.
 Links `bopra://` e QR novos são emitidos; o parser mantém leitura dos links
 legados `saniflow://` e `app.saniflow.com.br/l/` para histórico.
 
-A configuração Release usa `https://api.bopra.example`, domínio reservado de
-exemplo, sem serviço publicado. Troque pelo HTTPS real antes de distribuir.
+A configuração Release usa a API `https://api.bopra.com.br` e o site
+`https://bopra.com.br` (política de privacidade e termos). O QR da etiqueta e os
+links que abrem o app usam `app.bopra.com.br`.
 
 ## Teste local
 

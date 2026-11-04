@@ -39,7 +39,7 @@ enum PaginasDoSite {
     static var base: URL {
         let configurado = Bundle.main.object(forInfoDictionaryKey: "SaniflowSiteURL") as? String
         return configurado.flatMap { URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
-            ?? URL(string: "https://bopra.example")!
+            ?? URL(string: "https://bopra.com.br")!
     }
     static var privacidade: URL { base.appendingPathComponent("privacidade.html") }
     static var termos: URL { base.appendingPathComponent("termos.html") }

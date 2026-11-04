@@ -3,8 +3,8 @@ param(
     [switch]$Signed,
     [ValidateRange(1, 2100000000)][int]$VersionCode = 1,
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$')][string]$VersionName = '0.1.0',
-    [string]$ApiBase = 'https://api.bopra.example',
-    [string]$PortalBase = 'https://app.bopra.example',
+    [string]$ApiBase = 'https://api.bopra.com.br',
+    [string]$PortalBase = 'https://app.bopra.com.br',
     [string]$Python = 'python'
 )
 $ErrorActionPreference = 'Stop'

@@ -30,7 +30,7 @@ settings:
     DEVELOPMENT_LANGUAGE: pt-BR
     SANIFLOW_API_URL: "http://localhost:8080"
     # Site público: política de privacidade e termos, abertos de dentro do app
-    # (App Review 5.1.1(i)). O de Release troca quando o domínio real existir.
+    # (App Review 5.1.1(i)).
     SANIFLOW_SITE_URL: "http://localhost:4173"
     SANIFLOW_TEST_LOCALHOST: "0"
   configs:
@@ -38,8 +38,8 @@ settings:
       SANIFLOW_API_URL: "http://localhost:8080"
       SANIFLOW_SITE_URL: "http://localhost:4173"
     Release:
-      SANIFLOW_API_URL: "https://api.bopra.example"
-      SANIFLOW_SITE_URL: "https://bopra.example"
+      SANIFLOW_API_URL: "https://api.bopra.com.br"
+      SANIFLOW_SITE_URL: "https://bopra.com.br"
 
 packages:
   SaniflowKit:
@@ -88,7 +88,8 @@ targets:
             localhost:
               NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: >-
-          Conecta ao servidor Bopra da rede local durante os testes do aplicativo.
+          Usado só quando o servidor Bopra da sua empresa fica na rede local, para
+          sincronizar os registros da cozinha com ele.
         UIAppFonts:
           - bricolage_grotesque_regular.ttf
           - bricolage_grotesque_medium.ttf

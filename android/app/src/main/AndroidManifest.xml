@@ -74,7 +74,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.bopra.example" android:pathPrefix="/l/" />
+                <data android:scheme="https" android:host="app.bopra.com.br" android:pathPrefix="/l/" />
             </intent-filter>
 
             <!--
@@ -85,7 +85,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.bopra.example" android:path="/redefinir-senha/" />
+                <data android:scheme="https" android:host="app.bopra.com.br" android:path="/redefinir-senha/" />
             </intent-filter>
         </activity>
 

@@ -23,7 +23,7 @@ public struct EtiquetaDeManipulado: Hashable, Sendable {
     /// Descongelamento: quando o lote de origem foi congelado.
     public let congeladoEm: Date?
 
-    public static let baseDoQr = "https://app.bopra.example/l/"
+    public static let baseDoQr = "https://app.bopra.com.br/l/"
 
     public init(
         loteId: Id, nomeDaUnidade: String, nomeDoProduto: String, manipuladoEm: Date,
