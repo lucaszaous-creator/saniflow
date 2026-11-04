@@ -238,6 +238,27 @@ extension Repositorio {
         )
     }
 
+    /// Etiquetas que saíram no PDF (Etiquetar e reimpressão em lote).
+    ///
+    /// Como `registrarEtiquetaImpressa` do Android: lote que já tem etiqueta só
+    /// recebe outra com o motivo, e a reimpressão entra no histórico do lote com
+    /// ele. A primeira emissão já está no histórico desde o registro do lote.
+    @discardableResult
+    func registrarEtiquetasEmPdf(loteId: Id, copias: Int, formato: String, motivo: MotivoDeReimpressao?, autoria: Autoria) -> Bool {
+        guard let lote = lote(loteId), lote.ativo, (1...200).contains(copias),
+              podeRegistrar(em: lote.unidadeId, modulo: .validades, autoria: autoria) else { return false }
+        let reimpressao = lote.etiquetasImpressas > 0
+        if reimpressao {
+            guard let motivo else { return false }
+            registrarMovimento(loteId: loteId, tipo: .reimpressao,
+                detalhe: [motivo.rotulo, copias == 1 ? "1 cópia" : "\(copias) cópias", "PDF \(formato)"].joined(separator: " · "),
+                autoria: autoria)
+        }
+        contarEtiquetasImpressas(loteId: loteId, quantidade: copias, autoria: autoria)
+        salvar()
+        return true
+    }
+
     /// Degraus de alerta ainda não disparados, em toda a carteira.
     func alertasPendentes(agora: Date) -> [(lote: Lote, degrau: DegrauDeAlerta)] {
         buscarModelos(LoteLocal.self, onde: #Predicate { $0.baixaEm == nil })

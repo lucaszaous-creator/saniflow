@@ -146,6 +146,34 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertEqual(app.buttons["etiquetar.emitir"].label, "Gerar 2 etiquetas")
     }
 
+    /// Validades: marcar um lote já etiquetado e reimprimir pede o motivo antes do PDF.
+    func testReimpressaoEmLotePedeOMotivo() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+        let validades = app.tabBars.buttons["Validades"]
+        XCTAssertTrue(validades.waitForExistence(timeout: 10))
+        validades.tap()
+        let selecionar = app.buttons["validades.selecionar"]
+        XCTAssertTrue(selecionar.waitForExistence(timeout: 10))
+        selecionar.tap()
+        let lote = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Selecionar o lote ")).firstMatch
+        XCTAssertTrue(lote.waitForExistence(timeout: 10))
+        lote.tap()
+        XCTAssertTrue(app.staticTexts["1 lote selecionado"].waitForExistence(timeout: 5))
+        let reimprimir = app.buttons["validades.reimprimir"]
+        XCTAssertEqual(reimprimir.label, "Reimprimir 1 etiqueta")
+        revelar(reimprimir, em: app)
+        reimprimir.tap()
+        XCTAssertTrue(app.staticTexts["Escolha o motivo da reimpressão."].waitForExistence(timeout: 5))
+    }
+
     private func abrirPassoAPasso(em app: XCUIApplication) throws {
         let passoAPasso = app.buttons["etiquetar.passoAPasso"]
         guard passoAPasso.waitForExistence(timeout: 10) else {

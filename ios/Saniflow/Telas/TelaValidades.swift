@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 import SaniflowKit
 
 /// Validades — o semáforo por câmara, prateleira e lote.
@@ -18,8 +19,19 @@ struct TelaValidades: View {
     /// confere os dois, e três posições na barra não comportam a separação.
     @State private var local = Self.todosOsLocais
     @State private var agora = Date.now
+    // Reimpressão em lote (proposta aprovada em 04/11/2026): marcar vários lotes e
+    // reimprimir de uma vez, com o motivo pedido uma vez só, num PDF só.
+    @State private var selecionando = false
+    @State private var selecionados: Set<Id> = []
+    @State private var motivo: MotivoDeReimpressao?
+    @State private var copias = 1
+    @State private var formato = EtiquetasEmPdf.Formato.de60x40
+    @State private var aviso: String?
+    @State private var erro: String?
+    @State private var pdfGerado: URL?
 
     private static let todosOsLocais = "Todos"
+    static let maximoDeCopias = 50
 
     private static func familia(de nomeDoLocal: String?) -> String? {
         nomeDoLocal?.split(separator: " ").first.map(String.init)
@@ -48,9 +60,26 @@ struct TelaValidades: View {
                 titulo: "Validades",
                 subtitulo: "Semáforo por câmara, prateleira e lote"
             ) {
-                if resumo.criticos > 0 {
-                    Selo(texto: "\(resumo.criticos) críticos", tom: .critico)
+                HStack(spacing: Medidas.espacoCurto) {
+                    if resumo.criticos > 0 && !selecionando {
+                        Selo(texto: "\(resumo.criticos) críticos", tom: .critico)
+                    }
+                    if !lotes.isEmpty && !sessao.perfil.somenteLeitura {
+                        Button(selecionando ? "Cancelar" : "Selecionar") { alternarSelecao() }
+                            .font(Tipografia.botao)
+                            .foregroundStyle(cores.acento)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("validades.selecionar")
+                    }
                 }
+            }
+            if let aviso {
+                Nota(texto: aviso, tom: .ok).padding(.horizontal, Medidas.margem)
+            }
+            if let pdfGerado {
+                ShareLink(item: pdfGerado) { Text("Compartilhar o PDF das etiquetas").font(Tipografia.botao) }
+                    .foregroundStyle(cores.acento)
+                    .frame(minHeight: 44)
             }
 
             ScrollView {
@@ -114,16 +143,22 @@ struct TelaValidades: View {
                         } else {
                             LazyVStack(spacing: Medidas.espacoCurto) {
                                 ForEach(visiveis) { lote in
-                                    NavigationLink(value: Rota.Destino.rastreio(lote.id)) {
-                                        LinhaDeValidade(
-                                            titulo: lote.nomeDoProduto,
-                                            detalhe: [lote.codigo, lote.nomeDoLocal]
-                                                .compactMap { $0 }.joined(separator: " · "),
-                                            prazo: lote.rotuloDePrazo(agora: agora),
-                                            tom: tom(de: lote.situacao(agora: agora))
-                                        )
+                                    if selecionando {
+                                        Button { alternar(lote.id) } label: {
+                                            HStack(spacing: Medidas.espaco) {
+                                                Image(systemName: selecionados.contains(lote.id) ? "checkmark.circle.fill" : "circle")
+                                                    .font(.system(size: 22))
+                                                    .foregroundStyle(selecionados.contains(lote.id) ? cores.acento : cores.tinta3)
+                                                linha(lote)
+                                            }
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel("Selecionar o lote \(lote.codigo)")
+                                        .accessibilityAddTraits(selecionados.contains(lote.id) ? .isSelected : [])
+                                    } else {
+                                        NavigationLink(value: Rota.Destino.rastreio(lote.id)) { linha(lote) }
+                                            .buttonStyle(.plain)
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -133,11 +168,120 @@ struct TelaValidades: View {
                 .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espacoLongo)
             }
+            if selecionando && !selecionados.isEmpty { barraDeReimpressao }
         }
         .background(cores.papel2)
         .navigationBarHidden(true)
         .task { carregar() }
         .refreshable { carregar() }
+    }
+
+    private func linha(_ lote: Lote) -> some View {
+        LinhaDeValidade(
+            titulo: lote.nomeDoProduto,
+            detalhe: [lote.codigo, lote.nomeDoLocal].compactMap { $0 }.joined(separator: " · "),
+            prazo: lote.rotuloDePrazo(agora: agora),
+            tom: tom(de: lote.situacao(agora: agora))
+        )
+    }
+
+    /// O cartão escuro da tela: quantos lotes, o motivo uma vez só, as cópias de cada lote e o botão.
+    private var barraDeReimpressao: some View {
+        let n = selecionados.count
+        let total = n * copias
+        return CartaoNoite {
+            VStack(alignment: .leading, spacing: Medidas.espaco) {
+                Text(n == 1 ? "1 lote selecionado" : "\(n) lotes selecionados")
+                    .font(Tipografia.cabecalhoDeLinha).foregroundStyle(.white)
+                Text("Motivo da reimpressão").font(Tipografia.miudo).foregroundStyle(cores.noiteTexto)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Medidas.espacoCurto) {
+                        ForEach(MotivoDeReimpressao.allCases, id: \.self) { opcao in
+                            ChipDeCategoria(texto: opcao.rotulo, escolhido: motivo == opcao) { motivo = opcao; erro = nil }
+                        }
+                    }
+                }
+                HStack(spacing: Medidas.espacoCurto) {
+                    Text("Etiquetas por lote").font(Tipografia.corpoMenor).foregroundStyle(cores.noiteTexto)
+                    Spacer()
+                    Button { copias = max(1, copias - 1) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                        .disabled(copias <= 1)
+                        .accessibilityLabel("Uma etiqueta a menos por lote")
+                    Text("\(copias)").font(Tipografia.monoForte).foregroundStyle(.white).frame(minWidth: 28)
+                    Button { copias = min(Self.maximoDeCopias, copias + 1) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                        .disabled(copias >= Self.maximoDeCopias)
+                        .accessibilityLabel("Mais uma etiqueta por lote")
+                }
+                .foregroundStyle(.white)
+                SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
+                if let erro { Text(erro).font(Tipografia.corpoMenor).foregroundStyle(cores.coral) }
+                BotaoPrimario(texto: total == 1 ? "Reimprimir 1 etiqueta" : "Reimprimir \(total) etiquetas") { reimprimir() }
+                    .accessibilityIdentifier("validades.reimprimir")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, Medidas.espacoCurto)
+    }
+
+    private func alternarSelecao() {
+        selecionando.toggle()
+        selecionados = []; motivo = nil; copias = 1; erro = nil
+        if selecionando { aviso = nil; pdfGerado = nil }
+    }
+
+    private func alternar(_ lote: Id) {
+        erro = nil
+        if selecionados.contains(lote) { selecionados.remove(lote) } else { selecionados.insert(lote) }
+    }
+
+    /// Um PDF com as etiquetas de todos os lotes marcados. O motivo só é exigido
+    /// quando algum lote já tem etiqueta: lote ainda sem etiqueta sai como primeira emissão.
+    @MainActor
+    private func reimprimir() {
+        let repositorio = Repositorio(contexto: contexto, sessao: sessao)
+        let escolhidos = lotes.filter { selecionados.contains($0.id) }
+        guard !escolhidos.isEmpty else { return }
+        if escolhidos.contains(where: { $0.etiquetasImpressas > 0 }) && motivo == nil {
+            erro = "Escolha o motivo da reimpressão."
+            return
+        }
+        let itens = escolhidos.map { lote in
+            EtiquetasEmPdf.Item(
+                etiqueta: EtiquetaDeManipulado(
+                    lote: lote,
+                    nomeDaUnidade: sessao.nomeDaUnidadeAtual,
+                    normas: NormasDaEtiqueta.para(uf: repositorio.unidade(lote.unidadeId)?.uf),
+                    timeZone: repositorio.fusoDoLoteImpresso(lote.id, unidade: lote.unidadeId)
+                ),
+                copias: copias
+            )
+        }
+        guard let pdf = EtiquetasEmPdf.gerar(itens, formato: formato) else {
+            erro = "Não foi possível montar o PDF das etiquetas."
+            return
+        }
+        let autor = sessao.autoria()
+        let registrados = escolhidos.filter {
+            repositorio.registrarEtiquetasEmPdf(loteId: $0.id, copias: copias, formato: formato.rotulo,
+                motivo: $0.etiquetasImpressas > 0 ? motivo : nil, autoria: autor)
+        }
+        let arquivo = FileManager.default.temporaryDirectory.appendingPathComponent("reimpressao-\(Int(Date.now.timeIntervalSince1970)).pdf")
+        try? pdf.write(to: arquivo, options: .atomic)
+        pdfGerado = arquivo
+        let n = registrados.count * copias
+        aviso = registrados.count == escolhidos.count
+            ? "\(n == 1 ? "1 etiqueta registrada" : "\(n) etiquetas registradas") em \(registrados.count == 1 ? "1 lote" : "\(registrados.count) lotes")."
+            : "\(registrados.count) de \(escolhidos.count) lotes registrados; confira seu acesso aos que faltaram."
+        selecionando = false
+        selecionados = []; motivo = nil; copias = 1
+        let impressao = UIPrintInteractionController.shared
+        let info = UIPrintInfo(dictionary: nil)
+        info.outputType = .grayscale
+        info.jobName = "Reimpressão de etiquetas"
+        impressao.printInfo = info
+        impressao.printingItem = pdf
+        _ = impressao.present(animated: true, completionHandler: nil)
+        carregar()
     }
 
     private func carregar() {

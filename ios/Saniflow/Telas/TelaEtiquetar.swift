@@ -335,7 +335,7 @@ struct TelaEtiquetar: View {
             revisando = !escolhas.isEmpty
             return
         }
-        for lote in lotes { repositorio.contarEtiquetasImpressas(loteId: lote.id, quantidade: lote.copias, autoria: autor) }
+        for lote in lotes { repositorio.registrarEtiquetasEmPdf(loteId: lote.id, copias: lote.copias, formato: formato.rotulo, motivo: nil, autoria: autor) }
         let arquivo = FileManager.default.temporaryDirectory.appendingPathComponent("etiquetas-\(Int(agora.timeIntervalSince1970)).pdf")
         try? pdf.write(to: arquivo, options: .atomic)
         pdfGerado = arquivo

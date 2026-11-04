@@ -98,7 +98,9 @@ de etiquetas), conta as etiquetas no lote e monta um PDF só, uma etiqueta por
 página em 60 × 40 ou 100 × 50 mm (`Pdf/EtiquetasEmPdf.swift`, com o desenho da
 prévia). O PDF sai pelo AirPrint ou é compartilhado com o aplicativo da
 impressora. O cadastro de produto tem chips de categoria e "Salvar e cadastrar
-outro", e a lista de produtos filtra por categoria.
+outro", e a lista de produtos filtra por categoria. Em **Validades**, "Selecionar" marca vários
+lotes e reimprime de uma vez num PDF só, com o motivo pedido uma vez (exigido
+quando o lote já tem etiqueta) e registrado no histórico de cada lote.
 
 "Registrar lote passo a passo" (`TelaNovoLote.swift`) registra produto,
 conservação, quantidade, armazenamento, autoria e validade. O código inicial
