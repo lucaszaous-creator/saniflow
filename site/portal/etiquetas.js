@@ -272,12 +272,13 @@
   }
   const CSS_ETIQUETA = '.label-pdf{box-sizing:border-box;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;line-height:1.15;display:flex;flex-direction:column}'
     + '.label-pdf hr{border:0;border-top:.2mm solid #555;margin:.6mm 0}.label-pdf dl{margin:0}.label-pdf dl>div{display:flex;gap:1.2mm;align-items:baseline}'
-    + '.label-pdf dt{font-weight:700;color:#444;flex:none;width:15mm}.label-pdf dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:clip}.label-pdf .is-lote dd,.label-pdf .is-val dd{font-weight:700}'
+    + '.label-pdf dt{font-weight:700;color:#444;flex:none;min-width:15mm;white-space:nowrap}.label-pdf dd{margin:0;min-width:0;overflow-wrap:anywhere}.label-pdf .is-lote dd,.label-pdf .is-val dd{font-weight:700}'
     + '.label-pdf{position:relative}.label-pdf-qr{position:absolute;right:var(--label-pad);bottom:var(--label-pad);width:var(--label-qr);height:var(--label-qr)}.label-pdf-qr svg{display:block;width:100%;height:100%}'
     + '.label-pdf.com-qr>:not(.label-pdf-qr){margin-right:calc(var(--label-qr) + 1.5mm)}'
     + '.label-pdf-cab{font-weight:700;color:#444}.label-pdf-tit{font-weight:700}.label-pdf-ale{font-weight:700;margin:.6mm 0 0}.label-pdf-rod{margin-top:auto;color:#444}';
   function estiloDoFormato(f, seletor) {
-    const larga = f.limiteDaLinha > 30, k = f.alturaMm < 39 ? 0.92 : 1;
+    // Etiqueta estreita divide a largura com o QR: a letra diminui um pouco, como no PDF, para nada ser cortado.
+    const larga = f.limiteDaLinha > 30, k = (f.alturaMm < 39 ? 0.92 : 1) * (larga ? 1 : 0.86);
     const pad = Math.min(f.larguraMm, f.alturaMm) * 0.065, qr = Math.max(11, Math.min(f.larguraMm * 0.3, (f.alturaMm - 2 * pad) * 0.45));
     return `${seletor}{width:${f.larguraMm}mm;height:${f.alturaMm}mm;padding:${pad.toFixed(2)}mm;font-size:${(7.5 * k).toFixed(2)}pt;--label-pad:${pad.toFixed(2)}mm;--label-qr:${qr.toFixed(2)}mm}`
       + `${seletor} .label-pdf-cab{font-size:${(6 * k).toFixed(2)}pt}${seletor} .label-pdf-tit{font-size:${((larga ? 12 : 10) * k).toFixed(2)}pt}`

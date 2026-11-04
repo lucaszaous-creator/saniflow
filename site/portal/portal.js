@@ -197,7 +197,7 @@
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
     financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
     legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
-    etiquetas:'etiquetas.js?v=20261104-2',recall:'recall.js?v=20261101-20'
+    etiquetas:'etiquetas.js?v=20261104-3',recall:'recall.js?v=20261101-20'
   };
   const MODULOS_DA_AREA={
     reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],
@@ -1853,7 +1853,7 @@
       const regra=regraDeDescongelamento(lot),fuso=lot.timeZone||'America/Sao_Paulo',prazo=regra.unidade==='HORAS'?`${regra.quantidade} h`:regra.quantidade===1?'1 dia':`${regra.quantidade} dias`;
       const previsto=somarPrazo(agoraNaUnidade(fuso),regra),draft=creationDraft();
       openForm({title:'Iniciar descongelamento',kicker:`Lote ${lot.id}`,submit:'Iniciar descongelamento',
-        fields:`<div class="callout"><b>${escapeHtml(lot.product)}</b> · ${escapeHtml(lot.unit)} · congelado em ${formatDate(lot.prepared)}</div>${field('Quantidade a descongelar','quantity','number','',true,'min="0.001" step="any"',lot._quantidade==null?'':String(lot._quantidade))}<p class="field-hint" data-thaw-deadline>Consumir até ${escapeHtml(dataHoraBr(previsto))}: ${escapeHtml(prazo)} em 0 a 5 °C${regra.sugerida?', sugestão de implantação, porque o produto não tem regra de descongelamento':', pela regra do produto'}.</p>`,
+        fields:`<div class="callout"><b>${escapeHtml(lot.product)}</b> · ${escapeHtml(lot.unit)} · congelado em ${formatDate(lot.prepared)}</div>${field('Quantidade a descongelar','quantity','number','',true,'min="0.001" step="any"',lot._quantidade==null?'':String(lot._quantidade))}<p class="field-hint" data-thaw-deadline>Consumir até ${escapeHtml(dataHoraBr(previsto))} (${escapeHtml(prazo)} em 0 a 5 °C, ${regra.sugerida?'sugestão de implantação: o produto não tem regra de descongelamento':'pela regra do produto'}).</p>`,
         hint:'Sai um lote novo, em descongelamento, com etiqueta própria: início, consumir até e "não recongelar". Descongelar o lote inteiro encerra o lote congelado.',
         onSubmit:async f=>{
           const qtd=Number(String(f.get('quantity')||'').replace(',','.')),total=Number(lot._quantidade);
