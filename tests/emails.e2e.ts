@@ -70,7 +70,13 @@ const NA_TELA: Record<string, { rolarAte: string; fato: string }> = {
   pedido_acesso: { rolarAte: '.e-pendencia', fato: 'a mensagem "Temos 3 unidades e queremos testar o registro de temperaturas." aparece num quadro claro' },
   alerta_temperatura: { rolarAte: '.e-noite', fato: 'um cartão escuro mostra a leitura "7,8 °C" em números grandes e brancos' },
   resumo_validades: { rolarAte: '.e-selo[data-estado="critico"]', fato: 'o lote "Molho de tomate" aparece com um selo vermelho "Vencido em 01/11/2026"' },
-  resumo_semanal: { rolarAte: '.e-noite', fato: 'um cartão escuro mostra o número "2" grande, com "unidades pedem atenção" logo abaixo' },
+  // O rótulo "unidades pedem atenção" o código confere (NO_CODIGO); o Jev fica com o que é visual.
+  resumo_semanal: { rolarAte: '.e-noite', fato: 'um cartão escuro mostra o número "2" em algarismos grandes' },
+};
+
+// O texto que acompanha o fato visual, conferido no código antes de perguntar ao Jev.
+const NO_CODIGO: Record<string, { seletor: string; texto: string }> = {
+  resumo_semanal: { seletor: '.e-noite', texto: 'unidades pedem atenção' },
 };
 
 describe('e-mails na tela', { tags: ['emails', 'jev', 'visual'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, () => {
@@ -80,6 +86,8 @@ describe('e-mails na tela', { tags: ['emails', 'jev', 'visual'], ...(semJev ? { 
       await app.open(`/__emails/${exemplo.id}.html`);
       const { rolarAte, fato } = NA_TELA[exemplo.id];
       await expect(browser.locator(rolarAte).first()).toBeVisible();
+      const texto = NO_CODIGO[exemplo.id];
+      if (texto) await expect(browser.locator(texto.seletor).first()).toContainText(texto.texto);
       await browser.evaluate(mostrar, rolarAte);
       await agent.assert(fato, { vision: 'only' });
     });
