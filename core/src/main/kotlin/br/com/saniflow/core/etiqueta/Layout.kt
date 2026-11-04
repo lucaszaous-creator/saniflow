@@ -127,6 +127,33 @@ internal object Corpo {
     const val RODAPE = 2.0
     const val ESPACO = 1.0
     const val QR_LADO = 12.0
+
+    /** Respiro entre linhas na etiqueta compacta (rótulo e valor na mesma linha). */
+    const val ESPACO_DE_LINHA = 0.5
+    const val SEPARADOR = 1.2
+
+    /** Abaixo disso a letra fica pequena demais para a térmica de 203 dpi. */
+    const val MENOR_ESCALA = 0.55
+
+    /** Linhas do título: uma se couber na largura do texto, duas se não couber. */
+    fun linhasDoTitulo(texto: String, larguraDoTextoEmMm: Double): Int =
+        if (texto.length * TITULO * 0.55 <= larguraDoTextoEmMm) 1 else 2
+
+    /** Altura, em mm na escala 1, dos blocos que fluem de cima (o QR e o rodapé ficam presos embaixo). */
+    fun alturaQueFlui(blocos: List<BlocoDeEtiqueta>, larguraDoTextoEmMm: Double): Double = blocos.sumOf { bloco ->
+        when (bloco) {
+            is BlocoDeEtiqueta.Cabecalho -> CABECALHO + ESPACO_DE_LINHA
+            is BlocoDeEtiqueta.Titulo -> TITULO * linhasDoTitulo(bloco.texto, larguraDoTextoEmMm) + ESPACO_DE_LINHA
+            is BlocoDeEtiqueta.Campo -> CAMPO_VALOR + ESPACO_DE_LINHA
+            is BlocoDeEtiqueta.Destaque -> DESTAQUE_VALOR + ESPACO_DE_LINHA
+            BlocoDeEtiqueta.Separador -> SEPARADOR
+            is BlocoDeEtiqueta.Qr, is BlocoDeEtiqueta.Rodape -> 0.0
+        }
+    }
+
+    /** Quanto a letra precisa diminuir para tudo caber: 1 quando já cabe. */
+    fun escala(disponivelEmMm: Double, necessarioEmMm: Double): Double =
+        if (necessarioEmMm <= 0.0) 1.0 else (disponivelEmMm / necessarioEmMm).coerceIn(MENOR_ESCALA, 1.0)
 }
 
 /** Traduz um layout para os bytes de um dialeto. */

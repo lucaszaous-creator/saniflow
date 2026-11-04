@@ -10,6 +10,8 @@ import br.com.saniflow.core.etiqueta.ModeloDeImpressora
 import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
 import br.com.saniflow.core.etiqueta.PrazoDaEtiqueta
 import br.com.saniflow.core.etiqueta.Renderizador
+import br.com.saniflow.core.etiqueta.RenderizadorCpcl
+import br.com.saniflow.core.etiqueta.RenderizadorEpl
 import br.com.saniflow.core.etiqueta.TextoDeImpressora
 import br.com.saniflow.core.lote.FaixaDeSequencial
 import br.com.saniflow.core.lote.GeradorDeLote
@@ -438,4 +440,46 @@ class EtiquetaTest {
         assertFalse(outra.homologado)
         assertTrue(String(Renderizador.para(outra).renderizar(LayoutPadrao.manipulado(etiqueta), outra), Charsets.UTF_8).startsWith("^XA"))
     }
+
+    // ── Cabe na etiqueta de 60 × 40 mm ────────────────────────────────────
+
+    /** O pior caso de verdade: congelado, nome longo, prazo após descongelar e quantidade. */
+    private val cheia = etiqueta.copy(
+        nomeDoProduto = "Molho bolonhesa com carne moída e ervas finas",
+        aposDescongelar = PrazoDaEtiqueta(72, "HORAS")
+    )
+
+    /** Linhas de texto como (topo, base, conteúdo), em pontos. */
+    private fun linhas(impressora: ModeloDeImpressora): List<Triple<Int, Int, String>> {
+        val saida = String(Renderizador.para(impressora).renderizar(LayoutPadrao.manipulado(cheia), impressora), Charsets.UTF_8)
+        return when (impressora.dialeto) {
+            Dialeto.ZPL -> Regex("""\^FO(\d+),(\d+)\^A0N,(\d+),\d+\^FB\d+,(\d+),[^^]*\^FD([^^]*)\^FS""").findAll(saida)
+                .map { m -> val (_, y, h, n, t) = m.destructured; Triple(y.toInt(), y.toInt() + h.toInt() * n.toInt(), t) }.toList()
+            Dialeto.EPL -> Regex("""A(\d+),(\d+),0,(\d),(\d+),(\d+),N,"(.*)"""").findAll(saida)
+                .map { m -> val (_, y, f, _, v, t) = m.destructured; Triple(y.toInt(), y.toInt() + RenderizadorEpl.ALTURA_DA_FONTE.getValue(f.toInt()) * v.toInt(), t) }.toList()
+            Dialeto.CPCL -> Regex("""T (\d+) 0 (\d+) (\d+) (.*)""").findAll(saida)
+                .map { m -> val (f, _, y, t) = m.destructured; Triple(y.toInt(), y.toInt() + RenderizadorCpcl.ALTURA_DA_FONTE.getValue(f.toInt()), t.trim()) }.toList()
+            Dialeto.ESC_POS -> emptyList()
+        }
+    }
+
+    private fun cabeNos40mm(impressora: ModeloDeImpressora) {
+        val todas = linhas(impressora)
+        val rodape = todas.single { "RDC" in it.third }
+        val corpo = todas - rodape
+        val altura = impressora.pontos(40.0)
+        assertTrue(corpo.size >= 8, "${impressora.dialeto}: faltam linhas (${corpo.map { it.third }})")
+        corpo.forEach { (_, base, texto) ->
+            assertTrue(base <= rodape.first, "${impressora.dialeto}: \"$texto\" termina em $base, depois do rodapé em ${rodape.first}")
+        }
+        assertTrue(rodape.second <= altura, "${impressora.dialeto}: rodapé passa da etiqueta")
+        val texto = corpo.joinToString(" ") { it.third }
+        listOf("LOTE", "VALIDADE", "NAO RECONGELAR", "72 H").forEach { trecho ->
+            assertTrue(TextoDeImpressora.transliterar(texto).uppercase().contains(trecho), "${impressora.dialeto}: falta $trecho em $texto")
+        }
+    }
+
+    @Test fun `etiqueta cheia cabe em 60 x 40 em zpl`() = cabeNos40mm(ModeloDeImpressora.ZEBRA_ZD220)
+    @Test fun `etiqueta cheia cabe em 60 x 40 em epl na elgin`() = cabeNos40mm(ModeloDeImpressora.ELGIN_L42PRO)
+    @Test fun `etiqueta cheia cabe em 60 x 40 em cpcl`() = cabeNos40mm(ModeloDeImpressora.ZEBRA_ZQ220)
 }
