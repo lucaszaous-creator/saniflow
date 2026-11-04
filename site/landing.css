@@ -42,6 +42,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-h
 .button-full{width:100%}
 .text-link{display:inline-block;margin-top:24px;color:var(--brand);font-weight:600;text-decoration:none}
 .text-link:hover{text-decoration:underline}
+.guide-links{margin:20px 0 0;color:var(--mute);font-size:15px;line-height:1.6}
 
 /* Cabeçalho */
 .site-header{position:sticky;top:0;z-index:50;background:rgba(246,245,240,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(227,228,234,.7);transition:box-shadow .25s}

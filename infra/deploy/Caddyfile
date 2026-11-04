@@ -157,6 +157,18 @@
     header @markdown Content-Type "text/markdown; charset=utf-8"
     @llms path /llms.txt /llms-full.txt
     header @llms Content-Type "text/plain; charset=utf-8"
+    # Cada página pública anuncia a sua versão em Markdown também no cabeçalho
+    # HTTP (o <head> já traz o mesmo <link>, posto por publicar-site.mjs).
+    # Fora: o que não tem .md (portal, demonstração, prévia, alérgenos, 404).
+    @pagina_html {
+        path *.html
+        not path /portal/* /demo.html /mobile-preview.html /404.html /alergenos/* /redefinir-senha/*
+    }
+    header @pagina_html Link `<{path}.md>; rel="alternate"; type="text/markdown"`
+    @pagina_pasta {
+        path / /es/ /guias/ /es/guias/
+    }
+    header @pagina_pasta Link `<{path}index.html.md>; rel="alternate"; type="text/markdown"`
     # "Solicitar acesso" da landing (site/app.js): só este caminho da API, só POST,
     # na mesma origem do site. A API aceita a origem do site (SITE_ORIGIN).
     @pedido_acesso {
