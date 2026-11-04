@@ -1,12 +1,17 @@
 package br.com.saniflow.core
 
+import br.com.saniflow.core.etiqueta.BlocoDeEtiqueta
 import br.com.saniflow.core.etiqueta.ConferenciaDeEtiqueta
 import br.com.saniflow.core.etiqueta.Dialeto
 import br.com.saniflow.core.etiqueta.EtiquetaDeManipulado
+import br.com.saniflow.core.etiqueta.LayoutDeEtiqueta
 import br.com.saniflow.core.etiqueta.LayoutPadrao
 import br.com.saniflow.core.etiqueta.ModeloDeImpressora
 import br.com.saniflow.core.etiqueta.NormasDaEtiqueta
+import br.com.saniflow.core.etiqueta.PrazoDaEtiqueta
 import br.com.saniflow.core.etiqueta.Renderizador
+import br.com.saniflow.core.etiqueta.RenderizadorCpcl
+import br.com.saniflow.core.etiqueta.RenderizadorEpl
 import br.com.saniflow.core.etiqueta.TextoDeImpressora
 import br.com.saniflow.core.lote.FaixaDeSequencial
 import br.com.saniflow.core.lote.GeradorDeLote
@@ -181,7 +186,8 @@ class EtiquetaTest {
         val saida = renderiza(ModeloDeImpressora.ZEBRA_ZD220)
 
         assertContains(saida, "FRANGO GRELHADO DESFIADO")
-        assertContains(saida, "MANIPULAÇÃO")
+        // Lote congelado: a manipulação sai como "CONGELADO EM".
+        assertContains(saida, "CONGELADO EM")
         assertContains(saida, "26/08/2026 · 14:20")
         assertContains(saida, "VALIDADE")
         assertContains(saida, "22/11/2026")
@@ -224,7 +230,7 @@ class EtiquetaTest {
     @Test
     fun `escpos inicializa a impressora e escolhe a pagina de codigo`() {
         val bytes = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050
         )
 
         assertEquals(0x1B.toByte(), bytes[0])
@@ -235,7 +241,7 @@ class EtiquetaTest {
     @Test
     fun `escpos monta a sequencia de qr nativa`() {
         val bytes = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050
         )
 
         // GS ( k ... 31 50 30 — comando de armazenamento do dado do QR.
@@ -249,10 +255,10 @@ class EtiquetaTest {
     @Test
     fun `escpos repete a etiqueta inteira a cada copia`() {
         val uma = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO, copias = 1
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050, copias = 1
         )
         val tres = Renderizador.para(Dialeto.ESC_POS).renderizar(
-            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO, copias = 3
+            LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.BROTHER_RJ2050, copias = 3
         )
 
         assertEquals(uma.size * 3, tres.size)
@@ -281,9 +287,9 @@ class EtiquetaTest {
     fun `dialetos sem utf8 recebem o texto transliterado`() {
         val saida = renderiza(ModeloDeImpressora.ARGOX_OS214)
 
-        assertContains(saida, "MANIPULACAO")
+        assertContains(saida, "CONSERVACAO")
         assertContains(saida, "RESPONSAVEL")
-        assertFalse(saida.contains("MANIPULAÇÃO"))
+        assertFalse(saida.contains("CONSERVAÇÃO"))
     }
 
     @Test
@@ -357,4 +363,123 @@ class EtiquetaTest {
         }
         return false
     }
+
+    // ── Congelado e descongelamento ───────────────────────────────────────
+
+    private fun rotulos(layout: LayoutDeEtiqueta) =
+        layout.blocos.mapNotNull { (it as? BlocoDeEtiqueta.Campo)?.let { c -> c.rotulo to c.valor } ?: (it as? BlocoDeEtiqueta.Destaque)?.let { d -> d.rotulo to d.valor } }
+
+    @Test
+    fun `congelado sai com congelado em, prazo apos descongelar e nao recongelar`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(aposDescongelar = PrazoDaEtiqueta(72, "HORAS"))))
+        assertEquals("CONGELADO EM" to "26/08/2026 · 14:20", campos[0])
+        assertEquals("VALIDADE" to "22/11/2026", campos[1])
+        assertTrue("APÓS DESCONG." to "72 H EM 0 A 5 °C" in campos)
+        assertTrue("ATENÇÃO" to "NÃO RECONGELAR" in campos)
+        assertEquals("BOPRA", (LayoutPadrao.manipulado(etiqueta).blocos.first() as BlocoDeEtiqueta.Cabecalho).marca)
+    }
+
+    @Test
+    fun `congelado sem regra de descongelamento ainda avisa para nao recongelar`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta))
+        assertFalse(campos.any { it.first == "APÓS DESCONG." })
+        assertTrue("ATENÇÃO" to "NÃO RECONGELAR" in campos)
+    }
+
+    @Test
+    fun `descongelamento sai com inicio, consumir ate e quando congelou`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(
+            conservacao = Conservacao.DESCONGELAMENTO,
+            manipuladoEm = LocalDateTime.of(2026, 11, 10, 8, 0),
+            venceEm = LocalDateTime.of(2026, 11, 13, 8, 0),
+            congeladoEm = LocalDateTime.of(2026, 8, 26, 14, 20)
+        )))
+        assertEquals("INÍCIO DESCONG." to "10/11/2026 · 08:00", campos[0])
+        assertEquals("CONSUMIR ATÉ" to "13/11/2026 · 08:00", campos[1])
+        assertTrue("CONGELADO EM" to "26/08/2026" in campos)
+        assertTrue("ATENÇÃO" to "NÃO RECONGELAR" in campos)
+    }
+
+    @Test
+    fun `resfriado continua sem aviso`() {
+        val campos = rotulos(LayoutPadrao.manipulado(etiqueta.copy(conservacao = Conservacao.RESFRIADO)))
+        assertEquals("MANIPULAÇÃO", campos[0].first)
+        assertFalse(campos.any { it.first == "ATENÇÃO" })
+    }
+
+    // ── Impressora de cada cozinha ────────────────────────────────────────
+
+    @Test
+    fun `elgin l42 pro sai em epl e fica fora dos homologados ate o teste com a impressora`() {
+        assertEquals(Dialeto.EPL, ModeloDeImpressora.ELGIN_L42PRO.dialeto)
+        assertFalse(ModeloDeImpressora.ELGIN_L42PRO.homologado)
+        val saida = String(
+            Renderizador.para(ModeloDeImpressora.ELGIN_L42PRO).renderizar(LayoutPadrao.manipulado(etiqueta), ModeloDeImpressora.ELGIN_L42PRO),
+            Charsets.US_ASCII
+        )
+        assertTrue(saida.startsWith("N\n"))
+        assertContains(saida, "CONGELADO EM")
+    }
+
+    @Test
+    fun `nome anunciado no bluetooth escolhe a linguagem`() {
+        assertEquals(Dialeto.EPL, ModeloDeImpressora.reconhecer("ELGIN L42PRO-2")?.dialeto)
+        assertEquals(Dialeto.ZPL, ModeloDeImpressora.reconhecer("ZD220-ABC")?.dialeto)
+        assertEquals(Dialeto.CPCL, ModeloDeImpressora.reconhecer("Zebra ZQ220")?.dialeto)
+        val generica = assertNotNull(ModeloDeImpressora.reconhecer("MPT-II Printer"))
+        assertEquals(Dialeto.ESC_POS, generica.dialeto)
+        assertFalse(generica.homologado)
+        assertNull(ModeloDeImpressora.reconhecer("Fone da Ana"))
+    }
+
+    @Test
+    fun `impressora fora do catalogo usa a linguagem escolhida`() {
+        val outra = ModeloDeImpressora.generica(Dialeto.ZPL, larguraMaximaEmMm = 72)
+        assertEquals(Dialeto.ZPL, outra.dialeto)
+        assertEquals(72, outra.larguraMaximaEmMm)
+        assertFalse(outra.homologado)
+        assertTrue(String(Renderizador.para(outra).renderizar(LayoutPadrao.manipulado(etiqueta), outra), Charsets.UTF_8).startsWith("^XA"))
+    }
+
+    // ── Cabe na etiqueta de 60 × 40 mm ────────────────────────────────────
+
+    /** O pior caso de verdade: congelado, nome longo, prazo após descongelar e quantidade. */
+    private val cheia = etiqueta.copy(
+        nomeDoProduto = "Molho bolonhesa com carne moída e ervas finas",
+        aposDescongelar = PrazoDaEtiqueta(72, "HORAS")
+    )
+
+    /** Linhas de texto como (topo, base, conteúdo), em pontos. */
+    private fun linhas(impressora: ModeloDeImpressora): List<Triple<Int, Int, String>> {
+        val saida = String(Renderizador.para(impressora).renderizar(LayoutPadrao.manipulado(cheia), impressora), Charsets.UTF_8)
+        return when (impressora.dialeto) {
+            Dialeto.ZPL -> Regex("""\^FO(\d+),(\d+)\^A0N,(\d+),\d+\^FB\d+,(\d+),[^^]*\^FD([^^]*)\^FS""").findAll(saida)
+                .map { m -> val (_, y, h, n, t) = m.destructured; Triple(y.toInt(), y.toInt() + h.toInt() * n.toInt(), t) }.toList()
+            Dialeto.EPL -> Regex("""A(\d+),(\d+),0,(\d),(\d+),(\d+),N,"(.*)"""").findAll(saida)
+                .map { m -> val (_, y, f, _, v, t) = m.destructured; Triple(y.toInt(), y.toInt() + RenderizadorEpl.ALTURA_DA_FONTE.getValue(f.toInt()) * v.toInt(), t) }.toList()
+            Dialeto.CPCL -> Regex("""T (\d+) 0 (\d+) (\d+) (.*)""").findAll(saida)
+                .map { m -> val (f, _, y, t) = m.destructured; Triple(y.toInt(), y.toInt() + RenderizadorCpcl.ALTURA_DA_FONTE.getValue(f.toInt()), t.trim()) }.toList()
+            Dialeto.ESC_POS -> emptyList()
+        }
+    }
+
+    private fun cabeNos40mm(impressora: ModeloDeImpressora) {
+        val todas = linhas(impressora)
+        val rodape = todas.single { "RDC" in it.third }
+        val corpo = todas - rodape
+        val altura = impressora.pontos(40.0)
+        assertTrue(corpo.size >= 8, "${impressora.dialeto}: faltam linhas (${corpo.map { it.third }})")
+        corpo.forEach { (_, base, texto) ->
+            assertTrue(base <= rodape.first, "${impressora.dialeto}: \"$texto\" termina em $base, depois do rodapé em ${rodape.first}")
+        }
+        assertTrue(rodape.second <= altura, "${impressora.dialeto}: rodapé passa da etiqueta")
+        val texto = corpo.joinToString(" ") { it.third }
+        listOf("LOTE", "VALIDADE", "NAO RECONGELAR", "72 H").forEach { trecho ->
+            assertTrue(TextoDeImpressora.transliterar(texto).uppercase().contains(trecho), "${impressora.dialeto}: falta $trecho em $texto")
+        }
+    }
+
+    @Test fun `etiqueta cheia cabe em 60 x 40 em zpl`() = cabeNos40mm(ModeloDeImpressora.ZEBRA_ZD220)
+    @Test fun `etiqueta cheia cabe em 60 x 40 em epl na elgin`() = cabeNos40mm(ModeloDeImpressora.ELGIN_L42PRO)
+    @Test fun `etiqueta cheia cabe em 60 x 40 em cpcl`() = cabeNos40mm(ModeloDeImpressora.ZEBRA_ZQ220)
 }

@@ -29,12 +29,17 @@ settings:
     # evita que um iPhone em inglês misture o texto do sistema com o nosso.
     DEVELOPMENT_LANGUAGE: pt-BR
     SANIFLOW_API_URL: "http://localhost:8080"
+    # Site público: política de privacidade e termos, abertos de dentro do app
+    # (App Review 5.1.1(i)).
+    SANIFLOW_SITE_URL: "http://localhost:4173"
     SANIFLOW_TEST_LOCALHOST: "0"
   configs:
     Debug:
       SANIFLOW_API_URL: "http://localhost:8080"
+      SANIFLOW_SITE_URL: "http://localhost:4173"
     Release:
-      SANIFLOW_API_URL: "https://api.bopra.example"
+      SANIFLOW_API_URL: "https://api.bopra.com.br"
+      SANIFLOW_SITE_URL: "https://bopra.com.br"
 
 packages:
   SaniflowKit:
@@ -55,6 +60,9 @@ targets:
       # extensão, e o widget sairia com a fonte do sistema ao lado de uma tela
       # com Instrument Sans.
       - path: Fontes
+      # Manifesto de privacidade exigido pela Apple (UserDefaults, sem rastreamento).
+      - path: Privacidade/App/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: SaniflowKit
       - target: SaniflowWidgets
@@ -73,13 +81,15 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         SaniflowAPIURL: "$(SANIFLOW_API_URL)"
+        SaniflowSiteURL: "$(SANIFLOW_SITE_URL)"
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSExceptionDomains:
             localhost:
               NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: >-
-          Conecta ao servidor Bopra da rede local durante os testes do aplicativo.
+          Usado só quando o servidor Bopra da sua empresa fica na rede local, para
+          sincronizar os registros da cozinha com ele.
         UIAppFonts:
           - bricolage_grotesque_regular.ttf
           - bricolage_grotesque_medium.ttf
@@ -138,6 +148,8 @@ targets:
     sources:
       - path: SaniflowWidgets
       - path: Fontes
+      - path: Privacidade/Widgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: SaniflowKit
     settings:

@@ -360,6 +360,29 @@ class RepositorioDeLotes(
         formato: String,
         motivo: br.com.saniflow.core.etiqueta.MotivoDeReimpressao?,
         autoria: Autoria
+    ): Int = registrarEtiqueta(loteId, copias, listOf("Etiqueta em PDF", formato), motivo, autoria, "Etiqueta em PDF")
+
+    /**
+     * Etiqueta impressa direto na impressora térmica (etapa 2). Mesmo registro do
+     * PDF: movimento com quem imprimiu, cópias, impressora e, na reimpressão, o
+     * motivo. É o que o QR da etiqueta mostra em "Quem etiquetou".
+     */
+    suspend fun registrarEtiquetaImpressa(
+        loteId: Id,
+        copias: Int,
+        impressora: String,
+        formato: String,
+        motivo: br.com.saniflow.core.etiqueta.MotivoDeReimpressao?,
+        autoria: Autoria
+    ): Int = registrarEtiqueta(loteId, copias, listOf("Impressora $impressora", formato), motivo, autoria, "Etiqueta impressa")
+
+    private suspend fun registrarEtiqueta(
+        loteId: Id,
+        copias: Int,
+        meio: List<String>,
+        motivo: br.com.saniflow.core.etiqueta.MotivoDeReimpressao?,
+        autoria: Autoria,
+        rotuloDaTrilha: String
     ): Int = banco.withTransaction {
         permissaoDeEscrita.exigirAutoria(autoria.profissionalId)
         val entidade = requireNotNull(loteDao.buscar(loteId.valor)) { "Lote indisponível nesta conta." }
@@ -368,7 +391,7 @@ class RepositorioDeLotes(
         require(copias in 1..200) { "Informe de 1 a 200 cópias." }
         val reimpressao = entidade.etiquetasImpressas > 0
         require(!reimpressao || motivo != null) { "Escolha o motivo da reimpressão." }
-        val detalhe = listOf(motivo?.rotulo ?: "Etiqueta em PDF", if (copias == 1) "1 cópia" else "$copias cópias", formato).joinToString(" · ")
+        val detalhe = (listOfNotNull(motivo?.rotulo ?: meio.first(), if (copias == 1) "1 cópia" else "$copias cópias") + meio.drop(if (motivo == null) 1 else 0)).joinToString(" · ")
         registrarMovimento(loteId, if (reimpressao) TipoDeMovimento.REIMPRESSAO else TipoDeMovimento.ETIQUETA_EMITIDA, detalhe, autoria)
         loteDao.somarEtiquetasImpressas(loteId.valor, copias)
         val total = entidade.etiquetasImpressas + copias
@@ -377,7 +400,7 @@ class RepositorioDeLotes(
             registroId = loteId,
             tipo = TipoDeAlteracao.ATUALIZACAO,
             acao = AcaoDeTrilha.IMPRESSAO,
-            descricao = "Etiqueta em PDF · ${entidade.nomeDoProduto} · $detalhe",
+            descricao = "$rotuloDaTrilha · ${entidade.nomeDoProduto} · $detalhe",
             corpo = JsonDoAplicativo.encodeToString(EtiquetasParaEnvio(entidade.unidadeId, total)),
             autoria = autoria,
             unidadeId = Id(entidade.unidadeId),

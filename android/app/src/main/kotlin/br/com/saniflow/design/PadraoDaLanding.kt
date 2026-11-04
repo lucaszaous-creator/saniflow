@@ -101,7 +101,7 @@ fun QuadroDeIcone(
 ) {
     val (frente, fundo) = coresDoTom(tom)
     Box(
-        modifier.size(tamanho).clip(RoundedCornerShape(12.dp)).background(fundo),
+        modifier.size(tamanho).clip(RoundedCornerShape(Medidas.raio1)).background(fundo),
         contentAlignment = Alignment.Center
     ) {
         Icon(icone, contentDescription = null, tint = frente, modifier = Modifier.size(tamanho / 2))

@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,7 +68,7 @@ internal fun CartaoDePendenciasDaEquipe(p: PendenciasDaEquipe, aoAbrirMural: () 
 @Composable
 private fun LinhaDePendencia(icone: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, detalhe: String, acao: String, aoTocar: () -> Unit) {
     val cores = br.com.saniflow.design.LocalCores.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = aoTocar),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button, onClick = aoTocar),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         IconeDaLinha(icone, cores.acento, cores.acentoFundo)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

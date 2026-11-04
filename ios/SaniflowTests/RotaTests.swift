@@ -20,7 +20,7 @@ final class RotaTests: XCTestCase {
 
     func testQrBopraAbreORastreioPreservandoLeituraLegada() {
         let rota = Rota()
-        rota.abrir(URL(string: "https://app.bopra.example/l/lote-bopra")!)
+        rota.abrir(URL(string: "https://app.bopra.com.br/l/lote-bopra")!)
         XCTAssertEqual(rota.aba, .validades)
         XCTAssertEqual(rota.pilha, [.rastreio(Id("lote-bopra"))])
         rota.abrir(URL(string: "https://app.saniflow.com.br/l/lote-antigo")!)

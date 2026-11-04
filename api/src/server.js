@@ -475,7 +475,9 @@ async function projectPortalData(supabase,account,snapshot,templates=[],{recorte
     return {id:row.body.codigo||row.id,product:row.body.nomeDoProduto||'Produto',unit:unitName(row.unitId),...dates,owner:row.body.autorNome||'—',_unitId:row.unitId,_recordId:row.id,_version:row.version,_produtoId:row.body.produtoId||'',_quantidade:row.body.quantidade==null?null:Number(row.body.quantidade),
       // Etiqueta em PDF e recolhimento (itens 14 e 15): o que a etiqueta imprime e o motivo da baixa.
       _conservacao:row.body.conservacao||null,_manipuladoEmIso:row.body.manipuladoEmIso||null,_venceEmIso:row.body.venceEmIso||null,
-      _autorRegistro:row.body.autorRegistro||null,_etiquetas:Number.isInteger(row.body.etiquetasImpressas)?row.body.etiquetasImpressas:0,_baixaMotivo:row.body.baixaMotivo||null};
+      _autorRegistro:row.body.autorRegistro||null,_etiquetas:Number.isInteger(row.body.etiquetasImpressas)?row.body.etiquetasImpressas:0,_baixaMotivo:row.body.baixaMotivo||null,
+      // Descongelamento: o lote nasce de um congelado e a etiqueta diz quando ele foi congelado.
+      _unidadeDeMedida:typeof row.body.unidadeDeMedida==='string'?row.body.unidadeDeMedida:null,_loteDeOrigemId:row.body.loteDeOrigemId||null,_congeladoEmIso:row.body.congeladoEmIso||null};
   });
   // Revisão da ação corretiva pela gestão (item 10): fica fora da medição, que é imutável.
   const {data:reviewList}=await supabase.rpc('corrective_action_reviews',{p_organization_id:organizationId});
@@ -1397,6 +1399,31 @@ app.get('/v1/publico/alergenos/:token',{config:{rateLimit:{max:30,timeWindow:'1 
   if(error){request.log.warn({err:{message:error.message,code:error.code}},'alérgenos públicos indisponíveis');return reply.code(503).send({erro:'Consulta indisponível agora. Tente de novo em instantes.'});}
   if(!data||typeof data!=='object')return indisponivel();
   return reply.send(alergenosDaPaginaPublica(data));
+});
+
+// Rastreio do lote pelo QR da etiqueta (/l/<id>, site/l/). Sem login, só o que a
+// etiqueta já imprime; com login e acesso aos lotes da unidade, quem gerou cada
+// etiqueta e o histórico (20261104100000_rastreio_do_lote).
+app.get('/v1/publico/lote/:id',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
+  reply.header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow').header('Cache-Control','no-store');
+  const indisponivel=()=>reply.code(404).send({erro:'Este lote não foi encontrado. Confira a etiqueta com a equipe da unidade.'});
+  const id=String(request.params.id||'');
+  if(!uuidText.test(id))return indisponivel();
+  const {data,error}=await client({},request.serviceSignal).rpc('public_lot_summary',{p_lot_id:id.toLowerCase()});
+  if(error){request.log.warn({err:{message:error.message,code:error.code}},'resumo público do lote indisponível');return reply.code(503).send({erro:'Consulta indisponível agora. Tente de novo em instantes.'});}
+  if(!data||typeof data!=='object')return indisponivel();
+  return reply.send(data);
+});
+app.get('/v1/portal/lote/:id/historico',async(request,reply)=>{
+  requireWebOrigin(request);
+  reply.header('Cache-Control','no-store');
+  const id=String(request.params.id||'');
+  if(!uuidText.test(id))throw invalidParameters('id precisa ser um uuid.');
+  const context=await requireWebSession(request,reply);
+  const {data,error}=await context.supabase.rpc('portal_lot_history',{p_lot_id:id.toLowerCase()});
+  if(error){request.log.error({code:error.code},'Falha ao carregar o histórico do lote');throw Object.assign(new Error('O histórico do lote não está disponível.'),{statusCode:503});}
+  if(!data||typeof data!=='object')return reply.code(404).send({erro:'Sua conta não tem acesso aos lotes desta unidade.'});
+  return reply.send(data);
 });
 
 // Financeiro da consultoria (varredura G13): despesas, cobranças por mês a partir

@@ -170,7 +170,9 @@ describe('funcionalidades do portal', { tags: ['portal', 'funcionalidades'], ses
     await expect(dialogo).toBeHidden();
     const lote = screen.getByRole('row').filter({ hasText: 'Arroz cozido' }).filter({ hasText: curta(validade) }).filter({ hasText: 'No prazo' }).first();
     await expect(lote).toBeVisible();
-    const codigo = (await lote.getByRole('cell').first().textContent())!.trim();
+    // O código do lote vem do texto da linha: a primeira célula é a caixa de seleção da reimpressão em lote.
+    const codigo = ((await lote.textContent()) ?? '').match(/L-\d{4}-\d{2,4}/)?.[0] ?? '';
+    expect(codigo).toMatch(/^L-/);
 
     await lote.getByRole('button', 'Dar baixa →').tap();
     const baixa = screen.getByRole('dialog', 'Registrar baixa de lote');

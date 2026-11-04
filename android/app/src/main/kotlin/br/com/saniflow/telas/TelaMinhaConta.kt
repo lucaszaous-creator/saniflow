@@ -85,7 +85,7 @@ fun TelaMinhaConta(
                 Row(Modifier.padding(Medidas.margem).clip(RoundedCornerShape(Medidas.raio3)).background(cores.acentoFundo).padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     // Ícone em quadro `acento`, como o cabeçalho de janela do padrão.
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(cores.acento), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(Medidas.raio2)).background(cores.acento), contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.PersonOutline, contentDescription = null,
                             tint = if (cores.escuro) cores.papel else androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(26.dp))
                     }

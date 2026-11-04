@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -239,8 +240,8 @@ private fun InicioCompacto(
         } else {
             item {
                 EntradaSuave(ordem = 2) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cores.papel)
-                        .border(1.dp, cores.linha, RoundedCornerShape(24.dp)).padding(18.dp),
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Lotes ativos: ${resumo.lotesAtivos}" }) {
                             Text("Lotes ativos", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
@@ -250,15 +251,15 @@ private fun InicioCompacto(
                         }
                         HorizontalDivider(color = cores.linha2)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(Medidas.raio2))
                                 .background(if (resumo.criticas > 0) cores.criticoFundo else cores.papel2)
-                                .border(1.dp, if (resumo.criticas > 0) cores.criticoBorda else cores.papel2, RoundedCornerShape(16.dp)).padding(12.dp)
+                                .border(1.dp, if (resumo.criticas > 0) cores.criticoBorda else cores.papel2, RoundedCornerShape(Medidas.raio2)).padding(12.dp)
                                 .semantics(mergeDescendants = true) { contentDescription = "Críticas: ${resumo.criticas}" }) {
                                 Text("Validades críticas", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
                                 Text(resumo.criticas.toString(), style = MaterialTheme.typography.headlineSmall,
                                     color = if (resumo.criticas > 0) cores.critico else cores.tinta)
                             }
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(cores.papel2).padding(12.dp)
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2).padding(12.dp)
                                 .semantics(mergeDescendants = true) { contentDescription = "Equipamentos: ${resumo.equipamentosAtivos}" }) {
                                 Text("Equipamentos", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3)
                                 Text(resumo.equipamentosAtivos.toString(), style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
@@ -269,16 +270,16 @@ private fun InicioCompacto(
             }
             item {
                 EntradaSuave(ordem = 3) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cores.papel)
-                        .border(1.dp, cores.linha, RoundedCornerShape(24.dp)).padding(18.dp),
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Sua unidade", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             atalhos.forEach { atalho ->
-                                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = atalho.aoTocar)
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button, onClick = atalho.aoTocar)
                                     .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(cores.acentoFundo), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(Medidas.raio1)).background(cores.acentoFundo), contentAlignment = Alignment.Center) {
                                         Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(21.dp))
                                     }
                                     Text(atalho.titulo, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
@@ -318,8 +319,8 @@ private fun InicioAmplo(
                         Icon(Icons.Outlined.NotificationsNone, "Ver pendências de sincronização",
                             tint = if (estado.temPendencia) cores.atencao else cores.tinta3)
                     }
-                    Row(Modifier.clip(RoundedCornerShape(14.dp)).background(cores.papel)
-                        .border(1.dp, cores.linha, RoundedCornerShape(14.dp))
+                    Row(Modifier.clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel)
+                        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
                         .clickable(role = Role.Button, onClick = acoes.aoTrocarUnidade).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MarcaSaniflow(tamanho = 22.dp)
@@ -350,8 +351,8 @@ private fun InicioAmplo(
                     }
                 }
                 item {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cores.papel)
-                        .border(1.dp, cores.linha, RoundedCornerShape(24.dp)).padding(28.dp),
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(28.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Explore sua unidade", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
@@ -384,11 +385,11 @@ private fun LinhaDeSincronizacao(estado: ModeloDeInicio.Estado, aoVerSincronizac
 private fun IndicadorAmplo(rotulo: String, valor: String, apoio: String, icone: ImageVector,
     modifier: Modifier, alerta: Boolean = false) {
     val cores = LocalCores.current
-    Row(modifier.clip(RoundedCornerShape(24.dp)).background(if (alerta) cores.criticoFundo else cores.papel)
-        .border(1.dp, if (alerta) cores.criticoBorda else cores.linha, RoundedCornerShape(24.dp))
+    Row(modifier.clip(RoundedCornerShape(Medidas.raio3)).background(if (alerta) cores.criticoFundo else cores.papel)
+        .border(1.dp, if (alerta) cores.criticoBorda else cores.linha, RoundedCornerShape(Medidas.raio3))
         .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }.padding(22.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (alerta) cores.papel else cores.acentoFundo),
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(Medidas.raio2)).background(if (alerta) cores.papel else cores.acentoFundo),
             contentAlignment = Alignment.Center) {
             Icon(icone, null, tint = if (alerta) cores.critico else cores.acento, modifier = Modifier.size(24.dp))
         }
@@ -407,7 +408,7 @@ private data class AtalhoDoInicio(val titulo: String, val apoio: String, val ico
 @Composable
 private fun CartaoDeAtalho(atalho: AtalhoDoInicio, modifier: Modifier) {
     val cores = LocalCores.current
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(cores.papel2)
+    Column(modifier.clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel2)
         .clickable(role = Role.Button, onClick = atalho.aoTocar).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(22.dp))

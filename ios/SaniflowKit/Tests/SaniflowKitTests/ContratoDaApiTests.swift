@@ -23,7 +23,7 @@ final class ContratoDaApiTests: XCTestCase {
         XCTAssertEqual(Perfil.recebidoDaApi("EQUIPE_COZINHA"), .equipeCozinha)
         XCTAssertEqual(Perfil.recebidoDaApi("CLIENTE"), .cliente)
         XCTAssertTrue(Perfil.recebidoDaApi("ADMIN_NOVO").somenteLeitura)
-        XCTAssertFalse(Perfil.recebidoDaApi("ADMIN_NOVO").editaCadastro)
+        XCTAssertFalse(Perfil.recebidoDaApi("ADMIN_NOVO").cadastraProduto)
     }
 
     func testLoteDoCodableViraContratoCompartilhadoSemPerderValidadeOuAutor() throws {

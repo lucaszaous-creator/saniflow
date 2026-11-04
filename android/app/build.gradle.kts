@@ -75,8 +75,8 @@ val pacoteDoApp = providers.gradleProperty("saniflow.applicationId").getOrElse("
 require(pacoteDoApp.matches(Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+"))) {
     "saniflow.applicationId inválido: use letras minúsculas, números e pontos (ex.: br.com.bopra)."
 }
-val releaseApiBase = releaseOrigin("saniflow.releaseApiBase", "https://api.bopra.example")
-val releasePortalBase = releaseOrigin("saniflow.releasePortalBase", "https://app.bopra.example")
+val releaseApiBase = releaseOrigin("saniflow.releaseApiBase", "https://api.bopra.com.br")
+val releasePortalBase = releaseOrigin("saniflow.releasePortalBase", "https://app.bopra.com.br")
 
 android {
     namespace = "br.com.bopra"

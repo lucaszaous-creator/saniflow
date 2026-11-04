@@ -416,6 +416,15 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
           insumoIds:(Array.isArray(r.corpo.ingredientes)?r.corpo.ingredientes:[]).map(i=>typeof i?.insumoId==='string'?i.insumoId:null)})),
         insumos:linhas('insumo').map(r=>({id:r.id,alergenicos:Array.isArray(r.corpo.alergenicos)?r.corpo.alergenicos:[],podeConter:Array.isArray(r.corpo.podeConter)?r.corpo.podeConter:[]}))});
     }
+    // QR da etiqueta sem login: espelha public_lot_summary (20261104100000). Só o que a etiqueta imprime, sem nome de pessoa.
+    if(url.pathname==='/rest/v1/rpc/public_lot_summary'){
+      const lote=(state.records.lote||[]).find(r=>r.id===body.p_lot_id),unidade=lote&&state.units.find(u=>u.id===lote.unidadeId&&u.active);
+      if(!lote||!unidade)return json(null);
+      const c=lote.corpo||{},iso=v=>typeof v==='string'?v.slice(0,40):null;
+      return json({produto:String(c.nomeDoProduto??'Produto').slice(0,160),codigo:String(c.codigo??'').slice(0,100),unidade:unidade.name,
+        conservacao:['CONGELADO','RESFRIADO','AMBIENTE','DESCONGELAMENTO'].includes(c.conservacao)?c.conservacao:null,
+        manipuladoEmIso:iso(c.manipuladoEmIso),venceEmIso:iso(c.venceEmIso),congeladoEmIso:iso(c.congeladoEmIso),baixado:typeof c.baixaMotivo==='string',timeZone:unidade.time_zone});
+    }
     const session=sessions.get(token);
     if(!session||session.expires_at<=Math.floor(now()/1000)||!membershipFor(session.user.id))return json({code:'28000',msg:'Invalid session'},401);
     const actor=session.user.id,member=membershipFor(actor),orgId=member.organization_id,account=accountFor(actor);
@@ -490,6 +499,23 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
       }
       const excluidos=desde===null?[]:(state.excluidos||[]).filter(row=>Date.parse(row.atualizadoEm)>desde&&permitted(actor,row.unidadeId,entityModule[row.entidade])).map(row=>({...row,excluido:true}));
       return json({geradoEm:new Date(now()).toISOString(),registros,excluidos});
+    }
+    // Histórico do lote pelo QR, com login: espelha portal_lot_history (20261104100000), com o recorte de can_read_record.
+    if(url.pathname==='/rest/v1/rpc/portal_lot_history'){
+      const lote=(state.records.lote||[]).find(r=>r.id===body.p_lot_id);
+      if(!lote||!permitted(actor,lote.unidadeId,'validades'))return json(null);
+      const c=lote.corpo||{},num=v=>typeof v==='number'?v:null,txt=(v,n)=>typeof v==='string'?v.slice(0,n):null;
+      const daUnidade=entity=>(state.records[entity]||[]).filter(r=>r.unidadeId===lote.unidadeId);
+      const origem=daUnidade('lote').find(r=>r.id===c.loteDeOrigemId);
+      return json({loteId:lote.id,unidadeId:lote.unidadeId,autorNome:txt(c.autorNome,200),criadoEmMillis:num(c.criadoEmMillis),quantidade:num(c.quantidade),
+        unidadeDeMedida:c.unidadeDeMedida??null,etiquetasImpressas:num(c.etiquetasImpressas)??0,baixaMotivo:c.baixaMotivo??null,baixaEmMillis:num(c.baixaEmMillis),
+        movimentos:daUnidade('movimento_de_lote').filter(m=>m.corpo?.loteId===lote.id)
+          .sort((a,b)=>(num(a.corpo.emMillis)??Infinity)-(num(b.corpo.emMillis)??Infinity)||(a.id<b.id?-1:1))
+          .map(m=>({tipo:txt(m.corpo.tipo,40),detalhe:txt(m.corpo.detalhe,500),autorNome:txt(m.corpo.autorNome,200),emMillis:num(m.corpo.emMillis)})),
+        derivados:daUnidade('lote').filter(d=>d.corpo?.loteDeOrigemId===lote.id)
+          .sort((a,b)=>String(a.corpo.manipuladoEmIso).localeCompare(String(b.corpo.manipuladoEmIso))||(a.id<b.id?-1:1))
+          .map(d=>({loteId:d.id,codigo:d.corpo.codigo??null,conservacao:d.corpo.conservacao??null,manipuladoEmIso:d.corpo.manipuladoEmIso??null,venceEmIso:d.corpo.venceEmIso??null,autorNome:txt(d.corpo.autorNome,200)})),
+        origem:origem?{loteId:origem.id,codigo:origem.corpo.codigo??null,manipuladoEmIso:origem.corpo.manipuladoEmIso??null}:null});
     }
     if(url.pathname==='/rest/v1/rpc/portal_records_page_json'){
       const de=Date.parse(body.p_de),ate=Date.parse(body.p_ate),limit=body.p_limit;

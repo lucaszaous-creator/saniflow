@@ -18,8 +18,22 @@ struct TelaProdutos: View {
 
     @State private var produtos: [Produto] = []
     @State private var emEdicao: ProdutoEmEdicao?
+    @State private var categoria = TelaProdutos.todas
 
-    private var podeEditar: Bool { sessao.perfil.editaCadastro }
+    static let todas = "Todas"
+
+    private var categorias: [String] {
+        CategoriasDeProduto.sugeridas(produtos.compactMap(\.categoria))
+            .filter { c in produtos.contains { $0.categoria?.trimmingCharacters(in: .whitespaces) == c } }
+    }
+    /// Categoria que ficou sem produto volta para "Todas".
+    private var categoriaEfetiva: String { categorias.contains(categoria) ? categoria : Self.todas }
+    private var visiveis: [Produto] {
+        categoriaEfetiva == Self.todas ? produtos
+            : produtos.filter { $0.categoria?.trimmingCharacters(in: .whitespaces) == categoriaEfetiva }
+    }
+
+    private var podeEditar: Bool { sessao.perfil.cadastraProduto }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,7 +50,7 @@ struct TelaProdutos: View {
                     titulo: "Nenhum produto cadastrado",
                     detalhe: podeEditar
                         ? "Cadastre o primeiro produto para registrar lotes de produção. O cadastro define a regra de validade."
-                        : "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
+                        : "O acesso do cliente só consulta o cadastro de produtos."
                 ) {
                     if podeEditar {
                         BotaoPrimario(texto: "Novo produto") { emEdicao = novoRascunho() }
@@ -45,7 +59,18 @@ struct TelaProdutos: View {
                 }
                 Spacer()
             } else {
-                List(produtos) { produto in
+                if categorias.count > 0 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Medidas.espacoCurto) {
+                            ForEach([Self.todas] + categorias, id: \.self) { opcao in
+                                ChipDeCategoria(texto: opcao, escolhido: opcao == categoriaEfetiva) { categoria = opcao }
+                            }
+                        }
+                        .padding(.horizontal, Medidas.margem)
+                        .padding(.vertical, Medidas.espacoCurto)
+                    }
+                }
+                List(visiveis) { produto in
                     Button {
                         guard podeEditar else { return }
                         emEdicao = ProdutoEmEdicao(rascunho: .de(produto))
@@ -66,7 +91,7 @@ struct TelaProdutos: View {
         .background(cores.papel)
         .task { recarregar() }
         .sheet(item: $emEdicao) { edicao in
-            TelaProduto(rascunho: edicao.rascunho) { recarregar() }
+            TelaProduto(rascunho: edicao.rascunho, categoriasExistentes: produtos.compactMap(\.categoria)) { recarregar() }
         }
     }
 
@@ -107,6 +132,8 @@ struct TelaProduto: View {
     @Environment(\.dismiss) private var fechar
 
     @State var rascunho: RascunhoDeProduto
+    /// As categorias que a unidade já usa, para os chips depois das de partida.
+    var categoriasExistentes: [String] = []
     let aoSalvar: () -> Void
 
     @State private var erros: [ErroDeProduto] = []
@@ -125,11 +152,24 @@ struct TelaProduto: View {
                     )
                     .onChange(of: rascunho.nome) { erros = [] }
 
+                    Text("Categoria")
+                        .font(Tipografia.rotulo)
+                        .foregroundStyle(cores.tinta2)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Medidas.espacoCurto) {
+                            ForEach(CategoriasDeProduto.sugeridas(categoriasExistentes), id: \.self) { opcao in
+                                ChipDeCategoria(
+                                    texto: opcao,
+                                    escolhido: rascunho.categoria.trimmingCharacters(in: .whitespaces) == opcao
+                                ) { rascunho.categoria = opcao }
+                            }
+                        }
+                    }
                     CampoDeFormulario(
-                        rotulo: "Categoria",
+                        rotulo: "Ou uma categoria nova",
                         valor: $rascunho.categoria,
-                        dica: "Guarnição",
-                        apoio: "Opcional. Serve para agrupar a lista."
+                        dica: "Saladas",
+                        apoio: "Serve para achar o produto na hora de etiquetar."
                     )
 
                     Regua().padding(.vertical, Medidas.espacoCurto)
@@ -168,6 +208,9 @@ struct TelaProduto: View {
 
                     BotaoPrimario(texto: "Salvar produto") { salvar() }
                         .padding(.top, Medidas.espacoCurto)
+                    if !rascunho.edicao {
+                        BotaoSecundario(texto: "Salvar e cadastrar outro") { salvar(cadastrarOutro: true) }
+                    }
                 }
                 .padding(Medidas.margem)
             }
@@ -203,7 +246,7 @@ struct TelaProduto: View {
         )
     }
 
-    private func salvar() {
+    private func salvar(cadastrarOutro: Bool = false) {
         let locais = ValidacaoDeProduto.validar(rascunho)
         guard locais.isEmpty else {
             erros = locais
@@ -220,9 +263,17 @@ struct TelaProduto: View {
         switch resultado {
         case .salvo:
             aoSalvar()
-            fechar()
+            if cadastrarOutro {
+                // Mesma unidade e mesma categoria: a cozinha cadastra em série o que produz junto.
+                let categoria = rascunho.categoria
+                rascunho = .novo(unidadeId: rascunho.unidadeId)
+                rascunho.categoria = categoria
+                erros = []
+            } else {
+                fechar()
+            }
         case .semPermissao:
-            recusado = "Seu perfil não altera cadastro."
+            recusado = "Sua conta não cadastra produtos nesta unidade. Peça à responsável técnica para liberar Validades."
         case let .invalido(mensagens):
             recusado = mensagens.joined(separator: " ")
         }
@@ -285,5 +336,30 @@ private struct BlocoDeConservacao: View {
         .padding(Medidas.espaco)
         .background(ligada ? cores.acentoFundo : cores.papel2)
         .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
+    }
+}
+
+/// Chip de categoria: rola na horizontal, porque as categorias não cabem num seletor fixo.
+struct ChipDeCategoria: View {
+    @Environment(\.cores) private var cores
+    let texto: String
+    let escolhido: Bool
+    let aoTocar: () -> Void
+
+    var body: some View {
+        Button(action: aoTocar) {
+            Text(texto)
+                .font(Tipografia.rotulo)
+                .foregroundStyle(escolhido ? Color.white : cores.tinta)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(escolhido ? cores.acento : cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+                        .stroke(escolhido ? cores.acento : cores.linhaForte, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(escolhido ? .isSelected : [])
     }
 }

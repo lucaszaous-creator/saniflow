@@ -20,13 +20,21 @@ public enum TextosDaEtiqueta {
     public static let rotuloPrevia = "Pré-visualização"
     public static let rotuloCampos = "Campos obrigatórios"
 
-    public static let cabecalho = "SANIFLOW"
+    public static let cabecalho = "BOPRA"
     public static let rotuloManipulacao = "MANIPULAÇÃO"
     public static let rotuloValidade = "VALIDADE"
     public static let rotuloConservacao = "CONSERVAÇÃO"
     public static let rotuloLote = "LOTE"
     public static let rotuloQuantidade = "QUANTIDADE"
     public static let rotuloResponsavel = "RESPONSÁVEL"
+
+    /// Congelado e descongelamento: a primeira data e a validade mudam de nome, e entra o aviso.
+    public static let rotuloCongeladoEm = "CONGELADO EM"
+    public static let rotuloInicioDescongelamento = "INÍCIO DESCONG."
+    public static let rotuloConsumirAte = "CONSUMIR ATÉ"
+    public static let rotuloAposDescongelar = "APÓS DESCONG."
+    public static let rotuloAtencao = "ATENÇÃO"
+    public static let avisoNaoRecongelar = "NÃO RECONGELAR"
 
     public static let campoOk = "ok"
     public static let campoFalta = "falta"

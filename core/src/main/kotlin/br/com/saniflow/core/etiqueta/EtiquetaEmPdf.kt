@@ -72,8 +72,15 @@ data class DadosDaEtiqueta(
     /** Códigos de [Alergenico] vindos dos insumos da ficha do produto. */
     val alergenicos: List<String> = emptyList(),
     val podeConter: List<String> = emptyList(),
-    val normas: String = NormasDaEtiqueta.FEDERAL
+    val normas: String = NormasDaEtiqueta.FEDERAL,
+    /** Congelado: o prazo da regra DESCONGELAMENTO do produto, impresso como "após descongelar". */
+    val aposDescongelar: PrazoDaEtiqueta? = null,
+    /** Descongelamento: quando o lote foi congelado, para a etiqueta nova não perder a origem. */
+    val congeladoEmIso: String? = null
 )
+
+/** Prazo de uma regra de validade do produto (quantidade e HORAS ou DIAS). */
+data class PrazoDaEtiqueta(val quantidade: Int, val unidade: String)
 
 data class CampoDaEtiqueta(val rotulo: String, val valor: String)
 
@@ -83,7 +90,9 @@ data class ConteudoDaEtiqueta(
     val titulo: List<String>,
     val campos: List<CampoDaEtiqueta>,
     val alergicos: List<String>,
-    val rodape: String
+    val rodape: String,
+    /** Avisos do congelado e do descongelamento ("NÃO RECONGELAR"); vazio nas outras conservações. */
+    val avisos: List<String> = emptyList()
 ) {
     /** O código do lote, que sai em corpo maior: é o que se procura num recolhimento. */
     val lote: String get() = campos.first { it.rotulo == EtiquetaEmPdf.ROTULO_LOTE }.valor
@@ -96,6 +105,17 @@ object EtiquetaEmPdf {
     const val ROTULO_CONSERVACAO = "CONSERVAÇÃO"
     const val ROTULO_LOTE = "LOTE"
     const val ROTULO_RESPONSAVEL = "RESPONSÁVEL"
+
+    /**
+     * Congelado e descongelamento têm etiqueta própria: a primeira data diz
+     * quando o lote entrou no congelador ou começou a descongelar, e os avisos
+     * dizem o que fazer depois. A ordem dos campos é a mesma em todas: a
+     * segunda linha é sempre a validade.
+     */
+    const val ROTULO_CONGELADO_EM = "CONGELADO EM"
+    const val ROTULO_DESCONGELAMENTO = "INÍCIO DESCONG."
+    const val ROTULO_CONSUMIR_ATE = "CONSUMIR ATÉ"
+    const val AVISO_NAO_RECONGELAR = "NÃO RECONGELAR."
     const val RETICENCIAS = "…"
 
     /**
@@ -113,21 +133,52 @@ object EtiquetaEmPdf {
     fun conteudo(dados: DadosDaEtiqueta, formato: FormatoDeEtiqueta): ConteudoDaEtiqueta {
         val limite = formato.limiteDaLinha
         val responsavel = rotuloDoResponsavel(dados.responsavelNome, dados.responsavelRegistro)
+        val conservacao = dados.conservacao.uppercase()
+        val (rotuloDoInicio, rotuloDaValidade) = when (conservacao) {
+            "CONGELADO" -> ROTULO_CONGELADO_EM to ROTULO_VALIDADE
+            "DESCONGELAMENTO" -> ROTULO_DESCONGELAMENTO to ROTULO_CONSUMIR_ATE
+            else -> ROTULO_MANIPULACAO to ROTULO_VALIDADE
+        }
         return ConteudoDaEtiqueta(
             cabecalho = cortar(dados.nomeDaUnidade.trim().uppercase(), limite),
             titulo = quebrar(dados.nomeDoProduto.trim().uppercase(), formato.limiteDoTitulo, maximoDeLinhas = 2),
             campos = listOf(
-                CampoDaEtiqueta(ROTULO_MANIPULACAO, dataHora(dados.manipuladoEmIso, fimDoDiaSemHora = false)),
-                CampoDaEtiqueta(ROTULO_VALIDADE, dataHora(dados.venceEmIso, fimDoDiaSemHora = true)),
-                CampoDaEtiqueta(ROTULO_CONSERVACAO, cortar(CONSERVACOES[dados.conservacao.uppercase()] ?: dados.conservacao.uppercase(), limite)),
+                CampoDaEtiqueta(rotuloDoInicio, dataHora(dados.manipuladoEmIso, fimDoDiaSemHora = false)),
+                CampoDaEtiqueta(rotuloDaValidade, dataHora(dados.venceEmIso, fimDoDiaSemHora = true)),
+                CampoDaEtiqueta(ROTULO_CONSERVACAO, cortar(CONSERVACOES[conservacao] ?: conservacao, limite)),
                 CampoDaEtiqueta(ROTULO_LOTE, cortar(dados.codigoDoLote.trim(), limite)),
                 CampoDaEtiqueta(ROTULO_RESPONSAVEL, cortar(responsavel, limite))
             ),
             // Alérgico não se corta: cada frase começa numa linha e quebra quantas vezes for preciso.
             alergicos = frasesDeAlergicos(dados.alergenicos, dados.podeConter)
                 .flatMap { quebrar(it, limite, maximoDeLinhas = Int.MAX_VALUE) },
-            rodape = cortar(dados.normas, limite)
+            rodape = cortar(dados.normas, limite),
+            avisos = avisos(conservacao, dados.aposDescongelar, dados.congeladoEmIso)
+                .flatMap { quebrar(it, limite, maximoDeLinhas = Int.MAX_VALUE) }
         )
+    }
+
+    /**
+     * Congelado: `APÓS DESCONGELAR: 72 H EM 0 A 5 °C.` (sem regra de
+     * descongelamento no produto, só a proibição) e `NÃO RECONGELAR.`.
+     * Descongelamento: `NÃO RECONGELAR.` e `CONGELADO EM 04/11/2026.`.
+     */
+    fun avisos(conservacao: String, aposDescongelar: PrazoDaEtiqueta?, congeladoEmIso: String?): List<String> = when (conservacao.uppercase()) {
+        "CONGELADO" -> listOfNotNull(
+            aposDescongelar?.takeIf { it.quantidade > 0 }?.let { "APÓS DESCONGELAR: ${prazo(it)} EM 0 A 5 °C." },
+            AVISO_NAO_RECONGELAR
+        )
+        "DESCONGELAMENTO" -> listOfNotNull(
+            AVISO_NAO_RECONGELAR,
+            congeladoEmIso?.takeIf { it.isNotBlank() }?.let { "CONGELADO EM ${dataHora(it, fimDoDiaSemHora = true).substringBefore(" ·")}." }
+        )
+        else -> emptyList()
+    }
+
+    /** `72 H`, `1 DIA`, `3 DIAS`. */
+    fun prazo(p: PrazoDaEtiqueta): String = when (p.unidade.uppercase()) {
+        "HORAS" -> "${p.quantidade} H"
+        else -> if (p.quantidade == 1) "1 DIA" else "${p.quantidade} DIAS"
     }
 
     /**

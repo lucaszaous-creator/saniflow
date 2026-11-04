@@ -21,7 +21,9 @@
     A4_14: { rotulo: 'Folha A4 · 14 etiquetas (99,1 × 38,1 mm)', larguraMm: 99.1, alturaMm: 38.1, colunas: 2, linhas: 7, margemSuperiorMm: 15.15, margemEsquerdaMm: 4.65, passoHorizontalMm: 101.6, passoVerticalMm: 38.1, limiteDoTitulo: 38, limiteDaLinha: 48 },
   });
   const porFolha = f => f.colunas * f.linhas;
-  const ROTULOS = Object.freeze({ manipulacao: 'MANIPULAÇÃO', validade: 'VALIDADE', conservacao: 'CONSERVAÇÃO', lote: 'LOTE', responsavel: 'RESPONSÁVEL' });
+  const ROTULOS = Object.freeze({ manipulacao: 'MANIPULAÇÃO', validade: 'VALIDADE', conservacao: 'CONSERVAÇÃO', lote: 'LOTE', responsavel: 'RESPONSÁVEL',
+    congeladoEm: 'CONGELADO EM', descongelamento: 'INÍCIO DESCONG.', consumirAte: 'CONSUMIR ATÉ' });
+  const AVISO_NAO_RECONGELAR = 'NÃO RECONGELAR.';
   const RETICENCIAS = '…';
   const CONSERVACOES = Object.freeze({
     CONGELADO: 'CONGELADO -18 °C OU MENOS',
@@ -103,19 +105,38 @@
     if (!formato) throw new Error('Formato de etiqueta desconhecido.');
     const limite = formato.limiteDaLinha;
     const conservacao = String(dados.conservacao || '').toUpperCase();
+    // Congelado e descongelamento têm etiqueta própria; a segunda linha é sempre a validade.
+    const [inicio, validade] = conservacao === 'CONGELADO' ? [ROTULOS.congeladoEm, ROTULOS.validade]
+      : conservacao === 'DESCONGELAMENTO' ? [ROTULOS.descongelamento, ROTULOS.consumirAte] : [ROTULOS.manipulacao, ROTULOS.validade];
     return {
       cabecalho: cortar(String(dados.nomeDaUnidade || '').trim().toUpperCase(), limite),
       titulo: quebrar(String(dados.nomeDoProduto || '').trim().toUpperCase(), formato.limiteDoTitulo, 2),
       campos: [
-        [ROTULOS.manipulacao, dataHora(dados.manipuladoEmIso, false)],
-        [ROTULOS.validade, dataHora(dados.venceEmIso, true)],
+        [inicio, dataHora(dados.manipuladoEmIso, false)],
+        [validade, dataHora(dados.venceEmIso, true)],
         [ROTULOS.conservacao, cortar(CONSERVACOES[conservacao] || conservacao, limite)],
         [ROTULOS.lote, cortar(String(dados.codigoDoLote || '').trim(), limite)],
         [ROTULOS.responsavel, cortar(rotuloDoResponsavel(dados.responsavelNome, dados.responsavelRegistro), limite)],
       ],
       alergicos: frasesDeAlergicos(dados.alergenicos || [], dados.podeConter || []).flatMap(f => quebrar(f, limite, Infinity)),
       rodape: cortar(dados.normas || NORMA_FEDERAL, limite),
+      avisos: avisos(conservacao, dados.aposDescongelar, dados.congeladoEmIso).flatMap(f => quebrar(f, limite, Infinity)),
     };
+  }
+  /** `72 H`, `1 DIA`, `3 DIAS`. */
+  const prazo = p => (String(p.unidade).toUpperCase() === 'HORAS' ? `${p.quantidade} H` : p.quantidade === 1 ? '1 DIA' : `${p.quantidade} DIAS`);
+  /** Congelado: o prazo depois de descongelar e não recongelar. Descongelamento: não recongelar e quando congelou. */
+  function avisos(conservacao, aposDescongelar, congeladoEmIso) {
+    const c = String(conservacao || '').toUpperCase();
+    if (c === 'CONGELADO') return [aposDescongelar && aposDescongelar.quantidade > 0 ? `APÓS DESCONGELAR: ${prazo(aposDescongelar)} EM 0 A 5 °C.` : null, AVISO_NAO_RECONGELAR].filter(Boolean);
+    if (c === 'DESCONGELAMENTO') return [AVISO_NAO_RECONGELAR, String(congeladoEmIso || '').trim() ? `CONGELADO EM ${dataHora(congeladoEmIso, true).split(' ·')[0]}.` : null].filter(Boolean);
+    return [];
+  }
+  /** Prazo da regra DESCONGELAMENTO do produto, como sai em "após descongelar". */
+  function aposDescongelarDoProduto(regras) {
+    const r = regras?.DESCONGELAMENTO;
+    const quantidade = Number(r?.quantidade);
+    return Number.isInteger(quantidade) && quantidade > 0 && ['HORAS', 'DIAS'].includes(String(r.unidade).toUpperCase()) ? { quantidade, unidade: String(r.unidade).toUpperCase() } : null;
   }
   /** Alérgicos das fichas vigentes do produto (sem ficha, nenhum). */
   function alergicosDoProduto(fichas, insumosPorId) {
@@ -168,16 +189,27 @@
     const base = { cab: 6, tit: larga ? 12 : 10, rot: 5.5, val: 7.5, lote: 9, ale: 6, rod: 5 };
     const pad = Math.min(largura, altura) * 0.065;
     const necessario = base.cab * 1.4 + c.titulo.length * base.tit * 1.15 + 3 + 4 * base.val * 1.35 + base.lote * 1.35
-      + c.alergicos.length * base.ale * 1.2 + (c.alergicos.length ? 2 : 0) + base.rod * 1.4;
+      + c.alergicos.length * base.ale * 1.2 + (c.alergicos.length ? 2 : 0) + (c.avisos?.length || 0) * base.ale * 1.2 + (c.avisos?.length ? 1 : 0) + base.rod * 1.4;
     const escala = Math.max(0.55, Math.min(1, (altura - 2 * pad) / necessario));
     return { pad, ...Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * escala])) };
   }
 
-  function desenhar(PDFLib, pagina, fontes, c, x, y, largura, altura, larga) {
+  /** Lado do QR na etiqueta, em pontos: um terço da altura útil, nunca menos de 11 mm (leitura pelo celular). */
+  const ladoDoQr = (largura, altura) => Math.max(11 * PT_POR_MM, Math.min(largura * 0.3, (altura - 2 * Math.min(largura, altura) * 0.065) * 0.45));
+
+  function desenhar(PDFLib, pagina, fontes, c, x, y, largura, altura, larga, qr = null) {
     const { normal, negrito } = fontes;
     const tinta = PDFLib.rgb(0, 0, 0), cinza = PDFLib.rgb(0.3, 0.3, 0.3);
     const m = medidas(c, largura, altura, larga);
-    const esquerda = x + m.pad, util = largura - 2 * m.pad;
+    // O QR fica no canto de baixo à direita; o texto usa a largura que sobra.
+    const lado = qr ? ladoDoQr(largura, altura) : 0;
+    const esquerda = x + m.pad, util = largura - 2 * m.pad - (qr ? lado + 1.5 * PT_POR_MM : 0);
+    if (qr) {
+      const n = qr.length, modulo = lado / n, base = x + largura - m.pad - lado, chao = y + m.pad;
+      qr.forEach((linha, i) => linha.forEach((escuro, j) => {
+        if (escuro) pagina.drawRectangle({ x: base + j * modulo, y: chao + (n - 1 - i) * modulo, width: modulo, height: modulo, color: tinta });
+      }));
+    }
     let topo = y + altura - m.pad;
     const texto = (t, fonte, tam, cor, dx = 0) => {
       const limpo = limpar(fonte, t);
@@ -191,62 +223,88 @@
     pagina.drawLine({ start: { x: esquerda, y: topo }, end: { x: esquerda + util, y: topo }, thickness: 0.5, color: cinza });
     topo -= 2;
     const coluna = Math.max(...c.campos.map(([r]) => negrito.widthOfTextAtSize(limpar(negrito, r), m.rot))) + 4;
-    for (const [rotulo, valor] of c.campos) {
-      const lote = rotulo === ROTULOS.lote, destaque = lote || rotulo === ROTULOS.validade;
+    c.campos.forEach(([rotulo, valor], i) => {
+      const lote = rotulo === ROTULOS.lote, destaque = lote || i === 1;
       const tam = lote ? m.lote : m.val;
       const altLinha = tam * 1.35;
       pagina.drawText(limpar(negrito, rotulo), { x: esquerda, y: topo - altLinha + (altLinha - m.rot) / 2 - 0.5, size: m.rot, font: negrito, color: cinza });
       texto(valor, destaque ? negrito : normal, tam, tinta, coluna);
       topo -= altLinha;
-    }
+    });
+    if (c.avisos.length) { topo -= 1; for (const l of c.avisos) { texto(l, negrito, m.ale, tinta); topo -= m.ale * 1.2; } }
     if (c.alergicos.length) { topo -= 2; for (const l of c.alergicos) { texto(l, negrito, m.ale, tinta); topo -= m.ale * 1.2; } }
     const rodape = limpar(normal, c.rodape);
     pagina.drawText(rodape, { x: esquerda, y: y + m.pad, size: m.rod, font: normal, color: cinza });
   }
 
   /** PDF com as cópias: etiqueta avulsa = uma página por cópia; folha A4 = grade a partir da posição livre. */
-  async function gerarPdf(conteudoDaEtiqueta, chaveDoFormato, copias, { posicaoInicial = 1, titulo = 'Etiqueta' } = {}) {
+  async function gerarPdf(conteudoDaEtiqueta, chaveDoFormato, copias, { posicaoInicial = 1, titulo = 'Etiqueta', urlDoQr = null } = {}) {
+    return gerarPdfDeVarias([{ conteudo: conteudoDaEtiqueta, copias, urlDoQr }], chaveDoFormato, { posicaoInicial, titulo });
+  }
+
+  /**
+   * Um PDF só com as etiquetas de vários lotes, na ordem pedida (Etiquetar e
+   * reimpressão em lote): no rolo, uma página por etiqueta; na folha A4, a
+   * grade continua de um lote para o outro.
+   */
+  async function gerarPdfDeVarias(itens, chaveDoFormato, { posicaoInicial = 1, titulo = 'Etiquetas' } = {}) {
     const formato = FORMATOS[chaveDoFormato];
     const PDFLib = await carregarPdfLib();
     const pdf = await PDFLib.PDFDocument.create();
     const fontes = { normal: await pdf.embedFont(PDFLib.StandardFonts.Helvetica), negrito: await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold) };
     pdf.setTitle(limpar(fontes.normal, titulo)); pdf.setCreator('Bopra'); pdf.setProducer('Bopra'); pdf.setLanguage('pt-BR');
     const w = formato.larguraMm * PT_POR_MM, h = formato.alturaMm * PT_POR_MM, larga = formato.limiteDaLinha > 30;
+    const etiquetas = itens.flatMap(item => {
+      const qr = item.urlDoQr && window.BopraQr ? window.BopraQr.matriz(item.urlDoQr) : null;
+      return Array.from({ length: item.copias }, () => ({ conteudo: item.conteudo, qr }));
+    });
     if (porFolha(formato) === 1) {
-      for (let i = 0; i < copias; i++) desenhar(PDFLib, pdf.addPage([w, h]), fontes, conteudoDaEtiqueta, 0, 0, w, h, larga);
+      for (const e of etiquetas) desenhar(PDFLib, pdf.addPage([w, h]), fontes, e.conteudo, 0, 0, w, h, larga, e.qr);
     } else {
       const A4 = [210 * PT_POR_MM, 297 * PT_POR_MM];
       let pagina = null;
-      for (let i = 0; i < copias; i++) {
+      etiquetas.forEach((e, i) => {
         const posicao = (posicaoInicial - 1 + i) % porFolha(formato);
         if (!pagina || posicao === 0) pagina = pdf.addPage(A4);
         const col = posicao % formato.colunas, lin = Math.floor(posicao / formato.colunas);
         const x = (formato.margemEsquerdaMm + col * formato.passoHorizontalMm) * PT_POR_MM;
         const topoMm = formato.margemSuperiorMm + lin * formato.passoVerticalMm;
-        desenhar(PDFLib, pagina, fontes, conteudoDaEtiqueta, x, A4[1] - (topoMm + formato.alturaMm) * PT_POR_MM, w, h, larga);
-      }
+        desenhar(PDFLib, pagina, fontes, e.conteudo, x, A4[1] - (topoMm + formato.alturaMm) * PT_POR_MM, w, h, larga, e.qr);
+      });
     }
     return pdf.save({ useObjectStreams: false });
   }
 
   // ---- Visual (prévia e impressão) ----
-  function etiquetaHtml(c) {
-    return `<div class="label-pdf-cab">${esc(c.cabecalho)}</div>${c.titulo.map(l => `<div class="label-pdf-tit">${esc(l)}</div>`).join('')}<hr>
-      <dl>${c.campos.map(([r, v]) => `<div class="${r === ROTULOS.lote ? 'is-lote' : r === ROTULOS.validade ? 'is-val' : ''}"><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${c.alergicos.length ? `<p class="label-pdf-ale">${c.alergicos.map(esc).join(' ')}</p>` : ''}<div class="label-pdf-rod">${esc(c.rodape)}</div>`;
+  function etiquetaHtml(c, urlDoQr = null) {
+    const qr = urlDoQr && window.BopraQr ? `<div class="label-pdf-qr">${window.BopraQr.svg(urlDoQr, { rotulo: 'QR do lote', margem: 0 })}</div>` : '';
+    return `${qr}<div class="label-pdf-cab">${esc(c.cabecalho)}</div>${c.titulo.map(l => `<div class="label-pdf-tit">${esc(l)}</div>`).join('')}<hr>
+      <dl>${c.campos.map(([r, v], i) => `<div class="${r === ROTULOS.lote ? 'is-lote' : i === 1 ? 'is-val' : ''}"><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${c.avisos?.length ? `<p class="label-pdf-ale">${c.avisos.map(esc).join(' ')}</p>` : ''}${c.alergicos.length ? `<p class="label-pdf-ale">${c.alergicos.map(esc).join(' ')}</p>` : ''}<div class="label-pdf-rod">${esc(c.rodape)}</div>`;
   }
   const CSS_ETIQUETA = '.label-pdf{box-sizing:border-box;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;line-height:1.15;display:flex;flex-direction:column}'
     + '.label-pdf hr{border:0;border-top:.2mm solid #555;margin:.6mm 0}.label-pdf dl{margin:0}.label-pdf dl>div{display:flex;gap:1.2mm;align-items:baseline}'
-    + '.label-pdf dt{font-weight:700;color:#444;flex:none;width:15mm}.label-pdf dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:clip}.label-pdf .is-lote dd,.label-pdf .is-val dd{font-weight:700}'
+    + '.label-pdf dt{font-weight:700;color:#444;flex:none;min-width:15mm;white-space:nowrap}.label-pdf dd{margin:0;min-width:0;overflow-wrap:anywhere}.label-pdf .is-lote dd,.label-pdf .is-val dd{font-weight:700}'
+    + '.label-pdf{position:relative}.label-pdf-qr{position:absolute;right:var(--label-pad);bottom:var(--label-pad);width:var(--label-qr);height:var(--label-qr)}.label-pdf-qr svg{display:block;width:100%;height:100%}'
+    + '.label-pdf.com-qr>:not(.label-pdf-qr){margin-right:calc(var(--label-qr) + 1.5mm)}'
     + '.label-pdf-cab{font-weight:700;color:#444}.label-pdf-tit{font-weight:700}.label-pdf-ale{font-weight:700;margin:.6mm 0 0}.label-pdf-rod{margin-top:auto;color:#444}';
   function estiloDoFormato(f, seletor) {
-    const larga = f.limiteDaLinha > 30, k = f.alturaMm < 39 ? 0.92 : 1;
-    return `${seletor}{width:${f.larguraMm}mm;height:${f.alturaMm}mm;padding:${(Math.min(f.larguraMm, f.alturaMm) * 0.065).toFixed(2)}mm;font-size:${(7.5 * k).toFixed(2)}pt}`
+    // Etiqueta estreita divide a largura com o QR: a letra diminui um pouco, como no PDF, para nada ser cortado.
+    const larga = f.limiteDaLinha > 30, k = (f.alturaMm < 39 ? 0.92 : 1) * (larga ? 1 : 0.86);
+    const pad = Math.min(f.larguraMm, f.alturaMm) * 0.065, qr = Math.max(11, Math.min(f.larguraMm * 0.3, (f.alturaMm - 2 * pad) * 0.45));
+    return `${seletor}{width:${f.larguraMm}mm;height:${f.alturaMm}mm;padding:${pad.toFixed(2)}mm;font-size:${(7.5 * k).toFixed(2)}pt;--label-pad:${pad.toFixed(2)}mm;--label-qr:${qr.toFixed(2)}mm}`
       + `${seletor} .label-pdf-cab{font-size:${(6 * k).toFixed(2)}pt}${seletor} .label-pdf-tit{font-size:${((larga ? 12 : 10) * k).toFixed(2)}pt}`
       + `${seletor} dt{font-size:${(5.5 * k).toFixed(2)}pt}${seletor} .is-lote dd{font-size:${(9 * k).toFixed(2)}pt}${seletor} .label-pdf-ale{font-size:${(6 * k).toFixed(2)}pt}${seletor} .label-pdf-rod{font-size:${(5 * k).toFixed(2)}pt}`;
   }
 
-  function imprimirHtml(c, chaveDoFormato, copias, posicaoInicial = 1) {
+  function imprimirHtml(c, chaveDoFormato, copias, posicaoInicial = 1, urlDoQr = null) {
+    imprimirHtmlDeVarias([{ conteudo: c, copias, urlDoQr }], chaveDoFormato, posicaoInicial);
+  }
+
+  /** Versão de impressão do navegador com as etiquetas de vários lotes, na ordem pedida. */
+  function imprimirHtmlDeVarias(itens, chaveDoFormato, posicaoInicial = 1) {
+    const etiquetas = itens.flatMap(item => Array.from({ length: item.copias }, () => item));
+    const classe = item => (item.urlDoQr && window.BopraQr ? 'label-pdf com-qr' : 'label-pdf');
     const f = FORMATOS[chaveDoFormato];
     document.getElementById('label-print-style')?.remove();
     const estilo = document.createElement('style'); estilo.id = 'label-print-style';
@@ -259,15 +317,15 @@
     let raiz = document.getElementById('print-root');
     if (!raiz) { raiz = document.createElement('div'); raiz.id = 'print-root'; document.body.append(raiz); }
     const folhas = [];
-    if (avulsa) for (let i = 0; i < copias; i++) folhas.push(`<div class="label-sheet"><div class="label-pdf">${etiquetaHtml(c)}</div></div>`);
+    if (avulsa) for (const e of etiquetas) folhas.push(`<div class="label-sheet"><div class="${classe(e)}">${etiquetaHtml(e.conteudo, e.urlDoQr)}</div></div>`);
     else {
       let atual = null;
-      for (let i = 0; i < copias; i++) {
+      etiquetas.forEach((e, i) => {
         const pos = (posicaoInicial - 1 + i) % porFolha(f);
         if (!atual || pos === 0) { atual = []; folhas.push(atual); }
         const col = pos % f.colunas, lin = Math.floor(pos / f.colunas);
-        atual.push(`<div class="label-pdf" style="left:${(f.margemEsquerdaMm + col * f.passoHorizontalMm).toFixed(2)}mm;top:${(f.margemSuperiorMm + lin * f.passoVerticalMm).toFixed(2)}mm">${etiquetaHtml(c)}</div>`);
-      }
+        atual.push(`<div class="${classe(e)}" style="left:${(f.margemEsquerdaMm + col * f.passoHorizontalMm).toFixed(2)}mm;top:${(f.margemSuperiorMm + lin * f.passoVerticalMm).toFixed(2)}mm">${etiquetaHtml(e.conteudo, e.urlDoQr)}</div>`);
+      });
       for (let i = 0; i < folhas.length; i++) folhas[i] = `<div class="label-sheet">${folhas[i].join('')}</div>`;
     }
     raiz.innerHTML = `<div class="label-print" lang="pt-BR">${folhas.join('')}</div>`;
@@ -321,6 +379,8 @@
         responsavelRegistro: lote._autorRegistro || null,
         ...alergicosDoProduto(fichas, insumos),
         normas: normasPara(unidade?.stateCode),
+        aposDescongelar: aposDescongelarDoProduto(produto?._regras),
+        congeladoEmIso: lote._congeladoEmIso ? isoLocal(lote._congeladoEmIso, fuso) : null,
       };
     }
 
@@ -328,6 +388,8 @@
       const lote = (getData().lots || []).find(l => chaveDoLote(l) === chave);
       if (!pode(lote)) { toast('Este lote não está disponível para etiqueta.'); return; }
       const dados = dadosDoLote(lote);
+      // QR do lote (/l/<id>, site/l/): sem login mostra o que a etiqueta imprime; com login, quem etiquetou.
+      const urlDoQr = lote._recordId ? `${location.origin}/l/${lote._recordId}` : null;
       const jaImpressas = Number(lote._etiquetas) || 0;
       const reimpressao = jaImpressas > 0;
       // C1: o id do movimento nasce quando o formulário abre; repetir não duplica o registro.
@@ -343,7 +405,7 @@
           <label class="field-label" data-label-posicao hidden>Primeira posição livre na folha<input name="posicao" type="number" min="1" step="1" value="1"></label>
           ${reimpressao ? `<label class="field-label">Motivo da reimpressão<select name="motivo" required><option value="">Selecione o motivo</option>${MOTIVOS_DE_REIMPRESSAO.map(m => `<option value="${m.value}">${esc(m.label)}</option>`).join('')}</select></label>` : ''}
           <div class="label-dialog-preview" aria-label="Prévia da etiqueta"><div class="label-pdf" data-label-preview role="img"></div></div>
-          <p class="field-hint">${demo() ? 'Na prévia a emissão não é gravada.' : 'Cada PDF baixado ou impressão aberta fica no histórico do lote, com quem emitiu, quando e quantas cópias.'} A etiqueta sai em qualquer impressora que este computador já usa.</p>
+          <p class="field-hint">${demo() ? 'Na prévia a emissão não é gravada.' : 'Cada PDF baixado ou impressão aberta fica no histórico do lote, com quem emitiu, quando e quantas cópias.'} A etiqueta sai em qualquer impressora que este computador já usa. O QR abre o lote no celular: sem login, o que a etiqueta imprime; com login da equipe, quem etiquetou.</p>
           <p class="field-error" role="alert" tabindex="-1" data-label-error hidden></p>
           <div class="dialog-actions"><button type="button" class="button button-secondary" data-action="close-dialog">Cancelar</button><button type="button" class="button button-secondary" data-label-print>Imprimir</button><button type="submit" class="button button-primary">Baixar PDF</button></div>
         </form>`;
@@ -355,8 +417,9 @@
         const chaveF = form.elements.formato.value, f = FORMATOS[chaveF];
         const c = conteudo(dados, chaveF);
         estiloPrevia.textContent = CSS_ETIQUETA + estiloDoFormato(f, '.label-dialog-preview .label-pdf');
-        previa.innerHTML = etiquetaHtml(c);
-        previa.setAttribute('aria-label', `Prévia: ${[...c.titulo, ...c.campos.map(([r, v]) => `${r} ${v}`), ...c.alergicos].join(', ')}`);
+        previa.innerHTML = etiquetaHtml(c, urlDoQr);
+        previa.classList.toggle('com-qr', Boolean(urlDoQr && window.BopraQr));
+        previa.setAttribute('aria-label', `Prévia: ${[...c.titulo, ...c.campos.map(([r, v]) => `${r} ${v}`), ...c.avisos, ...c.alergicos].join(', ')}`);
         campoPosicao.hidden = porFolha(f) === 1;
         form.elements.posicao.max = String(porFolha(f));
         if (porFolha(f) > 1 && Number(form.elements.copias.value) === 1 && form.dataset.copiasTocadas !== 'sim') form.elements.copias.value = String(porFolha(f));
@@ -405,9 +468,9 @@
         const botoes = [...form.querySelectorAll('button')]; botoes.forEach(b => { b.disabled = true; });
         try {
           const c = conteudo(dados, escolha.chaveF);
-          if (comoImpressao) { dialog.close(); imprimirHtml(c, escolha.chaveF, escolha.copias, escolha.posicao); }
+          if (comoImpressao) { dialog.close(); imprimirHtml(c, escolha.chaveF, escolha.copias, escolha.posicao, urlDoQr); }
           else {
-            const bytes = await gerarPdf(c, escolha.chaveF, escolha.copias, { posicaoInicial: escolha.posicao, titulo: `Etiqueta ${lote.id}` });
+            const bytes = await gerarPdf(c, escolha.chaveF, escolha.copias, { posicaoInicial: escolha.posicao, titulo: `Etiqueta ${lote.id}`, urlDoQr });
             const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
             const a = document.createElement('a'); a.href = url; a.download = `etiqueta-${String(lote.id).replace(/[^\w-]+/g, '')}-${escolha.chaveF.toLowerCase()}.pdf`;
             document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -425,11 +488,37 @@
       dialog.showModal(); form.elements.formato.focus();
     }
 
-    return { pode, abrir, dadosDoLote };
+    /**
+     * Registra a emissão de um lote sem recarregar o portal (Etiquetar e
+     * reimpressão em lote): movimento com motivo e cópias e o total de
+     * etiquetasImpressas. Quem chama recarrega uma vez no fim.
+     */
+    async function registrarEmissao(lote, { copias, rotuloDoFormato, motivo = '' }) {
+      const conta = getAccount();
+      if (!conta) return;
+      const jaImpressas = Number(lote._etiquetas) || 0, reimpressao = jaImpressas > 0, em = Date.now();
+      if (reimpressao && !motivo) throw new Error(`Escolha o motivo da reimpressão do lote ${lote.id}.`);
+      const motivoTexto = MOTIVOS_DE_REIMPRESSAO.find(m => m.value === motivo)?.label;
+      const detalhe = [motivoTexto || 'Etiqueta em PDF', plural(copias, 'cópia', 'cópias'), rotuloDoFormato].join(' · ');
+      const movimentoId = uuid(), mudanca = uuid();
+      const corpo = { id: movimentoId, loteId: lote._recordId, unidadeId: lote._unitId, tipo: reimpressao ? 'REIMPRESSAO' : 'ETIQUETA_EMITIDA', detalhe,
+        temperatura: null, autorId: conta.id, autorNome: conta.name, emMillis: em, latitude: null, longitude: null };
+      let r = await api.saveChange({ id: mudanca, entidade: 'movimento_de_lote', registroId: movimentoId, tipo: 'criacao', corpo: JSON.stringify(corpo), criadaEmMillis: em, versaoBase: 0 });
+      if (!(Array.isArray(r?.aceitos) && r.aceitos.includes(mudanca))) throw new Error(`O registro da etiqueta do lote ${lote.id} não foi aceito.`);
+      const total = uuid();
+      r = await api.saveChange({ id: total, entidade: 'lote', registroId: lote._recordId, tipo: 'atualizacao', versaoBase: lote._version, criadaEmMillis: em,
+        corpo: JSON.stringify({ unidadeId: lote._unitId, etiquetasImpressas: jaImpressas + copias }) });
+      if (!(Array.isArray(r?.aceitos) && r.aceitos.includes(total))) throw new Error(`A contagem de etiquetas do lote ${lote.id} não foi aceita.`);
+    }
+
+    /** URL do QR do lote (/l/<id>, site/l/). */
+    const urlDoQr = lote => (lote._recordId ? `${location.origin}/l/${lote._recordId}` : null);
+
+    return { pode, abrir, dadosDoLote, registrarEmissao, urlDoQr };
   }
 
   window.BopraEtiquetas = Object.freeze({
-    create, gerarPdf, imprimirHtml,
-    regras: Object.freeze({ FORMATOS, ROTULOS, CONSERVACOES, ALERGENICOS, cortar, quebrar, dataHora, rotuloDoResponsavel, frasesDeAlergicos, conteudo, alergicosDoProduto, normasPara, isoLocal }),
+    create, gerarPdf, gerarPdfDeVarias, imprimirHtml, imprimirHtmlDeVarias, MOTIVOS_DE_REIMPRESSAO,
+    regras: Object.freeze({ FORMATOS, ROTULOS, CONSERVACOES, ALERGENICOS, cortar, quebrar, dataHora, rotuloDoResponsavel, frasesDeAlergicos, conteudo, avisos, aposDescongelarDoProduto, alergicosDoProduto, normasPara, isoLocal }),
   });
 })();

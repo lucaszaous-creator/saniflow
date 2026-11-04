@@ -20,8 +20,6 @@ object RenderizadorZpl : Renderizador {
         val d = { mm: Double -> impressora.pontos(mm) }
         val margem = d(layout.margemEmMm)
         val larguraUtil = d(layout.larguraEmMm - 2 * layout.margemEmMm)
-        var y = margem
-
         val comandos = StringBuilder()
         comandos.append("^XA")
         comandos.append("^CI28")
@@ -33,46 +31,51 @@ object RenderizadorZpl : Renderizador {
         // O QR fica ancorado no canto inferior direito; os demais blocos fluem de cima.
         val temQr = layout.blocos.filterIsInstance<BlocoDeEtiqueta.Qr>().firstOrNull()
         val larguraDoTexto = if (temQr != null) larguraUtil - d(Corpo.QR_LADO + 2.0) else larguraUtil
+        val rodape = layout.blocos.filterIsInstance<BlocoDeEtiqueta.Rodape>().firstOrNull()
+        val alturaDoRodape = if (rodape != null) Corpo.RODAPE + Corpo.ESPACO_DE_LINHA else 0.0
+
+        // Cabe na etiqueta: rótulo e valor na mesma linha e, se ainda faltar
+        // altura, a letra inteira diminui junto (nunca abaixo de MENOR_ESCALA).
+        // O que passava da altura não saía: a impressora corta o resto.
+        val disponivel = layout.alturaEmMm - 2 * layout.margemEmMm - alturaDoRodape
+        val escala = Corpo.escala(disponivel, Corpo.alturaQueFlui(layout.blocos, larguraDoTexto / impressora.pontosPorMilimetro.toDouble()))
+        val e = { mm: Double -> d(mm * escala) }
+        var y = margem
 
         for (bloco in layout.blocos) {
             when (bloco) {
                 is BlocoDeEtiqueta.Cabecalho -> {
-                    val altura = d(Corpo.CABECALHO)
+                    val altura = e(Corpo.CABECALHO)
                     comandos.append(texto(margem, y, altura, bloco.marca, larguraDoTexto))
                     comandos.append(
                         textoAlinhadoADireita(margem, y, altura, bloco.unidade, larguraDoTexto)
                     )
-                    y += altura + d(Corpo.ESPACO)
+                    y += altura + e(Corpo.ESPACO_DE_LINHA)
                 }
 
                 is BlocoDeEtiqueta.Titulo -> {
-                    val altura = d(Corpo.TITULO)
-                    comandos.append(blocoDeTexto(margem, y, altura, bloco.texto, larguraDoTexto, 2))
-                    y += altura * 2 + d(Corpo.ESPACO)
+                    val altura = e(Corpo.TITULO)
+                    val linhas = Corpo.linhasDoTitulo(bloco.texto, larguraDoTexto / impressora.pontosPorMilimetro.toDouble())
+                    comandos.append(blocoDeTexto(margem, y, altura, bloco.texto, larguraDoTexto, linhas))
+                    y += altura * linhas + e(Corpo.ESPACO_DE_LINHA)
                 }
 
                 is BlocoDeEtiqueta.Campo -> {
-                    val alturaRotulo = d(Corpo.CAMPO_ROTULO)
-                    val alturaValor = d(Corpo.CAMPO_VALOR)
-                    comandos.append(texto(margem, y, alturaRotulo, bloco.rotulo, larguraDoTexto))
-                    y += alturaRotulo
-                    comandos.append(texto(margem, y, alturaValor, bloco.valor, larguraDoTexto))
-                    y += alturaValor + d(Corpo.ESPACO)
+                    val altura = e(Corpo.CAMPO_VALOR)
+                    comandos.append(texto(margem, y, altura, "${bloco.rotulo} ${bloco.valor}", larguraDoTexto))
+                    y += altura + e(Corpo.ESPACO_DE_LINHA)
                 }
 
                 is BlocoDeEtiqueta.Destaque -> {
-                    val alturaRotulo = d(Corpo.CAMPO_ROTULO)
-                    val alturaValor = d(Corpo.DESTAQUE_VALOR)
-                    comandos.append(texto(margem, y, alturaRotulo, bloco.rotulo, larguraDoTexto))
-                    y += alturaRotulo
-                    comandos.append(texto(margem, y, alturaValor, bloco.valor, larguraDoTexto))
-                    y += alturaValor + d(Corpo.ESPACO)
+                    val altura = e(Corpo.DESTAQUE_VALOR)
+                    comandos.append(texto(margem, y, altura, "${bloco.rotulo} ${bloco.valor}", larguraDoTexto))
+                    y += altura + e(Corpo.ESPACO_DE_LINHA)
                 }
 
                 BlocoDeEtiqueta.Separador -> {
                     comandos.append("^FO").append(margem).append(",").append(y)
                         .append("^GB").append(larguraDoTexto).append(",1,1^FS")
-                    y += d(Corpo.ESPACO) * 2
+                    y += e(Corpo.SEPARADOR)
                 }
 
                 is BlocoDeEtiqueta.Qr -> {

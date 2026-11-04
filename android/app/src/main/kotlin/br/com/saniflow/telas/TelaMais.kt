@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.ReportProblem
@@ -96,7 +98,7 @@ import java.time.LocalDate
 /** Para onde cada linha da tela Mais leva. A navegação traduz em rota. */
 enum class DestinoDeMais {
     PRODUCAO, VALIDADES, TEMPERATURAS, PLANO_DE_ACAO, DOCUMENTOS, PERDAS, EQUIPE,
-    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
+    MODELOS, FICHAS, PRODUTOS, EQUIPAMENTOS, IMPRESSORAS, LEGISLACAO, FORNECEDORES, PLANO_APPCC, ALERGENOS, MANUAL_E_POPS, MURAL, TREINAMENTOS, RECOLHIMENTO, OCORRENCIAS, CONTA
 }
 
 /**
@@ -218,7 +220,7 @@ fun TelaMais(
     val gestao = estado.perfil.veCusto
     val grupos = listOf(
         "Operação" to listOfNotNull(
-            ModuloDeMais("Produção e lotes", "Registrar lote", Icons.Outlined.Inventory2) { aoAbrir(DestinoDeMais.PRODUCAO) }.takeIf { campo },
+            ModuloDeMais("Produção e lotes", "Etiquetar o que foi produzido", Icons.Outlined.Inventory2) { aoAbrir(DestinoDeMais.PRODUCAO) }.takeIf { campo },
             ModuloDeMais("Validades", null, Icons.Outlined.Schedule) { aoAbrir(DestinoDeMais.VALIDADES) }.takeIf { campo },
             ModuloDeMais("Temperaturas", null, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.TEMPERATURAS) }.takeIf { campo },
             ModuloDeMais("Plano de ação", estado.modulos.planoDeAcao, Icons.Outlined.Assignment) { aoAbrir(DestinoDeMais.PLANO_DE_ACAO) },
@@ -238,7 +240,9 @@ fun TelaMais(
             ModuloDeMais("Modelos de visita", estado.modulos.modelos, Icons.Outlined.Checklist) { aoAbrir(DestinoDeMais.MODELOS) }.takeIf { gestao },
             ModuloDeMais("Fichas técnicas", "Fichas e insumos", Icons.Outlined.RestaurantMenu) { aoAbrir(DestinoDeMais.FICHAS) }.takeIf { gestao },
             ModuloDeMais("Produtos", "Catálogo e regras de validade", Icons.Outlined.Storefront) { aoAbrir(DestinoDeMais.PRODUTOS) },
-            ModuloDeMais("Equipamentos", estado.modulos.equipamentos, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.EQUIPAMENTOS) }
+            ModuloDeMais("Equipamentos", estado.modulos.equipamentos, Icons.Outlined.Thermostat) { aoAbrir(DestinoDeMais.EQUIPAMENTOS) },
+            ModuloDeMais("Impressoras", "Etiqueta direto na térmica, por Bluetooth ou Wi-Fi", Icons.Outlined.Print) { aoAbrir(DestinoDeMais.IMPRESSORAS) }
+                .takeIf { estado.perfil != Perfil.CLIENTE }
         ),
         "Consulta" to listOf(
             ModuloDeMais("Legislação", "Normas e o que cada uma exige", Icons.Outlined.Gavel) { aoAbrir(DestinoDeMais.LEGISLACAO) },
@@ -331,7 +335,7 @@ private fun DivisorDeMais() {
 private fun LinhaDeMais(titulo: String, estado: String?, icone: ImageVector, aoTocar: () -> Unit) {
     val cores = LocalCores.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = aoTocar)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button, onClick = aoTocar)
             .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(titulo, estado).joinToString(", ") }
             .heightIn(min = 56.dp).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)

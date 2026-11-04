@@ -13,10 +13,10 @@ object RenderizadorEpl : Renderizador {
     override val dialeto = Dialeto.EPL
 
     /** Largura de caractere de cada fonte EPL em pontos, a 203 dpi. */
-    private val LARGURA_DA_FONTE = mapOf(1 to 8, 2 to 10, 3 to 12, 4 to 14, 5 to 32)
+    internal val LARGURA_DA_FONTE = mapOf(1 to 8, 2 to 10, 3 to 12, 4 to 14, 5 to 32)
 
     /** Altura de caractere de cada fonte EPL em pontos, a 203 dpi. */
-    private val ALTURA_DA_FONTE = mapOf(1 to 12, 2 to 16, 3 to 20, 4 to 24, 5 to 48)
+    internal val ALTURA_DA_FONTE = mapOf(1 to 12, 2 to 16, 3 to 20, 4 to 24, 5 to 48)
 
     override fun renderizar(
         layout: LayoutDeEtiqueta,
@@ -35,6 +35,29 @@ object RenderizadorEpl : Renderizador {
         saida.append('q').append(d(layout.larguraEmMm)).append('\n')
         saida.append('Q').append(d(layout.alturaEmMm)).append(",24").append('\n')
 
+        // Fontes fixas: primeiro o tamanho normal; se passar da altura, a versão
+        // compacta (título e validade sem o dobro de altura). O que passava da
+        // altura não saía: a impressora corta o resto da etiqueta.
+        val temRodape = layout.blocos.any { it is BlocoDeEtiqueta.Rodape }
+        val limite = d(layout.alturaEmMm - layout.margemEmMm) - (if (temRodape) ALTURA_DA_FONTE.getValue(1) + 4 else 0)
+        val normal = corpo(layout, impressora, margem, larguraDoTexto, compacto = false)
+        saida.append((if (normal.second <= limite) normal else corpo(layout, impressora, margem, larguraDoTexto, compacto = true)).first)
+
+        saida.append('P').append(copias).append('\n')
+        return saida.toString().toByteArray(Charsets.US_ASCII)
+    }
+
+    /** Monta os blocos e devolve o texto e onde terminou o que flui de cima, em pontos. */
+    private fun corpo(
+        layout: LayoutDeEtiqueta,
+        impressora: ModeloDeImpressora,
+        margem: Int,
+        larguraDoTexto: Int,
+        compacto: Boolean
+    ): Pair<String, Int> {
+        val d = { mm: Double -> impressora.pontos(mm) }
+        val saida = StringBuilder()
+        val multiplicadorGrande = if (compacto) 1 else 2
         var y = margem
         for (bloco in layout.blocos) {
             when (bloco) {
@@ -50,26 +73,28 @@ object RenderizadorEpl : Renderizador {
                 }
 
                 is BlocoDeEtiqueta.Titulo -> {
-                    val colunas = larguraDoTexto / (LARGURA_DA_FONTE.getValue(3) * 2)
-                    for (parte in RenderizadorEscPos.quebra(bloco.texto, colunas)) {
-                        texto(saida, margem, y, fonte = 3, conteudo = parte, multiplicador = 2)
-                        y += ALTURA_DA_FONTE.getValue(3) * 2
+                    val colunas = larguraDoTexto / (LARGURA_DA_FONTE.getValue(3) * multiplicadorGrande)
+                    for (parte in RenderizadorEscPos.quebra(bloco.texto, colunas).take(2)) {
+                        texto(saida, margem, y, fonte = 3, conteudo = parte, multiplicador = multiplicadorGrande)
+                        y += ALTURA_DA_FONTE.getValue(3) * multiplicadorGrande
                     }
                     y += 4
                 }
 
+                // Rótulo e valor na mesma linha: rótulo na fonte 1, valor na 2.
                 is BlocoDeEtiqueta.Campo -> {
-                    texto(saida, margem, y, fonte = 1, conteudo = bloco.rotulo)
-                    y += ALTURA_DA_FONTE.getValue(1)
-                    texto(saida, margem, y, fonte = 2, conteudo = bloco.valor)
+                    texto(saida, margem, y + 3, fonte = 1, conteudo = bloco.rotulo)
+                    val x = margem + (bloco.rotulo.length + 1) * LARGURA_DA_FONTE.getValue(1)
+                    texto(saida, x, y, fonte = 2, conteudo = bloco.valor)
                     y += ALTURA_DA_FONTE.getValue(2) + 4
                 }
 
                 is BlocoDeEtiqueta.Destaque -> {
-                    texto(saida, margem, y, fonte = 1, conteudo = bloco.rotulo)
-                    y += ALTURA_DA_FONTE.getValue(1)
-                    texto(saida, margem, y, fonte = 3, conteudo = bloco.valor, multiplicador = 2)
-                    y += ALTURA_DA_FONTE.getValue(3) * 2 + 4
+                    val altura = ALTURA_DA_FONTE.getValue(3) * multiplicadorGrande
+                    texto(saida, margem, y + altura - ALTURA_DA_FONTE.getValue(1), fonte = 1, conteudo = bloco.rotulo)
+                    val x = margem + (bloco.rotulo.length + 1) * LARGURA_DA_FONTE.getValue(1)
+                    texto(saida, x, y, fonte = 3, conteudo = bloco.valor, multiplicador = multiplicadorGrande)
+                    y += altura + 4
                 }
 
                 BlocoDeEtiqueta.Separador -> {
@@ -92,15 +117,12 @@ object RenderizadorEpl : Renderizador {
                 }
 
                 is BlocoDeEtiqueta.Rodape -> {
-                    val yRodape = (d(layout.alturaEmMm - layout.margemEmMm) - ALTURA_DA_FONTE.getValue(1))
-                        .coerceAtLeast(y)
+                    val yRodape = d(layout.alturaEmMm - layout.margemEmMm) - ALTURA_DA_FONTE.getValue(1)
                     texto(saida, margem, yRodape, fonte = 1, conteudo = bloco.texto)
                 }
             }
         }
-
-        saida.append('P').append(copias).append('\n')
-        return saida.toString().toByteArray(Charsets.US_ASCII)
+        return saida.toString() to y
     }
 
     private fun texto(

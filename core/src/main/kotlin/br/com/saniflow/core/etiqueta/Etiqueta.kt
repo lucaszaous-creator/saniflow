@@ -26,7 +26,11 @@ data class EtiquetaDeManipulado(
     val responsavel: String,
     val normas: String,
     val quantidade: String? = null,
-    val urlDoQr: String
+    val urlDoQr: String,
+    /** Congelado: prazo da regra DESCONGELAMENTO do produto, impresso como "após descongelar". */
+    val aposDescongelar: PrazoDaEtiqueta? = null,
+    /** Descongelamento: quando o lote de origem foi congelado. */
+    val congeladoEm: LocalDateTime? = null
 ) {
     /** `MANIPULAÇÃO 26/08/2026 · 14:20` */
     fun linhaDeManipulacao(): String = manipuladoEm.formatoCompletoBr()
@@ -37,13 +41,15 @@ data class EtiquetaDeManipulado(
         else venceEm.formatoCompletoBr()
 
     companion object {
-        const val BASE_DO_QR = "https://app.bopra.example/l/"
+        const val BASE_DO_QR = "https://app.bopra.com.br/l/"
 
         fun de(
             lote: Lote,
             nomeDaUnidade: String,
             autoria: Autoria = lote.autoria,
-            normas: String = NormasDaEtiqueta.FEDERAL
+            normas: String = NormasDaEtiqueta.FEDERAL,
+            aposDescongelar: PrazoDaEtiqueta? = null,
+            congeladoEm: LocalDateTime? = null
         ) = EtiquetaDeManipulado(
             loteId = lote.id,
             nomeDaUnidade = nomeDaUnidade,
@@ -55,7 +61,9 @@ data class EtiquetaDeManipulado(
             responsavel = autoria.rotuloEtiqueta(),
             normas = normas,
             quantidade = formataQuantidade(lote.quantidade, lote.unidadeDeMedida),
-            urlDoQr = BASE_DO_QR + lote.id.valor
+            urlDoQr = BASE_DO_QR + lote.id.valor,
+            aposDescongelar = aposDescongelar,
+            congeladoEm = congeladoEm
         )
 
         private fun formataQuantidade(valor: Double, unidade: String): String =

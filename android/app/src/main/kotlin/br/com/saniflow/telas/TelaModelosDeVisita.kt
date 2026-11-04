@@ -270,7 +270,7 @@ private fun AcoesDoModelo(
                 habilitado = !trabalhando) { aoMudar(SituacaoDoRoteiro.PUBLICADO) }
         }
         if (ModelosDeVisita.podeCriarNovaVersao(roteiro, todos)) {
-            BotaoPrimario("Nova versão", habilitado = !trabalhando) { aoEditar(AcaoDoModelo.NOVA_VERSAO, roteiro.id) }
+            BotaoPrimario("Criar nova versão", habilitado = !trabalhando) { aoEditar(AcaoDoModelo.NOVA_VERSAO, roteiro.id) }
         }
         if (ModelosDeVisita.podeMudar(roteiro, SituacaoDoRoteiro.ARQUIVADO)) {
             BotaoSecundario("Arquivar", habilitado = !trabalhando) { aoMudar(SituacaoDoRoteiro.ARQUIVADO) }

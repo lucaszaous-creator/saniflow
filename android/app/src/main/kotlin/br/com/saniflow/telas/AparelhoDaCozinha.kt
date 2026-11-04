@@ -143,8 +143,8 @@ fun TelaTrocaDePessoa(aoEntrarComSenha: () -> Unit, aoCancelar: (() -> Unit)?) {
                         "Cada pessoa da equipe cria o próprio PIN em Minha conta, entrando uma vez com e-mail e senha.")
                     lista != null -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(lista, key = { it.id }) { item ->
-                            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(20.dp)).background(cores.papel)
-                                .border(1.dp, cores.linha, RoundedCornerShape(20.dp))
+                            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
+                                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
                                 .clickable(role = Role.Button) { escolhida = item }
                                 .semantics(mergeDescendants = true) { contentDescription = "Entrar como ${item.nome}" }
                                 .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +236,7 @@ private fun TecladoDoPin(
         }
         Spacer(Modifier.height(16.dp))
         if (bloqueado) BotaoPrimario("Entrar com e-mail e senha", aoTocar = aoEntrarComSenha)
-        BotaoSecundario("Escolher outra pessoa", Modifier.padding(top = 8.dp), aoTocar = aoTrocarPessoa)
+        BotaoSecundario("Trocar pessoa", Modifier.padding(top = 8.dp), aoTocar = aoTrocarPessoa)
     }
 }
 

@@ -1,5 +1,6 @@
 package br.com.saniflow.navegacao
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +97,9 @@ import br.com.saniflow.telas.TelaInicio
 import br.com.saniflow.telas.TelaMinhaConta
 import br.com.saniflow.telas.TelaProduto
 import br.com.saniflow.telas.TelaProdutos
+import br.com.saniflow.telas.TelaImpressoras
 import br.com.saniflow.telas.TelaNovoLote
+import br.com.saniflow.telas.TelaEtiquetar
 import br.com.saniflow.telas.TelaRastreio
 import br.com.saniflow.telas.TelaResfriamento
 import br.com.saniflow.telas.TelaTemperaturas
@@ -189,7 +192,7 @@ fun NavegacaoSaniflow(
                             aoAbrirValidades = { abrir(Rotas.VALIDADES) },
                             aoAbrirDocumentos = { controlador.navigate(Rotas.DOCUMENTOS) },
                             aoAbrirFichas = { controlador.navigate(Rotas.FICHAS) },
-                            aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
+                            aoRegistrarLote = { abrir(Rotas.ETIQUETAR) },
                             aoNovoCompromisso = { controlador.navigate(Rotas.compromisso(null)) },
                             aoAbrirResfriamento = { controlador.navigate(Rotas.resfriamento(it)) },
                             aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
@@ -198,6 +201,15 @@ fun NavegacaoSaniflow(
                             aoAbrirOcorrencias = { controlador.navigate(Rotas.OCORRENCIAS) },
                             aoAbrirManutencao = { id -> controlador.navigate(id?.let(Rotas::manutencao) ?: Rotas.EQUIPAMENTOS) }
                         )
+                    )
+                }
+
+                composable(Rotas.ETIQUETAR) {
+                    TelaEtiquetar(
+                        aoAbrirImpressoras = { controlador.navigate(Rotas.IMPRESSORAS) },
+                        aoAbrirProdutos = { controlador.navigate(Rotas.PRODUTOS) },
+                        aoRegistrarPassoAPasso = { abrir(Rotas.NOVO_LOTE) },
+                        aoVoltar = voltarSeEmpilhada(Rotas.ETIQUETAR)
                     )
                 }
 
@@ -212,7 +224,8 @@ fun NavegacaoSaniflow(
                 composable(Rotas.VALIDADES) {
                     TelaValidades(
                         aoAbrirLote = { controlador.navigate(Rotas.rastreio(it)) },
-                        aoRegistrarLote = { abrir(Rotas.NOVO_LOTE) },
+                        aoRegistrarLote = { abrir(Rotas.ETIQUETAR) },
+                        aoAbrirImpressoras = { controlador.navigate(Rotas.IMPRESSORAS) },
                         aoVoltar = voltarSeEmpilhada(Rotas.VALIDADES)
                     )
                 }
@@ -229,7 +242,7 @@ fun NavegacaoSaniflow(
                     TelaMais(
                         aoAbrir = { destino ->
                             when (destino) {
-                                DestinoDeMais.PRODUCAO -> abrir(Rotas.NOVO_LOTE)
+                                DestinoDeMais.PRODUCAO -> abrir(Rotas.ETIQUETAR)
                                 DestinoDeMais.VALIDADES -> abrir(Rotas.VALIDADES)
                                 DestinoDeMais.TEMPERATURAS -> abrir(Rotas.TEMPERATURAS)
                                 DestinoDeMais.PLANO_DE_ACAO -> abrir(Rotas.PLANO_DE_ACAO)
@@ -239,6 +252,7 @@ fun NavegacaoSaniflow(
                                 DestinoDeMais.MODELOS -> controlador.navigate(Rotas.MODELOS)
                                 DestinoDeMais.FICHAS -> controlador.navigate(Rotas.FICHAS)
                                 DestinoDeMais.PRODUTOS -> controlador.navigate(Rotas.PRODUTOS)
+                                DestinoDeMais.IMPRESSORAS -> controlador.navigate(Rotas.IMPRESSORAS)
                                 DestinoDeMais.EQUIPAMENTOS -> controlador.navigate(Rotas.EQUIPAMENTOS)
                                 DestinoDeMais.LEGISLACAO -> controlador.navigate(Rotas.LEGISLACAO)
                                 DestinoDeMais.FORNECEDORES -> controlador.navigate(Rotas.FORNECEDORES)
@@ -412,6 +426,10 @@ fun NavegacaoSaniflow(
                     )
                 }
 
+                composable(Rotas.IMPRESSORAS) {
+                    TelaImpressoras(aoVoltar = { controlador.popBackStack() })
+                }
+
                 composable(Rotas.PRODUTOS) {
                     TelaProdutos(
                         aoNovo = { controlador.navigate(Rotas.NOVO_PRODUTO) },
@@ -546,7 +564,8 @@ fun NavegacaoSaniflow(
                     TelaRastreio(
                         loteId = entrada.id(Rotas.ARG_LOTE),
                         aoVoltar = { controlador.popBackStack() },
-                        aoAbrirRecolhimento = { controlador.navigate(Rotas.recolhimento(it)) }
+                        aoAbrirRecolhimento = { controlador.navigate(Rotas.recolhimento(it)) },
+                        aoAbrirImpressoras = { controlador.navigate(Rotas.IMPRESSORAS) }
                     )
                 }
 
@@ -680,8 +699,8 @@ private fun NavegacaoLateral(
             // menu do portal no padrão da landing.
             val atual = aba.rota == rotaAtual
             val frenteAtual = if (cores.escuro) cores.papel else Color.White
-            Row(Modifier.fillMaxWidth().brilhoDeAcao(RoundedCornerShape(14.dp), cores.acento, ativo = atual && !cores.escuro)
-                .clip(RoundedCornerShape(14.dp))
+            Row(Modifier.fillMaxWidth().brilhoDeAcao(RoundedCornerShape(Medidas.raio2), cores.acento, ativo = atual && !cores.escuro)
+                .clip(RoundedCornerShape(Medidas.raio2))
                 .background(if (atual) cores.acento else Color.Transparent)
                 .selectable(selected = atual, onClick = { aoTrocar(aba.rota) })
                 .semantics { contentDescription = aba.titulo }.padding(14.dp),
@@ -741,8 +760,8 @@ private fun BarraDeAbas(
     val cores = LocalCores.current
     Box(Modifier.fillMaxWidth().background(cores.papel2)
         .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        NavigationBar(modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp)).border(1.dp, cores.linha, RoundedCornerShape(24.dp)).height(68.dp),
+        NavigationBar(modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(Medidas.raio3))
+            .clip(RoundedCornerShape(Medidas.raio3)).border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).height(68.dp),
             containerColor = cores.papel, tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0)) {
             abas.forEach { aba ->
@@ -789,7 +808,7 @@ private fun contadorDaAba(rota: String, contadores: RepositorioDoPainel.Contador
 @Composable
 private fun iconeDaAba(rota: String): Painter = when (rota) {
     Rotas.INICIO -> painterResource(R.drawable.ic_aba_inicio)
-    Rotas.NOVO_LOTE -> painterResource(R.drawable.ic_aba_etiquetar)
+    Rotas.ETIQUETAR, Rotas.NOVO_LOTE -> painterResource(R.drawable.ic_aba_etiquetar)
     Rotas.VALIDADES -> painterResource(R.drawable.ic_aba_validades)
     Rotas.TEMPERATURAS -> painterResource(R.drawable.ic_aba_temperaturas)
     Rotas.AGENDA -> rememberVectorPainter(Icons.Outlined.CalendarMonth)

@@ -28,13 +28,21 @@ object TextosDaEtiqueta {
     const val ROTULO_PREVIA = "Pré-visualização"
     const val ROTULO_CAMPOS = "Campos obrigatórios"
 
-    const val CABECALHO = "SANIFLOW"
+    const val CABECALHO = "BOPRA"
     const val ROTULO_MANIPULACAO = "MANIPULAÇÃO"
     const val ROTULO_VALIDADE = "VALIDADE"
     const val ROTULO_CONSERVACAO = "CONSERVAÇÃO"
     const val ROTULO_LOTE = "LOTE"
     const val ROTULO_QUANTIDADE = "QUANTIDADE"
     const val ROTULO_RESPONSAVEL = "RESPONSÁVEL"
+
+    /** Congelado e descongelamento: a primeira data e a validade mudam de nome, e entra o aviso. */
+    const val ROTULO_CONGELADO_EM = "CONGELADO EM"
+    const val ROTULO_INICIO_DESCONGELAMENTO = "INÍCIO DESCONG."
+    const val ROTULO_CONSUMIR_ATE = "CONSUMIR ATÉ"
+    const val ROTULO_APOS_DESCONGELAR = "APÓS DESCONG."
+    const val ROTULO_ATENCAO = "ATENÇÃO"
+    const val AVISO_NAO_RECONGELAR = "NÃO RECONGELAR"
 
     const val CAMPO_OK = "ok"
     const val CAMPO_FALTA = "falta"

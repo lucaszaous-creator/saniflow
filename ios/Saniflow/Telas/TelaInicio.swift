@@ -222,6 +222,10 @@ struct TelaInicio: View {
                         .padding(.horizontal, Medidas.margem)
                 }
 
+                LinksLegais()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Medidas.espaco)
+
                 Spacer(minLength: Medidas.espacoLongo)
             }
             .padding(.bottom, Medidas.espacoLongo)

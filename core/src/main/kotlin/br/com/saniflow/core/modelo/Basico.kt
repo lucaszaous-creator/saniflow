@@ -39,12 +39,11 @@ enum class Perfil(val rotulo: String) {
     /**
      * Quem cria e altera produto, e com ele a regra de validade.
      *
-     * A regra de validade é o que sai impresso na etiqueta e o que a fiscalização
-     * lê. Deixá-la ao alcance de quem está etiquetando durante o turno é como
-     * uma cozinha inteira passa o dia imprimindo um prazo que ninguém revisou —
-     * e o erro só aparece quando a etiqueta já está no pote.
+     * O cadastro de produtos é da cozinha (docs/perfis.md): a equipe cadastra o
+     * que produz, na unidade em que tem o módulo Validades. A RT e a nutricionista
+     * também cadastram. O cliente só consulta.
      */
-    val editaCadastro: Boolean get() = this == RESPONSAVEL_TECNICA || this == NUTRICIONISTA
+    val cadastraProduto: Boolean get() = this != CLIENTE
 
     /** O portal do cliente é somente leitura. */
     val somenteLeitura: Boolean get() = this == CLIENTE

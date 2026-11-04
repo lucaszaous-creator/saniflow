@@ -131,6 +131,9 @@ struct TelaEntrada: View {
                         tratar(acesso.entrarEmDemonstracao())
                     }
                     .accessibilityIdentifier("login.demo")
+                    LinksLegais()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Medidas.espaco)
                     #if DEBUG
                     if servidor.url?.host == "localhost" {
                         Text("Teste local: teste@example.invalid · LocalTeste123!")

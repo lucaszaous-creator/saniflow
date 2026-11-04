@@ -117,9 +117,9 @@ fun CabecalhoDeTela(
                 Box(
                     Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Medidas.raio2))
                         .background(cores.papel)
-                        .border(1.dp, cores.linha, RoundedCornerShape(14.dp))
+                        .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
                         .clickable(role = Role.Button, onClick = aoVoltar)
                         .semantics { contentDescription = "Voltar" },
                     contentAlignment = Alignment.Center
@@ -213,7 +213,7 @@ fun CartaoDeMetrica(
     critico: Boolean = corDoValor != null && corDoValor == LocalCores.current.critico
 ) {
     val cores = LocalCores.current
-    val forma = RoundedCornerShape(20.dp)
+    val forma = RoundedCornerShape(Medidas.raio3)
     Column(
         modifier
             .clip(forma)
@@ -382,9 +382,9 @@ fun LinhaDeLista(
         modifier
             .fillMaxWidth()
             .padding(horizontal = Medidas.margem, vertical = 5.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel)
-            .border(1.dp, cores.linha, RoundedCornerShape(20.dp))
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
             .heightIn(min = 72.dp)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -494,7 +494,7 @@ fun EstadoVazio(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Medidas.espacoCurto)
     ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(cores.acentoFundo),
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(Medidas.raio2)).background(cores.acentoFundo),
             contentAlignment = Alignment.Center) {
             if (titulo.startsWith("Carregando")) {
                 CircularProgressIndicator(Modifier.size(24.dp), color = cores.acento, strokeWidth = 2.dp)
@@ -679,9 +679,9 @@ fun <T> SeletorDeOpcoes(
             Box(
                 Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(Medidas.raio2))
                     .background(fundo)
-                    .border(1.dp, if (ativa) cores.acento else cores.linhaForte, RoundedCornerShape(14.dp))
+                    .border(1.dp, if (ativa) cores.acento else cores.linhaForte, RoundedCornerShape(Medidas.raio2))
                     .selectable(selected = ativa, role = Role.RadioButton, enabled = podeEscolher) {
                         aoEscolher(opcao)
                     },
@@ -735,7 +735,7 @@ fun LinhaDeValidade(
         TomDeSelo.NEUTRO -> cores.tinta3
     }
     val critica = tom == TomDeSelo.CRITICO
-    val forma = RoundedCornerShape(20.dp)
+    val forma = RoundedCornerShape(Medidas.raio3)
 
     Row(
         modifier
@@ -893,9 +893,9 @@ fun Destaque(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel2)
-            .border(1.dp, cores.linha, RoundedCornerShape(20.dp))
+            .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
             .padding(vertical = 16.dp, horizontal = Medidas.espaco),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

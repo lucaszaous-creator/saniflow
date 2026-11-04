@@ -32,6 +32,12 @@ const SEGUNDOS = {
   'validacao-rodada': 203, visual: 23,
   // tutoriais: medido na rodada local de 02/11/2026 (6,7 s no desktop, 6,0 s no celular).
   tutoriais: 7,
+  // produtos-cozinha: medido na rodada local de 04/11/2026 (5,2 s no desktop, 4,9 s no celular).
+  'produtos-cozinha': 5,
+  // congelado: medido na rodada local de 04/11/2026, com o QR (18,8 s no desktop, 23,5 s no celular).
+  congelado: 21,
+  // etiquetar: medido na rodada local de 04/11/2026 (11,2 s no desktop, 17,0 s no celular).
+  etiquetar: 14,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];

@@ -206,7 +206,7 @@ fun TelaEscolhaDeUnidade(
                                 situacao = situacao,
                                 largura = maxWidth,
                                 modifier = Modifier.fillMaxWidth().height(380.dp)
-                                    .clip(RoundedCornerShape(32.dp))
+                                    .clip(RoundedCornerShape(Medidas.raio4))
                                     .clickable(role = Role.Button, onClickLabel = "Entrar em ${situacao.unidade.nome}") { escolher(situacao) }
                             )
                         }
@@ -231,7 +231,7 @@ fun TelaEscolhaDeUnidade(
                             largura = larguraDoCartao,
                             visibilidade = visibilidade,
                             modifier = Modifier
-                                .maskClip(RoundedCornerShape(32.dp))
+                                .maskClip(RoundedCornerShape(Medidas.raio4))
                                 .clickable(role = Role.Button, onClickLabel = "Entrar em ${situacao.unidade.nome}") { escolher(situacao) }
                         )
                     }

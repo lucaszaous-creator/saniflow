@@ -37,6 +37,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         let producao = app.tabBars.buttons["Produção"]
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
         producao.tap()
+        // Produção abre o Etiquetar; o registro de um lote avulso segue no passo a passo.
+        try abrirPassoAPasso(em: app)
         let registrar = app.buttons["production.save"]
         XCTAssertTrue(registrar.waitForExistence(timeout: 10))
         revelar(registrar, em: app)
@@ -98,6 +100,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
         XCTAssertFalse(app.tabBars.buttons["Etiquetar"].exists)
         producao.tap()
+        try abrirPassoAPasso(em: app)
 
         let registrar = app.buttons["production.save"]
         XCTAssertTrue(registrar.waitForExistence(timeout: 10))
@@ -112,11 +115,92 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Validades"].isSelected)
     }
 
+    /// Etiquetar: dois toques num produto, a revisão mostra o botão com as duas etiquetas.
+    func testEtiquetarJuntaEtiquetasEMostraARevisao() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+        let producao = app.tabBars.buttons["Produção"]
+        XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        producao.tap()
+        XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
+        let todas = app.buttons["Todas"]
+        XCTAssertTrue(todas.waitForExistence(timeout: 10))
+        todas.tap()
+        let adicionar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Adicionar ")).firstMatch
+        XCTAssertTrue(adicionar.waitForExistence(timeout: 10))
+        let produto = String(adicionar.label.dropFirst("Adicionar ".count))
+        adicionar.tap()
+        let mais = app.buttons["Mais uma etiqueta de \(produto)"]
+        XCTAssertTrue(mais.waitForExistence(timeout: 5))
+        mais.tap()
+        XCTAssertTrue(app.staticTexts["2 etiquetas"].waitForExistence(timeout: 5))
+        app.buttons["Revisar e imprimir"].tap()
+        XCTAssertTrue(app.buttons["etiquetar.emitir"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["etiquetar.emitir"].label, "Gerar 2 etiquetas")
+    }
+
+    /// Validades: marcar um lote já etiquetado e reimprimir pede o motivo antes do PDF.
+    func testReimpressaoEmLotePedeOMotivo() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+        let validades = app.tabBars.buttons["Validades"]
+        XCTAssertTrue(validades.waitForExistence(timeout: 10))
+        validades.tap()
+        let selecionar = app.buttons["validades.selecionar"]
+        XCTAssertTrue(selecionar.waitForExistence(timeout: 10))
+        selecionar.tap()
+        let lote = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Selecionar o lote ")).firstMatch
+        XCTAssertTrue(lote.waitForExistence(timeout: 10))
+        lote.tap()
+        XCTAssertTrue(app.staticTexts["1 lote selecionado"].waitForExistence(timeout: 5))
+        let reimprimir = app.buttons["validades.reimprimir"]
+        XCTAssertEqual(reimprimir.label, "Reimprimir 1 etiqueta")
+        revelar(reimprimir, em: app)
+        reimprimir.tap()
+        XCTAssertTrue(app.staticTexts["Escolha o motivo da reimpressão."].waitForExistence(timeout: 5))
+    }
+
+    private func abrirPassoAPasso(em app: XCUIApplication) throws {
+        let passoAPasso = app.buttons["etiquetar.passoAPasso"]
+        guard passoAPasso.waitForExistence(timeout: 10) else {
+            registrarDiagnostico(em: app, etapa: "etiquetar-sem-passo-a-passo")
+            throw FalhaDoFluxo.elementoIndisponivel
+        }
+        revelar(passoAPasso, em: app)
+        passoAPasso.tap()
+    }
+
     private func escolherUnidade(_ id: String, em app: XCUIApplication) throws {
         let unidade = app.buttons["unit.choice.\(id)"]
         if !unidade.waitForExistence(timeout: 10) {
-            let pular = ["Agora não", "Seguir sem os avisos", "Começar"]
-                .map { app.buttons[$0] }.first { $0.exists }
+            // O preparo tem um botão só antes da caixa do sistema (5.1.1(iv)):
+            // "Continuar" abre a caixa, o teste recusa, e o preparo oferece seguir sem os avisos.
+            let continuar = app.buttons["preparo.continuar"]
+            if continuar.exists {
+                revelar(continuar, em: app)
+                continuar.tap()
+                let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+                let recusar = springboard.buttons.matching(
+                    NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow", "Não Permitir", "Não permitir"])
+                ).firstMatch
+                if recusar.waitForExistence(timeout: 5) { recusar.tap() }
+            }
+            let pular = ["Seguir sem os avisos", "Começar"]
+                .map { app.buttons[$0] }.first { $0.waitForExistence(timeout: 5) }
             let botao = try XCTUnwrap(pular, "O preparo deve permitir seguir sem notificação.")
             revelar(botao, em: app)
             botao.tap()

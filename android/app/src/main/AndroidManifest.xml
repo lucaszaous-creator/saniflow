@@ -22,6 +22,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!--
+        Impressão direta na térmica (etapa 2). O app só usa impressora já
+        pareada no Android: não varre o ambiente, então não pede a permissão de
+        busca nem localização. Até o Android 11 a conexão usa a permissão
+        antiga, que é concedida na instalação.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
     <!-- A permissão de câmera faz o Play exigir câmera traseira com foco
          automático, a menos que os recursos sejam declarados opcionais aqui.
          Sem isso, tablets e emuladores sem autofoco ficam fora da loja. A foto
@@ -63,7 +74,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.bopra.example" android:pathPrefix="/l/" />
+                <data android:scheme="https" android:host="app.bopra.com.br" android:pathPrefix="/l/" />
             </intent-filter>
 
             <!--
@@ -74,7 +85,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.bopra.example" android:path="/redefinir-senha/" />
+                <data android:scheme="https" android:host="app.bopra.com.br" android:path="/redefinir-senha/" />
             </intent-filter>
         </activity>
 
@@ -82,6 +93,16 @@
             O cronômetro de resfriamento precisa continuar contando com a tela
             apagada — é o equivalente Android da Live Activity do iOS.
         -->
+        <!--
+            A fila de impressão fala com a impressora e não pode ser
+            interrompida no meio de um lote: metade do lote impresso sem
+            registro é pior que nenhuma etiqueta.
+        -->
+        <service
+            android:name="br.com.saniflow.impressao.ServicoDeImpressao"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
         <service
             android:name="br.com.saniflow.notificacao.ServicoDeResfriamento"
             android:exported="false"

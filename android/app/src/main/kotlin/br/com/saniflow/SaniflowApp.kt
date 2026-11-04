@@ -138,6 +138,15 @@ class SaniflowApp : Application() {
         br.com.saniflow.dados.IdentidadeLocal(this) { sessao.escopoDoBanco }
     }
 
+    /** Impressão direta na térmica (etapa 2): impressoras guardadas, fila e registro de cada etiqueta. */
+    val repositorioDeImpressao: br.com.saniflow.impressao.RepositorioDeImpressao get() =
+        br.com.saniflow.impressao.RepositorioDeImpressao(
+            dao = banco.impressaoDao(),
+            cadastro = banco.cadastroDao(),
+            lotes = repositorioDeLotes,
+            permissaoDeEscrita = permissaoDeEscrita
+        )
+
     val repositorioDeLotes: RepositorioDeLotes get() =
         RepositorioDeLotes(
             banco = banco,

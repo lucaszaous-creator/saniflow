@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// A API local é o ambiente desta fase. O endereço pode ser alterado no build
 /// por SANIFLOW_API_URL e, em Debug, na variável de ambiente do scheme.
@@ -29,5 +30,32 @@ struct ConfiguracaoDeServidor {
               partes.port.map({ (1...65535).contains($0) }) ?? true
         else { url = nil; return }
         url = partes.url
+    }
+}
+
+/// Páginas públicas do site que o app abre: a política de privacidade precisa
+/// estar a um toque de dentro do aplicativo (App Review 5.1.1(i)).
+enum PaginasDoSite {
+    static var base: URL {
+        let configurado = Bundle.main.object(forInfoDictionaryKey: "SaniflowSiteURL") as? String
+        return configurado.flatMap { URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            ?? URL(string: "https://bopra.com.br")!
+    }
+    static var privacidade: URL { base.appendingPathComponent("privacidade.html") }
+    static var termos: URL { base.appendingPathComponent("termos.html") }
+}
+
+/// Os dois links legais lado a lado, na entrada e na tela inicial.
+struct LinksLegais: View {
+    @Environment(\.cores) private var cores
+
+    var body: some View {
+        HStack(spacing: Medidas.espaco) {
+            Link("Política de privacidade", destination: PaginasDoSite.privacidade)
+            Link("Termos de uso", destination: PaginasDoSite.termos)
+        }
+        .font(Tipografia.miudo)
+        .foregroundStyle(cores.acento)
+        .frame(minHeight: 44)
     }
 }

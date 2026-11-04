@@ -130,7 +130,7 @@ private fun CartaoDePessoa(pessoa: Profissional, estado: ModeloDeEquipe.Estado) 
     BlocoDaArea {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             // Iniciais em quadro arredondado de 40dp, como a carteira do mockup.
-            Box(Modifier.padding(end = 12.dp).size(40.dp).clip(RoundedCornerShape(12.dp))
+            Box(Modifier.padding(end = 12.dp).size(40.dp).clip(RoundedCornerShape(Medidas.raio1))
                 .background(if (pessoa.ativo) cores.acentoFundo else cores.papel3), contentAlignment = Alignment.Center) {
                 Text(pessoa.nome.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),

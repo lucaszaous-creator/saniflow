@@ -182,7 +182,7 @@
   let data = loadData();
   let account = null;
   const labels = {
-    dashboard:'Visão geral',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',lots:'Validades e lotes',temperatures:'Temperaturas',documents:'Documentos e POPs',appcc:'Plano APPCC',alergenos:'Alérgenos',manual:'Manual e POPs',legislation:'Legislação',suppliers:'Fornecedores',units:'Unidades',products:'Fichas técnicas',team:'Equipe e acessos',clients:'Clientes e contratos',mural:'Mural',trainings:'Treinamentos',recall:'Recolhimento',ocorrencias:'Ocorrências',settings:'Configurações'
+    dashboard:'Visão geral',etiquetar:'Etiquetar',routines:'Rotinas e check-ins',issues:'Não conformidades',actions:'Plano de ação',agenda:'Agenda',reports:'Relatórios',lots:'Validades e lotes',temperatures:'Temperaturas',documents:'Documentos e POPs',appcc:'Plano APPCC',alergenos:'Alérgenos',manual:'Manual e POPs',legislation:'Legislação',suppliers:'Fornecedores',units:'Unidades',products:'Fichas técnicas',team:'Equipe e acessos',clients:'Clientes e contratos',mural:'Mural',trainings:'Treinamentos',recall:'Recolhimento',ocorrencias:'Ocorrências',settings:'Configurações'
   };
   const root = document.getElementById('view-root');
   const login = document.getElementById('login-screen');
@@ -197,12 +197,12 @@
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
     financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
     legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
-    etiquetas:'etiquetas.js?v=20261102-1',recall:'recall.js?v=20261101-20'
+    etiquetas:'etiquetas.js?v=20261104-4',etiquetar:'etiquetar.js?v=20261104-2',recall:'recall.js?v=20261101-20'
   };
   const MODULOS_DA_AREA={
     reports:['relatorios','exportacao'],appcc:['relatorios','appcc'],alergenos:['relatorios','qr','alergenos'],manual:['relatorios','boasPraticas'],
     clients:['relatorios','financeiro','clientes'],suppliers:['fornecedores'],legislation:['legislacao'],mural:['mural'],
-    trainings:['relatorios','treinamentos','tutoriais'],lots:['etiquetas'],recall:['relatorios','recall']
+    trainings:['relatorios','treinamentos','tutoriais'],lots:['qr','etiquetas'],etiquetar:['qr','etiquetas','etiquetar'],recall:['relatorios','recall']
   };
   const BASE_DO_PORTAL=document.currentScript?.src||location.href;
   const scriptsCarregados=new Map(),scriptsProntos=new Set();
@@ -333,6 +333,10 @@
   // Alérgenos para o salão (alergenos.js, G11): matriz por unidade, PDF e página pública por QR.
   const alergenosManager=gerenteSobDemanda(()=>window.BopraAlergenos.create({api,dialog,getAccount:()=>account,getData:()=>data,getUnits:()=>scopedUnits(),getActiveUnitId:()=>activeUnitId,organizacao:()=>account?(account.organization?.nome||account.organization?.name||''):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='alergenos'&&!portal.hidden)render('alergenos');}}));
   // Etiquetas em PDF com registro e recolhimento (etiquetas.js, recall.js): itens 14 e 15.
+  // Etiquetar (proposta aprovada em 04/11/2026): muitos produtos de uma vez, um PDF só.
+  const etiquetarManager=gerenteSobDemanda(()=>window.BopraEtiquetar.create({api,getAccount:()=>account,getData:()=>data,inScope:items=>inScope(items),getEtiquetas:()=>labelsManager,
+    recarregar:async()=>{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);},toast:(...args)=>toast(...args),
+    onChanged:()=>{if(currentView==='etiquetar'&&!portal.hidden)render('etiquetar');}}));
   const labelsManager=gerenteSobDemanda(()=>window.BopraEtiquetas.create({api,dialog,getAccount:()=>account,getData:()=>data,saveChange:(...args)=>saveAccountChange(...args),toast:(...args)=>toast(...args)}));
   const recallManager=gerenteSobDemanda(()=>window.BopraRecall.create({api,dialog,getAccount:()=>account,getData:()=>dadosCompletos||data,pessoa:()=>currentPerson(),organizacao:()=>account?(account.organization?.nome||account.organization?.name||'Organização'):'Consultoria Nutri+ (prévia)',paraRelatorio:()=>settingsManager.paraRelatorio(),recarregar:async()=>{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,'recall');},toast:(...args)=>toast(...args),onChanged:()=>{if(currentView==='recall'&&!portal.hidden)render('recall');}}));
   // Ocorrências e reclamações (ocorrencias.js): G8.
@@ -353,8 +357,8 @@
   const PERSON_KEY='saniflow-demo-person';
   const accessByRole={
     'Responsável técnica':Object.keys(labels),
-    'Nutricionista':['dashboard','routines','issues','actions','agenda','reports','lots','temperatures','documents','appcc','alergenos','manual','legislation','suppliers','units','products','clients','mural','settings','trainings','recall','ocorrencias'],
-    'Equipe da cozinha':['dashboard','routines','lots','temperatures','alergenos','legislation','suppliers','mural','trainings','ocorrencias'],
+    'Nutricionista':['dashboard','etiquetar','routines','issues','actions','agenda','reports','lots','temperatures','documents','appcc','alergenos','manual','legislation','suppliers','units','products','clients','mural','settings','trainings','recall','ocorrencias'],
+    'Equipe da cozinha':['dashboard','etiquetar','routines','lots','products','temperatures','alergenos','legislation','suppliers','mural','trainings','ocorrencias'],
     'Cliente':['dashboard','routines','issues','reports','lots','temperatures','documents','alergenos','legislation','units','products','mural','trainings','ocorrencias']
   };
   function refreshToday(){today=new Date();isoToday=toLocalIso(today);document.getElementById('today-date').textContent=fullDate.format(today);}
@@ -378,7 +382,7 @@
   function hasService(service){return !account?.region||account.region.servicos?.includes(service)===true;}
   // Áreas que dependem de um módulo liberado na unidade (unit_memberships.modules):
   // o menu segue o que a pessoa recebeu, não só o perfil. A gestão tem todos.
-  const MODULO_DA_AREA={lots:'validades',routines:'visitas',temperatures:'temperaturas'};
+  const MODULO_DA_AREA={lots:'validades',products:'validades',etiquetar:'validades',routines:'visitas',temperatures:'temperaturas'};
   function hasModule(view){
     const module=MODULO_DA_AREA[view];
     if(!account||!module||account.canManageUnits)return true;
@@ -676,6 +680,20 @@
   // O primeiro registro de cada chave vale, como no find() de antes.
   const primeiroPorChave=(items,key)=>{const map=new Map();for(const item of items||[]){const k=key(item);if(!map.has(k))map.set(k,item);}return map;};
   function indexar(){indices.lots=primeiroPorChave(data.lots,lotKey);indices.lotsSource=data.lots;indices.equipment=primeiroPorChave(data.equipment,item=>item.id);indices.equipmentSource=data.equipment;}
+  // Descongelamento: do lote congelado nasce um lote novo, EM DESCONGELAMENTO, com etiqueta própria.
+  // A validade conta do início do descongelamento pela regra DESCONGELAMENTO do produto; sem regra,
+  // vale a sugestão de implantação do núcleo (24 h, RegraDeValidade.SUGESTAO_POR_CONSERVACAO), marcada como sugerida.
+  function podeDescongelar(lot){return Boolean(account&&lot&&lot._conservacao==='CONGELADO'&&lot.status!=='Baixado'&&lot._recordId&&lot._produtoId&&account.writeUnitsByModule?.validades?.includes(lot._unitId));}
+  function regraDeDescongelamento(lot){
+    const r=(data.products||[]).find(p=>p._recordId===lot._produtoId)?._regras?.DESCONGELAMENTO;const q=Number(r?.quantidade);
+    return Number.isInteger(q)&&q>0&&['HORAS','DIAS'].includes(String(r.unidade).toUpperCase())?{quantidade:q,unidade:String(r.unidade).toUpperCase(),sugerida:false}:{quantidade:24,unidade:'HORAS',sugerida:true};
+  }
+  function agoraNaUnidade(fuso){
+    const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:fuso||'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+    return `${p.year}-${p.month}-${p.day}T${p.hour==='24'?'00':p.hour}:${p.minute}`;
+  }
+  function somarPrazo(isoLocal,regra){const passo=regra.unidade==='HORAS'?3600e3:86400e3;return new Date(Date.parse(`${isoLocal}:00Z`)+regra.quantidade*passo).toISOString().slice(0,16);}
+  const dataHoraBr=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)} · ${iso.slice(11,16)}`;
   function lotByKey(key){if(indices.lotsSource!==data.lots)indexar();return indices.lots.get(key);}
   function equipmentById(id){if(indices.equipmentSource!==data.equipment)indexar();return indices.equipment.get(id);}
   // Listas longas (temperaturas, lotes, rotinas e pendências): 100 linhas por vez e "Mostrar mais".
@@ -693,14 +711,27 @@
     return `<div class="list-more" data-list-more="${key}"><span>Mostrando ${numeroInteiro(shown)} de ${numeroInteiro(total)}</span><button class="button button-secondary" type="button" data-action="show-more:${key}">Mostrar mais</button></div>`;
   }
   function validityOriginText(origin){return ({ORIGEM_INDISPONIVEL:'Data informada · origem da regra indisponível',REGRA_REGISTRADA:'Regra registrada no lote',REGRA_SUGERIDA:'Sugestão registrada · revisar com responsável'})[origin]||'Origem da regra indisponível';}
-  function lotRow(lot){return `<tr><td class="cell-mono">${escapeHtml(lot.id)}</td><td><b>${previaManager.gatilho('lote',lotKey(lot),escapeHtml(lot.product))}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${labelsManager.pode(lot)?`<button class="inline-link" type="button" data-action="label-lot:${escapeHtml(lotKey(lot))}">Etiqueta (PDF)</button> `:''}${isAllowed('recall')?`<button class="inline-link" type="button" data-action="recall-lot:${escapeHtml(lotKey(lot))}">Rastrear</button> `:''}${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`;}
+  // Reimpressão em lote (proposta aprovada em 04/11/2026): marcar vários lotes e gerar as etiquetas de uma vez.
+  const lotesMarcados=new Set();
+  let categoriaDosLotes='todas';
+  function categoriaDoLote(lot){return (data.products||[]).find(p=>p._recordId&&p._recordId===lot._produtoId)?.category||'';}
+  function lotesVisiveis(){const lots=inScope(data.lots);return categoriaDosLotes==='todas'?lots:lots.filter(l=>categoriaDoLote(l)===categoriaDosLotes);}
+  function podeMarcarLote(lot){return Boolean(account&&scriptsProntos.has('etiquetas')&&labelsManager.pode(lot));}
+  function barraDeLotes(){const n=[...lotesMarcados].filter(k=>lotByKey(k)).length;return `<div class="lotes-barra" data-lotes-barra ${n?'':'hidden'} role="region" aria-label="Lotes selecionados"><b>${n===1?'1 lote selecionado':`${n} lotes selecionados`}</b>${button('Reimprimir etiquetas','reprint-lots')}<button class="inline-link" type="button" data-action="clear-lot-selection">Limpar seleção</button></div>`;}
+  // Um ouvinte só, no documento: a tabela é redesenhada a cada filtro e "mostrar mais".
+  document.addEventListener('change',event=>{const marca=event.target.closest?.('[data-lot-select]');if(!marca)return;if(marca.checked)lotesMarcados.add(marca.dataset.lotSelect);else lotesMarcados.delete(marca.dataset.lotSelect);atualizarBarraDeLotes();});
+  function atualizarBarraDeLotes(){const atual=document.querySelector('[data-lotes-barra]');if(atual){atual.outerHTML=barraDeLotes();applyAccountGuards(document.getElementById('view-root'));}}
+  function lotRow(lot){return `<tr>${account?`<td>${podeMarcarLote(lot)?`<input type="checkbox" class="lote-marca" data-lot-select="${escapeHtml(lotKey(lot))}" ${lotesMarcados.has(lotKey(lot))?'checked':''} aria-label="Selecionar o lote ${escapeHtml(lot.id)}">`:''}</td>`:''}<td class="cell-mono">${escapeHtml(lot.id)}</td><td><b>${previaManager.gatilho('lote',lotKey(lot),escapeHtml(lot.product))}</b></td><td>${unitCell(lot.unit)}</td><td>${formatDate(lot.prepared)}</td><td>${formatDate(lot.expires)}${account?`<small>${escapeHtml(validityOriginText(lot.validityOrigin))}</small>`:''}</td><td>${escapeHtml(lot.owner)}</td><td>${pill(lot.status)}</td><td>${labelsManager.pode(lot)?`<button class="inline-link" type="button" data-action="label-lot:${escapeHtml(lotKey(lot))}">Etiqueta (PDF)</button> `:''}${podeDescongelar(lot)?`<button class="inline-link" type="button" data-action="thaw-lot:${escapeHtml(lotKey(lot))}">Descongelar</button> `:''}${isAllowed('recall')?`<button class="inline-link" type="button" data-action="recall-lot:${escapeHtml(lotKey(lot))}">Rastrear</button> `:''}${lot.status!=='Baixado'?`<button class="inline-link" type="button" data-action="dispose-lot:${escapeHtml(lotKey(lot))}">Dar baixa →</button>`:'<span class="muted">—</span>'}</td></tr>`;}
   function renderLots() {
-    const lots=inScope(data.lots),disposals=inScope(data.disposals);
+    const todos=inScope(data.lots),lots=lotesVisiveis(),disposals=inScope(data.disposals);
+    const categorias=[...new Set(todos.map(categoriaDoLote).filter(c=>c&&c!=='Produto'))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    if(categoriaDosLotes!=='todas'&&!categorias.includes(categoriaDosLotes))categoriaDosLotes='todas';
+    const chips=categorias.length?`<div class="et-filtros" role="group" aria-label="Filtrar lotes por categoria" style="margin-bottom:12px">${[['todas','Todas as categorias'],...categorias.map(c=>[c,c])].map(([v,r])=>`<button type="button" class="et-chip" data-action="lot-category:${escapeHtml(v)}" aria-pressed="${v===categoriaDosLotes}">${escapeHtml(r)}</button>`).join('')}</div>`:'';
     const losses=disposals.filter(item=>item.isLoss),valued=losses.filter(item=>Number.isFinite(item.cost));
     return `${pageHeader('PRODUÇÃO · CONTROLE DE LOTES','Validades e lotes','Consulte o semáforo, identifique o preparo e registre uma baixa com motivo.',button('Novo lote','new-lot')+button('Registrar perda','new-disposal',true)+(isAllowed('recall')?button('Recolhimento','go:recall',true):''))}
       <div class="metrics-row">${metric('Vencidos',String(lots.filter(l=>l.status==='Vencido').length),'não liberar para uso','!')}${metric('Vencem hoje',String(lots.filter(l=>l.status==='Vence hoje').length),'acompanhar antes do fim do turno','◷')}${metric('Vencem em breve',String(lots.filter(l=>l.status==='Vence em 1 dia').length),account?'lotes sincronizados':'janela de alerta da demonstração','↗')}${metric('No prazo',String(lots.filter(l=>l.status==='No prazo').length),account?'lotes sincronizados':'lotes na prévia','✓')}</div>
       <div class="callout" style="margin-bottom:13px">Lote vencido não pode ser usado. Registre a baixa com o motivo.</div>
-      <section class="card"><div class="table-wrap"><table data-list="lots"><thead><tr><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.slice(0,limiteDaLista('lots')).map(lotRow).join('')}</tbody></table></div>${maisLinhas('lots',lots.length)}</section>
+      ${chips}<section class="card"><div class="table-wrap"><table data-list="lots"><thead><tr>${account?'<th><span class="sr-only">Selecionar</span></th>':''}<th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PREPARO</th><th>VALIDADE</th><th>RESPONSÁVEL</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>${lots.slice(0,limiteDaLista('lots')).map(lotRow).join('')}</tbody></table></div>${maisLinhas('lots',lots.length)}</section>${account?barraDeLotes():''}
       ${account?`<div class="metrics-row">${metric('Descartes',String(losses.length),'baixas classificadas como perda','↓')}${metric('Outras baixas',String(disposals.length-losses.length),'consumo, transferência ou devolução','↗')}${account.canSeeCosts?metric('Custo registrado',valued.length?formatMoney(valued.reduce((sum,item)=>sum+item.cost,0)):'—',`${losses.length-valued.length} perdas sem custo informado`,'R$'):''}</div>`:''}${disposals.length?`<section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Baixas ${account?'sincronizadas':'desta prévia'}</span><h2>${account?'Histórico de baixas sincronizado':'Motivos registrados neste navegador'}</h2></div>${account?button('Exportar baixas', 'export:disposals',true):''}</div><div class="row-list">${disposals.map(d=>`<div class="list-row"><i class="list-icon warn">${svgIcon('alerta')}</i><div><b>${escapeHtml(d.product)} · ${escapeHtml(d.lot)}</b><small>${escapeHtml(d.reason)} · ${escapeHtml(d.person)} · ${formatDate(d.date)}</small><small>${d.quantity==null?'Quantidade não informada':escapeHtml(`${d.quantity} ${d.measure||''}`)}${Number.isFinite(d.cost)?` · custo registrado ${formatMoney(d.cost)}`:''}</small>${d.notes?`<p>${escapeHtml(d.notes)}</p>`:''}</div></div>`).join('')}</div></section>`:''}`;
   }
   // Histórico de temperaturas por período (GET /v1/portal/registros?entidade=medicao): quando o filtro pede
@@ -789,8 +820,15 @@
       ${templatesView?renderVisitTemplates():''}<div class="record-grid" ${templatesView?'hidden':''}>${filtered.map(item=>`<article class="record-card"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(item.kind)}</span>${pill(item.validity)}</div><h2>${escapeHtml(item.name)}</h2><p>${escapeHtml(item.unit)} · ${escapeHtml(item.version)}</p><div class="record-facts"><span>Identificação<b>${escapeHtml(item.version)}</b></span><span>${item.reference?'Referência':'Vencimento'}<b>${item.reference?escapeHtml(item.reference):formatDate(item.review)}</b></span></div><div class="record-card-foot"><span>${item._template?'Modelo de visita':account?'Documento sincronizado':'Acervo demonstrativo'}</span><button class="inline-link" type="button" data-action="${item._template?`template-detail:${escapeHtml(item._template)}`:`document-detail:${escapeHtml(item._recordId||item.name)}`}">Detalhes →</button></div></article>`).join('')}</div>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Dossiê da unidade</span><h2>Pacote de consulta por período</h2></div>${button(account?'Preparar resumo':'Preparar resumo local','export:dossier',true)}</div>${account?'':'<div class="callout">Na demonstração, o resumo usa os dados de exemplo.</div>'}</section>`;
   }
+  let categoriaDosProdutos='todas';
+  const resumoDosPrazos=regras=>[['RESFRIADO','Resfriado'],['CONGELADO','Congelado'],['AMBIENTE','Ambiente'],['DESCONGELAMENTO','Descongelamento']]
+    .filter(([k])=>regras?.[k]?.quantidade).map(([k,r])=>`${r} ${regras[k].quantidade} ${String(regras[k].unidade).toUpperCase()==='HORAS'?'h':regras[k].quantidade===1?'dia':'dias'}`).join(' · ');
   function renderProducts() {
     const insumos=inScope(data.insumos);
+    const todosProdutos=inScope(data.products),categoriasPresentes=[...new Set(todosProdutos.map(p=>p.category).filter(c=>c&&c!=='Produto'))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    if(categoriaDosProdutos!=='todas'&&!categoriasPresentes.includes(categoriaDosProdutos))categoriaDosProdutos='todas';
+    const produtosVisiveis=categoriaDosProdutos==='todas'?todosProdutos:todosProdutos.filter(p=>p.category===categoriaDosProdutos);
+    const filtroDeCategoria=categoriasPresentes.length?`<div class="et-filtros" role="group" aria-label="Filtrar produtos por categoria" style="margin-bottom:14px">${[['todas','Todas'],...categoriasPresentes.map(c=>[c,c])].map(([v,r])=>`<button type="button" class="et-chip" data-action="product-category:${escapeHtml(v)}" aria-pressed="${v===categoriaDosProdutos}">${escapeHtml(r)}</button>`).join('')}</div>`:'';
     // Só a versão vigente de cada ficha: a revisada some quando outra a substitui (como em appcc.js e boas-praticas.js).
     const todasFichas=inScope(data.fichas||[]);
     const fichasSubstituidas=new Set(todasFichas.map(f=>f.replaces).filter(Boolean));
@@ -799,8 +837,8 @@
     const nutritionDetails=item=>Object.keys(item.composition||{}).length?`<details class="nutrition-details"><summary>Composição por 100</summary><small>${Object.entries(nutritionLabels).map(([key,label])=>`${label}: ${Number(item.composition[key]||0).toLocaleString('pt-BR')}`).map(escapeHtml).join(' · ')}</small></details>`:'';
     const canArchive=Boolean(account?.canManageUnits&&account.writeModules?.fichas);
     const inventory=insumos.map(item=>`<tr><td><b>${escapeHtml(item.name)}</b>${item.archived?pill('Arquivado'):''}${canArchive&&item._recordId?button(item.archived?'Reativar':'Arquivar',`archive-insumo:${item._recordId}`,true,`aria-label="${item.archived?'Reativar':'Arquivar'} insumo ${escapeHtml(item.name)}"`):''}<small>${escapeHtml(item.source||'Origem não informada')}${item.reference?` · ${escapeHtml(item.reference)}`:''}</small>${nutritionDetails(item)}</td><td>${unitCell(item.unit)}</td><td>${item.cost===null||item.cost===undefined?'Restrito':formatMoney(item.cost)}${item.purchaseQuantity?` / ${escapeHtml(`${item.purchaseQuantity} ${String(item.purchaseUnit||'').toLowerCase()}`)}`:''}</td><td>${escapeHtml([...(item.allergens||[]).map(value=>`Contém ${value}`),...(item.mayContain||[]).map(value=>`Pode conter ${value}`)].join(' · ')||'Sem alergênicos declarados')}</td><td>${item.transgenic?'Sim':'Não'}</td></tr>`).join('');
-    return `${pageHeader('PRODUÇÃO · FICHAS TÉCNICAS','Produtos e fichas técnicas','Consulte fichas, custos calculados por ingrediente e o cadastro de insumos por unidade.',`${button('Novo produto','new-product')}${button('Nova ficha','new-ficha',true)}${button('Cadastrar insumo','new-insumo',true)}${isAllowed('recall')?button('Recolhimento','go:recall',true):''}`)}
-      <div class="record-grid">${inScope(data.products).map(p=>`<article class="record-card"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(p.category)}</span><span class="card-kicker">${escapeHtml(p.yield||'')}</span></div><h2>${escapeHtml(p.name)}</h2><p>${account?escapeHtml(p.recipeStatus||'Produto sincronizado; ficha técnica ainda não vinculada.'):'Ingredientes, rendimento e informação nutricional de referência.'}</p>${Number.isFinite(p.cost)?`<div class="recipe-price"><span>Custo total<b>${formatMoney(p.cost)}</b></span><span>Porção<b>${formatMoney(p.portion)}</b></span><span>Preço sugerido<b>${formatMoney(p.price)}</b></span></div>`:''}${Array.isArray(p.ingredients)&&p.ingredients.length?`<details class="recipe-details"><summary>Ver ${p.ingredients.length} ingredientes</summary><ul>${p.ingredients.map(item=>`<li>${escapeHtml(item.name)} · ${escapeHtml(String(item.quantity))} ${escapeHtml(item.measure)}${item.resolved?'':' · insumo ausente'}</li>`).join('')}</ul></details>`:''}<div class="record-card-foot"><span>Uso em fichas técnicas</span><button class="inline-link" type="button" data-action="product-detail:${escapeHtml(p._fichaId||p.name)}">Abrir ficha →</button></div></article>`).join('')}</div>
+    return `${pageHeader('PRODUÇÃO · FICHAS TÉCNICAS','Produtos e fichas técnicas','Consulte fichas, custos calculados por ingrediente e o cadastro de insumos por unidade.',`${button('Novo produto','new-product')}${isAllowed('etiquetar')?button('Etiquetar','go:etiquetar',true):''}${button('Nova ficha','new-ficha',true)}${button('Cadastrar insumo','new-insumo',true)}${isAllowed('recall')?button('Recolhimento','go:recall',true):''}`)}
+      ${filtroDeCategoria}<div class="record-grid">${produtosVisiveis.map(p=>`<article class="record-card"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(p.category)}</span><span class="card-kicker">${escapeHtml(p.yield||'')}</span></div><h2>${escapeHtml(p.name)}</h2>${account?`<p class="produto-prazos">${escapeHtml(resumoDosPrazos(p._regras)||'Sem prazo cadastrado: edite para etiquetar.')}</p>`:''}<p>${account?escapeHtml(p.recipeStatus||'Produto sincronizado; ficha técnica ainda não vinculada.'):'Ingredientes, rendimento e informação nutricional de referência.'}</p>${Number.isFinite(p.cost)?`<div class="recipe-price"><span>Custo total<b>${formatMoney(p.cost)}</b></span><span>Porção<b>${formatMoney(p.portion)}</b></span><span>Preço sugerido<b>${formatMoney(p.price)}</b></span></div>`:''}${Array.isArray(p.ingredients)&&p.ingredients.length?`<details class="recipe-details"><summary>Ver ${p.ingredients.length} ingredientes</summary><ul>${p.ingredients.map(item=>`<li>${escapeHtml(item.name)} · ${escapeHtml(String(item.quantity))} ${escapeHtml(item.measure)}${item.resolved?'':' · insumo ausente'}</li>`).join('')}</ul></details>`:''}<div class="record-card-foot">${account&&p._recordId?`<button class="inline-link" type="button" data-action="edit-product:${escapeHtml(p._recordId)}">Editar</button>`:'<span>Uso em fichas técnicas</span>'}<button class="inline-link" type="button" data-action="product-detail:${escapeHtml(p._fichaId||p.name)}">Abrir ficha →</button></div></article>`).join('')}</div>
       ${data.products.length?'':'<p class="empty-state"><b>Nenhum produto cadastrado</b>Produtos e fichas sincronizados aparecerão aqui.</p>'}
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Receitas e preparações</span><h2>Fichas técnicas</h2></div><span class="status-pill status-info">${fichas.length} ${fichas.length===1?'ficha':'fichas'}</span></div><div class="record-grid">${fichas.map(ficha=>`<article class="record-card" id="ficha-${escapeHtml(ficha.id)}"><div class="record-card-head"><span class="status-pill status-info">${escapeHtml(ficha.category||'Preparação')}</span><span class="card-kicker">${escapeHtml(ficha.recipeStatus||'')}</span></div><h2>${escapeHtml(ficha.name)}</h2><p>Versão ${escapeHtml(String(ficha.recipeVersion||1))}${ficha.archived?' · arquivada':''}</p><p>${escapeHtml(ficha.unit)} · ${escapeHtml(String(ficha.portionCount||'—'))} porções · rendimento ${escapeHtml(ficha.yield||'—')}</p>${Number.isFinite(ficha.cost)?`<div class="recipe-price"><span>Custo total<b>${formatMoney(ficha.cost)}</b></span><span>Porção<b>${formatMoney(ficha.portion)}</b></span><span>Preço sugerido<b>${formatMoney(ficha.price)}</b></span></div>`:''}<details class="recipe-details"><summary>Ver ${ficha.ingredients.length} ingredientes</summary><ul>${ficha.ingredients.map(item=>`<li>${escapeHtml(item.name)} · ${escapeHtml(String(item.quantity))} ${escapeHtml(item.measure)}${item.resolved?'':' · insumo ausente'}</li>`).join('')}</ul></details>${ficha.production?button('Folha de produção',`production-sheet:${ficha.id}`,true):''}${account&&!ficha.archived&&canWriteAccountAction(`revise-ficha:${ficha.id}`)?button('Criar nova versão',`revise-ficha:${ficha.id}`,true):''}${canArchive&&ficha._recordId?button(ficha.archived?'Reativar ficha':'Arquivar ficha',`archive-ficha:${ficha._recordId}`,true):''}</article>`).join('')}</div>${fichas.length?'':'<p class="empty-state"><b>Nenhuma ficha técnica sincronizada</b>Crie uma ficha para disponibilizar ingredientes, rendimento e custo calculado no portal e no Android.</p>'}</section>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Almoxarifado · insumos</span><h2>Compras, composição e alergênicos</h2></div><span class="status-pill status-info">${insumos.length} ${insumos.length===1?'insumo':'insumos'}</span></div><div class="table-wrap"><table><thead><tr><th>INSUMO / ORIGEM</th><th>UNIDADE</th><th>PREÇO DE COMPRA</th><th>ALERGÊNICOS</th><th>TRANSGÊNICO</th></tr></thead><tbody>${inventory}</tbody></table></div>${insumos.length?'':'<p class="empty-state"><b>Nenhum insumo sincronizado</b>Cadastre os ingredientes e seus valores nutricionais para completar as fichas técnicas.</p>'}</section>
@@ -808,7 +846,7 @@
   }
   function renderTeam() {
     if(account)return memberManager.render()+kitchenDevicesManager.render();
-    const permissionRows=[['Responsável técnica','Todas as áreas','Carteira de unidades','Custos e administração'],['Nutricionista','Visitas, temperaturas e ações','Unidades atribuídas','Sem configuração comercial'],['Equipe da cozinha','Rotinas, lotes e registros','Unidade atribuída','Sem acesso a custos']];
+    const permissionRows=[['Responsável técnica e nutricionista','Visitas, plano de ação, Manual e POPs, APPCC, fichas técnicas, agenda, equipe e assinatura','Todas as unidades','Vê custos e margem'],['Equipe da cozinha','Produtos, lotes e etiquetas, temperaturas, rotinas e ocorrências, nos módulos liberados','Unidades atribuídas','Sem acesso a custos'],['Cliente','Consulta','Unidades atribuídas','Só leitura']];
     return `${pageHeader('ADMINISTRAÇÃO · PAPÉIS E ACESSOS','Equipe e acessos','Entenda o escopo de cada perfil e a unidade a que a pessoa pertence.',button('Convidar pessoa','new-person'))}
       <div class="record-grid">${data.team.map(person=>`<article class="record-card"><div class="record-card-head"><span class="avatar">${escapeHtml(person.initials)}</span>${pill(person.role==='Responsável técnica'?'Acesso integral demonstrativo':'Unidade atribuída')}</div><h2>${escapeHtml(person.name)}</h2><p>${escapeHtml(person.role)}</p><div class="record-facts"><span>Acesso<b>${escapeHtml(person.access)}</b></span><span>Escopo<b>${escapeHtml(person.unit)}</b></span></div><div class="record-card-foot"><span>Permissões de referência</span><button class="inline-link" type="button" data-action="team-detail:${escapeHtml(person.name)}">Ver perfil →</button></div></article>`).join('')}</div>
       <section class="card card-pad" style="margin-top:14px"><div class="card-heading"><div><span class="card-kicker">Perfis do produto</span><h2>Acesso por função e unidade</h2></div></div><div class="table-wrap"><table><thead><tr><th>PERFIL</th><th>MÓDULOS</th><th>UNIDADES</th><th>DADOS RESTRITOS</th></tr></thead><tbody>${permissionRows.map(row=>`<tr>${row.map((v,i)=>`<td>${i===0?`<b>${v}</b>`:escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
@@ -820,12 +858,15 @@
     if(action.startsWith('action-transition:'))return canWrite('visitas');
     if(!account)return false;
     if(action==='new-unit')return account.canManageUnits===true;
+    if(action==='reprint-lots')return [...lotesMarcados].some(k=>{const l=lotByKey(k);return l&&podeMarcarLote(l);});
     if(action==='new-equipment')return account.canManageUnits===true&&scopedUnits().length>0;
     if(action==='new-document')return canWrite('documentos')&&data.units.some(item=>account.writeUnitsByModule?.documentos?.includes(item.id));
     if(action==='new-appointment')return canWrite('agenda')&&data.units.some(item=>item.id)&&data.team.some(item=>item.id);
     if(action==='new-temperature')return canWrite('temperaturas')&&data.equipment.some(item=>item.id&&item.active&&Number.isFinite(item.minimum)&&Number.isFinite(item.maximum));
     if(action==='new-lot')return canWrite('validades')&&data.products.some(item=>item._recordId&&item._unitId);
-    if(action==='new-product')return account.canManageUnits===true&&canWrite('validades')&&data.units.some(item=>item.id);
+    // O cadastro de produtos é da cozinha (docs/perfis.md): basta Validades na unidade, como no servidor.
+    if(action==='new-product')return canWrite('validades')&&unitNames('validades').length>0;
+    if(action.startsWith('edit-product:')){const produto=(data.products||[]).find(item=>item._recordId===action.slice(13));return Boolean(produto&&canWrite('validades')&&account.writeUnitsByModule?.validades?.includes(produto._unitId));}
     if(action==='new-insumo')return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id);
     if(action==='new-ficha'||action.startsWith('revise-ficha:'))return account.canManageUnits===true&&canWrite('fichas')&&data.units.some(item=>item.id)&&data.insumos.some(item=>item._recordId&&item._unitId);
     if(action==='new-issue')return canWrite('visitas')&&data.routines.some(item=>item._recordId&&item._unitId);
@@ -834,13 +875,13 @@
     if(action.startsWith('dispose-lot:')){const lot=lotByKey(action.slice(12));return Boolean(canWrite('validades')&&lot&&lot.status!=='Baixado'&&lot._recordId);}
     return false;
   }
-  const renderers={dashboard:renderDashboard,routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam,appcc:()=>appccManager.render(),alergenos:()=>alergenosManager.render(),manual:()=>manualManager.render(),legislation:()=>legislationManager.render(),settings:()=>settingsManager.render()+alertsManager.render(),clients:()=>clientsManager.render(),suppliers:()=>suppliersManager.render(),trainings:()=>trainingsManager.render(),mural:()=>muralManager.render(),recall:()=>recallManager.render(),ocorrencias:()=>ocorrenciasManager.render()};
+  const renderers={dashboard:renderDashboard,etiquetar:()=>etiquetarManager.render(),routines:renderRoutines,issues:renderIssues,actions:renderActions,agenda:renderAgenda,reports:renderReports,lots:renderLots,temperatures:renderTemperatures,documents:renderDocuments,units:renderUnits,products:renderProducts,team:renderTeam,appcc:()=>appccManager.render(),alergenos:()=>alergenosManager.render(),manual:()=>manualManager.render(),legislation:()=>legislationManager.render(),settings:()=>settingsManager.render()+alertsManager.render(),clients:()=>clientsManager.render(),suppliers:()=>suppliersManager.render(),trainings:()=>trainingsManager.render(),mural:()=>muralManager.render(),recall:()=>recallManager.render(),ocorrencias:()=>ocorrenciasManager.render()};
   // Na conta, os botões que a pessoa não pode usar ficam escondidos (vale para a tela e para as linhas novas das listas).
   function applyAccountGuards(scope){
     if(!account)return;
     scope.querySelectorAll('[data-action]').forEach(node=>{
       const action=node.dataset.action;
-      if(action.startsWith('new-')||action.startsWith('verify-action:')||action.startsWith('dispose-lot:')||action.startsWith('start-routine:')||action.startsWith('action-transition:'))node.hidden=!canWriteAccountAction(action);
+      if(action.startsWith('new-')||action.startsWith('edit-product:')||action.startsWith('verify-action:')||action.startsWith('dispose-lot:')||action.startsWith('start-routine:')||action.startsWith('action-transition:'))node.hidden=!canWriteAccountAction(action);
       if(action==='new-unit'&&!account.canManageUnits)node.hidden=true;
       if(['new-action','new-person'].includes(action)||action.startsWith('verify-action:')||action.startsWith('start-routine:'))node.hidden=true;
     });
@@ -848,7 +889,7 @@
   // Redesenha só o corpo de uma lista e o rodapé "Mostrar mais".
   const LISTAS={
     temperatures:()=>{const items=account?filteredTemperatures():inScope(data.temperatures);return {total:items.length,carregarMais:historicoAtivo()&&Boolean(historicoTemp.cursor),body:(items.length?'':'<tr><td colspan="6">Nenhuma medição encontrada para este recorte.</td></tr>')+items.slice(0,limiteDaLista('temperatures')).map(temperatureRow).join('')};},
-    lots:()=>{const items=inScope(data.lots);return {total:items.length,body:items.slice(0,limiteDaLista('lots')).map(lotRow).join('')};},
+    lots:()=>{const items=lotesVisiveis();return {total:items.length,body:items.slice(0,limiteDaLista('lots')).map(lotRow).join('')};},
     routines:()=>({total:filteredRoutines().length,body:routineTableBody()}),
     pending:()=>({total:pendingList.listed.length,body:pendingTableBody()})
   };
@@ -933,6 +974,7 @@
     if(pronta&&currentView==='trainings')trainingsManager.bind(root);
     if(pronta&&currentView==='suppliers')suppliersManager.bind(root);
     if(pronta&&currentView==='mural')muralManager.bind(root);
+    if(pronta&&currentView==='etiquetar')etiquetarManager.bind(root);
     if(pronta&&currentView==='legislation')legislationManager.bind(root);
     if(pronta&&currentView==='appcc')appccManager.bind(root);
     if(pronta&&currentView==='alergenos')alergenosManager.bind(root);
@@ -1133,6 +1175,86 @@
     const allowed=new Set(account.writeUnitsByModule?.[module]||[]);
     return units.filter(unit=>allowed.has(unit.id)).map(unit=>unit.name);
   };
+  // Cadastro de produto (proposta aprovada em 04/11/2026): categoria escolhida numa lista e o prazo de
+  // cada conservação no mesmo formulário, que é o que a tela Etiquetar usa para calcular a validade.
+  const CATEGORIAS_PADRAO=['Molhos','Carnes','Aves','Peixes','Guarnições','Sopas','Bases e caldos','Panificação','Sobremesas'];
+  // Sugestões de implantação do núcleo (RegraDeValidade.SUGESTAO_POR_CONSERVACAO); a RT confirma.
+  const PRAZOS_SUGERIDOS=[['RESFRIADO','Resfriado',3,'DIAS',true],['CONGELADO','Congelado',90,'DIAS',true],['AMBIENTE','Temperatura ambiente',4,'HORAS',false],['DESCONGELAMENTO','Descongelamento',24,'HORAS',true]];
+  function categoriasDoPortal(){const usadas=new Set((data.products||[]).map(p=>p.category).filter(c=>c&&c!=='Produto'));return [...CATEGORIAS_PADRAO,...[...usadas].filter(c=>!CATEGORIAS_PADRAO.includes(c)).sort((a,b)=>a.localeCompare(b,'pt-BR'))];}
+  /** Reimprime as etiquetas dos lotes marcados num PDF só (ou na impressão do navegador), com o motivo pedido uma vez. */
+  function reimprimirEmLote(){
+    const lotes=[...lotesMarcados].map(k=>lotByKey(k)).filter(l=>l&&podeMarcarLote(l));
+    if(!lotes.length){toast('Marque os lotes na lista para reimprimir.');return;}
+    const modulo=window.BopraEtiquetas,jaImpressos=lotes.filter(l=>Number(l._etiquetas)>0).length;
+    const formatos=Object.entries(modulo.regras.FORMATOS).map(([value,f])=>({value,label:f.rotulo}));
+    const motivos=modulo.MOTIVOS_DE_REIMPRESSAO.map(m=>({value:m.value,label:m.label}));
+    const registrados=new Set();let emitidas=null;
+    openForm({title:lotes.length===1?'Reimprimir 1 lote':`Reimprimir ${lotes.length} lotes`,kicker:'Etiquetas',submit:'Gerar etiquetas (PDF)',
+      fields:`<div class="callout">${lotes.map(l=>`<b>${escapeHtml(l.id)}</b> ${escapeHtml(l.product)}`).join(' · ')}</div><div class="grid-two">${selectChoiceField('Formato','formato',formatos,'ETIQUETA_60X40')}${field('Cópias de cada lote','copias','number','1',true,'min="1" max="50" step="1"','1')}</div>${jaImpressos?selectChoiceField(jaImpressos===lotes.length?'Motivo da reimpressão':`Motivo da reimpressão (${jaImpressos} já tinham etiqueta)`,'motivo',[{value:'',label:'Selecione o motivo'},...motivos],'',{optional:true}):''}<label class="prazo-marca"><input type="checkbox" name="navegador"><span>Abrir a impressão do navegador em vez de baixar o PDF</span></label>`,
+      hint:'Cada lote fica com o registro da etiqueta: quem emitiu, quando, quantas cópias e o motivo.',
+      onSubmit:async f=>{
+        // Etiquetas já geradas: a nova tentativa só registra os lotes que faltaram, com a versão recarregada.
+        if(emitidas){
+          const faltam=lotes.filter(l=>!registrados.has(lotKey(l))).map(l=>lotByKey(lotKey(l))).filter(Boolean);
+          await registrarLotes(faltam,emitidas);return concluir(emitidas);
+        }
+        const formato=f.get('formato'),copias=Number(f.get('copias')),motivo=String(f.get('motivo')||'');
+        if(!Number.isInteger(copias)||copias<1||copias>50)throw new Error('Informe de 1 a 50 cópias de cada lote.');
+        if(jaImpressos&&!motivo)throw new Error('Escolha o motivo da reimpressão.');
+        const conteudos=lotes.map(l=>({conteudo:modulo.regras.conteudo(labelsManager.dadosDoLote(l),formato),copias,urlDoQr:labelsManager.urlDoQr(l)}));
+        if(f.get('navegador'))modulo.imprimirHtmlDeVarias(conteudos,formato);
+        else{const bytes=await modulo.gerarPdfDeVarias(conteudos,formato,{titulo:'Etiquetas'});const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=`etiquetas-${isoToday}.pdf`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+        emitidas={copias,rotuloDoFormato:modulo.regras.FORMATOS[formato].rotulo,motivo};
+        await registrarLotes(lotes,emitidas);
+        return concluir(emitidas);
+      }});
+    async function registrarLotes(lista,{copias,rotuloDoFormato,motivo}){
+      try{
+        for(const l of lista){
+          await labelsManager.registrarEmissao(l,{copias,rotuloDoFormato,motivo:Number(l._etiquetas)>0?motivo:''});
+          registrados.add(lotKey(l));lotesMarcados.delete(lotKey(l));
+        }
+      }catch(erro){
+        // Parou no meio: recarrega os lotes para a nova tentativa usar a versão atual dos que faltaram.
+        try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);}catch{}
+        const falta=lotes.length-registrados.size;
+        throw new Error(`${registrados.size} de ${lotes.length} lotes registrados; ${falta===1?'falta 1':`faltam ${falta}`}. As etiquetas já saíram: toque de novo para registrar só o que faltou. (${erro.message||'Falha ao registrar.'})`);
+      }
+    }
+    async function concluir({copias}){
+      lotesMarcados.clear();
+      try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);}catch{}
+      toast(`${lotes.length*copias===1?'1 etiqueta registrada':`${lotes.length*copias} etiquetas registradas`} em ${lotes.length===1?'1 lote':`${lotes.length} lotes`}.`);
+    }
+  }
+  function formularioDeProduto(produto){
+    const editando=Boolean(produto),regras=produto?._regras&&Object.keys(produto._regras).length?produto._regras:null,draft=creationDraft();
+    const categoriaAtual=produto?.category&&produto.category!=='Produto'?produto.category:'';
+    const chips=categoriasDoPortal().map(c=>`<label class="et-chip-radio"><input type="radio" name="category" value="${escapeHtml(c)}" ${c===categoriaAtual?'checked':''}><span>${escapeHtml(c)}</span></label>`).join('');
+    const linhas=PRAZOS_SUGERIDOS.map(([k,rotulo,q,u,on])=>{const r=regras?regras[k]:null,ativo=regras?Boolean(r):on,qtd=r?.quantidade??q,un=String(r?.unidade??u).toUpperCase();
+      return `<div class="prazo-linha"><label class="prazo-marca"><input type="checkbox" name="usa_${k}" ${ativo?'checked':''}><span>${rotulo}</span></label><input name="prazo_${k}" type="number" min="1" max="36500" step="1" value="${escapeHtml(String(qtd))}" aria-label="Prazo de ${rotulo.toLowerCase()}"><select name="unidade_${k}" aria-label="Unidade do prazo de ${rotulo.toLowerCase()}"><option value="DIAS" ${un==='DIAS'?'selected':''}>dias</option><option value="HORAS" ${un==='HORAS'?'selected':''}>horas</option></select></div>`;}).join('');
+    const fields=`${field('Nome do produto','name','text','Ex.: Molho bolonhesa',true,'maxlength="160"',produto?.name||'')}${editando?'':selectField('Unidade','unit',unitNames('validades'))}`
+      +`<fieldset class="form-fieldset"><legend>Categoria</legend><div class="et-filtros">${chips}</div>${field('Ou uma categoria nova','newCategory','text','Ex.: Saladas',false,'maxlength="60"')}</fieldset>`
+      +`<fieldset class="form-fieldset"><legend>Como é guardado e por quanto tempo</legend>${linhas}<small class="field-hint">Prazos sugeridos para implantação; a responsável técnica confirma. A validade da etiqueta sai daqui.</small></fieldset>`
+      +(editando?'':'<label class="prazo-marca"><input type="checkbox" name="another"><span>Abrir outro cadastro depois de salvar</span></label>');
+    openForm({title:editando?'Editar produto':'Novo produto',kicker:'Produção',submit:'Salvar produto',fields,onSubmit:async f=>{
+      const name=String(f.get('name')||'').trim();if(name.length<3)throw new Error('O nome precisa ter pelo menos 3 caracteres.');
+      const categoria=(String(f.get('newCategory')||'').trim()||String(f.get('category')||'')).slice(0,60)||null;
+      const regrasNovas={};
+      for(const [k,rotulo] of PRAZOS_SUGERIDOS){
+        if(!f.get(`usa_${k}`))continue;
+        const q=Number(f.get(`prazo_${k}`));if(!Number.isInteger(q)||q<1||q>36500)throw new Error(`Informe o prazo de ${rotulo.toLowerCase()} em número inteiro, de 1 a 36500.`);
+        const un=f.get(`unidade_${k}`)==='HORAS'?'HORAS':'DIAS';
+        regrasNovas[k]={quantidade:q,unidade:un,base:k==='DESCONGELAMENTO'?'FIM_DO_DESCONGELAMENTO':'MANIPULACAO',venceNoFimDoDia:un==='DIAS',normaReferencia:null,observacao:null};
+      }
+      if(!['RESFRIADO','CONGELADO','AMBIENTE'].some(k=>regrasNovas[k]))throw new Error('Marque pelo menos uma forma de guardar: resfriado, congelado ou ambiente.');
+      if(!account){data.products.push({name,category:categoria||'Produto',unit:f.get('unit'),_regras:regrasNovas});persist();render();toast('Produto adicionado à prévia.');return;}
+      if(editando){await saveAccountChange({entity:'produto',recordId:produto._recordId,type:'atualizacao',version:produto._version,body:{id:produto._recordId,unidadeId:produto._unitId,nome:name,categoria,ativo:true,regras:regrasNovas},success:'Produto atualizado.'});return;}
+      const unit=unitRecord(f.get('unit')),id=draft.id;
+      await saveAccountChange({entity:'produto',recordId:id,body:{id,unidadeId:unit.id,nome:name,categoria,ativo:true,regras:regrasNovas},success:'Produto salvo no catálogo.'});
+      if(f.get('another'))setTimeout(()=>formularioDeProduto(null),350);
+    }});
+  }
   // Ação avulsa da prévia: id fora da série numérica A-<NC>, que é a das ações nascidas de ocorrências.
   function newActionId(){let id;do id=`A-${uuid().slice(3)}`;while(data.actions.some(item=>item.id===id));return id;}
   function openActionForm(values={}) {
@@ -1381,7 +1503,7 @@
       const actions=[button('Ver itens',`template-detail:${template.id}`,true)];
       if(manage){
         if(!system&&body.situacao==='rascunho')actions.push(button('Editar rascunho',`template-edit:${template.id}`,true),button('Publicar',`template-publish:${template.id}`,true),button('Excluir rascunho',`template-delete:${template.id}`,true));
-        if(!system&&template.vigente)actions.push(button('Nova versão',`template-version:${template.id}`,true));
+        if(!system&&template.vigente)actions.push(button('Criar nova versão',`template-version:${template.id}`,true));
         if(!system&&body.situacao==='publicado')actions.push(button('Arquivar',`template-archive:${template.id}`,true));
         if(!system&&body.situacao==='arquivado')actions.push(button('Desarquivar',`template-unarchive:${template.id}`,true));
         actions.push(button('Duplicar',`template-duplicate:${template.id}`,true));
@@ -1770,7 +1892,7 @@
     if(action==='enter-demo'){enterDemo();return;}
     if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
-    if(action.startsWith('label-lot:')){const id=action.slice('label-lot:'.length);comModulos(['etiquetas'],()=>labelsManager.abrir(id));return;}
+    if(action.startsWith('label-lot:')){const id=action.slice('label-lot:'.length);comModulos(['qr','etiquetas'],()=>labelsManager.abrir(id));return;}
     if(action.startsWith('routine-')){rotinasManager.acao(action);return;}
     if(action.startsWith('maintenance:')){manutencaoManager.abrir(action.slice('maintenance:'.length));return;}
     if(action.startsWith('maintenance-ticket:')){manutencaoManager.abrirChamado(action.slice('maintenance-ticket:'.length));return;}
@@ -1832,6 +1954,38 @@
       const demoFields=`${selectField('Unidade','unit',unitNames('fichas'))}${selectField('Responsável','person',scopedPeople().map(person=>person.name))}`;
       const draft=creationDraft();openForm({title:'Registrar lote de produção',kicker:'Lotes e validades',submit:account?'Salvar lote':'Salvar e atualizar prévia',fields:`${productField}${account?accountFields+measureField:demoFields}<div class="grid-two">${field('Data de preparo','prepared','date',preparedDefault,true,'',preparedDefault)}${field('Validade','expires','date',expiryDefault,true,'',expiryDefault)}</div>`,hint:account?'Datas informadas manualmente; a origem da regra de validade fica indisponível neste registro. Confira as datas e o processo com o responsável antes de salvar.':'Confirme as regras de validade antes de usar no processo. O código é ilustrativo nesta prévia.',onSubmit:async f=>{const prepared=f.get('prepared'),expires=f.get('expires');if(expires<prepared)throw new Error('A validade não pode ser anterior à data de preparo.');if(account){const product=accountProducts.find(item=>item._recordId===f.get('product'));if(!product)throw new Error('Selecione um produto sincronizado.');const id=draft.id,unit=scopedUnits().find(item=>item.id===product._unitId);if(!unit)throw new Error('A unidade do produto não está disponível nesta sessão.');const quantity=Number(f.get('quantity'));if(!Number.isFinite(quantity)||quantity<=0)throw new Error('Informe uma quantidade positiva para o lote.');const reserved=await draft.lotCode({accountId:account.id,unidadeId:unit.id,data:prepared}),code=reserved.codigo;await saveAccountChange({entity:'lote',recordId:id,body:{id,unidadeId:unit.id,produtoId:product._recordId,nomeDoProduto:product.name,codigo:code,reservaId:reserved.reservaId,manipuladoEmIso:prepared,venceEmIso:expires,conservacao:f.get('conservacao'),regra:{},regraSugerida:false,quantidade:quantity,unidadeDeMedida:({'un.':'UNIDADE','porções':'UNIDADE','g':'GRAMA','kg':'QUILO','ml':'MILILITRO','L':'LITRO'})[f.get('measure')],autorId:account.id,autorNome:account.name,criadoEmMillis:draft.now(),etiquetasImpressas:0},success:'Lote salvo e vinculado à unidade. Confira as regras de validade da operação.'});return;}const item={id:`L-${prepared.slice(8,10)}${prepared.slice(5,7)}-${String(data.lots.length+2).padStart(2,'0')}`,product:f.get('product'),unit:f.get('unit'),prepared,expires,person:f.get('person')};data.lots.unshift({id:item.id,product:item.product,unit:item.unit,prepared,expires,owner:item.person,status:expires<isoToday?'Vencido':expires===isoToday?'Vence hoje':expires===plusDays(today,1)?'Vence em 1 dia':'No prazo'});persist();render();toast('Lote registrado nesta prévia.');}});return;
     }
+    if(action.startsWith('thaw-lot:')){
+      const lot=lotByKey(action.slice('thaw-lot:'.length));
+      if(!podeDescongelar(lot)){toast('Este lote não pode ser descongelado.');return;}
+      const regra=regraDeDescongelamento(lot),fuso=lot.timeZone||'America/Sao_Paulo',prazo=regra.unidade==='HORAS'?`${regra.quantidade} h`:regra.quantidade===1?'1 dia':`${regra.quantidade} dias`;
+      const previsto=somarPrazo(agoraNaUnidade(fuso),regra),draft=creationDraft();
+      openForm({title:'Iniciar descongelamento',kicker:`Lote ${lot.id}`,submit:'Iniciar descongelamento',
+        fields:`<div class="callout"><b>${escapeHtml(lot.product)}</b> · ${escapeHtml(lot.unit)} · congelado em ${formatDate(lot.prepared)}</div>${field('Quantidade a descongelar','quantity','number','',true,'min="0.001" step="any"',lot._quantidade==null?'':String(lot._quantidade))}<p class="field-hint" data-thaw-deadline>Consumir até ${escapeHtml(dataHoraBr(previsto))} (${escapeHtml(prazo)} em 0 a 5 °C, ${regra.sugerida?'sugestão de implantação: o produto não tem regra de descongelamento':'pela regra do produto'}).</p>`,
+        hint:'Sai um lote novo, em descongelamento, com etiqueta própria: início, consumir até e "não recongelar". Descongelar o lote inteiro encerra o lote congelado.',
+        onSubmit:async f=>{
+          const qtd=Number(String(f.get('quantity')||'').replace(',','.')),total=Number(lot._quantidade);
+          if(!Number.isFinite(qtd)||qtd<=0)throw new Error('Informe uma quantidade positiva para descongelar.');
+          if(Number.isFinite(total)&&total>0&&qtd>total)throw new Error('A quantidade passa do que o lote congelado tem.');
+          const inicio=agoraNaUnidade(fuso),vence=somarPrazo(inicio,regra),em=draft.now(),id=draft.id;
+          const reservado=await draft.lotCode({accountId:account.id,unidadeId:lot._unitId,data:inicio.slice(0,10)});
+          await saveAccountChange({entity:'lote',recordId:id,body:{id,unidadeId:lot._unitId,produtoId:lot._produtoId,nomeDoProduto:lot.product,codigo:reservado.codigo,reservaId:reservado.reservaId,
+            manipuladoEmIso:inicio,venceEmIso:vence,conservacao:'DESCONGELAMENTO',regra:{quantidade:regra.quantidade,unidade:regra.unidade,base:'MANIPULACAO',venceNoFimDoDia:false},regraSugerida:regra.sugerida,
+            quantidade:qtd,unidadeDeMedida:lot._unidadeDeMedida||'UNIDADE',autorId:account.id,autorNome:account.name,criadoEmMillis:em,etiquetasImpressas:0,
+            loteDeOrigemId:lot._recordId,congeladoEmIso:lot._manipuladoEmIso||lot.prepared},
+            success:`Descongelamento iniciado no lote ${reservado.codigo}, consumir até ${dataHoraBr(vence)}. Imprima a etiqueta do lote novo.`});
+          // No congelado fica o movimento; descongelado por inteiro, ele se encerra como consumo.
+          const movimento=randomUuid(),mudanca=randomUuid();
+          const gravado=await api.saveChange({id:mudanca,entidade:'movimento_de_lote',registroId:movimento,tipo:'criacao',criadaEmMillis:em,versaoBase:0,corpo:JSON.stringify({id:movimento,loteId:lot._recordId,unidadeId:lot._unitId,
+            tipo:'DESCONGELAMENTO_INICIADO',detalhe:`Descongelamento iniciado · ${String(qtd).replace('.',',')} · lote ${reservado.codigo}`,temperatura:null,autorId:account.id,autorNome:account.name,emMillis:em,latitude:null,longitude:null})});
+          if(!(Array.isArray(gravado?.aceitos)&&gravado.aceitos.includes(mudanca)))throw new Error('O lote em descongelamento foi criado, mas o movimento no lote congelado não foi aceito. Tente de novo.');
+          if(Number.isFinite(total)&&total>0&&qtd>=total){
+            const atual=lotByKey(lotKey(lot))||lot;
+            await saveAccountChange({entity:'lote',recordId:lot._recordId,type:'atualizacao',version:atual._version,body:{unidadeId:lot._unitId,baixaMotivo:'CONSUMO',baixaQuantidade:total,baixaObservacao:`Descongelado por inteiro no lote ${reservado.codigo}.`,baixaEmMillis:em,autorId:account.id,autorNome:account.name},
+              success:`Descongelamento iniciado no lote ${reservado.codigo}, consumir até ${dataHoraBr(vence)}. O lote congelado foi encerrado.`});
+          }
+        }});
+      return;
+    }
     if(action==='new-disposal'||action.startsWith('dispose-lot:')){
       const lotId=action.startsWith('dispose-lot:')?action.slice(12):'';const lot=inScope(data.lots).find(l=>lotKey(l)===lotId)||inScope(data.lots).find(l=>l.status==='Vencido')||inScope(data.lots).find(l=>l.status!=='Baixado');
       if(!lot){toast('Nenhum lote ativo disponível para baixa.');return;}
@@ -1850,10 +2004,12 @@
       const linkVisit=account?selectRecordsField('Visita relacionada','visit',visitOptions,{value:item=>item._recordId,text:item=>`${item.unit} · ${formatDate(item._date)} · ${item.name}`}):'';
       const draft=creationDraft();openForm({title:'Registrar não conformidade',kicker:'Qualidade',submit:'Registrar ocorrência',fields:`${field('Descrição do achado','title','text','Descreva o que foi observado')}${linkVisit}<div class="grid-two">${account?'':selectField('Unidade','unit',unitNames('fichas'))}${selectField('Seção','section',['Recebimento','Armazenamento','Higienização','Temperaturas','Equipe'])}</div><div class="grid-two">${selectField('Severidade','severity',['Alta','Média','Baixa'])}${selectField('Responsável','person',scopedPeople().map(p=>p.name))}</div>${account?field('Prazo para correção','due','date',plusDays(today,7),true,'',plusDays(today,7)):''}`,hint:account?'A ocorrência ficará vinculada à visita selecionada. Defina a ação corretiva e acompanhe a eficácia na área Plano de ação. Fotos e outras evidências continuam disponíveis no app.':'',onSubmit:async f=>{const title=f.get('title').trim();if(title.length<5)throw new Error('Descreva o achado com ao menos 5 caracteres.');if(account){const visit=visitOptions.find(item=>item._recordId===f.get('visit'));if(!visit)throw new Error('Selecione uma visita sincronizada.');const id=draft.id,person=personRecord(f.get('person')),severity={Alta:'ALTA',Média:'MEDIA',Baixa:'BAIXA'}[f.get('severity')];await saveAccountChange({entity:'nao_conformidade',recordId:id,body:{id,unidadeId:visit._unitId,visitaId:visit._recordId,descricao:title,gravidade:severity,prazoIso:f.get('due'),responsavel:person.name,secao:f.get('section'),anexos:[],abertaEmMillis:draft.now(),autorId:account.id,autorNome:account.name},success:'Ocorrência registrada e vinculada à visita.'});return;}const item={id:String(data.issues.length+43).padStart(3,'0'),title,unit:f.get('unit'),section:f.get('section'),person:f.get('person'),date:isoToday,status:'Pendente',severity:f.get('severity')};data.issues.unshift(item);data.actions.unshift({id:`A-${item.id}`,title:`Definir ação: ${title}`,unit:item.unit,person:item.person,due:isoToday,status:'Pendente',source:`NC #${item.id}`});persist();render();toast('Ocorrência e ação pendente adicionadas à prévia.');}});return;
     }
-    if(action==='new-product'){
-      const fields=`${field('Nome do produto','name','text','Ex.: Sopa de legumes')}<div class="grid-two">${selectField('Unidade','unit',unitNames('validades'))}${field('Categoria','category','text','Preparação base')}</div>`+(!account?`<div class="grid-two">${field('Rendimento','yield','text','20 porções')}${field('Custo total','cost','number','0,00',true,'min="0" step="0.01"')}</div>${field('Custo por porção','portion','number','0,00',true,'min="0" step="0.01"')}`:'');
-      const draft=creationDraft();openForm({title:'Adicionar produto',kicker:'Produção',submit:account?'Salvar produto':'Adicionar produto',fields,hint:account?'Este cadastro cria o produto. Ingredientes, ficha técnica e custos continuam no app Android.':'Cálculo de custo ilustrativo: cadastre ingredientes e medidas no aplicativo para calcular uma ficha completa.',onSubmit:async f=>{const name=f.get('name').trim();if(name.length<3)throw new Error('O nome precisa ter pelo menos 3 caracteres.');if(account){const unit=unitRecord(f.get('unit')),id=draft.id;await saveAccountChange({entity:'produto',recordId:id,body:{id,unidadeId:unit.id,nome:name,categoria:f.get('category').trim()||null,ativo:true,regras:{}},success:'Produto salvo no catálogo e registrado na trilha.'});return;}data.products.push({name,category:f.get('category'),yield:f.get('yield'),cost:Number(f.get('cost')),portion:Number(f.get('portion')),price:Number(f.get('portion'))*3.33});persist();render();toast('Produto adicionado à prévia.');}});return;
-    }
+    if(action.startsWith('lot-category:')){categoriaDosLotes=action.slice(13)||'todas';render('lots');return;}
+    if(action==='clear-lot-selection'){lotesMarcados.clear();render('lots');return;}
+    if(action==='reprint-lots'){comModulos(['qr','etiquetas'],()=>reimprimirEmLote());return;}
+    if(action.startsWith('product-category:')){categoriaDosProdutos=action.slice(17)||'todas';render('products');return;}
+    if(action==='new-product'){formularioDeProduto(null);return;}
+    if(action.startsWith('edit-product:')){const produto=(data.products||[]).find(item=>item._recordId===action.slice(13));if(produto)formularioDeProduto(produto);return;}
     if(action==='new-ficha'||action.startsWith('revise-ficha:')){
       const source=action.startsWith('revise-ficha:')?data.fichas.find(item=>item.id===action.slice(13)):null;
       if(action.startsWith('revise-ficha:')&&(!source?.recipe||!canWriteAccountAction(action))){toast('Esta ficha não está disponível para revisão.');return;}

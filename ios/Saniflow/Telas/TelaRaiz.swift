@@ -19,7 +19,7 @@ struct TelaRaiz: View {
                 .tabItem { Label("Início", systemImage: "house") }
                 .tag(Rota.Aba.inicio)
 
-            NavegacaoDeAba(destinos: rota.vinculo(da: .producao)) { TelaNovoLote() }
+            NavegacaoDeAba(destinos: rota.vinculo(da: .producao)) { TelaEtiquetar() }
                 .tabItem { Label("Produção", systemImage: "shippingbox") }
                 .tag(Rota.Aba.producao)
 

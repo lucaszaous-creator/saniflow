@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.saniflow.SaniflowApp
+import br.com.saniflow.core.cadastro.CategoriasDeProduto
 import br.com.saniflow.core.cadastro.ErroDeProduto
 import br.com.saniflow.core.cadastro.RascunhoDeProduto
 import br.com.saniflow.core.cadastro.RascunhoDeRegra
@@ -96,7 +97,7 @@ fun TelaProdutos(
 
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val unidade = sessao?.unidadeAtual
-    val podeEditar = sessao?.perfil?.editaCadastro == true
+    val podeEditar = sessao?.perfil?.cadastraProduto == true
 
     val produtos by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.produtos(it) }
@@ -104,7 +105,12 @@ fun TelaProdutos(
     }.collectAsState(initial = emptyList())
 
     var busca by remember(unidade) { mutableStateOf("") }
-    val visiveis = produtos.filter { it.nome.contains(busca, ignoreCase = true) }
+    var categoria by remember(unidade) { mutableStateOf(TODAS) }
+    val categoriasPresentes = produtos.mapNotNull { it.categoria?.trim()?.takeIf(String::isNotEmpty) }.distinct()
+        .let { usadas -> CategoriasDeProduto.sugeridas(usadas).filter { it in usadas } }
+    // Categoria que ficou sem produto (arquivado, renomeado) volta para Todas em vez de deixar a lista vazia sem chip marcado.
+    val categoriaEfetiva = categoria.takeIf { it == TODAS || it in categoriasPresentes } ?: TODAS
+    val visiveis = produtos.filter { it.nome.contains(busca, ignoreCase = true) && (categoriaEfetiva == TODAS || it.categoria?.trim() == categoriaEfetiva) }
 
     AreaResponsiva {
         val colunas = colunasDaArea()
@@ -121,7 +127,7 @@ fun TelaProdutos(
                     "Cadastre o primeiro produto para registrar a produção. " +
                         "É o cadastro que carrega a regra de validade."
                 } else {
-                    "Seu perfil não altera cadastro. Peça à responsável técnica da unidade."
+                    "O acesso do cliente só consulta o cadastro de produtos."
                 },
                 acao = if (podeEditar) {
                     { BotaoPrimario(texto = "Novo produto") { aoNovo() } }
@@ -133,6 +139,11 @@ fun TelaProdutos(
         }
 
         BuscaDaArea(busca, "Buscar produto") { busca = it }
+        if (categoriasPresentes.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = Medidas.margem, vertical = Medidas.espacoCurto)) {
+                br.com.saniflow.design.SeletorDeOpcoes(listOf(TODAS) + categoriasPresentes, categoriaEfetiva, { it }) { categoria = it }
+            }
+        }
         LazyColumn(Modifier.weight(1f)) {
             item { SecaoDaArea(if (visiveis.size == 1) "1 produto" else "${visiveis.size} produtos", detalhe = "Regras de validade por conservação") }
             if (visiveis.isEmpty()) item { EstadoDaArea("Nenhum resultado", "Tente outro nome na busca.") }
@@ -204,7 +215,43 @@ fun TelaProduto(
     }
 
     val atual = rascunho
-    val podeEditar = sessao?.perfil?.editaCadastro == true
+    val podeEditar = sessao?.perfil?.cadastraProduto == true
+    // Categorias: as de partida e as que a unidade já usa (proposta aprovada em 04/11/2026).
+    val produtosDaUnidade by remember(sessao?.unidadeAtual) {
+        sessao?.unidadeAtual?.let { app.repositorioDeCadastro.produtos(it) } ?: flowOf(emptyList())
+    }.collectAsState(initial = emptyList())
+    val categorias = CategoriasDeProduto.sugeridas(produtosDaUnidade.mapNotNull { it.categoria })
+
+    /** Salva; depois de salvar, volta ou abre um cadastro novo na mesma unidade. */
+    fun salvar(cadastrarOutro: Boolean) {
+        val corrente = rascunho ?: return
+        if (corrente.nome.isBlank()) { erros = listOf(ErroDeProduto("Informe o nome do produto.")); return }
+        val locais = ValidacaoDeProduto.validar(corrente)
+        if (locais.isNotEmpty()) { erros = locais; return }
+        val estado = sessao ?: return
+        salvando = true
+        recusado = null
+        escopo.launch {
+            try {
+                when (val resultado = app.repositorioDeCadastro.salvarProduto(rascunho = corrente, autoria = estado.autoria(), perfil = estado.perfil)) {
+                    is RepositorioDeCadastro.ResultadoDoProduto.Salvo -> {
+                        android.widget.Toast.makeText(contexto, if (cadastrarOutro) "Produto salvo. Cadastre o próximo." else "Produto salvo", android.widget.Toast.LENGTH_SHORT).show()
+                        if (cadastrarOutro) { rascunho = RascunhoDeProduto.novo(corrente.unidadeId).copy(categoria = corrente.categoria); erros = emptyList() } else aoSalvar()
+                    }
+                    is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao ->
+                        recusado = "Sua conta não cadastra produtos nesta unidade. Peça à responsável técnica para liberar Validades."
+                    is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
+                        recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
+                }
+            } catch (cancelamento: CancellationException) {
+                throw cancelamento
+            } catch (_: Exception) {
+                recusado = "Não foi possível salvar o produto. Tente novamente."
+            } finally {
+                salvando = false
+            }
+        }
+    }
 
     AreaResponsiva(larguraMaxima = 760.dp) {
         CabecalhoDeTela(
@@ -220,9 +267,9 @@ fun TelaProduto(
 
         if (!podeEditar) {
             EstadoVazio(
-                titulo = "Seu perfil não altera cadastro",
+                titulo = "O acesso do cliente só consulta",
                 detalhe = "Mudar a regra de validade de um produto altera os prazos de " +
-                    "toda a produção seguinte. Peça à responsável técnica da unidade."
+                    "toda a produção seguinte. Quem altera é a equipe da unidade."
             )
             return@AreaResponsiva
         }
@@ -244,12 +291,16 @@ fun TelaProduto(
                     erro = erros.firstOrNull { it.conservacao == null && it.mensagem.contains("nome", true) }?.mensagem?.let(::mensagemDeProdutoNaTela),
                     acaoDoTeclado = ImeAction.Next
                 )
+                Text("Categoria", style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+                br.com.saniflow.design.SeletorDeOpcoes(categorias, atual.categoria.takeIf { it in categorias } ?: "", { it }) { escolhida ->
+                    rascunho = atual.copy(categoria = if (atual.categoria == escolhida) "" else escolhida)
+                }
                 CampoDeFormulario(
-                    rotulo = "Categoria",
-                    valor = atual.categoria,
-                    aoMudar = { rascunho = atual.copy(categoria = it) },
-                    dica = "Guarnição",
-                    apoio = "Opcional. Serve para agrupar a lista.",
+                    rotulo = "Ou uma categoria nova",
+                    valor = atual.categoria.takeIf { it !in categorias }.orEmpty(),
+                    aoMudar = { rascunho = atual.copy(categoria = it.take(60)) },
+                    dica = "Saladas",
+                    apoio = "A categoria agrupa os produtos e filtra a tela Etiquetar.",
                     acaoDoTeclado = ImeAction.Next
                 )
                 }
@@ -305,7 +356,7 @@ fun TelaProduto(
                                     android.widget.Toast.makeText(contexto, "Produto arquivado", android.widget.Toast.LENGTH_SHORT).show()
                                     aoSalvar()
                                 }
-                                is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao -> recusado = "Seu perfil não altera cadastro."
+                                is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao -> recusado = "Sua conta não cadastra produtos nesta unidade. Peça à responsável técnica para liberar Validades."
                                 is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
                                     recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
                             }
@@ -320,48 +371,10 @@ fun TelaProduto(
                 }
                 Spacer(Modifier.height(Medidas.espacoCurto))
             }
-            BotaoPrimario(
-                texto = "Salvar produto",
-                habilitado = !salvando,
-                emAndamento = salvando
-            ) {
-                if (atual.nome.isBlank()) {
-                    erros = listOf(ErroDeProduto("Informe o nome do produto."))
-                    return@BotaoPrimario
-                }
-                val locais = ValidacaoDeProduto.validar(atual)
-                if (locais.isNotEmpty()) {
-                    erros = locais
-                    return@BotaoPrimario
-                }
-                val estado = sessao ?: return@BotaoPrimario
-                salvando = true
-                recusado = null
-                escopo.launch {
-                    try {
-                    val resultado = app.repositorioDeCadastro.salvarProduto(
-                        rascunho = atual,
-                        autoria = estado.autoria(),
-                        perfil = estado.perfil
-                    )
-                    when (resultado) {
-                        is RepositorioDeCadastro.ResultadoDoProduto.Salvo -> {
-                            android.widget.Toast.makeText(contexto, "Produto salvo", android.widget.Toast.LENGTH_SHORT).show()
-                            aoSalvar()
-                        }
-                        is RepositorioDeCadastro.ResultadoDoProduto.SemPermissao ->
-                            recusado = "Seu perfil não altera cadastro."
-                        is RepositorioDeCadastro.ResultadoDoProduto.Invalido ->
-                            recusado = resultado.mensagens.joinToString(" ") { mensagemDeProdutoNaTela(it) }
-                    }
-                    } catch (cancelamento: CancellationException) {
-                        throw cancelamento
-                    } catch (_: Exception) {
-                        recusado = "Não foi possível salvar o produto. Tente novamente."
-                    } finally {
-                        salvando = false
-                    }
-                }
+            BotaoPrimario(texto = "Salvar produto", habilitado = !salvando, emAndamento = salvando) { salvar(cadastrarOutro = false) }
+            if (!atual.edicao) {
+                Spacer(Modifier.height(Medidas.espacoCurto))
+                BotaoSecundario("Salvar e cadastrar outro", habilitado = !salvando) { salvar(cadastrarOutro = true) }
             }
         }
     }
@@ -449,3 +462,5 @@ private fun SeletorDeUnidade(escolhida: UnidadeDePrazo, aoEscolher: (UnidadeDePr
             rotulo = { it.rotulo }, aoEscolher = aoEscolher)
     }
 }
+
+private const val TODAS = "Todas"

@@ -1,5 +1,6 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.Medidas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -154,7 +155,7 @@ internal fun Modifier.caixaDeEscolha(cores: CoresSaniflow, habilitado: Boolean =
 @Composable
 internal fun AcaoDeTexto(texto: String, cor: Color, aoTocar: () -> Unit) {
     Box(
-        Modifier.heightIn(min = PadraoVisual.alvoDeToque).clip(RoundedCornerShape(12.dp))
+        Modifier.heightIn(min = PadraoVisual.alvoDeToque).clip(RoundedCornerShape(Medidas.raio1))
             .clickable(role = Role.Button, onClick = aoTocar).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {

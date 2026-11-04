@@ -455,7 +455,11 @@ data class ItemDeImpressaoEntidade(
     val quantidade: Int,
     val emitidas: Int = 0,
     val ordem: Int,
-    val erro: String? = null
+    val erro: String? = null,
+    /** Motivo da reimpressão (MotivoDeReimpressao); nulo na primeira etiqueta do lote. */
+    val motivo: String? = null,
+    /** Tamanho da etiqueta (FormatoDeEtiqueta); nulo nas filas antigas, que eram 60 × 40. */
+    val formato: String? = null
 )
 
 /**

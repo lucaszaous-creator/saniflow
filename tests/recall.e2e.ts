@@ -74,10 +74,10 @@ async function loteComFicha(app: any, screen: any, browser: any, nome: string) {
   await expect(cadastro).toBeHidden();
 
   await screen.getByRole('button', 'Novo produto').tap();
-  const novoProduto = screen.getByRole('dialog', 'Adicionar produto');
+  const novoProduto = screen.getByRole('dialog', 'Novo produto');
   await novoProduto.getByRole('textbox', 'Nome do produto').fill(produto);
   await escolherNoDialogo(browser, 'unit', UNIDADE);
-  await novoProduto.getByRole('textbox', 'Categoria').fill('Sobremesa');
+  await novoProduto.getByRole('textbox', 'Ou uma categoria nova').fill('Sobremesa');
   await novoProduto.getByRole('button', 'Salvar produto').tap();
   await expect(novoProduto).toBeHidden();
 

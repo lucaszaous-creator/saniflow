@@ -665,14 +665,26 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
-      # O navegador e o certutil se instalam enquanto as imagens compilam.
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # O navegador e o certutil se instalam enquanto as imagens compilam. Cada
+      # etapa marca o próprio tempo: quando a espera passa da instalação, o log
+      # diz qual download demorou, em vez de só o job estourar o limite.
       - name: Instalar como numa VPS (modo teste local)
         run: |
-          ( npm ci --ignore-scripts && npx e2e-web install chromium --with-deps && sudo apt-get install -y -qq libnss3-tools ) \
-            > "$RUNNER_TEMP/navegador.log" 2>&1 &
+          (
+            set -e
+            etapa() { local t=$SECONDS; "$@"; echo "::notice::navegador: $1 $2 levou $((SECONDS - t)) s"; }
+            etapa npm ci --ignore-scripts
+            etapa npx e2e-web install chromium --with-deps
+            etapa sudo apt-get install -y -qq libnss3-tools
+          ) > "$RUNNER_TEMP/navegador.log" 2>&1 &
           navegador=$!
           infra/deploy/instalar.sh --teste-local --criar-conta dona@bopra.localhost "Conta de Teste" "Cozinha Teste Local"
+          inicio=$SECONDS
           wait "$navegador" || { cat "$RUNNER_TEMP/navegador.log"; exit 1; }
+          echo "Espera pelo navegador depois da instalação: $((SECONDS - inicio)) s"
+          grep '::notice::' "$RUNNER_TEMP/navegador.log" || true
       - name: Navegador confiando na CA local do Caddy
         run: |
           docker cp saniflow-proxy-1:/data/caddy/pki/authorities/local/root.crt tmp/caddy-root.crt

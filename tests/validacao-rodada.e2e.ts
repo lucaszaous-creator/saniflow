@@ -295,10 +295,10 @@ async function novaUnidade(app: any, screen: any, nome: string) {
 async function novoProduto(app: any, screen: any, browser: any, nome: string, unidade: string) {
   await app.open('/portal/#products');
   await screen.getByRole('button', 'Novo produto').tap();
-  const dialogo = screen.getByRole('dialog', 'Adicionar produto');
+  const dialogo = screen.getByRole('dialog', 'Novo produto');
   await dialogo.getByRole('textbox', 'Nome do produto').fill(nome);
   await escolherNoDialogo(browser, 'unit', unidade);
-  await dialogo.getByRole('textbox', 'Categoria').fill('Molhos');
+  await dialogo.getByRole('textbox', 'Ou uma categoria nova').fill('Molhos');
   await dialogo.getByRole('button', 'Salvar produto').tap();
   await expect(dialogo).toBeHidden();
 }
@@ -353,8 +353,11 @@ describe('validação da rodada de testes (portal.js, conta)', { tags: ['validac
     const linhaMatriz = screen.getByRole('row').filter({ hasText: matriz }).first();
     const linhaFilial = screen.getByRole('row').filter({ hasText: daFilial }).first();
     await expect(linhaFilial).toBeVisible();
-    const codigoMatriz = ((await linhaMatriz.getByRole('cell').first().textContent()) ?? '').trim();
-    const codigoFilial = ((await linhaFilial.getByRole('cell').first().textContent()) ?? '').trim();
+    // O código vem do texto da linha: a primeira célula é a caixa de seleção da reimpressão em lote.
+    const codigoMatriz = ((await linhaMatriz.textContent()) ?? '').match(/L-\d{4}-\d{2,4}/)?.[0] ?? '';
+    const codigoFilial = ((await linhaFilial.textContent()) ?? '').match(/L-\d{4}-\d{2,4}/)?.[0] ?? '';
+    expect(codigoMatriz).toMatch(/^L-/);
+    expect(codigoFilial).toMatch(/^L-/);
     await linhaFilial.getByRole('button', 'Dar baixa', { exact: false }).tap();
     const dialogo = screen.getByRole('dialog', 'Registrar baixa de lote');
     await expect(dialogo).toBeVisible();

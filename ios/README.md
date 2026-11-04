@@ -17,8 +17,9 @@ migra automaticamente o banco de outro aplicativo/bundle instalado.
 Links `bopra://` e QR novos são emitidos; o parser mantém leitura dos links
 legados `saniflow://` e `app.saniflow.com.br/l/` para histórico.
 
-A configuração Release usa `https://api.bopra.example`, domínio reservado de
-exemplo, sem serviço publicado. Troque pelo HTTPS real antes de distribuir.
+A configuração Release usa a API `https://api.bopra.com.br` e o site
+`https://bopra.com.br` (política de privacidade e termos). O QR da etiqueta e os
+links que abrem o app usam `app.bopra.com.br`.
 
 ## Teste local
 
@@ -88,15 +89,28 @@ O CI existente executa `swift test`, build e testes do app em macOS e exporta
 iPhone exige assinatura Apple e build para aparelho. Windows não possui Xcode,
 SDK nem simulador iOS: alterações feitas aqui precisam dessa validação macOS.
 
-## Produção sem impressão
+## Produção e Etiquetar
 
-A aba **Produção** registra produto, conservação, quantidade, armazenamento,
-autoria e validade. O código inicial exige uma faixa reservada pelo servidor;
-os demais códigos da faixa podem ser usados offline. O limite é 999 códigos por
-unidade e dia. Depois de registrar, o app abre o rastreio e tenta sincronizar.
+A aba **Produção** abre o **Etiquetar** (`TelaEtiquetar.swift`), o mesmo fluxo do
+portal e do Android: busca, chips de categoria e "Mais usados", −/+ em cada produto
+e uma revisão com a conservação e a validade calculada pela regra do produto.
+"Gerar N etiquetas" registra um lote por produto (a quantidade do lote é o número
+de etiquetas), conta as etiquetas no lote e monta um PDF só, uma etiqueta por
+página em 60 × 40 ou 100 × 50 mm (`Pdf/EtiquetasEmPdf.swift`, com o desenho da
+prévia). O PDF sai pelo AirPrint ou é compartilhado com o aplicativo da
+impressora. O cadastro de produto tem chips de categoria e "Salvar e cadastrar
+outro", e a lista de produtos filtra por categoria. Em **Validades**, "Selecionar" marca vários
+lotes e reimprime de uma vez num PDF só, com o motivo pedido uma vez (exigido
+quando o lote já tem etiqueta) e registrado no histórico de cada lote.
 
-Impressão de etiquetas, busca de impressoras, transporte Bluetooth/rede e o
-widget de impressão estão fora desta versão. Links `saniflow://impressao/...`
+"Registrar lote passo a passo" (`TelaNovoLote.swift`) registra produto,
+conservação, quantidade, armazenamento, autoria e validade. O código inicial
+exige uma faixa reservada pelo servidor; os demais códigos da faixa podem ser
+usados offline. O limite é 999 códigos por unidade e dia. Depois de registrar, o
+app abre o rastreio e tenta sincronizar.
+
+A impressão direta na térmica (busca de impressoras, transporte Bluetooth/rede e
+o widget de impressão) continua fora desta versão. Links `saniflow://impressao/...`
 são ignorados. O schema, os contadores e históricos anteriores permanecem no
 banco, sem migração destrutiva. As Live Activities ativas acompanham resfriamento
 e visita; atividades antigas de impressão são encerradas na abertura.

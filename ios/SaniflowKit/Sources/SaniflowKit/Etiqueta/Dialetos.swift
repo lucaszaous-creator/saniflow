@@ -14,7 +14,7 @@ public enum Dialeto: String, Codable, CaseIterable, Sendable {
         case .zpl: "ZPL II"
         case .escPos: "ESC/POS"
         case .cpcl: "CPCL"
-        case .epl: "EPL2"
+        case .epl: "EPL2 / PPLB"
         }
     }
 
@@ -87,10 +87,22 @@ public struct ModeloDeImpressora: Hashable, Codable, Sendable {
         fabricante: "Argox", modelo: "OS-214 plus", dialeto: .epl,
         pontosPorMilimetro: 8, larguraMaximaEmMm: 104, transportes: [.wifi]
     )
+    /// Elgin L42 Pro: mesma família da Argox OS-214 plus (PPLA e PPLB; o PPLB
+    /// fala os comandos do EPL2). Fora dos homologados até sair uma etiqueta numa
+    /// L42 Pro de verdade (igual ao núcleo Kotlin).
     public static let elginL42Pro = ModeloDeImpressora(
-        fabricante: "Elgin", modelo: "L42 Pro", dialeto: .escPos,
-        pontosPorMilimetro: 8, larguraMaximaEmMm: 104, transportes: [.wifi, .bluetoothLE]
+        fabricante: "Elgin", modelo: "L42 Pro", dialeto: .epl,
+        pontosPorMilimetro: 8, larguraMaximaEmMm: 104, transportes: [.wifi], homologado: false
     )
+
+    /// Impressora fora do catálogo, pela linguagem que ela fala.
+    public static func generica(_ dialeto: Dialeto, larguraMaximaEmMm: Int = 104) -> ModeloDeImpressora {
+        ModeloDeImpressora(
+            fabricante: "Outra impressora", modelo: dialeto.rotulo, dialeto: dialeto,
+            pontosPorMilimetro: 8, larguraMaximaEmMm: larguraMaximaEmMm,
+            transportes: [.bluetoothLE, .wifi], homologado: false
+        )
+    }
     public static let brotherRJ2050 = ModeloDeImpressora(
         fabricante: "Brother", modelo: "RJ-2050", dialeto: .escPos,
         pontosPorMilimetro: 8, larguraMaximaEmMm: 48, transportes: [.bluetoothLE]
@@ -130,8 +142,14 @@ public struct ModeloDeImpressora: Hashable, Codable, Sendable {
         if nome.contains("BROTHER") || nome.hasPrefix("RJ-") || nome.hasPrefix("QL-") {
             return desconhecido(brotherRJ2050)
         }
-        if nome.contains("ELGIN") || nome.contains("PRINTER") || nome.contains("POS") {
-            return desconhecido(elginL42Pro)
+        if nome.contains("ELGIN") { return desconhecido(elginL42Pro) }
+        if nome.contains("PRINTER") || nome.contains("POS") {
+            let base = generica(.escPos)
+            return ModeloDeImpressora(
+                fabricante: base.fabricante, modelo: nomeAnunciado, dialeto: .escPos,
+                pontosPorMilimetro: base.pontosPorMilimetro, larguraMaximaEmMm: base.larguraMaximaEmMm,
+                transportes: base.transportes, homologado: false
+            )
         }
         return nil
     }

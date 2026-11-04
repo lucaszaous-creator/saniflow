@@ -32,7 +32,9 @@ object Notificacoes {
     const val CANAL_VALIDADES = "validades"
     const val CANAL_TEMPERATURAS = "temperaturas"
     const val CANAL_PROCESSOS = "processos"
+    const val CANAL_IMPRESSAO = "impressao"
 
+    const val ID_IMPRESSAO = 4001
     const val ID_RESFRIAMENTO = 4002
 
     fun criarCanais(contexto: Context) {
@@ -54,6 +56,13 @@ object Notificacoes {
                 contexto.getString(R.string.canal_temperaturas),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply { description = contexto.getString(R.string.canal_temperaturas_descricao) }
+        )
+        gerente.createNotificationChannel(
+            NotificationChannel(
+                CANAL_IMPRESSAO,
+                contexto.getString(R.string.canal_impressao),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply { description = contexto.getString(R.string.canal_impressao_descricao) }
         )
         gerente.createNotificationChannel(
             NotificationChannel(
@@ -164,6 +173,21 @@ object Notificacoes {
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setContentIntent(abrir(contexto, "validades"))
+            .build()
+
+    /**
+     * Impressão direta em andamento (serviço em primeiro plano): quantas
+     * etiquetas já saíram e em qual impressora. Toque abre o lote.
+     */
+    fun impressaoEmAndamento(contexto: Context, trabalho: br.com.saniflow.core.modelo.TrabalhoDeImpressao, loteId: String?): Notification =
+        NotificationCompat.Builder(contexto, CANAL_IMPRESSAO)
+            .setSmallIcon(R.drawable.ic_bopra)
+            .setContentTitle(if (trabalho.emitidas >= trabalho.totalDeEtiquetas) "Etiquetas impressas" else "Imprimindo etiquetas")
+            .setContentText("${trabalho.emitidas} de ${trabalho.totalDeEtiquetas} · ${trabalho.impressora}")
+            .setProgress(trabalho.totalDeEtiquetas, trabalho.emitidas, false)
+            .setOngoing(trabalho.emitidas < trabalho.totalDeEtiquetas)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(abrir(contexto, loteId?.let { "rastreio/$it" }))
             .build()
 
     fun medicaoPendente(contexto: Context, quantidade: Int, turno: String): Notification =
