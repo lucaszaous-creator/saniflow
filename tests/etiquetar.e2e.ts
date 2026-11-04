@@ -95,9 +95,27 @@ describe('do cadastro à etiqueta, uma ou muitas', { tags: ['portal', 'produtos'
     await reimprimir.getByRole('button', 'Gerar etiquetas (PDF)').tap();
     await expect(reimprimir.getByRole('alert').filter({ hasText: 'Escolha o motivo da reimpressão.' })).toBeVisible();
     await reimprimir.getByRole('combobox', 'Motivo da reimpressão').selectOption('Etiqueta danificada');
-    const segundo = await browser.waitForDownload(() => reimprimir.getByRole('button', 'Gerar etiquetas (PDF)').tap());
+    // O registro do segundo lote cai (3ª gravação: movimento e contagem do primeiro passaram). A tela
+    // diz o que faltou, e a nova tentativa registra só esse lote, com a versão recarregada.
+    let gravacoes = 0;
+    await browser.route('**/v1/portal/alteracao', (route: any) => (++gravacoes === 3
+      ? route.fulfill({ status: 503, json: { erro: 'Serviço indisponível.' } }) : route.continue()));
+    let segundo: any;
+    try {
+      segundo = await browser.waitForDownload(() => reimprimir.getByRole('button', 'Gerar etiquetas (PDF)').tap());
+      await expect(reimprimir.getByRole('alert').filter({ hasText: '1 de 2 lotes registrados; falta 1.' })).toBeVisible();
+    } finally {
+      await browser.unrouteAll();
+    }
     expect(lerPdf(await readFile(segundo.absolutePath)).paginas).toBe(2);
+    await reimprimir.getByRole('button', 'Gerar etiquetas (PDF)').tap();
     await expect(screen.getByRole('status').filter({ hasText: '2 etiquetas registradas em 2 lotes.' }).first()).toBeVisible();
+    const contagens = await browser.evaluate(async (nomes: string[]) => {
+      const dados = (await (await fetch('/v1/portal/snapshot', { credentials: 'include' })).json()).dados;
+      return (dados?.lots ?? []).filter((l: any) => nomes.includes(l.product)).map((l: any) => [l.product, l._etiquetas]);
+    }, [molho, arroz]);
+    // Cada lote ganhou uma etiqueta só: a nova tentativa não registrou de novo o que já tinha passado.
+    expect(contagens.sort()).toEqual([[arroz, 2], [molho, 3]].sort());
   });
 
   test('editar o produto muda o prazo que a etiqueta usa', async ({ app, screen, browser }) => {

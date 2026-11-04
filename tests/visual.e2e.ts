@@ -62,7 +62,8 @@ describe('conferência visual', { tags: ['jev', 'visual'], ...(semJev ? { skip: 
         },
         secao,
       );
-      await agent.assert(`a seção ${secao} aparece com o título legível e o conteúdo logo abaixo`, { vision: 'only' });
+      // Um fato só por asserção: o título inteiro e legível (o conteúdo de cada seção tem teste próprio).
+      await agent.assert(`o título "${secao}" aparece inteiro e legível na tela`, { vision: 'only' });
     }
   });
 });

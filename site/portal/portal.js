@@ -1188,21 +1188,44 @@
     const modulo=window.BopraEtiquetas,jaImpressos=lotes.filter(l=>Number(l._etiquetas)>0).length;
     const formatos=Object.entries(modulo.regras.FORMATOS).map(([value,f])=>({value,label:f.rotulo}));
     const motivos=modulo.MOTIVOS_DE_REIMPRESSAO.map(m=>({value:m.value,label:m.label}));
+    const registrados=new Set();let emitidas=null;
     openForm({title:lotes.length===1?'Reimprimir 1 lote':`Reimprimir ${lotes.length} lotes`,kicker:'Etiquetas',submit:'Gerar etiquetas (PDF)',
       fields:`<div class="callout">${lotes.map(l=>`<b>${escapeHtml(l.id)}</b> ${escapeHtml(l.product)}`).join(' · ')}</div><div class="grid-two">${selectChoiceField('Formato','formato',formatos,'ETIQUETA_60X40')}${field('Cópias de cada lote','copias','number','1',true,'min="1" max="50" step="1"','1')}</div>${jaImpressos?selectChoiceField(jaImpressos===lotes.length?'Motivo da reimpressão':`Motivo da reimpressão (${jaImpressos} já tinham etiqueta)`,'motivo',[{value:'',label:'Selecione o motivo'},...motivos],'',{optional:true}):''}<label class="prazo-marca"><input type="checkbox" name="navegador"><span>Abrir a impressão do navegador em vez de baixar o PDF</span></label>`,
       hint:'Cada lote fica com o registro da etiqueta: quem emitiu, quando, quantas cópias e o motivo.',
       onSubmit:async f=>{
+        // Etiquetas já geradas: a nova tentativa só registra os lotes que faltaram, com a versão recarregada.
+        if(emitidas){
+          const faltam=lotes.filter(l=>!registrados.has(lotKey(l))).map(l=>lotByKey(lotKey(l))).filter(Boolean);
+          await registrarLotes(faltam,emitidas);return concluir(emitidas);
+        }
         const formato=f.get('formato'),copias=Number(f.get('copias')),motivo=String(f.get('motivo')||'');
         if(!Number.isInteger(copias)||copias<1||copias>50)throw new Error('Informe de 1 a 50 cópias de cada lote.');
         if(jaImpressos&&!motivo)throw new Error('Escolha o motivo da reimpressão.');
         const conteudos=lotes.map(l=>({conteudo:modulo.regras.conteudo(labelsManager.dadosDoLote(l),formato),copias,urlDoQr:labelsManager.urlDoQr(l)}));
         if(f.get('navegador'))modulo.imprimirHtmlDeVarias(conteudos,formato);
         else{const bytes=await modulo.gerarPdfDeVarias(conteudos,formato,{titulo:'Etiquetas'});const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=`etiquetas-${isoToday}.pdf`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
-        for(const l of lotes)await labelsManager.registrarEmissao(l,{copias,rotuloDoFormato:modulo.regras.FORMATOS[formato].rotulo,motivo:Number(l._etiquetas)>0?motivo:''});
-        lotesMarcados.clear();
-        try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);}catch{}
-        toast(`${lotes.length*copias===1?'1 etiqueta registrada':`${lotes.length*copias} etiquetas registradas`} em ${lotes.length===1?'1 lote':`${lotes.length} lotes`}.`);
+        emitidas={copias,rotuloDoFormato:modulo.regras.FORMATOS[formato].rotulo,motivo};
+        await registrarLotes(lotes,emitidas);
+        return concluir(emitidas);
       }});
+    async function registrarLotes(lista,{copias,rotuloDoFormato,motivo}){
+      try{
+        for(const l of lista){
+          await labelsManager.registrarEmissao(l,{copias,rotuloDoFormato,motivo:Number(l._etiquetas)>0?motivo:''});
+          registrados.add(lotKey(l));lotesMarcados.delete(lotKey(l));
+        }
+      }catch(erro){
+        // Parou no meio: recarrega os lotes para a nova tentativa usar a versão atual dos que faltaram.
+        try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);}catch{}
+        const falta=lotes.length-registrados.size;
+        throw new Error(`${registrados.size} de ${lotes.length} lotes registrados; ${falta===1?'falta 1':`faltam ${falta}`}. As etiquetas já saíram: toque de novo para registrar só o que faltou. (${erro.message||'Falha ao registrar.'})`);
+      }
+    }
+    async function concluir({copias}){
+      lotesMarcados.clear();
+      try{const snapshot=await recarregarSnapshot();enterAccount(account,snapshot,currentView);}catch{}
+      toast(`${lotes.length*copias===1?'1 etiqueta registrada':`${lotes.length*copias} etiquetas registradas`} em ${lotes.length===1?'1 lote':`${lotes.length} lotes`}.`);
+    }
   }
   function formularioDeProduto(produto){
     const editando=Boolean(produto),regras=produto?._regras&&Object.keys(produto._regras).length?produto._regras:null,draft=creationDraft();
