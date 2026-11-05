@@ -106,14 +106,14 @@ class CarteiraAposFalhaTest {
                     }
                 }
             }
-            tela.onNodeWithText("Tentar novamente").assertIsDisplayed().performClick()
+            tela.naTela { tela.onNodeWithText("Tentar novamente") }.performClick()
             tela.waitUntil(10_000) { tela.onAllNodesWithText("Unidade recuperada").fetchSemanticsNodes().isNotEmpty() }
             tela.onNodeWithText("Unidade recuperada").performClick()
             // O Início de qualquer perfil abre com o avatar que leva à conta.
             // A escolha grava a unidade e o Início lê o painel do Room: os dois são
             // assíncronos, então espera o avatar em vez de conferir no mesmo quadro.
             tela.waitUntil(10_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }
-            tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithContentDescription("Minha conta") }
             assertEquals(1, logins.get())
             assertEquals(2, leituras.get())
             runBlocking {
