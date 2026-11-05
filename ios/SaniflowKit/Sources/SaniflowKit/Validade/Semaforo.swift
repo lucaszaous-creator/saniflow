@@ -127,6 +127,10 @@ public enum DegrauDeAlerta: String, Codable, CaseIterable, Sendable {
 public enum MotivoDeBaixa: String, Codable, CaseIterable, Sendable {
     case consumo, transferencia, descartePorVencimento
     case descartePorAvaria, descartePorTemperatura, devolucao
+    /// Lote retirado num recolhimento (recall): saiu porque um insumo ou um lote
+    /// do fornecedor foi recolhido. Conta como perda e só nasce pela tela de
+    /// recolhimento, que registra o insumo, o fornecedor e quem decidiu.
+    case recolhimento
 
     public var rotulo: String {
         switch self {
@@ -136,13 +140,18 @@ public enum MotivoDeBaixa: String, Codable, CaseIterable, Sendable {
         case .descartePorAvaria: "Descarte por avaria"
         case .descartePorTemperatura: "Descarte por desvio de temperatura"
         case .devolucao: "Devolução ao fornecedor"
+        case .recolhimento: "Recolhimento (recall)"
         }
     }
 
     public var contaComoPerda: Bool {
         switch self {
-        case .descartePorVencimento, .descartePorAvaria, .descartePorTemperatura: true
+        case .descartePorVencimento, .descartePorAvaria, .descartePorTemperatura, .recolhimento: true
         case .consumo, .transferencia, .devolucao: false
         }
     }
+
+    /// Os motivos da baixa comum. Recolhimento fica de fora: só a tela de
+    /// recolhimento o usa, com o insumo e o fornecedor na observação.
+    public static var escolhiveisNaBaixa: [MotivoDeBaixa] { allCases.filter { $0 != .recolhimento } }
 }

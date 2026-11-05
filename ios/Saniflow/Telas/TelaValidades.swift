@@ -496,7 +496,7 @@ struct TelaRastreio: View {
             if lote.ativo {
                 if escolhendoMotivo {
                     HStack { RotuloMono("Motivo da baixa"); Spacer() }
-                    ForEach(MotivoDeBaixa.allCases, id: \.self) { motivo in
+                    ForEach(MotivoDeBaixa.escolhiveisNaBaixa, id: \.self) { motivo in
                         BotaoSecundario(texto: motivo.rotulo) { darBaixa(motivo) }
                     }
                     Text("A baixa exige motivo e fica registrada com autor, data e hora.")

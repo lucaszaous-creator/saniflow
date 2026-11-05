@@ -40,6 +40,9 @@ PARES = [
     ("Resposta tipada",
      "core/src/main/kotlin/br/com/saniflow/core/checklist/RespostaTipada.kt",
      "ios/SaniflowKit/Sources/SaniflowKit/Checklist/RespostaTipada.swift"),
+    ("Manutenção e calibração",
+     "core/src/main/kotlin/br/com/saniflow/core/manutencao/RegraDeManutencao.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Manutencao/RegraDeManutencao.swift"),
 ]
 
 # Frase voltada à pessoa: começa com maiúscula e termina em pontuação de frase.
