@@ -19,7 +19,7 @@ import { readdirSync } from 'node:fs';
 const SEGUNDOS = {
   'acao-5w2h-referencia': 26, alergenos: 78, emails: 35, 'desempenho-listas': 55, aparelhos: 2, appcc: 33, aprovacao: 38, 'auditoria-cadastro': 105,
   agenda: 11, avisos: 5, 'boas-praticas': 16, 'busca-global': 10, 'checkin-rotinas': 15, clientes: 18, configuracoes: 11, cronograma: 6,
-  demonstracao: 4, equipamentos: 10, 'guia-primeiro-acesso': 20, etiquetas: 118, exportacao: 25, financeiro: 24, 'fichas-tecnicas': 24, fornecedores: 9, gestao: 16,
+  equipamentos: 10, 'guia-primeiro-acesso': 20, etiquetas: 118, exportacao: 25, financeiro: 24, 'fichas-tecnicas': 24, fornecedores: 9, gestao: 16,
   landing: 16, legal: 5, legislacao: 12, levantamento: 24, manutencao: 105, 'mapa-android': 2,
   marca: 8, 'matriz-funcoes': 77, 'modelos-peso-condicoes': 52, mural: 20, 'nota-do-dia': 4, ocorrencias: 19,
   'portal-areas': 63, 'portal-funcionalidades': 200, 'portal-mapa': 73, 'portal-modelos': 27,
@@ -42,6 +42,10 @@ const SEGUNDOS = {
   'landing-telas': 7,
   // assinatura-tolerancia: medido na rodada local de 05/11/2026 (1,9 s no desktop e no celular).
   'assinatura-tolerancia': 2,
+  // sem-demonstracao (25,3 s / 25,9 s) e landing-destaques (17,0 s / 22,9 s): rodada local de 05/11/2026
+  // (demonstracao e demonstracao-mapa saíram junto com a demonstração pública).
+  'sem-demonstracao': 26,
+  'landing-destaques': 20,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];

@@ -260,6 +260,22 @@ test('pedido de acesso: 202 sem devolver dados, honeypot, origem, limite por IP 
   assert.equal(html.includes('<script>'),false);assert.equal(html.includes('<b>x</b>'),false);
 });
 
+test('pedido de conversa: o motivo muda o assunto e leva o melhor horário; motivo fora da lista é recusado',async t=>{
+  const app=await setup(t);
+  const send=(payload,remoteAddress)=>app.inject({method:'POST',url:'/v1/web/pedido-acesso',remoteAddress,headers:{origin},payload});
+  const body={nome:'Bia Rocha',email:'bia@example.invalid',empresa:'Consultoria Bia',motivo:'conversa',horario:'Terça à tarde, depois das 14h'};
+  const ok=await send(body,'192.0.2.95');
+  assert.equal(ok.statusCode,202,ok.body);assert.deepEqual(ok.json(),{ok:true});
+  const mail=app.localMailRecovery.list().find(message=>message.assunto==='Agendar uma conversa sobre o Bopra: Consultoria Bia');
+  assert.ok(mail);assert.equal(mail.destinatario,'contato@bopra.example');
+  assert.match(app.localMailRecovery.read(mail.id).texto,/Melhor horário: Terça à tarde, depois das 14h/);
+  assert.equal((await send({...body,motivo:'demonstracao'},'192.0.2.96')).statusCode,400);
+  const modelo=renderizar({tipo:'pedido_acesso',motivo:'conversa',horario:'<i>manhã</i>',nome:'Bia',empresa:'Consultoria Bia',contato:'bia@example.invalid',recebidoEm:new Date().toISOString()});
+  assert.equal(modelo.assunto,'Agendar uma conversa sobre o Bopra: Consultoria Bia');
+  assert.match(modelo.texto,/Melhor horário: <i>manhã<\/i>/);assert.equal(modelo.html.includes('<i>manhã</i>'),false);
+  assert.equal(renderizar({tipo:'pedido_acesso',nome:'Ana',empresa:'E',contato:'a@example.invalid',recebidoEm:new Date().toISOString()}).assunto,'Pedido de acesso ao Bopra: E');
+});
+
 test('pedido de acesso no servidor real: SITE_ORIGIN sem CORS, fila de e-mail e 503 sem destino',async t=>{
   const queued=[];
   const env={NODE_ENV:'production',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLIC_KEY:'sb_publishable_test',WEB_ORIGINS:'https://app.bopra.example',SITE_ORIGIN:'https://bopra.example',CONTATO_EMAIL:'Contato@Bopra.example'};

@@ -34,7 +34,9 @@ describe('produção: páginas públicas', { tags: ['producao'] }, () => {
     await agent.assert('um botão com o texto "Começar 14 dias grátis" aparece na tela', { vision: 'only' });
 
     const rodape = await linksDoRodape(browser, 'footer');
-    expect(rodape.map((l) => l.url)).toEqual(expect.arrayContaining([`${SITE}/guias/`, `${SITE}/privacidade.html`, `${SITE}/termos.html`, `${SITE}/portal/index.html?demo=1`]));
+    expect(rodape.map((l) => l.url)).toEqual(expect.arrayContaining([`${SITE}/guias/`, `${SITE}/privacidade.html`, `${SITE}/termos.html`]));
+    // Não há demonstração pública: nenhum link do rodapé vai ao portal.
+    expect(rodape.filter((l) => new URL(l.url).pathname.startsWith('/portal')), 'links do rodapé para o portal').toEqual([]);
     expect(rodape.filter((l) => l.status !== 200), 'links do rodapé que não respondem 200').toEqual([]);
   });
 

@@ -67,13 +67,13 @@
         </footer>
       </div>
     </section>
-    <noscript><p class="noscript-message">A área do cliente demonstrativa precisa de JavaScript. <a href="../demo.html">Abrir a demonstração comercial</a>.</p></noscript>
+    <noscript><p class="noscript-message">O portal precisa de JavaScript ligado no navegador.</p></noscript>
 
     <section class="portal" id="portal-screen" hidden aria-label="Área de trabalho Bopra">
       <aside class="sidebar" id="sidebar">
         <a class="portal-brand" href="#dashboard" data-view="dashboard"><img src="../brand/bopra-logotipo.svg" alt="Bopra" height="28" width="75"></a>
         <div class="workspace-caption">Espaço de trabalho</div>
-        <button class="workspace-picker" type="button" data-action="workspace"><span class="workspace-avatar">N+</span><span><b>Consultoria Nutri+</b><small>Plano demonstrativo</small></span><span class="picker-chevron" aria-hidden="true"></span></button>
+        <button class="workspace-picker" type="button" data-action="workspace"><span class="workspace-avatar" aria-hidden="true"></span><span><b>Organização</b><small></small></span><span class="picker-chevron" aria-hidden="true"></span></button>
         <nav class="primary-nav" aria-label="Áreas do painel">
           <span class="nav-heading">Acompanhamento</span>
           <button class="nav-item active" type="button" data-view="dashboard"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span><span>Visão geral</span></button>
@@ -103,24 +103,23 @@
           <button class="nav-item" type="button" data-view="settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M16 4v4M4 12h4M12 12h8M10 10v4M4 18h12M20 18h0M18 16v4"/></svg></span><span>Configurações</span></button>
         </nav>
         <button class="nav-item" type="button" data-action="billing" hidden><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM2 10h20M6 15h4"/></svg></span><span>Assinatura</span></button>
-        <div class="sidebar-bottom"><span class="avatar" data-profile-initials>AN</span><span><b data-profile-name>Ana Nogueira</b><small data-profile-role>Responsável técnica</small></span><button type="button" data-action="sign-out" aria-label="Sair da demonstração"></button></div>
+        <div class="sidebar-bottom"><span class="avatar" data-profile-initials></span><span><b data-profile-name></b><small data-profile-role></small></span><button type="button" data-action="sign-out" aria-label="Sair da conta"></button></div>
       </aside>
       <div class="portal-content">
         <header class="topbar">
           <button class="menu-button" type="button" data-action="menu" aria-label="Abrir navegação" aria-expanded="false"></button>
-          <div class="breadcrumb"><span>Consultoria Nutri+</span><i>/</i><b id="current-area">Visão geral</b></div>
+          <div class="breadcrumb"><span>Organização</span><i>/</i><b id="current-area">Visão geral</b></div>
           <div class="topbar-actions">
             <div class="global-search"><span aria-hidden="true"></span><input id="global-search" type="search" placeholder="Buscar unidades, registros…" aria-label="Buscar em todas as áreas"><kbd>Ctrl K</kbd><div class="search-results" id="search-results" hidden></div></div>
             <div class="portal-idioma" role="group" aria-label="Idioma do portal"><button type="button" data-portal-idioma="pt-BR" aria-pressed="true" lang="pt-BR" title="Português">PT</button><button type="button" data-portal-idioma="es" aria-pressed="false" lang="es" title="Español">ES</button></div><span class="topbar-date" id="today-date"></span>
             <button class="topbar-avisos" type="button" data-action="go:dashboard" aria-label="Avisos" title="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><i data-avisos-dot hidden></i></button>
-            <button class="topbar-profile" type="button" data-action="profile" aria-label="Alternar perfil demonstrativo"><span class="avatar" data-profile-initials>AN</span><span><b data-profile-name>Ana Nogueira</b><small data-profile-role>Responsável técnica</small></span><i aria-hidden="true"></i></button>
+            <button class="topbar-profile" type="button" data-action="profile" aria-label="Informações do perfil"><span class="avatar" data-profile-initials></span><span><b data-profile-name></b><small data-profile-role></small></span><i aria-hidden="true"></i></button>
           </div>
         </header>
-        <div class="demo-ribbon"><span><i></i> Demonstração</span><p>Dados de exemplo, salvos só neste navegador.</p><button type="button" data-action="sign-out">Encerrar prévia</button></div>
         <div class="plan-banner" id="plan-banner" role="status" hidden></div>
         <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
         <div class="view-root" id="view-root" tabindex="-1"></div>
-        <footer class="portal-footer"><span>Bopra · Prévia interativa</span><span><a href="../index.html">Site institucional</a><i></i><a href="../guias/index.html">Guias</a><i></i><a href="mailto:contato@bopra.example">Suporte</a></span></footer>
+        <footer class="portal-footer"><span>Bopra</span><span><a href="../index.html">Site institucional</a><i></i><a href="../guias/index.html">Guias</a><i></i><a href="mailto:contato@bopra.example">Suporte</a></span></footer>
       </div>
       <div class="sidebar-backdrop" id="sidebar-backdrop" data-action="menu" hidden></div>
     </section>
@@ -147,6 +146,6 @@
   <script src="i18n.js?v=20261101-1" defer></script>
   <script src="guia.js?v=20261102-4" defer></script>
   <script src="previa.js?v=20261102-1" defer></script>
-  <script src="portal.js?v=20261105-1" defer></script>
+  <script src="portal.js?v=20261105-2" defer></script>
 </body>
 </html>

@@ -141,15 +141,21 @@ export function renderizar(mensagem) {
     };
   }
   if (tipo === 'pedido_acesso') {
-    // Pedido da landing para o comercial. Tudo o que veio da pessoa é escapado.
-    const linhas = [['Nome', mensagem.nome], ['Empresa', mensagem.empresa], ['E-mail', mensagem.contato], ['Telefone', mensagem.telefone || '—'], ['Recebido em', dataHora(mensagem.recebidoEm), { mono: true }]];
+    // Pedido da landing para o comercial: começar a avaliação ou agendar uma
+    // conversa. Tudo o que veio da pessoa é escapado.
+    const conversa = mensagem.motivo === 'conversa';
+    const linhas = [['Nome', mensagem.nome], ['Empresa', mensagem.empresa], ['E-mail', mensagem.contato], ['Telefone', mensagem.telefone || '—'],
+      ...(conversa ? [['Melhor horário', mensagem.horario || 'não informado']] : []), ['Recebido em', dataHora(mensagem.recebidoEm), { mono: true }]];
     return {
-      assunto: `Pedido de acesso ao Bopra: ${mensagem.empresa}`,
+      assunto: conversa ? `Agendar uma conversa sobre o Bopra: ${mensagem.empresa}` : `Pedido de acesso ao Bopra: ${mensagem.empresa}`,
       texto: `${linhas.map(([rotulo, valor]) => `${rotulo}: ${valor}`).join('\n')}\n\nMensagem:\n${mensagem.mensagem || '(sem mensagem)'}\n\nResponda a este e-mail para falar com ${mensagem.nome}.`,
       html: moldura({
-        titulo: { antes: 'Pedido de acesso: ', destaque: String(mensagem.empresa ?? '') },
-        preheader: `${mensagem.nome} pediu acesso ao Bopra pela página. Responda a este e-mail para falar com a pessoa.`,
-        corpoHtml: p('Chegou um pedido de acesso pela página do Bopra.') + `<div style="margin:0 0 4px">${selo('Novo pedido', 'atencao')}</div>` + tabela(linhas)
+        titulo: { antes: conversa ? 'Pedido de conversa: ' : 'Pedido de acesso: ', destaque: String(mensagem.empresa ?? '') },
+        preheader: conversa
+          ? `${mensagem.nome} quer agendar uma conversa sobre o Bopra. Responda a este e-mail para combinar o horário.`
+          : `${mensagem.nome} pediu acesso ao Bopra pela página. Responda a este e-mail para falar com a pessoa.`,
+        corpoHtml: p(conversa ? 'Chegou um pedido de conversa pela página do Bopra.' : 'Chegou um pedido de acesso pela página do Bopra.')
+          + `<div style="margin:0 0 4px">${selo(conversa ? 'Agendar conversa' : 'Novo pedido', 'atencao')}</div>` + tabela(linhas)
           + `<div class="e-pendencia e-tinta" style="margin:16px 0 14px;padding:16px 18px;background:${COR.papel2};border-radius:${RAIO.raio2}px;color:${COR.tinta2};white-space:pre-wrap">${escapar(mensagem.mensagem || '(sem mensagem)')}</div>`
           + p(`Responda a este e-mail para falar com ${escapar(mensagem.nome)}.`),
         rodape: 'Pedido enviado pelo formulário de contato do site do Bopra.',

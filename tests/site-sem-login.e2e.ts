@@ -2,9 +2,9 @@ import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { readdirSync } from 'node:fs';
 
-// O site institucional é só comercial: nenhum link leva ao login, e todo link
-// para o portal abre a demonstração (portal/index.html?demo=1). Entrar com
-// e-mail e senha fica na entrada do portal, que não oferece a demonstração.
+// O site institucional é só comercial: nenhum link leva ao portal (nem ao
+// login, nem a uma demonstração, que não existe mais). Entrar com e-mail e
+// senha fica na entrada do portal.
 // Em produção o domínio do site ainda manda o login para o endereço do portal
 // (Caddyfile; tests-infra/site-sem-login.e2e.ts).
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
@@ -18,9 +18,7 @@ describe('site sem login', { tags: ['landing', 'portal'] }, () => {
       const links = await browser.evaluate(() => [...document.querySelectorAll('a[href]')]
         .map((a) => ({ href: (a as HTMLAnchorElement).href, texto: (a.textContent ?? '').replace(/\s+/g, ' ').trim() }))
         .filter((l) => new URL(l.href).pathname.includes('/portal/')));
-      for (const link of links) {
-        expect(new URL(link.href).searchParams.get('demo'), `${pagina}: "${link.texto}" leva ao login (${link.href})`).toBe('1');
-      }
+      expect(links, `${pagina}: link para o portal`).toEqual([]);
       const textos = await browser.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a.textContent ?? '').trim()));
       for (const proibido of ['Entrar', 'Entrar no portal', 'Área do cliente', 'Área de clientes']) {
         expect(textos, `${pagina} ainda tem "${proibido}"`).not.toContain(proibido);
@@ -46,17 +44,6 @@ describe('site sem login', { tags: ['landing', 'portal'] }, () => {
     await expect(screen.getByRole('heading', 'Accede a tu operación')).toBeVisible();
     await screen.getByRole('button', 'PT').tap();
     await expect(screen.getByRole('heading', 'Acesse sua operação')).toBeVisible();
-  });
-
-  test('o link do site abre a demonstração na área pedida, e sair volta à entrada', async ({ app, screen, browser }) => {
-    await app.open('/index.html');
-    const destino = await browser.evaluate(() => (document.querySelector('a.tile-link[href*="#lots"]') as HTMLAnchorElement | null)?.getAttribute('href') ?? '');
-    expect(destino).toBe('portal/index.html?demo=1#lots');
-    await app.open('/portal/index.html?demo=1#lots');
-    await expect(screen.getByRole('button', 'Encerrar prévia')).toBeVisible();
-    await expect(screen.getByRole('heading', { level: 1, name: 'Validades e lotes' })).toBeVisible();
-    await screen.getByRole('button', 'Encerrar prévia').tap();
-    await expect(screen.getByRole('button', 'Entrar na minha conta', { exact: false })).toBeVisible();
   });
 
   test('o Jev vê a entrada do portal com e-mail, senha e o botão de entrar', { tags: ['jev'], ...(semJev ? { skip: 'sem TYPESAFE_AI_API_KEY' } : {}) }, async ({ app, screen, agent, browser }) => {

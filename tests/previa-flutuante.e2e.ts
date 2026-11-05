@@ -61,44 +61,6 @@ async function abrirComDados(app: any, screen: any, browser: any, area: string, 
   return dados;
 }
 
-// Na demonstração, sem conta: a mesma prévia, com as ações locais da prévia.
-describe('prévia flutuante na demonstração', { tags: ['portal', 'previa'] }, () => {
-  test('lote e equipamento abrem a prévia e "Dar baixa" abre a baixa local', async ({ app, screen, browser }) => {
-    await app.open('/portal/index.html?demo=1#lots');
-    await expect(screen.getByRole('heading', { level: 1, name: 'Validades e lotes' })).toBeVisible();
-    const gatilho = screen.getByRole('button', 'Molho bechamel');
-    await gatilho.scrollIntoView();
-    await gatilho.tap();
-    const previa = screen.getByRole('dialog', 'Molho bechamel');
-    await expect(previa).toBeVisible();
-    // A demonstração conta as datas a partir de hoje: o bechamel foi preparado
-    // há 4 dias e o código sai desse dia (L-DDMM-04).
-    const codigo = await browser.evaluate(() => {
-      const d = new Date();
-      d.setDate(d.getDate() - 4);
-      return `L-${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}-04`;
-    });
-    expect((await dadosDaPrevia(browser))['Código']).toBe(codigo);
-    expect(await seloDaPrevia(browser)).toBe('Vencido');
-    await previa.getByRole('button', 'Dar baixa').tap();
-    const baixa = screen.getByRole('dialog', 'Registrar baixa de lote');
-    await expect(baixa).toBeVisible();
-    await baixa.getByRole('button', 'Cancelar').tap();
-    await expect(baixa).toBeHidden();
-
-    await app.open('/portal/index.html?demo=1#temperatures');
-    await expect(screen.getByRole('heading', { level: 1, name: 'Temperaturas' })).toBeVisible();
-    const equipamento = screen.getByRole('button', 'Balcão refrigerado');
-    await equipamento.scrollIntoView();
-    await equipamento.tap();
-    await expect(screen.getByRole('dialog', 'Balcão refrigerado')).toBeVisible();
-    expect((await dadosDaPrevia(browser))['Faixa']).toBe('0 a 5 °C');
-    expect(await seloDaPrevia(browser)).toBe('Acompanhar');
-    await browser.keyboard.press('Escape');
-    await expect(screen.getByRole('dialog', 'Balcão refrigerado')).toHaveCount(0);
-  });
-});
-
 describe('prévia flutuante', { tags: ['portal', 'previa'], session: 'rt' }, () => {
   test('lote: a prévia mostra o lote vencido e "Dar baixa" abre a baixa', { ...jev }, async ({ app, screen, browser, agent }) => {
     try {

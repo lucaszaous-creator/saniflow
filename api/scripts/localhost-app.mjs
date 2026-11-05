@@ -1167,11 +1167,12 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
     if(message?.tipo!=='pedido_acesso')return false;
     state.pedidosDeAcesso??=[];
     const pedido={id:randomUUID(),recebidoEm:new Date(now()).toISOString(),nome:message.nome,email:message.contato,empresa:message.empresa,
-      telefone:message.telefone||null,mensagem:message.mensagem||null,destino:message.email};
+      telefone:message.telefone||null,mensagem:message.mensagem||null,motivo:message.motivo||'avaliacao',horario:message.horario||null,destino:message.email};
     state.pedidosDeAcesso.push(pedido);
     while(state.pedidosDeAcesso.length>200)state.pedidosDeAcesso.shift();
-    recovery.capture({recipient:message.email,assunto:`Pedido de acesso ao Bopra: ${pedido.empresa}`,
-      texto:`Nome: ${pedido.nome}\nEmpresa: ${pedido.empresa}\nE-mail: ${pedido.email}\nTelefone: ${pedido.telefone||'—'}\n\nMensagem:\n${pedido.mensagem||'(sem mensagem)'}`});
+    const conversa=pedido.motivo==='conversa';
+    recovery.capture({recipient:message.email,assunto:conversa?`Agendar uma conversa sobre o Bopra: ${pedido.empresa}`:`Pedido de acesso ao Bopra: ${pedido.empresa}`,
+      texto:`Nome: ${pedido.nome}\nEmpresa: ${pedido.empresa}\nE-mail: ${pedido.email}\nTelefone: ${pedido.telefone||'—'}${conversa?`\nMelhor horário: ${pedido.horario||'não informado'}`:''}\n\nMensagem:\n${pedido.mensagem||'(sem mensagem)'}`});
     await persist();return true;
   });
   const app=await buildApp({env:{NODE_ENV:'development',SUPABASE_URL:'http://localhost:54321',SUPABASE_PUBLIC_KEY:'sb_publishable_local_test',WEB_ORIGINS:'http://localhost:4173,http://127.0.0.1:4173',PASSWORD_RECOVERY_URL:webOrigin+'/portal/index.html',COOKIE_SECURE:'true',METRICS_TOKEN:metricsToken,CONTATO_EMAIL:'contato@bopra.example'},logger:false,fetchImplementation,localMemberRoutes:true,loginLimiterOptions:{now},changePasswordImplementation,notifyImplementation,sharedDevicesImplementation:localSharedDeviceService({state,persist,serialized,now,userFor,membershipFor,tokenSession:mintSession,revokeDeviceSessions}),...(globalRateLimitMax?{globalRateLimitMax}:{}),...(loginRateLimitMax?{loginRateLimitMax}:{}),...(passwordChangeRateLimitMax?{passwordChangeRateLimitMax}:{})});
