@@ -6,7 +6,8 @@ name: APK para a cliente
 # nem na main, então não gasta minuto à toa.
 #
 # É o build de depuração (`br.com.bopra.debug`), que instala sem assinatura de
-# loja e convive com uma futura versão da Play Store no mesmo aparelho.
+# loja e convive com uma futura versão da Play Store no mesmo aparelho. Sem a
+# entrada de demonstração, como a versão da loja (decisão de 05/11/2026).
 
 on:
   workflow_dispatch:
@@ -58,6 +59,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon
           -Psaniflow.apiBase="https://api.$DOMINIO"
           -Psaniflow.portalBase="https://app.$DOMINIO"
+          -Psaniflow.demonstracao=false
 
       - name: Guardar o aplicativo
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

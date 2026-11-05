@@ -60,3 +60,21 @@ versão 1.5.0, licença MIT), contra o código de `ios/`.
   (`infra/deploy/README.md`).
 - **Notas para o revisor.** Explicar que a impressão térmica precisa de uma impressora
   física (Bluetooth LE ou Wi-Fi) e que sem ela o PDF (AirPrint) cobre o mesmo fluxo.
+
+## Sem demonstração na versão da loja (05/11/2026)
+
+Decisão do dono: o app da App Store não oferece demonstração. Isto substitui o
+"modo de demonstração para a revisão (2.1)" de "Conferido e em ordem" e o
+"caminho da demonstração" das notas em "Fica para o envio".
+
+| Diretriz | O que muda |
+|---|---|
+| 2.1 (informação para a revisão) | A Apple entra com uma conta de revisão numa organização própria, na produção, com dados de exemplo e uma segunda conta da cozinha. Como criar, semear, manter válida e onde colar ("Login necessário" no App Store Connect): [`lojas/contas-de-revisao.md`](lojas/contas-de-revisao.md). Notas em inglês atualizadas em [`lojas/app-store.md`](lojas/app-store.md), seção 6 |
+| 2.1 (app completo) | A entrada de demonstração fica só em Debug (`EntradaDeDemonstracao.disponivel`, `#if DEBUG`): os testes de interface e as capturas rodam o `test` do scheme, em Debug; o `archive` é Release. Uma sessão de demonstração gravada antes é encerrada na abertura (`Sessao.init`) |
+| 3.1.1 / 3.1.3(c) | No lugar da demonstração, a entrada mostra "Ainda não tem conta?" e o botão "Pedir avaliação ou conversa", que abre o formulário de contato do site (`https://bopra.com.br/#contato`). Não há compra, preço nem criação de conta no app; a empresa pede a avaliação ou uma conversa, e a equipe Bopra cria a organização. As notas para a revisão dizem isso com todas as letras |
+
+Antes do envio, rode de novo a skill `app-store-review` contra `ios/`: esta
+mudança não passou por ela, e o link para o site é o ponto que a revisão pode
+questionar (3.1.1). Se a Apple pedir, a saída é tirar o botão do iOS e deixar só
+o texto "peça o convite a quem cuida da conta da sua empresa".
+

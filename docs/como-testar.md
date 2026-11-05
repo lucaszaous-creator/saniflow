@@ -5,8 +5,11 @@ não impede o teste: os dois aplicativos são **offline-first** e trazem uma bas
 de demonstração completa, com unidades, produtos, lotes em todas as faixas do
 semáforo, documentos, ficha técnica e duas visitas encerradas.
 
-A entrada de demonstração é um caminho separado e rotulado na tela de entrada.
-Ela não grava credencial no cofre e não sobe nada para servidor nenhum.
+A entrada de demonstração é um caminho separado e rotulado na tela de entrada,
+**só nos builds de teste**: o APK de debug do Android (menos o "APK para a
+cliente", `apk-cliente.yml`, que sai sem ela) e a configuração Debug do iOS. A versão das lojas não tem demonstração (decisão de 05/11/2026); nela, a
+tela de entrada leva quem não tem conta ao formulário do site. A demonstração não
+grava credencial no cofre e não sobe nada para servidor nenhum.
 
 ---
 

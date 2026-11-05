@@ -9,6 +9,7 @@ import br.com.saniflow.core.acesso.ValidacaoDeEntrada
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.core.modelo.Perfil
 import br.com.saniflow.dados.CofreDeCredencial
+import br.com.saniflow.dados.EntradaDeDemonstracao
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.dados.local.BancoLocal
 import br.com.saniflow.dados.local.ImportadorDeSnapshot
@@ -121,18 +122,15 @@ class RepositorioDeAcesso(
     }
 
     /**
-     * Entrada de demonstração.
+     * Entrada de demonstração, só nas compilações de desenvolvimento e teste.
      *
-     * Existe porque o servidor de produção ainda não existe, e sem ela não há
-     * como percorrer o aplicativo. É deliberadamente explícita: um caminho
-     * separado, rotulado na tela, e sem credencial no cofre — não há token de
-     * mentira, e por isso a sincronização não tenta subir nada e falhar em
-     * silêncio.
-     *
-     * Sai quando a autenticação de produção entrar. Está listada como pendência
-     * no `README.md`.
+     * Os testes instrumentados e as capturas das lojas entram por aqui, numa
+     * unidade de exemplo guardada no aparelho e sem credencial no cofre: não há
+     * token de mentira, e por isso a sincronização não tenta subir nada. A
+     * versão da loja recusa o caminho ([EntradaDeDemonstracao]).
      */
     suspend fun entrarEmDemonstracao(): Resultado {
+        if (!EntradaDeDemonstracao.disponivel) return Resultado.Recusado(listOf(ErroDeEntrada.SERVIDOR_INDISPONIVEL))
         sessao.prepararDemonstracao()
         val profissional = bancoAtual().cadastroDao().profissionaisAgora().firstOrNull()?.paraDominio()
             ?: return Resultado.Recusado(listOf(ErroDeEntrada.SERVIDOR_INDISPONIVEL))

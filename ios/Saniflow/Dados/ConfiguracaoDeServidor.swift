@@ -43,6 +43,18 @@ enum PaginasDoSite {
     }
     static var privacidade: URL { base.appendingPathComponent("privacidade.html") }
     static var termos: URL { base.appendingPathComponent("termos.html") }
+    /// Formulário do site em que a empresa pede a avaliação de 14 dias ou uma
+    /// conversa (a equipe Bopra cria o espaço da organização).
+    static var pedidoDeConta: URL { formularioDeContato(base: base) }
+    /// O site como a pessoa o escreveria, sem esquema.
+    static var siteParaLer: String { base.host() ?? base.absoluteString }
+
+    static func formularioDeContato(base: URL) -> URL {
+        guard var partes = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return base }
+        if partes.path.isEmpty { partes.path = "/" }
+        partes.fragment = "contato"
+        return partes.url ?? base
+    }
 }
 
 /// Os dois links legais lado a lado, na entrada e na tela inicial.

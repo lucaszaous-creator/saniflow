@@ -49,9 +49,19 @@ final class Sessao {
     var autenticado: Bool { profissionalId != nil }
     var temUnidade: Bool { unidadeAtual != nil }
 
-    init(armazenamento: UserDefaults = UserDefaults(suiteName: Sessao.grupo) ?? .standard) {
+    init(
+        armazenamento: UserDefaults = UserDefaults(suiteName: Sessao.grupo) ?? .standard,
+        demonstracaoDisponivel: Bool = EntradaDeDemonstracao.disponivel
+    ) {
         self.armazenamento = armazenamento
         recarregar()
+        // A versão da App Store não tem demonstração: uma sessão de demonstração
+        // gravada antes volta para a entrada.
+        if EntradaDeDemonstracao.encerrarSessaoAntiga(
+            emDemonstracao: emDemonstracao, demonstracaoDisponivel: demonstracaoDisponivel
+        ) {
+            sair()
+        }
     }
 
     private func recarregar() {

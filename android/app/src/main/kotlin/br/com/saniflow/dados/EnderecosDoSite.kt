@@ -29,5 +29,9 @@ class EnderecosDoSite(portalBase: String) {
     val guias get() = "$site/guias/"
     val privacidade get() = "$site/privacidade.html"
     val termos get() = "$site/termos.html"
+    /** Formulário do site em que a empresa pede a avaliação de 14 dias ou uma conversa. */
+    val pedidoDeConta get() = "$site/#contato"
+    /** O site como a pessoa o escreveria: sem esquema e sem barra. */
+    val siteParaLer get() = site.substringAfter("://")
     val mailtoDeSuporte get() = emailDeSuporte?.let { "mailto:$it?subject=" + "Suporte Bopra (app Android)".replace(" ", "%20") }
 }

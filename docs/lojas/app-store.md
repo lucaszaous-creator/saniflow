@@ -60,7 +60,7 @@ FEITO PARA A COZINHA
 • Aparelho compartilhado pela equipe, com desbloqueio por Face ID.
 • Cada pessoa vê só o que o perfil dela permite.
 
-O acesso é pela conta da sua empresa: a responsável técnica ou a gestão convida a equipe. Para conhecer antes, toque em "Entrar em demonstração" na tela de entrada e explore uma cozinha de exemplo, com dados guardados só no aparelho.
+O acesso é pela conta da sua empresa: a responsável técnica ou a gestão convida a equipe. Para conhecer o Bopra, peça a avaliação de 14 dias ou uma conversa em bopra.com.br.
 
 O Bopra é uma ferramenta de apoio. Os critérios, prazos e decisões técnicas continuam com a responsável técnica da unidade.
 ```
@@ -137,20 +137,13 @@ criptografia isenta (HTTPS padrão do sistema operacional).
 **Contato:** nome, telefone e e-mail de quem responde à Apple (a dona ou quem
 ela indicar). Use o e-mail de contato do domínio.
 
-**Login necessário:** Sim. Crie uma conta só para a revisão, numa organização
-própria, e cole o e-mail e a senha nos campos "Nome de usuário" e "Senha":
-
-```bash
-# Na VPS (docs/lancamento-na-vps.md, seção 8):
-sudo infra/deploy/instalar.sh --dominio bopra.com.br --email-operacao EMAIL-DA-OPERACAO \
-  --criar-conta revisao-apple@bopra.com.br "Revisão Apple" "Cozinha Revisão Apple"
-```
-
-Abra o link do convite que o instalador mostra, defina uma senha forte e entre
-uma vez no portal para cadastrar uma unidade, dois equipamentos e dois produtos
-(assim o revisor encontra o que etiquetar). A organização nasce com a avaliação
-de 14 dias: se a revisão demorar ou voltar depois disso, prorrogue a avaliação
-dessa organização ou marque-a como assinante antes de reenviar.
+**Login necessário:** Sim. O app da loja não tem demonstração (05/11/2026): a
+Apple entra com uma conta de revisão numa organização própria, na produção, com
+dados de exemplo. Como criar, semear, manter válida e onde colar:
+[contas-de-revisao.md](contas-de-revisao.md). Cole o e-mail e a senha nos campos
+"Nome de usuário" e "Senha" e marque "Login necessário"; a senha nunca entra no
+repositório. Nas notas abaixo, troque `KITCHEN-USERNAME` e `KITCHEN-PASSWORD`
+pela conta da cozinha só no App Store Connect, na hora de colar.
 
 **Notas** (cole em inglês):
 
@@ -158,15 +151,16 @@ dessa organização ou marque-a como assinante antes de reenviar.
 Bopra is a food-safety tool for professional kitchens in Brazil: food labels with expiry dates, temperature logs, cooling curves and technical inspection checklists (Anvisa RDC 216/2004). The app is in Portuguese (Brazil) only.
 
 HOW TO REVIEW
-1) Built-in demo, no account needed: on the sign-in screen, tap "Entrar em demonstração" and pick the unit "Vila Nova". The demo uses sample data stored only on the device and sends nothing to the server. It opens as the technical lead (tabs "Início", "Agenda", "Visitas", "Ações", "Mais"): "Visitas" has the RDC 216 inspection checklist.
-   - To see the kitchen staff view: "Mais" > "Minha conta" > "Ver a demonstração como" > "Equipe da cozinha", then pick the unit again.
+Sign in with the username and password provided in the sign-in fields. The account belongs to a sample organization created for this review on our production server (https://api.bopra.com.br), with sample units, equipment, products and records. There is no demo mode in the app.
+1) The review account is a technical lead (tabs "Início", "Agenda", "Visitas", "Ações", "Mais"): "Visitas" has the RDC 216 inspection checklist; "Agenda" has a scheduled visit.
+2) Kitchen staff view, with a second account of the same organization: KITCHEN-USERNAME / KITCHEN-PASSWORD. Its tabs are "Início", "Produção", "Validades", "Temperaturas", "Mais".
    - "Produção" tab: choose products, add labels, "Revisar e imprimir" (prints by PDF/AirPrint when no thermal printer is set).
    - "Validades" tab: expiry traffic light; "Selecionar", pick lots, then "Reimprimir" to reprint labels.
    - "Temperaturas" tab: readings and cooling process.
-2) Real account on our production server (https://api.bopra.com.br): use the username and password provided in the sign-in fields. It belongs to a sample organization created for this review.
+3) "Ainda não tem conta?" on the sign-in screen opens the contact form on our website (https://bopra.com.br/#contato), where a company asks for the 14-day trial or a meeting. The Bopra team then creates the organization; nothing is sold or created in the app.
 
 BUSINESS MODEL (Guideline 3.1.3(c), Enterprise Services)
-Bopra is sold only to businesses (food service companies and consultancies), never to individual consumers. The organization subscribes on our web portal (app.bopra.com.br) and invites its staff, who receive an e-mail invitation. The app has no account creation, no purchase, no price and no link to buy; staff sign in with the account their employer created.
+Bopra is sold only to businesses (food service companies and consultancies), never to individual consumers. The organization subscribes on our web portal (app.bopra.com.br) and invites its staff, who receive an e-mail invitation. The app has no account creation, no purchase and no price; staff sign in with the account their employer created. The only outbound link for people without an account is the contact form on our website.
 
 PERMISSIONS
 - Camera: photo of a non-conformity during an inspection; date, time and location are stamped on the photo.
@@ -181,8 +175,9 @@ OTHER
 - The QR code on each label opens https://app.bopra.com.br/l/<lot>, which also opens the lot in the app (Associated Domains).
 ```
 
-**Anexo opcional:** um vídeo curto (Gravação de Tela do iPhone) do caminho da
-demonstração ajuda quando a revisão pergunta como usar.
+**Anexo opcional:** um vídeo curto (Gravação de Tela do iPhone) entrando com a
+conta de revisão e percorrendo Visitas, Produção e Validades ajuda quando a
+revisão pergunta como usar.
 
 ## 7. Preço e disponibilidade
 

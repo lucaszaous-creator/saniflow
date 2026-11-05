@@ -74,17 +74,14 @@ final class RepositorioDeAcesso {
         }
     }
 
-    /// Entrada de demonstração.
+    /// Entrada de demonstração, só na configuração Debug.
     ///
-    /// Existe porque o servidor de produção ainda não existe, e sem ela não há
-    /// como percorrer o aplicativo. É deliberadamente explícita: um caminho
-    /// separado, rotulado na tela, e sem credencial no cofre — não há token de
-    /// mentira, e por isso a sincronização não tenta subir nada e falhar em
-    /// silêncio.
-    ///
-    /// Sai quando a autenticação de produção entrar. Está listada como pendência
-    /// no `README.md`.
+    /// Os testes de interface e as capturas das lojas entram por aqui, numa
+    /// unidade de exemplo guardada no aparelho e sem credencial no cofre: não há
+    /// token de mentira, e por isso a sincronização não tenta subir nada. A
+    /// versão da App Store recusa o caminho (`EntradaDeDemonstracao`).
     func entrarEmDemonstracao() -> Resultado {
+        guard EntradaDeDemonstracao.disponivel else { return .recusado([.servidorIndisponivel]) }
         do { try banco.ativarDemonstracao() }
         catch { return .recusado([.servidorIndisponivel]) }
         let todos = Repositorio(contexto: banco.contêiner.mainContext).profissionais()

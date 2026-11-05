@@ -70,15 +70,15 @@ O Bopra é uma ferramenta de apoio. Os critérios, prazos e decisões técnicas 
 
 ### Acesso ao app
 
-Escolha **"Todas ou algumas funcionalidades estão restritas"** e cadastre duas
-instruções:
+Escolha **"Todas ou algumas funcionalidades estão restritas"** e cadastre uma
+instrução. Desde 05/11/2026 a versão da loja não tem demonstração: apague a
+instrução antiga "Demonstração" no mesmo envio, porque ela não funciona mais.
 
-1. **Demonstração, sem conta.** Nome: `Demonstração`. Instruções:
-   `Na tela de entrada, toque em "Explorar a cozinha de exemplo" e escolha a unidade Vila Nova. Os dados de exemplo ficam só no aparelho e nada é enviado ao servidor.`
-2. **Conta de revisão no servidor real.** Nome: `Conta de revisão`. Usuário e
-   senha: a mesma conta criada para a Apple ([app-store.md](app-store.md), seção
-   6). Instruções:
-   `Conta de uma organização de exemplo no servidor de produção (api.bopra.com.br). O Bopra é vendido só para empresas, que assinam no portal web e convidam a equipe; o app não cria conta nem vende nada.`
+1. **Conta de revisão no servidor real.** Nome: `Conta de revisão`. Usuário e
+   senha: `revisao-google@bopra.com.br` e a senha do gerenciador de senhas
+   (como criar, semear e manter válida: [contas-de-revisao.md](contas-de-revisao.md)).
+   Instruções:
+   `Conta de uma organização de exemplo no servidor de produção (api.bopra.com.br), com unidade, equipamentos, produtos e registros de exemplo. O app não tem modo de demonstração. O Bopra é vendido só para empresas, que pedem a avaliação ou assinam pelo site e convidam a equipe; o app não cria conta nem vende nada. "Ainda não tem conta?", na tela de entrada, abre o formulário de contato do site.`
 
 ### Anúncios
 

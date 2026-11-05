@@ -276,8 +276,10 @@ diagnósticos individuais e não certificam prontidão nem completude da auditor
 
 - **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o
   cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:
-  `api.bopra.example` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
-  separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.
+  `api.bopra.example` não está no ar. A entrada de demonstração existe só nos builds de teste
+  (debug no Android, Debug no iOS), sem credencial no cofre; a versão das lojas não a tem e leva
+  quem não tem conta ao formulário do site. A revisão das lojas usa uma conta de revisão
+  ([docs/lojas/contas-de-revisao.md](docs/lojas/contas-de-revisao.md)).
 - **Sincronização contínua no Android e iOS.** No Android, o login autenticado baixa um snapshot
   por bearer e o importa no Room particionado por UUID de conta; o WorkManager atualiza a carteira
   a cada quinze minutos quando há rede e após envios. A demonstração usa arquivo separado. Fichas
