@@ -51,7 +51,7 @@ const seed=()=>{
   return {schema:1,units:[{id:localIds.unit,organization_id:localIds.organization,name:'Cozinha local de teste',segment:'restaurante',time_zone:'America/Sao_Paulo',active:true,version:1}],
     grants:[],operations:{},ranges:{},counters:{},audit:[],subscription:null,trialUsed:false,
     records:{
-      produto:[record('00000000-0000-0000-0000-000000000020',{nome:'Arroz cozido',categoria:'Preparações',unidadeDeMedida:'kg',ativo:true,regras:{RESFRIADO:{quantidade:3,unidade:'DIAS',base:'MANIPULACAO',venceNoFimDoDia:true,normaReferencia:null,observacao:'Prazo fictício para teste; revisar pela responsável técnica.'}}})],
+      produto:[record('00000000-0000-0000-0000-000000000020',{nome:'Arroz cozido',categoria:'Guarnições',unidadeDeMedida:'kg',ativo:true,regras:{RESFRIADO:{quantidade:3,unidade:'DIAS',base:'MANIPULACAO',venceNoFimDoDia:true,normaReferencia:null,observacao:'Prazo fictício para teste; revisar pela responsável técnica.'}}})],
       equipamento:[record('00000000-0000-0000-0000-000000000021',{nome:'Geladeira de preparo',minimo:0,maximo:4,turnos:['MANHA','TARDE'],ativo:true})]
     }};
 };
