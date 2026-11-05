@@ -53,7 +53,15 @@ versao() {
   sed -n 's/^Pkg.Revision=//p' "$SDK/emulator/source.properties"
 }
 
+# Travas que o emulador deixa no AVD (multiinstance.lock, snapshot.lock e
+# afins). Se forem para o cache, o próximo boot acusa "A snapshot operation is
+# pending" e sai; saem antes de guardar e antes de ligar.
+limpar_travas() {
+  find "$ANDROID_AVD_HOME/$AVD.avd" -name '*.lock' -prune -exec rm -rf {} + 2>/dev/null || true
+}
+
 iniciar() {
+  limpar_travas
   nohup "$EMULADOR" -avd "$AVD" -no-window -gpu swiftshader_indirect -noaudio \
     -no-boot-anim -camera-back none -camera-front none -memory 2048 -cores 2 \
     -partition-size 2048 -no-metrics "$@" > "$REGISTROS/emulador.log" 2>&1 &
@@ -99,6 +107,7 @@ preparar() {
   iniciar
   esperar_boot
   desligar
+  limpar_travas
   echo "::notice::AVD novo com snapshot em $((SECONDS - inicio)) s"
 }
 
