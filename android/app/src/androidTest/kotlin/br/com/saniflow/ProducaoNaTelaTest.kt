@@ -1,5 +1,7 @@
 package br.com.saniflow
 
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -125,7 +127,13 @@ class ProducaoNaTelaTest {
         val app = entrar()
         try {
             // Os blocos do Início entram com uma animação curta (EntradaSuave): espera "Hoje" na tela.
-            tela.waitUntil(15_000) { runCatching { tela.onNodeWithText("Hoje").assertIsDisplayed() }.isSuccess }
+            try {
+                tela.waitUntil(15_000) { runCatching { tela.onNodeWithText("Hoje").assertIsDisplayed() }.isSuccess }
+            } catch (falha: Throwable) {
+                // Diagnóstico para o relatório: a árvore inteira da tela no momento da falha.
+                tela.onAllNodes(isRoot(), useUnmergedTree = true).printToLog("BopraInicio")
+                throw falha
+            }
             val mes = listOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
                 "Setembro", "Outubro", "Novembro", "Dezembro")[LocalDate.now().monthValue - 1]
             listOf(
