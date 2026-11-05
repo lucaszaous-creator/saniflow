@@ -105,7 +105,9 @@ struct TelaTemperaturas: View {
 
                     VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
                         BotaoSecundario(texto: "Iniciar resfriamento") { iniciarResfriamento() }
-                        Text("O cronômetro continua contando com a tela apagada e aparece na Dynamic Island.")
+                        Text(UIDevice.current.userInterfaceIdiom == .pad
+                            ? "O cronômetro continua contando com a tela apagada e aparece na tela de bloqueio."
+                            : "O cronômetro continua contando com a tela apagada e aparece na Dynamic Island.")
                             .font(Tipografia.miudo)
                             .foregroundStyle(cores.tinta3)
                     }

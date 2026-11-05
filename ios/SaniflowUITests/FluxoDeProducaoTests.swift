@@ -272,9 +272,11 @@ final class FluxoDeProducaoTests: XCTestCase {
         aba("Temperaturas", em: app).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capturar("12-temperaturas")
-        aba("Visitas", em: app).tap()
+        // A demonstração das capturas entra como equipe da cozinha: Visitas
+        // não é aba dela, então a captura segue pela tela Mais.
+        aba("Mais", em: app).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        capturar("13-visitas")
+        capturar("13-mais")
 
         // Dois toques na aba voltam a pilha da Produção (estava em Impressoras) à raiz.
         aba("Produção", em: app).tap()
