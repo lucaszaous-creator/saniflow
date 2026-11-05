@@ -157,7 +157,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm ci --ignore-scripts --prefix api
-          npx e2e-web install chromium --with-deps
+          ferramentas/instalar-navegador.sh
       # Uma execução por alvo, cada uma com o seu relatório; as duas rodam
       # mesmo se a primeira falhar. Se todas as falhas de um alvo forem queda
       # do serviço do Jev (MODEL_PROVIDER_FAILED, nenhuma asserção julgada), os
@@ -952,7 +952,7 @@ jobs:
             set -e
             etapa() { local t=$SECONDS; "$@"; echo "::notice::navegador: $1 $2 levou $((SECONDS - t)) s"; }
             etapa npm ci --ignore-scripts
-            etapa npx e2e-web install chromium --with-deps
+            etapa ferramentas/instalar-navegador.sh
             etapa sudo apt-get install -y -qq libnss3-tools
           ) > "$RUNNER_TEMP/navegador.log" 2>&1 &
           navegador=$!
