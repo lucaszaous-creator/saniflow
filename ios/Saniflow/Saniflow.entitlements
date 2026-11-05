@@ -7,6 +7,15 @@
         que a Live Activity e os widgets leem o resumo da unidade sem precisar
         abrir o aplicativo.
     -->
+    <!--
+        Link universal do QR da etiqueta: https://app.bopra.com.br/l/<lote> abre o
+        rastreio no app de quem tem o Bopra instalado. O servidor publica
+        /.well-known/apple-app-site-association com o APPLE_APP_ID da instalação.
+    -->
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+        <string>applinks:app.bopra.com.br</string>
+    </array>
     <key>com.apple.security.application-groups</key>
     <array>
         <string>group.br.com.bopra</string>

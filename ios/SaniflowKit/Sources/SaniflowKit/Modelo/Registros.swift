@@ -700,13 +700,17 @@ public struct ItemDeImpressao: Hashable, Codable, Sendable, Identifiable {
     public let quantidade: Int
     public var emitidas: Int
     public var erro: String?
+    /// Motivo da reimpressão (`MotivoDeReimpressao.rawValue`); nulo na primeira
+    /// emissão. Fila gravada antes do campo existir decodifica com nulo.
+    public let motivo: String?
 
     public init(
         id: Id = .novo(), loteId: Id, descricao: String,
-        quantidade: Int, emitidas: Int = 0, erro: String? = nil
+        quantidade: Int, emitidas: Int = 0, erro: String? = nil, motivo: String? = nil
     ) {
         self.id = id; self.loteId = loteId; self.descricao = descricao
         self.quantidade = quantidade; self.emitidas = emitidas; self.erro = erro
+        self.motivo = motivo
     }
 
     public var situacao: SituacaoDeItemDeImpressao {

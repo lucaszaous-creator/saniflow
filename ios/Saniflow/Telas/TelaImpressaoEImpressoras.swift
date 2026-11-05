@@ -4,17 +4,20 @@ import SaniflowKit
 
 /// Fila de impressão — o lote de produção acompanhado ao vivo.
 ///
-/// A mesma informação aparece na Live Activity, para quando o iPhone estiver no
-/// bolso e a impressora do outro lado da bancada. As duas leem o mesmo registro,
-/// então não há como uma dizer 13 de 40 e a outra dizer 20 de 40.
+/// A tela imprime: ao abrir, envia à impressora o que falta do trabalho, item a
+/// item, e cada etiqueta que sai fica registrada no lote. Pausar segura o
+/// próximo item; retomar continua de onde parou, sem reimprimir o que saiu.
 struct TelaFilaDeImpressao: View {
     @Environment(\.modelContext) private var contexto
     @Environment(\.cores) private var cores
     @Environment(\.dismiss) private var fechar
+    @Environment(Sessao.self) private var sessao
 
     let trabalhoId: Id
 
     @State private var trabalho: TrabalhoDeImpressao?
+    @State private var imprimindo = false
+    @State private var erro: String?
     private let relogio = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -71,7 +74,10 @@ struct TelaFilaDeImpressao: View {
         .background(cores.papel)
         .toolbar(.hidden, for: .navigationBar)
         .onReceive(relogio) { _ in carregar() }
-        .task { carregar() }
+        .task {
+            carregar()
+            await imprimir()
+        }
     }
 
     @ViewBuilder
@@ -83,8 +89,18 @@ struct TelaFilaDeImpressao: View {
                     .foregroundStyle(cores.tinta2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 BotaoPrimario(texto: "Voltar") { fechar() }
-            } else if trabalho.pausado {
-                BotaoPrimario(texto: "Retomar impressão") { pausar(false) }
+            } else if trabalho.pausado || (!imprimindo && erro != nil) {
+                if let erro {
+                    Text(erro)
+                        .font(Tipografia.corpoMenor)
+                        .foregroundStyle(cores.critico)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                BotaoPrimario(texto: "Retomar impressão") {
+                    pausar(false)
+                    Task { await imprimir() }
+                }
+                .accessibilityIdentifier("fila.retomar")
                 BotaoSecundario(texto: "Voltar") { fechar() }
             } else {
                 BotaoSecundario(texto: "Pausar") { pausar(true) }
@@ -118,6 +134,36 @@ struct TelaFilaDeImpressao: View {
         trabalho = Repositorio(contexto: contexto).trabalho(trabalhoId)?.dominio
     }
 
+    /// Envia o que falta do trabalho à impressora em que ele foi criado (ou à
+    /// padrão, se aquela saiu da lista).
+    @MainActor
+    private func imprimir() async {
+        guard !imprimindo else { return }
+        let repositorio = Repositorio(contexto: contexto)
+        guard let linha = repositorio.trabalho(trabalhoId), !linha.pausado, !linha.dominio.concluido else { return }
+        let impressoras = repositorio.impressoras()
+        guard let impressora = impressoras.first(where: { $0.nome == linha.impressora }) ?? impressoras.first(where: \.padrao) else {
+            erro = "A impressora deste trabalho não está mais configurada. Escolha uma em Impressoras."
+            return
+        }
+        let fila = FilaDeImpressao(repositorio: repositorio)
+        guard let canal = fila.canal(para: impressora) else {
+            erro = "O endereço da impressora não é válido. Confira em Impressoras."
+            return
+        }
+        imprimindo = true
+        erro = nil
+        await fila.executar(
+            trabalhoId: trabalhoId, canal: canal, modelo: impressora.dominio,
+            nomeDaUnidade: sessao.nomeDaUnidadeAtual, autoria: sessao.autoria()
+        )
+        imprimindo = false
+        erro = fila.erro
+        impressora.ultimoUsoEm = .now
+        repositorio.salvar()
+        carregar()
+    }
+
     private func pausar(_ pausado: Bool) {
         let repositorio = Repositorio(contexto: contexto)
         FilaDeImpressao(repositorio: repositorio).pausar(trabalhoId: trabalhoId, pausado: pausado)
@@ -139,6 +185,16 @@ struct TelaImpressoras: View {
 
     @State private var busca = ImpressoraBluetooth(identificador: nil, descricao: "busca")
     @State private var guardadas: [ImpressoraLocal] = []
+    @State private var enderecoDeRede = ""
+    @State private var dialetoDeRede = Dialeto.zpl
+    @State private var erroDeRede: String?
+
+    private func secao(_ titulo: String) -> some View {
+        Text(titulo)
+            .font(Tipografia.cabecalhoDeLinha)
+            .foregroundStyle(cores.tinta)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -147,18 +203,24 @@ struct TelaImpressoras: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     if !guardadas.isEmpty {
-                        HStack { RotuloMono("Configuradas"); Spacer() }
+                        secao("Configuradas")
                             .padding(.horizontal, Medidas.margem)
                             .padding(.vertical, Medidas.espaco)
 
                         ForEach(guardadas, id: \.identificador) { impressora in
-                            LinhaDeLista(
-                                titulo: "\(impressora.fabricante) \(impressora.modelo)",
-                                detalhe: "\((Dialeto(rawValue: impressora.dialeto) ?? .escPos).rotulo) · \(impressora.larguraMaximaEmMm) mm",
-                                marcador: impressora.padrao ? cores.acento : nil
-                            ) {
-                                if impressora.padrao { Selo(texto: "padrão", tom: .ok) }
+                            // Tocar escolhe a impressora padrão, a que o Etiquetar usa.
+                            Button { tornarPadrao(impressora) } label: {
+                                LinhaDeLista(
+                                    titulo: impressora.nome,
+                                    detalhe: "\((Dialeto(rawValue: impressora.dialeto) ?? .escPos).rotulo) · "
+                                        + "\((Transporte(rawValue: impressora.transporte) ?? .bluetoothLE).rotulo) · \(impressora.larguraMaximaEmMm) mm",
+                                    marcador: impressora.padrao ? cores.acento : nil
+                                ) {
+                                    if impressora.padrao { Selo(texto: "padrão", tom: .ok) }
+                                }
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(impressora.padrao ? "Impressora padrão" : "Usar como padrão")
                             // Cada cozinha usa a impressora que tem: a linguagem vem do
                             // manual dela, e a mesma etiqueta é traduzida para ela.
                             Menu {
@@ -177,7 +239,36 @@ struct TelaImpressoras: View {
                     }
 
                     VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                        RotuloMono("Ao alcance")
+                        secao("Impressora na rede Wi-Fi")
+                        Text("Para impressora sem Bluetooth LE: o endereço dela na rede da cozinha, como aparece na folha de configuração (porta 9100).")
+                            .font(Tipografia.miudo)
+                            .foregroundStyle(cores.tinta3)
+                        CampoDeTextoSimples(valor: $enderecoDeRede, dica: "192.168.0.50")
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .accessibilityLabel("Endereço da impressora na rede")
+                        Menu {
+                            ForEach(Dialeto.allCases, id: \.self) { dialeto in
+                                Button(dialeto.rotulo) { dialetoDeRede = dialeto }
+                            }
+                        } label: {
+                            Text("Linguagem: \(dialetoDeRede.rotulo)")
+                                .font(Tipografia.miudo)
+                                .foregroundStyle(cores.acento)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        if let erroDeRede {
+                            Text(erroDeRede).font(Tipografia.miudo).foregroundStyle(cores.critico)
+                        }
+                        BotaoSecundario(texto: "Guardar impressora de rede") { guardarDeRede() }
+                    }
+                    .padding(Medidas.margem)
+
+                    Regua()
+
+                    VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                        secao("Ao alcance por Bluetooth LE")
                         BotaoSecundario(
                             texto: busca.procurando ? "Procurando…" : "Procurar impressoras"
                         ) { busca.procurar() }
@@ -212,7 +303,7 @@ struct TelaImpressoras: View {
                     }
 
                     VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                        RotuloMono("Modelos homologados")
+                        secao("Modelos homologados")
                         ForEach(ModeloDeImpressora.homologados, id: \.nome) { modelo in
                             Text("· \(modelo.nome) — \(modelo.dialeto.rotulo), \(modelo.larguraMaximaEmMm) mm")
                                 .font(Tipografia.miudo)
@@ -222,7 +313,7 @@ struct TelaImpressoras: View {
                             "ZPL nas Zebra de mesa; EPL ou PPLB nas Argox e na Elgin L42 Pro; ESC/POS nas térmicas "
                                 + "de cupom; CPCL nas portáteis Zebra. Homologar um modelo exige a impressora física em mãos."
                         )
-                        .font(Tipografia.monoMiudo)
+                        .font(Tipografia.miudo)
                         .foregroundStyle(cores.tinta3)
                     }
                     .padding(Medidas.margem)
@@ -236,6 +327,50 @@ struct TelaImpressoras: View {
 
     private func carregar() {
         guardadas = Repositorio(contexto: contexto).impressoras()
+    }
+
+    private func tornarPadrao(_ impressora: ImpressoraLocal) {
+        let repositorio = Repositorio(contexto: contexto)
+        for existente in repositorio.impressoras() { existente.padrao = existente.identificador == impressora.identificador }
+        repositorio.salvar()
+        sessao.definirImpressoraPadrao(impressora.identificador)
+        carregar()
+    }
+
+    /// Impressora de rede: o identificador é o endereço, que o canal usa direto.
+    private func guardarDeRede() {
+        let endereco = enderecoDeRede.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !endereco.isEmpty, !endereco.contains(" "), !endereco.contains("/"),
+              ImpressoraDeRede(host: endereco, descricao: endereco) != nil else {
+            erroDeRede = "Informe o endereço da impressora, como 192.168.0.50."
+            return
+        }
+        erroDeRede = nil
+        let modelo = ModeloDeImpressora.generica(dialetoDeRede)
+        let repositorio = Repositorio(contexto: contexto)
+        for existente in repositorio.impressoras() { existente.padrao = false }
+        if let existente = repositorio.impressoras().first(where: { $0.identificador == endereco }) {
+            existente.dialeto = dialetoDeRede.rawValue
+            existente.padrao = true
+        } else {
+            repositorio.contexto.insert(
+                ImpressoraLocal(
+                    identificador: endereco,
+                    nome: "Impressora de rede \(endereco)",
+                    fabricante: modelo.fabricante,
+                    modelo: modelo.modelo,
+                    dialeto: dialetoDeRede.rawValue,
+                    pontosPorMilimetro: modelo.pontosPorMilimetro,
+                    larguraMaximaEmMm: modelo.larguraMaximaEmMm,
+                    transporte: Transporte.wifi.rawValue,
+                    padrao: true
+                )
+            )
+        }
+        repositorio.salvar()
+        sessao.definirImpressoraPadrao(endereco)
+        enderecoDeRede = ""
+        carregar()
     }
 
     private func trocarLinguagem(_ impressora: ImpressoraLocal, para dialeto: Dialeto) {

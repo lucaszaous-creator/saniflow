@@ -486,3 +486,74 @@ extension EtiquetaTests {
         XCTAssertTrue(lista.contains(["ATENÇÃO", "NÃO RECONGELAR"]))
     }
 }
+
+// MARK: - Cabe na etiqueta de 60 × 40 mm (igual a EtiquetaTest.kt no núcleo)
+
+extension EtiquetaTests {
+    /// O pior caso de verdade: congelado, nome longo, prazo após descongelar e quantidade.
+    private var cheia: EtiquetaDeManipulado {
+        EtiquetaDeManipulado(
+            loteId: etiqueta.loteId, nomeDaUnidade: etiqueta.nomeDaUnidade,
+            nomeDoProduto: "Molho bolonhesa com carne moída e ervas finas",
+            manipuladoEm: etiqueta.manipuladoEm, venceEm: etiqueta.venceEm, conservacao: etiqueta.conservacao,
+            codigoDoLote: etiqueta.codigoDoLote, responsavel: etiqueta.responsavel,
+            normas: etiqueta.normas, quantidade: etiqueta.quantidade, urlDoQr: etiqueta.urlDoQr,
+            timeZone: etiqueta.timeZone, aposDescongelar: PrazoDaEtiqueta(quantidade: 72, unidade: "HORAS")
+        )
+    }
+
+    /// Linhas de texto como (topo, base, conteúdo), em pontos.
+    private func linhas(_ impressora: ModeloDeImpressora) throws -> [(topo: Int, base: Int, texto: String)] {
+        let dados = try XCTUnwrap(Renderizadores.para(impressora).renderizar(LayoutPadrao.manipulado(cheia), impressora: impressora))
+        let saida = String(decoding: dados, as: UTF8.self)
+        func casar(_ padrao: String) throws -> [[String]] {
+            let regex = try NSRegularExpression(pattern: padrao)
+            let ns = saida as NSString
+            return regex.matches(in: saida, range: NSRange(location: 0, length: ns.length)).map { m in
+                (1..<m.numberOfRanges).map { ns.substring(with: m.range(at: $0)) }
+            }
+        }
+        switch impressora.dialeto {
+        case .zpl:
+            return try casar(#"\^FO(\d+),(\d+)\^A0N,(\d+),\d+\^FB\d+,(\d+),[^^]*\^FD([^^]*)\^FS"#).map {
+                (Int($0[1])!, Int($0[1])! + Int($0[2])! * Int($0[3])!, $0[4])
+            }
+        case .epl:
+            return try casar(#"A(\d+),(\d+),0,(\d),(\d+),(\d+),N,"(.*)""#).map {
+                (Int($0[1])!, Int($0[1])! + RenderizadorEpl.alturaDaFonte[Int($0[2])!]! * Int($0[4])!, $0[5])
+            }
+        case .cpcl:
+            return try casar(#"T (\d+) 0 (\d+) (\d+) ([^\r\n]*)"#).map {
+                (Int($0[2])!, Int($0[2])! + RenderizadorCpcl.alturaDaFonte[Int($0[0])!]!,
+                 $0[3].trimmingCharacters(in: .whitespaces))
+            }
+        case .escPos:
+            return []
+        }
+    }
+
+    private func cabeNos40mm(_ impressora: ModeloDeImpressora, file: StaticString = #filePath, line: UInt = #line) throws {
+        let todas = try linhas(impressora)
+        let rodapes = todas.filter { $0.texto.contains("RDC") }
+        XCTAssertEqual(rodapes.count, 1, "\(impressora.dialeto): rodapé", file: file, line: line)
+        guard let rodape = rodapes.first else { return }
+        let corpo = todas.filter { !$0.texto.contains("RDC") }
+        XCTAssertGreaterThanOrEqual(corpo.count, 8, "\(impressora.dialeto): faltam linhas (\(corpo.map(\.texto)))", file: file, line: line)
+        for linha in corpo {
+            XCTAssertLessThanOrEqual(
+                linha.base, rodape.topo,
+                "\(impressora.dialeto): \"\(linha.texto)\" termina em \(linha.base), depois do rodapé em \(rodape.topo)",
+                file: file, line: line
+            )
+        }
+        XCTAssertLessThanOrEqual(rodape.base, impressora.pontos(40), "\(impressora.dialeto): rodapé passa da etiqueta", file: file, line: line)
+        let texto = TextoDeImpressora.transliterar(corpo.map(\.texto).joined(separator: " ")).uppercased()
+        for trecho in ["LOTE", "VALIDADE", "NAO RECONGELAR", "72 H"] {
+            XCTAssertTrue(texto.contains(trecho), "\(impressora.dialeto): falta \(trecho) em \(texto)", file: file, line: line)
+        }
+    }
+
+    func testEtiquetaCheiaCabeEm60x40EmZpl() throws { try cabeNos40mm(.zebraZD220) }
+    func testEtiquetaCheiaCabeEm60x40EmEplNaElgin() throws { try cabeNos40mm(.elginL42Pro) }
+    func testEtiquetaCheiaCabeEm60x40EmCpcl() throws { try cabeNos40mm(.zebraZQ220) }
+}

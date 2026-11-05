@@ -51,10 +51,6 @@ targets:
     platform: iOS
     sources:
       - path: Saniflow
-        excludes:
-          - Impressao/**
-          - Telas/TelaImpressaoEImpressoras.swift
-          - Telas/TelaPreviaDaEtiqueta.swift
       # As três famílias do site. Ficam fora de `Saniflow/` porque a extensão de
       # widget precisa das mesmas: fonte registrada no aplicativo não alcança a
       # extensão, e o widget sairia com a fonte do sistema ao lado de uma tela
@@ -88,8 +84,12 @@ targets:
             localhost:
               NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: >-
-          Usado só quando o servidor Bopra da sua empresa fica na rede local, para
-          sincronizar os registros da cozinha com ele.
+          Envia as etiquetas à impressora térmica na rede Wi-Fi da cozinha e, quando
+          o servidor Bopra da sua empresa fica na rede local, sincroniza os registros
+          com ele.
+        NSBluetoothAlwaysUsageDescription: >-
+          Envia as etiquetas à impressora térmica por Bluetooth. O aplicativo só
+          procura impressoras quando você toca em Procurar impressoras.
         UIAppFonts:
           - bricolage_grotesque_regular.ttf
           - bricolage_grotesque_medium.ttf

@@ -42,3 +42,17 @@ versão 1.5.0, licença MIT), contra o código de `ios/`.
    o revisor entra com conta e o QR abre o resumo do lote.
 4. **Exclusão de conta (5.1.1(v)).** O app não cria conta (o acesso vem por convite no portal), então
    a exigência não se aplica hoje. Se o app passar a criar conta, precisa de "Excluir conta" dentro dele.
+
+## Impressão direta e link universal (05/11/2026)
+
+- **Bluetooth (5.1.1).** O app passa a usar o Bluetooth LE para a impressora térmica:
+  `NSBluetoothAlwaysUsageDescription` diz para que serve, e a busca só começa quando a
+  pessoa toca em "Procurar impressoras". A política de privacidade cita o Bluetooth e a
+  rede local nos dois apps.
+- **Rede local.** O texto de `NSLocalNetworkUsageDescription` fala da impressora na
+  rede Wi-Fi da cozinha, que é o uso principal.
+- **Associated Domains.** `applinks:app.bopra.com.br` exige a capacidade "Associated
+  Domains" no App ID e no perfil de distribuição, e o servidor com `APPLE_APP_ID`
+  (`infra/deploy/README.md`).
+- **Notas para o revisor.** Explicar que a impressão térmica precisa de uma impressora
+  física (Bluetooth LE ou Wi-Fi) e que sem ela o PDF (AirPrint) cobre o mesmo fluxo.
