@@ -1,0 +1,67 @@
+name: Conferência da produção
+
+# Roda na VPS o infra/deploy/conferir-producao.sh (docs/lancamento-na-vps.md,
+# seção 10): serviços, HTTPS, API, backups, guarda dos registros de acesso e um
+# ensaio de restauração do backup mais novo num banco descartável. Só lê: não
+# reinicia nada e não toca no banco de produção.
+#
+# Usa o mesmo acesso SSH do Deploy (segredos BOPRA_SSH_* do ambiente producao).
+# Roda depois de cada Deploy que deu certo, toda segunda-feira e com
+# "Run workflow", em Actions. O resultado sai no resumo da execução.
+# Não usa o job `mudancas`: não é verificação de PR.
+
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: Conferir a VPS
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: producao
+    steps:
+      - name: Preparar o SSH
+        env:
+          CHAVE: ${{ secrets.BOPRA_SSH_CHAVE }}
+          KNOWN_HOSTS: ${{ secrets.BOPRA_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$CHAVE" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::Faltam segredos do SSH. Veja docs/lancamento-na-vps.md, seção Deploy automático."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Rodar a conferência na VPS
+        env:
+          HOST: ${{ secrets.BOPRA_SSH_HOST }}
+          USUARIO: ${{ secrets.BOPRA_SSH_USUARIO }}
+          PASTA: ${{ secrets.BOPRA_PASTA }}
+        run: |
+          set +e
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "$USUARIO@$HOST" bash -s -- "${PASTA:-bopra}" > conferencia.txt 2>&1 <<'REMOTO'
+          set -euo pipefail
+          cd ~ && cd "$1"
+          echo "Versão no ar: $(git log -1 --format='%h %s')"
+          sudo infra/deploy/conferir-producao.sh
+          REMOTO
+          resultado=$?
+          cat conferencia.txt
+          { echo '## Conferência da produção'; echo; echo '```'; cat conferencia.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $resultado
