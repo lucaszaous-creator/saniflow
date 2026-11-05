@@ -39,20 +39,19 @@ no código (coluna "No sistema").
 | Tolerância de pagamento | Nos **7 dias** seguintes à falha do pagamento, tudo funciona; depois, novos registros ficam bloqueados até a regularização. Consulta, histórico, pendências e exportação continuam sempre disponíveis | Termos §4 e §10 | Regra da assinatura na API (implementada à parte) | Decidido em 05/11/2026 |
 | Limite de responsabilidade | Total limitado ao valor pago nos **12 meses** anteriores ao fato; sem lucros cessantes nem danos indiretos; não vale para dolo ou culpa grave | Termos §11 | Não | |
 | Pedidos de titulares | Resposta em até **15 dias** | Privacidade §9 | Não (é processo: atendimento pelo e-mail de contato) | |
-| Registros de acesso | Guardados por **6 meses** (Marco Civil, art. 15) | Privacidade §6 | **Ver atenção abaixo** | |
+| Registros de acesso | Guardados por **6 meses** (Marco Civil, art. 15) | Privacidade §6 | `infra/deploy/guardar-registros.sh`, todo dia (ver abaixo) | |
 | Backups | Diários, guardados por **14 dias**; dado excluído some dos backups quando o ciclo se completa | Privacidade §6 e Termos §10 | `infra/deploy/backup.sh` (`BOPRA_BACKUP_DIAS=14`) | |
 | Avaliação | **14 dias**, uma vez por organização, sem cartão | Termos §3 | Sim (avaliação da organização) | |
 | Foro | Domicílio do cliente contratante, ressalvado outro foro garantido por lei | Termos §13 | Não | |
 | Idioma que prevalece | Na versão em espanhol, prevalece a versão em português | `es/terminos.html` §12 | Não | |
 
-> **Atenção: registros de acesso.** A política promete guardar os registros de
-> acesso por 6 meses, como o Marco Civil exige do provedor de aplicação. Hoje a
-> VPS guarda os registros dos serviços no Docker com limite de 30 MB por serviço
-> (`logging` em `infra/deploy/compose.yaml`: 3 arquivos de 10 MB), o que tende a
-> cobrir dias ou semanas, não 6 meses. Antes de vender, é preciso guardar esses
-> registros por 6 meses (por exemplo, copiar os logs do proxy e da API para o
-> armazenamento de objetos da Hostinger toda semana) ou trocar o texto com o
-> advogado.
+> **Registros de acesso.** A política promete guardar os registros de acesso
+> por 6 meses, como o Marco Civil exige do provedor de aplicação. O Docker só
+> mantém 30 MB por serviço, então `infra/deploy/guardar-registros.sh` copia todo
+> dia, às 00:23, o registro do dia anterior da API (data, hora, método, caminho
+> e IP) e do proxy para `/var/log/bopra/acessos`, comprimido e legível só pelo
+> root, e apaga o que passou de 190 dias. O instalador agenda o script, e o job
+> de instalação do CI confere que o arquivo sai com o IP das requisições.
 
 ## 4. Revisão jurídica
 

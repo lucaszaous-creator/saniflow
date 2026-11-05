@@ -268,6 +268,9 @@ if [ "$TESTE_LOCAL" != 1 ] && [ -d /etc/cron.d ]; then
   passo "Backup diário às 03:17 (/etc/cron.d/bopra-backup, arquivos em /var/backups/bopra)"
   printf 'SHELL=/bin/bash\n17 3 * * * root BOPRA_ETC=%s %s/infra/deploy/backup.sh >> /var/log/bopra-backup.log 2>&1\n' "$ETC" "$RAIZ" > /etc/cron.d/bopra-backup
   chmod 644 /etc/cron.d/bopra-backup
+  passo "Registros de acesso guardados por 6 meses, todo dia às 00:23 (/etc/cron.d/bopra-registros, arquivos em /var/log/bopra/acessos)"
+  printf 'SHELL=/bin/bash\n23 0 * * * root BOPRA_ETC=%s %s/infra/deploy/guardar-registros.sh >> /var/log/bopra-registros.log 2>&1\n' "$ETC" "$RAIZ" > /etc/cron.d/bopra-registros
+  chmod 644 /etc/cron.d/bopra-registros
 fi
 
 if [ -n "$CONTA_EMAIL" ]; then
