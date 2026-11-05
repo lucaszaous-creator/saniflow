@@ -603,17 +603,20 @@ jobs:
           echo "IPAD_ID=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
 
-      # O `-derivedDataPath` é o mesmo do teste abaixo, que reaproveita esta
-      # compilação.
+      # Compila o app e os alvos de teste uma vez só (build-for-testing). O
+      # iPhone e o iPad rodam depois em paralelo sobre esta compilação
+      # (test-without-building, mesmo `-derivedDataPath`): em sequência, o job
+      # passava de 10 minutos no push para a main (05/11/2026).
       - name: Compilar para o simulador
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild build \
+          xcodebuild build-for-testing \
             -project Bopra.xcodeproj \
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
+            SANIFLOW_TEST_LOCALHOST=1 \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | xcbeautify --renderer github-actions
 
@@ -636,40 +639,43 @@ jobs:
       # path .../default.store` que o CoreData imprime na primeira abertura
       # virava dez anotações de erro numa execução verde. A falha de teste
       # continua derrubando a execução pelo `pipefail`.
-      - name: Testar o alvo do aplicativo
+      #
+      # O iPad roda ao mesmo tempo, no outro simulador, só o fluxo da
+      # demonstração (a entrada, a escolha da unidade, o Etiquetar e o registro
+      # de lote até o rastreio): pega o que só quebra no iPad (barra de abas no
+      # alto, largura regular, grade do catálogo) sem repetir a suíte inteira.
+      # Os dois testes do iPad usam a demonstração, sem a API local. O passo
+      # espera os dois e falha se qualquer um falhar; cada log fica inteiro.
+      - name: Testar o alvo do aplicativo no iPhone e o fluxo no iPad
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.capturas_ios) }}
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test \
+          ( xcodebuild test-without-building \
+              -project Bopra.xcodeproj \
+              -scheme Saniflow \
+              -destination "id=$IPAD_ID" \
+              -derivedDataPath build \
+              -resultBundlePath build/ResultadosDeTesteIPad.xcresult \
+              -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEntradaUnidadeRegistroERastreioSemImpressora \
+              -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEtiquetarJuntaEtiquetasEMostraARevisao \
+              > build/xcode-test-ipad.log 2>&1 ) &
+          ipad=$!
+          iphone=0
+          xcodebuild test-without-building \
             -project Bopra.xcodeproj \
             -scheme Saniflow \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
             -derivedDataPath build \
             -resultBundlePath build/ResultadosDeTeste.xcresult \
-            SANIFLOW_TEST_LOCALHOST=1 \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
-            | tee build/xcode-test.log | xcbeautify
-
-      # O mesmo binário (test-without-building) no iPad: a entrada da
-      # demonstração, a escolha da unidade, o Etiquetar e o registro de lote
-      # até o rastreio. Pega o que só quebra no iPad (barra de abas no alto,
-      # largura regular, grade do catálogo) sem compilar de novo nem repetir a
-      # suíte inteira, que já passou no iPhone: cerca de um minuto de macOS.
-      - name: Fluxo da demonstração no iPad
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.capturas_ios) }}
-        working-directory: ios
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building \
-            -project Bopra.xcodeproj \
-            -scheme Saniflow \
-            -destination "id=$IPAD_ID" \
-            -derivedDataPath build \
-            -resultBundlePath build/ResultadosDeTesteIPad.xcresult \
-            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEntradaUnidadeRegistroERastreioSemImpressora \
-            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEtiquetarJuntaEtiquetasEMostraARevisao \
-            | tee build/xcode-test-ipad.log | xcbeautify
+            | tee build/xcode-test.log | xcbeautify || iphone=1
+          wait "$ipad" && ipad_ok=0 || ipad_ok=1
+          echo "::group::Fluxo da demonstração no iPad"
+          xcbeautify < build/xcode-test-ipad.log || true
+          echo "::endgroup::"
+          [ "$iphone" = 0 ] || echo "::error::A suíte do iPhone falhou."
+          [ "$ipad_ok" = 0 ] || echo "::error::O fluxo da demonstração no iPad falhou."
+          [ "$iphone" = 0 ] && [ "$ipad_ok" = 0 ]
 
       # Disparo manual com capturas_ios: só o teste das capturas, no iPhone e
       # no iPad, e as imagens sobem como artefato curto (3 dias) para a
