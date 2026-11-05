@@ -897,12 +897,24 @@ jobs:
           docker run -d --name stripemock --network bopra-stripe-teste stripe/stripe-mock:latest
           sleep 3
           echo sk_test_ci123 | BOPRA_ETC="$PWD/tmp/teste-local/etc" STRIPE_API_BASE=http://stripemock:12111 \
-            STRIPE_TESTE_REDE=bopra-stripe-teste STRIPE_WEBHOOK_SECRET_TESTE=whsec_ci123 infra/deploy/configurar-pagamento.sh
+            STRIPE_TESTE_REDE=bopra-stripe-teste STRIPE_WEBHOOK_SECRET_TESTE=whsec_ci123 infra/deploy/configurar-pagamento.sh --teste
       - name: Backup e restauração
         run: |
           export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_BACKUP_DIR="$PWD/tmp/teste-local/backups"
           infra/deploy/backup.sh
           BOPRA_RESTAURAR_SEM_PERGUNTA=1 infra/deploy/restaurar.sh "$(ls -t tmp/teste-local/backups/*.dump | head -1)"
+      # A conferência que a dona roda na VPS (docs/lancamento-na-vps.md, seção
+      # 10): serviços, HTTPS, API, backups e o ensaio de restauração num banco
+      # descartável. Depois, com o backup envelhecido, ela precisa reprovar.
+      - name: Conferência da produção e ensaio de restauração
+        run: |
+          export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_BACKUP_DIR="$PWD/tmp/teste-local/backups"
+          infra/deploy/conferir-producao.sh
+          touch -d '3 days ago' "$BOPRA_BACKUP_DIR"/*.dump
+          if infra/deploy/conferir-producao.sh --sem-ensaio > "$RUNNER_TEMP/conferencia.txt"; then
+            cat "$RUNNER_TEMP/conferencia.txt"; echo "A conferência aprovou um backup de 3 dias."; exit 1
+          fi
+          grep -q 'FALHA  o backup mais novo tem' "$RUNNER_TEMP/conferencia.txt"
       - name: Registros da instalação em caso de falha
         if: failure()
         run: |

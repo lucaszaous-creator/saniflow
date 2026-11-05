@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { publicarSite } from './publicar-site.mjs';
+import { CAMPOS_DA_EMPRESA, DADOS_DA_EMPRESA, cnpjDaEmpresa, preencherDadosDaEmpresa, publicarSite } from './publicar-site.mjs';
 import { avisarBuscadores } from './avisar-buscadores.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,10 +89,66 @@ test('recusa publicar com e-mail provisório, sem canônica ou com hreflang sem 
   }
 });
 
+// Dados fictícios, só para o teste: o CNPJ é o exemplo de dígitos válidos
+// usado em documentação, não o de uma empresa do Bopra.
+const EMPRESA_DE_TESTE = { razao_social: 'Empresa de Teste Ltda.', cnpj: '11222333000181', endereco: 'Rua de Teste, 1, Cidade Teste/SP', foro: 'Cidade Teste/SP', encarregado: 'Pessoa de Teste' };
+const LEGAIS = ['privacidade.html', 'termos.html', 'es/privacidad.html', 'es/terminos.html'];
+
+test('as páginas legais têm cada dado da empresa num marcador que a publicação preenche', async () => {
+  const esperados = { 'privacidade.html': ['razao_social', 'cnpj', 'endereco', 'encarregado'], 'es/privacidad.html': ['razao_social', 'cnpj', 'endereco', 'encarregado'],
+    'termos.html': ['razao_social', 'cnpj', 'endereco', 'foro'], 'es/terminos.html': ['razao_social', 'cnpj', 'endereco', 'foro'] };
+  for (const pagina of LEGAIS) {
+    const texto = await readFile(join(raiz, 'site', pagina), 'utf8');
+    const campos = [...new Set([...texto.matchAll(/<span data-empresa="([a-z_]+)">\[a (?:preencher|completar): [^\]<]+\]<\/span>/g)].map(m => m[1]))].sort();
+    assert.deepEqual(campos, [...esperados[pagina]].sort(), pagina);
+    for (const campo of campos) assert.ok(CAMPOS_DA_EMPRESA.includes(campo), campo);
+  }
+  // O arquivo do repositório tem todos os campos (vazios até a empresa preencher) e não é publicado.
+  const arquivo = JSON.parse(await readFile(join(raiz, 'site', DADOS_DA_EMPRESA), 'utf8'));
+  for (const campo of CAMPOS_DA_EMPRESA) assert.equal(typeof arquivo[campo], 'string', campo);
+});
+
+test('em produção, dado da empresa vazio para a publicação; no ensaio, o marcador fica à vista', async () => {
+  const legal = pagina('pt-BR', 'https://bopra.example/termos.html', '', 'Fornecido por <span data-empresa="razao_social">[a preencher: razão social]</span>, CNPJ <span data-empresa="cnpj">[a preencher: CNPJ]</span>.');
+  const site = { ...SITE, 'termos.html': legal, 'llms.txt': SITE['llms.txt'] + '- [Termos](https://bopra.example/termos.html)\n' };
+  const pasta = await montar(site);
+  try {
+    const comum = { origem: join(pasta, 'site'), destino: join(pasta, 'saida'), dominio: 'https://bopra.com.br', contato: 'oi@bopra.com.br' };
+    await assert.rejects(publicarSite({ ...comum, indexar: true }), /Dados da empresa pendentes nas páginas legais: razao_social \(termos\.html\); cnpj \(termos\.html\)/);
+    await assert.rejects(publicarSite({ ...comum, indexar: true, empresa: { ...EMPRESA_DE_TESTE, cnpj: '' } }), /cnpj \(termos\.html\)/);
+    await assert.rejects(publicarSite({ ...comum, indexar: true, empresa: { ...EMPRESA_DE_TESTE, cnpj: '11.222.333/0001-80' } }), /CNPJ inválido/);
+    // Ensaio (sem --indexar) e a liberação explícita publicam com o marcador.
+    const ensaio = await publicarSite({ ...comum });
+    assert.deepEqual(ensaio.dadosPendentes.sort(), ['cnpj', 'razao_social']);
+    assert.match(await readFile(join(pasta, 'saida', 'termos.html'), 'utf8'), /\[a preencher: CNPJ\]/);
+    const liberado = await publicarSite({ ...comum, indexar: true, aceitarDadosPendentes: true });
+    assert.equal(liberado.dadosPendentes.length, 2);
+    // Preenchido: o valor entra formatado e escapado, e o marcador some.
+    await publicarSite({ ...comum, indexar: true, empresa: { ...EMPRESA_DE_TESTE, razao_social: 'Teste & Filhos <Ltda>' } });
+    const termos = await readFile(join(pasta, 'saida', 'termos.html'), 'utf8');
+    assert.match(termos, /<span data-empresa="razao_social">Teste &amp; Filhos &lt;Ltda&gt;<\/span>/);
+    assert.match(termos, /<span data-empresa="cnpj">11\.222\.333\/0001-81<\/span>/);
+    assert.doesNotMatch(termos, /a preencher/);
+    assert.match(await readFile(join(pasta, 'saida', 'termos.html.md'), 'utf8'), /11\.222\.333\/0001-81/);
+  } finally { await rm(pasta, { recursive: true, force: true }); }
+});
+
+test('CNPJ numérico ou alfanumérico com dígitos conferidos; encarregado dispensado no idioma da página', () => {
+  assert.equal(cnpjDaEmpresa('11222333000181'), '11.222.333/0001-81');
+  assert.equal(cnpjDaEmpresa('12.ABC.345/01DE-35'), '12.ABC.345/01DE-35');
+  for (const errado of ['11222333000180', '00000000000000', '1122233300018', 'abc']) assert.equal(cnpjDaEmpresa(errado), null, errado);
+  const marcador = '<span data-empresa="encarregado">[a preencher: encarregado]</span>';
+  const pt = preencherDadosDaEmpresa(`<html lang="pt-BR">${marcador}`, { encarregado: 'dispensado' });
+  assert.match(pt.texto, /não nomeado, por se tratar de agente de tratamento de pequeno porte/);
+  const es = preencherDadosDaEmpresa(`<html lang="es">${marcador}`, { encarregado: 'Dispensado' });
+  assert.match(es.texto, /no designado, por tratarse de un agente de tratamiento de pequeño porte/);
+  assert.throws(() => preencherDadosDaEmpresa('<span data-empresa="telefone">x</span>', {}), /desconhecido: telefone/);
+});
+
 test('o site do repositório publica com indexação sem sobras nem hreflang quebrado', async () => {
   const pasta = await mkdtemp(join(tmpdir(), 'publicar-real-'));
   try {
-    const { paginas } = await publicarSite({ origem: join(raiz, 'site'), destino: join(pasta, 'saida'), dominio: 'https://bopra.com.br', contato: 'oi@bopra.com.br', indexar: true });
+    const { paginas } = await publicarSite({ origem: join(raiz, 'site'), destino: join(pasta, 'saida'), dominio: 'https://bopra.com.br', contato: 'oi@bopra.com.br', indexar: true, empresa: EMPRESA_DE_TESTE });
     assert.ok(paginas.includes('https://bopra.com.br/'), 'a landing precisa estar no sitemap');
     assert.ok(paginas.every(url => !url.includes('/portal/')), 'o portal não entra no sitemap');
   } finally { await rm(pasta, { recursive: true, force: true }); }
@@ -119,7 +175,7 @@ let publicado;
 const publicarRepositorio = () => (publicado ??= (async () => {
   const pasta = await mkdtemp(join(tmpdir(), 'publicar-vps-'));
   const destino = join(pasta, 'saida');
-  await publicarSite({ origem: join(raiz, 'site'), destino, dominio: 'https://bopra.com.br', contato: 'oi@bopra.com.br', indexar: true });
+  await publicarSite({ origem: join(raiz, 'site'), destino, dominio: 'https://bopra.com.br', contato: 'oi@bopra.com.br', indexar: true, empresa: EMPRESA_DE_TESTE });
   return { pasta, destino };
 })());
 after(async () => { if (publicado) await rm((await publicado).pasta, { recursive: true, force: true }); });

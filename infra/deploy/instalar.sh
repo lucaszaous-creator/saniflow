@@ -192,6 +192,14 @@ COMPOSE=(docker compose --env-file "$ETC/deploy.env" -f "$RAIZ/infra/deploy/comp
 
 passo "Site com o domínio $SITE (canônicas, sitemap, robots e Markdown para IAs)"
 INDEXAR="--indexar --indexnow-chave $INDEXNOW_KEY"; [ "$TESTE_LOCAL" = 1 ] && INDEXAR=""
+# Páginas legais: sem os dados da empresa em site/dados-da-empresa.json a
+# publicação para (docs/dados-da-empresa.md). O arquivo abaixo, criado à mão
+# na VPS, deixa publicar com os marcadores "[a preencher]" à vista enquanto os
+# dados não chegam; apague-o assim que preencher.
+if [ "$TESTE_LOCAL" != 1 ] && [ -f "$ETC/aceitar-dados-da-empresa-pendentes" ]; then
+  INDEXAR="$INDEXAR --aceitar-dados-da-empresa-pendentes"
+  echo "Aviso: publicando com dados da empresa pendentes ($ETC/aceitar-dados-da-empresa-pendentes existe). Não venda antes de preencher." >&2
+fi
 NOVO="$RAIZ/dist/site-novo"; rm -rf "$NOVO"
 # O site é público: sai com permissão de leitura (os segredos acima seguem 600).
 umask 022
@@ -298,7 +306,7 @@ Pronto.
   Portal:  https://$PORTAL/portal/
   API:     https://$API
 Próximos passos:
-  1. Pagamentos: infra/deploy/configurar-pagamento.sh --chave sk_live_... (cria planos, webhook e portal na Stripe).
+  1. Pagamentos: infra/deploy/configurar-pagamento.sh (pede a chave restrita rk_live_...; --teste para ensaiar). Roteiro: docs/stripe-producao.md.
   2. Buscadores: depois que o site abrir, rode
      docker run --rm -v "$RAIZ:/repo" -w /repo node:22-alpine node ferramentas/avisar-buscadores.mjs --chave \$INDEXNOW_KEY
      (a chave está em $SEGREDOS) e cadastre o domínio no Google Search Console e no Bing Webmaster Tools.

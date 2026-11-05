@@ -320,7 +320,9 @@ Todo evento guarda autor, data, hora e, quando o aparelho permite, localização
 ## O que ainda depende de validação profissional
 
 Esta é a lista que precisa ser resolvida antes de o produto ir a produção. Nenhum
-item abaixo é decisão de quem escreve código:
+item abaixo é decisão de quem escreve código. O formulário para a RT conferir e
+assinar cada regra, texto e prazo, com onde cada um aparece, está em
+[`revisao-tecnica-rdc216.md`](revisao-tecnica-rdc216.md):
 
 1. **Prazos de validade sugeridos** — os quatro valores da tabela de implantação.
 2. **Valores diários de referência** — conferência da tabela da IN 75/2020 contra
