@@ -55,8 +55,8 @@ Consulte a [auditoria e evidências](auditoria-producao-2026-10-03/relatorio.htm
 
 Os aplicativos Android e iOS têm telas de entrada com e-mail e senha e validação local dos
 campos; os contratos móveis de autenticação e sincronização existem no código da API, mas não
-estão disponíveis em produção. A entrada de demonstração é separada, rotulada e não armazena
-credenciais no cofre do aparelho. No Android, o worker captura
+estão disponíveis em produção. A entrada de demonstração existe só nos builds de teste (debug no Android, Debug no iOS;
+a versão das lojas não a tem), é separada, rotulada e não armazena credenciais no cofre do aparelho. No Android, o worker captura
 uma credencial validada por sessão, validade e identidade; o iOS bloqueia a demonstração e token
 vazio e confere validade e identidade da credencial antes do envio. Essas proteções locais não substituem
 autenticação e autorização no servidor. A sincronização iOS registra e agenda tarefas de fundo;

@@ -34,14 +34,7 @@
 (static_security) {
     header {
         import base_headers
-    }
-    @standalone not path /mobile-preview.html
-    header @standalone {
         import strict_frame_csp
-    }
-    header /mobile-preview.html {
-        X-Frame-Options SAMEORIGIN
-        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
     }
 }
 
@@ -113,6 +106,13 @@
     # lote (/l/<id>, site/l/), que usa os tokens e a fonte do site.
     @fora_do_portal not path / /portal /portal/* /v1/* /redefinir-senha /redefinir-senha/* /alergenos /alergenos/* /l /l/* /design-tokens.css /fonts/* /brand/* /deployment.js /plans.js /favicon.ico /robots.txt /404.html /.well-known/apple-app-site-association
     redir @fora_do_portal https://{$SITE_DOMAIN}{uri} 308
+    # Não há demonstração pública (05/11/2026): o portal com ?demo= de um link
+    # antigo vai para o início do site, onde estão a avaliação e a conversa.
+    @demonstracao_antiga {
+        path / /portal /portal/ /portal/index.html
+        query demo=*
+    }
+    redir @demonstracao_antiga https://{$SITE_DOMAIN}/ 301
     handle /v1/* {
         # Resposta da API com dados da conta: nunca em cache (se a própria API
         # não mandar o seu Cache-Control).
@@ -155,15 +155,26 @@
     import static_security
     import static_errors
     encode zstd gzip
-    # Portal, demonstração e prévia embutida do app nunca entram no índice.
-    # O site institucional só abre a demonstração (portal/index.html?demo=1).
+    # Não há demonstração pública (05/11/2026). Os endereços antigos da
+    # demonstração, da prévia embutida do app e do portal com ?demo= voltam
+    # para o início do site com 301, para link compartilhado não dar 404.
+    @demonstracao_antiga {
+        path /demo.html /demo.js /demo.css /demo-refresh.css /demo-unified.css /manager.css /mobile-preview.html /mobile-preview.js /mobile-preview.css
+    }
+    redir @demonstracao_antiga / 301
+    @portal_demonstracao_antiga {
+        path /portal /portal/ /portal/index.html
+        query demo=*
+    }
+    redir @portal_demonstracao_antiga / 301
     # Entrar com e-mail e senha acontece no endereço do portal, à parte.
     @login_no_site {
         path /portal /portal/ /portal/index.html
-        not query demo=1
+        not query demo=*
     }
     redir @login_no_site https://{$PORTAL_DOMAIN}/portal/ 302
-    @privada path /portal /portal/* /demo.html /mobile-preview.html
+    # O portal nunca entra no índice.
+    @privada path /portal /portal/*
     header @privada X-Robots-Tag "noindex, nofollow"
     # Versões em Markdown das páginas e llms*.txt, lidas por assistentes de IA.
     @markdown path *.md
@@ -172,10 +183,10 @@
     header @llms Content-Type "text/plain; charset=utf-8"
     # Cada página pública anuncia a sua versão em Markdown também no cabeçalho
     # HTTP (o <head> já traz o mesmo <link>, posto por publicar-site.mjs).
-    # Fora: o que não tem .md (portal, demonstração, prévia, alérgenos, 404).
+    # Fora: o que não tem .md (portal, alérgenos, 404).
     @pagina_html {
         path *.html
-        not path /portal/* /demo.html /mobile-preview.html /404.html /alergenos/* /redefinir-senha/*
+        not path /portal/* /404.html /alergenos/* /redefinir-senha/*
     }
     header @pagina_html Link `<{path}.md>; rel="alternate"; type="text/markdown"`
     @pagina_pasta {

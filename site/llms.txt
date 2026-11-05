@@ -1,6 +1,6 @@
 # Bopra
 
-> Bopra é um software brasileiro (SaaS; plataforma em português do Brasil, versão em espanhol para a América Latina em preparação) para gestão de boas práticas e segurança alimentar, feito para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. Reúne visitas técnicas com checklists, não conformidades com ação corretiva e verificação da eficácia, registros de temperatura por equipamento, controle de validades e lotes com motivo de descarte, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Funciona no portal web; os aplicativos Android e iOS estão em desenvolvimento. Planos mensais por organização: Essencial R$ 99/mês (1 unidade, 3 membros ativos), Profissional R$ 249/mês (5 unidades, 15 membros ativos) e Rede R$ 599/mês (20 unidades, 50 membros ativos), com 14 dias de avaliação por organização. Produto em desenvolvimento.
+> Bopra é um software brasileiro (SaaS; plataforma em português do Brasil, versão em espanhol para a América Latina em preparação) para gestão de boas práticas e segurança alimentar, feito para nutricionistas responsáveis técnicas (RT), consultorias e serviços de alimentação. Reúne visitas técnicas com checklists, não conformidades com ação corretiva e verificação da eficácia, registros de temperatura por equipamento, controle de validades e lotes com motivo de descarte, etiquetas impressas a partir do registro de produção (validade calculada pela regra de cada produto, várias de uma vez, QR code com o rastreio do lote, impressora térmica por Bluetooth ou Wi-Fi no Android e no iOS, PDF e reimpressão com motivo), fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Funciona no portal web e no aplicativo Android, disponível no Google Play; o aplicativo iOS está em validação. Para conhecer o produto: 14 dias de avaliação ou uma conversa agendada pela página inicial (https://bopra.example/#agendar). Planos mensais por organização: Essencial R$ 99/mês (1 unidade, 3 membros ativos), Profissional R$ 249/mês (5 unidades, 15 membros ativos) e Rede R$ 599/mês (20 unidades, 50 membros ativos), com 14 dias de avaliação por organização. Produto em desenvolvimento.
 
 ## Páginas
 
@@ -50,7 +50,6 @@ Bopra para América Latina está en acceso anticipado: la plataforma todavía es
 
 ## Limites desta fase
 
-- O Bopra não imprime etiquetas nesta fase; registra lote, data de preparo, validade, conservação e responsável.
 - Não há geração de dossiê em PDF; estão disponíveis resumos e exportação em CSV.
 - O aplicativo Android está disponível no Google Play; o aplicativo iOS ainda está em validação e não foi publicado na App Store.
 - A plataforma ainda não tem interface em espanhol; a versão para a América Latina está em acesso antecipado.

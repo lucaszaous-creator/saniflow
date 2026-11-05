@@ -34,9 +34,10 @@ const TEXTO = /\.(html|txt|xml|json|webmanifest|js|css|md)$/;
 // Robôs de busca e de assistentes de IA liberados por nome. Quem tem bloco
 // próprio ignora o bloco `*`, então cada bloco repete o que fica fechado.
 const ROBOS = ['Googlebot', 'Bingbot', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'CCBot', '*'];
-const FECHADO = ['/portal/', '/demo.html', '/mobile-preview.html'];
-// Fora do índice: o portal, a demonstração e a prévia embutida do app.
-const PRIVADA = /^(portal\/|demo\.html$|mobile-preview\.html$)/;
+const FECHADO = ['/portal/'];
+// Fora do índice: o portal. Não há demonstração pública (os endereços antigos
+// voltam para / com 301 no Caddyfile).
+const PRIVADA = /^portal\//;
 export const DADOS_DA_EMPRESA = 'dados-da-empresa.json';
 const LEGADO = new Set(['saniflow-mark.png', 'saniflow-comercial-30s.mp4', DADOS_DA_EMPRESA, LOJAS]);
 const CAMPO_DA_EMPRESA = /<span data-empresa="([a-z_]+)">([^<]*)<\/span>/g;

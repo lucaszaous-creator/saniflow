@@ -12,11 +12,12 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import br.com.saniflow.MainActivity
 import br.com.bopra.R
 import br.com.saniflow.core.modelo.Id
-import br.com.saniflow.core.temperatura.AnaliseDeResfriamento
 import br.com.saniflow.core.validade.DegrauDeAlerta
+import java.time.Instant
 
 /**
  * Notificações do aplicativo.
@@ -36,6 +37,7 @@ object Notificacoes {
 
     const val ID_IMPRESSAO = 4001
     const val ID_RESFRIAMENTO = 4002
+    const val ID_RESFRIAMENTO_CONCLUIDO = 4003
 
     fun criarCanais(contexto: Context) {
         val gerente = contexto.getSystemService(NotificationManager::class.java) ?: return
@@ -129,6 +131,7 @@ object Notificacoes {
         loteId: Id
     ): Notification = NotificationCompat.Builder(contexto, CANAL_VALIDADES)
         .setSmallIcon(R.drawable.ic_bopra)
+        .setColor(ContextCompat.getColor(contexto, R.color.acento))
         .setContentTitle(titulo)
         .setContentText(detalhe)
         .setStyle(NotificationCompat.BigTextStyle().bigText(detalhe))
@@ -167,6 +170,7 @@ object Notificacoes {
     ): Notification =
         NotificationCompat.Builder(contexto, CANAL_VALIDADES)
             .setSmallIcon(R.drawable.ic_bopra)
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
             .setContentTitle("$quantidade produtos vencem $horizonte")
             .setContentText("$nomeDaUnidade · toque para revisar")
             .setGroup(GRUPO_VALIDADES)
@@ -182,6 +186,7 @@ object Notificacoes {
     fun impressaoEmAndamento(contexto: Context, trabalho: br.com.saniflow.core.modelo.TrabalhoDeImpressao, loteId: String?): Notification =
         NotificationCompat.Builder(contexto, CANAL_IMPRESSAO)
             .setSmallIcon(R.drawable.ic_bopra)
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
             .setContentTitle(if (trabalho.emitidas >= trabalho.totalDeEtiquetas) "Etiquetas impressas" else "Imprimindo etiquetas")
             .setContentText("${trabalho.emitidas} de ${trabalho.totalDeEtiquetas} · ${trabalho.impressora}")
             .setProgress(trabalho.totalDeEtiquetas, trabalho.emitidas, false)
@@ -193,6 +198,7 @@ object Notificacoes {
     fun medicaoPendente(contexto: Context, quantidade: Int, turno: String): Notification =
         NotificationCompat.Builder(contexto, CANAL_TEMPERATURAS)
             .setSmallIcon(R.drawable.ic_bopra)
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
             .setContentTitle("Medição pendente · turno da $turno")
             // "equipamento(s)" é a plural preguiçosa que o site não usa.
             .setContentText(
@@ -216,8 +222,9 @@ object Notificacoes {
     fun resfriamentoIniciando(contexto: Context): Notification =
         NotificationCompat.Builder(contexto, CANAL_PROCESSOS)
             .setSmallIcon(R.drawable.ic_bopra)
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
             .setContentTitle("Resfriamento em andamento")
-            .setContentText("Iniciando o acompanhamento…")
+            .setContentText("Abrindo o acompanhamento…")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
@@ -225,59 +232,129 @@ object Notificacoes {
             .setContentIntent(abrir(contexto, "temperaturas"))
             .build()
 
-    /** Cronômetro de resfriamento visível fora do aplicativo. */
+    /**
+     * Live Update do resfriamento: a notificação promovida do Android 16, com a
+     * pastilha na barra de status e a barra de progresso na aba de notificações.
+     *
+     * O que cada parte diz (os textos vêm de [AvisoDeResfriamento]):
+     * - cabeçalho: o estágio ("Resfriamento · no prazo") e a hora em que
+     *   começou, pelo `setWhen`;
+     * - título: o produto e a última temperatura medida;
+     * - texto: até quando, quanto falta e o lote;
+     * - barra: a queda de temperatura até o alvo, na cor do estágio, com o
+     *   termômetro na ponta;
+     * - pastilha: o tempo que falta (ou o atraso), que é o que se decide sem
+     *   abrir nada;
+     * - botão: "Registrar medição", que abre o resfriamento.
+     *
+     * Requisitos da promoção, todos atendidos aqui: em andamento (`ongoing`),
+     * com título, um dos estilos aceitos (ProgressStyle), sem `RemoteViews`, sem
+     * `setColorized` e num canal acima de IMPORTANCE_MIN. A cor do `setColor`
+     * só tinge o ícone e o nome do app, não o fundo.
+     */
     fun resfriamentoEmAndamento(
         contexto: Context,
-        nomeDoProduto: String,
-        codigoDoLote: String?,
-        estado: AnaliseDeResfriamento.Estado,
-        resfriamentoId: Id
+        aviso: AvisoDeResfriamento,
+        resfriamentoId: Id,
+        iniciadoEm: Instant
     ): Notification {
-        val temperatura = "%.0f°C".format(estado.temperaturaAtual)
-        val detalhe = buildString {
-            append(temperatura)
-            append(" · alvo ")
-            append("%.0f°C".format(estado.temperaturaAlvo))
-            append(" · restam ")
-            append(estado.rotuloDoRestante())
-        }
+        val abrirResfriamento = abrir(contexto, "resfriamento/${resfriamentoId.valor}")
+        val corDoEstagio = ContextCompat.getColor(contexto, corDaBarra(aviso.estagio))
 
         val construtor = NotificationCompat.Builder(contexto, CANAL_PROCESSOS)
             .setSmallIcon(R.drawable.ic_bopra)
-            .setContentTitle(
-                when (estado.situacao) {
-                    AnaliseDeResfriamento.Situacao.ESTOURADO -> "Resfriamento fora do limite"
-                    else -> "Resfriamento em andamento"
-                }
-            )
-            .setContentText(detalhe)
-            .setSubText(listOfNotNull(nomeDoProduto, codigoDoLote).joinToString(" · "))
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
+            .setContentTitle(aviso.titulo)
+            .setContentText(aviso.texto)
+            .setSubText(aviso.subtexto)
+            .setWhen(iniciadoEm.toEpochMilli())
+            .setShowWhen(true)
             .setOngoing(true)
-            .setOnlyAlertOnce(estado.situacao != AnaliseDeResfriamento.Situacao.ESTOURADO)
+            // A atualização a cada 30 s não pode vibrar nem tocar: o aviso de
+            // prazo estourado sai uma vez só, por [resfriamentoForaDoPrazo].
+            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             // Sem isto o Android 12+ segura a notificação do serviço por até 10 s.
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(abrir(contexto, "resfriamento/${resfriamentoId.valor}"))
-            .addAction(
-                R.drawable.ic_bopra,
-                "Registrar medição",
-                abrir(contexto, "resfriamento/${resfriamentoId.valor}")
-            )
+            .setContentIntent(abrirResfriamento)
+
+        aviso.acao?.let { construtor.addAction(R.drawable.ic_termometro, it, abrirResfriamento) }
 
         return construtor
             .setStyle(
                 NotificationCompat.ProgressStyle()
-                    .setProgress((estado.progresso * 100).toInt())
+                    .setProgress(aviso.progresso)
                     .setProgressSegments(
-                        listOf(NotificationCompat.ProgressStyle.Segment(100))
+                        listOf(NotificationCompat.ProgressStyle.Segment(100).setColor(corDoEstagio))
                     )
+                    .setProgressTrackerIcon(IconCompat.createWithResource(contexto, R.drawable.ic_termometro))
             )
-            // Na pastilha cabe o que a cozinha precisa decidir sem abrir nada:
-            // quanto tempo resta antes de estourar a curva.
-            .setShortCriticalText(estado.rotuloDoRestante())
+            .setShortCriticalText(aviso.pastilha)
             .setRequestPromotedOngoing(true)
             .build()
     }
+
+    /**
+     * O alerta do prazo estourado: uma vez por resfriamento, no canal de
+     * temperaturas, que toca. A Live Update continua no canal silencioso; sem
+     * esta separação, ou o prazo estourado passava calado, ou a atualização de
+     * meio em meio minuto tocava sem parar.
+     */
+    fun resfriamentoForaDoPrazo(
+        contexto: Context,
+        aviso: AvisoDeResfriamento,
+        nomeDoProduto: String,
+        resfriamentoId: Id
+    ): Notification {
+        val abrirResfriamento = abrir(contexto, "resfriamento/${resfriamentoId.valor}")
+        return NotificationCompat.Builder(contexto, CANAL_TEMPERATURAS)
+            .setSmallIcon(R.drawable.ic_bopra)
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
+            .setContentTitle("$nomeDoProduto passou do prazo de resfriamento")
+            .setContentText(aviso.texto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(aviso.texto))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setAutoCancel(true)
+            .setContentIntent(abrirResfriamento)
+            .addAction(R.drawable.ic_termometro, AvisoDeResfriamento.ACAO, abrirResfriamento)
+            .build()
+    }
+
+    /**
+     * O fim: quem acompanhava precisa ver que terminou, e não só que a
+     * notificação sumiu. Fica alguns minutos e sai sozinha, como a Live
+     * Activity do iOS depois de encerrada.
+     */
+    fun resfriamentoConcluido(
+        contexto: Context,
+        aviso: AvisoDeResfriamento,
+        resfriamentoId: Id
+    ): Notification =
+        NotificationCompat.Builder(contexto, CANAL_PROCESSOS)
+            .setSmallIcon(R.drawable.ic_bopra)
+            .setColor(ContextCompat.getColor(contexto, R.color.acento))
+            .setContentTitle(aviso.titulo)
+            .setContentText(aviso.texto)
+            .setSubText(aviso.subtexto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(aviso.texto))
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(TEMPO_DO_AVISO_DE_FIM)
+            .setContentIntent(abrir(contexto, "resfriamento/${resfriamentoId.valor}"))
+            .build()
+
+    /** A barra fala a língua dos selos: acento no prazo, âmbar perto do limite, coral fora. */
+    private fun corDaBarra(estagio: AvisoDeResfriamento.Estagio): Int = when (estagio) {
+        AvisoDeResfriamento.Estagio.NO_PRAZO -> R.color.acento
+        AvisoDeResfriamento.Estagio.PERTO_DO_LIMITE -> R.color.ambar
+        AvisoDeResfriamento.Estagio.FORA_DO_PRAZO,
+        AvisoDeResfriamento.Estagio.CONCLUIDO_FORA_DO_PRAZO -> R.color.coral
+        AvisoDeResfriamento.Estagio.CONCLUIDO_NO_PRAZO -> R.color.ok
+    }
+
+    /** Quatro minutos, o mesmo tempo que a Live Activity encerrada fica na tela de bloqueio. */
+    private const val TEMPO_DO_AVISO_DE_FIM = 4 * 60 * 1000L
 
     private const val GRUPO_VALIDADES = "br.com.saniflow.VALIDADES"
 }

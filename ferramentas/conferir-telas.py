@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Confere as telas que a landing mostra e as prévias HTML contra telas nativas reais.
+"""Confere as telas reais que a landing mostra contra as telas nativas que elas retratam.
 
-A landing (pt e es) mostra capturas reais do app iOS em modo de demonstração e
-do portal na demonstração, em WebP 1x/2x (site/screens/ios e site/screens/portal),
-nunca tela desenhada nem a prévia HTML em iframe. As prévias HTML
-(mobile-preview.html) continuam no site e precisam seguir as abas e os
-componentes nativos.
+A landing (pt e es) mostra capturas reais do app iOS e do portal, com dados de
+exemplo fictícios, em WebP 1x/2x (site/screens/ios e site/screens/portal),
+nunca tela desenhada nem prévia HTML em iframe. Não há demonstração pública
+nem prévia HTML do app no site (decisão de 05/11/2026): a legenda diz que são
+telas reais com dados de exemplo, sem anunciar demonstração.
 
 É uma conferência de existência e composição, não uma captura de emulador.
 Verificação visual em dispositivos continua em docs/como-testar.md.
@@ -24,29 +24,14 @@ CAPTURAS = {
     "ios/inicio": "TelaInicio.swift",
     "ios/etiquetar-revisao": "TelaEtiquetar.swift",
     "ios/validades": "TelaValidades.swift",
+    # O cartão de Etiquetas dos módulos: várias etiquetas de uma vez e o rastreio que o QR abre.
+    "ios/etiquetar-lista": "TelaEtiquetar.swift",
+    "ios/rastreio": "TelaValidades.swift",  # struct TelaRastreio mora nesse arquivo
 }
 CAPTURAS_DO_PORTAL = {SITE: "portal/painel-do-dia", SITE_ES: "portal/panel-del-dia"}
-PREVIA = RAIZ / "site/mobile-preview.js"
-PREVIA_HTML = RAIZ / "site/mobile-preview.html"
-ANDROID = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/telas"
 IOS = RAIZ / "ios/Saniflow/Telas"
-ROTAS_ANDROID = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/navegacao/Rotas.kt"
-ROTAS_IOS = RAIZ / "ios/Saniflow/Telas/TelaRaiz.swift"
-
-# Tela publicada → screenshot, código Android, código iOS, componentes por plataforma.
-# A composição nativa pode evoluir sem exigir o mesmo helper nos dois sistemas.
-TELAS = {
-    "home": (None, "TelaInicio.kt", "TelaInicio.swift",
-             {"Android": ("InicioCompacto", "InicioAmplo", "ResumoDaUnidade"),
-              "iOS": ("CartaoDeMetrica", "LinhaDePendencia")}),
-    "visits": (None, "TelaVisitas.kt", "TelaVisitas.swift",
-               {"Android": ("IndicadoresDaArea", "CartaoDeRegistro"),
-                "iOS": ("LinhaDeLista",)}),
-    "checklist": (None, "TelaChecklist.kt", "TelaVisitas.swift",
-                  {"Android": ("TelaChecklist",), "iOS": ("TelaChecklist",)}),
-    "production": (None, "TelaNovoLote.kt", "TelaNovoLote.swift",
-                   {"Android": ("BotaoPrimario",), "iOS": ("BotaoPrimario",)}),
-}
+# Arquivos que saíram com a demonstração pública e não podem voltar.
+SEM_DEMONSTRACAO = ("demo.html", "demo.js", "mobile-preview.html", "mobile-preview.js")
 
 
 class Elementos(HTMLParser):
@@ -57,29 +42,6 @@ class Elementos(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         self.tags.append((tag, dict(attrs)))
-
-
-def bloco(texto: str, inicio: str) -> str:
-    """O trecho de uma lista declarada, de `inicio` até o colchete ou parêntese que a fecha."""
-    posicao = texto.find(inicio)
-    if posicao < 0:
-        return ""
-    # Depois do `=`: o tipo declarado (`[ItemDeAba]`) não é a lista.
-    posicao = texto.find("=", posicao)
-    if posicao < 0:
-        return ""
-    abre = min((i for i in (texto.find("[", posicao), texto.find("(", posicao)) if i >= 0), default=-1)
-    if abre < 0:
-        return ""
-    profundidade = 0
-    for i in range(abre, len(texto)):
-        if texto[i] in "[(":
-            profundidade += 1
-        elif texto[i] in "])":
-            profundidade -= 1
-            if profundidade == 0:
-                return texto[abre:i + 1]
-    return ""
 
 
 def conferir_telas_reais() -> list[str]:
@@ -123,77 +85,23 @@ def conferir_telas_reais() -> list[str]:
 
 
 def main() -> int:
-    site = SITE.read_text(encoding="utf-8")
-    previa = PREVIA.read_text(encoding="utf-8")
-    html_previa = PREVIA_HTML.read_text(encoding="utf-8")
     erros = []
-    elementos = Elementos(site).tags
-    if "modo de demonstração, com dados fictícios" not in site:
-        erros.append("o site precisa dizer que as telas reais estão em modo de demonstração, com dados fictícios")
-    abas = re.findall(
-        r'<button\b(?=[^>]*\bdata-screen="([^"]+)")(?=[^>]*\baria-label="([^"]+)")[^>]*>',
-        html_previa,
-    )
-    esperadas = [("home", "Início"), ("production", "Produção"),
-                 ("validity", "Validades"), ("temperature", "Temperaturas"),
-                 ("visits", "Visitas")]
-    if abas != esperadas:
-        erros.append("a navegação da prévia deve refletir as cinco abas nativas, na mesma ordem")
-    ordem = [nome for _, nome in esperadas]
-    rotas_android = ROTAS_ANDROID.read_text(encoding="utf-8")
-    rotas_ios = ROTAS_IOS.read_text(encoding="utf-8")
-    android_abas = re.findall(r'Aba\([^,]+, "([^"]+)"\)', rotas_android)
-    ios_abas = re.findall(r'ItemDeAba\(\.\w+, "([^"]+)"', bloco(rotas_ios, "static let abasDaPrevia"))
-    if android_abas != ordem or ios_abas != ordem:
-        erros.append("Android e iOS precisam manter a mesma ordem de abas da prévia")
-    # As abas por perfil (abasDe no Android, Rota.abas(de:) no iOS) também batem.
-    android_campo = re.findall(r'titulo = "([^"]+)"', bloco(rotas_android, "val abasDeCampo"))
-    ios_campo = re.findall(r'ItemDeAba\(\.\w+, "([^"]+)"|(abaMais)', bloco(rotas_ios, "static let abasDeCampo"))
-    ios_campo = [titulo or "Mais" for titulo, mais in ios_campo]
-    if not android_campo or android_campo != ios_campo:
-        erros.append("as abas da responsável técnica precisam ser as mesmas no Android e no iOS")
-    if ('abas.filter { it.rota != VISITAS } + Aba(rota = MAIS, titulo = "Mais")' not in rotas_android
-            or 'abasDaPrevia.filter { $0.aba != .visitas } + [abaMais]' not in rotas_ios
-            or 'ItemDeAba(.mais, "Mais"' not in rotas_ios):
-        erros.append("as abas da cozinha precisam ser as da prévia sem Visitas e com Mais, nas duas plataformas")
-    if "name==='checklist'" not in previa:
-        erros.append("o checklist deve abrir em pilha, sem a barra de abas")
+    for pagina in (SITE, SITE_ES):
+        texto = pagina.read_text(encoding="utf-8")
+        nome = pagina.relative_to(RAIZ)
+        if re.search(r"modo de demonstra|demostraci|demo\.html|mobile-preview|\?demo=", texto, re.I):
+            erros.append(f"{nome}: a landing não anuncia nem abre demonstração")
+        if "dados de exemplo" not in texto and "datos de ejemplo" not in texto:
+            erros.append(f"{nome}: a legenda precisa dizer que as telas reais usam dados de exemplo")
+    for arquivo in SEM_DEMONSTRACAO:
+        if (RAIZ / "site" / arquivo).exists():
+            erros.append(f"site/{arquivo}: a demonstração pública saiu do site e não volta")
     erros += conferir_telas_reais()
-    if ('Bopra' not in html_previa or 'ilustrativas' not in html_previa
-            or 'não são gravadas' not in html_previa or 'fictícios' not in site):
-        erros.append('as prévias precisam informar Bopra, dados fictícios/ilustrativos e ausência de gravação')
-    if any(tag == 'img' and attrs.get('src') in ('screens/ios-visits.png', 'screens/android-checklist.png', 'screens/android-home.png')
-           for tag, attrs in elementos):
-        erros.append('capturas anteriores de iOS/checklist devem ficar no histórico, fora da apresentação atual')
-
-    for tela, (imagem, kt, sw, componentes) in TELAS.items():
-        if imagem:
-            caminho = RAIZ / "site/screens" / imagem
-            if not caminho.exists() or caminho.stat().st_size < 10_000:
-                erros.append(f"{tela}: screenshot ausente ou incompleto: {imagem}")
-            if imagem not in site:
-                erros.append(f"{tela}: screenshot não aparece no site")
-            elif not any(tag == 'img' and attrs.get('src') == 'screens/' + imagem
-                         and all(word in attrs.get('alt', '').lower()
-                                 for word in ('captura', 'android', 'bopra', 'fictícios'))
-                         for tag, attrs in elementos):
-                erros.append(f'{tela}: captura precisa identificar plataforma, marca e dados fictícios no alt')
-        if not re.search(rf"\b{tela}\s*:", previa):
-            erros.append(f"{tela}: prévia navegável ausente")
-        for plataforma, arquivo in (("Android", ANDROID / kt), ("iOS", IOS / sw)):
-            if not arquivo.exists():
-                erros.append(f"{tela}: {plataforma} não implementa {arquivo.name}")
-            else:
-                fonte = arquivo.read_text(encoding="utf-8")
-                for componente in componentes[plataforma]:
-                    if componente not in fonte:
-                        erros.append(f"{tela}: {plataforma} não usa {componente}")
-
     if erros:
         for erro in erros:
             print(f"✗ {erro}")
         return 1
-    print("✓ Landing pt e es com capturas reais (iOS e portal) e quatro fluxos HTML navegáveis ligados às telas nativas.")
+    print(f"✓ Landing pt e es com {len(CAPTURAS) + 1} capturas reais (iOS e portal), ligadas às telas nativas, sem demonstração pública.")
     return 0
 
 

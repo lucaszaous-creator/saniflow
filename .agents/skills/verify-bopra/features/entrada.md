@@ -1,7 +1,7 @@
 # Entrada no portal
 
 ## Sub-features
-- Sign-in form (E-mail, Senha, "Entrar na minha conta"), "Esqueci minha senha", "Explorar espaço demonstrativo".
+- Sign-in form (E-mail, Senha, "Entrar na minha conta"), "Esqueci minha senha". No demo entry: `?demo=1` shows this same form.
 - Local only: "Preencher conta de teste local" fills the fictitious account.
 
 ## How to get to it (user POV)

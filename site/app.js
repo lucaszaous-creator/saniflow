@@ -3,7 +3,7 @@
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   // Textos gerados pelo script seguem o idioma da página; sem lang "es", fica tudo em português.
   const es=/^es\b/i.test(document.documentElement.lang||'');
-  const t=es?{open:'Abrir menú',close:'Cerrar menú',name:'Escribe tu nombre.',email:'Escribe un correo válido para recibir la respuesta.',company:'Escribe el nombre de tu empresa o consultora.',fCountry:'País',fUnits:'Unidades',fPlan:'Plan de interés',sending:'Enviando…',sentTitle:'Recibimos tu solicitud.',sentText:'Te respondemos en {email}. Si no ves el correo, revisa la carpeta de spam.',offline:'No pudimos enviar tu solicitud: revisa tu conexión.',tooMany:'Recibimos muchas solicitudes desde esta conexión. Espera unos minutos o escríbenos.',invalid:'Revisa los campos: el nombre y la empresa necesitan al menos 2 letras.',failed:'No pudimos enviar tu solicitud ahora.',writeTo:'Escríbenos a',copy:'Copiar correo',copied:'Correo copiado',selected:'Correo seleccionado'}:{open:'Abrir menu',close:'Fechar menu',name:'Informe seu nome.',email:'Informe um e-mail válido para receber o acesso.',company:'Informe a empresa ou consultoria.',fCountry:'País',fUnits:'Unidades',fPlan:'Plano de interesse',sending:'Enviando…',sentTitle:'Recebemos o seu pedido.',sentText:'Vamos responder no e-mail {email}. Se não encontrar a resposta, confira a caixa de spam.',offline:'Não foi possível enviar o pedido: confira a sua conexão.',tooMany:'Recebemos muitos pedidos desta conexão. Aguarde alguns minutos ou escreva para nós.',invalid:'Revise os campos: o nome e a empresa precisam de pelo menos 2 letras.',failed:'Não foi possível enviar o pedido agora.',writeTo:'Escreva para',copy:'Copiar e-mail',copied:'E-mail copiado',selected:'E-mail selecionado'};
+  const t=es?{open:'Abrir menú',close:'Cerrar menú',name:'Escribe tu nombre.',email:'Escribe un correo válido para recibir la respuesta.',company:'Escribe el nombre de tu empresa o consultora.',fCountry:'País',fUnits:'Unidades',fPlan:'Plan de interés',sending:'Enviando…',sentTitle:'Recibimos tu solicitud.',sentText:'Te respondemos en {email}. Si no ves el correo, revisa la carpeta de spam.',offline:'No pudimos enviar tu solicitud: revisa tu conexión.',tooMany:'Recibimos muchas solicitudes desde esta conexión. Espera unos minutos o escríbenos.',invalid:'Revisa los campos: el nombre y la empresa necesitan al menos 2 letras.',failed:'No pudimos enviar tu solicitud ahora.',writeTo:'Escríbenos a',copy:'Copiar correo',copied:'Correo copiado',selected:'Correo seleccionado',talkTitle:'Agendar una conversación',talkSend:'Pedir la conversación',talkSentTitle:'Recibimos tu pedido de conversación.',talkSentText:'Te respondemos en {email} para combinar el horario. Si no ves el correo, revisa la carpeta de spam.'}:{open:'Abrir menu',close:'Fechar menu',name:'Informe seu nome.',email:'Informe um e-mail válido para receber o acesso.',company:'Informe a empresa ou consultoria.',fCountry:'País',fUnits:'Unidades',fPlan:'Plano de interesse',sending:'Enviando…',sentTitle:'Recebemos o seu pedido.',sentText:'Vamos responder no e-mail {email}. Se não encontrar a resposta, confira a caixa de spam.',offline:'Não foi possível enviar o pedido: confira a sua conexão.',tooMany:'Recebemos muitos pedidos desta conexão. Aguarde alguns minutos ou escreva para nós.',invalid:'Revise os campos: o nome e a empresa precisam de pelo menos 2 letras.',failed:'Não foi possível enviar o pedido agora.',writeTo:'Escreva para',copy:'Copiar e-mail',copied:'E-mail copiado',selected:'E-mail selecionado',talkTitle:'Agendar uma conversa',talkSend:'Pedir a conversa',talkSentTitle:'Recebemos o seu pedido de conversa.',talkSentText:'Vamos responder no e-mail {email} para combinar o horário. Se não encontrar a resposta, confira a caixa de spam.'};
   const menu=document.querySelector('.menu-toggle'),nav=document.getElementById('mobile-nav'),header=document.querySelector('.site-header');
   if(menu&&nav){
     const close=()=>{nav.hidden=true;menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label',t.open);header?.classList.remove('nav-open');};
@@ -17,14 +17,27 @@
   // Cabeçalho ganha sombra ao rolar.
   if(header){const sync=()=>header.classList.toggle('is-scrolled',window.scrollY>8);sync();window.addEventListener('scroll',sync,{passive:true});}
 
-  // Pedido de acesso: vai para a API (POST /v1/web/pedido-acesso, na mesma
-  // origem: o Caddy do site repassa só esse caminho) e a tela confirma o
-  // recebimento. Na falha, a mensagem traz o e-mail de contato para copiar.
+  // Pedido de acesso ou de conversa: vai para a API (POST /v1/web/pedido-acesso,
+  // na mesma origem: o Caddy do site repassa só esse caminho) e a tela confirma
+  // o recebimento. Na falha, a mensagem traz o e-mail de contato para copiar.
+  // Não há demonstração pública: quem quer ver o produto começa a avaliação ou
+  // agenda uma conversa. Os links com data-motivo (e o endereço #agendar) já
+  // abrem o formulário na escolha certa.
   const form=document.getElementById('contact-form');
   if(form){
     const planSelect=form.querySelector('[name="plano"]'),error=form.querySelector('.form-error'),sent=form.querySelector('.form-sent'),submit=form.querySelector('[type="submit"]');
     const contact=form.dataset.contactEmail||'';
-    document.querySelectorAll('a[data-plan]').forEach(link=>link.addEventListener('click',()=>{if(planSelect&&[...planSelect.options].some(option=>option.value===link.dataset.plan))planSelect.value=link.dataset.plan;}));
+    const title=form.querySelector('.form-title'),onlyTalk=form.querySelectorAll('[data-so-conversa]');
+    const trialTitle=title?.textContent||'',trialSend=submit.innerHTML;
+    const talkSend=`${t.talkSend} <span aria-hidden="true">↗</span>`;
+    const motivo=()=>form.querySelector('[name="motivo"]:checked')?.value==='conversa'?'conversa':'avaliacao';
+    const syncMotivo=()=>{const talk=motivo()==='conversa';if(title)title.textContent=talk?t.talkTitle:trialTitle;submit.innerHTML=talk?talkSend:trialSend;onlyTalk.forEach(node=>{node.hidden=!talk;});};
+    const choose=value=>{const radio=form.querySelector(`[name="motivo"][value="${value}"]`);if(radio){radio.checked=true;syncMotivo();}};
+    form.querySelectorAll('[name="motivo"]').forEach(radio=>radio.addEventListener('change',syncMotivo));
+    document.querySelectorAll('a[data-motivo]').forEach(link=>link.addEventListener('click',()=>choose(link.dataset.motivo)));
+    const fromHash=()=>{if(location.hash==='#agendar')choose('conversa');};
+    fromHash();window.addEventListener('hashchange',fromHash);
+    document.querySelectorAll('a[data-plan]').forEach(link=>link.addEventListener('click',()=>{choose('avaliacao');if(planSelect&&[...planSelect.options].some(option=>option.value===link.dataset.plan))planSelect.value=link.dataset.plan;}));
     const showError=(message,withContact)=>{
       error.replaceChildren(document.createTextNode(message));
       if(withContact&&contact){
@@ -51,7 +64,8 @@
       const plan=planSelect?.selectedOptions[0]?.textContent||'';
       const details=[form.elements.pais&&value('pais')?`${t.fCountry}: ${value('pais')}`:'',form.elements.unidades?`${t.fUnits}: ${value('unidades')}`:'',plan?`${t.fPlan}: ${plan}`:''].filter(Boolean).join(' · ');
       const message=[details,value('mensagem')].filter(Boolean).join('\n\n').slice(0,2000);
-      const body={nome:name.slice(0,160),email:email.slice(0,254),empresa:company.slice(0,160),...(value('telefone')?{telefone:value('telefone').slice(0,40)}:{}),...(message?{mensagem:message}:{}),site:String(data.get('site')||'').slice(0,200)};
+      const talk=motivo()==='conversa';
+      const body={nome:name.slice(0,160),email:email.slice(0,254),empresa:company.slice(0,160),motivo:motivo(),...(talk&&value('horario')?{horario:value('horario').slice(0,120)}:{}),...(value('telefone')?{telefone:value('telefone').slice(0,40)}:{}),...(message?{mensagem:message}:{}),site:String(data.get('site')||'').slice(0,200)};
       sending=true;submit.disabled=true;const label=submit.innerHTML;submit.textContent=t.sending;
       try{
         let response;
@@ -60,9 +74,9 @@
         if(response.status===202||response.ok){
           form.classList.add('is-sent');
           sent.replaceChildren();
-          const title=document.createElement('strong');title.textContent=t.sentTitle;
-          const text=document.createElement('p');text.textContent=t.sentText.replace('{email}',email);
-          sent.append(title,text);sent.hidden=false;sent.focus({preventScroll:false});
+          const heading=document.createElement('strong');heading.textContent=talk?t.talkSentTitle:t.sentTitle;
+          const text=document.createElement('p');text.textContent=(talk?t.talkSentText:t.sentText).replace('{email}',email);
+          sent.append(heading,text);sent.hidden=false;sent.focus({preventScroll:false});
           return;
         }
         showError(response.status===429?t.tooMany:response.status===400?t.invalid:t.failed,response.status!==400);

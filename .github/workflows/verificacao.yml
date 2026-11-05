@@ -19,7 +19,11 @@ on:
   workflow_dispatch:
     inputs:
       capturas_ios:
-        description: 'Só o iOS: fotografa as telas principais do app (demonstração) para avaliação visual'
+        description: 'Só o iOS: fotografa as telas principais do app (demonstração) e desenha a Live Activity para avaliação visual'
+        type: boolean
+        default: false
+      capturas_android:
+        description: 'Só o Android: fotografa a Live Update de verdade (barra de status e aba de notificações) num emulador com Android 16'
         type: boolean
         default: false
 
@@ -49,14 +53,20 @@ jobs:
           fetch-depth: 0
       # No PR, o checkout é o merge com a base, e HEAD^1 é a base; no push, a
       # base é o commit anterior. No workflow_dispatch não há base: tudo roda.
-      # Capturas do iOS sob demanda: só os dois jobs do iOS rodam.
+      # Capturas do iOS sob demanda: só os dois jobs do iOS rodam. Capturas do
+      # Android: só o job `android-capturas` (os outros jobs do Android se
+      # pulam no disparo com capturas_android). Os dois juntos valem.
       - id: areas
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
           CAPTURAS_IOS: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios || false }}
+          CAPTURAS_ANDROID: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_android || false }}
         run: |
-          if [ "$CAPTURAS_IOS" = "true" ]; then
-            printf '%s\n' android=false nucleo=false ios=true api=false banco=false e2e=false instalacao=false | tee -a "$GITHUB_OUTPUT"
+          if [ "$CAPTURAS_IOS" = "true" ] || [ "$CAPTURAS_ANDROID" = "true" ]; then
+            ios=false; android=false
+            [ "$CAPTURAS_IOS" = "true" ] && ios=true
+            [ "$CAPTURAS_ANDROID" = "true" ] && android=true
+            printf '%s\n' "android=$android" nucleo=false "ios=$ios" api=false banco=false e2e=false instalacao=false | tee -a "$GITHUB_OUTPUT"
           else
             ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
           fi
@@ -316,7 +326,7 @@ jobs:
   android:
     name: Android (Kotlin e Compose)
     needs: mudancas
-    if: needs.mudancas.outputs.android == 'true'
+    if: needs.mudancas.outputs.android == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.capturas_android)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -348,7 +358,7 @@ jobs:
   android-lint:
     name: Android (lint e dependências)
     needs: mudancas
-    if: needs.mudancas.outputs.android == 'true'
+    if: needs.mudancas.outputs.android == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.capturas_android)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -405,7 +415,7 @@ jobs:
   android-aparelho:
     name: Android no emulador (fatia ${{ matrix.fatia }}/2)
     needs: mudancas
-    if: needs.mudancas.outputs.android == 'true'
+    if: needs.mudancas.outputs.android == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.capturas_android)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -536,6 +546,126 @@ jobs:
             ${{ runner.temp }}/emulador
             ${{ runner.temp }}/compilacao.log
             ${{ runner.temp }}/api-local.log
+          if-no-files-found: ignore
+          retention-days: 5
+
+  # Disparo manual com capturas_android: a Live Update de verdade, fotografada
+  # pela própria tela do aparelho (CapturasDoAvisoTest), para a seção Avisos
+  # do site. Precisa do Android 16 — no Android 14 das fatias acima a
+  # notificação não é promovida e não há pastilha na barra de status. Só este
+  # teste roda; as imagens sobem como artefato curto (3 dias). Mesmo desenho
+  # do `android-aparelho`: compila em segundo plano enquanto o emulador liga, e
+  # o AVD fica em cache com o snapshot. Como fazer e o que sai:
+  # docs/avisos-capturas.md.
+  android-capturas:
+    name: Android 16 no emulador (capturas da Live Update)
+    needs: mudancas
+    if: needs.mudancas.outputs.android == 'true' && github.event_name == 'workflow_dispatch' && inputs.capturas_android
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_EMULADOR: '36'
+      VARIANTE_EMULADOR: google_apis
+      ARGUMENTOS_DO_TESTE: >-
+        -Pandroid.testInstrumentationRunnerArguments.class=br.com.saniflow.CapturasDoAvisoTest
+        -Pandroid.testInstrumentationRunnerArguments.capturas=1
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          cache-read-only: true
+
+      - name: Compilar o app e os testes em segundo plano
+        working-directory: android
+        run: |
+          (
+            ./gradlew assembleDebug assembleDebugAndroidTest $ARGUMENTOS_DO_TESTE > "$RUNNER_TEMP/compilacao.log" 2>&1
+            echo $? > "$RUNNER_TEMP/compilacao.status"
+          ) &
+
+      - name: Liberar disco para o emulador
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h "$HOME" | tail -n 1
+
+      - name: Ligar o KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Instalar o emulador e a imagem do Android 16
+        id: emulador
+        run: |
+          ferramentas/emulador-android.sh instalar
+          echo "versao=$(ferramentas/emulador-android.sh versao)" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurar o AVD
+        id: avd
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.android/avd
+          key: avd-api${{ env.API_EMULADOR }}-${{ env.VARIANTE_EMULADOR }}-x86_64-emulador${{ steps.emulador.outputs.versao }}-v1
+
+      - name: Criar o AVD e gravar o snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        run: ferramentas/emulador-android.sh preparar
+
+      - name: Guardar o AVD
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.android/avd
+          key: ${{ steps.avd.outputs.cache-primary-key }}
+
+      - name: Ligar o emulador
+        run: ferramentas/emulador-android.sh ligar
+
+      - name: Fotografar a Live Update
+        working-directory: android
+        run: |
+          until [ -f "$RUNNER_TEMP/compilacao.status" ]; do sleep 2; done
+          if [ "$(cat "$RUNNER_TEMP/compilacao.status")" != 0 ]; then
+            cat "$RUNNER_TEMP/compilacao.log"
+            exit 1
+          fi
+          falhou=0
+          ./gradlew connectedDebugAndroidTest $ARGUMENTOS_DO_TESTE || falhou=1
+          adb="$ANDROID_HOME/platform-tools/adb"
+          mkdir -p "$RUNNER_TEMP/capturas"
+          "$adb" pull /data/local/tmp/bopra-capturas/. "$RUNNER_TEMP/capturas/" || true
+          "$adb" logcat -d -s BopraCapturas:I > "$RUNNER_TEMP/capturas/diagnostico.txt" || true
+          # Se o processo cair antes dos testes, a causa fica no buffer de falhas;
+          # vai junto das capturas, que sobem mesmo quando o passo falha.
+          "$adb" logcat -d -b crash > "$RUNNER_TEMP/capturas/falhas.txt" || true
+          "$adb" logcat -d -v time AndroidRuntime:E TestRunner:* '*:F' > "$RUNNER_TEMP/capturas/execucao.txt" || true
+          ls -l "$RUNNER_TEMP/capturas"
+          exit $falhou
+
+      - name: Guardar as capturas
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.capturas_android }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: bopra-android-capturas
+          path: ${{ runner.temp }}/capturas
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Guardar os relatórios e o logcat
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: relatorios-android-capturas
+          path: |
+            android/app/build/reports/androidTests
+            ${{ runner.temp }}/emulador
+            ${{ runner.temp }}/compilacao.log
           if-no-files-found: ignore
           retention-days: 5
 
@@ -679,7 +809,9 @@ jobs:
 
       # Disparo manual com capturas_ios: só o teste das capturas, no iPhone e
       # no iPad, e as imagens sobem como artefato curto (3 dias) para a
-      # avaliação visual. O iPad reaproveita a compilação do iPhone; cada
+      # avaliação visual. No iPhone entram também os desenhos da Live Activity
+      # e da Dynamic Island (CapturasDoAoVivoTests, ImageRenderer em @3x sobre
+      # as vistas reais da extensão; docs/avisos-capturas.md). O iPad reaproveita a compilação do iPhone; cada
       # aparelho tem a sua pasta. O iPad roda mesmo se o iPhone falhar, e as
       # capturas que saíram sobem nos dois casos.
       - name: Fotografar as telas principais
@@ -695,6 +827,7 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath build/Capturas.xcresult \
             -only-testing:SaniflowUITests/FluxoDeProducaoTests/testCapturasDasTelas \
+            -only-testing:SaniflowTests/CapturasDoAoVivoTests \
             SANIFLOW_TEST_LOCALHOST=1 \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | xcbeautify || falhou=1

@@ -146,9 +146,10 @@ cartões e navegação simples. Altere os tokens nessa pasta e execute
 Android e iOS.
 
 O [site institucional](site/index.html) apresenta a plataforma em desenvolvimento,
-quatro prévias móveis navegáveis, criadas com a mesma linguagem dos aplicativos
-nativos, a demonstração comercial e a [área do cliente](site/portal/index.html),
-com 13 áreas, demonstração local e interface de conta autenticada. A conta pode gravar
+capturas reais dos aplicativos e do portal com dados de exemplo e a
+[área do cliente](site/portal/index.html), com 13 áreas e interface de conta
+autenticada. Não há demonstração pública (05/11/2026): quem quer conhecer o produto
+começa os 14 dias de avaliação ou agenda uma conversa pelo formulário da landing. A conta pode gravar
 operações selecionadas por um endpoint versionado e auditado. O início Android tem
 captura do emulador; as prévias históricas ficam identificadas. API, migration e portal
 ainda não estão implantados; contas reais, sincronização
@@ -249,7 +250,7 @@ custo total **R$ 49,52**, custo por porção **R$ 1,24**, preço sugerido **R$ 4
 | Design system | Cores, raios e as três famílias do site conferidos contra os dois temas |
 | Telas e notificações | As 12 telas e as 11 superfícies do mockup conferidas peça a peça |
 | Site institucional | Landing page, demo comercial e protótipo web local; domínio público, privacidade e conteúdo comercial final pendentes |
-| Área do cliente web | 13 áreas; demonstração separada de conta por cookie; leitura e gravações selecionadas preparadas, sem implantação |
+| Área do cliente web | 13 áreas; só com conta (sem demonstração pública); leitura e gravações selecionadas preparadas, sem implantação |
 | Plano de arquitetura | Pronto, v1 |
 | Painel web | Leitura autenticada e gravações selecionadas preparadas; plano corretivo ligado à NC com etapas auditáveis; checklist completo, anexos, convites e administração pendentes |
 | API e banco | Serviço Fastify e migração Supabase preparados; não implantados nem ligados a um projeto configurado |
@@ -276,8 +277,10 @@ diagnósticos individuais e não certificam prontidão nem completude da auditor
 
 - **Autenticação de produção.** A tela de entrada existe e valida, e a credencial vai para o
   cofre do sistema — Keystore no Android, Keychain no iOS. O que não existe é o outro lado:
-  `api.bopra.example` não está no ar. Enquanto isso, a entrada de demonstração é um caminho
-  separado e rotulado na tela, sem credencial no cofre. Sai quando o servidor entrar.
+  `api.bopra.example` não está no ar. A entrada de demonstração existe só nos builds de teste
+  (debug no Android, Debug no iOS), sem credencial no cofre; a versão das lojas não a tem e leva
+  quem não tem conta ao formulário do site. A revisão das lojas usa uma conta de revisão
+  ([docs/lojas/contas-de-revisao.md](docs/lojas/contas-de-revisao.md)).
 - **Sincronização contínua no Android e iOS.** No Android, o login autenticado baixa um snapshot
   por bearer e o importa no Room particionado por UUID de conta; o WorkManager atualiza a carteira
   a cada quinze minutos quando há rede e após envios. A demonstração usa arquivo separado. Fichas

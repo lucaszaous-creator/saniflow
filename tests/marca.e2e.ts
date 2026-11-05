@@ -32,7 +32,7 @@ const usosDaMarca = () => {
   return { titulo: document.title, usos };
 };
 
-const PAGINAS = ['/', '/es/', '/guias/', '/guias/manual-de-boas-praticas.html', '/es/guias/', '/demo.html', '/mobile-preview.html', '/portal/'];
+const PAGINAS = ['/', '/es/', '/guias/', '/guias/manual-de-boas-praticas.html', '/es/guias/', '/portal/'];
 const AREAS = ['dashboard', 'temperatures', 'team'];
 
 describe('inventário da marca', { tags: ['marca', 'mapa'] }, () => {

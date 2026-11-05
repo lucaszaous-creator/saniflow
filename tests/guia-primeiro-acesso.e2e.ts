@@ -154,19 +154,34 @@ test('Unidades: Próximo percorre os passos, Concluir fecha e Esc pula', { sessi
   await expect(screen.getByRole('button', 'Nova unidade')).toBeFocused();
 });
 
-test('na demonstração o guia também aparece, e em espanhol com ?lang=es', { tags: ['portal', 'guia'] }, async ({ app, screen, browser }) => {
+// O guia volta a cada pessoa e área ainda não vistas: a chave do "já vi" fica no
+// navegador, e o teste a apaga antes de abrir a área.
+const esquecerGuias = () => Object.keys(localStorage).filter((k) => k.startsWith('bopra-guia-visto')).forEach((k) => localStorage.removeItem(k));
+
+test('na conta o guia de Temperaturas aponta para "Nova medição"', { session: 'rt', tags: ['portal', 'guia'] }, async ({ app, screen, browser }) => {
   await browser.addInitScript(ligarGuia);
-  await app.open('/portal/index.html?demo=1#temperatures');
+  await app.open('/portal/#dashboard');
+  await browser.evaluate(esquecerGuias);
+  await app.open(`/portal/?r=${Date.now()}#temperatures`);
   await expect(screen.getByRole('dialog', 'Registre a leitura aqui')).toBeVisible();
   await expect(browser.locator('.guia-alvo')).toHaveAttribute('data-action', 'new-temperature');
   await screen.getByRole('button', 'Pular guia').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
 
-  await app.open('/portal/index.html?demo=1&lang=es#lots');
-  const balao = screen.getByRole('dialog', 'Registra cada lote aquí');
-  await expect(balao).toContainText('Paso 1 de 2');
-  await expect(balao.getByRole('button', 'Siguiente')).toBeVisible();
+test('na conta em espanhol o guia de lotes fala espanhol', { session: 'cl', tags: ['portal', 'guia'] }, async ({ app, screen, browser }) => {
+  await browser.addInitScript(ligarGuia);
+  await app.open('/portal/#dashboard');
+  await browser.evaluate(esquecerGuias);
+  await app.open(`/portal/?r=${Date.now()}#lots`);
+  // O primeiro passo depende do que a conta pode fazer na área (com "Nuevo lote"
+  // ou só o retiro); o que vale aqui é o balão inteiro em espanhol.
+  const balao = screen.getByRole('dialog');
+  await expect(balao).toContainText('Guía de esta área');
+  await expect(balao).toContainText('Paso 1 de');
   await expect(balao.getByRole('button', 'Saltar guía')).toBeVisible();
+  await balao.getByRole('button', 'Saltar guía').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
 
 // As outras áreas com guia: o primeiro passo abre no controle certo, e o Jev

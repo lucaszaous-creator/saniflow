@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -74,8 +75,20 @@ class ServicoDeResfriamento : Service() {
 
         laco = novoEscopo.launch {
             aplicacao.sessao.reconciliarEscopoDoBanco()
+            // O que estava em andamento na volta anterior, e quem já recebeu o
+            // alerta de prazo estourado (uma vez por resfriamento, não a cada 30 s).
+            var anteriores: Set<Id> = emptySet()
+            val alertados = mutableSetOf<String>()
             while (isActive) {
                 val ativos = aplicacao.repositorioDeTemperaturas.todosAtivos()
+                val agora = Instant.now()
+
+                // O que saiu da lista foi concluído (ou apagado): o fim aparece
+                // por alguns minutos antes de a notificação sumir.
+                val emAndamento = ativos.map { it.id }.toSet()
+                (anteriores - emAndamento).forEach { avisarConclusao(aplicacao, it, agora) }
+                anteriores = emAndamento
+
                 if (ativos.isEmpty()) {
                     encerrar()
                     return@launch
@@ -83,24 +96,59 @@ class ServicoDeResfriamento : Service() {
 
                 // O mais urgente é o que aparece na notificação: quem está mais
                 // perto de estourar o limite.
-                val agora = Instant.now()
                 val maisUrgente = ativos.minByOrNull { resfriamento ->
                     AnaliseDeResfriamento.estado(resfriamento, agora).restante
                 } ?: ativos.first()
 
-                val estado = AnaliseDeResfriamento.estado(maisUrgente, agora)
-                val notificacao = Notificacoes.resfriamentoEmAndamento(
-                    contexto = this@ServicoDeResfriamento,
-                    nomeDoProduto = maisUrgente.nomeDoProduto,
-                    codigoDoLote = maisUrgente.codigoDoLote,
-                    estado = estado,
-                    resfriamentoId = maisUrgente.id
+                val aviso = AvisoDeResfriamento.de(
+                    resfriamento = maisUrgente,
+                    agora = agora,
+                    outrosEmAndamento = ativos.size - 1
+                )
+                promover(
+                    Notificacoes.resfriamentoEmAndamento(
+                        contexto = this@ServicoDeResfriamento,
+                        aviso = aviso,
+                        resfriamentoId = maisUrgente.id,
+                        iniciadoEm = maisUrgente.iniciadoEm
+                    )
                 )
 
-                promover(notificacao)
+                ativos.forEach { resfriamento ->
+                    val doItem = if (resfriamento.id == maisUrgente.id) aviso
+                    else AvisoDeResfriamento.de(resfriamento, agora)
+                    if (doItem.estagio == AvisoDeResfriamento.Estagio.FORA_DO_PRAZO &&
+                        alertados.add(resfriamento.id.valor)
+                    ) {
+                        runCatching {
+                            Notificacoes.publicar(
+                                this@ServicoDeResfriamento,
+                                ID_ALERTA_DE_PRAZO + (resfriamento.id.valor.hashCode() and 0xFFF),
+                                Notificacoes.resfriamentoForaDoPrazo(
+                                    this@ServicoDeResfriamento, doItem, resfriamento.nomeDoProduto, resfriamento.id
+                                )
+                            )
+                        }
+                    }
+                }
 
                 delay(INTERVALO_DE_ATUALIZACAO)
             }
+        }
+    }
+
+    private suspend fun avisarConclusao(aplicacao: SaniflowApp, id: Id, agora: Instant) {
+        val concluido = runCatching {
+            aplicacao.repositorioDeTemperaturas.resfriamento(id).first()
+        }.getOrNull() ?: return
+        if (concluido.concluidoEm == null) return
+        val aviso = AvisoDeResfriamento.de(concluido, agora)
+        runCatching {
+            Notificacoes.publicar(
+                this,
+                Notificacoes.ID_RESFRIAMENTO_CONCLUIDO,
+                Notificacoes.resfriamentoConcluido(this, aviso, concluido.id)
+            )
         }
     }
 
@@ -127,6 +175,9 @@ class ServicoDeResfriamento : Service() {
          * vivo sem custar bateria perceptível.
          */
         private const val INTERVALO_DE_ATUALIZACAO = 30_000L
+
+        /** Faixa dos alertas de prazo estourado, um id por resfriamento. */
+        private const val ID_ALERTA_DE_PRAZO = 4100
 
         fun iniciar(contexto: Context) {
             val intencao = Intent(contexto, ServicoDeResfriamento::class.java)

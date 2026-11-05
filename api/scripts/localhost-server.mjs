@@ -95,9 +95,9 @@ const server=createServer(async(req,res)=>{
       return res.end(req.method==='HEAD'?undefined:content.subarray(inicio,fim+1));
     }
     res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store',
-      'X-Content-Type-Options':'nosniff','X-Frame-Options':pathname==='/mobile-preview.html'?'SAMEORIGIN':'DENY',
+      'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       // Mirror the production policy while allowing the explicit loopback API.
-      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors "+(pathname==='/mobile-preview.html'?"'self'":"'none'")});res.end(req.method==='HEAD'?undefined:content);
+      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"});res.end(req.method==='HEAD'?undefined:content);
   }catch{res.writeHead(404);res.end('Arquivo local não encontrado');}
 });
 server.listen(4173,'127.0.0.1',()=>console.log(`Portal http://localhost:4173/portal/ | API http://localhost:8080/health | Auth/banco/cobrança simulados: ${localCredentials.email} / ${localCredentials.senha} | Persistência ${statePath} | Caixa de teste http://localhost:8291 (chave privada em tmp/localhost/local-mail.key)`));

@@ -193,7 +193,8 @@ test('a publicação contém somente o site e mantém o modo de produção', asy
   const { destino } = await publicarRepositorio();
   const modo = { window: {} };
   vm.runInNewContext(await readFile(join(destino, 'deployment.js'), 'utf8'), modo);
-  assert.equal(modo.window.BopraDeployment.demoOnly, false);
+  // Não há demonstração pública: o deployment.js publicado não tem modo de demonstração.
+  assert.equal('demoOnly' in modo.window.BopraDeployment, false);
   const arquivos = await inventario(destino);
   assert.ok(arquivos.length > 20);
   for (const arquivo of arquivos) {
@@ -409,6 +410,8 @@ test('site/lojas.json é válido e os textos do site dizem o mesmo que ele', asy
   }
   for (const arquivo of ['index.html', 'es/index.html']) {
     const texto = await readFile(join(raiz, 'site', arquivo), 'utf8');
-    assert.equal(texto.split(LUGAR_DAS_LOJAS).length - 1, 2, `${arquivo}: lugar dos botões no #app e no rodapé`);
+    // O Google Play em destaque no topo (05/11/2026), na seção #app e no rodapé.
+    assert.equal(texto.split(LUGAR_DAS_LOJAS).length - 1, 3, `${arquivo}: lugar dos botões no topo, no #app e no rodapé`);
+    assert.match(texto, /<div class="hero-store"><div class="store-links" data-lojas><\/div>/, `${arquivo}: o botão da loja fica no topo, logo abaixo das ações`);
   }
 });

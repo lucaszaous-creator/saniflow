@@ -23,8 +23,11 @@ API="${API_EMULADOR:-34}"
 # Imagem AOSP, sem os serviços do Google: o app não usa nenhum, e com eles o
 # launcher, a interface do sistema e o assistente de configuração travavam no
 # runner de 2 núcleos e abriam janelas de "não está respondendo" por cima do
-# app, que perdia o foco no meio do teste.
-IMAGEM="system-images;android-$API;default;x86_64"
+# app, que perdia o foco no meio do teste. As capturas da Live Update (job
+# `android-capturas`) pedem o Android 16 e escolhem a variante pela variável
+# VARIANTE_EMULADOR, porque nem toda versão sai com a imagem AOSP pura.
+VARIANTE="${VARIANTE_EMULADOR:-default}"
+IMAGEM="system-images;android-$API;$VARIANTE;x86_64"
 AVD=bopra-ci
 SDK="${ANDROID_HOME:?ANDROID_HOME não definido}"
 FERRAMENTAS="$SDK/cmdline-tools/latest/bin"

@@ -41,11 +41,10 @@ mutações sem Origin são recusados; CSRF segue obrigatório em mutações. Iss
 dispensa sessão nem autorização por empresa. As leituras não alteram registros
 operacionais; a sessão web pode renovar autenticação e emitir cookies/CSRF, como antes.
 
-A prévia HTML (`/mobile-preview.html`) não aparece mais na landing desde 05/11/2026:
-as telas de lá são capturas reais em WebP (`site/screens/`). Somente
-`/mobile-preview.html` permite incorporação da mesma origem
-(`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`). As demais páginas mantêm
-`DENY`/`'none'`. A [documentação de headers do Caddy](https://caddyserver.com/docs/caddyfile/directives/header)
+A prévia HTML (`/mobile-preview.html`) e a demonstração (`/demo.html`,
+`/portal/?demo=1`) saíram do site em 05/11/2026: as telas da landing são capturas
+reais em WebP (`site/screens/`), e os endereços antigos voltam para `/` com 301 no
+`Caddyfile`. Todas as páginas mantêm `DENY`/`'none'`. A [documentação de headers do Caddy](https://caddyserver.com/docs/caddyfile/directives/header)
 descreve esses matchers; nenhuma injeção indiscriminada de Origin foi adicionada.
 
 ## Imagens, vídeo e histórico

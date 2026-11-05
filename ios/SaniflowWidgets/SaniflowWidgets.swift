@@ -19,150 +19,75 @@ struct SaniflowWidgets: WidgetBundle {
     }
 }
 
-// MARK: - Paleta
+// MARK: - Paleta dos widgets da tela de início
 
-/// A paleta é repetida aqui de propósito.
-///
-/// A extensão não pode importar o alvo do aplicativo, e mover o tema inteiro para
-/// o pacote de domínio arrastaria SwiftUI para dentro dele. São seis cores; a
-/// duplicação custa menos que a dependência.
+/// Os widgets da tela de início usam o fundo do sistema e só duas cores de
+/// estado, do design system: `ok` e `critico`. A paleta das Live Activities,
+/// que são cartões escuros, é `AoVivoPaleta` (AoVivo/VistasAoVivo.swift).
 private enum Cor {
     static let verde = Color(red: 0x0B / 255, green: 0x6B / 255, blue: 0x4C / 255)
-    static let verdeClaro = Color(red: 0x54 / 255, green: 0xC8 / 255, blue: 0x9C / 255)
-    static let vermelho = Color(red: 0xA3 / 255, green: 0x20 / 255, blue: 0x17 / 255)
-    static let ambar = Color(red: 0x8A / 255, green: 0x5A / 255, blue: 0x00 / 255)
-    static let tinta = Color(red: 0x0D / 255, green: 0x12 / 255, blue: 0x11 / 255)
-    static let tinta3 = Color(red: 0x79 / 255, green: 0x82 / 255, blue: 0x7F / 255)
+    static let vermelho = Color(red: 0xB4 / 255, green: 0x23 / 255, blue: 0x18 / 255)
 }
 
 // MARK: - Resfriamento
 
 /// Resfriamento na tela de bloqueio e na Dynamic Island.
 ///
-/// Os três estados da ilha são desenhados separadamente porque cada um tem um
-/// espaço muito diferente: o mínimo cabe um ícone, o compacto cabe um número, e o
-/// expandido cabe o processo inteiro. Reaproveitar o mesmo desenho nos três faz o
-/// texto sumir no menor deles.
+/// Cada apresentação responde à pergunta que cabe no espaço dela:
+/// - tela de bloqueio: o processo inteiro (estágio, produto, temperatura,
+///   queda, prazo e o botão de registrar);
+/// - ilha expandida: o mesmo, sem o cabeçalho, nas três regiões;
+/// - ilha compacta: a marca à esquerda e, à direita, o tempo que falta (ou o
+///   atraso, ou a temperatura final);
+/// - ilha mínima: um anel com a queda de temperatura na cor do estágio.
+///
+/// As vistas estão em `AoVivo/VistasAoVivo.swift`, compiladas também no alvo
+/// de testes, que as desenha para as capturas do site.
 struct ResfriamentoAoVivo: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AtributosDeResfriamento.self) { contexto in
-            TelaDeBloqueioDoResfriamento(contexto: contexto)
-                .activityBackgroundTint(Color.black.opacity(0.55))
-                .activitySystemActionForegroundColor(Cor.verdeClaro)
+            AoVivoResfriamentoBloqueio(
+                atributos: contexto.attributes,
+                estado: contexto.state,
+                registrar: Self.endereco(contexto.attributes)
+            )
+            .activityBackgroundTint(AoVivoPaleta.noite)
+            .activitySystemActionForegroundColor(AoVivoPaleta.noiteTexto)
+            .widgetURL(Self.endereco(contexto.attributes))
         } dynamicIsland: { contexto in
             DynamicIsland {
-                // ── Expandido ────────────────────────────────────────────
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Resfriamento")
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Cor.tinta3)
-                        Text(contexto.attributes.nomeDoProduto)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                        if let lote = contexto.attributes.codigoDoLote {
-                            Text(lote)
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(Cor.tinta3)
-                        }
-                    }
-                    .padding(.leading, 4)
+                    AoVivoResfriamentoIlhaEsquerda(atributos: contexto.attributes)
                 }
-
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(contexto.state.temperaturaFormatada)
-                            .font(.system(size: 26, weight: .medium, design: .monospaced))
-                            .foregroundStyle(contexto.state.estourado ? Cor.vermelho : .primary)
-                        Text("alvo \(contexto.attributes.alvoFormatado)")
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(Cor.tinta3)
-                    }
-                    .padding(.trailing, 4)
+                    AoVivoResfriamentoIlhaDireita(atributos: contexto.attributes, estado: contexto.state)
                 }
-
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        ProgressView(value: min(max(contexto.state.progresso, 0), 1))
-                            .tint(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
-                        HStack {
-                            // O sistema conta o tempo sozinho a partir da data
-                            // limite: o aplicativo não precisa publicar uma
-                            // atualização por minuto só para o relógio andar.
-                            Text(timerInterval: Date.now...contexto.state.limite, countsDown: true)
-                                .font(.system(size: 13, weight: .medium, design: .monospaced))
-                                .foregroundStyle(contexto.state.estourado ? Cor.vermelho : .primary)
-                            Text("restantes")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Cor.tinta3)
-                            Spacer()
-                            Link(destination: URL(string: "bopra://resfriamento/\(contexto.attributes.resfriamentoId)")!) {
-                                Text("Registrar medição")
-                                    .font(.system(size: 12, weight: .medium))
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 4)
+                    AoVivoResfriamentoIlhaBase(
+                        atributos: contexto.attributes,
+                        estado: contexto.state,
+                        registrar: Self.endereco(contexto.attributes)
+                    )
                 }
             } compactLeading: {
-                // ── Compacto ─────────────────────────────────────────────
-                Image(systemName: contexto.state.estourado ? "exclamationmark.triangle.fill" : "thermometer.snowflake")
-                    .foregroundStyle(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
+                AoVivoResfriamentoCompactoEsquerda()
             } compactTrailing: {
-                Text(timerInterval: Date.now...contexto.state.limite, countsDown: true)
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
-                    .frame(maxWidth: 44)
-                    .foregroundStyle(contexto.state.estourado ? Cor.vermelho : .primary)
+                AoVivoResfriamentoCompactoDireita(atributos: contexto.attributes, estado: contexto.state)
             } minimal: {
-                // ── Mínimo ───────────────────────────────────────────────
-                Image(systemName: "thermometer.snowflake")
-                    .foregroundStyle(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
+                AoVivoResfriamentoMinimo(atributos: contexto.attributes, estado: contexto.state)
             }
-            .widgetURL(URL(string: "bopra://resfriamento/\(contexto.attributes.resfriamentoId)"))
-            .keylineTint(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
+            .widgetURL(Self.endereco(contexto.attributes))
+            .keylineTint(
+                AoVivoPaleta.cor(
+                    contexto.state.painel(alvo: contexto.attributes.temperaturaAlvo, agora: .now).estagio
+                )
+            )
         }
     }
-}
 
-private struct TelaDeBloqueioDoResfriamento: View {
-    let contexto: ActivityViewContext<AtributosDeResfriamento>
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(contexto.state.estourado ? "Resfriamento fora do limite" : "Resfriamento em andamento")
-                        .font(.system(size: 15, weight: .semibold))
-                    Text(
-                        [contexto.attributes.nomeDoProduto, contexto.attributes.codigoDoLote]
-                            .compactMap { $0 }
-                            .joined(separator: " · ")
-                    )
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(contexto.state.temperaturaFormatada)
-                    .font(.system(size: 30, weight: .medium, design: .monospaced))
-                    .foregroundStyle(contexto.state.estourado ? Cor.vermelho : .primary)
-            }
-
-            ProgressView(value: min(max(contexto.state.progresso, 0), 1))
-                .tint(contexto.state.estourado ? Cor.vermelho : Cor.verdeClaro)
-
-            HStack {
-                Text(timerInterval: Date.now...contexto.state.limite, countsDown: true)
-                    .font(.system(size: 14, weight: .medium, design: .monospaced))
-                Text("restantes · meta \(contexto.attributes.alvoFormatado)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(contexto.attributes.nomeDaUnidade)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(14)
+    /// A tela do resfriamento no aplicativo, onde a medição é registrada.
+    static func endereco(_ atributos: AtributosDeResfriamento) -> URL? {
+        URL(string: "bopra://resfriamento/\(atributos.resfriamentoId)")
     }
 }
 
@@ -171,56 +96,59 @@ private struct TelaDeBloqueioDoResfriamento: View {
 struct VisitaAoVivo: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AtributosDeVisita.self) { contexto in
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(contexto.state.relatorioEnviado ? "Relatório enviado ao cliente" : "Visita em andamento")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text("\(contexto.attributes.nomeDaUnidade) · \(contexto.attributes.nomeDoRoteiro)")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if let score = contexto.state.score {
-                        Text("\(score)%")
-                            .font(.system(size: 24, weight: .medium, design: .monospaced))
-                            .foregroundStyle(score >= 85 ? Cor.verdeClaro : Cor.ambar)
-                    }
-                }
-                ProgressView(value: contexto.state.progresso).tint(Cor.verdeClaro)
-                Text("\(contexto.state.itensRespondidos) de \(contexto.state.totalDeItens) itens")
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(14)
-            .activityBackgroundTint(Color.black.opacity(0.55))
+            AoVivoVisitaBloqueio(atributos: contexto.attributes, estado: contexto.state)
+                .activityBackgroundTint(AoVivoPaleta.noite)
+                .activitySystemActionForegroundColor(AoVivoPaleta.noiteTexto)
+                .widgetURL(URL(string: "bopra://checklist/\(contexto.attributes.visitaId)"))
         } dynamicIsland: { contexto in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(contexto.attributes.nomeDaUnidade)
-                        .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(1)
-                        .padding(.leading, 4)
+                    HStack(spacing: 8) {
+                        AoVivoMarca(lado: 26)
+                        Text(contexto.attributes.nomeDaUnidade)
+                            .font(AoVivoLetra.titulo(16))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(Color.white)
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text("\(contexto.state.itensRespondidos)/\(contexto.state.totalDeItens)")
-                        .font(.system(size: 18, weight: .medium, design: .monospaced))
+                        .font(AoVivoLetra.dado(20))
+                        .foregroundStyle(Color.white)
+                        .lineLimit(1)
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ProgressView(value: contexto.state.progresso)
-                        .tint(Cor.verdeClaro)
-                        .padding(.horizontal, 4)
+                    VStack(alignment: .leading, spacing: 8) {
+                        AoVivoBarra(
+                            progresso: contexto.state.progresso,
+                            cor: contexto.state.relatorioEnviado ? AoVivoPaleta.menta : AoVivoPaleta.acentoNoEscuro
+                        )
+                        HStack {
+                            Text(contexto.attributes.nomeDoRoteiro)
+                                .font(AoVivoLetra.texto(13))
+                                .foregroundStyle(AoVivoPaleta.noiteTexto)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            AoVivoVisitaSelo(estado: contexto.state)
+                        }
+                    }
+                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "checklist").foregroundStyle(Cor.verdeClaro)
+                AoVivoMarca(lado: 20)
             } compactTrailing: {
-                Text("\(contexto.state.itensRespondidos)")
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                Text("\(contexto.state.itensRespondidos)/\(contexto.state.totalDeItens)")
+                    .font(AoVivoLetra.contagem(14))
+                    .foregroundStyle(contexto.state.relatorioEnviado ? AoVivoPaleta.menta : Color.white)
+                    .lineLimit(1)
             } minimal: {
-                Image(systemName: "checklist").foregroundStyle(Cor.verdeClaro)
+                Image(systemName: contexto.state.relatorioEnviado ? "checkmark" : "checklist")
+                    .foregroundStyle(contexto.state.relatorioEnviado ? AoVivoPaleta.menta : AoVivoPaleta.acentoNoEscuro)
             }
             .widgetURL(URL(string: "bopra://checklist/\(contexto.attributes.visitaId)"))
+            .keylineTint(AoVivoPaleta.acentoNoEscuro)
         }
     }
 }

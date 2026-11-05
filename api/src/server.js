@@ -920,13 +920,16 @@ app.post('/v1/acesso/trocar-senha',{schema:passwordChangeSchema,config:{rateLimi
 // do portal ou do site (SITE_ORIGIN). Vai para a fila de e-mail, ao endereço
 // comercial (CONTATO_EMAIL, o mesmo que o publicar-site.mjs põe no
 // data-contact-email). `site` é um honeypot: preenchido, 202 sem enfileirar.
-// Responde só {ok:true}; nunca devolve dado de ninguém.
+// Responde só {ok:true}; nunca devolve dado de ninguém. `motivo` diz se a
+// pessoa quer começar a avaliação ou agendar uma conversa (não há demonstração
+// pública); `horario` é o melhor dia e horário para a conversa, em texto livre.
 const notify=notifyImplementation??backend.notify??null;
 const accessRequestText=(min,max)=>({type:'string',minLength:min,maxLength:max,pattern:'^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$'});
 app.post('/v1/web/pedido-acesso',{
   schema:{body:{...jsonObject,required:['nome','email','empresa'],properties:{
     nome:accessRequestText(2,160),email:emailSchema,empresa:accessRequestText(2,160),
-    telefone:{type:'string',maxLength:40,pattern:'^[0-9+()./ -]*$'},mensagem:accessRequestText(0,2000),site:{type:'string',maxLength:200}
+    telefone:{type:'string',maxLength:40,pattern:'^[0-9+()./ -]*$'},mensagem:accessRequestText(0,2000),site:{type:'string',maxLength:200},
+    motivo:{type:'string',enum:['avaliacao','conversa']},horario:accessRequestText(0,120)
   }}},
   config:{rateLimit:{max:5,timeWindow:'15 minutes'}}
 },async(request,reply)=>{
@@ -940,6 +943,7 @@ app.post('/v1/web/pedido-acesso',{
     await notify({tipo:'pedido_acesso',email:contactEmail,responderPara:body.email.trim().toLowerCase(),
       nome:linha(body.nome),empresa:linha(body.empresa),telefone:linha(body.telefone)||null,
       contato:body.email.trim().toLowerCase(),mensagem:String(body.mensagem||'').trim().slice(0,2000)||null,
+      motivo:body.motivo==='conversa'?'conversa':'avaliacao',horario:body.motivo==='conversa'?linha(body.horario)||null:null,
       origem:origin,recebidoEm:new Date().toISOString()});
   }catch{
     request.log.warn('pedido de acesso não enfileirado');

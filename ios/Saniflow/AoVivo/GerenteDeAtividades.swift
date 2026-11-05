@@ -46,7 +46,7 @@ final class GerenteDeAtividades {
         do {
             let atividade = try Activity.request(
                 attributes: atributos,
-                content: .init(state: estado, staleDate: proximaRevisao(agora)),
+                content: .init(state: estado, staleDate: proximaRevisao(estado, agora: agora)),
                 pushType: nil
             )
             return atividade.id
@@ -63,22 +63,24 @@ final class GerenteDeAtividades {
         for atividade in Activity<AtributosDeResfriamento>.activities
         where atividade.attributes.resfriamentoId == resfriamento.id.valor {
             /*
-             Alerta só quando o limite estoura.
+             Alerta só na passagem para o prazo estourado.
 
              Atualização silenciosa é o padrão: um alerta a cada medição faria a
              equipe silenciar a Live Activity inteira, e aí o aviso que importa
-             também some.
+             também some. Depois de estourado, as medições seguintes também
+             atualizam em silêncio — o aviso já foi dado.
              */
-            let alerta: AlertConfiguration? = estado.estourado
+            let jaEstava = atividade.content.state.estourado
+            let alerta: AlertConfiguration? = estado.estourado && !jaEstava
                 ? AlertConfiguration(
-                    title: "Resfriamento fora do limite",
-                    body: "\(resfriamento.nomeDoProduto) passou do tempo previsto",
+                    title: "\(resfriamento.nomeDoProduto) passou do prazo",
+                    body: "O resfriamento não chegou a \(FormatoBr.temperatura(resfriamento.temperaturaAlvo)) no tempo do manual. Meça e registre.",
                     sound: .default
                 )
                 : nil
 
             await atividade.update(
-                ActivityContent(state: estado, staleDate: proximaRevisao(agora)),
+                ActivityContent(state: estado, staleDate: proximaRevisao(estado, agora: agora)),
                 alertConfiguration: alerta
             )
         }
@@ -104,20 +106,34 @@ final class GerenteDeAtividades {
         agora: Date
     ) -> AtributosDeResfriamento.ContentState {
         let analise = AnaliseDeResfriamento.estado(de: resfriamento, agora: agora)
+        let limite = resfriamento.iniciadoEm
+            .addingTimeInterval(Double(resfriamento.limiteEmHoras) * 3600)
         return AtributosDeResfriamento.ContentState(
             temperaturaAtual: analise.temperaturaAtual,
             progresso: analise.progresso,
-            limite: resfriamento.iniciadoEm
-                .addingTimeInterval(Double(resfriamento.limiteEmHoras) * 3600),
-            estourado: analise.situacao == .estourado,
-            concluido: resfriamento.concluidoEm != nil
+            limite: limite,
+            estourado: analise.situacao == .estourado || analise.situacao == .concluidoForaDoPrazo,
+            concluido: resfriamento.concluidoEm != nil,
+            previsaoDeChegada: analise.previsaoDeChegada,
+            concluidoEm: resfriamento.concluidoEm
         )
     }
 
-    /// O sistema marca o conteúdo como velho depois disto e o desenho fica
-    /// esmaecido — o que é honesto: o número parou de ser confiável.
-    private func proximaRevisao(_ agora: Date) -> Date {
-        agora.addingTimeInterval(30 * 60)
+    /// Quando o sistema deve redesenhar a atividade sozinho.
+    ///
+    /// A atividade só recebe estado novo quando alguém mede. Entre uma medição
+    /// e outra, o estágio ainda muda com o relógio: meia hora antes do prazo
+    /// vira "perto do limite", e no prazo vira "fora do prazo". A data de
+    /// revisão é a próxima dessas viradas — o sistema redesenha a atividade ali
+    /// (`isStale`), e o `PainelDeResfriamento` calcula o estágio para aquele
+    /// instante. Depois do prazo, meia hora: o número parou de ser confiável.
+    private func proximaRevisao(_ estado: AtributosDeResfriamento.ContentState, agora: Date) -> Date? {
+        guard !estado.concluido else { return nil }
+        let viradas = [
+            estado.limite.addingTimeInterval(-PainelDeResfriamento.antecedenciaDoLimite),
+            estado.limite
+        ]
+        return viradas.first { $0 > agora } ?? agora.addingTimeInterval(30 * 60)
     }
 
     // MARK: - Visita

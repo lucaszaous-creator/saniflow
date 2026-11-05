@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,10 @@ import br.com.bopra.R
 import br.com.saniflow.core.acesso.CampoDeEntrada
 import br.com.saniflow.core.acesso.ErroDeEntrada
 import br.com.saniflow.core.acesso.PedidoDeEntrada
+import br.com.saniflow.dados.EnderecosDoSite
+import br.com.saniflow.dados.EntradaDeDemonstracao
 import br.com.saniflow.dados.repositorio.RepositorioDeAcesso
+import br.com.bopra.BuildConfig
 import br.com.saniflow.design.BotaoPrimario
 import br.com.saniflow.design.AvisoDeFormulario
 import br.com.saniflow.design.CampoDeFormulario
@@ -151,18 +155,24 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope, aoEsquecer
             )
         }
     }
-    // A demonstração é um link, e não um segundo botão: quem tem conta não deve
-    // hesitar entre duas ações do mesmo peso.
-    val demonstracao: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            HorizontalDivider(color = cores.linha)
-            androidx.compose.material3.TextButton(enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao), onClick = {
-                enviando = true
-                erros = emptyList()
-                escopo.launch { tratar(app.repositorioDeAcesso.entrarEmDemonstracao()) }
-            }) { Text("Explorar a cozinha de exemplo  →", style = MaterialTheme.typography.bodyLarge) }
-            Text("Sem envio ao servidor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+    // O rodapé é um link, e não um segundo botão: quem tem conta não deve
+    // hesitar entre duas ações do mesmo peso. Na versão da loja ele leva quem
+    // ainda não tem conta ao site; a demonstração existe só no debug, para os
+    // testes e as capturas (EntradaDeDemonstracao).
+    val rodape: @Composable () -> Unit = {
+        if (EntradaDeDemonstracao.disponivel) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                HorizontalDivider(color = cores.linha)
+                androidx.compose.material3.TextButton(enabled = !enviando,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao), onClick = {
+                    enviando = true
+                    erros = emptyList()
+                    escopo.launch { tratar(app.repositorioDeAcesso.entrarEmDemonstracao()) }
+                }) { Text("Explorar a cozinha de exemplo", style = MaterialTheme.typography.bodyLarge) }
+                Text("Só no debug. Sem envio ao servidor.", style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+            }
+        } else {
+            PedidoDeConta()
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(cores.papel2)
@@ -184,12 +194,12 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope, aoEsquecer
                     Spacer(Modifier.height(24.dp))
                     campos()
                     Spacer(Modifier.height(32.dp))
-                    demonstracao()
+                    rodape()
                 }
             }
         } else {
             // Tela limpa, sem cartão: a marca e o título abrem a tela, o formulário
-            // vem logo abaixo e a demonstração desce para o rodapé. Com o teclado
+            // vem logo abaixo e o rodapé fica no fim da tela. Com o teclado
             // aberto, a tela rola.
             Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight).padding(horizontal = Medidas.margem, vertical = 24.dp)) {
@@ -202,7 +212,7 @@ fun TelaEntrada(aoEntrar: () -> Unit, escopoDeAcesso: CoroutineScope, aoEsquecer
                 campos()
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.height(24.dp))
-                demonstracao()
+                rodape()
             }
         }
     }
@@ -215,5 +225,42 @@ private fun MarcaDaEntrada() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Image(painterResource(R.drawable.bopra_mark), contentDescription = null, modifier = Modifier.size(44.dp))
         Text("Bopra", style = MaterialTheme.typography.headlineMedium, color = cores.tinta)
+    }
+}
+
+/**
+ * Para quem chegou à entrada sem conta.
+ *
+ * O Bopra não tem demonstração pública: quem quer conhecer pede a avaliação de
+ * 14 dias, sem cartão, ou uma conversa, no formulário do site (a equipe cria o
+ * espaço da empresa). Quem trabalha numa empresa que já usa recebe o convite de
+ * quem cuida da conta.
+ */
+@Composable
+private fun PedidoDeConta() {
+    val cores = LocalCores.current
+    val abrirLink = LocalUriHandler.current
+    val enderecos = remember { EnderecosDoSite(BuildConfig.PORTAL_BASE) }
+    var semNavegador by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = cores.linha)
+        Spacer(Modifier.height(Medidas.espaco))
+        Text("Ainda não tem conta?", style = MaterialTheme.typography.titleMedium, color = cores.tinta)
+        Spacer(Modifier.height(4.dp))
+        Text("Comece a avaliação de 14 dias ou agende uma conversa com a equipe Bopra. " +
+            "Se a sua empresa já usa o Bopra, peça o convite a quem cuida da conta.",
+            style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
+        androidx.compose.material3.TextButton(
+            modifier = Modifier.fillMaxWidth().heightIn(min = PadraoVisual.alturaDaAcao),
+            contentPadding = PaddingValues(vertical = 4.dp),
+            onClick = { semNavegador = runCatching { abrirLink.openUri(enderecos.pedidoDeConta) }.isFailure }
+        ) {
+            Text("Pedir avaliação ou conversa em ${enderecos.siteParaLer}",
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
+        }
+        if (semNavegador) {
+            Text("Nenhum navegador abriu o link. Acesse ${enderecos.siteParaLer} pelo computador.",
+                style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
+        }
     }
 }

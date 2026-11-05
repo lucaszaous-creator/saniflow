@@ -155,7 +155,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda no controle de validade</h2>
 <p>[[BOPRA]] No módulo de <strong>validades e lotes</strong>, a equipe registra produto, lote, data de preparo, validade, forma de conservação e responsável. É possível consultar os lotes por prazo, registrar baixas com motivo e autoria e relacionar a produção às fichas técnicas. Os prazos são definidos pela sua equipe técnica: o Bopra organiza o registro, não substitui o critério do responsável técnico.</p>
-<p>Nesta fase, o Bopra <strong>não imprime etiquetas</strong>; a identificação física continua sendo feita pelo método que a unidade já usa. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>O Bopra também <strong>imprime as etiquetas</strong> dos lotes, com a validade calculada pela regra de cada produto e um QR code que abre o rastreio do lote. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual é o prazo de validade de um alimento preparado e refrigerado?',
@@ -167,7 +167,7 @@ GUIDES.append(dict(
         ('Preciso registrar o descarte de alimentos vencidos?',
          'Sim, é uma boa prática registrar cada descarte com produto, lote, quantidade, motivo e responsável. O registro demonstra que o controle funciona, ajuda o responsável técnico a encontrar as causas das perdas e apoia ajustes de compra e produção. Verifique também se há exigências locais específicas.'),
         ('O Bopra imprime etiquetas de validade?',
-         'Não nesta fase. O Bopra registra produto, lote, data de preparo, validade, forma de conservação e responsável, permite consultar lotes por prazo e registrar baixas com motivo. A identificação física dos alimentos continua sendo feita pelo método que a unidade já utiliza, como etiquetas manuais ou impressora própria.'),
+         'Sim. Em Etiquetar, a equipe escolhe o que foi produzido e quantas etiquetas de cada produto; a validade sai da regra de cada um e o lote fica registrado. A etiqueta traz um QR code que abre o rastreio do lote e sai em impressora térmica por Bluetooth ou Wi-Fi, ou em PDF.'),
     ],
     sources=[S216, SCVS, SANV],
 ))
@@ -236,7 +236,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda no controle de temperatura</h2>
 <p>[[BOPRA]] No Bopra, a equipe registra as <strong>medições por equipamento e por unidade</strong>, com data, hora e autoria. O responsável técnico consulta o histórico e acompanha os desvios; quando necessário, um desvio pode ser tratado como <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a>, com ação corretiva, responsável, prazo e verificação da eficácia. Os resumos disponíveis podem ser exportados em CSV.</p>
-<p>O portal web está disponível para avaliação, e o aplicativo Android está disponível no Google Play; o aplicativo iOS está em validação e ainda não foi publicado na App Store. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>O portal web está disponível para avaliação, e o aplicativo Android está disponível no Google Play; o aplicativo iOS está em validação e ainda não foi publicado na App Store. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual a temperatura correta da geladeira em serviços de alimentação?',
@@ -309,8 +309,14 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda na identificação</h2>
 <p>[[BOPRA]]</p>
-<div class="callout callout-warning"><p><strong>O Bopra não imprime etiquetas nesta fase.</strong> A identificação física dos alimentos continua sendo feita pelo método que a unidade já utiliza, como etiquetas manuais ou impressora própria.</p></div>
-<p>O que o Bopra faz é <strong>registrar</strong> cada produção com lote, data de preparo, validade, forma de conservação e responsável, ligada ao produto e à ficha técnica. A equipe consulta os lotes por prazo e registra as baixas com motivo e autoria, criando um histórico que complementa a etiqueta física. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>No Bopra, a etiqueta <strong>sai do registro da produção</strong>: a equipe escolhe o que foi produzido e quantas etiquetas de cada produto, a validade é calculada pela regra de cada um e o lote fica registrado com data de preparo, conservação e responsável, ligado ao produto e à ficha técnica.</p>
+<ul>
+<li>Várias etiquetas de uma vez, de vários produtos.</li>
+<li>QR code na etiqueta que abre o rastreio do lote.</li>
+<li>Impressora térmica por Bluetooth ou Wi-Fi nos aplicativos Android e iOS, ou PDF para AirPrint, para o aplicativo da impressora e para a impressão do navegador no portal.</li>
+<li>Reimpressão com o motivo registrado no lote, e baixas com motivo e autoria.</li>
+</ul>
+<p>Os prazos de cada produto continuam definidos pelo responsável técnico: o Bopra aplica a regra cadastrada. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Quais informações são obrigatórias na etiqueta de alimentos manipulados?',
@@ -322,7 +328,7 @@ GUIDES.append(dict(
         ('Como definir o prazo de validade que vai na etiqueta?',
          'Use os limites da legislação federal e local como teto e documente no Manual de Boas Práticas os prazos adotados para cada preparação e ingrediente aberto. Para preparações refrigeradas a 4 °C ou menos, a RDC 216/2004 prevê consumo em até 5 dias. O responsável técnico valida os critérios.'),
         ('O Bopra imprime etiquetas?',
-         'Não nesta fase. O Bopra registra lote, data de preparo, validade, forma de conservação e responsável de cada produção, permite consultar lotes por prazo e registrar baixas com motivo. A etiqueta física continua sendo feita pelo método que a unidade já usa, como etiquetas manuais ou impressora própria.'),
+         'Sim. Em Etiquetar, a equipe escolhe o que foi produzido e quantas etiquetas de cada produto; a validade sai da regra de cada um e o lote fica registrado. A etiqueta traz um QR code que abre o rastreio do lote e sai em impressora térmica por Bluetooth ou Wi-Fi, ou em PDF.'),
     ],
     sources=[S216, SCVS, SANV],
 ))
@@ -387,7 +393,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda nas visitas e checklists</h2>
 <p>[[BOPRA]] No Bopra, o responsável técnico ou a consultoria abre <strong>visitas técnicas com checklists</strong>, registra o que foi observado e vincula cada <strong>não conformidade</strong> à visita, com ação corretiva, responsável, prazo e verificação da eficácia. A agenda organiza as próximas visitas, e a área de documentos reúne POPs e materiais da unidade. O histórico pode ser consultado por unidade e os resumos disponíveis podem ser exportados em CSV.</p>
-<p>Nesta fase, o Bopra <strong>não gera dossiê em PDF</strong>. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o Bopra <strong>não gera dossiê em PDF</strong>. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual a diferença entre a RDC 216 e a RDC 275?',
@@ -474,7 +480,7 @@ GUIDES.append(dict(
 <li>Descartar sin registrar motivo ni cantidad, lo que oculta pérdidas recurrentes.</li>
 <li>Copiar plazos de otro país sin confirmar la normativa local.</li>
 </ul>
-''' + ES_BOPRA.format(texto='En la plataforma, el equipo registra lotes con fecha de elaboración, vencimiento, forma de conservación y responsable, consulta los lotes por plazo y registra bajas con motivo y autoría. Bopra no imprime etiquetas en esta fase: la rotulación física sigue con el método que ya usa su cocina.'),
+''' + ES_BOPRA.format(texto='En la plataforma, el equipo registra lotes con fecha de elaboración, vencimiento, forma de conservación y responsable, consulta los lotes por plazo y registra bajas con motivo y autoría. Además, imprime las etiquetas de los lotes, con el vencimiento calculado con la regla de cada producto y un código QR que abre la trazabilidad del lote.'),
     faq=[
         ('¿Cuánto tiempo puede guardarse un alimento preparado en el refrigerador?',
          'Depende del país, del producto y del proceso. En Argentina, el artículo 139 del Código Alimentario Argentino fija que los platos de comida no pueden guardarse más de 24 horas una vez hechos. En otros países, el plazo lo define el responsable técnico según la normativa local, la temperatura de conservación y el tipo de preparación.'),
@@ -485,7 +491,7 @@ GUIDES.append(dict(
         ('¿Hay que registrar el descarte de productos vencidos?',
          'Es una buena práctica en cualquier país y, en algunos casos, una obligación. En Colombia, la Resolución 2674 de 2013 pide guardar los productos vencidos en un área exclusiva y llevar un libro de registro con fecha, cantidad y destino final. Registrar el motivo ayuda además a reducir pérdidas recurrentes.'),
         ('¿Bopra imprime etiquetas de vencimiento?',
-         'No en esta fase. Bopra registra lotes con fecha de elaboración, vencimiento, conservación y responsable, y permite consultar los lotes por plazo y registrar bajas con motivo. La rotulación física sigue con el método que ya usa su cocina. La plataforma está hoy en portugués y la versión en español está en preparación.'),
+         'Sí. En la app, el equipo elige lo que se produjo y cuántas etiquetas de cada producto; el vencimiento sale de la regla de cada uno y el lote queda registrado. La etiqueta lleva un código QR con la trazabilidad del lote. Hoy la plataforma está en portugués; la versión en español está en preparación.'),
     ],
     sources=[CODEX, NOM251, R2674, CAA2],
 ))
@@ -693,7 +699,7 @@ GUIDES.append(dict(
 <li>Mantener la fecha original del fabricante en productos ya abiertos.</li>
 <li>Plazos distintos para la misma preparación, sin un criterio escrito.</li>
 </ul>
-''' + ES_BOPRA.format(texto='Bopra no imprime etiquetas en esta fase: la identificación física sigue con el método que ya usa su cocina, como etiquetas manuales o impresora propia. Lo que hace es registrar cada producción con lote, fecha de elaboración, vencimiento, conservación y responsable, y llevar el historial de bajas con motivo y autoría.'),
+''' + ES_BOPRA.format(texto='En Bopra, la etiqueta sale del registro de producción: el equipo elige lo que se produjo y cuántas etiquetas de cada producto, el vencimiento se calcula con la regla de cada uno y cada lote queda registrado con fecha de elaboración, conservación y responsable. La etiqueta lleva un código QR que abre la trazabilidad del lote, se imprime en impresora térmica por Bluetooth o Wi-Fi o en PDF, y la reimpresión pide el motivo.'),
     faq=[
         ('¿Qué datos debe tener la etiqueta de un alimento preparado?',
          'Como mínimo práctico: nombre del producto, fecha de elaboración o apertura y fecha límite de uso. Muchos servicios agregan forma de conservación, lote y responsable. Las normas de México, Colombia y Argentina exigen identificar los productos almacenados; confirme con la autoridad sanitaria local si pide campos específicos.'),
@@ -704,7 +710,7 @@ GUIDES.append(dict(
         ('¿Cómo definir la fecha límite de uso de la etiqueta?',
          'Use la normativa de su país como límite y deje escritos en el manual de buenas prácticas los plazos de cada preparación e insumo abierto. En Argentina, el artículo 139 del Código Alimentario fija 24 horas para platos de comida ya hechos. El responsable técnico valida los criterios según el proceso y la conservación.'),
         ('¿Bopra imprime etiquetas?',
-         'No en esta fase. Bopra registra lote, fecha de elaboración, vencimiento, conservación y responsable de cada producción, permite consultar los lotes por plazo y registrar bajas con motivo. La etiqueta física sigue con el método que ya usa su cocina. La plataforma está hoy en portugués y la versión en español está en preparación.'),
+         'Sí. En la app, el equipo elige lo que se produjo y cuántas etiquetas de cada producto; el vencimiento sale de la regla de cada uno y el lote queda registrado. La etiqueta lleva un código QR con la trazabilidad del lote. Hoy la plataforma está en portugués; la versión en español está en preparación.'),
     ],
     sources=[CODEX, NOM251, R2674, CAA2, CAA5],
 ))
@@ -894,7 +900,7 @@ GUIDES.append(dict(
 <h3>9. Suporte e implantação</h3>
 <p>Pergunte quem ajuda no cadastro inicial de unidades, equipamentos e equipe, por qual canal o suporte responde e em quanto tempo. A implantação costuma ser a fase em que a ferramenta é abandonada.</p>
 <h3>10. Período de teste com a rotina real</h3>
-<p>Teste por tempo suficiente para cobrir ao menos um ciclo de visita e alguns desvios reais. Avalie o uso pela equipe da cozinha, não só pela demonstração do fornecedor.</p>
+<p>Teste por tempo suficiente para cobrir ao menos um ciclo de visita e alguns desvios reais. Avalie o uso pela equipe da cozinha, não só pela apresentação do fornecedor.</p>
 
 <h2>Que perguntas fazer ao fornecedor?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela: perguntas para o fornecedor">
@@ -918,7 +924,7 @@ GUIDES.append(dict(
 
 <h2>Erros comuns na escolha</h2>
 <ul>
-<li>Decidir pela demonstração, sem testar com a equipe da cozinha.</li>
+<li>Decidir pela apresentação comercial, sem testar com a equipe da cozinha.</li>
 <li>Comparar só o preço mensal, sem contar unidades, membros e crescimento.</li>
 <li>Aceitar checklists prontos sem conferir a norma de origem.</li>
 <li>Ignorar como os dados saem da ferramenta.</li>
@@ -928,8 +934,8 @@ GUIDES.append(dict(
 <h2>Onde o Bopra se encaixa</h2>
 <p>[[BOPRA]] É uma das opções para quem trabalha com boas práticas no Brasil e reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
 <p>Os planos são mensais por organização: Essencial R$ 99 (1 unidade, 3 membros ativos), Profissional R$ 249 (5 unidades, 15 membros) e Rede R$ 599 (20 unidades, 50 membros), com 14 dias de avaliação por organização, sem cartão de crédito.</p>
-<div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; o aplicativo Android, pensado para registrar sem internet, está disponível no Google Play, e o iOS ainda está em validação, fora da App Store. A interface está em português do Brasil.</p></div>
-<p><a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; o aplicativo Android, pensado para registrar sem internet, está disponível no Google Play, e o iOS ainda está em validação, fora da App Store. A interface está em português do Brasil.</p></div>
+<p>As etiquetas saem do registro da produção, com a validade calculada pela regra de cada produto e um QR code que abre o rastreio do lote. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Preciso de um software para cumprir a RDC 216?',
@@ -939,9 +945,9 @@ GUIDES.append(dict(
         ('O que é melhor: preço por usuário ou por organização?',
          'Depende da operação. Preço por usuário favorece equipes pequenas e fixas, mas encarece cozinhas com turnos e rotatividade. Preço por organização costuma ter limites de unidades e membros, mais previsíveis para consultorias e redes. Compare o custo total com o número real de pessoas e unidades, hoje e no próximo ano.'),
         ('Quanto tempo deve durar o teste de um software?',
-         'O suficiente para cobrir ao menos um ciclo de visita técnica e alguns desvios reais, o que costuma levar uma ou duas semanas. Teste com a equipe da cozinha registrando no turno, não só com a demonstração. No Bopra, cada organização tem 14 dias de avaliação, uma única vez, sem cartão de crédito.'),
+         'O suficiente para cobrir ao menos um ciclo de visita técnica e alguns desvios reais, o que costuma levar uma ou duas semanas. Teste com a equipe da cozinha registrando no turno, não só com a apresentação comercial. No Bopra, cada organização tem 14 dias de avaliação, uma única vez, sem cartão de crédito.'),
         ('O que o Bopra ainda não faz?',
-         'Nesta fase, o Bopra não imprime etiquetas e não gera dossiê em PDF; há resumos e exportação em CSV. O aplicativo Android está disponível no Google Play, o iOS ainda não foi publicado na App Store, e o portal web precisa de conexão. A interface está em português, e a versão em espanhol está em acesso antecipado.'),
+         'Nesta fase, o Bopra não gera dossiê em PDF; há resumos e exportação em CSV. O aplicativo Android está disponível no Google Play, o iOS ainda não foi publicado na App Store, e o portal web precisa de conexão. A interface está em português, e a versão em espanhol está em acesso antecipado.'),
     ],
     sources=[S216, SANV],
 ))
@@ -981,7 +987,7 @@ GUIDES.append(dict(
 <h3>9. Soporte e implementación</h3>
 <p>Pregunte quién ayuda a cargar locales, equipos y equipo humano, por qué canal responde el soporte, en qué idioma y en cuánto tiempo. La implementación suele ser la etapa en la que se abandona la herramienta.</p>
 <h3>10. Prueba con la rutina real</h3>
-<p>Pruebe durante el tiempo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales. Evalúe el uso por parte del equipo de cocina, no solo la demostración del proveedor.</p>
+<p>Pruebe durante el tiempo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales. Evalúe el uso por parte del equipo de cocina, no solo la presentación del proveedor.</p>
 
 <h2>¿Qué preguntas hacerle al proveedor?</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: preguntas para el proveedor">
@@ -1005,7 +1011,7 @@ GUIDES.append(dict(
 
 <h2>Errores comunes al elegir</h2>
 <ul>
-<li>Decidir por la demostración, sin probar con el equipo de cocina.</li>
+<li>Decidir por la presentación comercial, sin probar con el equipo de cocina.</li>
 <li>Comparar solo el precio mensual, sin contar locales, miembros y crecimiento.</li>
 <li>Aceptar checklists de otro país sin revisar la norma de origen.</li>
 <li>No preguntar cómo salen los datos de la herramienta.</li>
@@ -1015,7 +1021,7 @@ GUIDES.append(dict(
 <h2>Dónde encaja Bopra</h2>
 <p>[[BOPRA]] Es una de las opciones disponibles y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
 <p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 unidad, 3 miembros activos), Profesional US$49 (5 unidades, 15 miembros) y Red US$119 (20 unidades, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
-<div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no imprime etiquetas ni genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; la app para Android, pensada para registrar sin conexión, está disponible en Google Play, y la de iOS todavía está en validación, fuera de App Store.</p></div>
+<div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; la app para Android, pensada para registrar sin conexión, está disponible en Google Play, y la de iOS todavía está en validación, fuera de App Store.</p></div>
 <p><a href="../index.html">Conozca el acceso anticipado de Bopra en español</a>.</p>
 ''',
     faq=[
@@ -1026,9 +1032,9 @@ GUIDES.append(dict(
         ('¿Qué conviene más: precio por usuario o por organización?',
          'Depende de la operación. El precio por usuario favorece equipos pequeños y estables, pero encarece cocinas con turnos y rotación. El precio por organización suele tener límites de locales y miembros, más previsibles para consultorías y cadenas. Compare el costo total con la cantidad real de personas y locales, y confirme la moneda de cobro.'),
         ('¿Cuánto debe durar la prueba de un software?',
-         'Lo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales, lo que suele llevar una o dos semanas. Pruebe con el equipo de cocina registrando en su turno, no solo con la demostración del proveedor, y verifique que la interfaz y los checklists funcionen en el idioma y la norma de su país.'),
+         'Lo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales, lo que suele llevar una o dos semanas. Pruebe con el equipo de cocina registrando en su turno, no solo con la presentación del proveedor, y verifique que la interfaz y los checklists funcionen en el idioma y la norma de su país.'),
         ('¿Bopra ya está disponible en español?',
-         'Todavía no. Bopra está en acceso anticipado para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación. No imprime etiquetas ni genera informes en PDF; la app para Android está en Google Play y la de iOS todavía no se publicó en App Store. Sumarse a la lista no tiene costo.'),
+         'Todavía no. Bopra está en acceso anticipado para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación. No genera informes en PDF; la app para Android está en Google Play y la de iOS todavía no se publicó en App Store. Sumarse a la lista no tiene costo.'),
     ],
     sources=[CODEX, NOM251, R2674, CAA2],
 ))
@@ -1093,7 +1099,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda</h2>
 <p>[[BOPRA]] É uma das opções de aplicativo para quem decide sair do papel ou da planilha e registra temperaturas por equipamento e unidade, validades e lotes, visitas com checklists e não conformidades com ação corretiva e verificação da eficácia, com autoria e horário em cada registro e exportação de resumos em CSV.</p>
-<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; o aplicativo Android, que registra sem internet, está disponível no Google Play, e o iOS ainda está em validação, fora da App Store. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; o aplicativo Android, que registra sem internet, está disponível no Google Play, e o iOS ainda está em validação, fora da App Store. O Bopra imprime as etiquetas dos lotes, com QR code, mas não gera dossiê em PDF. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Registro de boas práticas em papel é aceito pela vigilância sanitária?',
@@ -1105,7 +1111,7 @@ GUIDES.append(dict(
         ('Posso usar papel e aplicativo ao mesmo tempo?',
          'Sim, e é comum durante a transição. Rodar os dois em paralelo por algumas semanas em uma unidade ajuda a validar o novo meio antes de expandir. Defina qual deles é o registro oficial em cada período e descreva isso no Manual de Boas Práticas, para evitar dados divergentes ou lacunas.'),
         ('O Bopra funciona sem internet?',
-         'O portal web do Bopra precisa de conexão. Os aplicativos Android e iOS foram pensados para registrar sem internet e sincronizar quando a conexão volta, mostrando o estado de cada envio. O Android está disponível no Google Play; o iOS ainda está em validação e não foi publicado na App Store. Nesta fase, o Bopra também não imprime etiquetas.'),
+         'O portal web do Bopra precisa de conexão. Os aplicativos Android e iOS foram pensados para registrar sem internet e sincronizar quando a conexão volta, mostrando o estado de cada envio. O Android está disponível no Google Play; o iOS ainda está em validação e não foi publicado na App Store.'),
     ],
     sources=[S216, SCVS, SANV],
 ))
@@ -1203,7 +1209,7 @@ SECTUR_H = ('Secretaría de Turismo (gob.mx) — Estándar de Manejo Higiénico 
 
 BOPRA_DOCS_PT = '''<h2>Como o Bopra ajuda na documentação</h2>
 <p>[[BOPRA]] {texto}</p>
-<p>Nesta fase, o Bopra <strong>não escreve o manual nem os POPs</strong> e não gera documentos em PDF ou Word: o conteúdo continua sendo responsabilidade da unidade e do responsável técnico. Os resumos disponíveis podem ser exportados em CSV. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o Bopra <strong>não escreve o manual nem os POPs</strong> e não gera documentos em PDF ou Word: o conteúdo continua sendo responsabilidade da unidade e do responsável técnico. Os resumos disponíveis podem ser exportados em CSV. <a href="../index.html#agendar">Agende uma conversa</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 '''
 
 GUIDES.append(dict(
@@ -1808,8 +1814,8 @@ L = {
         nav='<a href="index.html">Guias</a><a class="hide-sm" href="../index.html#planos">Planos</a><a class="header-cta" href="../index.html#contato">Solicitar acesso</a>',
         foot='<p>Segurança alimentar, com contexto.<br>© 2026 Bopra. Produto em desenvolvimento.</p>',
         foot_nav_label='Navegação do rodapé',
-        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../portal/index.html?demo=1">Demonstração</a><a href="../sobre.html">Sobre o Bopra</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
-        cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Organize esses registros no Bopra</h2><p>Visitas, não conformidades, temperaturas, validades e lotes no mesmo contexto, por unidade. 14 dias de avaliação por organização.</p><div class="cta-actions"><a class="cta-primary" href="../index.html#planos">Conhecer os planos</a><a class="cta-secondary" href="../index.html#contato">Falar com a equipe</a></div></aside>\n',
+        foot_nav='<a href="index.html">Guias</a><a href="../index.html#plataforma">Plataforma</a><a href="../index.html#planos">Planos</a><a href="../index.html#contato">Contato</a><a href="../index.html#agendar">Agendar uma conversa</a><a href="../sobre.html">Sobre o Bopra</a><a href="../privacidade.html">Privacidade</a><a href="../termos.html">Termos de uso</a><a href="../es/guias/index.html" hreflang="es" lang="es">Guías en español</a>',
+        cta='<aside class="cta-box" aria-labelledby="cta-titulo"><h2 id="cta-titulo">Organize esses registros no Bopra</h2><p>Visitas, não conformidades, temperaturas, validades, lotes e etiquetas no mesmo contexto, por unidade. 14 dias de avaliação por organização.</p><div class="cta-actions"><a class="cta-primary" href="../index.html#planos">Conhecer os planos</a><a class="cta-secondary" href="../index.html#agendar">Agendar uma conversa</a></div></aside>\n',
         crumb_label='Você está em', guides='Guias', published='Publicado em', updated='Atualizado em',
         answer='Resposta rápida', faq='Perguntas frequentes', sources='Fontes',
         sources_note='Confira sempre o texto oficial vigente e eventuais atualizações das normas citadas.',
