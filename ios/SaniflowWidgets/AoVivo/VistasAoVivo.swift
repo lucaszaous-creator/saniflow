@@ -85,6 +85,16 @@ enum AoVivoLetra {
     static func contagem(_ tamanho: CGFloat) -> Font {
         .custom("JetBrainsMono-Medium", size: tamanho, relativeTo: .footnote)
     }
+
+    /// `21 °C` com o número na fonte de dados e a unidade em Figtree: na
+    /// monoespaçada o espaço e o grau ocupam uma coluna cada e a unidade
+    /// ficava solta do número ("21  °C").
+    static func temperatura(_ valor: String, numero: Font, unidade: Font) -> Text {
+        guard let corte = valor.range(of: " °") else { return Text(valor).font(numero) }
+        let digitos = String(valor[valor.startIndex..<corte.lowerBound])
+        let sufixo = String(valor[corte.upperBound...])
+        return Text(digitos).font(numero) + Text("\u{2009}°" + sufixo).font(unidade)
+    }
 }
 
 // MARK: - Peças
@@ -248,8 +258,7 @@ struct AoVivoResfriamentoBloqueio: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    Text(painel.temperatura)
-                        .font(AoVivoLetra.dado(28))
+                    AoVivoLetra.temperatura(painel.temperatura, numero: AoVivoLetra.dado(28), unidade: AoVivoLetra.rotulo(22))
                         .foregroundStyle(painel.estagio == .foraDoPrazo ? cor : Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -358,8 +367,7 @@ struct AoVivoResfriamentoIlhaDireita: View {
     var body: some View {
         let painel = estado.painel(alvo: atributos.temperaturaAlvo, agora: agora)
         VStack(alignment: .trailing, spacing: 1) {
-            Text(painel.temperatura)
-                .font(AoVivoLetra.dado(24))
+            AoVivoLetra.temperatura(painel.temperatura, numero: AoVivoLetra.dado(24), unidade: AoVivoLetra.rotulo(19))
                 .foregroundStyle(painel.estagio == .foraDoPrazo ? AoVivoPaleta.coral : Color.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -433,8 +441,7 @@ struct AoVivoResfriamentoCompactoDireita: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 56)
             } else {
-                Text(painel.temperatura)
-                    .font(AoVivoLetra.contagem(14))
+                AoVivoLetra.temperatura(painel.temperatura, numero: AoVivoLetra.contagem(14), unidade: AoVivoLetra.rotulo(12))
                     .foregroundStyle(cor)
                     .lineLimit(1)
             }
