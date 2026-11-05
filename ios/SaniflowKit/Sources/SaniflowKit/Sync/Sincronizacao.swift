@@ -9,16 +9,20 @@ public enum TipoDeAlteracao: String, Codable, CaseIterable, Sendable {
 public enum Entidade: String, Codable, CaseIterable, Sendable {
     case unidade, profissional
     case produto, equipamento, local, insumo, fichaTecnica
+    /// Modelo de visita: vale para a organização e sobe com os cadastros.
+    case roteiro
     case lote, medicao, resfriamento, visita, documento, compromisso
     case movimentoDeLote, respostaDeVisita, naoConformidade
+    /// Ocorrência (G8): cita lotes, então sobe depois deles.
+    case ocorrencia
     case anexo
 
     public var ordemDeEnvio: Int {
         switch self {
         case .unidade, .profissional: 0
-        case .produto, .equipamento, .local, .insumo, .fichaTecnica: 1
+        case .produto, .equipamento, .local, .insumo, .fichaTecnica, .roteiro: 1
         case .lote, .medicao, .resfriamento, .visita, .documento, .compromisso: 2
-        case .movimentoDeLote, .respostaDeVisita, .naoConformidade: 3
+        case .movimentoDeLote, .respostaDeVisita, .naoConformidade, .ocorrencia: 3
         case .anexo: 4
         }
     }
@@ -169,7 +173,7 @@ public enum FilaDeSaida {
     /// curva de resfriamento é o próprio dado.
     public static func colapsarCadastros(_ pendentes: [AlteracaoPendente]) -> [AlteracaoPendente] {
         let colapsaveis: Set<Entidade> = [
-            .unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica
+            .unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica, .roteiro
         ]
 
         var resultado: [AlteracaoPendente] = []

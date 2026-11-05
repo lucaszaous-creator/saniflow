@@ -87,7 +87,14 @@ final class RepositorioDeAcesso {
     func entrarEmDemonstracao() -> Resultado {
         do { try banco.ativarDemonstracao() }
         catch { return .recusado([.servidorIndisponivel]) }
-        guard let profissional = Repositorio(contexto: banco.contêiner.mainContext).profissionais().first else {
+        let todos = Repositorio(contexto: banco.contêiner.mainContext).profissionais()
+        #if DEBUG
+        // Os testes de interface da cozinha entram direto no perfil da equipe.
+        let pedido = ProcessInfo.processInfo.environment["SANIFLOW_UI_PERFIL_DEMO"].map(Perfil.recebidoDaApi)
+        #else
+        let pedido: Perfil? = nil
+        #endif
+        guard let profissional = todos.first(where: { $0.perfil == pedido }) ?? todos.first else {
             return .recusado([.servidorIndisponivel])
         }
         cofre.limpar()
@@ -106,6 +113,26 @@ final class RepositorioDeAcesso {
     /// Limpa o cofre e a sessão, e não o banco. O que foi registrado em campo e
     /// ainda não subiu continua no aparelho: apagar seria perder etiqueta emitida
     /// e foto de não conformidade porque alguém trocou de turno.
+    /// Pessoas da demonstração, para ver o aplicativo com outro perfil.
+    func pessoasDaDemonstracao() -> [Profissional] {
+        guard sessao.emDemonstracao else { return [] }
+        return Repositorio(contexto: banco.contêiner.mainContext).profissionais()
+    }
+
+    /// Troca a pessoa da demonstração: a responsável técnica vê agenda, visitas
+    /// e ações; a equipe da cozinha, produção, validades e temperaturas. A
+    /// unidade é da pessoa, então a escolha de unidade volta a aparecer.
+    func trocarPessoaDaDemonstracao(para profissional: Profissional) {
+        guard sessao.emDemonstracao else { return }
+        sessao.entrar(
+            profissionalId: profissional.id,
+            nome: profissional.nome,
+            registroProfissional: profissional.registroProfissional,
+            perfil: profissional.perfil,
+            emDemonstracao: true
+        )
+    }
+
     func sair() {
         cofre.limpar()
         sessao.sair()

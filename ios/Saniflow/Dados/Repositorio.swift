@@ -66,7 +66,7 @@ final class Repositorio {
         let anteriores = buscarModelos(AlteracaoPendenteLocal.self, ordenadoPor: [SortDescriptor(\.criadaEm)]).filter {
             $0.entidade == entidade.rawValue && ImportadorDeSnapshot.chave(entidade: $0.entidade, id: $0.registroId, corpo: $0.corpo) == chaveDaVersao
         }
-        let cadastro = [Entidade.unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica].contains(entidade)
+        let cadastro = [Entidade.unidade, .profissional, .produto, .equipamento, .local, .insumo, .fichaTecnica, .roteiro].contains(entidade)
         let versao = PlanejamentoDeVersao.proxima(tipo: tipo, cadastro: cadastro, versaoLida: lida, anteriores: anteriores)
         contexto.insert(
             AlteracaoPendenteLocal(

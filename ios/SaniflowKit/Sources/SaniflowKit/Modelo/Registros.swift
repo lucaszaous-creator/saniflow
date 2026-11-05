@@ -574,6 +574,35 @@ public struct RespostaDeVisita: Hashable, Codable, Sendable {
     }
 }
 
+/// Etapa da ação corretiva de um apontamento. O valor bruto é o código da API.
+public enum SituacaoDaAcaoCorretiva: String, Codable, CaseIterable, Sendable {
+    case pendente = "PENDENTE"
+    case emAndamento = "EM_ANDAMENTO"
+    case emVerificacao = "EM_VERIFICACAO"
+    case concluida = "CONCLUIDA"
+
+    public var rotulo: String {
+        switch self {
+        case .pendente: "Pendente"
+        case .emAndamento: "Em andamento"
+        case .emVerificacao: "Aguardando verificação"
+        case .concluida: "Concluída"
+        }
+    }
+}
+
+public enum ResultadoDaEficacia: String, Codable, CaseIterable, Sendable {
+    case eficaz = "EFICAZ"
+    case naoEficaz = "NAO_EFICAZ"
+
+    public var rotulo: String {
+        switch self {
+        case .eficaz: "Eficaz"
+        case .naoEficaz: "Não eficaz"
+        }
+    }
+}
+
 public struct NaoConformidade: Hashable, Codable, Sendable, Identifiable {
     public let id: Id
     public let visitaId: Id
@@ -586,6 +615,24 @@ public struct NaoConformidade: Hashable, Codable, Sendable, Identifiable {
     public let abertaEm: Date
     public var fechadaEm: Date?
 
+    // Ciclo da ação corretiva (plano de ação). Opcionais no Codable: o corpo de
+    // criação continua o mesmo, e um registro antigo, sem estes campos, é lido
+    // como ação pendente.
+    public var acaoCorretiva: String?
+    /// Gravada como veio; `situacaoAcao` dá o padrão `pendente`.
+    public var situacaoDaAcao: SituacaoDaAcaoCorretiva?
+    public var execucaoDescricao: String?
+    public var execucaoEm: Date?
+    public var resultadoEficacia: ResultadoDaEficacia?
+    public var verificacaoDescricao: String?
+    public var verificacaoEm: Date?
+    /// 5W2H do plano de ação (G17), todos opcionais. O quê, quem e quando já
+    /// são `acaoCorretiva`, `responsavel` e `prazo`. Limites em `Acao5W2H`.
+    public var porQue: String?
+    public var onde: String?
+    public var como: String?
+    public var custoEstimadoCentavos: Int64?
+
     public init(
         id: Id = .novo(), visitaId: Id, itemId: Id? = nil, descricao: String,
         gravidade: Gravidade, prazo: Date, responsavel: String, anexos: [Anexo] = [],
@@ -597,6 +644,11 @@ public struct NaoConformidade: Hashable, Codable, Sendable, Identifiable {
     }
 
     public var aberta: Bool { fechadaEm == nil }
+
+    /// Etapa da ação: sem registro gravado, pendente; encerrada, concluída.
+    public var situacaoAcao: SituacaoDaAcaoCorretiva {
+        aberta ? (situacaoDaAcao ?? .pendente) : .concluida
+    }
 
     public func atrasada(hoje: Date, calendario: Calendar = .brasileiro) -> Bool {
         aberta && calendario.startOfDay(for: prazo) < calendario.startOfDay(for: hoje)

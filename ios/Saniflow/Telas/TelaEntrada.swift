@@ -20,6 +20,7 @@ struct TelaEntrada: View {
     @State private var senha = ""
     @State private var erros: [ErroDeEntrada] = []
     @State private var enviando = false
+    @State private var recuperando = false
 
     private var acesso: RepositorioDeAcesso {
         RepositorioDeAcesso(
@@ -82,6 +83,13 @@ struct TelaEntrada: View {
                         identificador: "login.password"
                     )
                     .onChange(of: senha) { erros = [] }
+
+                    Button("Esqueci minha senha") { recuperando = true }
+                        .font(FonteRelativa.botao)
+                        .foregroundStyle(cores.acento)
+                        .frame(minHeight: 44)
+                        .disabled(enviando || servidor.url == nil)
+                        .accessibilityIdentifier("login.recuperar")
 
                     Text("Servidor: \(servidor.valor)")
                         .font(Tipografia.monoMiudo)
@@ -148,6 +156,7 @@ struct TelaEntrada: View {
         }
         .background(cores.papel2)
         .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: $recuperando) { TelaRecuperacao(emailInicial: email) }
     }
 
     private func mensagem(de campo: CampoDeEntrada) -> String? {

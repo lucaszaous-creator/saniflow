@@ -111,6 +111,11 @@ struct SaniflowApp: App {
 /// O QR da etiqueta é uma URL `https://app.saniflow.com.br/l/<id>`: funciona no
 /// navegador de quem não tem o aplicativo e abre direto no rastreio de quem tem.
 /// A Live Activity e o widget usam o esquema `saniflow://`.
+///
+/// As abas mudam com o perfil, como `Rotas.abasDe` no Android. Uma tela que pede
+/// uma área sem aba no perfil atual (a cozinha não tem «Visitas», a responsável
+/// técnica não tem «Validades») abre essa área empilhada sobre «Mais», em vez de
+/// selecionar uma aba que não existe.
 @Observable
 @MainActor
 final class Rota {
@@ -122,24 +127,92 @@ final class Rota {
         case validades
         case agenda
         case documentos
+        // Áreas que são aba num perfil e ficam em «Mais» no outro.
+        case producao
+        case temperaturas
+        case visitas
+        // Telas da responsável técnica e da nutricionista.
+        case planoDeAcao(soAtrasadas: Bool)
+        case ocorrencias
+        case modelos
+        case modelo(Id)
+        case editorDeModelo(EdicaoDeModelo)
+        case minhaConta
     }
 
-    var aba: Aba = .inicio
+    /// Como o editor de modelo abre: `novo`, ou a partir de um modelo existente.
+    enum EdicaoDeModelo: Hashable {
+        case novo
+        case editar(Id)
+        case novaVersao(Id)
+        case duplicar(Id)
+    }
+
+    enum Aba: Hashable { case inicio, producao, validades, temperaturas, visitas, agenda, acoes, mais }
+
+    private var abaEscolhida: Aba = .inicio
     private var pilhas: [Aba: [Destino]] = [:]
+    /// Abas do perfil atual. `nil` antes de a barra aparecer: todas valem.
+    private(set) var abasVisiveis: [Aba]?
+
+    /// A aba selecionada. Pedir uma aba que o perfil não tem abre a área em «Mais».
+    var aba: Aba {
+        get { abaEscolhida }
+        set {
+            guard let abasVisiveis, !abasVisiveis.contains(newValue), abasVisiveis.contains(.mais),
+                  let area = Self.area(da: newValue) else {
+                abaEscolhida = newValue
+                return
+            }
+            abaEscolhida = .mais
+            pilhas[.mais] = [area]
+        }
+    }
+
     var pilha: [Destino] {
         get { pilhas[aba] ?? [] }
         set { pilhas[aba] = newValue }
     }
 
-    enum Aba: Hashable { case inicio, producao, validades, temperaturas, visitas }
-
     func vinculo(da aba: Aba) -> Binding<[Destino]> {
         Binding(get: { self.pilhas[aba] ?? [] }, set: { self.pilhas[aba] = $0 })
     }
 
+    /// A barra do perfil. Um link aberto antes da barra existir, numa área que
+    /// este perfil não tem como aba, passa para «Mais» com a pilha que já tinha.
+    func definirAbas(_ abas: [Aba]) {
+        guard abasVisiveis != abas else { return }
+        abasVisiveis = abas
+        guard !abas.contains(abaEscolhida) else { return }
+        let anterior = abaEscolhida
+        let pilhaAnterior = pilhas[anterior] ?? []
+        pilhas[anterior] = nil
+        if abas.contains(.mais), let area = Self.area(da: anterior) {
+            abaEscolhida = .mais
+            pilhas[.mais] = pilhaAnterior.isEmpty ? [area] : pilhaAnterior
+        } else {
+            abaEscolhida = .inicio
+        }
+    }
+
+    func visivel(_ aba: Aba) -> Bool { abasVisiveis?.contains(aba) ?? true }
+
     func reiniciar() {
         pilhas = [:]
-        aba = .inicio
+        abaEscolhida = .inicio
+    }
+
+    /// A tela que representa a área quando ela não é aba.
+    private static func area(da aba: Aba) -> Destino? {
+        switch aba {
+        case .producao: .producao
+        case .validades: .validades
+        case .temperaturas: .temperaturas
+        case .visitas: .visitas
+        case .agenda: .agenda
+        case .acoes: .planoDeAcao(soAtrasadas: false)
+        case .inicio, .mais: nil
+        }
     }
 
     func abrir(_ url: URL) {
@@ -148,10 +221,15 @@ final class Rota {
         switch destino {
         case .validades:
             aba = .validades
-            pilha = []
+            pilha = visivel(.validades) ? [] : [.validades]
         case .agenda:
-            aba = .inicio
-            pilha = [.agenda]
+            if visivel(.agenda) && abasVisiveis != nil {
+                aba = .agenda
+                pilha = []
+            } else {
+                aba = .inicio
+                pilha = [.agenda]
+            }
         case .documentos:
             aba = .inicio
             pilha = [.documentos]
@@ -164,6 +242,15 @@ final class Rota {
         case .checklist:
             aba = .visitas
             pilha = [destino]
+        case let .planoDeAcao(soAtrasadas):
+            aba = .acoes
+            // Na aba «Ações» a raiz já é o plano; o filtro de atrasadas empilha.
+            pilha = aba == .acoes ? (soAtrasadas ? [destino] : []) : [destino]
+        case .ocorrencias, .modelos, .minhaConta:
+            aba = .mais
+            pilha = [destino]
+        case .producao, .temperaturas, .visitas, .modelo, .editorDeModelo:
+            break
         }
     }
 
@@ -186,6 +273,12 @@ final class Rota {
         case "validades": return .validades
         case "agenda": return .agenda
         case "documentos": return .documentos
+        case "plano-de-acao":
+            let consulta = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            return .planoDeAcao(soAtrasadas: consulta.contains { $0.name == "atrasadas" && $0.value == "true" })
+        case "ocorrencias": return .ocorrencias
+        case "modelos": return .modelos
+        case "minha-conta": return .minhaConta
         default: return nil
         }
     }
