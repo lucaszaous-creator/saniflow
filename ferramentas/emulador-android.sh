@@ -20,7 +20,11 @@
 set -euo pipefail
 
 API="${API_EMULADOR:-34}"
-IMAGEM="system-images;android-$API;google_apis;x86_64"
+# Imagem AOSP, sem os serviços do Google: o app não usa nenhum, e com eles o
+# launcher, a interface do sistema e o assistente de configuração travavam no
+# runner de 2 núcleos e abriam janelas de "não está respondendo" por cima do
+# app, que perdia o foco no meio do teste.
+IMAGEM="system-images;android-$API;default;x86_64"
 AVD=bopra-ci
 SDK="${ANDROID_HOME:?ANDROID_HOME não definido}"
 FERRAMENTAS="$SDK/cmdline-tools/latest/bin"
@@ -118,6 +122,9 @@ ligar() {
   "$ADB" shell settings put global window_animation_scale 0
   "$ADB" shell settings put global transition_animation_scale 0
   "$ADB" shell settings put global animator_duration_scale 0
+  # Janela de erro de outro processo não rouba o foco do app em teste.
+  "$ADB" shell settings put global hide_error_dialogs 1
+  "$ADB" shell settings put secure anr_show_background 0
   "$ADB" shell input keyevent 82 || true
   # O logcat inteiro vai para arquivo e só sobe se o teste falhar.
   nohup "$ADB" logcat -v threadtime > "$REGISTROS/logcat.txt" 2>&1 &

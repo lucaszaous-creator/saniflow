@@ -477,7 +477,7 @@ jobs:
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.android/avd
-          key: avd-api${{ env.API_EMULADOR }}-google_apis-x86_64-emulador${{ steps.emulador.outputs.versao }}-v1
+          key: avd-api${{ env.API_EMULADOR }}-default-x86_64-emulador${{ steps.emulador.outputs.versao }}-v1
 
       - name: Criar o AVD e gravar o snapshot
         if: steps.avd.outputs.cache-hit != 'true'
