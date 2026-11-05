@@ -1,6 +1,7 @@
 package br.com.saniflow.navegacao
 
 import br.com.saniflow.design.Medidas
+import br.com.saniflow.design.sobreAcento
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -709,7 +710,7 @@ private fun NavegacaoLateral(
                     tint = if (atual) frenteAtual else suave)
                 Text(aba.titulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = if (atual) frenteAtual else cores.tinta2)
-                if (numero > 0) Badge(containerColor = cores.critico, contentColor = Color.White) { Text(numero.toString()) }
+                if (numero > 0) Badge(containerColor = cores.critico, contentColor = cores.sobreAcento) { Text(numero.toString()) }
             }
         }
     }
@@ -772,7 +773,7 @@ private fun BarraDeAbas(
                         // O selo é o número que decide abrir a aba: ações atrasadas, lotes de hoje.
                         if (numero > 0) {
                             BadgedBox(badge = {
-                                Badge(containerColor = cores.critico, contentColor = Color.White) { Text(numero.toString()) }
+                                Badge(containerColor = cores.critico, contentColor = cores.sobreAcento) { Text(numero.toString()) }
                             }) {
                                 Icon(iconeDaAba(aba.rota), contentDescription = null, modifier = Modifier.size(21.dp))
                             }

@@ -340,7 +340,7 @@ fun BotaoPrimario(texto: String, modifier: Modifier = Modifier,
         interactionSource = interacao,
         shape = forma,
         colors = ButtonDefaults.buttonColors(containerColor = cores.acento,
-            contentColor = Color.White,
+            contentColor = cores.sobreAcento,
             disabledContainerColor = if (emAndamento) cores.acentoFundo else cores.papel3,
             disabledContentColor = if (emAndamento) cores.acentoForte else cores.tinta4),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {

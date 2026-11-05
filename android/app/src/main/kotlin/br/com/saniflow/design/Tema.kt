@@ -1,6 +1,7 @@
 package br.com.saniflow.design
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -28,7 +29,8 @@ import br.com.bopra.R
  *
  * O padrão da landing: fundo papel morno (`papel2`), cartões brancos com borda
  * `linha`, títulos grandes em Bricolage Grotesque e ação principal em `acento`.
- * A experiência padrão usa o tema claro em qualquer configuração do sistema.
+ * O tema segue o do sistema: claro por padrão e escuro quando o aparelho está
+ * no modo escuro, com as cores escuras de `design-system/tokens.json`.
  */
 @Immutable
 data class CoresSaniflow(
@@ -128,6 +130,13 @@ private val CoresEscuras = CoresSaniflow(
 )
 
 val LocalCores = staticCompositionLocalOf { CoresClaras }
+
+/**
+ * Texto e ícone sobre `acento` cheio (botão primário, opção escolhida, selo
+ * crítico). No tema escuro o `acento` é claro, e o branco perderia o contraste
+ * de 4,5:1; a frente passa a ser o `papel` escuro.
+ */
+val CoresSaniflow.sobreAcento: Color get() = if (escuro) papel else Color.White
 
 /** Raios, espaçamentos e alturas mínimas de toque. */
 object Medidas {
@@ -253,7 +262,7 @@ private val TipografiaSaniflow = Typography(
 
 @Composable
 fun TemaSaniflow(
-    escuro: Boolean = false,
+    escuro: Boolean = isSystemInDarkTheme(),
     conteudo: @Composable () -> Unit
 ) {
     val cores = if (escuro) CoresEscuras else CoresClaras
