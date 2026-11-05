@@ -94,16 +94,14 @@ test('recusa publicar com e-mail provisório, sem canônica ou com hreflang sem 
 const EMPRESA_DE_TESTE = { razao_social: 'Empresa de Teste Ltda.', cnpj: '11222333000181', endereco: 'Rua de Teste, 1, Cidade Teste/SP', foro: 'Cidade Teste/SP', encarregado: 'Pessoa de Teste' };
 const LEGAIS = ['privacidade.html', 'termos.html', 'es/privacidad.html', 'es/terminos.html'];
 
-test('as páginas legais têm cada dado da empresa num marcador que a publicação preenche', async () => {
-  const esperados = { 'privacidade.html': ['razao_social', 'cnpj', 'endereco', 'encarregado'], 'es/privacidad.html': ['razao_social', 'cnpj', 'endereco', 'encarregado'],
-    'termos.html': ['razao_social', 'cnpj', 'endereco', 'foro'], 'es/terminos.html': ['razao_social', 'cnpj', 'endereco', 'foro'] };
+test('as páginas legais publicadas não têm marcador nem dado da empresa a preencher', async () => {
+  // As páginas reais leem como texto definitivo, sem razão social, CNPJ, sede ou
+  // foro em cidade fixa (foro do domicílio do cliente). O mecanismo de
+  // data-empresa continua disponível se a empresa quiser publicar esses dados.
   for (const pagina of LEGAIS) {
     const texto = await readFile(join(raiz, 'site', pagina), 'utf8');
-    const campos = [...new Set([...texto.matchAll(/<span data-empresa="([a-z_]+)">\[a (?:preencher|completar): [^\]<]+\]<\/span>/g)].map(m => m[1]))].sort();
-    assert.deepEqual(campos, [...esperados[pagina]].sort(), pagina);
-    for (const campo of campos) assert.ok(CAMPOS_DA_EMPRESA.includes(campo), campo);
+    assert.doesNotMatch(texto, /data-empresa=|\[a (?:preencher|completar)/, pagina);
   }
-  // O arquivo do repositório tem todos os campos (vazios até a empresa preencher) e não é publicado.
   const arquivo = JSON.parse(await readFile(join(raiz, 'site', DADOS_DA_EMPRESA), 'utf8'));
   for (const campo of CAMPOS_DA_EMPRESA) assert.equal(typeof arquivo[campo], 'string', campo);
 });

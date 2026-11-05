@@ -11,9 +11,7 @@ alguns dias, se ela pedir documento).
 ## Antes de começar
 
 - [ ] A VPS está instalada e a conferência passa (`sudo infra/deploy/conferir-producao.sh`).
-- [ ] As páginas legais publicadas têm os dados da empresa
-      ([dados-da-empresa.md](dados-da-empresa.md)). Sem isso o
-      `configurar-pagamento.sh` recusa a chave de produção.
+- [ ] Os termos das páginas legais estão aprovados ([dados-da-empresa.md](dados-da-empresa.md)).
 - [ ] Ensaio feito com a chave de teste (passo 0).
 
 ## 0. Ensaio com a chave de teste (opcional, recomendado)
@@ -37,7 +35,7 @@ Em stripe.com, com o e-mail da empresa, conclua **Ativar pagamentos**:
 | Pede | O que informar |
 | --- | --- |
 | Tipo de empresa e país | Empresa (pessoa jurídica), Brasil |
-| Dados da empresa | Razão social, CNPJ e endereço: os mesmos de `site/dados-da-empresa.json` |
+| Dados da empresa | Os que a Stripe pede na ativação (ela exige CNPJ para empresa ou CPF para pessoa física) |
 | Representante | Nome, CPF, data de nascimento e endereço de quem responde pela empresa |
 | Site | `https://bopra.com.br` |
 | Descrição do produto | "Software por assinatura para gestão de boas práticas e segurança alimentar em cozinhas profissionais, vendido para empresas." |
@@ -92,7 +90,7 @@ sudo infra/deploy/configurar-pagamento.sh
 Cole a chave `rk_live_...` quando ele pedir (não aparece na tela). Ele:
 
 1. confere que é uma chave restrita de produção e que as páginas legais
-   publicadas têm os dados da empresa;
+   publicadas não têm marcador "[a preencher]";
 2. cria ou acha, pelo `lookup_key` e pela metadata, os produtos e os preços
    mensais em reais (com opção em dólar):
 

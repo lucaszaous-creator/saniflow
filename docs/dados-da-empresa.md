@@ -1,72 +1,28 @@
-# Dados da empresa e termos a aprovar
+# Páginas legais e termos a aprovar
 
 As páginas legais do site (`site/privacidade.html`, `site/termos.html`,
-`site/es/privacidad.html` e `site/es/terminos.html`) já estão escritas. Faltam
-os dados da empresa que vende o Bopra, que só a dona tem, e a aprovação dos
-prazos e das regras que estão nelas.
+`site/es/privacidad.html` e `site/es/terminos.html`) estão completas e leem como
+texto definitivo, em português e em espanhol, **sem** razão social, CNPJ,
+endereço, nome de encarregado ou cidade de foro:
 
-Os dados ficam num arquivo só, **`site/dados-da-empresa.json`**. Na publicação
-(`ferramentas/publicar-site.mjs`, chamado pelo `instalar.sh` e pelo deploy
-automático), cada campo entra nas quatro páginas, em português e em espanhol.
-Ninguém precisa editar o HTML.
+- quem oferece o serviço é "a equipe Bopra", pelo site e pelos aplicativos;
+- o encarregado pelo tratamento de dados (art. 41 da LGPD) é exercido pelo
+  atendimento de privacidade, no e-mail de contato que o `instalar.sh` põe nas
+  páginas a partir do domínio;
+- o foro é o do domicílio do cliente contratante, que não depende de cidade fixa.
 
-## O que acontece enquanto faltar algum dado
+O teste `ferramentas/testar-publicacao.mjs` reprova qualquer marcador
+"[a preencher]" que volte a aparecer nessas páginas.
 
-| Onde | O que se vê |
-| --- | --- |
-| Servidor local e CI | As páginas mostram o marcador, por exemplo `[a preencher: CNPJ]`. Os testes passam. |
-| Publicação em produção (`instalar.sh` com domínio real, deploy automático) | Publica com os marcadores à vista e um aviso no log listando os campos que faltam, para que nenhuma correção deixe de chegar à produção. |
-| Cobrança real (`configurar-pagamento.sh` sem `--teste`) | **Recusa** enquanto as páginas publicadas tiverem marcador: não se vende sem os dados da empresa nos termos. |
-| `conferir-producao.sh` | Avisa enquanto as páginas publicadas tiverem marcador. |
+## Se um dia quiser publicar os dados da empresa
 
-## 1. Os campos
-
-Preencha os valores entre aspas em `site/dados-da-empresa.json`. Os dados vêm
-do cartão CNPJ (Receita Federal) e do contrato social.
-
-| Campo | O que é | Formato | Exemplo de formato (não é dado real) | Onde aparece |
-| --- | --- | --- | --- | --- |
-| `razao_social` | Razão social, como no cartão CNPJ | Texto | `Nome da Empresa Ltda.` | Privacidade §1 e Termos §1 (pt e es) |
-| `cnpj` | CNPJ da empresa | 14 caracteres, com ou sem pontuação. Aceita o CNPJ numérico e o alfanumérico; os dígitos verificadores são conferidos | `00.000.000/0000-00` | Privacidade §1 e Termos §1 (pt e es) |
-| `endereco` | Endereço da sede | Uma linha: logradouro, número, complemento, bairro, cidade/UF e CEP | `Rua Exemplo, 100, sala 1, Bairro, Cidade/UF, CEP 00000-000` | Privacidade §1 e Termos §1 (pt e es) |
-| `foro` | Comarca eleita para disputas | Cidade/UF | `Cidade/UF` | Termos §13 (pt e es) |
-| `encarregado` | Encarregado pelo tratamento de dados pessoais (DPO), art. 41 da LGPD | O **nome** da pessoa ou empresa nomeada, **ou** a palavra `dispensado` (ver abaixo) | `Nome da Pessoa` ou `dispensado` | Privacidade §1 (pt e es) |
-
-Sobre o `encarregado`:
-
-- **Nome:** a página diz "Encarregado pelo tratamento de dados pessoais (art. 41
-  da LGPD): Nome", e o canal continua sendo o e-mail de contato.
-- **`dispensado`:** só para agente de tratamento de pequeno porte (Resolução
-  CD/ANPD nº 2/2022, art. 11: microempresa, empresa de pequeno porte ou startup,
-  sem tratamento de alto risco). A página diz que o encarregado não foi nomeado
-  por esse motivo e que o canal com os titulares é o e-mail de contato. Confirme
-  o enquadramento com o advogado: o Bopra guarda dados de clientes de outras
-  empresas, e é ele quem diz se isso conta como alto risco.
-
-O e-mail de contato (`contato@SEU-DOMINIO`) não entra aqui: o `instalar.sh` já o
-põe nas páginas a partir do domínio.
-
-## 2. Como preencher
-
-O deploy automático só avança o repositório da VPS (`git merge --ff-only`), então
-o arquivo se muda no GitHub, não na VPS:
-
-1. No GitHub, abra `site/dados-da-empresa.json`, clique no lápis (**Edit**) e
-   preencha os cinco campos.
-2. Escolha **Create a new branch** e abra o pull request. O CI confere o arquivo.
-3. Faça o merge. O workflow **Deploy** publica o site com os dados em poucos
-   minutos.
-4. Abra `https://SEU-DOMINIO/termos.html` e `https://SEU-DOMINIO/privacidade.html`
-   e confira os dados nas seções 1 e 13. Faça o mesmo em `/es/terminos.html` e
-   `/es/privacidad.html`.
-
-Para ensaiar antes, na sua máquina:
-
-```bash
-node ferramentas/publicar-site.mjs --dominio https://bopra.com.br --contato contato@bopra.com.br --indexar --destino dist/ensaio
-```
-
-Sem erro, os dados estão completos e o CNPJ é válido.
+O mecanismo fica pronto: coloque `<span data-empresa="campo"></span>` no trecho
+da página e preencha o campo em `site/dados-da-empresa.json` (`razao_social`,
+`cnpj`, `endereco`, `foro` ou `encarregado`). A publicação
+(`ferramentas/publicar-site.mjs`) troca o marcador pelo valor nas páginas, confere
+os dígitos do CNPJ (numérico ou alfanumérico) e aceita `dispensado` no
+encarregado. Com o marcador na página e o campo vazio, a página sai com
+"[a preencher]" e o `configurar-pagamento.sh` recusa o modo real da Stripe.
 
 ## 3. Termos para aprovar
 
@@ -86,7 +42,7 @@ no código (coluna "No sistema").
 | Registros de acesso | Guardados por **6 meses** (Marco Civil, art. 15) | Privacidade §6 | **Ver atenção abaixo** | |
 | Backups | Diários, guardados por **14 dias**; dado excluído some dos backups quando o ciclo se completa | Privacidade §6 e Termos §10 | `infra/deploy/backup.sh` (`BOPRA_BACKUP_DIAS=14`) | |
 | Avaliação | **14 dias**, uma vez por organização, sem cartão | Termos §3 | Sim (avaliação da organização) | |
-| Foro | Comarca do campo `foro`, ressalvado o foro do consumidor | Termos §13 | Não | |
+| Foro | Domicílio do cliente contratante, ressalvado outro foro garantido por lei | Termos §13 | Não | |
 | Idioma que prevalece | Na versão em espanhol, prevalece a versão em português | `es/terminos.html` §12 | Não | |
 
 > **Atenção: registros de acesso.** A política promete guardar os registros de
@@ -100,7 +56,7 @@ no código (coluna "No sistema").
 
 ## 4. Revisão jurídica
 
-Com os campos preenchidos e os termos aprovados, peça a um advogado a revisão das
+Com os termos aprovados, peça a um advogado a revisão das
 quatro páginas publicadas. Registre aqui:
 
 | Data | Advogado(a) e OAB | Versão revisada (data no topo das páginas) | Observações |

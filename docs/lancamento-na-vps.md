@@ -96,8 +96,7 @@ em **[stripe-producao.md](stripe-producao.md)**. Em resumo:
    sudo infra/deploy/configurar-pagamento.sh --teste
    ```
 
-2. Produção, depois de ativar a conta e preencher os dados da empresa nas páginas
-   legais ([dados-da-empresa.md](dados-da-empresa.md)), com uma **chave restrita**
+2. Produção, depois de ativar a conta, com uma **chave restrita**
    (`rk_live_...`) que tenha as permissões listadas em `stripe-producao.md`:
 
    ```bash
@@ -237,16 +236,13 @@ e rode o instalador de novo.
 
 Cada item tem um roteiro curto. Na ordem:
 
-1. **Dados da empresa nas páginas legais** ([dados-da-empresa.md](dados-da-empresa.md)):
-   preencha razão social, CNPJ, sede, foro e encarregado em
-   `site/dados-da-empresa.json` (um arquivo só, que entra nas quatro páginas em
-   português e espanhol) e aprove ou troque os prazos da tabela de lá: 30 dias de
-   aviso antes de reajuste, sem reembolso proporcional, limite de
-   responsabilidade de 12 meses, 15 dias para pedidos de titulares, registros de
-   acesso por 6 meses, backups por 14 dias e a tolerância de 7 dias depois de um
-   pagamento que falhou. Peça a revisão de um advogado. Enquanto faltar dado, a
-   publicação em produção para (a mesma página explica a liberação temporária) e
-   a cobrança real não liga.
+1. **Termos das páginas legais** ([dados-da-empresa.md](dados-da-empresa.md)):
+   as quatro páginas estão completas, sem dado da empresa a preencher. Aprove ou
+   troque os prazos da tabela de lá: 30 dias de aviso antes de reajuste, sem
+   reembolso proporcional, limite de responsabilidade de 12 meses, 15 dias para
+   pedidos de titulares, registros de acesso por 6 meses, backups por 14 dias e a
+   tolerância de 7 dias depois de um pagamento que falhou. Peça a revisão de um
+   advogado.
 2. **Normas:** a RT confere e assina o formulário
    [revisao-tecnica-rdc216.md](revisao-tecnica-rdc216.md), com cada regra, texto
    e prazo sanitário que o sistema usa e onde aparece.

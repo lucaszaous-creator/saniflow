@@ -1,5 +1,5 @@
 {
-  "_como_preencher": "Fonte única dos dados da empresa nas páginas legais (privacidade.html, termos.html, es/privacidad.html, es/terminos.html). Campos e exemplos em docs/dados-da-empresa.md. Enquanto algum campo estiver vazio, a publicação em produção (instalar.sh com domínio real) para com erro.",
+  "_como_preencher": "Opcional. As páginas legais (privacidade.html, termos.html, es/privacidad.html, es/terminos.html) já leem como texto definitivo sem estes dados. Se um dia quiser publicar razão social, CNPJ, sede, foro ou encarregado, coloque <span data-empresa=\"campo\"></span> no trecho da página e preencha aqui (docs/dados-da-empresa.md).",
   "razao_social": "",
   "cnpj": "",
   "endereco": "",
