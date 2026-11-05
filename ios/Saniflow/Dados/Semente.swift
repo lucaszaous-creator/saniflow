@@ -92,6 +92,8 @@ enum Semente {
                 minimo: minimo, maximo: maximo, turnos: turnos
             ))
         }
+        // Manutenção, fornecedores e mural da demonstração (telas de gestão).
+        SementeDeGestao.plantar(em: contexto, agora: agora)
 
         // ── Roteiro ───────────────────────────────────────────────────────
         let roteiro = RoteiroRdc216.roteiro()

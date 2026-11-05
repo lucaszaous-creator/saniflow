@@ -102,6 +102,18 @@ extension EntradaDeMais {
                                       detalhe: "Etiqueta direto na térmica, por Bluetooth ou Wi-Fi",
                                       icone: "printer", abertura: .tela { AnyView(TelaImpressoras()) }))
 
+        for gestaoDaUnidade in EntradasDeGestao.para(perfil) {
+            let grupo: Grupo = switch gestaoDaUnidade.grupo {
+            case .operacao: .operacao
+            case .cadastros: .cadastros
+            case .consulta: .consulta
+            }
+            linhas.append(EntradaDeMais(id: gestaoDaUnidade.destino.rawValue, grupo: grupo,
+                                        titulo: gestaoDaUnidade.titulo, detalhe: gestaoDaUnidade.subtitulo,
+                                        icone: gestaoDaUnidade.simbolo,
+                                        abertura: .tela { AnyView(gestaoDaUnidade.tela()) }))
+        }
+
         entra(true, EntradaDeMais(id: "minhaConta", grupo: .conta, titulo: "Minha conta",
                                   detalhe: resumo.emDemonstracao ? "Demonstração local" : perfil.rotulo,
                                   icone: "person.crop.circle", abertura: .destino(.minhaConta)))

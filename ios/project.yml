@@ -59,6 +59,10 @@ targets:
       # Manifesto de privacidade exigido pela Apple (UserDefaults, sem rastreamento).
       - path: Privacidade/App/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # Catálogo de legislação do portal, lido sem rede e sem segunda cópia,
+      # como os assets do Android (api/test/legislacao.test.js).
+      - path: ../site/portal/dados/legislacao.json
+        buildPhase: resources
     dependencies:
       - package: SaniflowKit
       - target: SaniflowWidgets

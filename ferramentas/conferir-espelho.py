@@ -49,6 +49,9 @@ PARES = [
     ("Plano de ação em 5W2H",
      "core/src/main/kotlin/br/com/saniflow/core/relatorio/Acao5W2H.kt",
      "ios/SaniflowKit/Sources/SaniflowKit/Relatorio/Acao5W2H.swift"),
+    ("Manutenção e calibração",
+     "core/src/main/kotlin/br/com/saniflow/core/manutencao/RegraDeManutencao.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Manutencao/RegraDeManutencao.swift"),
 ]
 
 # Frase voltada à pessoa: começa com maiúscula e termina em pontuação de frase.

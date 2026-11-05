@@ -215,7 +215,7 @@ enum ImportadorDeSnapshot {
                 unidadeDeMedida: medida.sigla, nomeDoLocal: texto(b, "nomeDoLocal"),
                 autorId: autorConhecido ? autorId! : "sem-atribuicao", autorNome: autorConhecido ? autorNome! : "Atribuição indisponível", autorRegistro: autorConhecido ? texto(b, "autorRegistro") : nil,
                 criadoEm: criado, etiquetasImpressas: (b["etiquetasImpressas"] as? Int) ?? 0, pendente: false)
-            l.baixaMotivo = texto(b, "baixaMotivo").map(enumSwift); l.baixaQuantidade = numero(b, "baixaQuantidade")
+            l.baixaMotivo = texto(b, "baixaMotivo").map { MotivoDeBaixa(codigoDaApi: $0)?.rawValue ?? enumSwift($0) }; l.baixaQuantidade = numero(b, "baixaQuantidade")
             l.reservaId = texto(b, "reservaId")
             l.timeZone = fuso
             if let fuso = l.timeZone, TimeZone(identifier: fuso) == nil { throw Falha.campo("timeZone") }

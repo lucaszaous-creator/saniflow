@@ -334,5 +334,8 @@ final class PlanoOcorrenciasEModelosTests: XCTestCase {
         XCTAssertFalse(cliente.contains { $0.id == "impressoras" })
         XCTAssertEqual(cliente.first { $0.id == "ocorrencias" }?.detalhe, "Reclamações e incidentes da unidade")
         XCTAssertEqual(Set(rt.map(\.id)).count, rt.count, "ids repetidos viram identificadores de acessibilidade repetidos")
+        XCTAssertTrue(rt.contains { $0.id == "recolhimento" })
+        XCTAssertTrue(cozinha.contains { $0.id == "equipamentos" })
+        XCTAssertFalse(cozinha.contains { $0.id == "recolhimento" }, "recolhimento é da gestão")
     }
 }

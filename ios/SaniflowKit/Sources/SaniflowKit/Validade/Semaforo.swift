@@ -127,6 +127,10 @@ public enum DegrauDeAlerta: String, Codable, CaseIterable, Sendable {
 public enum MotivoDeBaixa: String, Codable, CaseIterable, Sendable {
     case consumo, transferencia, descartePorVencimento
     case descartePorAvaria, descartePorTemperatura, devolucao
+    /// Lote retirado num recolhimento (recall): saiu porque um insumo ou um lote
+    /// do fornecedor foi recolhido. Conta como perda e só nasce pela tela de
+    /// recolhimento, que registra o insumo, o fornecedor e quem decidiu.
+    case recolhimento
 
     public var rotulo: String {
         switch self {
@@ -136,13 +140,41 @@ public enum MotivoDeBaixa: String, Codable, CaseIterable, Sendable {
         case .descartePorAvaria: "Descarte por avaria"
         case .descartePorTemperatura: "Descarte por desvio de temperatura"
         case .devolucao: "Devolução ao fornecedor"
+        case .recolhimento: "Recolhimento (recall)"
         }
     }
 
     public var contaComoPerda: Bool {
         switch self {
-        case .descartePorVencimento, .descartePorAvaria, .descartePorTemperatura: true
+        case .descartePorVencimento, .descartePorAvaria, .descartePorTemperatura, .recolhimento: true
         case .consumo, .transferencia, .devolucao: false
         }
     }
+
+    /// Os motivos da baixa comum. Recolhimento fica de fora: só a tela de
+    /// recolhimento o usa, com o insumo e o fornecedor na observação.
+    /// O código do motivo no contrato da API e no Kotlin (`MotivoDeBaixa.name`).
+    /// Os três descartes não seguem o nome do caso Swift: lá é
+    /// `DESCARTE_VENCIMENTO`, sem o "POR".
+    public var codigoDaApi: String {
+        switch self {
+        case .consumo: "CONSUMO"
+        case .transferencia: "TRANSFERENCIA"
+        case .descartePorVencimento: "DESCARTE_VENCIMENTO"
+        case .descartePorAvaria: "DESCARTE_AVARIA"
+        case .descartePorTemperatura: "DESCARTE_TEMPERATURA"
+        case .devolucao: "DEVOLUCAO"
+        case .recolhimento: "RECOLHIMENTO"
+        }
+    }
+
+    /// Lê o código da API. Aceita também a grafia antiga que o iOS enviava
+    /// (`DESCARTE_POR_AVARIA`), para os registros que já subiram assim.
+    public init?(codigoDaApi codigo: String) {
+        let normalizado = codigo.uppercased().replacingOccurrences(of: "DESCARTE_POR_", with: "DESCARTE_")
+        guard let motivo = Self.allCases.first(where: { $0.codigoDaApi == normalizado }) else { return nil }
+        self = motivo
+    }
+
+    public static var escolhiveisNaBaixa: [MotivoDeBaixa] { allCases.filter { $0 != .recolhimento } }
 }
