@@ -153,9 +153,15 @@ enum Medidas {
 /// produto usa. Fonte baixada da rede não serve: a cozinha do subsolo não tem
 /// sinal, e a tela não pode mudar de cara quando ele volta.
 ///
-/// Tamanhos fixos, e não estilos dinâmicos, nos números: a leitura de
-/// temperatura e o código de lote precisam caber na linha com qualquer ajuste de
-/// acessibilidade, porque quebrar `−18°C` em duas linhas muda o que a pessoa lê.
+/// Todo tamanho acompanha o ajuste de texto do iPhone (`relativeTo:`): o valor
+/// declarado é o do tamanho padrão do sistema e cresce com o estilo de texto
+/// correspondente. Quem usa letra grande na cozinha é quem mais precisa ler a
+/// validade. Os números em mono seguem em `lineLimit(1)` onde aparecem, porque
+/// quebrar `−18°C` em duas linhas muda o que a pessoa lê; a linha é que se
+/// empilha quando o texto cresce (`PilhaAdaptavel`).
+///
+/// A exceção é a etiqueta desenhada (`EtiquetaDesenhada`): documento impresso
+/// de largura conhecida, que trava o próprio tamanho.
 enum Tipografia {
 
     /// Nomes internos das famílias, como o sistema os registra.
@@ -175,29 +181,29 @@ enum Tipografia {
     /// Títulos e números grandes em Bricolage 700, como na landing. O
     /// espaçamento negativo (−0,03 a −0,045 em) vai na `Text`, com
     /// `Tipografia.apertado(_:)`, porque `Font` não carrega tracking.
-    static let display = Font.custom(Familia.displayNegrito, fixedSize: 34)
-    static let titulo = Font.custom(Familia.displayNegrito, fixedSize: 26)
-    static let secao = Font.custom(Familia.displayNegrito, fixedSize: 22)
+    static let display = Font.custom(Familia.displayNegrito, size: 34, relativeTo: .largeTitle)
+    static let titulo = Font.custom(Familia.displayNegrito, size: 26, relativeTo: .title)
+    static let secao = Font.custom(Familia.displayNegrito, size: 22, relativeTo: .title2)
     /// Número de indicador: `2`, `18/21`, `92`.
-    static let numero = Font.custom(Familia.displayNegrito, fixedSize: 38)
-    static let cabecalhoDeLinha = Font.custom(Familia.corpoSemibold, fixedSize: 16)
-    static let corpo = Font.custom(Familia.corpoRegular, fixedSize: 16)
-    static let corpoMenor = Font.custom(Familia.corpoRegular, fixedSize: 14)
-    static let miudo = Font.custom(Familia.corpoRegular, fixedSize: 13)
+    static let numero = Font.custom(Familia.displayNegrito, size: 38, relativeTo: .largeTitle)
+    static let cabecalhoDeLinha = Font.custom(Familia.corpoSemibold, size: 16, relativeTo: .body)
+    static let corpo = Font.custom(Familia.corpoRegular, size: 16, relativeTo: .body)
+    static let corpoMenor = Font.custom(Familia.corpoRegular, size: 14, relativeTo: .subheadline)
+    static let miudo = Font.custom(Familia.corpoRegular, size: 13, relativeTo: .footnote)
     /// Rótulo de indicador e de campo, em Figtree 600 e caixa normal.
-    static let rotulo = Font.custom(Familia.corpoSemibold, fixedSize: 14)
+    static let rotulo = Font.custom(Familia.corpoSemibold, size: 14, relativeTo: .subheadline)
     /// Texto da pílula de estado: Figtree 600, 13.
-    static let selo = Font.custom(Familia.corpoSemibold, fixedSize: 13)
-    static let botao = Font.custom(Familia.corpoSemibold, fixedSize: 16)
+    static let selo = Font.custom(Familia.corpoSemibold, size: 13, relativeTo: .footnote)
+    static let botao = Font.custom(Familia.corpoSemibold, size: 16, relativeTo: .body)
 
     /// Mono para código de lote, temperatura e qualquer número que se compara.
-    static let mono = Font.custom(Familia.monoMedio, fixedSize: 16)
-    static let monoGrande = Font.custom(Familia.monoMedio, fixedSize: 34)
-    static let monoMedio = Font.custom(Familia.monoMedio, fixedSize: 21)
-    static let monoMiudo = Font.custom(Familia.monoRegular, fixedSize: 11)
-    static let rotuloMono = Font.custom(Familia.monoMedio, fixedSize: 11)
+    static let mono = Font.custom(Familia.monoMedio, size: 16, relativeTo: .body)
+    static let monoGrande = Font.custom(Familia.monoMedio, size: 34, relativeTo: .largeTitle)
+    static let monoMedio = Font.custom(Familia.monoMedio, size: 21, relativeTo: .title2)
+    static let monoMiudo = Font.custom(Familia.monoRegular, size: 11, relativeTo: .caption2)
+    static let rotuloMono = Font.custom(Familia.monoMedio, size: 11, relativeTo: .caption2)
     /// Valor em destaque na linha de pendência: `7,8 °C`, `−1d`.
-    static let monoForte = Font.custom(Familia.monoSemibold, fixedSize: 16)
+    static let monoForte = Font.custom(Familia.monoSemibold, size: 16, relativeTo: .body)
 
     /// Espaçamento negativo dos títulos em Bricolage, em pontos: −0,04 em.
     static func apertado(_ tamanho: CGFloat) -> CGFloat { -0.04 * tamanho }

@@ -17,6 +17,7 @@ import SwiftUI
 /// o componente certo volta a ser o cartão.
 struct FaixaDeContadores: View {
     @Environment(\.cores) private var cores
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
 
     struct Contador: Identifiable {
         let rotulo: String
@@ -29,15 +30,23 @@ struct FaixaDeContadores: View {
     let contadores: [Contador]
 
     var body: some View {
-        HStack(spacing: 0) {
+        // Com letra grande, quatro colunas cortariam o rótulo: cada contador
+        // vira uma linha, rótulo à esquerda e número à direita.
+        let empilhado = tamanhoDoTexto.isAccessibilitySize
+        let layout = empilhado ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
             ForEach(Array(contadores.enumerated()), id: \.element.id) { indice, contador in
                 if indice > 0 {
-                    Rectangle().fill(cores.linha2).frame(width: 1)
+                    if empilhado {
+                        Rectangle().fill(cores.linha2).frame(height: 1)
+                    } else {
+                        Rectangle().fill(cores.linha2).frame(width: 1)
+                    }
                 }
                 if let aoTocar = contador.aoTocar {
-                    Button(action: aoTocar) { celula(contador) }.buttonStyle(.plain)
+                    Button(action: aoTocar) { celula(contador, empilhado: empilhado) }.buttonStyle(.plain)
                 } else {
-                    celula(contador)
+                    celula(contador, empilhado: empilhado)
                 }
             }
         }
@@ -51,13 +60,17 @@ struct FaixaDeContadores: View {
         .padding(.vertical, Medidas.espaco)
     }
 
-    private func celula(_ contador: Contador) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func celula(_ contador: Contador, empilhado: Bool) -> some View {
+        let layout = empilhado
+            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Medidas.espaco))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+        return layout {
             Text(contador.rotulo)
                 .font(Tipografia.rotulo)
                 .foregroundStyle(cores.tinta2)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .lineLimit(empilhado ? nil : 1)
+                .minimumScaleFactor(empilhado ? 1 : 0.85)
+            if empilhado { Spacer(minLength: 0) }
             Text(contador.valor)
                 .font(Tipografia.titulo)
                 .tracking(Tipografia.apertado(26))
@@ -81,6 +94,7 @@ struct FaixaDeContadores: View {
 /// num cartão do padrão, com o número em Bricolage.
 struct ReguaDeFaixas: View {
     @Environment(\.cores) private var cores
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
 
     struct Faixa: Identifiable {
         let rotulo: String
@@ -94,7 +108,10 @@ struct ReguaDeFaixas: View {
     let aoEscolher: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        // Quatro faixas lado a lado no tamanho comum; duas por linha com letra
+        // grande, para o rótulo ("48 h", "7 dias") não sair cortado.
+        let colunas = tamanhoDoTexto.isAccessibilitySize ? 2 : max(faixas.count, 1)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: colunas), spacing: 0) {
             ForEach(faixas) { faixa in
                 let ativa = faixa.rotulo == escolhida
                 Button { aoEscolher(faixa.rotulo) } label: {
@@ -107,9 +124,10 @@ struct ReguaDeFaixas: View {
                         Text(faixa.rotulo)
                             .font(Tipografia.selo)
                             .foregroundStyle(ativa ? cores.tinta : cores.tinta3)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
                     }
+                    .padding(.vertical, 4)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: Medidas.alvoDeToque + 8)
                     .padding(.horizontal, 2)
@@ -122,6 +140,9 @@ struct ReguaDeFaixas: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(faixa.rotulo): \(faixa.valor)")
+                .accessibilityHint(ativa ? "Toque de novo para ver todos" : "Mostra só esta faixa")
                 .accessibilityAddTraits(ativa ? [.isSelected, .isButton] : .isButton)
             }
         }
@@ -157,29 +178,30 @@ struct LinhaDeEquipamento: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-            HStack(spacing: Medidas.espaco) {
-                Circle()
-                    .fill(marcador)
-                    .frame(width: 10, height: 10)
-                    .accessibilityHidden(true)
+            LinhaAdaptavel {
+                HStack(spacing: Medidas.espaco) {
+                    Circle()
+                        .fill(marcador)
+                        .frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(nome)
-                        .font(Tipografia.cabecalhoDeLinha)
-                        .foregroundStyle(cores.tinta)
-                        .lineLimit(1)
-                    Text(faixa)
-                        .font(Tipografia.monoMiudo)
-                        .foregroundStyle(tom == .critico ? cores.critico : cores.tinta3)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(nome)
+                            .font(Tipografia.cabecalhoDeLinha)
+                            .foregroundStyle(cores.tinta)
+                            .lineLimit(3)
+                        Text(faixa)
+                            .font(Tipografia.monoMiudo)
+                            .foregroundStyle(tom == .critico ? cores.critico : cores.tinta3)
+                            .lineLimit(2)
+                    }
                 }
-
-                Spacer(minLength: Medidas.espacoCurto)
-
+            } acessorio: {
                 Text(leitura)
                     .font(Tipografia.monoForte)
                     .foregroundStyle(frente)
                     .lineLimit(1)
+                    .fixedSize()
             }
 
             if let barra {
@@ -190,6 +212,7 @@ struct LinhaDeEquipamento: View {
         .padding(.vertical, 12)
         .frame(minHeight: 64)
         .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private var marcador: Color {
