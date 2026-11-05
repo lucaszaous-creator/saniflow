@@ -49,7 +49,7 @@ class TrabalhoDeAlertas(
                     append(alerta.lote.codigo)
                     alerta.lote.nomeDoLocal?.let { append(" · ").append(it) }
                     append(" · ")
-                    append(alerta.lote.rotuloDePrazo(agora))
+                    append(PrazoDeValidade.rotulo(alerta.lote.validade.venceEm, agora))
                 }
 
                 notificar(

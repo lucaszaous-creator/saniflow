@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cores fora do Compose: janela, ícone e notificações. Os valores são os de
+  design-system/tokens.json (tema claro) e do tema escuro de Tema.kt
+  (values-night); cor nova entra primeiro no tokens.json.
+-->
 <resources>
     <color name="papel">#FFFFFFFF</color>
     <color name="verde">#FF0B6B4C</color>
+    <!-- Notificações: acento na marca e na ação; estado na barra da Live Update. -->
+    <color name="acento">#FF1D4ED8</color>
+    <color name="ambar">#FFF2B544</color>
+    <color name="coral">#FFE2593F</color>
+    <color name="ok">#FF0B6B4C</color>
 </resources>

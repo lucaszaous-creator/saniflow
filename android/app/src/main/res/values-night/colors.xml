@@ -2,4 +2,8 @@
 <resources>
     <color name="papel">#FF0B0F1A</color>
     <color name="verde">#FF54C89C</color>
+    <color name="acento">#FF7FA2FF</color>
+    <color name="ambar">#FFE9B04A</color>
+    <color name="coral">#FFFF8A73</color>
+    <color name="ok">#FF54C89C</color>
 </resources>
