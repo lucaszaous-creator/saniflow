@@ -277,6 +277,32 @@ final class GestaoTests: XCTestCase {
         XCTAssertEqual(MatrizDeAlergenos.Marca.nada.rotulo, "—")
     }
 
+    // MARK: - Mural
+
+    func testMuralOrdenaALerPrimeiroImportanteENovoEContaNaoLidos() throws {
+        let json = #"""
+        {"gestao":false,"avisos":[
+          {"id":"a","titulo":"Lido","texto":"t","importante":true,"publicadoEm":"2026-11-03T10:00:00Z","lidoEm":"2026-11-03T11:00:00Z","versao":2},
+          {"id":"b","titulo":"Comum novo","texto":"t","publicadoEm":"2026-11-04T10:00:00Z"},
+          {"id":"c","titulo":"Importante velho","texto":"t","importante":true,"publicadoEm":"2026-11-01T10:00:00Z"},
+          {"id":"d","titulo":"Encerrado","texto":"t","publicadoEm":"2026-11-05T10:00:00Z","encerradoEm":"2026-11-05T12:00:00Z"},
+          {"id":"e","titulo":"Expirado","texto":"t","publicadoEm":"2026-11-05T10:00:00Z","expirado":true,"campoNovo":1}]}
+        """#
+        let mural = try JSONDecoder().decode(MuralRemoto.self, from: Data(json.utf8))
+        XCTAssertEqual(mural.ordenados.map(\.id), ["c", "b", "a"])
+        XCTAssertEqual(mural.naoLidos, 2)
+        XCTAssertEqual(mural.avisos[1].versao, 1)
+        let lido = mural.marcandoLido(LeituraDoMural(id: "b", lidoEm: "2026-11-05T13:00:00Z"))
+        XCTAssertEqual(lido.naoLidos, 1)
+        XCTAssertEqual(lido.ordenados.map(\.id), ["c", "a", "b"])
+        // A gestão não confirma: nada a ler e a ordem ignora a leitura.
+        var gestao = mural
+        gestao.gestao = true
+        XCTAssertEqual(gestao.naoLidos, 0)
+        XCTAssertEqual(gestao.ordenados.map(\.id), ["a", "c", "b"])
+        XCTAssertEqual(try JSONDecoder().decode(MuralRemoto.self, from: Data("{}".utf8)), MuralRemoto())
+    }
+
     // MARK: - Fornecedores
 
     func testFornecedoresSituacaoDoDocumentoEOrdemDeQuemEstaVencido() throws {

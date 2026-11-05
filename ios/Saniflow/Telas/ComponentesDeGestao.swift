@@ -351,6 +351,21 @@ enum FormatoDeGestao {
         return dataEHora(Date(timeIntervalSince1970: TimeInterval(millis) / 1000))
     }
 
+    /// `2026-10-28T14:05:00Z` → `28/10 às 11:05` no fuso do aparelho; vazio quando não se lê.
+    static func quando(iso: String?) -> String {
+        guard let iso, let data = instante(iso) else { return "" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "pt_BR")
+        f.dateFormat = "dd/MM 'às' HH:mm"
+        return f.string(from: data)
+    }
+
+    static func instante(_ iso: String) -> Date? {
+        let comFracao = ISO8601DateFormatter()
+        comFracao.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return comFracao.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+    }
+
     /// `dd/MM/yyyy` de um texto ISO; `—` quando não se lê.
     static func dataBr(_ iso: String?) -> String { DataCivil(iso: iso)?.br ?? "—" }
 

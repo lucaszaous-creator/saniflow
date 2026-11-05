@@ -6,7 +6,8 @@ import SaniflowKit
 ///
 /// Equipamentos, lotes, fichas e insumos da demonstração já vêm de `Semente`;
 /// aqui entra o que no aparelho real chega pela rede e fica guardado como
-/// cópia (`CopiaLocal`): a manutenção dos equipamentos e os fornecedores. Sem
+/// cópia (`CopiaLocal`): a manutenção dos equipamentos, os fornecedores e o
+/// mural (visto pela gestão, como a Ana da demonstração). Sem
 /// isso, as telas de manutenção e de fornecedores abririam vazias na revisão da
 /// App Store, que avalia o aplicativo sem credencial de produção.
 ///
@@ -77,10 +78,27 @@ enum SementeDeGestao {
                                     .init(tipo: "Laudo de potabilidade da água", validade: nil)])
         ]
 
+        let iso = ISO8601DateFormatter()
+        let mural = MuralRemoto(gestao: true, avisos: [
+            AvisoDoMural(id: "aviso-higiene-maos", titulo: "Nova rotina de higiene das mãos",
+                         texto: "A partir de segunda, a lavagem das mãos é registrada no início de cada turno. O POP atualizado está na pasta de documentos.",
+                         importante: true, unidadeId: unidade, unidadeNome: "Vila Nova", autorNome: "Ana Paula Ribeiro",
+                         publicadoEm: iso.string(from: agora.addingTimeInterval(-86_400)),
+                         leitura: [.init(pessoaId: "prof-cozinha", nome: "Equipe da cozinha", perfil: "EQUIPE_COZINHA")]),
+            AvisoDoMural(id: "aviso-visita", titulo: "Visita técnica na próxima semana",
+                         texto: "Deixe as planilhas de temperatura em dia e os produtos etiquetados. A visita segue o roteiro da RDC 216.",
+                         unidadeNome: nil, validoAte: hoje.somandoDias(10).iso, autorNome: "Ana Paula Ribeiro",
+                         publicadoEm: iso.string(from: agora.addingTimeInterval(-3 * 86_400)),
+                         leitura: [.init(pessoaId: "prof-cozinha", nome: "Equipe da cozinha", perfil: "EQUIPE_COZINHA",
+                                         lidoEm: iso.string(from: agora.addingTimeInterval(-2 * 86_400)))])
+        ])
+
         var copiaDaManutencao = CopiasDeGestao.manutencao(escopo: escopo)
         var copiaDosFornecedores = CopiasDeGestao.fornecedores(escopo: escopo)
-        if let raiz { copiaDaManutencao.raiz = raiz; copiaDosFornecedores.raiz = raiz }
+        var copiaDoMural = CopiasDeGestao.mural(escopo: escopo)
+        if let raiz { copiaDaManutencao.raiz = raiz; copiaDosFornecedores.raiz = raiz; copiaDoMural.raiz = raiz }
         try? copiaDaManutencao.guardar(manutencao, em: agora)
         try? copiaDosFornecedores.guardar(fornecedores, em: agora)
+        try? copiaDoMural.guardar(mural, em: agora)
     }
 }

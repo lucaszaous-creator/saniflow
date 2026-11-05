@@ -96,6 +96,28 @@ extension ApiSaniflow {
         return try JSONDecoder().decode(RespostaDeFornecedores.self, from: dados).fornecedores ?? []
     }
 
+    private struct RespostaDoMural: Decodable { let mural: MuralRemoto }
+    private struct RespostaDeLeitura: Decodable { let leitura: LeituraDoMural }
+    private struct PedidoDeLeitura: Encodable { let id: String; let versao: Int64 }
+
+    /// Avisos da consultoria para as unidades da pessoa (item 11).
+    func baixarMural() async throws -> MuralRemoto {
+        let pedido = try await pedidoAutenticado("v1/mural")
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
+        try conferir(dados, resposta)
+        return try JSONDecoder().decode(RespostaDoMural.self, from: dados).mural
+    }
+
+    /// "Li e entendi" na versão que a pessoa leu; o servidor grava a hora.
+    func confirmarLeitura(id: String, versao: Int64) async throws -> LeituraDoMural {
+        var pedido = try await pedidoAutenticado("v1/mural/lido", metodo: "POST")
+        pedido.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        pedido.httpBody = try JSONEncoder().encode(PedidoDeLeitura(id: id, versao: versao))
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
+        try conferir(dados, resposta)
+        return try JSONDecoder().decode(RespostaDeLeitura.self, from: dados).leitura
+    }
+
     /// Cliente com o token da conta que está no aparelho; nulo em demonstração,
     /// sem servidor configurado ou com a credencial de outra pessoa.
     @MainActor

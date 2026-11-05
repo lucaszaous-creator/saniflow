@@ -191,6 +191,10 @@ final class TelasDeGestaoTests: XCTestCase {
         XCTAssertTrue(pendencias.contains { $0.tipo == .preventivaAtrasada })
         XCTAssertEqual(dados.chamados.first?.equipamentoNome, "Câmara fria")
         XCTAssertEqual(fornecedores.ler()?.dados.count, 3)
+        var mural = CopiasDeGestao.mural(escopo: "demonstracao"); mural.raiz = raiz
+        let avisos = try XCTUnwrap(mural.ler()?.dados)
+        XCTAssertTrue(avisos.gestao)
+        XCTAssertEqual(avisos.ordenados.first?.id, "aviso-higiene-maos")
     }
 
     func testEntradasDeGestaoSeguemOsPerfisDoAndroid() {
@@ -199,7 +203,7 @@ final class TelasDeGestaoTests: XCTestCase {
         XCTAssertEqual(gestao, Set(EntradaDeGestao.Destino.allCases))
         XCTAssertEqual(Set(EntradasDeGestao.para(.nutricionista).map(\.destino)), gestao)
         let cozinha = Set(EntradasDeGestao.para(.equipeCozinha).map(\.destino))
-        XCTAssertEqual(cozinha, [.equipamentos, .fornecedores, .alergenos])
+        XCTAssertEqual(cozinha, [.equipamentos, .fornecedores, .alergenos, .mural])
         XCTAssertEqual(Set(EntradasDeGestao.para(.cliente).map(\.destino)), cozinha)
         for entrada in EntradasDeGestao.todas {
             XCTAssertFalse(entrada.titulo.isEmpty)
@@ -216,6 +220,14 @@ final class TelasDeGestaoTests: XCTestCase {
         XCTAssertEqual(FormatoDeGestao.campo(-18), "-18")
         XCTAssertEqual(FormatoDeGestao.campo(2.5), "2,5")
         XCTAssertEqual(FormatoDeGestao.campo(nil), "")
+    }
+
+    func testDataEHoraDoServidorViramTextoLegivel() {
+        XCTAssertFalse(FormatoDeGestao.quando(iso: "2026-10-28T14:05:00Z").isEmpty)
+        XCTAssertFalse(FormatoDeGestao.quando(iso: "2026-10-28T14:05:00.123Z").isEmpty)
+        XCTAssertEqual(FormatoDeGestao.quando(iso: "ontem"), "")
+        XCTAssertEqual(FormatoDeGestao.dataBr("2026-11-05"), "05/11/2026")
+        XCTAssertEqual(FormatoDeGestao.dataBr(nil), "—")
     }
 
     func testFraseDeFalhaUsaAFraseDoServidorOuODaRede() {

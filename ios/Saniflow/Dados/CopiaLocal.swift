@@ -69,4 +69,5 @@ extension CopiaLocal.Copia {
 enum CopiasDeGestao {
     static func manutencao(escopo: String) -> CopiaLocal<ManutencaoRemota> { CopiaLocal(area: "manutencao", escopo: escopo) }
     static func fornecedores(escopo: String) -> CopiaLocal<[Fornecedor]> { CopiaLocal(area: "fornecedores", escopo: escopo) }
+    static func mural(escopo: String) -> CopiaLocal<MuralRemoto> { CopiaLocal(area: "mural", escopo: escopo) }
 }
