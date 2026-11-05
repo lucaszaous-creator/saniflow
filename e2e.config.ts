@@ -75,5 +75,7 @@ export default {
     rt: { username: 'teste@example.invalid', password: process.env.BOPRA_LOCAL_PASSWORD ?? 'LocalTeste123!' },
     // Empresa local no Chile, em espanhol (contaDoChile em api/scripts/localhost-server.mjs).
     cl: { username: 'chile@example.invalid', password: 'LocalTeste123!' },
+    // Empresa local com pagamento pendente e acima do limite do plano (contaEmTolerancia).
+    tol: { username: 'tolerancia@example.invalid', password: 'LocalTeste123!' },
   },
 } satisfies E2EConfig;

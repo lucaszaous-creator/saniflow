@@ -42,7 +42,15 @@ const localRateLimit=Number(process.env.BOPRA_LOCAL_RATE_LIMIT||0);
 // que vem da conta e os serviços que dependem do país (api/src/paises.js).
 const contaDoChile=Object.freeze({id:'6d1f2a40-6b1e-4c39-9a51-0c4f1d2e3a01',userId:'6d1f2a40-6b1e-4c39-9a51-0c4f1d2e3a02',
   email:'chile@example.invalid',senha:'LocalTeste123!',nome:'Cocina Andina (prueba local)',nomeAdmin:'Valentina Rojas',pais:'CL',idioma:'es'});
-const app=await buildLocalApp({statePath,localMailKey,metricsToken,additionalOrganizations:[contaDoChile],...(localRateLimit>0?{globalRateLimitMax:localRateLimit,loginRateLimitMax:Math.min(localRateLimit,200),memberRateLimitMax:Math.min(localRateLimit,200),passwordChangeRateLimitMax:Math.min(localRateLimit,200)}:{})});
+// Terceira empresa local: a fatura do Essencial foi recusada há 2 dias (tolerância
+// de 7 dias, até 5 dias depois de o servidor subir) e ela tem 2 unidades ativas
+// para o limite de 1. O e2e confere com ela os avisos de pagamento pendente e de
+// equipe acima do limite (tests/assinatura-tolerancia.e2e.ts), sem mexer na
+// assinatura da conta principal, que os outros testes usam.
+const contaEmTolerancia=Object.freeze({id:'7a2e3b50-6c1f-4d2a-9b61-1d5e2f3a4b01',userId:'7a2e3b50-6c1f-4d2a-9b61-1d5e2f3a4b02',
+  email:'tolerancia@example.invalid',senha:'LocalTeste123!',nome:'Cozinha em tolerância (teste local)',nomeAdmin:'Marina Prado',
+  assinatura:{status:'past_due',plano:'essencial',pagamentoFalhouHaDias:2},unidades:['Cozinha central','Cozinha da filial']});
+const app=await buildLocalApp({statePath,localMailKey,metricsToken,additionalOrganizations:[contaDoChile,contaEmTolerancia],...(localRateLimit>0?{globalRateLimitMax:localRateLimit,loginRateLimitMax:Math.min(localRateLimit,200),memberRateLimitMax:Math.min(localRateLimit,200),passwordChangeRateLimitMax:Math.min(localRateLimit,200)}:{})});
 const mail=await createLocalMailWeb({recovery:app.localMailRecovery,adminKey:localMailKey});
 await mail.listen({host:'127.0.0.1',port:8291});
 await app.listen({host:'127.0.0.1',port:8080});

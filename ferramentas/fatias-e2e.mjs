@@ -38,6 +38,8 @@ const SEGUNDOS = {
   congelado: 21,
   // etiquetar: medido na rodada local de 04/11/2026 (11,2 s no desktop, 17,0 s no celular).
   etiquetar: 14,
+  // assinatura-tolerancia: medido na rodada local de 05/11/2026 (1,9 s no desktop e no celular).
+  'assinatura-tolerancia': 2,
 };
 const PADRAO_S = 30;
 const ALVOS = ['desktop', 'celular'];

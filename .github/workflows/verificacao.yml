@@ -116,7 +116,7 @@ jobs:
 
       # O site como a VPS o publica (domínio, sitemap, referências locais e
       # dados estruturados) e a regra da nova tentativa do e2e.
-      - name: Testar a publicação do site e a nova tentativa do Jev
+      - name: Testar a publicação do site e a regra da nova tentativa do e2e
         run: node --test ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
@@ -960,7 +960,7 @@ jobs:
           mkdir -p "$HOME/.pki/nssdb"
           certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
           certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n "Bopra teste local" -i tmp/caddy-root.crt
-      - name: e2e + Jev contra a instalação
+      - name: e2e contra a instalação
         run: npx e2e run --config e2e.infra.config.ts
       - name: Registros da instalação em caso de falha
         if: failure()

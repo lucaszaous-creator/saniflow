@@ -76,15 +76,28 @@ describe('modelos de visita no portal', { tags: ['portal', 'modelos'], session: 
     await respondida.getByRole('button', 'Fechar').first().tap();
 
     // Duplicar a RDC 216: a cópia nasce como rascunho, com os 48 itens.
+    // O cartão do sistema pelo título e pelo selo juntos: o texto "Modelo do
+    // sistema" sozinho não identifica o cartão quando a suíte inteira já criou
+    // cópias e versões no mesmo servidor.
     await abrirChecklists(app, screen);
-    await screen.getByRole('main').getByRole('article').filter({ hasText: 'Modelo do sistema' }).first().getByRole('button', 'Duplicar').tap();
+    const sistema = screen.getByRole('main').getByRole('article')
+      .filter({ hasText: 'Boas práticas · RDC 216/2004' }).filter({ hasText: 'Modelo do sistema' }).first();
+    await sistema.scrollIntoView();
+    await sistema.getByRole('button', 'Duplicar').tap();
     const copia = screen.getByRole('dialog', 'Duplicar modelo de visita');
+    await expect(copia.getByRole('group', 'Item 48')).toBeAttached();
     const nomeDaCopia = `RDC 216 adaptada ${await alvo(browser)} ${Date.now() % 100000}`;
     await copia.getByRole('textbox', 'Nome do modelo').fill(nomeDaCopia);
     await copia.getByRole('button', 'Salvar modelo').tap();
-    await expect(copia).toBeHidden();
+    // A janela só fecha depois de o servidor gravar a cópia (48 itens), de o
+    // portal recarregar o snapshot inteiro e redesenhar a área com a janela de
+    // 2.400 nós ainda aberta. Numa rodada local completa, com o estado de todas
+    // as suítes no mesmo servidor, essa cadeia passa dos 5 s da asserção padrão.
+    // Espera-se o conteúdo de verdade, o cartão da cópia na lista, e só então a
+    // janela fechada.
     const rascunho = screen.getByRole('main').getByRole('article').filter({ hasText: nomeDaCopia }).first();
-    await expect(rascunho).toContainText('Rascunho');
+    await expect(rascunho).toContainText('Rascunho', { timeout: 30_000 });
+    await expect(copia).toBeHidden();
     await expect(rascunho).toContainText('48 itens em 12 blocos');
 
     // Arquivar: o modelo some do check-in.

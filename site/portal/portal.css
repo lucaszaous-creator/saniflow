@@ -288,6 +288,11 @@ tbody tr:hover{background:var(--sf-papel3)}
 .billing-environment{border-color:var(--sf-linha);background:var(--sf-acentoFundo)}
 .billing-summary>div{background:var(--sf-papel2)}
 .billing-summary span{color:var(--sf-tinta4);font-size:11px}
+/* Avisos da assinatura: pagamento pendente na tolerância (âmbar claro) e equipe acima do limite (informação). */
+.billing-alert{margin:16px 0 0;padding:12px 14px;border:1px solid var(--sf-linha);border-radius:var(--sf-raio2);background:var(--sf-infoFundo);color:var(--sf-tinta);font-size:14px;line-height:1.55}
+.billing-alert b{color:var(--sf-info)}
+.billing-alert-warn{background:var(--sf-atencaoFundo)}
+.billing-alert-warn b{color:var(--sf-atencao)}
 .billing-plan{border-color:var(--sf-linha);border-radius:var(--pv-r)}
 .billing-current,.billing-review{border-color:var(--sf-acento);background:var(--sf-acentoFundo)}
 

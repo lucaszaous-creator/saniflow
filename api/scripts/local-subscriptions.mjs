@@ -45,6 +45,10 @@ export function applyLocalBillingEvent(organization, event, { nowMs, plans, usag
     if (Object.hasOwn(event, 'cancelAtPeriodEnd')) next.cancel_at_period_end = event.cancelAtPeriodEnd;
     if (Object.hasOwn(event, 'periodEnd') || Object.hasOwn(event, 'plano')) throw failure('A mudança do período/plano exige invoice.paid fictício.');
   }
+  // Como o gatilho de app_private.billing_accounts: o instante do evento que
+  // trouxe o `past_due` abre a tolerância de 7 dias; sair dele a apaga.
+  if (next.status === 'past_due') { if (previous.status !== 'past_due') next.past_due_since = event.created; }
+  else delete next.past_due_since;
   organization.subscription = next;
   organization.lastBillingEventCreated = event.created;
   organization.billingEvents ??= {};
