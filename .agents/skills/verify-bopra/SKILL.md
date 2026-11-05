@@ -57,7 +57,12 @@ Scripted: a test under `tests/`, `screen` with roles and accessible names
 (the landing and portal controls all have them; see the feature map).
 Signed-in tests declare `{ session: 'rt' }`. A fresh account cannot write
 anything until a plan is active (HTTP 402, alert "Sua assinatura precisa
-estar vigente"); the `rt` setup handles it. Live: no `e2e mcp` server is
+estar vigente"); the `rt` setup handles it. Billing states other than the
+trial live in their own seeded accounts, never in `rt`: `{ session: 'tol' }`
+(`tolerancia@example.invalid`, `contaEmTolerancia` in
+`api/scripts/localhost-server.mjs`) has the Essencial invoice refused two days
+before the server started (inside the 7-day grace) and 2 units for a limit of 1
+(`tests/assinatura-tolerancia.e2e.ts`). Live: no `e2e mcp` server is
 registered in this repo yet; add one with `npx e2e init` (topic `mcp`) when
 you need to walk a screen.
 

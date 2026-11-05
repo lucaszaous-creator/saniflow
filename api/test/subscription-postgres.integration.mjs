@@ -50,11 +50,28 @@ export async function runSubscriptionPostgresChecks({ databaseUrl }) {
     check('Assinatura/PG trial vigente grava registro validado: '+JSON.stringify(firstResult), firstResult.aceitos.includes(saved.id));
     const rangeArgs = [a.unit, randomUUID(), new Date().toISOString().slice(0, 10), randomUUID()];
     const range = await actor(a.admin, 'select public.reserve_lot_range($1,$2,$3,$4)as value', rangeArgs);
-    await pool.query("update app_private.billing_accounts set status='past_due' where organization_id=$1", [a.org]);
+    // Tolerância de 7 dias (20261105100000): o gatilho guarda quando o past_due
+    // apareceu; durante ela a escrita segue e o plano pago continua valendo.
+    const paidPlan = (await pool.query("select plan,price_id from app_private.plan_capacity where plan<>'essencial' and price_id is not null order by units desc limit 1")).rows[0]
+      ?? (await pool.query("update app_private.plan_capacity set price_id='price_SubscriptionGraceRede' where plan='rede' returning plan,price_id")).rows[0];
+    await pool.query("update app_private.billing_accounts set status='past_due',subscription_id=$2,price_id=$3,period_end=extract(epoch from now()+interval '30 days')::bigint where organization_id=$1",
+      [a.org, 'sub_Grace' + a.org.replaceAll('-', '').slice(0, 12), paidPlan.price_id]);
+    const since = Number((await pool.query('select past_due_since from app_private.billing_accounts where organization_id=$1', [a.org])).rows[0].past_due_since);
+    const grace = await access(a);
+    check('Assinatura/PG past_due abre 7 dias de tolerância a partir da recusa, não do período adiantado',
+      grace.permiteOperacoes && grace.tolerancia && grace.toleranciaAte === since + 604800 && grace.politica === '2026-11-05' && Math.abs(since - Date.now() / 1000) < 60);
+    const graceChange = change(a, 'Gravado na tolerância');
+    check('Assinatura/PG gravação aceita durante a tolerância', (await sync(a, [graceChange])).aceitos.includes(graceChange.id));
+    check('Assinatura/PG billing_entitled concorda com a tolerância', await actor(a.admin, 'select public.billing_entitled($1)as value', [a.org]));
+    check('Assinatura/PG tolerância mantém os limites do plano pago',
+      (await pool.query('select app_private.organization_capacity($1)as value', [a.org])).rows[0].value.plano === paidPlan.plan);
+    await pool.query("update app_private.billing_accounts set past_due_since=floor(extract(epoch from now()-interval '7 days'))::bigint where organization_id=$1", [a.org]);
+    check('Assinatura/PG fim da tolerância volta ao limite do Essencial',
+      (await pool.query('select app_private.organization_capacity($1)as value', [a.org])).rows[0].value.plano === 'essencial');
     const denied = await sync(a, [saved, queued]);
     check('Assinatura/PG inadimplência reconhece aceito e mantém item offline recusado', denied.aceitos.includes(saved.id) && denied.recusados.some(row => row.id === queued.id && row.motivo === 'ASSINATURA_NECESSARIA'));
     const unchanged = await pool.query('select count(*)::integer as count from public.record_versions where organization_id=$1', [a.org]);
-    check('Assinatura/PG recusa/reentrega não geram versão extra nem gravação silenciosa', unchanged.rows[0].count === 1);
+    check('Assinatura/PG recusa/reentrega não geram versão extra nem gravação silenciosa', unchanged.rows[0].count === 2);
     const history = await actor(a.admin, 'select public.portal_snapshot_json()as value');
     check('Assinatura/PG histórico continua legível após inadimplência', history.registros.produto.some(row => row.id === saved.registroId));
     check('Assinatura/PG faixa aceita continua idempotente após inadimplência', (await actor(a.admin, 'select public.reserve_lot_range($1,$2,$3,$4)as value', rangeArgs)).reservaId === range.reservaId);
@@ -66,8 +83,20 @@ export async function runSubscriptionPostgresChecks({ databaseUrl }) {
     await pool.query("update app_private.billing_accounts set status='active',cancel_at_period_end=true,period_end=extract(epoch from now()+interval '1 day')::bigint where organization_id=$1", [a.org]);
     check('Assinatura/PG cancelamento futuro mantém operações até período contratado', (await access(a)).permiteOperacoes && (await access(a)).cancelAtPeriodEnd);
     check('Assinatura/PG reativação posterior sincroniza exatamente a pendência antes recusada', (await sync(a, [queued])).aceitos.includes(queued.id));
+    check('Assinatura/PG sair do past_due apaga o início da tolerância',
+      (await pool.query('select past_due_since from app_private.billing_accounts where organization_id=$1', [a.org])).rows[0].past_due_since === null);
     await pool.query('update app_private.billing_accounts set period_end=floor(extract(epoch from now()))::bigint where organization_id=$1', [a.org]);
     check('Assinatura/PG limite UTC exclusivo não permite escrita no segundo final', !(await access(a)).permiteOperacoes);
+    check('Assinatura/PG cancelamento agendado que chegou ao fim não ganha tolerância', (await access(a)).tolerancia === false);
+    await pool.query("update app_private.billing_accounts set cancel_at_period_end=false,period_end=extract(epoch from now()-interval '6 days')::bigint where organization_id=$1", [a.org]);
+    const renewal = await access(a);
+    check('Assinatura/PG período pago vencido sem renovação tem tolerância até 7 dias após o fim',
+      renewal.permiteOperacoes && renewal.tolerancia && renewal.toleranciaAte === renewal.periodEnd + 604800);
+    await pool.query("update app_private.billing_accounts set period_end=floor(extract(epoch from now()-interval '7 days'))::bigint where organization_id=$1", [a.org]);
+    check('Assinatura/PG tolerância termina no 7º dia (fim exclusivo)', !(await access(a)).permiteOperacoes);
+    try { await prepare(a);check('Assinatura/PG fim da tolerância nega aquisição de membro', false); } catch (error) { check('Assinatura/PG fim da tolerância nega aquisição de membro', error.code === 'P4020'); }
+    await pool.query("update app_private.billing_accounts set status='trialing',subscription_id=null,period_end=extract(epoch from now()-interval '1 hour')::bigint where organization_id=$1", [a.org]);
+    check('Assinatura/PG avaliação gratuita sem cartão termina sem tolerância', !(await access(a)).permiteOperacoes && (await access(a)).tolerancia === false);
     await pool.query("update app_private.billing_accounts set status='canceled',period_end=extract(epoch from now()+interval '1 day')::bigint where organization_id=$1", [a.org]);
     check('Assinatura/PG cancelamento efetivo bloqueia apesar de período futuro', !(await access(a)).permiteOperacoes);
     const hidden = await pool.query("select not has_function_privilege('authenticated','app_private.apply_sync_batch_before_subscription(jsonb)','EXECUTE') and not has_function_privilege('authenticated','app_private.assert_operational_subscription(uuid)','EXECUTE') as value");

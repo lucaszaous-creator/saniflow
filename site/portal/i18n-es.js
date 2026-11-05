@@ -138,8 +138,12 @@ window.BopraI18nEs = {
     'A assinatura online vale para empresas do Brasil. Fale com a gente para contratar.': 'La suscripción en línea es para empresas de Brasil. Contáctanos para contratar.',
     'Fale com a gente': 'Contáctanos',
     'Sua avaliação termina hoje. Escolha um plano para continuar registrando sem interrupção.': 'Tu evaluación termina hoy. Elige un plan para seguir registrando sin interrupciones.',
-    'Há um pagamento pendente. Regularize para manter os novos registros liberados.': 'Hay un pago pendiente. Regulariza para mantener habilitados los nuevos registros.',
+    'Pagamento pendente. Os novos registros estão bloqueados até regularizar; o histórico continua disponível.': 'Pago pendiente. Los nuevos registros están bloqueados hasta regularizar; el historial sigue disponible.',
+    'Pagamento pendente.': 'Pago pendiente.',
+    'Sua equipe está acima do limite do plano.': 'Tu equipo está por encima del límite del plan.',
+    'Ninguém perde o acesso, mas novos membros e unidades ficam bloqueados até caber no plano.': 'Nadie pierde el acceso, pero los nuevos miembros y unidades quedan bloqueados hasta caber en el plan.',
     'Ver planos': 'Ver planes',
+    'Ver assinatura': 'Ver suscripción',
     'Não foi possível salvar o idioma.': 'No se pudo guardar el idioma.',
 
     // Tabelas e estados
@@ -408,6 +412,8 @@ window.BopraI18nEs = {
     [/^Vale até (\d{2}\/\d{2}) às (\d{2}:\d{2})$/u, 'Válida hasta el $1 a las $2'],
     [/^Venceu em (\d{2}\/\d{2}) às (\d{2}:\d{2})$/u, 'Venció el $1 a las $2'],
     [/^Passo (\d+) de (\d+)$/u, 'Paso $1 de $2'],
+    [/^Pagamento pendente\. Regularize até (\d{2}\/\d{2}) para não bloquear novos registros\.$/u, 'Pago pendiente. Regulariza hasta el $1 para no bloquear nuevos registros.'],
+    [/^Regularize até (\d{2}\/\d{2}) para não bloquear novos registros\.$/u, 'Regulariza hasta el $1 para no bloquear nuevos registros.'],
     [/^Avaliação gratuita: faltam (\d+) dias\. Escolha um plano quando quiser; o prazo é preservado\.$/u, 'Evaluación gratuita: quedan $1 días. Elige un plan cuando quieras; el plazo se mantiene.'],
     [/^Bom dia, (.+)\.$/u, 'Buenos días, $1.'],
     [/^Boa tarde, (.+)\.$/u, 'Buenas tardes, $1.'],

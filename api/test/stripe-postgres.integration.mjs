@@ -134,8 +134,14 @@ export async function runStripePostgresChecks({databaseUrl}){
     check('Stripe/PG replay é reconhecido sem nova leitura Stripe',(await deliver(event('evt_ConcurrentA'))).statusCode===200&&calls.filter(call=>call.kind==='subscription').length===replayCount);
     check('Stripe/PG webhook concorrente pode ser repetido após lease liberar',(await deliver(event('evt_ConcurrentB'))).statusCode===200);
     states.set('sub_LocalA',{id:'sub_LocalA',customer:'cus_LocalA',status:'past_due'});
-    check('Stripe/PG evento atrasado aplica estado atual e revoga entitlement',(await deliver(event('evt_LateA','cus_LocalA','sub_LocalA',90))).statusCode===200
-      &&!(await asActor(2,async client=>(await client.query('select public.billing_entitled($1) as value',[uid(10)])).rows[0].value)));
+    // Tolerância de 7 dias (20261105100000): o past_due mantém o entitlement até
+    // 7 dias depois da recusa; no fim dela o entitlement cai.
+    const entitledA=()=>asActor(2,async client=>(await client.query('select public.billing_entitled($1) as value',[uid(10)])).rows[0].value);
+    check('Stripe/PG evento atrasado aplica estado atual e abre a tolerância',(await deliver(event('evt_LateA','cus_LocalA','sub_LocalA',90))).statusCode===200
+      &&(await pool.query('select status,past_due_since from app_private.billing_accounts where customer_id=$1',['cus_LocalA'])).rows.every(row=>row.status==='past_due'&&Number(row.past_due_since)>0)
+      &&await entitledA());
+    await pool.query("update app_private.billing_accounts set past_due_since=floor(extract(epoch from now()-interval '7 days'))::bigint where customer_id='cus_LocalA'");
+    check('Stripe/PG fim da tolerância revoga entitlement',!(await entitledA()));
     check('Stripe/PG entitlement em outra empresa é negado',await expectSqlError(2,'select public.billing_entitled($1)',[uid(20)],'42501'));
     check('Stripe/PG empresa B recebe estado independente',(await deliver(event('evt_LocalB','cus_LocalB','sub_LocalB'))).statusCode===200);
     const statusA=(await app.inject({url:'/v1/portal/assinatura',headers:headers('localA')})).json();

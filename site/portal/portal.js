@@ -1057,13 +1057,16 @@
       const end=typeof raw==='number'?raw*1000:Date.parse(raw||'');
       const days=Number.isFinite(end)?Math.ceil((end-Date.now())/86400000):null;
       let text='';
-      if(status==='trialing'&&days!==null&&days>=0)text=days<=1?'Sua avaliação termina hoje. Escolha um plano para continuar registrando sem interrupção.':`Avaliação gratuita: faltam ${days} dias. Escolha um plano quando quiser; o prazo é preservado.`;
-      else if(status==='past_due'||status==='unpaid')text='Há um pagamento pendente. Regularize para manter os novos registros liberados.';
+      // Tolerância de 7 dias depois da recusa ou do fim do período pago (docs/planos-e-precos.md).
+      const grace=subscription.tolerancia===true&&Number.isSafeInteger(subscription.toleranciaAte);
+      if(grace)text=`Pagamento pendente. Regularize até ${new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit'}).format(new Date(subscription.toleranciaAte*1000))} para não bloquear novos registros.`;
+      else if(status==='trialing'&&days!==null&&days>=0)text=days<=1?'Sua avaliação termina hoje. Escolha um plano para continuar registrando sem interrupção.':`Avaliação gratuita: faltam ${days} dias. Escolha um plano quando quiser; o prazo é preservado.`;
+      else if(status==='past_due'||status==='unpaid')text='Pagamento pendente. Os novos registros estão bloqueados até regularizar; o histórico continua disponível.';
       else if(status==='none')text='Comece a avaliação gratuita de 14 dias para registrar a operação. Sem cartão e sem cobrança durante o período.';
       else if(status!=='active'&&status!=='trialing')text='Sua avaliação ou assinatura não está vigente. O histórico continua disponível; novos registros dependem de um plano.';
       if(!text||!account)return;
       banner.className=`plan-banner${status==='trialing'&&days>3?'':' is-urgent'}`;
-      banner.innerHTML=`<p>${escapeHtml(text)}</p><button class="button button-primary button-small" type="button" data-action="billing">${status==='none'?'Começar avaliação':'Ver planos'}</button>`;
+      banner.innerHTML=`<p>${escapeHtml(text)}</p><button class="button button-primary button-small" type="button" data-action="billing">${status==='none'?'Começar avaliação':grace?'Ver assinatura':'Ver planos'}</button>`;
       banner.hidden=false;
     }catch{}
   }
