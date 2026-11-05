@@ -564,7 +564,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      API_EMULADOR: '36'
+      API_EMULADOR: '36.1'
       VARIANTE_EMULADOR: google_apis
       ARGUMENTOS_DO_TESTE: >-
         -Pandroid.testInstrumentationRunnerArguments.class=br.com.saniflow.CapturasDoAvisoTest

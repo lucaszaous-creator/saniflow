@@ -86,6 +86,13 @@ Update: troque o `API_EMULADOR` do job pela versão mais nova do Android 16 que
 o `sdkmanager --list` oferecer (as revisões trimestrais, como `36.1`, vêm com
 outro número) e rode de novo.
 
+Em 05/11/2026 a imagem `android-36` (a primeira versão do Android 16) devolveu
+`canPostPromotedNotifications=false` e `hasPromotableCharacteristics=false`
+com a notificação do app atendendo a todos os requisitos: a Live Update só
+existe a partir do Android 16 QPR1. O job usa `android-36.1`. Num aparelho com
+o Android 16 inicial a notificação continua aparecendo, só que como uma
+notificação comum em andamento.
+
 ## O que sai
 
 ### Android — `bopra-android-capturas`
