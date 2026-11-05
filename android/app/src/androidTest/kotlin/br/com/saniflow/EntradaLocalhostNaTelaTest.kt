@@ -32,6 +32,8 @@ class EntradaLocalhostNaTelaTest {
         }
     }
     @get:Rule(order = 1) val tela = createAndroidComposeRule<MainActivity>()
+    // Por dentro da tela: registra a causa antes de o fechamento da Activity encobri-la.
+    @get:Rule(order = 2) val primeiraFalha = PrimeiraFalha()
 
     @Test fun loginPelaTelaImportaCarteiraSemNovaTentativa() {
         val base = InstrumentationRegistry.getArguments().getString("localApi")
