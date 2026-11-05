@@ -1,25 +1,22 @@
 (() => {
-  const demoOnly = window.BopraDeployment?.demoOnly === true;
   const recoveryParameters=new URLSearchParams(location.hash.slice(1));
   let recoveryToken=recoveryParameters.get('recovery_token')||'';
   const hasRecoveryLink=recoveryParameters.has('recovery_token');
   if(hasRecoveryLink)history.replaceState(null,'',location.pathname+location.search);
   // Link de recuperação colado na aba do portal já aberta: só o # muda; recarrega para abrir "Definir nova senha".
   window.addEventListener('hashchange',()=>{if(/(^|[#&])recovery_token=/.test(location.hash))location.reload();});
-  const STORAGE_KEY = 'saniflow-portal-preview-v1';
-  const SESSION_KEY = 'saniflow-demo-access';
   const api = window.SaniflowPortalApi;
-  // A demonstração não tem botão na entrada do portal: o site abre
-  // portal/index.html?demo=1, e o build da avaliação (demoOnly) entra direto.
-  // A entrada do portal é só e-mail e senha.
-  const demoRequested=new URLSearchParams(location.search).get('demo')==='1';
+  // O portal só abre com uma conta: a entrada é e-mail e senha, e não há
+  // demonstração pública (05/11/2026). Um ?demo= de link antigo não muda nada
+  // (em produção o Caddy já o manda para o site). Os dados que a antiga
+  // demonstração guardava no navegador são apagados.
+  try{localStorage.removeItem('saniflow-portal-preview-v1');sessionStorage.removeItem('saniflow-demo-access');sessionStorage.removeItem('saniflow-demo-person');}catch{}
   // Entrada em português ou espanhol: ?lang=es, a última escolha ou o idioma
   // do navegador. Depois de entrar vale o idioma da conta (i18n.js); quem
   // troca o idioma aqui, na entrada, leva essa escolha para a conta.
   // Site público: em produção o portal fica em app.DOMINIO e o site em DOMINIO
   // (deployment.js, com o domínio trocado por ferramentas/publicar-site.mjs).
-  // No localhost, no build da avaliação e na demonstração servida pelo próprio
-  // site, tudo está na mesma origem e o caminho relativo vale.
+  // No localhost tudo está na mesma origem e o caminho relativo vale.
   const SITE=(()=>{try{const url=new URL(window.BopraDeployment?.site||'');if(url.protocol==='https:'&&!url.hostname.endsWith('.example')&&url.origin!==location.origin)return `${url.origin}/`;}catch{}return '../';})();
   // Links do HTML para fora do portal (termos, contato, guias...) vão ao site; os assets ficam.
   document.querySelectorAll('a[href^="../"]').forEach(link=>{const path=link.getAttribute('href').slice(3);if(!/^(portal|brand|alergenos|redefinir-senha)\//.test(path))link.setAttribute('href',SITE+path);});
@@ -100,89 +97,10 @@
   const umaCasa=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   const formatMoney = value => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
   const uuid = () => `SF-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
-  // A demonstração nunca envelhece: as datas são contadas a partir de hoje, e o
-  // código do lote sai do dia de preparo no mesmo formato dos lotes novos (L-DDMM-NN).
-  const diaDaDemo = deslocamento => plusDays(today, deslocamento);
-  const codigoDaDemo = (deslocamento, sequencial) => { const iso=diaDaDemo(deslocamento);return `L-${iso.slice(8,10)}${iso.slice(5,7)}-${String(sequencial).padStart(2,'0')}`; };
-  const defaultData = {
-    units: [
-      {id:'CC',name:'Cozinha Central',city:'São Paulo · SP',status:'Em dia',score:94,last:'Hoje · 09:42',routines:'12 / 12',issues:1},
-      {id:'RS',name:'Restaurante Sabor',city:'Campinas · SP',status:'Atenção',score:76,last:'Ontem · 15:10',routines:'8 / 10',issues:1},
-      {id:'EP',name:'Escola Primavera',city:'Santos · SP',status:'Em revisão',score:88,last:`${formatDate(diaDaDemo(-3))} · 11:30`,routines:'9 / 10',issues:1},
-      {id:'HS',name:'Hospital São Lucas',city:'São Paulo · SP',status:'Em dia',score:96,last:`${formatDate(diaDaDemo(-4))} · 08:55`,routines:'11 / 11',issues:0}
-    ],
-    routines: [
-      {time:'08:00',name:'Checklist de abertura',unit:'Cozinha Central',person:'Ana Nogueira',done:6,total:6,status:'Concluído'},
-      {time:'09:00',name:'Temperatura de recebimento',unit:'Restaurante Sabor',person:'Marina Costa',done:4,total:5,status:'Em andamento'},
-      {time:'11:30',name:'Verificação de armazenamento',unit:'Escola Primavera',person:'Júlia Ramos',done:0,total:8,status:'Programado'},
-      {time:'14:30',name:'Visita de boas práticas',unit:'Restaurante Sabor',person:'Ana Nogueira',done:0,total:48,status:'Programado'}
-    ],
-    issues: [
-      {id:'042',title:'Temperatura de recebimento acima do padrão',unit:'Restaurante Sabor',section:'Recebimento',person:'Marina Costa',date:diaDaDemo(-3),status:'Pendente',severity:'Alta'},
-      {id:'038',title:'Completar identificação no armazenamento',unit:'Escola Primavera',section:'Armazenamento',person:'Júlia Ramos',date:diaDaDemo(-4),status:'Em andamento',severity:'Média'},
-      {id:'031',title:'Validar o novo registro de higienização',unit:'Cozinha Central',section:'Higienização',person:'Ana Nogueira',date:diaDaDemo(-6),status:'Em verificação',severity:'Baixa'}
-    ],
-    actions: [
-      {id:'A-042',title:'Revisar temperatura de recebimento',unit:'Restaurante Sabor',person:'Marina Costa',due:isoToday,status:'Pendente',source:'NC #042'},
-      {id:'A-038',title:'Conferir identificação dos produtos',unit:'Escola Primavera',person:'Júlia Ramos',due:diaDaDemo(2),status:'Em andamento',source:'NC #038'},
-      {id:'A-031',title:'Confirmar eficácia da higienização',unit:'Cozinha Central',person:'Ana Nogueira',due:diaDaDemo(1),status:'Em verificação',source:'NC #031'}
-    ],
-    appointments: [
-      {id:'AG-14',date:isoToday,time:'09:00',title:'Checklist de abertura',unit:'Cozinha Central',person:'Ana Nogueira',type:'Rotina'},
-      {id:'AG-15',date:isoToday,time:'14:30',title:'Visita de boas práticas',unit:'Restaurante Sabor',person:'Marina Costa',type:'Visita'},
-      {id:'AG-16',date:diaDaDemo(2),time:'10:00',title:'Verificação de armazenamento',unit:'Escola Primavera',person:'Júlia Ramos',type:'Retorno'},
-      {id:'AG-17',date:diaDaDemo(5),time:'13:00',title:'Revisão de documentos',unit:'Hospital São Lucas',person:'Ana Nogueira',type:'Revisão'}
-    ],
-    lots: [
-      {id:codigoDaDemo(-2,2),product:'Molho de tomate',unit:'Cozinha Central',prepared:diaDaDemo(-2),expires:diaDaDemo(1),owner:'Marina Costa',status:'Vence em 1 dia'},
-      {id:codigoDaDemo(-3,7),product:'Creme de baunilha',unit:'Restaurante Sabor',prepared:diaDaDemo(-3),expires:diaDaDemo(0),owner:'Marina Costa',status:'Vence hoje'},
-      {id:codigoDaDemo(-3,2),product:'Purê de batata',unit:'Escola Primavera',prepared:diaDaDemo(-3),expires:diaDaDemo(3),owner:'Júlia Ramos',status:'No prazo'},
-      {id:codigoDaDemo(-4,4),product:'Molho bechamel',unit:'Hospital São Lucas',prepared:diaDaDemo(-4),expires:diaDaDemo(-1),owner:'Ana Nogueira',status:'Vencido'}
-    ],
-    temperatures: [
-      {time:'09:20',equipment:'Câmara fria 01',unit:'Cozinha Central',value:3.2,person:'Ana Nogueira',status:'Dentro da faixa'},
-      {time:'08:40',equipment:'Geladeira de preparo',unit:'Escola Primavera',value:4.1,person:'Júlia Ramos',status:'Dentro da faixa'},
-      {time:'Ontem · 15:05',equipment:'Balcão refrigerado',unit:'Restaurante Sabor',value:7.1,person:'Marina Costa',status:'Acompanhar'},
-      {time:'Ontem · 11:30',equipment:'Câmara fria 02',unit:'Hospital São Lucas',value:2.8,person:'Ana Nogueira',status:'Dentro da faixa'}
-    ],
-    documents: [
-      {name:'Manual de boas práticas',kind:'Documento',unit:'Cozinha Central',version:'v. 03',validity:'Vigente',review:diaDaDemo(35)},
-      {name:'Laudo de potabilidade da água',kind:'Laudo',unit:'Restaurante Sabor',version:'2026 / 02',validity:'Renovar em 21 dias',review:diaDaDemo(21)},
-      {name:'Procedimento de higienização',kind:'POP',unit:'Escola Primavera',version:'v. 02',validity:'Vigente',review:diaDaDemo(4)},
-      {name:'Controle de pragas',kind:'Certificado',unit:'Hospital São Lucas',version:'2026 / 01',validity:'Renovar em 4 meses',review:diaDaDemo(117)}
-    ],
-    models: [
-      {name:'Boas práticas de manipulação',items:48,ref:'RDC 216 · referência',status:'Publicado',type:'Checklist'},
-      {name:'Abertura da cozinha',items:6,ref:'Rotina diária',status:'Publicado',type:'Checklist'},
-      {name:'Recebimento de alimentos',items:16,ref:'Temperatura · integridade',status:'Em revisão',type:'Checklist'},
-      {name:'Higienização de superfícies',items:8,ref:`Próxima revisão em ${formatDate(diaDaDemo(4))}`,status:'Versão 02',type:'POP'}
-    ],
-    roteiros: [],
-    products: [
-      {name:'Purê de batata rústico',category:'Guarnições',yield:'40 porções',cost:49.52,portion:1.24,price:4.13},
-      {name:'Molho de tomate',category:'Molhos',yield:'22 porções',cost:36.30,portion:1.65,price:5.50},
-      {name:'Creme de baunilha',category:'Sobremesas',yield:'18 porções',cost:42.12,portion:2.34,price:7.80}
-    ],
-    insumos: [
-      {name:'Batata inglesa',unit:'Cozinha Central',cost:5.49,purchaseQuantity:1,purchaseUnit:'QUILO',allergens:[],mayContain:[],source:'TABELA_PUBLICA',reference:'TBCA',transgenic:false},
-      {name:'Leite integral',unit:'Cozinha Central',cost:5.29,purchaseQuantity:1,purchaseUnit:'LITRO',allergens:['LEITE'],mayContain:[],source:'ROTULO_DO_FORNECEDOR',reference:'Rótulo do fornecedor',transgenic:false}
-    ],
-    fichas: [],
-    team: [
-      {initials:'AN',name:'Ana Nogueira',role:'Responsável técnica',access:'Carteira completa',unit:'7 unidades'},
-      {initials:'MC',name:'Marina Costa',role:'Nutricionista',access:'Visitas, temperaturas e ações',unit:'Restaurante Sabor'},
-      {initials:'JR',name:'Júlia Ramos',role:'Equipe da cozinha',access:'Rotinas, lotes e registros',unit:'Escola Primavera'}
-    ],
-    disposals: [],
-    equipment: [],
-    ocorrencias: []
-  };
-  function loadData() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return Object.fromEntries(Object.keys(defaultData).map(key => [key, Array.isArray(saved[key]) ? saved[key] : structuredClone(defaultData[key])]));
-    } catch { return structuredClone(defaultData); }
-  }
+  // As listas da operação. Fora da conta ficam vazias: o portal só mostra dados
+  // que vêm do servidor (enterAccount).
+  const defaultData = Object.freeze(Object.fromEntries(['units','routines','issues','actions','appointments','lots','temperatures','documents','models','roteiros','products','insumos','fichas','team','disposals','equipment','ocorrencias'].map(key=>[key,[]])));
+  function loadData() { return Object.fromEntries(Object.keys(defaultData).map(key=>[key,[]])); }
   let data = loadData();
   let account = null;
   const labels = {
@@ -358,7 +276,6 @@
   const reportFilters={unit:'all',range:'Últimos 30 dias',model:'all'};
   let searchTimer;
   const fallbackSession=new Map();
-  const PERSON_KEY='saniflow-demo-person';
   const accessByRole={
     'Responsável técnica':Object.keys(labels),
     'Nutricionista':['dashboard','etiquetar','routines','issues','actions','agenda','reports','lots','temperatures','documents','appcc','alergenos','manual','legislation','suppliers','units','products','clients','mural','settings','trainings','recall','ocorrencias'],
@@ -373,15 +290,14 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)followDayChange();});
   // Rótulos da organização no topo, como vêm no HTML: voltam a eles ao sair da conta.
   const signedOutLabels=[...document.querySelectorAll('.workspace-picker b,.breadcrumb>span')].map(node=>[node,node.textContent]);
-  function persist() { if(account){toast('Este registro não foi salvo. A edição web será habilitada após concluir a sincronização da conta.','error');return false;}try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data));return true; } catch { toast('O navegador não conseguiu salvar estes dados demonstrativos.','error');return false; } }
+  function persist() { toast('Este registro não foi salvo. A edição web será habilitada após concluir a sincronização da conta.','error');return false; }
   function getSession(key){try{return window.sessionStorage.getItem(key);}catch{return fallbackSession.get(key)||null;}}
   function setSession(key,value){fallbackSession.set(key,value);try{window.sessionStorage.setItem(key,value);}catch{}}
   function removeSession(key){fallbackSession.delete(key);try{window.sessionStorage.removeItem(key);}catch{}}
   function initials(name) { return String(name||'').split(/\s+/).map(part=>part[0]||'').join('').slice(0,2).toUpperCase(); }
   function accountRole(){const raw=String(account?.role||'CLIENTE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(raw.includes('RESPONSAVEL'))return 'Responsável técnica';if(raw.includes('NUTRICION'))return 'Nutricionista';if(raw.includes('COZINHA'))return 'Equipe da cozinha';return 'Cliente';}
-  function currentPerson(){if(account)return {id:account.id,name:account.name,initials:initials(account.name),role:accountRole(),unit:'Todas as unidades',access:'Acesso por organização'};const name=getSession(PERSON_KEY);return data.team.find(person=>person.name===name)||data.team[0];}
-  // País da empresa (api/src/paises.js): a conta só abre os serviços do país. A
-  // demonstração é de uma empresa no Brasil.
+  function currentPerson(){if(account)return {id:account.id,name:account.name,initials:initials(account.name),role:accountRole(),unit:'Todas as unidades',access:'Acesso por organização'};return {id:'',name:'',initials:'',role:'',unit:'',access:''};}
+  // País da empresa (api/src/paises.js): a conta só abre os serviços do país.
   const SERVICO_DA_AREA={legislation:'legislacao'};
   function hasService(service){return !account?.region||account.region.servicos?.includes(service)===true;}
   // Áreas que dependem de um módulo liberado na unidade (unit_memberships.modules):
@@ -411,7 +327,7 @@
     document.getElementById('global-search').value='';
     go(view);
   }
-  function updateIdentity(){const person=currentPerson();document.querySelector('[data-action="sign-out"]')?.setAttribute('aria-label',account?'Sair da conta':'Sair da demonstração');document.querySelector('[data-action="profile"]')?.setAttribute('aria-label',account?'Informações do perfil':'Alternar perfil demonstrativo');document.querySelectorAll('[data-profile-initials]').forEach(node=>node.textContent=person.initials||initials(person.name));document.querySelectorAll('[data-profile-name]').forEach(node=>node.textContent=person.name);document.querySelectorAll('[data-profile-role]').forEach(node=>node.textContent=person.role);const orgName=account?.organization?.nome||account?.organization?.name||'Organização';document.querySelectorAll('.workspace-picker b,.breadcrumb>span').forEach(node=>{if(account)node.textContent=orgName;});document.querySelector('.workspace-picker small').textContent=account?(data.units.find(unit=>unit.id===activeUnitId)?.name||'Todas as unidades'):'Plano demonstrativo';document.querySelector('.demo-ribbon').hidden=Boolean(account);document.querySelectorAll('.nav-item[data-view]').forEach(node=>node.hidden=!isAllowed(node.dataset.view));document.querySelectorAll('[data-nav-count]').forEach(node=>{const items=node.dataset.navCount==='routines'?inScope(data.routines):inScope(data.issues);node.textContent=String(items.length);});const avisos=document.querySelector('[data-avisos-dot]');if(avisos)avisos.hidden=!inScope(data.issues).some(item=>item.status!=='Concluída');document.querySelectorAll('.nav-heading').forEach(heading=>{let sibling=heading.nextElementSibling;let visible=false;while(sibling&&!sibling.classList.contains('nav-heading')){if(sibling.matches('.nav-item')&&!sibling.hidden)visible=true;sibling=sibling.nextElementSibling;}heading.hidden=!visible;});}
+  function updateIdentity(){const person=currentPerson();document.querySelectorAll('[data-profile-initials]').forEach(node=>node.textContent=person.initials||initials(person.name));document.querySelectorAll('[data-profile-name]').forEach(node=>node.textContent=person.name);document.querySelectorAll('[data-profile-role]').forEach(node=>node.textContent=person.role);const orgName=account?.organization?.nome||account?.organization?.name||'Organização';document.querySelectorAll('.workspace-picker b,.breadcrumb>span').forEach(node=>{if(account)node.textContent=orgName;});const avatar=document.querySelector('.workspace-avatar');if(avatar)avatar.textContent=account?initials(orgName):'';document.querySelector('.workspace-picker small').textContent=account?(data.units.find(unit=>unit.id===activeUnitId)?.name||'Todas as unidades'):'';document.querySelectorAll('.nav-item[data-view]').forEach(node=>node.hidden=!isAllowed(node.dataset.view));document.querySelectorAll('[data-nav-count]').forEach(node=>{const items=node.dataset.navCount==='routines'?inScope(data.routines):inScope(data.issues);node.textContent=String(items.length);});const avisos=document.querySelector('[data-avisos-dot]');if(avisos)avisos.hidden=!inScope(data.issues).some(item=>item.status!=='Concluída');document.querySelectorAll('.nav-heading').forEach(heading=>{let sibling=heading.nextElementSibling;let visible=false;while(sibling&&!sibling.classList.contains('nav-heading')){if(sibling.matches('.nav-item')&&!sibling.hidden)visible=true;sibling=sibling.nextElementSibling;}heading.hidden=!visible;});}
   function statusClass(status) {
     if (/vencido|alta|pendente|atrasad|fora da faixa|devolvida/i.test(status)) return 'status-danger';
     if (/atenção|revisão|em andamento|hoje|acompanhar|renovar|vence|aguardando/i.test(status)) return 'status-warn';
@@ -996,20 +912,6 @@
     // Guia de primeiro acesso (guia.js): só com a área já desenhada, sem o cartão de carregando.
     if(pronta)window.BopraGuia?.aoDesenhar(currentView,account?account.id:`demo:${currentPerson().name}`);
   }
-  function enterDemo(view=location.hash.slice(1)) {
-    account=null;data=loadData();
-    setSession(SESSION_KEY,'preview');
-    login.hidden=true;portal.hidden=false;
-    const destination=labels[view]&&isAllowed(view)?view:'dashboard';
-    if(location.hash!==`#${destination}`) history.replaceState(null,'',`#${destination}`);
-    render(destination);
-  }
-  function leaveDemo() {
-    removeSession(SESSION_KEY);
-    removeSession(PERSON_KEY);
-    document.body.classList.remove('menu-open');
-    location.assign(demoOnly?'../index.html':location.pathname);
-  }
   // Sair da conta: nada da organização fica na memória nem no HTML escondido do portal.
   function clearAccount(){
     account=null;data=loadData();activeUnitId='all';
@@ -1037,7 +939,6 @@
     activeUnitId=savedUnit&&data.units.some(unit=>unit.id===savedUnit)?savedUnit:'all';
     if(savedUnit&&savedUnit!==activeUnitId)removeSession(scopeKey());
     if(!data.team.length)data.team=[{id:user.id,initials:initials(user.name),name:user.name,role:accountRole(),access:'Acesso por organização',unit:'Todas as unidades'}];
-    removeSession(SESSION_KEY);
     login.hidden=true;portal.hidden=false;
     const destination=labels[view]&&isAllowed(view)?view:'dashboard';
     if(location.hash!==`#${destination}`)history.replaceState(null,'',`#${destination}`);
@@ -1099,7 +1000,6 @@
     return new Promise((resolve,reject)=>troca.exigirTrocaDeSenha(user,{api,aoConcluir:resolve,aoCancelar:()=>reject(new Error('Troque a senha inicial para entrar na conta.'))}));
   }
   async function restoreAccount(){
-    if(demoOnly)return;
     const user=await api?.restoreSession();if(!user)return;
     try{await requirePasswordChange(user);}catch(failure){await api.signOut().catch(()=>{});const error=document.getElementById('login-error');error.textContent=failure.message;error.hidden=false;return;}
     try{const snapshot=await carregarSnapshotDaConta();await applyAccountLanguage(user);enterAccount(user,snapshot);}
@@ -1819,7 +1719,6 @@
     if(!item)form.elements.unit.addEventListener('change',updatePeople);
   }
   function openPasswordRecovery(reset=false) {
-    if(demoOnly)return;
     const fields=reset?`${field('Nova senha','senha','password','12 caracteres, maiúscula, minúscula, número e símbolo',true,'autocomplete="new-password" minlength="12" maxlength="128"')}${field('Confirme a nova senha','confirmacao','password','Repita a senha',true,'autocomplete="new-password" minlength="12" maxlength="128"')}`:
       field('E-mail da conta','email','email','voce@empresa.com.br',true,'autocomplete="email" maxlength="254"',document.getElementById('login-email').value);
     dialog.innerHTML=`<div class="dialog-head"><div><span>ACESSO À CONTA</span><h2 id="dialog-title">${reset?'Definir nova senha':'Recuperar senha'}</h2></div><button class="dialog-close" type="button" data-action="close-dialog" aria-label="Fechar">×</button></div><form class="dialog-form">${fields}<p class="login-error" role="alert" data-recovery-error hidden></p><p role="status" data-recovery-status></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-action="close-dialog">Voltar</button><button class="button button-primary" type="submit">${reset?'Salvar nova senha':'Enviar instruções'}</button></div></form>`;
@@ -1896,8 +1795,7 @@
     if(action.startsWith('visit-extra-new:')){dialog.close();openExtraItemForm(action.slice('visit-extra-new:'.length));return;}
     if(action.startsWith('archive-insumo:')){void archiveCatalogRecord('insumo',action.slice('archive-insumo:'.length));return;}
     if(action.startsWith('archive-ficha:')){void archiveCatalogRecord('ficha_tecnica',action.slice('archive-ficha:'.length));return;}
-    if(action==='enter-demo'){enterDemo();return;}
-    if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra · Prévia interativa';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}else leaveDemo();return;}
+    if(action==='sign-out'){if(account){api.signOut().then(()=>{clearAccount();portal.hidden=true;login.hidden=false;document.querySelector('.portal-footer>span').textContent='Bopra';history.replaceState(null,'',location.pathname);}).catch(()=>toast('Não foi possível encerrar a sessão com o servidor. Verifique a conexão e tente novamente.','error'));}return;}
     if(action==='menu'){const open=!document.body.classList.contains('menu-open');document.body.classList.toggle('menu-open',open);document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded',String(open));document.getElementById('sidebar-backdrop').hidden=!open;syncSidebar();if(open)document.querySelector('#sidebar a, #sidebar button')?.focus();return;}
     if(action.startsWith('label-lot:')){const id=action.slice('label-lot:'.length);comModulos(['qr','etiquetas'],()=>labelsManager.abrir(id));return;}
     if(action.startsWith('routine-')){rotinasManager.acao(action);return;}
@@ -1913,11 +1811,8 @@
     if(action.startsWith('go:')){go(action.slice(3));return;}
     if(action.startsWith('open-unit:')){selectUnitContext(action.slice(10),'routines');return;}
     if(action==='workspace'&&account){document.querySelector('[data-unit-context]')?.focus();closeMenu();return;}
-    if(action==='workspace'){toast(account?(account.organization?.nome||account.organization?.name||'Organização conectada'):'Consultoria Nutri+ é a organização fictícia desta prévia.');return;}
-    if(action==='profile'){
-      if(account){toast('Seu perfil e suas permissões são gerenciados pela organização.');return;}
-      openForm({title:'Alternar perfil de demonstração',kicker:'Visualização local',submit:'Usar este perfil',fields:`${selectField('Pessoa e perfil','person',data.team.map(p=>p.name),currentPerson().name)}`,hint:'A seleção só oculta áreas na prévia. Não autentica pessoas nem protege dados; isso exige o backend.',onSubmit:async f=>{setSession(PERSON_KEY,f.get('person'));const destination=isAllowed(currentView)?currentView:'dashboard';render(destination);toast(`Prévia como ${currentPerson().role}: ${currentPerson().name}.`);}});return;
-    }
+    if(action==='workspace'){if(account)toast(account.organization?.nome||account.organization?.name||'Organização conectada');return;}
+    if(action==='profile'){if(account)toast('Seu perfil e suas permissões são gerenciados pela organização.');return;}
     if(account&&(['new-action','new-person'].includes(action)||action.startsWith('verify-action:')||action.startsWith('start-routine:'))){toast('Esta operação ainda é feita pelo app ou depende de um fluxo administrativo da organização.');return;}
     if(action.startsWith('action-transition:')){openCorrectiveAction(action.slice('action-transition:'.length));return;}
     if(action==='new-action'){openActionForm();return;}
@@ -2168,7 +2063,7 @@
     if(!busca)document.getElementById('search-results').hidden=true;
   });
   // Passar o mouse ou o foco num item do menu já adianta o módulo da área.
-  const adiantarArea=event=>{const view=event.target.closest?.('[data-view]')?.dataset.view;if(view&&MODULOS_DA_AREA[view]&&(account||getSession(SESSION_KEY)==='preview')&&isAllowed(view))carregarArea(view).catch(()=>{});};
+  const adiantarArea=event=>{const view=event.target.closest?.('[data-view]')?.dataset.view;if(view&&MODULOS_DA_AREA[view]&&account&&isAllowed(view))carregarArea(view).catch(()=>{});};
   document.body.addEventListener('pointerover',adiantarArea);document.body.addEventListener('focusin',adiantarArea);
   document.body.addEventListener('focusout',event=>{const busca=event.target.closest?.('.global-search');if(busca&&!busca.contains(event.relatedTarget))busca.classList.remove('aberta');});
   document.body.addEventListener('input',event=>{if(event.target.matches('[data-filter]'))applyFilters();if(event.target.id==='global-search'){clearTimeout(searchTimer);searchTimer=setTimeout(()=>showSearchResults(event.target.value),100);}});
@@ -2179,10 +2074,9 @@
     const id=event.target.dataset.actionStatus;if(id){if(account){toast('A edição web desta conta ainda não está habilitada.');render();return;}const item=data.actions.find(a=>a.id===id);if(item){item.status=event.target.value;persist();toast(`Etapa de ${item.id} atualizada nesta prévia.`);render();}}
   });
   window.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.getElementById('global-search').focus();}if(event.key==='Escape'&&!dialog.open)closeMenu();});
-  window.addEventListener('hashchange',()=>{if(account||getSession(SESSION_KEY)==='preview'){const requested=location.hash.slice(1);if(!isAllowed(requested)){history.replaceState(null,'',`#dashboard`);render('dashboard');}else render(requested);}});
+  window.addEventListener('hashchange',()=>{if(account){const requested=location.hash.slice(1);if(!isAllowed(requested)){history.replaceState(null,'',`#dashboard`);render('dashboard');}else render(requested);}});
   document.getElementById('portal-login-form').addEventListener('submit',async event=>{
     event.preventDefault();
-    if(demoOnly)return;
     const form=event.currentTarget,email=form.elements.email.value.trim(),password=form.elements.senha.value;
     const error=document.getElementById('login-error'),submit=form.querySelector('[type="submit"]');
     error.hidden=true;submit.disabled=true;submit.textContent=textoEntrada('conectando');
@@ -2207,10 +2101,7 @@
   // a tela aberta é redesenhada com as datas no idioma novo.
   i18n?.aoMudar(idioma=>{aplicarIdiomaEntrada(idioma==='es'?'es':'pt');refreshToday();if(!portal.hidden)render(currentView);});
   i18n?.iniciar();
-  if(demoOnly)enterDemo();
-  else if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
+  if(hasRecoveryLink){login.hidden=false;portal.hidden=true;openPasswordRecovery(true);}
   else if(location.hash==='#recuperar'){history.replaceState(null,'',location.pathname+location.search);login.hidden=false;portal.hidden=true;openPasswordRecovery();}
-  else if(demoRequested)enterDemo();
-  else if(getSession(SESSION_KEY)==='preview'){login.hidden=true;portal.hidden=false;render(location.hash.slice(1));}
   else restoreAccount();
 })();

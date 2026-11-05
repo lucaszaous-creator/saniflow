@@ -5,9 +5,14 @@ Vídeos de cerca de 50 s que ensinam a usar o portal, área por área. Eles apar
 capítulos clicáveis e o botão "Fazer agora", que abre a área do vídeo e o guia passo a
 passo dela (`site/portal/guia.js`).
 
-Nada aqui é desenhado à mão: as telas são capturas do portal de demonstração
-(`portal/index.html?demo=1`, dados fictícios), a narração é sintetizada e a montagem é
-uma composição do Remotion. Quando uma tela do portal mudar, rode a produção de novo.
+Nada aqui é desenhado à mão: as telas foram capturadas no portal com dados fictícios,
+a narração é sintetizada e a montagem é uma composição do Remotion.
+
+**Pendente:** o portal não tem mais modo de demonstração (05/11/2026), e
+`capturar.mjs` ainda abre `portal/index.html?demo=1`. Antes de produzir de novo, ele
+precisa subir o servidor local (`api/scripts/localhost-server.mjs`), entrar com a conta
+local e servir os dados de exemplo pela rota do snapshot, como
+`tests/apoio/previa-dados.ts`. Os vídeos já publicados continuam valendo.
 
 ## Catálogo
 

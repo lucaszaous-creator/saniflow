@@ -49,7 +49,9 @@ node ferramentas/avisar-buscadores.mjs --chave SUA-CHAVE
 `openssl rand -hex 16`); guarde-a e use a mesma em todas as publicações.
 
 O script troca o domínio e o e-mail provisórios, libera a indexação das páginas
-públicas (o portal, `demo.html` e `mobile-preview.html` continuam fora), gera
+públicas (o portal continua fora; não há demonstração pública, e os endereços
+antigos `demo.html`, `mobile-preview.html` e `portal/?demo=1` voltam para `/` com
+301 no `Caddyfile`), gera
 `sitemap.xml` com as versões em português e espanhol ligadas por `hreflang` e
 `robots.txt` com o endereço do sitemap e um bloco por robô de busca e de IA (GPTBot,
 OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended

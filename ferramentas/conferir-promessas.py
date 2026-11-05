@@ -65,7 +65,7 @@ def existe(raiz: Path, agulha: str) -> bool:
     return False
 
 
-# ── Os nove módulos anunciados no site ────────────────────────────────────
+# ── Os módulos anunciados no site ─────────────────────────────────────────
 MODULOS = [
     Promessa("R01 Produção e lotes", "TelaNovoLote", "TelaNovoLote", "RegraDeValidade"),
     Promessa("R02 Validades", "TelaValidades", "TelaValidades", "SituacaoDeValidade"),
@@ -94,6 +94,13 @@ MODULOS = [
     Promessa("R08 · vertical e horizontal", "ModeloDeTabela", "ModeloDeTabela", "ModeloDeTabela"),
     Promessa("R09 Agenda e roteiro", "TelaAgenda", "TelaAgenda", "Compromisso"),
     Promessa("R09 · recorrência contratual", nucleo="Recorrencia"),
+    # O módulo em destaque da landing (05/11/2026): cada linha do cartão de Etiquetas.
+    Promessa("Etiquetas · do registro de produção, muitas de uma vez", "fun TelaEtiquetar", "struct TelaEtiquetar", "RegraDeValidade"),
+    Promessa("Etiquetas · QR code com o rastreio do lote", "fun TelaRastreio", "struct TelaRastreio", "urlDoQr"),
+    Promessa("Etiquetas · térmica por Bluetooth", "class CanalBluetooth", "final class ImpressoraBluetooth"),
+    Promessa("Etiquetas · térmica por Wi-Fi", "class CanalDeRede", "final class ImpressoraDeRede"),
+    Promessa("Etiquetas · PDF e AirPrint", "compartilharPdfDeEtiquetas", "UIPrintInteractionController"),
+    Promessa("Etiquetas · reimpressão com motivo", nucleo="MotivoDeReimpressao"),
 ]
 
 # ── As doze telas anunciadas ──────────────────────────────────────────────
@@ -153,7 +160,7 @@ def main() -> int:
         return 1
 
     faladas = promessas_do_site()
-    for marca in ("Visitas e check-ins", "Fichas técnicas e produção"):
+    for marca in ("Visitas e check-ins", "Fichas técnicas e produção", "A etiqueta sai do registro da produção"):
         if marca not in faladas:
             print(f"✗ o site mudou: não achei a seção «{marca}». Reveja este mapa.")
             return 1

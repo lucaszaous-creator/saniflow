@@ -121,23 +121,3 @@ describe('exportação CSV de todos os registros', { tags: ['portal', 'exportaca
     await agent.assert('na janela aparece um texto que começa com "Um .zip com 7 planilhas CSV e um LEIA-ME" e, mais abaixo, o botão "Baixar arquivo"', { vision: 'only' });
   });
 });
-
-describe('exportação CSV na demonstração', { tags: ['portal', 'exportacao'] }, () => {
-  test('a prévia baixa os registros de exemplo e avisa que são ilustrativos', async ({ app, screen, browser }) => {
-    await app.open('/portal/index.html?demo=1');
-    await expect(screen.getByRole('heading', 'Pendências')).toBeVisible();
-    await browser.evaluate(() => { location.hash = '#reports'; });
-    await expect(screen.getByRole('heading', 'Exportar todos os registros')).toBeVisible();
-    await screen.getByRole('button', 'Exportar dados').tap();
-    const dialogo = screen.getByRole('dialog', 'Exportar dados');
-    await expect(dialogo).toContainText('Dados ilustrativos.');
-    await expect(dialogo.getByRole('combobox', 'Período')).toHaveCount(0);
-    const pacote = await browser.waitForDownload(() => dialogo.getByRole('button', 'Baixar arquivo').tap());
-    expect(pacote.suggestedFilename).toBe('bopra-demonstracao-registros-todas-as-unidades.zip');
-    const arquivos = lerZip(await readFile(pacote.absolutePath));
-    expect(arquivos['LEIA-ME.txt']).toContain('DADOS ILUSTRATIVOS DA DEMONSTRAÇÃO');
-    expect(arquivos['temperaturas.csv']).toContain('"Câmara fria 01"');
-    expect(arquivos['temperaturas.csv']).toContain('"3,2"');
-    expect(arquivos['resfriamentos.csv']).toContain('"Concluído no prazo"');
-  });
-});

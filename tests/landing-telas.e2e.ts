@@ -1,9 +1,9 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// As telas da landing são capturas reais (site/screens): o Início, Revisar e
-// imprimir e Validades do app iOS em modo de demonstração, e a Visão geral da
-// demonstração do portal. Cada uma é conferida pelo localizador exato (o alt),
+// As telas da landing são capturas reais (site/screens), com dados de exemplo:
+// o Início, Revisar e imprimir e Validades do app iOS, e a Visão geral do
+// portal. Não há demonstração pública: a legenda não oferece link para uma. Cada uma é conferida pelo localizador exato (o alt),
 // carregada de verdade (naturalWidth) e na proporção do arquivo, sem salto de
 // layout. Os botões das lojas seguem site/lojas.json: hoje só o Google Play.
 // Sem Jev: é tudo medido no código.
@@ -13,31 +13,31 @@ const PLAY = 'https://play.google.com/store/apps/details?id=com.royalhoteis.manu
 const PAGINAS = [
   {
     caminho: '/',
+    secaoDoTopo: /^O caderno de boas práticas que se preenche sozinho/,
     app: 'Na mesa da gestão. Na mão de quem faz.',
     topo: 'Tela Início do aplicativo Bopra no iPhone, unidade Vila Nova: 6 lotes, 3 críticas, checklist em 98%, 6 câmaras e o botão Novo lote de produção. Dados fictícios.',
-    legenda: 'Tela real do aplicativo iOS em modo de demonstração, com dados fictícios.',
-    demonstracao: 'Abrir demonstração →',
+    legenda: 'Tela real do aplicativo, com dados de exemplo.',
     telasDoApp: [
       'Tela Revisar e imprimir do aplicativo Bopra no iPhone: arroz cozido e carne moída refogada, congelados, com validade calculada até 03/02/2027 e o botão Gerar 3 etiquetas. Dados fictícios.',
       'Tela Validades do aplicativo Bopra no iPhone: 1 lote vencido, 2 vencendo em 48 horas e 3 no prazo, com o molho bechamel da Geladeira 2 vencido há um dia. Dados fictícios.',
     ],
-    portal: 'Visão geral do portal Bopra na demonstração: 2 pendências críticas, 5 que pedem atenção, 1 de 4 visitas concluídas, 3 não conformidades em aberto e o molho bechamel L-0111-04 vencido no Hospital São Lucas. Dados fictícios.',
-    aviso: 'O aplicativo Android está disponível no Google Play. O aplicativo iOS está em validação e ainda não foi publicado na App Store.',
+    portal: 'Visão geral do portal Bopra: 2 pendências críticas, 5 que pedem atenção, 1 de 4 visitas concluídas, 3 não conformidades em aberto e o molho bechamel L-0111-04 vencido no Hospital São Lucas. Dados fictícios.',
+    aviso: 'O aplicativo iOS está em validação e ainda não foi publicado na App Store.',
     play: 'Disponível no Google Play',
     appStore: 'Baixar na App Store',
   },
   {
     caminho: '/es/',
+    secaoDoTopo: /^El cuaderno de buenas prácticas que se llena solo/,
     app: 'En el escritorio de la gestión. En la mano de quien hace.',
     topo: 'Pantalla de inicio de la app Bopra en iPhone, en portugués, unidad Vila Nova: 6 lotes, 3 críticos, checklist al 98 %, 6 cámaras y el botón para un nuevo lote de producción. Datos ficticios.',
-    legenda: 'Pantalla real de la app para iOS en modo de demostración, en portugués y con datos ficticios.',
-    demonstracao: 'Demo en portugués →',
+    legenda: 'Pantalla real de la app, en portugués y con datos de ejemplo.',
     telasDoApp: [
       'Pantalla para revisar e imprimir etiquetas de la app Bopra en iPhone, en portugués: arroz cocido y carne molida, congelados, con vencimiento calculado al 03/02/2027 y el botón para generar 3 etiquetas. Datos ficticios.',
       'Pantalla de vencimientos de la app Bopra en iPhone, en portugués: 1 lote vencido, 2 que vencen en 48 horas y 3 dentro del plazo, con la salsa bechamel de la heladera 2 vencida hace un día. Datos ficticios.',
     ],
-    portal: 'Resumen del portal Bopra en la demostración: 2 pendientes críticos, 5 que requieren atención, 1 de 4 visitas finalizadas, 3 no conformidades abiertas y un lote de salsa bechamel vencido en el Hospital São Lucas. Datos ficticios.',
-    aviso: 'La app para Android ya está disponible en Google Play. La app para iOS está en validación y todavía no se publicó en App Store.',
+    portal: 'Resumen del portal Bopra: 2 pendientes críticos, 5 que requieren atención, 1 de 4 visitas finalizadas, 3 no conformidades abiertas y un lote de salsa bechamel vencido en el Hospital São Lucas. Datos ficticios.',
+    aviso: 'La app para iOS está en validación y todavía no se publicó en App Store.',
     play: 'Disponible en Google Play',
     appStore: 'Descargar en App Store',
   },
@@ -75,8 +75,9 @@ for (const pagina of PAGINAS) {
       expect(medida!.arquivo).toMatch(/\/screens\/ios\/inicio-(390|780)\.webp$/);
       expect(medida!.atributos).toEqual(['390', '846']);
       expect(Math.abs(medida!.proporcaoNaTela - medida!.proporcaoDoArquivo)).toBeLessThan(0.02);
-      await expect(screen.getByText(pagina.legenda, { exact: false })).toBeVisible();
-      await expect(screen.getByRole('link', { name: pagina.demonstracao, exact: true })).toBeVisible();
+      const legenda = browser.locator('.hero figcaption');
+      await expect(legenda).toHaveText(pagina.legenda);
+      await expect(browser.locator('.hero figcaption a')).toHaveCount(0);
       // Nenhuma tela desenhada nem prévia HTML em iframe sobrou na página.
       expect(await browser.evaluate(() => document.querySelectorAll('iframe, .laptop, .phone-card, .float-chip').length)).toBe(0);
     });
@@ -97,7 +98,7 @@ for (const pagina of PAGINAS) {
       await expect(secao.getByText(pagina.aviso, { exact: false })).toBeVisible();
     });
 
-    test('a faixa do portal mostra a captura real da demonstração', async ({ app, screen, browser }) => {
+    test('a faixa do portal mostra a captura real do portal', async ({ app, screen, browser }) => {
       await browser.emulateMedia({ reducedMotion: 'reduce' });
       await app.open(pagina.caminho);
       const medida = await browser.evaluate(medir, pagina.portal);
@@ -113,7 +114,7 @@ for (const pagina of PAGINAS) {
 
     test('os botões das lojas seguem site/lojas.json: Google Play sim, App Store não', async ({ app, screen, browser }) => {
       await app.open(pagina.caminho);
-      for (const lugar of [screen.getByRole('region', { name: pagina.app, exact: true }), screen.getByRole('contentinfo')]) {
+      for (const lugar of [screen.getByRole('region', { name: pagina.secaoDoTopo }), screen.getByRole('region', { name: pagina.app, exact: true }), screen.getByRole('contentinfo')]) {
         const play = lugar.getByRole('link', { name: pagina.play, exact: true });
         await play.scrollIntoView();
         await expect(play).toBeVisible();

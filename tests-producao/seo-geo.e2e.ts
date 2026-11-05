@@ -62,7 +62,7 @@ const lerPagina = () => {
   const imgs = [...document.querySelectorAll<HTMLImageElement>('img')];
   const dobra = innerHeight;
   const naPrimeiraTela = (el: Element) => { const r = el.getBoundingClientRect(); return r.top < dobra && r.bottom > 0 && visivel(el); };
-  const acoes = [...document.querySelectorAll<HTMLElement>('a, button')].filter((a) => /grátis|gratis|começar|comenzar|solicitar|avaliação|prueba|acceso|acesso antecipado|demonstra/i.test(a.innerText));
+  const acoes = [...document.querySelectorAll<HTMLElement>('a, button')].filter((a) => /grátis|gratis|começar|comenzar|solicitar|avaliação|prueba|acceso|acesso antecipado|agendar/i.test(a.innerText));
   const data = document.querySelector('time') ?? null;
   const textoTopo = [...main.querySelectorAll<HTMLElement>('p, li, h1, h2')].filter(naPrimeiraTela).map((e) => e.innerText).join(' ');
   const perf = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
