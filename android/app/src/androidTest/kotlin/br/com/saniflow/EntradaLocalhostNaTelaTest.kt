@@ -58,21 +58,23 @@ class EntradaLocalhostNaTelaTest {
                 runCatching { tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed() }.isSuccess
             }
             // A ajuda continua acessível após dispensar a apresentação inicial.
+            // A apresentação, cada página dela e cada aba entram com animação:
+            // espera o conteúdo estar na tela antes de conferir (05/11/2026, o
+            // "1 de 3" ainda entrava quando a asserção rodou).
             tela.onNodeWithContentDescription("Conhecer o app").performClick()
-            tela.onNodeWithText("1 de 3").assertIsDisplayed()
-            tela.onNodeWithText("Sua cozinha, no ritmo certo.").assertIsDisplayed()
+            naTela("1 de 3"); naTela("Sua cozinha, no ritmo certo.")
             tela.onNodeWithText("Continuar").performClick()
-            tela.onNodeWithText("2 de 3").assertIsDisplayed()
-            tela.onNodeWithText("O trabalho continua sem sinal.").assertIsDisplayed()
+            naTela("2 de 3"); naTela("O trabalho continua sem sinal.")
             tela.onNodeWithText("Continuar").performClick()
-            tela.onNodeWithText("3 de 3").assertIsDisplayed()
-            tela.onNodeWithText("Saiba por onde começar.").assertIsDisplayed()
+            naTela("3 de 3"); naTela("Saiba por onde começar.")
             tela.onNodeWithText("Começar a usar").performClick()
             // «Mais» existe na barra de todos os perfis operacionais.
             tela.onNodeWithContentDescription("Mais").performClick()
-            tela.onNodeWithText("Todos os módulos da operação").assertIsDisplayed()
+            naTela("Todos os módulos da operação")
             tela.onNodeWithContentDescription("Início").performClick()
-            tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
+            tela.waitUntil(10_000) {
+                runCatching { tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed() }.isSuccess
+            }
             tela.onNodeWithText("Agora não").assertDoesNotExist()
             runBlocking {
                 val estado = app.sessao.estado.first()
@@ -82,5 +84,10 @@ class EntradaLocalhostNaTelaTest {
                 assertEquals("00000000-0000-0000-0000-000000000011", estado.unidadeAtual?.valor)
             }
         } finally { runBlocking { app.repositorioDeAcesso.sair() } }
+    }
+
+    /** Espera o texto aparecer na tela (não só existir na árvore), até 10 s. */
+    private fun naTela(texto: String) {
+        tela.waitUntil(10_000) { runCatching { tela.onNodeWithText(texto).assertIsDisplayed() }.isSuccess }
     }
 }
