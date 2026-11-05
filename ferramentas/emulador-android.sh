@@ -28,6 +28,11 @@ ADB="$SDK/platform-tools/adb"
 EMULADOR="$SDK/emulator/emulator"
 REGISTROS="${RUNNER_TEMP:-/tmp}/emulador"
 mkdir -p "$REGISTROS"
+# O avdmanager grava o AVD em $ANDROID_USER_HOME/avd quando o runner define
+# essa variável, e o emulador procura primeiro em $ANDROID_AVD_HOME: fixar a
+# pasta aqui faz os dois, e o cache do workflow, usarem ~/.android/avd.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 
 instalar() {
   local tentativa
@@ -82,8 +87,9 @@ desligar() {
 
 preparar() {
   local inicio=$SECONDS
-  [[ -f "$HOME/.android/avd/$AVD.avd/config.ini" ]] && return 0
-  echo no | "$FERRAMENTAS/avdmanager" create avd --force -n "$AVD" -k "$IMAGEM" -d pixel_6 > /dev/null
+  [[ -f "$ANDROID_AVD_HOME/$AVD.avd/config.ini" && -f "$ANDROID_AVD_HOME/$AVD.ini" ]] && return 0
+  echo no | "$FERRAMENTAS/avdmanager" create avd --force -n "$AVD" -k "$IMAGEM" -d pixel_6 -p "$ANDROID_AVD_HOME/$AVD.avd" > /dev/null
+  "$EMULADOR" -list-avds
   # Boot a frio uma vez: ao desligar, o emulador grava o snapshot que o cache
   # guarda para as próximas rodadas.
   iniciar
