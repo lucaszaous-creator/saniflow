@@ -124,9 +124,8 @@ class ProducaoNaTelaTest {
     @Test fun navegaPelasAreasEVoltaParaInicio() {
         val app = entrar()
         try {
-            // O Início da responsável técnica é uma lista: "Hoje" pode estar abaixo da dobra.
-            tela.onNode(rolagemVertical).performScrollToNode(hasText("Hoje"))
-            tela.onNodeWithText("Hoje").assertIsDisplayed()
+            // Os blocos do Início entram com uma animação curta (EntradaSuave): espera "Hoje" na tela.
+            tela.waitUntil(15_000) { runCatching { tela.onNodeWithText("Hoje").assertIsDisplayed() }.isSuccess }
             val mes = listOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
                 "Setembro", "Outubro", "Novembro", "Dezembro")[LocalDate.now().monthValue - 1]
             listOf(
