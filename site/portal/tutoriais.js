@@ -66,7 +66,7 @@
         return `<section class="tutorial-trilha" aria-labelledby="trilha-${esc(t.id)}"><h2 id="trilha-${esc(t.id)}">${esc(t.titulo)}</h2>
           <div class="tutorial-grade">${lista.map(v => cartao(v, vistos[v.id])).join('')}</div></section>`;
       }).join('');
-      return destaque + trilhas + '<p class="field-hint training-foot">Vídeos com dados de demonstração. As telas podem mudar um pouco conforme o seu perfil e as unidades da sua organização.</p>';
+      return destaque + trilhas + '<p class="field-hint training-foot">As telas dos vídeos podem mudar um pouco conforme o seu perfil e as unidades da sua organização.</p>';
     }
 
     function cartao(v, visto) {

@@ -14,8 +14,8 @@
 // Os dados vêm do que o portal já tem na memória: nada de rota nova. O item é
 // procurado em Map, montado na primeira prévia depois de cada snapshot, e o
 // cartão só é desenhado quando abre. As ações são os mesmos data-action do
-// portal: o clique segue para o handleAction de sempre (mesmo diálogo, mesmas
-// permissões e o mesmo modo demonstração).
+// portal: o clique segue para o handleAction de sempre (mesmo diálogo e mesmas
+// permissões).
 (() => {
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@
   const TIPOS = Object.freeze({ lote: 'Lote', leitura: 'Equipamento', nc: 'Não conformidade' });
 
   function create(opcoes) {
-    const { getData, getAccount, getView, lotByKey, equipmentById, leiturasExtras, statusClass, pill, readingBar, formatDate, numero, protegerAcoes, podeAbrir, podeRegistrarAcaoNaLeitura } = opcoes;
+    const { getData, getView, lotByKey, equipmentById, leiturasExtras, statusClass, pill, readingBar, formatDate, numero, protegerAcoes, podeAbrir, podeRegistrarAcaoNaLeitura } = opcoes;
     const folha = window.matchMedia('(max-width: 650px)');
     let cartao = null, gatilhoAtual = null, fixada = false, abrirTimer = 0, fecharTimer = 0;
 
@@ -80,7 +80,7 @@
       const ultima = indices.ultimaDoEquipamento.get(chaveDoEquipamento(leitura)) || leitura;
       const min = Number.isFinite(equipamento?.minimum) ? equipamento.minimum : Number.isFinite(leitura.minimum) ? leitura.minimum : null;
       const max = Number.isFinite(equipamento?.maximum) ? equipamento.maximum : Number.isFinite(leitura.maximum) ? leitura.maximum : null;
-      const faixa = min === null && max === null ? (getAccount() ? 'Sem faixa cadastrada' : '0 a 5 °C') : `${min === null ? 'sem mínimo' : inteiro(min)} a ${max === null ? 'sem máximo' : `${inteiro(max)} °C`}`;
+      const faixa = min === null && max === null ? 'Sem faixa cadastrada' : `${min === null ? 'sem mínimo' : inteiro(min)} a ${max === null ? 'sem máximo' : `${inteiro(max)} °C`}`;
       const horario = `${ultima.date ? `${formatDate(ultima.date)} · ` : ''}${ultima.time || '—'}`;
       const view = getView();
       // A leitura da linha, se ainda pede ação; senão, a última do equipamento.
@@ -102,7 +102,7 @@
       const ligada = indices.acaoDaNc.get(String(nc.id));
       const prazo = nc.due || ligada?.due || '';
       const view = getView();
-      const abrir = getAccount() ? (nc._recordId ? `action-transition:${nc._recordId}` : '') : `inspect-issue:${nc.id}`;
+      const abrir = nc._recordId ? `action-transition:${nc._recordId}` : '';
       const acoes = [abrir ? acao('Abrir', abrir, true) : '', view !== 'issues' && podeAbrir('issues') ? acao('Ver não conformidades', 'go:issues') : ''].join('');
       return {
         titulo: nc.title, selo: pill(nc.status),

@@ -3,7 +3,7 @@
 // De onde vem o idioma:
 // - com a conta aberta, do servidor: a escolha da pessoa ou, sem ela, o padrão
 //   da empresa (api/src/paises.js). Vale em qualquer computador ou celular;
-// - antes de entrar e na demonstração: ?lang, a última escolha neste
+// - antes de entrar: ?lang, a última escolha neste
 //   navegador ('bopra-idioma', a mesma da tela de entrada) ou o do navegador.
 // O idioma só muda os textos. O que fica liberado vem do país da empresa.
 //

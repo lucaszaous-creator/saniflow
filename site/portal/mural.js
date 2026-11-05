@@ -10,37 +10,20 @@
   const dataBr = iso => { const [a, m, d] = String(iso || '').slice(0, 10).split('-'); return d ? `${d}/${m}/${a}` : ''; };
   const quando = iso => { if (!iso) return ''; const d = new Date(iso); return `${d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} às ${d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}`; };
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
-  const GESTAO = ['Responsável técnica', 'Nutricionista'];
-
-  function exemplo(units, gestao) {
-    const agora = Date.now(), iso = ms => new Date(ms).toISOString();
-    const u = units[0] || { id: null, name: 'Unidade' };
-    const pessoas = [['Bruna Alves', 'equipeCozinha', iso(agora - 3 * 3600_000)], ['Caio Lima', 'equipeCozinha', null], ['Rede Sabor Bom (cliente)', 'cliente', iso(agora - 26 * 3600_000)]];
-    const leitura = pessoas.map(([nome, perfil, lidoEm]) => ({ pessoaId: uuid(), nome, perfil, lidoEm }));
-    const base = { autorNome: 'Ana Nogueira', encerradoEm: null, expirado: false, versao: 1 };
-    const avisos = [
-      { ...base, id: uuid(), unidadeId: u.id, unidadeNome: u.name, titulo: 'Troca do óleo da fritadeira 2', texto: 'Na quarta, antes do almoço, a fritadeira 2 recebe óleo novo. Registre a troca no app, em Produção.', importante: true, validoAte: null, publicadoEm: iso(agora - 30 * 3600_000), alteradoEm: iso(agora - 30 * 3600_000), lidoEm: gestao ? null : iso(agora - 3 * 3600_000), leitura },
-      { ...base, id: uuid(), unidadeId: null, unidadeNome: null, titulo: 'Visita técnica na sexta', texto: 'A nutricionista passa às 9h. Deixe as planilhas de temperatura da semana à mão.', importante: false, validoAte: hojeIso(), publicadoEm: iso(agora - 50 * 3600_000), alteradoEm: iso(agora - 50 * 3600_000), lidoEm: null, leitura: leitura.map(p => ({ ...p, lidoEm: null })) },
-    ];
-    return { gestao, avisos: gestao ? avisos : avisos.map(({ leitura: _, ...a }) => a) };
-  }
-
-  function create({ api, dialog, getAccount, getUnits, pessoa, toast, onChanged }) {
+  function create({ api, dialog, getAccount, getUnits, toast, onChanged }) {
     let dono = null, m = null, carregando = false, falha = '';
-    const demo = () => !getAccount();
     const unidades = () => getUnits() || [];
-    const ehGestao = () => (m ? m.gestao : demo() ? GESTAO.includes(pessoa()?.role) : getAccount()?.canManageUnits === true);
+    const ehGestao = () => (m ? m.gestao : getAccount()?.canManageUnits === true);
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || `demo:${pessoa()?.role || ''}`;
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; m = null; falha = ''; carregando = false;
-      if (demo()) m = exemplo(unidades(), GESTAO.includes(pessoa()?.role));
     }
 
     async function carregar(forcar = false) {
       reiniciarSeTrocouConta();
-      if (demo() || carregando || (m && !forcar)) return;
+      if (carregando || (m && !forcar)) return;
       carregando = true; const pedido = dono;
       try { const lido = await api.loadNotices(); if (pedido === dono) { m = lido; falha = ''; } }
       catch (error) { if (pedido === dono) falha = error.message || 'Não foi possível carregar o mural.'; }
@@ -88,18 +71,17 @@
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-mural-retry>Tentar de novo</button></div>`;
       if (!m) return `${cabecalho}<section class="card card-pad" aria-busy="true"><p>Carregando o mural…</p></section>`;
       const vigentes = m.avisos.filter(emVigor), antigos = m.avisos.filter(a => !emVigor(a));
-      const nota = demo() ? '<p class="field-hint">Na prévia os avisos são de exemplo.</p>' : '';
       if (!gestao) {
         const ordenados = [...vigentes].sort((a, b) => Number(Boolean(a.lidoEm)) - Number(Boolean(b.lidoEm)));
         const pendentes = ordenados.filter(a => !a.lidoEm).length;
         const resumo = ordenados.length ? `<p class="client-summary"><span><b>${pendentes}</b> ${pendentes === 1 ? 'aviso para confirmar' : 'avisos para confirmar'}</span><span><b>${ordenados.length - pendentes}</b> já ${ordenados.length - pendentes === 1 ? 'lido' : 'lidos'}</span></p>` : '';
-        return `${cabecalho}${resumo}<div class="mural-list">${ordenados.map(a => cartao(a, false)).join('') || '<div class="empty-state"><b>Nenhum aviso em vigor</b>Quando a consultoria publicar um aviso para a sua unidade, ele aparece aqui.</div>'}</div>${nota}`;
+        return `${cabecalho}${resumo}<div class="mural-list">${ordenados.map(a => cartao(a, false)).join('') || '<div class="empty-state"><b>Nenhum aviso em vigor</b>Quando a consultoria publicar um aviso para a sua unidade, ele aparece aqui.</div>'}</div>`;
       }
       const faltam = vigentes.reduce((s, a) => s + (a.leitura || []).filter(p => !p.lidoEm).length, 0);
       const resumo = vigentes.length ? `<p class="client-summary"><span><b>${vigentes.length}</b> ${vigentes.length === 1 ? 'aviso em vigor' : 'avisos em vigor'}</span><span class="${faltam ? 'is-danger' : ''}"><b>${faltam}</b> ${faltam === 1 ? 'confirmação pendente' : 'confirmações pendentes'}</span></p>` : '';
       const lista = vigentes.map(a => cartao(a, true)).join('') || '<div class="empty-state"><b>Nenhum aviso em vigor</b>Publique um aviso para uma unidade ou para todas. A equipe da cozinha e os clientes confirmam a leitura no app ou aqui no portal.</div>';
       const historico = antigos.length ? `<h2 class="mural-h2">Encerrados e vencidos</h2><div class="mural-list">${antigos.map(a => cartao(a, true)).join('')}</div>` : '';
-      return `${cabecalho}${resumo}<div class="mural-list">${lista}</div>${historico}${nota}`;
+      return `${cabecalho}${resumo}<div class="mural-list">${lista}</div>${historico}`;
     }
 
     function editar(aviso) {
@@ -131,13 +113,7 @@
         const dados = { titulo, texto, unidadeId: form.elements.unidadeId.value || null, validoAte, importante: form.elements.importante.checked };
         const botao = form.querySelector('[type=submit]'); botao.disabled = true;
         try {
-          if (demo()) {
-            const u = unidades().find(x => x.id === dados.unidadeId), agora = new Date().toISOString(), mudou = aviso && (aviso.titulo !== titulo || aviso.texto !== texto);
-            const novo = { ...a, ...dados, unidadeNome: u?.name || null, versao: a.versao + 1, autorNome: a.autorNome || 'Ana Nogueira', publicadoEm: a.publicadoEm || agora,
-              alteradoEm: !aviso || mudou ? agora : a.alteradoEm, encerradoEm: null, expirado: false, lidoEm: null,
-              leitura: (a.leitura || exemplo(unidades(), true).avisos[0].leitura).map(p => ({ ...p, lidoEm: !aviso || mudou ? null : p.lidoEm })) };
-            const i = m.avisos.findIndex(x => x.id === a.id); if (i >= 0) m.avisos[i] = novo; else m.avisos.unshift(novo);
-          } else { await api.saveNotice(a.id, a.versao, dados); await carregar(true); }
+          await api.saveNotice(a.id, a.versao, dados); await carregar(true);
           dialog.close(); toast(aviso ? 'Aviso atualizado.' : 'Aviso publicado.'); onChanged();
         } catch (error) { mostrar(error.message || 'Não foi possível salvar.'); }
         finally { botao.disabled = false; }
@@ -148,8 +124,7 @@
     async function encerrar(a) {
       if (!window.confirm(`Encerrar "${a.titulo}"? O aviso sai do mural de quem recebe; você continua vendo quem leu.`)) return;
       try {
-        if (demo()) Object.assign(a, { encerradoEm: new Date().toISOString(), versao: a.versao + 1 });
-        else { await api.archiveNotice(a.id, a.versao); await carregar(true); }
+        await api.archiveNotice(a.id, a.versao); await carregar(true);
         toast('Aviso encerrado.'); onChanged();
       } catch (error) { toast(error.message || 'Não foi possível encerrar o aviso.', 'error'); }
     }
@@ -157,13 +132,12 @@
     async function confirmar(a, botao) {
       botao.disabled = true;
       try {
-        if (demo()) a.lidoEm = new Date().toISOString();
-        else { await api.confirmNotice(a.id, a.versao); await carregar(true); }
+        await api.confirmNotice(a.id, a.versao); await carregar(true);
         toast('Leitura confirmada.'); onChanged();
       } catch (error) {
         botao.disabled = false;
         toast(error.message || 'Não foi possível confirmar a leitura.', 'error');
-        if (!demo()) await carregar(true);
+        await carregar(true);
       }
     }
 

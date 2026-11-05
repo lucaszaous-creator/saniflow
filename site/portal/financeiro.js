@@ -38,42 +38,6 @@
   const mesesAte = (n, hoje) => { const [a, m] = hoje.split('-').map(Number); return Array.from({ length: n }, (_, i) => new Date(Date.UTC(a, m - 1 - (n - 1 - i), 1)).toISOString().slice(0, 7)); };
   const contratoValeNoMes = (k, mes) => k.inicio <= fimDoMes(mes) && (!k.fim || k.fim >= `${mes}-01`);
 
-  // Na prévia (sem conta) o portal monta o financeiro aqui, do mesmo jeito que
-  // consultancy_finance: cobranças de contrato sem registro saem PREVISTAS.
-  function calcular(g, estado, meses) {
-    const virtuais = g.contratos.filter(k => k.ativo && k.valorMensalCentavos > 0).flatMap(k => meses
-      .filter(mes => contratoValeNoMes(k, mes) && !estado.cobrancas.some(c => c.contratoId === k.id && c.mes === mes))
-      .map(mes => ({ id: `previa-${k.id}-${mes}`, clienteId: k.clienteId, contratoId: k.id, mes, previstoCentavos: k.valorMensalCentavos, recebidoCentavos: 0, recebidoEm: null, observacoes: '', origem: 'CONTRATO', ajustada: false, versao: 0 })));
-    const cobrancas = [...estado.cobrancas.filter(c => meses.includes(c.mes)), ...virtuais].map(c => ({ ...c, situacao: situacao(c) }));
-    const despesas = estado.despesas.filter(d => meses.includes(d.data.slice(0, 7))).sort((a, b) => b.data.localeCompare(a.data));
-    const minutosDe = (id, mes) => (g.visitasPorMes.find(v => v.clienteId === id && v.mes === mes)?.minutos || 0) + g.horas.filter(h => h.clienteId === id && h.data.startsWith(mes)).reduce((s, h) => s + h.minutos, 0);
-    const gasto = (id, mes) => despesas.filter(d => (d.clienteId || null) === id && d.data.startsWith(mes)).reduce((s, d) => s + d.valorCentavos, 0);
-    const custo = estado.custoHoraCentavos;
-    const porCliente = g.clientes.flatMap(c => meses.map(mes => {
-      const doMes = cobrancas.filter(x => x.clienteId === c.id && x.mes === mes), minutos = minutosDe(c.id, mes), despesasCentavos = gasto(c.id, mes);
-      const previstoCentavos = doMes.reduce((s, x) => s + x.previstoCentavos, 0);
-      return { clienteId: c.id, mes, previstoCentavos, recebidoCentavos: doMes.reduce((s, x) => s + x.recebidoCentavos, 0),
-        emAbertoCentavos: doMes.reduce((s, x) => s + Math.max(0, x.previstoCentavos - x.recebidoCentavos), 0), minutos,
-        custoHorasCentavos: custoDasHoras(minutos, custo), despesasCentavos, margemCentavos: margem({ previstoCentavos, minutos, custoHoraCentavos: custo, despesasCentavos }) };
-    }));
-    return { meses, custoHoraCentavos: custo, ajustesVersao: estado.versao, porCliente, cobrancas: cobrancas.sort((a, b) => b.mes.localeCompare(a.mes)), despesas,
-      despesasGerais: meses.map(mes => ({ mes, despesasCentavos: gasto(null, mes) })).filter(x => x.despesasCentavos) };
-  }
-
-  function exemplo(g) {
-    const hoje = hojeIso(), passados = mesesAte(6, hoje).slice(0, -1), cobrancas = [];
-    g.contratos.forEach((k, i) => passados.filter(mes => contratoValeNoMes(k, mes)).forEach((mes, j, lista) => {
-      const parcial = i === 1 && j === lista.length - 1;
-      cobrancas.push({ id: uuid(), clienteId: k.clienteId, contratoId: k.id, mes, previstoCentavos: k.valorMensalCentavos, recebidoCentavos: parcial ? Math.round(k.valorMensalCentavos / 2) : k.valorMensalCentavos,
-        recebidoEm: `${mes}-10`, observacoes: parcial ? 'Restante combinado para o mês seguinte' : '', origem: 'CONTRATO', ajustada: false, versao: 1 });
-    }));
-    const c1 = g.clientes[0]?.id || null;
-    return { custoHoraCentavos: 9000, versao: 1, cobrancas,
-      despesas: [{ id: uuid(), clienteId: c1, data: hoje, categoria: 'LABORATORIO', valorCentavos: 18000, descricao: 'Análise de água', versao: 1 },
-        { id: uuid(), clienteId: c1, data: hoje, categoria: 'DESLOCAMENTO', valorCentavos: 6400, descricao: 'Combustível das visitas', versao: 1 },
-        { id: uuid(), clienteId: null, data: hoje, categoria: 'IMPOSTOS', valorCentavos: 21000, descricao: 'Simples Nacional', versao: 1 }] };
-  }
-
   // ── Proposta e contrato ────────────────────────────────────────────────
   function modelo(tipo, { cliente, contrato: k, unidades, consultoria }) {
     const valor = k ? reais(k.valorMensalCentavos) : '[valor mensal]';
@@ -130,18 +94,17 @@
     };
   }
 
-  function create({ api, dialog, toast, onChanged, getAccount, gestao, demo, nomeDaUnidade, paraRelatorio, organizacao }) {
-    let dono = null, fin = null, carregando = false, falha = '', meses = 6, filtro = hojeIso().slice(0, 7), estadoDemo = null;
+  function create({ api, dialog, toast, onChanged, getAccount, gestao, nomeDaUnidade, paraRelatorio, organizacao }) {
+    let dono = null, fin = null, carregando = false, falha = '', meses = 6, filtro = hojeIso().slice(0, 7);
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
-      dono = atual; fin = null; falha = ''; carregando = false; estadoDemo = null;
+      dono = atual; fin = null; falha = ''; carregando = false;
     }
 
     async function carregar(forcar = false) {
       reiniciarSeTrocouConta();
-      if (demo()) { const g = gestao(); if (g) { estadoDemo ||= exemplo(g); fin = calcular(g, estadoDemo, mesesAte(meses, hojeIso())); } return; }
       if (carregando || (fin && !forcar)) return;
       carregando = true; const pedido = dono;
       try { const lido = await api.loadFinance(meses); if (pedido === dono) { fin = lido; falha = ''; } }
@@ -212,7 +175,7 @@
           <thead><tr><th scope="col">DATA</th><th scope="col">CLIENTE</th><th scope="col">CATEGORIA</th><th scope="col" class="fin-num">VALOR</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr></thead>
           <tbody>${linhasDeDespesa || '<tr><td colspan="5"><div class="empty-state"><b>Nenhuma despesa</b>Lance deslocamento, análises de laboratório, material e serviços de terceiros por cliente, ou como despesa geral.</div></td></tr>'}</tbody></table></div></section>`;
       return `${barra}${resumo}${tabela}${secaoCobrancas}${secaoDespesas}
-        <p class="field-hint client-foot">Previsto é o valor mensal de cada contrato ativo no mês (o mês inteiro, mesmo quando o contrato começa ou termina no meio dele) mais as cobranças avulsas. Horas somam visitas encerradas e horas lançadas. Margem é o previsto menos horas × custo da hora técnica menos as despesas do cliente; despesas sem cliente entram só no total.${demo() ? ' Na prévia os números são de exemplo.' : ''}</p>`;
+        <p class="field-hint client-foot">Previsto é o valor mensal de cada contrato ativo no mês (o mês inteiro, mesmo quando o contrato começa ou termina no meio dele) mais as cobranças avulsas. Horas somam visitas encerradas e horas lançadas. Margem é o previsto menos horas × custo da hora técnica menos as despesas do cliente; despesas sem cliente entram só no total.</p>`;
     }
 
     // ── Diálogos ───────────────────────────────────────────────────────────
@@ -246,24 +209,13 @@
     };
     const amanha = () => new Date(Date.parse(hojeIso() + 'T12:00:00Z') + 86_400_000).toISOString().slice(0, 10);
 
-    async function depoisDeGravar(mensagem) { if (!demo()) await carregar(true); else await carregar(); toast(mensagem); onChanged(); }
+    async function depoisDeGravar(mensagem) { await carregar(true); toast(mensagem); onChanged(); }
 
-    // Grava na prévia (estado local) ou no servidor, com a versão que a tela leu.
+    // Grava no servidor, com a versão que a tela leu.
     async function gravar(tipo, id, versao, dados) {
-      if (!demo()) return api.saveManagement(tipo, id, versao, dados);
-      const lista = tipo === 'cobrancas' ? estadoDemo.cobrancas : estadoDemo.despesas;
-      const atual = lista.find(x => x.id === id) || fin.cobrancas.find(x => x.id === id) || {};
-      const novo = { ...atual, ...dados, id, versao: versao + 1 };
-      if (tipo === 'cobrancas') {
-        novo.clienteId ||= atual.clienteId; novo.origem = atual.origem || (dados.contratoId ? 'CONTRATO' : 'MANUAL');
-        if ('previstoCentavos' in dados && novo.origem === 'CONTRATO') novo.ajustada = dados.previstoCentavos !== gestao().contratos.find(k => k.id === novo.contratoId)?.valorMensalCentavos;
-        novo.previstoCentavos ??= 0; novo.recebidoCentavos ??= 0; if (!novo.recebidoCentavos) novo.recebidoEm = null; delete novo.situacao;
-      } else novo.clienteId ??= null;
-      const i = lista.findIndex(x => x.id === id); if (i >= 0) lista[i] = novo; else lista.push(novo);
-      return novo;
+      return api.saveManagement(tipo, id, versao, dados);
     }
     async function excluir(tipo, registro) {
-      if (demo()) { const lista = tipo === 'cobranca' ? estadoDemo.cobrancas : estadoDemo.despesas; lista.splice(lista.findIndex(x => x.id === registro.id), 1); return; }
       await api.deleteFinance(tipo, registro.id, registro.versao);
     }
 
@@ -357,8 +309,7 @@
       async f => {
         const custo = centavosDoCampo(f, 'custo', 'o custo da hora');
         if (custo > 100000000) throw new Error('Revise o custo da hora.');
-        if (demo()) { estadoDemo.custoHoraCentavos = custo; estadoDemo.versao += 1; }
-        else await api.saveFinanceSettings(fin.ajustesVersao, { custoHoraCentavos: custo });
+        await api.saveFinanceSettings(fin.ajustesVersao, { custoHoraCentavos: custo });
         await depoisDeGravar(custo ? `Custo da hora técnica: ${reais(custo)}.` : 'Custo da hora técnica removido.');
       });
     }
@@ -411,7 +362,7 @@
     function bind(root) {
       root.querySelector('[data-fin-retry]')?.addEventListener('click', () => { falha = ''; fin = null; onChanged(); });
       root.querySelector('[data-fin-filter]')?.addEventListener('change', e => { filtro = e.target.value; onChanged(); });
-      root.querySelector('[data-fin-months]')?.addEventListener('change', e => { meses = Number(e.target.value) || 6; fin = null; if (!demo()) void carregar(true); onChanged(); });
+      root.querySelector('[data-fin-months]')?.addEventListener('change', e => { meses = Number(e.target.value) || 6; fin = null; void carregar(true); onChanged(); });
       root.querySelector('[data-fin-rate]')?.addEventListener('click', () => fin && formCustoDaHora());
       root.querySelector('[data-fin-receive]')?.addEventListener('click', () => fin && formRecebimento(null));
       root.querySelector('[data-fin-extra]')?.addEventListener('click', () => fin && formAvulsa());
@@ -424,7 +375,7 @@
   }
 
   Object.defineProperty(window, 'BopraFinanceiro', {
-    value: Object.freeze({ create, regras: Object.freeze({ custoDasHoras, margem, situacao, paraCentavos, contratoValeNoMes, mesesAte, calcular, modelo, documento }) }),
+    value: Object.freeze({ create, regras: Object.freeze({ custoDasHoras, margem, situacao, paraCentavos, contratoValeNoMes, mesesAte, modelo, documento }) }),
     writable: false, configurable: false,
   });
 })();

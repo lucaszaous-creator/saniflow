@@ -73,7 +73,7 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
   // Migrate the existing local JSON without deleting operational data. Passwords
   // are salted scrypt hashes; authentication tokens never enter this file.
   if(!state.users){
-    state.users=[{id:localIds.user,email:localCredentials.email,display_name:'Responsável técnica · teste local',professional_registration:'DEMONSTRAÇÃO',password:await hashPassword(localCredentials.senha)}];
+    state.users=[{id:localIds.user,email:localCredentials.email,display_name:'Responsável técnica · teste local',professional_registration:'CRN-3 00000',password:await hashPassword(localCredentials.senha)}];
     state.memberships=[{organization_id:localIds.organization,user_id:localIds.user,role:'responsavelTecnica',status:'active',version:1}];
     state.organizations=[{id:localIds.organization,name:'Empresa fictícia local',subscription:state.subscription,trialUsed:state.trialUsed}];
   }

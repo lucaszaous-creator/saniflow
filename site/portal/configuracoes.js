@@ -5,24 +5,20 @@
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LIMITE_LOGO = 300 * 1024;
-  const VAZIA = { nomeDeExibicao: '', registro: '', contato: '', rodape: '', logoSha256: null, logoMime: null, versao: 0 };
 
-  function create({ api, getAccount, demoName, toast, onChanged }) {
+  function create({ api, getAccount, toast, onChanged }) {
     let dono = null, identidade = null, logo = null, carregando = false, falha = '', salvando = false;
-    // Na prévia comercial a identidade fica só na memória da página.
-    const demo = () => !getAccount();
-    const podeEditar = () => demo() || getAccount()?.canManageUnits === true;
+    const podeEditar = () => getAccount()?.canManageUnits === true;
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; identidade = null; logo = null; falha = ''; carregando = false;
-      if (demo()) identidade = { ...VAZIA, nomeDeExibicao: demoName() };
     }
 
     async function carregar() {
       reiniciarSeTrocouConta();
-      if (demo() || identidade || carregando) return;
+      if (identidade || carregando) return;
       carregando = true; const pedido = dono;
       try {
         const lida = await api.loadIdentity();
@@ -36,7 +32,7 @@
     // Usado por quem gera PDF: identidade e bytes do logo, já carregados.
     async function paraRelatorio() {
       reiniciarSeTrocouConta();
-      if (!identidade && !demo()) { try { await carregar(); } catch { /* relatório sai sem identidade */ } }
+      if (!identidade) { try { await carregar(); } catch { /* relatório sai sem identidade */ } }
       // Versão 0 é "nunca personalizada": o relatório mantém o cabeçalho padrão.
       if (!identidade?.nomeDeExibicao || !(identidade.versao > 0)) return {};
       const dataUrl = logo ? `data:${logo.mime};base64,${base64(logo.bytes)}` : '';
@@ -89,7 +85,7 @@
                 <p class="field-error" data-identity-logo-error role="alert" hidden></p>
               </div>
               <p class="field-error" data-identity-error role="alert" hidden></p>
-              ${editavel ? `<div class="identity-save"><button class="button button-primary" type="submit" data-identity-save ${salvando ? 'disabled' : ''}>${salvando ? 'Salvando…' : 'Salvar identidade'}</button>${v.versao > 0 ? '<button class="button button-secondary" type="button" data-identity-reset>Voltar ao cabeçalho padrão</button>' : ''}${demo() ? '<span class="toolbar-note">Na prévia, a identidade fica só nesta página.</span>' : ''}</div>` : ''}
+              ${editavel ? `<div class="identity-save"><button class="button button-primary" type="submit" data-identity-save ${salvando ? 'disabled' : ''}>${salvando ? 'Salvando…' : 'Salvar identidade'}</button>${v.versao > 0 ? '<button class="button button-secondary" type="button" data-identity-reset>Voltar ao cabeçalho padrão</button>' : ''}</div>` : ''}
             </form>
             <figure class="identity-preview"><figcaption>Prévia do cabeçalho do PDF</figcaption>${previa(v)}</figure>
           </div>
@@ -126,7 +122,7 @@
         if (v.nomeDeExibicao.length < 2) { mostrarErro(root, '[data-identity-error]', 'Informe o nome que aparece nos relatórios (2 a 120 caracteres).'); form.elements.nomeDeExibicao.focus(); return; }
         salvando = true; onChanged();
         try {
-          identidade = demo() ? { ...identidade, ...v, versao: identidade.versao + 1 } : await api.saveIdentity(identidade.versao, v);
+          identidade = await api.saveIdentity(identidade.versao, v);
           toast('Identidade salva. Os próximos relatórios já saem com ela.');
         } catch (error) {
           salvando = false; onChanged();
@@ -142,7 +138,7 @@
         if (arquivo.size > LIMITE_LOGO) return mostrarErro(root, '[data-identity-logo-error]', `O logo tem ${Math.ceil(arquivo.size / 1024)} KB; o limite é 300 KB.`);
         const bytes = new Uint8Array(await arquivo.arrayBuffer());
         try {
-          if (!demo()) identidade = await api.saveLogo(identidade.versao, arquivo.type, base64(bytes));
+          identidade = await api.saveLogo(identidade.versao, arquivo.type, base64(bytes));
           logo = { mime: arquivo.type, bytes };
           toast('Logo atualizado.');
         } catch (error) { return mostrarErro(root, '[data-identity-logo-error]', error.message); }
@@ -151,14 +147,14 @@
       root.querySelector('[data-identity-reset]')?.addEventListener('click', async () => {
         if (!window.confirm('Voltar ao cabeçalho padrão? O nome, os textos e o logo da consultoria saem dos próximos relatórios.')) return;
         try {
-          identidade = demo() ? { ...VAZIA, nomeDeExibicao: demoName() } : await api.resetIdentity(identidade.versao);
+          identidade = await api.resetIdentity(identidade.versao);
           logo = null; toast('Os relatórios voltaram ao cabeçalho padrão.');
         } catch (error) { return mostrarErro(root, '[data-identity-error]', error.message); }
         onChanged();
       });
       root.querySelector('[data-identity-remove-logo]')?.addEventListener('click', async () => {
         try {
-          if (!demo()) identidade = await api.saveLogo(identidade.versao, 'image/png', null);
+          identidade = await api.saveLogo(identidade.versao, 'image/png', null);
           logo = null; toast('Logo removido.');
         } catch (error) { return mostrarErro(root, '[data-identity-logo-error]', error.message); }
         onChanged();

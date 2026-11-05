@@ -6,8 +6,7 @@ import { readFile } from 'node:fs/promises';
 // registra uma leitura negativa, abre Relatórios → Exportar dados, baixa a
 // planilha de temperaturas e o .zip "Tudo do período", e confere o conteúdo:
 // BOM, ponto e vírgula, vírgula decimal, número negativo sem apóstrofo, data
-// dd/mm/aaaa hh:mm, cabeçalho com nomes legíveis e o LEIA-ME. A demonstração
-// baixa os dados de exemplo e diz que são ilustrativos.
+// dd/mm/aaaa hh:mm, cabeçalho com nomes legíveis e o LEIA-ME.
 const semJev = !(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY);
 
 // Os dois alvos dividem um servidor: o nome do equipamento leva o alvo.
