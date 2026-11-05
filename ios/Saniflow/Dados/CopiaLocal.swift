@@ -1,0 +1,72 @@
+import CryptoKit
+import Foundation
+import SaniflowKit
+
+/// Última resposta do servidor guardada no aparelho, por conta.
+///
+/// Espelha `FornecedoresLocal` e `ManutencaoLocal` do Android: o que a tela lê
+/// direto da rede (manutenção, fornecedores) também precisa abrir na câmara fria
+/// e no recebimento, sem sinal. Fica fora do banco SwiftData de propósito — é
+/// cópia de leitura, não registro de campo, e não entra na fila de envio.
+///
+/// O nome do arquivo é o hash do escopo do banco (`BancoLocal.escopo`), então
+/// cada conta, e a demonstração, tem a sua cópia; trocar de conta não mostra a
+/// lista de outra pessoa.
+struct CopiaLocal<Dados: Codable & Sendable>: Sendable {
+
+    struct Copia: Codable, Sendable {
+        let atualizadaEm: Date
+        let dados: Dados
+    }
+
+    let area: String
+    let escopo: String
+    var raiz: URL = URL.applicationSupportDirectory
+
+    var arquivo: URL {
+        let nome = SHA256.hash(data: Data(escopo.utf8)).map { String(format: "%02x", $0) }.joined().prefix(32)
+        return raiz.appending(path: "\(area)/\(nome).json")
+    }
+
+    func ler() -> Copia? {
+        guard let dados = try? Data(contentsOf: arquivo) else { return nil }
+        return try? Self.decodificador.decode(Copia.self, from: dados)
+    }
+
+    @discardableResult
+    func guardar(_ dados: Dados, em agora: Date = .now) throws -> Copia {
+        let copia = Copia(atualizadaEm: agora, dados: dados)
+        try FileManager.default.createDirectory(at: arquivo.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #if os(iOS)
+        try Self.codificador.encode(copia).write(to: arquivo, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        #else
+        try Self.codificador.encode(copia).write(to: arquivo, options: [.atomic])
+        #endif
+        return copia
+    }
+
+    private static var codificador: JSONEncoder {
+        let c = JSONEncoder(); c.dateEncodingStrategy = .millisecondsSince1970; return c
+    }
+
+    private static var decodificador: JSONDecoder {
+        let d = JSONDecoder(); d.dateDecodingStrategy = .millisecondsSince1970; return d
+    }
+}
+
+extension CopiaLocal.Copia {
+    /// `05/11/2026 às 14:30`, como no Android.
+    var rotuloDaAtualizacao: String {
+        let formato = DateFormatter()
+        formato.locale = Locale(identifier: "pt_BR")
+        formato.timeZone = Calendar.brasileiro.timeZone
+        formato.dateFormat = "dd/MM/yyyy 'às' HH:mm"
+        return formato.string(from: atualizadaEm)
+    }
+}
+
+/// As cópias que as telas de gestão usam, com o nome de pasta de cada uma.
+enum CopiasDeGestao {
+    static func manutencao(escopo: String) -> CopiaLocal<ManutencaoRemota> { CopiaLocal(area: "manutencao", escopo: escopo) }
+    static func fornecedores(escopo: String) -> CopiaLocal<[Fornecedor]> { CopiaLocal(area: "fornecedores", escopo: escopo) }
+}
