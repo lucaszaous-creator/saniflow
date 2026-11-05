@@ -10,16 +10,21 @@ import SaniflowKit
 final class TelasDeGestaoTests: XCTestCase {
 
     private var suites: [String] = []
+    /// O `ModelContext` não segura o contêiner: sem guardar o banco aqui, ele é
+    /// liberado ao fim de `preparar` e a primeira leitura derruba o teste.
+    private var bancos: [ModelContainer] = []
 
     override func tearDown() {
         for suite in suites { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         suites = []
+        bancos = []
         super.tearDown()
     }
 
     /// Banco em memória com a demonstração plantada e a sessão de quem pediu.
     private func preparar(perfil: Perfil = .responsavelTecnica) throws -> (ModelContext, Sessao) {
         let banco = try BancoLocal.abrir(escopo: "sem-sessao")
+        bancos.append(banco)
         let contexto = banco.mainContext
         Semente.plantar(em: contexto)
         let suite = "teste-gestao-" + UUID().uuidString

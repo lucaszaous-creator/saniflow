@@ -309,8 +309,11 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ações corretivas"].waitForExistence(timeout: 10))
 
         app.tabBars.buttons["Mais"].tap()
+        // Minha conta fica no fim da tela Mais, numa lista preguiçosa: a linha só
+        // existe depois de rolar até ela.
+        XCTAssertTrue(app.buttons["mais.planoDeAcao"].waitForExistence(timeout: 10))
         let conta = app.buttons["mais.minhaConta"]
-        XCTAssertTrue(conta.waitForExistence(timeout: 10))
+        for _ in 0..<8 where !(conta.exists && conta.isHittable) { app.swipeUp() }
         revelar(conta, em: app)
         conta.tap()
         let cozinha = app.buttons["conta.demo.equipeCozinha"]
