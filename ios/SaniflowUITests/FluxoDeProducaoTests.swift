@@ -34,8 +34,14 @@ final class FluxoDeProducaoTests: XCTestCase {
             try dispensarSalvarSenha(em: app)
         }
         try escolherUnidade("00000000-0000-0000-0000-000000000011", em: app)
-        let producao = app.tabBars.buttons["Produção"]
+        // A conta local é de responsável técnica: Produção fica em Mais, não na barra.
+        let mais = app.tabBars.buttons["Mais"]
+        XCTAssertTrue(mais.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Produção"].exists)
+        mais.tap()
+        let producao = app.buttons["mais.producao"]
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        revelar(producao, em: app)
         producao.tap()
         // Produção abre o Etiquetar; o registro de um lote avulso segue no passo a passo.
         try abrirPassoAPasso(em: app)
@@ -87,6 +93,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        // A demonstração abre na responsável técnica; este fluxo é da cozinha.
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
         app.launch()
 
         let demo = app.buttons["login.demo"]
@@ -120,6 +128,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        // A demonstração abre na responsável técnica; este fluxo é da cozinha.
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
         app.launch()
         let demo = app.buttons["login.demo"]
         XCTAssertTrue(demo.waitForExistence(timeout: 10))
@@ -151,6 +161,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        // A demonstração abre na responsável técnica; este fluxo é da cozinha.
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
         app.launch()
         let demo = app.buttons["login.demo"]
         XCTAssertTrue(demo.waitForExistence(timeout: 10))
@@ -172,6 +184,61 @@ final class FluxoDeProducaoTests: XCTestCase {
         revelar(reimprimir, em: app)
         reimprimir.tap()
         XCTAssertTrue(app.staticTexts["Escolha o motivo da reimpressão."].waitForExistence(timeout: 5))
+    }
+
+    /// A barra muda com o perfil: a responsável técnica navega por agenda,
+    /// visitas e ações; trocada para a equipe da cozinha na demonstração, a
+    /// barra volta a produção, validades e temperaturas, e o plano de ação e as
+    /// ocorrências ficam em Mais.
+    func testTrocaDePerfilMudaAsAbasEMaisAbrePlanoEOcorrencias() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+
+        let acoes = app.tabBars.buttons["Ações"]
+        XCTAssertTrue(acoes.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Agenda"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Produção"].exists)
+        acoes.tap()
+        XCTAssertTrue(app.staticTexts["Ações corretivas"].waitForExistence(timeout: 10))
+
+        app.tabBars.buttons["Mais"].tap()
+        let conta = app.buttons["mais.minhaConta"]
+        XCTAssertTrue(conta.waitForExistence(timeout: 10))
+        revelar(conta, em: app)
+        conta.tap()
+        let cozinha = app.buttons["conta.demo.equipeCozinha"]
+        XCTAssertTrue(cozinha.waitForExistence(timeout: 10))
+        revelar(cozinha, em: app)
+        cozinha.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+
+        let producao = app.tabBars.buttons["Produção"]
+        XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Ações"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Visitas"].exists)
+
+        app.tabBars.buttons["Mais"].tap()
+        let plano = app.buttons["mais.planoDeAcao"]
+        XCTAssertTrue(plano.waitForExistence(timeout: 10))
+        revelar(plano, em: app)
+        plano.tap()
+        XCTAssertTrue(app.staticTexts["Ações corretivas"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["plano.filtro.atrasadas"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        let ocorrencias = app.buttons["mais.ocorrencias"]
+        XCTAssertTrue(ocorrencias.waitForExistence(timeout: 10))
+        revelar(ocorrencias, em: app)
+        ocorrencias.tap()
+        XCTAssertTrue(app.staticTexts["Ocorrências"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ocorrencias.registrar"].waitForExistence(timeout: 5))
     }
 
     private func abrirPassoAPasso(em app: XCUIApplication) throws {
