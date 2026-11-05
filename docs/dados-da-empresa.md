@@ -15,8 +15,7 @@ Ninguém precisa editar o HTML.
 | Onde | O que se vê |
 | --- | --- |
 | Servidor local e CI | As páginas mostram o marcador, por exemplo `[a preencher: CNPJ]`. Os testes passam. |
-| Publicação em produção (`instalar.sh` com domínio real, deploy automático) | **A publicação para com erro** e lista os campos que faltam. Site, portal e API continuam no ar com a versão anterior. |
-| Liberação temporária | Na VPS, `sudo touch /etc/bopra/aceitar-dados-da-empresa-pendentes` deixa publicar com os marcadores à vista e um aviso no log. Use só enquanto os dados não chegam e apague o arquivo depois. |
+| Publicação em produção (`instalar.sh` com domínio real, deploy automático) | Publica com os marcadores à vista e um aviso no log listando os campos que faltam, para que nenhuma correção deixe de chegar à produção. |
 | Cobrança real (`configurar-pagamento.sh` sem `--teste`) | **Recusa** enquanto as páginas publicadas tiverem marcador: não se vende sem os dados da empresa nos termos. |
 | `conferir-producao.sh` | Avisa enquanto as páginas publicadas tiverem marcador. |
 
@@ -60,8 +59,6 @@ o arquivo se muda no GitHub, não na VPS:
 4. Abra `https://SEU-DOMINIO/termos.html` e `https://SEU-DOMINIO/privacidade.html`
    e confira os dados nas seções 1 e 13. Faça o mesmo em `/es/terminos.html` e
    `/es/privacidad.html`.
-5. Se criou o arquivo de liberação temporária, apague-o:
-   `sudo rm /etc/bopra/aceitar-dados-da-empresa-pendentes`.
 
 Para ensaiar antes, na sua máquina:
 
