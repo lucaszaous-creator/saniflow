@@ -153,6 +153,7 @@ struct TelaEntrada: View {
                 }
             }
             .padding(Medidas.margem)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .scrollDismissesKeyboard(.interactively)

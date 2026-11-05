@@ -183,6 +183,7 @@ private struct ConteudoDoPlanoDeAcao: View {
                 }
                 Spacer(minLength: 96)
             }
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(naRaiz ? .hidden : .visible, for: .navigationBar)
@@ -231,6 +232,8 @@ private struct ConteudoDoPlanoDeAcao: View {
                     Selo(texto: nc.situacaoAcao.rotulo, tom: tom(nc.situacaoAcao))
                 }
             }
+            // Descrição, gravidade, prazo e etapa numa leitura só; os botões seguem separados.
+            .accessibilityElement(children: .combine)
             linhaDeDetalhe("Responsável", nc.responsavel)
                 .padding(.top, Medidas.espacoCurto)
             if Acao5W2H.temDetalhes(nc) {
@@ -238,6 +241,7 @@ private struct ConteudoDoPlanoDeAcao: View {
                     .font(FonteRelativa.rotulo)
                     .foregroundStyle(cores.tinta)
                     .padding(.top, Medidas.espacoCurto)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(Acao5W2H.resumo(nc), id: \.self) { campo in linhaDeDetalhe(campo.rotulo, campo.valor) }
             }
             if nc.acaoCorretiva != nil || nc.execucaoDescricao != nil || nc.resultadoEficacia != nil {
@@ -247,6 +251,7 @@ private struct ConteudoDoPlanoDeAcao: View {
                 .font(FonteRelativa.botao)
                 .foregroundStyle(cores.acento)
                 .frame(minHeight: 44)
+                .accessibilityValue(historicoAberto.contains(nc.id) ? "aberto" : "fechado")
                 if historicoAberto.contains(nc.id) {
                     if let acao = nc.acaoCorretiva { linhaDeDetalhe("Ação definida", acao) }
                     if let execucao = nc.execucaoDescricao { linhaDeDetalhe("Execução registrada", execucao) }
@@ -286,6 +291,7 @@ private struct ConteudoDoPlanoDeAcao: View {
                 .font(FonteRelativa.botao)
                 .foregroundStyle(cores.critico)
                 .frame(minHeight: 44)
+                .accessibilityHint("Pede confirmação antes de excluir")
         }
     }
 
@@ -295,6 +301,7 @@ private struct ConteudoDoPlanoDeAcao: View {
             Text(valor).font(FonteRelativa.corpoMenor).foregroundStyle(cores.tinta2)
         }
         .padding(.top, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private func titulo(da etapa: ModeloDoPlanoDeAcao.Etapa) -> String {
@@ -414,12 +421,14 @@ private struct DialogoDaAcao: View {
                         Text(erro)
                             .font(FonteRelativa.corpoMenor)
                             .foregroundStyle(cores.critico)
+                            .accessibilityLabel("Erro: \(erro)")
                     }
                     BotaoPrimario(texto: "Salvar", habilitado: podeSalvar, aoTocar: salvar)
                         .accessibilityIdentifier("acao.salvar")
                         .padding(.top, Medidas.espaco)
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             }
             .background(cores.papel2)
             .navigationTitle(titulo)

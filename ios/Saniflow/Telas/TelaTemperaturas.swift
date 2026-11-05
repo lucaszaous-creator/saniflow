@@ -115,6 +115,7 @@ struct TelaTemperaturas: View {
                 .padding(.horizontal, Medidas.margem)
                 .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espacoLongo)
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel2)
@@ -396,6 +397,7 @@ struct TelaResfriamento: View {
                         campos(resfriamento)
                         if resfriamento.concluidoEm == nil { acoes() }
                     }
+                    .larguraDeLeitura()
                 }
             }
         }

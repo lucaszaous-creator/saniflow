@@ -83,6 +83,7 @@ struct TelaAgenda: View {
                         }
                     }
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)
@@ -225,6 +226,7 @@ struct TelaFichas: View {
                             Regua()
                         }
                     }
+                    .larguraDeLeitura()
                 }
             }
         }

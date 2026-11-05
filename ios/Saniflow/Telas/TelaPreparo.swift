@@ -50,6 +50,7 @@ struct TelaPreparo: View {
                     .padding(.top, Medidas.espacoCurto)
             }
             .padding(Medidas.margem)
+            .larguraDeLeitura()
         }
         .background(cores.papel)
         .task { await recarregar() }

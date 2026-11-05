@@ -141,6 +141,11 @@ enum Medidas {
     /// planilha de conformidade é o que o produto existe para evitar.
     static let alvoDeToque: CGFloat = 56
     static let alvoDeToqueGrande: CGFloat = 64
+
+    /// Largura máxima do conteúdo de lista e formulário no iPad (classe
+    /// horizontal regular): a linha de leitura não passa de ~80 caracteres e o
+    /// cartão não vira uma faixa de ponta a ponta. Ver `larguraDeLeitura()`.
+    static let larguraDeLeitura: CGFloat = 700
 }
 
 /// Tipografia do produto.

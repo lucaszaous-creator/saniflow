@@ -115,6 +115,7 @@ struct TelaPreviaDaEtiqueta: View {
                     }
                     .padding(Medidas.margem)
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)

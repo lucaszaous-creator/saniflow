@@ -161,6 +161,7 @@ private struct ListaDeOcorrencias: View {
                 }
                 Spacer(minLength: 96)
             }
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .navigationBarTitleDisplayMode(.inline)
@@ -335,6 +336,7 @@ private struct FormularioDeOcorrencia: View {
                         .font(FonteRelativa.miudo).foregroundStyle(cores.tinta3)
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             }
             .background(cores.papel2)
             .navigationTitle("Nova ocorrência")
@@ -398,6 +400,8 @@ private struct DetalheDaOcorrencia: View {
                         SeloNoite(texto: r.situacao.rotulo)
                             .padding(.top, Medidas.espaco)
                     }
+                    // Categoria, descrição, quando e situação numa leitura só.
+                    .accessibilityElement(children: .combine)
 
                     if r.situacao == .encerrada {
                         Cartao {
@@ -406,6 +410,7 @@ private struct DetalheDaOcorrencia: View {
                             Text("Encerrada por \(r.encerradaPorNome ?? "gestão") em \(r.encerradaEm.map { FormatoBr.curto($0) } ?? "—")")
                                 .font(FonteRelativa.miudo).foregroundStyle(cores.tinta3).padding(.top, 4)
                         }
+                        .accessibilityElement(children: .combine)
                     }
 
                     if !r.lotes.isEmpty {
@@ -418,6 +423,8 @@ private struct DetalheDaOcorrencia: View {
                                     Text(lote.codigo).font(FonteRelativa.mono).foregroundStyle(cores.tinta3).lineLimit(1)
                                 }
                                 .frame(minHeight: 36)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityLabel("\(lote.produto.isEmpty ? "Lote" : lote.produto), lote \(lote.codigo)")
                             }
                         }
                     }
@@ -435,11 +442,13 @@ private struct DetalheDaOcorrencia: View {
                                     .font(FonteRelativa.miudo).foregroundStyle(cores.tinta3)
                             }
                             .padding(.top, Medidas.espacoCurto)
+                            .accessibilityElement(children: .combine)
                         }
                     }
 
                     if r.situacao != .encerrada && modelo.podeRegistrar {
                         Text("Acrescentar nota").font(FonteRelativa.rotulo).foregroundStyle(cores.tinta2)
+                            .accessibilityAddTraits(.isHeader)
                         CampoDeTextoSimples(valor: $nota, dica: "O que foi apurado, conversado ou feito", linhas: 2)
                             .accessibilityIdentifier("ocorrencia.nota")
                         BotaoSecundario(texto: "Salvar nota") {
@@ -473,9 +482,11 @@ private struct DetalheDaOcorrencia: View {
 
                     if let erro {
                         Text(erro).font(FonteRelativa.corpoMenor).foregroundStyle(cores.critico)
+                            .accessibilityLabel("Erro: \(erro)")
                     }
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             } else {
                 EstadoVazio(titulo: "Ocorrência indisponível", detalhe: "Ela não está mais neste aparelho.")
             }
@@ -487,6 +498,7 @@ private struct DetalheDaOcorrencia: View {
             NavigationStack {
                 VStack(alignment: .leading, spacing: Medidas.espaco) {
                     Text("Conclusão da investigação").font(FonteRelativa.rotulo).foregroundStyle(cores.tinta2)
+                        .accessibilityAddTraits(.isHeader)
                     CampoDeTextoSimples(valor: $conclusao, dica: "Causa encontrada, o que foi feito com os lotes e com a equipe", linhas: 4)
                     Text("Encerrada, a ocorrência não muda mais.").font(FonteRelativa.miudo).foregroundStyle(cores.tinta3)
                     if let erro { Text(erro).font(FonteRelativa.corpoMenor).foregroundStyle(cores.critico) }
@@ -499,6 +511,7 @@ private struct DetalheDaOcorrencia: View {
                     Spacer()
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
                 .background(cores.papel2)
                 .navigationTitle("Encerrar ocorrência")
                 .navigationBarTitleDisplayMode(.inline)

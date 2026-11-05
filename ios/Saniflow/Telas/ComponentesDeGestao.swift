@@ -83,6 +83,7 @@ struct CabecalhoDeGestao<Acessorio: View>: View {
         .padding(.horizontal, Medidas.margem)
         .padding(.top, Medidas.espacoCurto)
         .padding(.bottom, Medidas.espaco)
+        .larguraDeLeitura()
     }
 }
 

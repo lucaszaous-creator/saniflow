@@ -50,6 +50,7 @@ struct TelaInsumos: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)

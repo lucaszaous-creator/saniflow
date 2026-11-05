@@ -236,6 +236,7 @@ struct TelaInicio: View {
                 Spacer(minLength: Medidas.espacoLongo)
             }
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
     }
 

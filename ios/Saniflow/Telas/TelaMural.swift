@@ -45,6 +45,7 @@ struct TelaMural: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
@@ -152,6 +153,9 @@ private struct CartaoDoAviso: View {
                         if aviso.importante { Selo(texto: "Importante", tom: .atencao) }
                     }
                 }
+                // "Nova rotina de higiene das mãos, Importante" numa leitura só, como título.
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 TextoDeApoio(texto: [
                     aviso.unidadeNome ?? "Todas as unidades",
                     "publicado em \(FormatoDeGestao.quando(iso: aviso.publicadoEm))",

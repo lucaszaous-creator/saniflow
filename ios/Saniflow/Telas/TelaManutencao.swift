@@ -80,6 +80,7 @@ struct TelaManutencao: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
@@ -360,43 +361,55 @@ private struct CartaoDoChamado: View {
     var body: some View {
         Cartao {
             VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                FluxoDeChips(espaco: 6) {
-                    Selo(texto: situacao?.rotulo ?? chamado.situacao, tom: tomDaSituacao)
-                    Selo(texto: "Urgência \((urgencia?.rotulo ?? chamado.urgencia).lowercased())", tom: tomDaUrgencia)
-                }
-                .accessibilityElement(children: .combine)
-                Text(chamado.descricao)
-                    .font(FonteDeGestao.corpo)
-                    .foregroundStyle(cores.tinta)
+                resumoDoChamado
+                acoes
+            }
+        }
+    }
+
+    /// O que o VoiceOver lê de uma vez: situação, urgência, descrição e quem abriu.
+    private var resumoDoChamado: some View {
+        VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+            FluxoDeChips(espaco: 6) {
+                Selo(texto: situacao?.rotulo ?? chamado.situacao, tom: tomDaSituacao)
+                Selo(texto: "Urgência \((urgencia?.rotulo ?? chamado.urgencia).lowercased())", tom: tomDaUrgencia)
+            }
+            Text(chamado.descricao)
+                .font(FonteDeGestao.corpo)
+                .foregroundStyle(cores.tinta)
+                .fixedSize(horizontal: false, vertical: true)
+            if let leitura = chamado.medicaoLeitura {
+                TextoDeApoio(texto: "Leitura fora da faixa: \(RegraDeManutencao.graus(leitura)) \(FormatoDeGestao.dataEHora(millis: chamado.medicaoEmMillis))")
+            }
+            TextoDeApoio(texto: "Aberto por \(chamado.abertoPorNome) em \(FormatoDeGestao.dataEHora(millis: chamado.abertoEmMillis))"
+                         + (chamado.atendimentoPorNome.map { " · atendimento: \($0)" } ?? ""))
+            if situacao == .resolvido {
+                Text("Resolução: \(chamado.resolucao ?? "") (\(chamado.resolvidoPorNome ?? ""), \(FormatoDeGestao.dataEHora(millis: chamado.resolvidoEmMillis)))")
+                    .font(FonteDeGestao.miudo)
+                    .foregroundStyle(cores.tinta2)
                     .fixedSize(horizontal: false, vertical: true)
-                if let leitura = chamado.medicaoLeitura {
-                    TextoDeApoio(texto: "Leitura fora da faixa: \(RegraDeManutencao.graus(leitura)) \(FormatoDeGestao.dataEHora(millis: chamado.medicaoEmMillis))")
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var acoes: some View {
+        if resolvendo {
+            CampoDeGestao(rotulo: "O que foi feito?", valor: $resolucao, dica: "Técnico trocou a borracha da porta", linhas: 3, limite: 1000)
+            if let erro { AvisoDeGestao(texto: erro, tom: .critico) }
+            HStack(spacing: Medidas.espacoCurto) {
+                BotaoDaLinha(texto: "Cancelar", aoTocar: aoCancelar)
+                BotaoDaLinha(texto: salvando ? "Salvando…" : "Marcar como resolvido", primario: true, habilitado: !salvando) {
+                    aoResolver(resolucao)
                 }
-                TextoDeApoio(texto: "Aberto por \(chamado.abertoPorNome) em \(FormatoDeGestao.dataEHora(millis: chamado.abertoEmMillis))"
-                             + (chamado.atendimentoPorNome.map { " · atendimento: \($0)" } ?? ""))
-                if situacao == .resolvido {
-                    Text("Resolução: \(chamado.resolucao ?? "") (\(chamado.resolvidoPorNome ?? ""), \(FormatoDeGestao.dataEHora(millis: chamado.resolvidoEmMillis)))")
-                        .font(FonteDeGestao.miudo)
-                        .foregroundStyle(cores.tinta2)
-                        .fixedSize(horizontal: false, vertical: true)
+            }
+        } else if gestao, situacao != .resolvido {
+            HStack(spacing: Medidas.espacoCurto) {
+                if situacao == .aberto {
+                    BotaoDaLinha(texto: "Iniciar atendimento", habilitado: !salvando, aoTocar: aoIniciar)
                 }
-                if resolvendo {
-                    CampoDeGestao(rotulo: "O que foi feito?", valor: $resolucao, dica: "Técnico trocou a borracha da porta", linhas: 3, limite: 1000)
-                    if let erro { AvisoDeGestao(texto: erro, tom: .critico) }
-                    HStack(spacing: Medidas.espacoCurto) {
-                        BotaoDaLinha(texto: "Cancelar", aoTocar: aoCancelar)
-                        BotaoDaLinha(texto: salvando ? "Salvando…" : "Marcar como resolvido", primario: true, habilitado: !salvando) {
-                            aoResolver(resolucao)
-                        }
-                    }
-                } else if gestao, situacao != .resolvido {
-                    HStack(spacing: Medidas.espacoCurto) {
-                        if situacao == .aberto {
-                            BotaoDaLinha(texto: "Iniciar atendimento", habilitado: !salvando, aoTocar: aoIniciar)
-                        }
-                        BotaoDaLinha(texto: "Resolver", primario: true, habilitado: !salvando, aoTocar: aoAbrirResolucao)
-                    }
-                }
+                BotaoDaLinha(texto: "Resolver", primario: true, habilitado: !salvando, aoTocar: aoAbrirResolucao)
             }
         }
     }
@@ -426,6 +439,7 @@ private struct CartaoDoPlano: View {
                     .tracking(Tipografia.apertado(22))
                     .foregroundStyle(cores.tinta)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 if !plano.ativo {
                     Selo(texto: "Desativado")
                 } else if let regra = plano.dominio {
@@ -529,7 +543,7 @@ private struct FormularioDeChamado: View {
                 SecaoDeGestao(titulo: "Abrir chamado")
                 CampoDeGestao(rotulo: "O que está acontecendo?", valor: $descricao,
                               dica: "A porta não veda e a temperatura sobe à tarde", linhas: 3, limite: 1000)
-                Text("Urgência").font(FonteDeGestao.rotulo).foregroundStyle(cores.tinta2)
+                Text("Urgência").font(FonteDeGestao.rotulo).foregroundStyle(cores.tinta2).accessibilityAddTraits(.isHeader)
                 FluxoDeChips {
                     ForEach(UrgenciaDoChamado.allCases, id: \.self) { u in
                         ChipDeGestao(texto: u.rotulo, escolhido: urgencia == u) { urgencia = u }

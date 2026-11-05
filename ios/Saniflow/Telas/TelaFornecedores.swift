@@ -40,6 +40,7 @@ struct TelaFornecedores: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
@@ -128,6 +129,9 @@ private struct CartaoDoFornecedor: View {
                         }
                     }
                 }
+                // Nome, contato e categorias numa leitura só; cada documento segue separado.
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 if fornecedor.documentos.isEmpty {
                     TextoDeApoio(texto: "Nenhum documento cadastrado.")
                 }
@@ -149,7 +153,7 @@ private struct CartaoDoFornecedor: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(d.tipo): \(estado.1)")
+                    .accessibilityLabel([d.tipo, d.numero].filter { !$0.isEmpty }.joined(separator: ", número ") + ": \(estado.1)")
                 }
             }
         }

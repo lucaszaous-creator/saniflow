@@ -22,7 +22,7 @@ struct TelaNorma: View {
                     .tracking(Tipografia.apertado(22))
                     .foregroundStyle(cores.tinta)
                     .fixedSize(horizontal: false, vertical: true)
-                Selo(texto: situacao.rotulo, tom: tomDaNorma(situacao))
+                Selo(texto: situacao.rotulo, tom: tomDaNorma(situacao), descricao: "Situação: \(situacao.rotulo)")
                 if situacao.chave == .mudanca, let mudanca = norma.mudanca {
                     AvisoDeGestao(texto: "\(Legislacao.dataBr(mudanca.data)): \(mudanca.texto)", tom: .atencao)
                 }
@@ -60,6 +60,7 @@ struct TelaNorma: View {
                     Text(modulos.joined(separator: " · "))
                         .font(FonteDeGestao.corpo)
                         .foregroundStyle(cores.tinta2)
+                        .accessibilityLabel(modulos.joined(separator: ", "))
                 }
                 if let conferir = norma.conferir { AvisoDeGestao(texto: "A conferir: \(conferir)") }
                 if let observacao = norma.observacao { TextoDeApoio(texto: observacao) }
@@ -89,6 +90,7 @@ struct TelaNorma: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)

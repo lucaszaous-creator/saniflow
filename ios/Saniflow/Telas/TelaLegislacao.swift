@@ -33,6 +33,7 @@ struct TelaLegislacao: View {
                 lista(catalogo)
                     .padding(.horizontal, Medidas.margem)
                     .padding(.bottom, Medidas.espacoLongo)
+                    .larguraDeLeitura()
             }
         }
         .background(cores.papel2)
@@ -81,6 +82,7 @@ struct TelaLegislacao: View {
                                     Text(Legislacao.dataBr(n.mudanca?.data ?? ""))
                                         .font(FonteDeGestao.mono)
                                         .foregroundStyle(cores.ambar)
+                                        .accessibilityLabel("Em " + Legislacao.dataBr(n.mudanca?.data ?? ""))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(n.sigla + (n.uf.map { " (\($0))" } ?? ""))
                                             .font(FonteDeGestao.cabecalho).foregroundStyle(Color.white)

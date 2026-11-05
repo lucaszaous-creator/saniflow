@@ -87,6 +87,7 @@ struct TelaModelosDeVisita: View {
                 }
                 Spacer(minLength: 96)
             }
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .navigationBarTitleDisplayMode(.inline)
@@ -155,14 +156,17 @@ struct SeloDeModelo: View {
     var body: some View {
         Selo(
             texto: roteiro.doSistema ? "sistema" : roteiro.situacao.rotulo.lowercased(),
-            tom: {
-                switch roteiro.situacao {
-                case .publicado: roteiro.doSistema ? .info : .ok
-                case .rascunho: .atencao
-                case .arquivado: .neutro
-                }
-            }()
+            tom: tom,
+            descricao: roteiro.doSistema ? "modelo do sistema" : "situação: \(roteiro.situacao.rotulo.lowercased())"
         )
+    }
+
+    private var tom: TomDeSelo {
+        switch roteiro.situacao {
+        case .publicado: roteiro.doSistema ? .info : .ok
+        case .rascunho: .atencao
+        case .arquivado: .neutro
+        }
     }
 }
 
@@ -197,6 +201,7 @@ struct TelaModeloDeVisita: View {
                         SeloNoite(texto: roteiro.doSistema ? "sistema" : roteiro.situacao.rotulo.lowercased())
                             .padding(.top, Medidas.espaco)
                     }
+                    .accessibilityElement(children: .combine)
                     if aguardaEnvio {
                         Text("Alteração salva no aparelho; sobe na próxima sincronização.")
                             .font(FonteRelativa.miudo).foregroundStyle(cores.atencao)
@@ -225,11 +230,13 @@ struct TelaModeloDeVisita: View {
                                 .padding(.horizontal, Medidas.margem)
                                 .padding(.vertical, 10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityElement(children: .combine)
                             }
                         }
                     }
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             } else {
                 EstadoVazio(titulo: "Modelo indisponível", detalhe: "Este modelo não está mais neste aparelho.")
             }
@@ -348,6 +355,7 @@ struct TelaEditorDeModelo: View {
                     CampoDeFormulario(rotulo: "Nome do modelo", valor: rascunho.nome, dica: "Visita mensal · cozinha",
                                       erro: erro("nome"), identificador: "editor.nome")
                     Text("Segmento").font(FonteRelativa.rotulo).foregroundStyle(cores.tinta2)
+                        .accessibilityHidden(true)
                     Picker("Segmento", selection: rascunho.segmento) {
                         Text("Todos os segmentos").tag(Segmento?.none)
                         ForEach(Segmento.allCases, id: \.self) { Text($0.rotulo).tag(Segmento?.some($0)) }
@@ -385,6 +393,7 @@ struct TelaEditorDeModelo: View {
                         .accessibilityIdentifier("editor.rascunho")
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             } else {
                 EstadoVazio(titulo: "Modelo indisponível", detalhe: "Sincronize e abra o modelo novamente.")
             }
@@ -462,6 +471,7 @@ private struct EditorDeItem: View {
             VStack(alignment: .leading, spacing: Medidas.espaco) {
                 HStack(spacing: Medidas.espacoCurto) {
                     Text("Item \(indice + 1)").font(FonteRelativa.secao).foregroundStyle(cores.tinta)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     if indice > 0 { acao("Subir", cores.acento) { aoMover(-1) } }
                     if indice < total - 1 { acao("Descer", cores.acento) { aoMover(1) } }
@@ -529,5 +539,7 @@ private struct EditorDeItem: View {
             .font(FonteRelativa.rotulo)
             .foregroundStyle(cor)
             .frame(minWidth: 44, minHeight: 44)
+            // "Subir" sozinho não diz o quê: o VoiceOver lê "Subir o item 3".
+            .accessibilityLabel("\(texto) o item \(indice + 1)")
     }
 }

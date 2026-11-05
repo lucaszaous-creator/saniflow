@@ -239,6 +239,7 @@ struct TelaEtiquetar: View {
             .padding(.horizontal, Medidas.margem)
             .padding(.top, Medidas.espacoCurto)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         // O painel do botão reserva o próprio espaço: a última linha da
         // revisão (a frase do PDF, o erro) rola até ficar acima dele.

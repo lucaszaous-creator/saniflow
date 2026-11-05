@@ -54,6 +54,7 @@ struct TelaRecolhimento: View {
                 conteudo(dados)
                     .padding(.horizontal, Medidas.margem)
                     .padding(.bottom, Medidas.espacoLongo)
+                    .larguraDeLeitura()
             } else {
                 EstadoVazio(titulo: "Lendo os lotes", detalhe: "Consultando os registros deste aparelho.")
             }
@@ -161,6 +162,7 @@ struct TelaRecolhimento: View {
                     .font(FonteDeGestao.secao)
                     .foregroundStyle(Color.white)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Text((r.recolhidos.count == 1 ? "1 lote recolhido" : "\(r.recolhidos.count) lotes recolhidos")
                      + (r.falhas.isEmpty ? "" : (r.falhas.count == 1 ? ", 1 não gravado" : ", \(r.falhas.count) não gravados"))
                      + ". A baixa segue para o servidor na próxima sincronização.")
@@ -188,13 +190,18 @@ struct TelaRecolhimento: View {
         let composicao = Recall.composicao(lote, fichas: dados.fichas, insumos: dados.insumos)
         return Cartao {
             VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("Lote").font(FonteDeGestao.cabecalho).foregroundStyle(cores.tinta)
-                    Text(lote.codigo).font(FonteDeGestao.mono).foregroundStyle(cores.tinta)
+                VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("Lote").font(FonteDeGestao.cabecalho).foregroundStyle(cores.tinta)
+                        Text(lote.codigo).font(FonteDeGestao.mono).foregroundStyle(cores.tinta)
+                    }
+                    Text(lote.nomeDoProduto).font(FonteDeGestao.secao).foregroundStyle(cores.tinta)
+                        .fixedSize(horizontal: false, vertical: true)
+                    TextoDeApoio(texto: "\(lote.nomeDaUnidade) · produzido em \(lote.manipuladoEm.br)")
                 }
-                Text(lote.nomeDoProduto).font(FonteDeGestao.secao).foregroundStyle(cores.tinta)
-                    .fixedSize(horizontal: false, vertical: true)
-                TextoDeApoio(texto: "\(lote.nomeDaUnidade) · produzido em \(lote.manipuladoEm.br)")
+                // "Lote L-0412, Purê de batata, Vila Nova · produzido em …" numa leitura só.
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 if composicao.fichas.isEmpty {
                     TextoDeApoio(texto: "O produto deste lote não tem ficha técnica ligada, então os ingredientes não são conhecidos. Ligue uma ficha ao produto para rastrear por insumo.")
                 } else {
