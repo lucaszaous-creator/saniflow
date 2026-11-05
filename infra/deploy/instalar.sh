@@ -306,7 +306,7 @@ Pronto.
   Portal:  https://$PORTAL/portal/
   API:     https://$API
 Próximos passos:
-  1. Pagamentos: infra/deploy/configurar-pagamento.sh --chave sk_live_... (cria planos, webhook e portal na Stripe).
+  1. Pagamentos: infra/deploy/configurar-pagamento.sh (pede a chave restrita rk_live_...; --teste para ensaiar). Roteiro: docs/stripe-producao.md.
   2. Buscadores: depois que o site abrir, rode
      docker run --rm -v "$RAIZ:/repo" -w /repo node:22-alpine node ferramentas/avisar-buscadores.mjs --chave \$INDEXNOW_KEY
      (a chave está em $SEGREDOS) e cadastre o domínio no Google Search Console e no Bing Webmaster Tools.

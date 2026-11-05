@@ -1,5 +1,15 @@
 # Assinatura Bopra com Stripe
 
+> **Para ligar a cobrança real, siga [stripe-producao.md](stripe-producao.md).**
+> O catálogo comercial está definido (Essencial R$ 99, Profissional R$ 249 e
+> Rede R$ 599 por mês, [planos-e-precos.md](planos-e-precos.md)), e
+> `infra/deploy/configurar-pagamento.sh` (com `api/scripts/configurar-stripe.mjs`)
+> cria produtos, preços, webhook e portal de forma idempotente, só com chave
+> restrita `rk_live_` em produção. Os eventos do webhook saem da mesma lista que a
+> API trata (`STRIPE_EVENTS` em `api/src/stripe-billing.js`). A tolerância de 7
+> dias depois de um pagamento que falhou está nos termos de uso (§4). O resto
+> deste documento é o registro da homologação de outubro de 2026.
+
 ## Contexto e estado
 
 A Bopra cobra assinatura das empresas que usam o sistema. Um tenant corresponde a um Customer da conta Stripe do produto. Os planos e Prices são definidos pela operação, em BRL; o navegador envia apenas o identificador do plano permitido pelo servidor.
