@@ -30,7 +30,7 @@ MUDANCAS = RAIZ / 'ferramentas' / 'mudancas-ci.sh'
 # conferências de segundos, que rodam sempre.
 SEM_MUDANCAS = {'mudancas', 'espelho'}
 # Artefato que sobe sem falha: só as capturas pedidas no disparo manual.
-UPLOAD_SEM_FALHA = re.compile(r'capturas_ios')
+UPLOAD_SEM_FALHA = re.compile(r'capturas_(ios|android)')
 RETENCAO_MAXIMA = 7
 AREA_NO_IF = re.compile(r"needs\.mudancas\.outputs\.(\w+)\s*==\s*'true'")
 RETRIES = re.compile(r'--retries[ =](?!0\b)\S+')

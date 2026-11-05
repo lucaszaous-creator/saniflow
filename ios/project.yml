@@ -128,7 +128,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        # Live Activity: resfriamento e sincronização de visita.
+        # Live Activity: resfriamento e sincronização de visita (vistas em
+        # SaniflowWidgets/AoVivo).
         NSSupportsLiveActivities: true
         NSSupportsLiveActivitiesFrequentUpdates: true
         # Cada permissão é pedida no momento em que a função é usada, e o texto
@@ -206,6 +207,10 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
     sources:
       - path: SaniflowTests
+      # As vistas das Live Activities, as mesmas da extensão: o teste as desenha
+      # com ImageRenderer para as capturas do site (CapturasDoAoVivoTests). A
+      # marca vem do catálogo do aplicativo, que hospeda os testes.
+      - path: SaniflowWidgets/AoVivo
       - path: ../api/test/fixtures/portal-lot-manual.snapshot.json
         buildPhase: resources
       - path: ../api/test/fixtures/android-lot.snapshot.json

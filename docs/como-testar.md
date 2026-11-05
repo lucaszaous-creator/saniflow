@@ -62,7 +62,8 @@ Duas coisas para saber antes:
   passa a mostrar o último resumo publicado em vez do estado ao vivo.
 - **Live Activity e Dynamic Island** aparecem no simulador de iPhone 14 Pro ou
   mais novo. No simulador não há Bluetooth, então a impressão térmica não pode
-  ser testada ali.
+  ser testada ali. As imagens da Live Activity e da Live Update do Android para
+  o site saem do disparo manual do CI: veja `docs/avisos-capturas.md`.
 
 ---
 
