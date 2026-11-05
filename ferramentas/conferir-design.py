@@ -143,6 +143,8 @@ def conferirRaios(tokens: dict[str, str]) -> list[str]:
 # forma de pedir a fonte mudou e esta conferência parou de olhar sem avisar.
 ARQUIVOS_COM_FONTE_DIRETA = [
     "ios/Saniflow/Design/Etiqueta+Desenho.swift",
+    # A extensão de widget não importa o tema do aplicativo.
+    "ios/SaniflowWidgets/AoVivo/VistasAoVivo.swift",
 ]
 
 # Casa `Font.custom("…"` e a forma abreviada `.font(.custom("…"`.

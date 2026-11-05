@@ -30,19 +30,43 @@ public struct AtributosDeResfriamento: ActivityAttributes {
         public var limite: Date
         public var estourado: Bool
         public var concluido: Bool
+        /// Quando a curva, no ritmo das medições, chega ao alvo. Opcional para
+        /// uma atividade aberta por uma versão anterior continuar decodificando.
+        public var previsaoDeChegada: Date?
+        /// Hora da conclusão, para o conteúdo final dizer quando terminou.
+        public var concluidoEm: Date?
 
         public init(
             temperaturaAtual: Double, progresso: Double, limite: Date,
-            estourado: Bool = false, concluido: Bool = false
+            estourado: Bool = false, concluido: Bool = false,
+            previsaoDeChegada: Date? = nil, concluidoEm: Date? = nil
         ) {
             self.temperaturaAtual = temperaturaAtual
             self.progresso = progresso
             self.limite = limite
             self.estourado = estourado
             self.concluido = concluido
+            self.previsaoDeChegada = previsaoDeChegada
+            self.concluidoEm = concluidoEm
         }
 
         public var temperaturaFormatada: String { FormatoBr.temperatura(temperaturaAtual) }
+
+        /// O texto da atividade para o instante em que o sistema a desenha.
+        public func painel(alvo: Double, agora: Date, calendario: Calendar = .current) -> PainelDeResfriamento {
+            PainelDeResfriamento(
+                temperaturaAtual: temperaturaAtual,
+                temperaturaAlvo: alvo,
+                progresso: progresso,
+                limite: limite,
+                estourado: estourado,
+                concluido: concluido,
+                concluidoEm: concluidoEm,
+                previsaoDeChegada: previsaoDeChegada,
+                agora: agora,
+                calendario: calendario
+            )
+        }
     }
 
     public let resfriamentoId: String
