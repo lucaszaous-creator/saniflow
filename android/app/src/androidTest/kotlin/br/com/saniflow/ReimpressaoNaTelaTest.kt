@@ -35,7 +35,13 @@ import org.junit.runner.RunWith
 @SdkSuppress(maxSdkVersion = 36) // Espresso atual usa método removido no Android 17 preview.
 class ReimpressaoNaTelaTest {
     private val rolagemVertical = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-    @get:Rule val tela = createAndroidComposeRule<MainActivity>()
+    // Antes da regra da tela: a Activity abre já com as permissões concedidas.
+    @get:Rule(order = 0) val permissoes = org.junit.rules.TestRule { base, _ ->
+        object : org.junit.runners.model.Statement() {
+            override fun evaluate() { concederPermissoesDoApp(); base.evaluate() }
+        }
+    }
+    @get:Rule(order = 1) val tela = createAndroidComposeRule<MainActivity>()
 
     @Test fun selecionarDeixaAListaAVistaEAFolhaTrazMotivoEPdf() {
         val app = ApplicationProvider.getApplicationContext<SaniflowApp>()

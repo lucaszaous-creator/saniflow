@@ -36,7 +36,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(maxSdkVersion = 36)
 class RascunhosNaTelaTest {
-    @get:Rule val tela = createAndroidComposeRule<MainActivity>()
+    // Antes da regra da tela: a Activity abre já com as permissões concedidas.
+    @get:Rule(order = 0) val permissoes = org.junit.rules.TestRule { base, _ ->
+        object : org.junit.runners.model.Statement() {
+            override fun evaluate() { concederPermissoesDoApp(); base.evaluate() }
+        }
+    }
+    @get:Rule(order = 1) val tela = createAndroidComposeRule<MainActivity>()
     private val rolagem = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     private fun entrar(): SaniflowApp {
