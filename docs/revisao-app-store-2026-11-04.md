@@ -37,7 +37,11 @@ versão 1.5.0, licença MIT), contra o código de `ios/`.
    questionário de classificação etária (inclui as perguntas de rede social), notas para o revisor
    com o caminho da demonstração e as funções novas (Etiquetar e reimpressão), e capturas sem preço.
 2. **iPad.** O app declara iPhone e iPad; a Apple revisa num iPad Air 11". Rodar os fluxos principais
-   no simulador de iPad antes de enviar.
+   no simulador de iPad antes de enviar. Desde 05/11/2026 o CI roda a entrada da demonstração, o
+   Etiquetar e o registro de lote num simulador de iPad (de preferência o Air 11") a cada mudança no
+   iOS, e o disparo manual com `capturas_ios` fotografa as telas também no iPad. O iPad declara as
+   quatro orientações (`UISupportedInterfaceOrientations~ipad`), como a validação exige de app com
+   multitarefa (sem `UIRequiresFullScreen`).
 3. **Servidor no ar.** `api.bopra.com.br` e `app.bopra.com.br` precisam responder antes do envio:
    o revisor entra com conta e o QR abre o resumo do lote.
 4. **Exclusão de conta (5.1.1(v)).** O app não cria conta (o acesso vem por convite no portal), então

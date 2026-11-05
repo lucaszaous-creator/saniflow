@@ -109,6 +109,11 @@ jobs:
       - name: Conferir que nada estoura no layout
         run: python3 ferramentas/conferir-layout.py
 
+      # As regras do CI do CLAUDE.md: limite de 10 minutos, filtro por área no
+      # `if:` de cada job, artefato curto e só em falha, nenhum --retries.
+      - name: Conferir as regras do CI
+        run: python3 ferramentas/conferir-ci.py
+
       # O site como a VPS o publica (domínio, sitemap, referências locais e
       # dados estruturados) e a regra da nova tentativa do e2e.
       - name: Testar a publicação do site e a nova tentativa do Jev
@@ -385,6 +390,147 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+  # Os testes instrumentados (android/app/src/androidTest) num emulador de
+  # verdade: Room com migrações, Compose, recriação da Activity, cofre no
+  # AndroidKeyStore e login contra a API local. No Robolectric eles não rodam
+  # sem trocar o cofre por um falso (o JVM não tem AndroidKeyStore), e aí o
+  # teste deixaria de provar o que promete.
+  #
+  # Duas fatias em paralelo, cada uma com metade dos testes
+  # (numShards/shardIndex do AndroidJUnitRunner). Em cada máquina o app e os
+  # testes compilam em segundo plano enquanto o emulador liga do snapshot em
+  # cache; o tempo do job é o da compilação mais o da metade dos testes.
+  # Se uma fatia chegar perto do limite, aumente as fatias aqui (numShards
+  # acompanha o tamanho da matriz).
+  android-aparelho:
+    name: Android no emulador (fatia ${{ matrix.fatia }}/2)
+    needs: mudancas
+    if: needs.mudancas.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fatia: 1
+            indice: 0
+          - fatia: 2
+            indice: 1
+    env:
+      API_EMULADOR: '34'
+      # Os mesmos -P na compilação e no teste: o cache de configuração do
+      # Gradle vale para as duas invocações. A API local do emulador é o
+      # 10.0.2.2:8080, o padrão do build de depuração.
+      ARGUMENTOS_DO_TESTE: >-
+        -Pandroid.testInstrumentationRunnerArguments.numShards=2
+        -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.indice }}
+        -Pandroid.testInstrumentationRunnerArguments.localApi=http://10.0.2.2:8080
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          cache-read-only: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      # A compilação é a parte longa; o emulador liga enquanto ela roda.
+      - name: Compilar o app e os testes em segundo plano
+        working-directory: android
+        run: |
+          (
+            ./gradlew assembleDebug assembleDebugAndroidTest $ARGUMENTOS_DO_TESTE > "$RUNNER_TEMP/compilacao.log" 2>&1
+            echo $? > "$RUNNER_TEMP/compilacao.status"
+          ) &
+
+      - name: Ligar o KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Instalar o emulador e a imagem do sistema
+        id: emulador
+        run: |
+          ferramentas/emulador-android.sh instalar
+          echo "versao=$(ferramentas/emulador-android.sh versao)" >> "$GITHUB_OUTPUT"
+
+      # O AVD com o snapshot de boot rápido. A chave leva a versão do
+      # emulador: snapshot de outra versão não carrega.
+      - name: Restaurar o AVD
+        id: avd
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.android/avd
+          key: avd-api${{ env.API_EMULADOR }}-google_apis-x86_64-emulador${{ steps.emulador.outputs.versao }}-v1
+
+      - name: Criar o AVD e gravar o snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        run: ferramentas/emulador-android.sh preparar
+
+      # Salvo antes dos testes, com o snapshot recém-gravado e nada mais.
+      - name: Guardar o AVD
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.android/avd
+          key: ${{ steps.avd.outputs.cache-primary-key }}
+
+      - name: Ligar o emulador
+        run: ferramentas/emulador-android.sh ligar
+
+      # A mesma API local do iOS, para os dois testes de login
+      # (EntradaLocalhostNaTelaTest e ProducaoLocalhostTest).
+      - name: Iniciar API fixture em localhost para o login nativo
+        run: |
+          for tentativa in 1 2 3; do
+            npm ci --ignore-scripts --prefix api && break
+            [ "$tentativa" = 3 ] && exit 1
+            echo "::warning::npm ci falhou na tentativa $tentativa; tentando de novo"
+            sleep $((tentativa * 5))
+          done
+          node api/scripts/localhost-server.mjs > "$RUNNER_TEMP/api-local.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8080/health > /dev/null; then
+              node api/scripts/prepare-native-local-fixture.mjs
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api-local.log"
+          exit 1
+
+      - name: Testes instrumentados
+        working-directory: android
+        run: |
+          until [ -f "$RUNNER_TEMP/compilacao.status" ]; do sleep 2; done
+          if [ "$(cat "$RUNNER_TEMP/compilacao.status")" != 0 ]; then
+            cat "$RUNNER_TEMP/compilacao.log"
+            exit 1
+          fi
+          ./gradlew connectedDebugAndroidTest $ARGUMENTOS_DO_TESTE
+
+      - name: Guardar os relatórios, o logcat e os registros
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: relatorios-android-aparelho-${{ matrix.fatia }}
+          path: |
+            android/app/build/reports/androidTests
+            android/app/build/outputs/androidTest-results
+            ${{ runner.temp }}/emulador
+            ${{ runner.temp }}/compilacao.log
+            ${{ runner.temp }}/api-local.log
+          if-no-files-found: ignore
+          retention-days: 5
+
   dominio-ios:
     name: Domínio iOS (Swift)
     needs: mudancas
@@ -431,6 +577,23 @@ jobs:
       - name: Gerar o projeto
         working-directory: ios
         run: xcodegen generate
+
+      # A Apple revisa o app num iPad Air 11" (docs/revisao-app-store-2026-11-04.md).
+      # O simulador de iPad liga já aqui, em segundo plano, e fica pronto
+      # durante a compilação e os testes do iPhone. O nome dos aparelhos muda
+      # a cada Xcode: escolhe o iPad do runtime mais novo, de preferência o Air 11".
+      - name: Ligar o simulador de iPad
+        run: |
+          id="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          dados = json.load(sys.stdin)["devices"]
+          ipads = [(tuple(int(n) for n in re.findall(r"[0-9]+", rt.split("iOS")[-1])), "iPad Air 11" in d["name"], d["name"], d["udid"])
+                   for rt, ds in dados.items() if "SimRuntime.iOS" in rt for d in ds if d["name"].startswith("iPad")]
+          melhor = max(ipads)
+          print(melhor[3]); print(melhor[2], "iOS", ".".join(map(str, melhor[0])), file=sys.stderr)
+          ')"
+          echo "IPAD_ID=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
 
       # O `-derivedDataPath` é o mesmo do teste abaixo, que reaproveita esta
       # compilação.
@@ -480,13 +643,37 @@ jobs:
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | tee build/xcode-test.log | xcbeautify
 
-      # Disparo manual com capturas_ios: só o teste das capturas, e as imagens
-      # sobem como artefato curto (3 dias) para a avaliação visual.
+      # O mesmo binário (test-without-building) no iPad: a entrada da
+      # demonstração, a escolha da unidade, o Etiquetar e o registro de lote
+      # até o rastreio. Pega o que só quebra no iPad (barra de abas no alto,
+      # largura regular, grade do catálogo) sem compilar de novo nem repetir a
+      # suíte inteira, que já passou no iPhone: cerca de um minuto de macOS.
+      - name: Fluxo da demonstração no iPad
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.capturas_ios) }}
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Bopra.xcodeproj \
+            -scheme Saniflow \
+            -destination "id=$IPAD_ID" \
+            -derivedDataPath build \
+            -resultBundlePath build/ResultadosDeTesteIPad.xcresult \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEntradaUnidadeRegistroERastreioSemImpressora \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEtiquetarJuntaEtiquetasEMostraARevisao \
+            | tee build/xcode-test-ipad.log | xcbeautify
+
+      # Disparo manual com capturas_ios: só o teste das capturas, no iPhone e
+      # no iPad, e as imagens sobem como artefato curto (3 dias) para a
+      # avaliação visual. O iPad reaproveita a compilação do iPhone; cada
+      # aparelho tem a sua pasta. O iPad roda mesmo se o iPhone falhar, e as
+      # capturas que saíram sobem nos dois casos.
       - name: Fotografar as telas principais
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
         working-directory: ios
         run: |
           set -o pipefail
+          falhou=0
           TEST_RUNNER_SANIFLOW_CAPTURAS=1 xcodebuild test \
             -project Bopra.xcodeproj \
             -scheme Saniflow \
@@ -496,11 +683,25 @@ jobs:
             -only-testing:SaniflowUITests/FluxoDeProducaoTests/testCapturasDasTelas \
             SANIFLOW_TEST_LOCALHOST=1 \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
-            | xcbeautify
-          xcrun xcresulttool export attachments --path build/Capturas.xcresult --output-path build/Capturas
+            | xcbeautify || falhou=1
+          TEST_RUNNER_SANIFLOW_CAPTURAS=1 xcodebuild test-without-building \
+            -project Bopra.xcodeproj \
+            -scheme Saniflow \
+            -destination "id=$IPAD_ID" \
+            -derivedDataPath build \
+            -resultBundlePath build/CapturasIPad.xcresult \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testCapturasDasTelas \
+            | xcbeautify || falhou=1
+          for aparelho in iPhone:Capturas iPad:CapturasIPad; do
+            pasta="${aparelho%%:*}"; resultado="build/${aparelho#*:}.xcresult"
+            if [[ -d "$resultado" ]]; then
+              xcrun xcresulttool export attachments --path "$resultado" --output-path "build/Capturas/$pasta"
+            fi
+          done
+          exit $falhou
 
       - name: Guardar as capturas
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: bopra-ios-capturas
@@ -516,6 +717,10 @@ jobs:
             xcrun xcresulttool get test-results summary --path build/ResultadosDeTeste.xcresult > build/resumo-testes.json
             xcrun xcresulttool export attachments --path build/ResultadosDeTeste.xcresult --output-path build/AnexosDeTeste
           fi
+          if [[ -d build/ResultadosDeTesteIPad.xcresult ]]; then
+            xcrun xcresulttool get test-results summary --path build/ResultadosDeTesteIPad.xcresult > build/resumo-testes-ipad.json
+            xcrun xcresulttool export attachments --path build/ResultadosDeTesteIPad.xcresult --output-path build/AnexosDeTesteIPad
+          fi
 
       - name: Guardar evidências dos testes iOS
         if: failure()
@@ -527,6 +732,10 @@ jobs:
             ios/build/xcode-test.log
             ios/build/resumo-testes.json
             ios/build/AnexosDeTeste
+            ios/build/ResultadosDeTesteIPad.xcresult
+            ios/build/xcode-test-ipad.log
+            ios/build/resumo-testes-ipad.json
+            ios/build/AnexosDeTesteIPad
           if-no-files-found: ignore
           retention-days: 5
 
