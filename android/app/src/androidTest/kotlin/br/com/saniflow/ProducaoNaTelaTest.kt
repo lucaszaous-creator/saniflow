@@ -70,7 +70,8 @@ class ProducaoNaTelaTest {
             }
             abrirNoMais("Produção e lotes")
             // Produção abre o Etiquetar; o registro de um lote com quantidade em kg segue no passo a passo.
-            tela.waitUntil(15_000) { tela.onAllNodesWithText("Escolha o que foi produzido").fetchSemanticsNodes().isNotEmpty() }
+            // O título aparece antes do catálogo: espera a grade dos produtos, que é o que rola.
+            tela.waitUntil(15_000) { tela.onAllNodes(rolagemVertical).fetchSemanticsNodes().isNotEmpty() }
             tela.onNode(rolagemVertical).performScrollToNode(hasText("Registrar lote passo a passo"))
             tela.onNodeWithText("Registrar lote passo a passo").performClick()
             tela.waitUntil(15_000) {

@@ -97,6 +97,8 @@ class ModeloDeEtiquetar(private val app: SaniflowApp) : ViewModel() {
     data class Escolha(val quantidade: Int, val conservacao: Conservacao)
 
     data class Estado(
+        /** Falso até a primeira leitura do catálogo: sem isso, "Nenhum produto" piscava ao abrir. */
+        val carregado: Boolean = false,
         val produtos: List<Produto> = emptyList(),
         val usos: Map<Id, Int> = emptyMap(),
         val escolhas: Map<Id, Escolha> = emptyMap(),
@@ -148,7 +150,7 @@ class ModeloDeEtiquetar(private val app: SaniflowApp) : ViewModel() {
                         val opcoes = conservacoesDeEtiqueta(produto)
                         id to escolha.copy(conservacao = escolha.conservacao.takeIf { it in opcoes } ?: opcoes.first())
                     }.toMap()
-                    interno.value = atual.copy(produtos = produtos, usos = usos, escolhas = escolhas,
+                    interno.value = atual.copy(carregado = true, produtos = produtos, usos = usos, escolhas = escolhas,
                         revisando = atual.revisando && escolhas.isNotEmpty())
                 }
             }
@@ -337,6 +339,8 @@ fun TelaEtiquetar(
             subtitulo = if (estado.revisando) "A validade sai da regra de cada produto" else "Escolha o que foi produzido",
             aoVoltar = if (estado.revisando) ({ modelo.revisar(false) }) else aoVoltar
         )
+
+        if (!estado.carregado) return@AreaResponsiva
 
         if (estado.produtos.isEmpty()) {
             Column(Modifier.padding(horizontal = Medidas.margem)) {

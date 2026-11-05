@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import UIKit
 
 /// Exercita controles nativos, SwiftData e, quando ativado, a API em localhost.
 @MainActor
@@ -35,9 +36,9 @@ final class FluxoDeProducaoTests: XCTestCase {
         }
         try escolherUnidade("00000000-0000-0000-0000-000000000011", em: app)
         // A conta local é de responsável técnica: Produção fica em Mais, não na barra.
-        let mais = app.tabBars.buttons["Mais"]
+        let mais = aba("Mais", em: app)
         XCTAssertTrue(mais.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.tabBars.buttons["Produção"].exists)
+        XCTAssertFalse(aba("Produção", em: app).exists)
         mais.tap()
         let producao = app.buttons["mais.producao"]
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
@@ -104,9 +105,9 @@ final class FluxoDeProducaoTests: XCTestCase {
 
         try escolherUnidade("unidade-vila-nova", em: app)
 
-        let producao = app.tabBars.buttons["Produção"]
+        let producao = aba("Produção", em: app)
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.tabBars.buttons["Etiquetar"].exists)
+        XCTAssertFalse(aba("Etiquetar", em: app).exists)
         producao.tap()
         try abrirPassoAPasso(em: app)
 
@@ -120,7 +121,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rastreio do lote"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Quantidade"].exists)
         XCTAssertFalse(app.buttons["Imprimir"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Validades"].isSelected)
+        XCTAssertTrue(aba("Validades", em: app).isSelected)
     }
 
     /// Etiquetar: dois toques num produto, a revisão mostra o botão com as duas etiquetas.
@@ -136,7 +137,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         revelar(demo, em: app)
         demo.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
-        let producao = app.tabBars.buttons["Produção"]
+        let producao = aba("Produção", em: app)
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
         producao.tap()
         XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
@@ -169,7 +170,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         revelar(demo, em: app)
         demo.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
-        let validades = app.tabBars.buttons["Validades"]
+        let validades = aba("Validades", em: app)
         XCTAssertTrue(validades.waitForExistence(timeout: 10))
         validades.tap()
         let selecionar = app.buttons["validades.selecionar"]
@@ -214,12 +215,12 @@ final class FluxoDeProducaoTests: XCTestCase {
         revelar(demo, em: app)
         demo.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
-        XCTAssertTrue(app.tabBars.buttons["Início"].waitForExistence(timeout: 10))
+        XCTAssertTrue(aba("Início", em: app).waitForExistence(timeout: 10))
         capturar("02-inicio")
         app.swipeUp()
         capturar("03-inicio-rolado")
 
-        app.tabBars.buttons["Produção"].tap()
+        aba("Produção", em: app).tap()
         XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
         capturar("04-etiquetar-catalogo")
         let todas = app.buttons["Todas"]
@@ -249,7 +250,7 @@ final class FluxoDeProducaoTests: XCTestCase {
             }
         }
 
-        app.tabBars.buttons["Validades"].tap()
+        aba("Validades", em: app).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capturar("09-validades")
         let selecionar = app.buttons["validades.selecionar"]
@@ -267,16 +268,16 @@ final class FluxoDeProducaoTests: XCTestCase {
             capturar("11-rastreio")
         }
 
-        app.tabBars.buttons["Temperaturas"].tap()
+        aba("Temperaturas", em: app).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capturar("12-temperaturas")
-        app.tabBars.buttons["Visitas"].tap()
+        aba("Visitas", em: app).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capturar("13-visitas")
 
         // Dois toques na aba voltam a pilha da Produção (estava em Impressoras) à raiz.
-        app.tabBars.buttons["Produção"].tap()
-        app.tabBars.buttons["Produção"].tap()
+        aba("Produção", em: app).tap()
+        aba("Produção", em: app).tap()
         let passoAPasso = app.buttons["etiquetar.passoAPasso"]
         if passoAPasso.waitForExistence(timeout: 5) {
             revelar(passoAPasso, em: app)
@@ -301,14 +302,14 @@ final class FluxoDeProducaoTests: XCTestCase {
         demo.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
 
-        let acoes = app.tabBars.buttons["Ações"]
+        let acoes = aba("Ações", em: app)
         XCTAssertTrue(acoes.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.tabBars.buttons["Agenda"].exists)
-        XCTAssertFalse(app.tabBars.buttons["Produção"].exists)
+        XCTAssertTrue(aba("Agenda", em: app).exists)
+        XCTAssertFalse(aba("Produção", em: app).exists)
         acoes.tap()
         XCTAssertTrue(app.staticTexts["Ações corretivas"].waitForExistence(timeout: 10))
 
-        app.tabBars.buttons["Mais"].tap()
+        aba("Mais", em: app).tap()
         // Minha conta fica no fim da tela Mais, numa lista preguiçosa: a linha só
         // existe depois de rolar até ela.
         XCTAssertTrue(app.buttons["mais.planoDeAcao"].waitForExistence(timeout: 10))
@@ -322,12 +323,12 @@ final class FluxoDeProducaoTests: XCTestCase {
         cozinha.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
 
-        let producao = app.tabBars.buttons["Produção"]
+        let producao = aba("Produção", em: app)
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.tabBars.buttons["Ações"].exists)
-        XCTAssertFalse(app.tabBars.buttons["Visitas"].exists)
+        XCTAssertFalse(aba("Ações", em: app).exists)
+        XCTAssertFalse(aba("Visitas", em: app).exists)
 
-        app.tabBars.buttons["Mais"].tap()
+        aba("Mais", em: app).tap()
         let plano = app.buttons["mais.planoDeAcao"]
         XCTAssertTrue(plano.waitForExistence(timeout: 10))
         revelar(plano, em: app)
@@ -415,6 +416,16 @@ final class FluxoDeProducaoTests: XCTestCase {
             throw FalhaDoFluxo.elementoIndisponivel
         }
         agoraNao.tap()
+    }
+
+    /// A aba pelo nome. No iPhone ela fica na barra de abas embaixo; no iPad
+    /// (iPadOS 18 em diante) a barra flutua no topo e não é exposta como
+    /// TabBar, então o botão é procurado pelo rótulo, e o primeiro é o da barra.
+    private func aba(_ nome: String, em app: XCUIApplication) -> XCUIElement {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return app.buttons.matching(NSPredicate(format: "label == %@", nome)).firstMatch
+        }
+        return app.tabBars.buttons[nome]
     }
 
     private func revelar(_ elemento: XCUIElement, em app: XCUIApplication) {
