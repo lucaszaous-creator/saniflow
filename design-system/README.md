@@ -62,4 +62,4 @@ A cor sempre diz alguma coisa: estado, ação ou destaque. Cada estado também t
 - Alvo de toque de pelo menos 44 px na web e 56 dp/pt nos apps. Aumentar o texto não corta informação operacional.
 - No celular, os indicadores ficam em grade de dois e a ação principal fica no alto, em largura total.
 - Telas de marketing podem compor dispositivos, mas o conteúdo mostrado corresponde a telas e fluxos que existem. Dados de amostra são identificados como demonstrativos.
-- A navegação principal dos apps tem cinco abas nas duas plataformas: Início, Etiquetar, Validades, Temperaturas e Visitas. Checklist e item do roteiro abrem em pilha, sem essa barra.
+- A navegação principal dos apps tem cinco abas, por perfil e igual nas duas plataformas: a equipe da cozinha usa Início, Produção, Validades, Temperaturas e Mais; a responsável técnica e a nutricionista, Início, Agenda, Visitas, Ações e Mais. A prévia do site mostra Início, Produção, Validades, Temperaturas e Visitas. Checklist e item do roteiro abrem em pilha, sem essa barra.
