@@ -437,6 +437,23 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
+      # A Apple revisa o app num iPad Air 11" (docs/revisao-app-store-2026-11-04.md).
+      # O simulador de iPad liga já aqui, em segundo plano, e fica pronto
+      # durante a compilação e os testes do iPhone. O nome dos aparelhos muda
+      # a cada Xcode: escolhe o iPad do runtime mais novo, de preferência o Air 11".
+      - name: Ligar o simulador de iPad
+        run: |
+          id="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          dados = json.load(sys.stdin)["devices"]
+          ipads = [(tuple(int(n) for n in re.findall(r"[0-9]+", rt.split("iOS")[-1])), "iPad Air 11" in d["name"], d["name"], d["udid"])
+                   for rt, ds in dados.items() if "SimRuntime.iOS" in rt for d in ds if d["name"].startswith("iPad")]
+          melhor = max(ipads)
+          print(melhor[3]); print(melhor[2], "iOS", ".".join(map(str, melhor[0])), file=sys.stderr)
+          ')"
+          echo "IPAD_ID=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+
       # O `-derivedDataPath` é o mesmo do teste abaixo, que reaproveita esta
       # compilação.
       - name: Compilar para o simulador
@@ -485,13 +502,37 @@ jobs:
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | tee build/xcode-test.log | xcbeautify
 
-      # Disparo manual com capturas_ios: só o teste das capturas, e as imagens
-      # sobem como artefato curto (3 dias) para a avaliação visual.
+      # O mesmo binário (test-without-building) no iPad: a entrada da
+      # demonstração, a escolha da unidade, o Etiquetar e o registro de lote
+      # até o rastreio. Pega o que só quebra no iPad (barra de abas no alto,
+      # largura regular, grade do catálogo) sem compilar de novo nem repetir a
+      # suíte inteira, que já passou no iPhone: cerca de um minuto de macOS.
+      - name: Fluxo da demonstração no iPad
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.capturas_ios) }}
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Bopra.xcodeproj \
+            -scheme Saniflow \
+            -destination "id=$IPAD_ID" \
+            -derivedDataPath build \
+            -resultBundlePath build/ResultadosDeTesteIPad.xcresult \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEntradaUnidadeRegistroERastreioSemImpressora \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testEtiquetarJuntaEtiquetasEMostraARevisao \
+            | tee build/xcode-test-ipad.log | xcbeautify
+
+      # Disparo manual com capturas_ios: só o teste das capturas, no iPhone e
+      # no iPad, e as imagens sobem como artefato curto (3 dias) para a
+      # avaliação visual. O iPad reaproveita a compilação do iPhone; cada
+      # aparelho tem a sua pasta. O iPad roda mesmo se o iPhone falhar, e as
+      # capturas que saíram sobem nos dois casos.
       - name: Fotografar as telas principais
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
         working-directory: ios
         run: |
           set -o pipefail
+          falhou=0
           TEST_RUNNER_SANIFLOW_CAPTURAS=1 xcodebuild test \
             -project Bopra.xcodeproj \
             -scheme Saniflow \
@@ -501,11 +542,25 @@ jobs:
             -only-testing:SaniflowUITests/FluxoDeProducaoTests/testCapturasDasTelas \
             SANIFLOW_TEST_LOCALHOST=1 \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
-            | xcbeautify
-          xcrun xcresulttool export attachments --path build/Capturas.xcresult --output-path build/Capturas
+            | xcbeautify || falhou=1
+          TEST_RUNNER_SANIFLOW_CAPTURAS=1 xcodebuild test-without-building \
+            -project Bopra.xcodeproj \
+            -scheme Saniflow \
+            -destination "id=$IPAD_ID" \
+            -derivedDataPath build \
+            -resultBundlePath build/CapturasIPad.xcresult \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testCapturasDasTelas \
+            | xcbeautify || falhou=1
+          for aparelho in iPhone:Capturas iPad:CapturasIPad; do
+            pasta="${aparelho%%:*}"; resultado="build/${aparelho#*:}.xcresult"
+            if [[ -d "$resultado" ]]; then
+              xcrun xcresulttool export attachments --path "$resultado" --output-path "build/Capturas/$pasta"
+            fi
+          done
+          exit $falhou
 
       - name: Guardar as capturas
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: bopra-ios-capturas
@@ -521,6 +576,10 @@ jobs:
             xcrun xcresulttool get test-results summary --path build/ResultadosDeTeste.xcresult > build/resumo-testes.json
             xcrun xcresulttool export attachments --path build/ResultadosDeTeste.xcresult --output-path build/AnexosDeTeste
           fi
+          if [[ -d build/ResultadosDeTesteIPad.xcresult ]]; then
+            xcrun xcresulttool get test-results summary --path build/ResultadosDeTesteIPad.xcresult > build/resumo-testes-ipad.json
+            xcrun xcresulttool export attachments --path build/ResultadosDeTesteIPad.xcresult --output-path build/AnexosDeTesteIPad
+          fi
 
       - name: Guardar evidências dos testes iOS
         if: failure()
@@ -532,6 +591,10 @@ jobs:
             ios/build/xcode-test.log
             ios/build/resumo-testes.json
             ios/build/AnexosDeTeste
+            ios/build/ResultadosDeTesteIPad.xcresult
+            ios/build/xcode-test-ipad.log
+            ios/build/resumo-testes-ipad.json
+            ios/build/AnexosDeTesteIPad
           if-no-files-found: ignore
           retention-days: 5
 
