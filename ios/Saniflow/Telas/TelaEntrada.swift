@@ -15,6 +15,7 @@ struct TelaEntrada: View {
     @Environment(Sessao.self) private var sessao
     @Environment(BancoLocal.self) private var banco
     @Environment(\.modelContext) private var contexto
+    @Environment(\.openURL) private var abrirURL
 
     @State private var email = ""
     @State private var senha = ""
@@ -116,29 +117,50 @@ struct TelaEntrada: View {
                 .padding(.bottom, Medidas.espaco + 4)
 
                 /*
-                 A entrada de demonstração é um caminho separado e rotulado, e não
-                 um atalho escondido. O servidor de produção ainda não existe; sem
-                 isto não há como percorrer o aplicativo. Sai quando a autenticação
-                 entrar — está na lista de pendências do README.
+                 Na versão da App Store, quem chegou sem conta é levado ao site:
+                 a avaliação de 14 dias e a conversa são pedidas no formulário,
+                 e a equipe Bopra cria o espaço da empresa. A demonstração existe
+                 só em Debug, para os testes de interface e as capturas
+                 (`EntradaDeDemonstracao`).
                  */
                 Cartao {
-                    TituloDeSecao(titulo: "Explorar o aplicativo")
-                        .padding(.bottom, 6)
+                    if EntradaDeDemonstracao.disponivel {
+                        TituloDeSecao(titulo: "Explorar o aplicativo")
+                            .padding(.bottom, 6)
 
-                    Text(
-                        "A demonstração usa uma unidade com dados de exemplo guardados neste aparelho. "
-                            + "Para trabalhar com sua conta, entre com e-mail e senha acima."
-                    )
-                    .font(Tipografia.miudo)
-                    .foregroundStyle(cores.tinta3)
-                    .padding(.bottom, Medidas.espaco)
+                        Text(
+                            "Só em Debug: a demonstração usa uma unidade com dados de exemplo guardados neste aparelho. "
+                                + "Para trabalhar com sua conta, entre com e-mail e senha acima."
+                        )
+                        .font(Tipografia.miudo)
+                        .foregroundStyle(cores.tinta3)
+                        .padding(.bottom, Medidas.espaco)
 
-                    BotaoSecundario(texto: "Entrar em demonstração", habilitado: !enviando) {
-                        enviando = true
-                        erros = []
-                        tratar(acesso.entrarEmDemonstracao())
+                        BotaoSecundario(texto: "Entrar em demonstração", habilitado: !enviando) {
+                            enviando = true
+                            erros = []
+                            tratar(acesso.entrarEmDemonstracao())
+                        }
+                        .accessibilityIdentifier("login.demo")
+                    } else {
+                        TituloDeSecao(titulo: "Ainda não tem conta?")
+                            .padding(.bottom, 6)
+
+                        Text(
+                            "Comece a avaliação de 14 dias ou agende uma conversa com a equipe Bopra. "
+                                + "Se a sua empresa já usa o Bopra, peça o convite a quem cuida da conta."
+                        )
+                        .font(Tipografia.miudo)
+                        .foregroundStyle(cores.tinta3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, Medidas.espaco)
+
+                        BotaoSecundario(texto: "Pedir avaliação ou conversa", habilitado: !enviando) {
+                            abrirURL(PaginasDoSite.pedidoDeConta)
+                        }
+                        .accessibilityHint("Abre o formulário em \(PaginasDoSite.siteParaLer)")
+                        .accessibilityIdentifier("login.pedidoDeConta")
                     }
-                    .accessibilityIdentifier("login.demo")
                     LinksLegais()
                         .frame(maxWidth: .infinity)
                         .padding(.top, Medidas.espaco)

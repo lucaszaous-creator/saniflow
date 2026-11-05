@@ -123,9 +123,18 @@ android {
                 "saniflow.portalBase precisa ser HTTPS ou localhost."
             }
             buildConfigField("String", "PORTAL_BASE", "\"${portalDeTeste.trimEnd('/')}\"")
+            // A entrada de demonstração existe só aqui: os testes instrumentados e as
+            // capturas rodam o debug. A loja nunca a oferece (decisão de 05/11/2026,
+            // EntradaDeDemonstracao.kt). O APK de debug que vai para quem testa com
+            // um servidor de verdade (apk-cliente.yml) desliga com
+            // -Psaniflow.demonstracao=false.
+            val demonstracaoNoDebug = providers.gradleProperty("saniflow.demonstracao").getOrElse("true")
+            require(demonstracaoNoDebug in setOf("true", "false")) { "saniflow.demonstracao aceita somente true ou false." }
+            buildConfigField("boolean", "DEMONSTRACAO", demonstracaoNoDebug)
         }
         release {
             buildConfigField("String", "PORTAL_BASE", "\"$releasePortalBase\"")
+            buildConfigField("boolean", "DEMONSTRACAO", "false")
             if (signingConfigured) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true

@@ -7,7 +7,8 @@ antes do próximo envio.
 
 | Arquivo | O que tem |
 | --- | --- |
-| [app-store.md](app-store.md) | Nome, subtítulo, textos, palavras-chave, URLs, categoria, classificação etária, ficha de privacidade, exportação e notas para o revisor (com o caminho da demonstração e o modelo de venda para empresas, diretriz 3.1.3(c)) |
+| [app-store.md](app-store.md) | Nome, subtítulo, textos, palavras-chave, URLs, categoria, classificação etária, ficha de privacidade, exportação e notas para o revisor (com a conta de revisão e o modelo de venda para empresas, diretriz 3.1.3(c)) |
+| [contas-de-revisao.md](contas-de-revisao.md) | A conta de revisão da Apple e do Google, sem demonstração no app: criar na produção, semear dados de exemplo, manter válida e onde colar as credenciais |
 | [google-play.md](google-play.md) | Página da loja, acesso ao app, classificação de conteúdo, público-alvo, segurança dos dados e declarações de serviço em primeiro plano |
 | [capturas.md](capturas.md) | Tamanhos exigidos, quais telas e como gerar cada um |
 | Esta página, no fim | Os botões das lojas no site (`site/lojas.json`) |

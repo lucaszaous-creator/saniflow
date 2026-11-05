@@ -15,7 +15,9 @@ status limpa (9:41, bateria cheia).
 
 ## Quais telas
 
-As capturas saem da demonstração (dados de exemplo da unidade Vila Nova). Ordem
+As capturas saem da demonstração (dados de exemplo da unidade Vila Nova), que
+existe só nos builds de debug (Android) e Debug (iOS): a versão da loja não tem
+demonstração. Ordem
 sugerida, com o nome do arquivo que o teste de capturas do iOS já gera:
 
 | # | Tela | iOS (`testCapturasDasTelas`) | Android |

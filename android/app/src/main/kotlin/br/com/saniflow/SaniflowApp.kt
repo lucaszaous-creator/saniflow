@@ -7,6 +7,7 @@ import br.com.saniflow.captura.CapturaComCarimbo
 import br.com.saniflow.core.acesso.Credencial
 import br.com.saniflow.core.modelo.Id
 import br.com.saniflow.dados.CofreDeCredencial
+import br.com.saniflow.dados.EntradaDeDemonstracao
 import br.com.saniflow.dados.Semente
 import br.com.saniflow.dados.Sessao
 import br.com.saniflow.dados.local.BancoLocal
@@ -250,7 +251,10 @@ class SaniflowApp : Application() {
 
         escopo.launch {
             sessao.reconciliarEscopoDoBanco()
-            plantarDemonstracaoSePreciso()
+            // A versão da loja não tem demonstração: uma sessão aberta pela versão
+            // anterior volta para a entrada, e o banco de exemplo não é plantado.
+            if (EntradaDeDemonstracao.encerrarSessaoAntiga(estadoDaSessao().emDemonstracao)) sessao.sair()
+            if (EntradaDeDemonstracao.disponivel) plantarDemonstracaoSePreciso()
             retomarProcessosEmAndamento()
         }
     }
