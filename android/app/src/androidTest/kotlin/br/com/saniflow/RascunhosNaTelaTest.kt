@@ -118,6 +118,12 @@ class RascunhosNaTelaTest {
             tela.activityRule.scenario.recreate()
             // A grade conserva a rolagem; sua primeira seção pode não estar composta.
             tela.waitUntil(15_000) { tela.onAllNodesWithText("Nova ficha técnica").fetchSemanticsNodes().isNotEmpty() }
+            // O formulário mostra "Carregando" até o perfil e os insumos chegarem
+            // do banco: espera a grade do formulário antes de rolar até o nome.
+            tela.waitUntil(15_000) {
+                tela.onAllNodesWithText("Carregando").fetchSemanticsNodes().isEmpty() &&
+                    tela.onAllNodes(rolagem).fetchSemanticsNodes().isNotEmpty()
+            }
             tela.onNode(rolagem).performScrollToNode(hasText(nome))
             tela.onNode(hasSetTextAction() and hasText(nome)).assertTextContains(nome)
             tela.onNode(rolagem).performScrollToNode(hasText("Batata asterix", substring = true))
