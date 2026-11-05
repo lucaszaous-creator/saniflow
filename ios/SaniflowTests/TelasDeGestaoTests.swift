@@ -203,13 +203,20 @@ final class TelasDeGestaoTests: XCTestCase {
         XCTAssertEqual(gestao, Set(EntradaDeGestao.Destino.allCases))
         XCTAssertEqual(Set(EntradasDeGestao.para(.nutricionista).map(\.destino)), gestao)
         let cozinha = Set(EntradasDeGestao.para(.equipeCozinha).map(\.destino))
-        XCTAssertEqual(cozinha, [.equipamentos, .fornecedores, .alergenos, .mural])
+        XCTAssertEqual(cozinha, [.equipamentos, .fornecedores, .alergenos, .mural, .legislacao])
         XCTAssertEqual(Set(EntradasDeGestao.para(.cliente).map(\.destino)), cozinha)
         for entrada in EntradasDeGestao.todas {
             XCTAssertFalse(entrada.titulo.isEmpty)
             XCTAssertFalse(entrada.subtitulo.isEmpty)
             XCTAssertNotNil(UIImage(systemName: entrada.simbolo), entrada.simbolo)
         }
+    }
+
+    func testCatalogoDeLegislacaoVemNoPacoteDoAplicativo() throws {
+        // project.yml empacota site/portal/dados/legislacao.json; sem ele a tela abre em erro.
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "legislacao", withExtension: "json"))
+        let catalogo = try Legislacao.decodificar(Data(contentsOf: url))
+        XCTAssertFalse(catalogo.normas.isEmpty)
     }
 
     func testNumeroDoFormularioAceitaVirgulaESinalTipografico() {

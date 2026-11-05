@@ -303,6 +303,50 @@ final class GestaoTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(MuralRemoto.self, from: Data("{}".utf8)), MuralRemoto())
     }
 
+    // MARK: - Legislação
+
+    func testCatalogoDoPortalAbreNoAplicativoEBuscaSemAcentoNemEspaco() throws {
+        let raiz = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let catalogo = try Legislacao.decodificar(Data(contentsOf: raiz.appending(path: "site/portal/dados/legislacao.json")))
+        XCTAssertFalse(catalogo.normas.isEmpty)
+        XCTAssertEqual(Set(catalogo.normas.map(\.id)).count, catalogo.normas.count, "id de norma repetido")
+        let hoje = try XCTUnwrap(DataCivil(iso: catalogo.conferidaEm))
+        let todas = Legislacao.filtrar(catalogo, busca: "", esfera: .todas, tema: nil, situacao: .todas, hoje: hoje)
+        XCTAssertEqual(todas.count, catalogo.normas.count)
+        // Revogadas por último.
+        if let primeiraRevogada = todas.firstIndex(where: { $0.situacao.chave == .revogada }) {
+            XCTAssertTrue(todas[primeiraRevogada...].allSatisfy { $0.situacao.chave == .revogada })
+        }
+        XCTAssertTrue(Legislacao.filtrar(catalogo, busca: "rdc216", esfera: .todas, tema: nil, situacao: .todas, hoje: hoje)
+            .contains { $0.norma.id == "rdc-216-2004" })
+        XCTAssertTrue(Legislacao.filtrar(catalogo, busca: "COCÇÃO", esfera: .federal, tema: nil, situacao: .vigentes, hoje: hoje)
+            .contains { $0.norma.id == "rdc-216-2004" })
+        XCTAssertTrue(Legislacao.filtrar(catalogo, busca: "", esfera: .municipal, tema: nil, situacao: .todas, hoje: hoje)
+            .allSatisfy { $0.norma.esfera == "municipal" })
+        let mudancas = Legislacao.proximasMudancas(catalogo, hoje: hoje)
+        XCTAssertEqual(mudancas.compactMap(\.mudanca?.data), mudancas.compactMap(\.mudanca?.data).sorted())
+        for norma in catalogo.normas { XCTAssertFalse(norma.lugar.isEmpty, norma.id) }
+    }
+
+    func testSituacaoDaNormaAcompanhaADataDaMudanca() throws {
+        let hoje = try XCTUnwrap(DataCivil(iso: "2026-11-05"))
+        func norma(_ situacao: String = "vigente", tipo: String? = nil, data: String = "2027-02-01", alterada: [String] = []) -> Norma {
+            Norma(id: "n", sigla: "RDC 1", titulo: "T", orgao: "ANVISA", esfera: "federal", situacao: situacao, alteradaPor: alterada,
+                  mudanca: tipo.map { MudancaProgramada(data: data, tipo: $0, texto: "x") })
+        }
+        XCTAssertEqual(Legislacao.situacaoEm(norma("revogada"), hoje: hoje).rotulo, "Revogada")
+        XCTAssertEqual(Legislacao.situacaoEm(norma(tipo: "deixa-de-valer"), hoje: hoje).rotulo, "Vigente até 31/01/2027")
+        XCTAssertEqual(Legislacao.situacaoEm(norma(tipo: "deixa-de-valer", data: "2026-11-05"), hoje: hoje).rotulo, "Revogada desde 05/11/2026")
+        XCTAssertEqual(Legislacao.situacaoEm(norma(tipo: "entra-em-vigor"), hoje: hoje).rotulo, "Passa a valer em 01/02/2027")
+        XCTAssertFalse(Legislacao.situacaoEm(norma(tipo: "entra-em-vigor"), hoje: hoje).vigente)
+        XCTAssertEqual(Legislacao.situacaoEm(norma(tipo: "entra-em-vigor", data: "2026-01-01"), hoje: hoje).rotulo, "Vigente desde 01/01/2026")
+        XCTAssertEqual(Legislacao.situacaoEm(norma(alterada: ["RDC 52/2014"]), hoje: hoje).rotulo, "Vigente, com alterações")
+        XCTAssertEqual(Legislacao.situacaoEm(norma(), hoje: hoje).rotulo, "Vigente")
+        XCTAssertEqual(Norma(id: "m", sigla: "Lei", titulo: "t", orgao: "Vigilância", esfera: "municipal", uf: "SP", municipio: "São Paulo").lugar,
+                       "Municipal · São Paulo (SP) · Vigilância")
+    }
+
     // MARK: - Fornecedores
 
     func testFornecedoresSituacaoDoDocumentoEOrdemDeQuemEstaVencido() throws {

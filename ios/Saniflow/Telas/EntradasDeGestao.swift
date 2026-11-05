@@ -18,7 +18,7 @@ import SaniflowKit
 struct EntradaDeGestao: Identifiable, Hashable {
 
     enum Destino: String, CaseIterable, Hashable {
-        case equipamentos, recolhimento, fornecedores, insumos, alergenos, mural
+        case equipamentos, recolhimento, fornecedores, insumos, alergenos, mural, legislacao
     }
 
     /// Os grupos da tela Mais do Android, na ordem em que aparecem.
@@ -51,6 +51,7 @@ struct EntradaDeGestao: Identifiable, Hashable {
         case .insumos: TelaInsumos()
         case .alergenos: TelaAlergenos()
         case .mural: TelaMural()
+        case .legislacao: TelaLegislacao()
         }
     }
 }
@@ -73,6 +74,8 @@ enum EntradasDeGestao {
                         simbolo: "leaf", grupo: .cadastros, perfis: gestao),
         EntradaDeGestao(destino: .equipamentos, titulo: "Equipamentos", subtitulo: "Faixas, manutenção e calibração",
                         simbolo: "thermometer.medium", grupo: .cadastros, perfis: todosOsPerfis),
+        EntradaDeGestao(destino: .legislacao, titulo: "Legislação", subtitulo: "Normas e o que cada uma exige",
+                        simbolo: "building.columns", grupo: .consulta, perfis: todosOsPerfis),
         EntradaDeGestao(destino: .fornecedores, titulo: "Fornecedores", subtitulo: "Documentos e validade",
                         simbolo: "truck.box", grupo: .consulta, perfis: todosOsPerfis)
     ]
