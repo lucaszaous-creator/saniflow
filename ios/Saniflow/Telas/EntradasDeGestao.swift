@@ -19,6 +19,7 @@ struct EntradaDeGestao: Identifiable, Hashable {
 
     enum Destino: String, CaseIterable, Hashable {
         case equipamentos, recolhimento, fornecedores, insumos, alergenos, mural, legislacao
+        case planoAppcc, manualEPops, treinamentos
     }
 
     /// Os grupos da tela Mais do Android, na ordem em que aparecem.
@@ -52,6 +53,9 @@ struct EntradaDeGestao: Identifiable, Hashable {
         case .alergenos: TelaAlergenos()
         case .mural: TelaMural()
         case .legislacao: TelaLegislacao()
+        case .planoAppcc: TelaPlanoAppcc()
+        case .manualEPops: TelaManualEPops()
+        case .treinamentos: TelaTreinamentos()
         }
     }
 }
@@ -61,15 +65,23 @@ enum EntradasDeGestao {
     private static let todosOsPerfis = Set(Perfil.allCases)
     /// `Perfil.veCusto` no Android (`gestao` em `TelaMais.kt`): RT e nutricionista.
     private static let gestao: Set<Perfil> = Set(Perfil.allCases.filter(\.veCusto))
+    /// Quem faz curso: todos menos o cliente (docs/perfis.md).
+    private static let quemTreina: Set<Perfil> = Set(Perfil.allCases.filter { $0 != .cliente })
 
     /// Na ordem da tela Mais do Android.
     static let todas: [EntradaDeGestao] = [
+        EntradaDeGestao(destino: .planoAppcc, titulo: "Plano APPCC", subtitulo: "Perigos, PCC e controles da unidade",
+                        simbolo: "checkmark.shield", grupo: .operacao, perfis: gestao),
         EntradaDeGestao(destino: .alergenos, titulo: "Alérgenos", subtitulo: "O que cada preparação contém",
                         simbolo: "fork.knife", grupo: .operacao, perfis: todosOsPerfis),
+        EntradaDeGestao(destino: .manualEPops, titulo: "Manual e POPs", subtitulo: "Manual de Boas Práticas e os 4 POPs",
+                        simbolo: "book.closed", grupo: .operacao, perfis: gestao),
         EntradaDeGestao(destino: .recolhimento, titulo: "Recolhimento", subtitulo: "Do insumo aos lotes produzidos",
                         simbolo: "shippingbox.and.arrow.backward", grupo: .operacao, perfis: gestao),
         EntradaDeGestao(destino: .mural, titulo: "Mural", subtitulo: "Avisos da consultoria",
                         simbolo: "megaphone", grupo: .operacao, perfis: todosOsPerfis),
+        EntradaDeGestao(destino: .treinamentos, titulo: "Treinamentos", subtitulo: "Cursos curtos com questionário",
+                        simbolo: "graduationcap", grupo: .operacao, perfis: quemTreina),
         EntradaDeGestao(destino: .insumos, titulo: "Insumos", subtitulo: "Custos, composição e alergênicos",
                         simbolo: "leaf", grupo: .cadastros, perfis: gestao),
         EntradaDeGestao(destino: .equipamentos, titulo: "Equipamentos", subtitulo: "Faixas, manutenção e calibração",

@@ -212,4 +212,59 @@ extension Repositorio {
         }
         return MatrizDeAlergenos.montar(fichas: fichas, insumos: insumos)
     }
+
+    // MARK: - Plano APPCC e Manual de Boas Práticas
+
+    /// A unidade como o cadastro local a guarda, ou o mínimo para o gerador
+    /// apontar o que falta (sem UF, sem responsável).
+    private func unidadeParaDocumentos(_ unidadeId: Id, nome: String) -> Unidade {
+        self.unidade(unidadeId) ?? Unidade(id: unidadeId, nome: nome.isEmpty ? "Unidade" : nome, segmento: .restaurante)
+    }
+
+    /// Plano APPCC da unidade, montado no aparelho pelo mesmo gerador do
+    /// portal e do Android (`PlanoAppcc`), com fichas, insumos, produtos e
+    /// equipamentos guardados localmente: funciona sem rede.
+    func planoAppcc(daUnidade unidadeId: Id, nome: String, catalogo: CatalogoAppcc,
+                    hoje: DataCivil = DataCivil(.now)) -> PlanoAppcc {
+        PlanoAppcc.gerar(unidade: unidadeParaDocumentos(unidadeId, nome: nome),
+                         fichas: fichas(daUnidade: unidadeId),
+                         equipamentos: equipamentosDaGestao(daUnidade: unidadeId),
+                         produtos: produtos(daUnidade: unidadeId),
+                         insumos: listaDeInsumos(daUnidade: unidadeId),
+                         data: hoje.iso, catalogo: catalogo)
+    }
+
+    /// Manual de Boas Práticas e os 4 POPs da unidade, com o cadastro local e
+    /// a última lista de fornecedores guardada. A RT da sessão entra como
+    /// responsável técnica; o texto livre dela fica no portal.
+    func manualDeBoasPraticas(daUnidade unidadeId: Id, nome: String, catalogo: CatalogoDeBoasPraticas,
+                              fornecedores: [Fornecedor], responsavel: EntradaBoasPraticas.Responsavel?,
+                              hoje: DataCivil = DataCivil(.now)) -> ManualDeBoasPraticas {
+        let lista = fornecedores.map { f in
+            EntradaBoasPraticas.Fornecedor(id: f.id, nome: f.nome, categorias: f.categorias,
+                                           documentos: f.documentos.map { EntradaBoasPraticas.DocumentoDoFornecedor(tipo: $0.tipo, validade: $0.validade) })
+        }
+        let entrada = ManualDeBoasPraticas.entrada(
+            unidade: unidadeParaDocumentos(unidadeId, nome: nome),
+            equipamentos: equipamentosDaGestao(daUnidade: unidadeId),
+            fichas: fichas(daUnidade: unidadeId),
+            insumos: listaDeInsumos(daUnidade: unidadeId),
+            documentos: documentos(daUnidade: unidadeId),
+            fornecedores: lista, responsavelTecnica: responsavel, consultoria: nil
+        )
+        return ManualDeBoasPraticas.gerar(entrada, data: hoje.iso, catalogo: catalogo)
+    }
+}
+
+/// Catálogos empacotados no aplicativo (project.yml): os mesmos arquivos de
+/// `site/portal/dados/` que o portal lê e o Android leva como asset.
+enum CatalogosEmpacotados {
+    static func dados(_ nome: String, pacote: Bundle = .main) throws -> Data {
+        guard let url = pacote.url(forResource: nome, withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
+        return try Data(contentsOf: url)
+    }
+
+    static func appcc() throws -> CatalogoAppcc { try CatalogoAppcc.de(dados("appcc")) }
+    static func boasPraticas() throws -> CatalogoDeBoasPraticas { try CatalogoDeBoasPraticas.de(dados("boas-praticas")) }
+    static func treinamentos() throws -> CatalogoDeTreinamentos { try CatalogoDeTreinamentos.decodificar(dados("treinamentos")) }
 }

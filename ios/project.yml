@@ -63,6 +63,15 @@ targets:
       # como os assets do Android (api/test/legislacao.test.js).
       - path: ../site/portal/dados/legislacao.json
         buildPhase: resources
+      # Catálogos do Plano APPCC, do Manual de Boas Práticas e POPs e dos
+      # treinamentos: os mesmos arquivos do portal e dos assets do Android, para
+      # o plano, o manual e os cursos abrirem sem rede.
+      - path: ../site/portal/dados/appcc.json
+        buildPhase: resources
+      - path: ../site/portal/dados/boas-praticas.json
+        buildPhase: resources
+      - path: ../site/portal/dados/treinamentos.json
+        buildPhase: resources
     dependencies:
       - package: SaniflowKit
       - target: SaniflowWidgets

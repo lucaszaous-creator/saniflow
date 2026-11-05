@@ -70,4 +70,35 @@ enum CopiasDeGestao {
     static func manutencao(escopo: String) -> CopiaLocal<ManutencaoRemota> { CopiaLocal(area: "manutencao", escopo: escopo) }
     static func fornecedores(escopo: String) -> CopiaLocal<[Fornecedor]> { CopiaLocal(area: "fornecedores", escopo: escopo) }
     static func mural(escopo: String) -> CopiaLocal<MuralRemoto> { CopiaLocal(area: "mural", escopo: escopo) }
+    static func treinamentos(escopo: String) -> CopiaLocal<TreinamentosNoAparelho> { CopiaLocal(area: "treinamentos", escopo: escopo) }
+}
+
+/// A última situação dos treinamentos recebida do servidor e as tentativas que
+/// ainda não subiram, por conta. Espelha `TreinamentosLocal.kt`: arquivo próprio,
+/// fora do banco e da fila de sincronização — a nota quem dá é o servidor.
+struct TreinamentosNoAparelho: Codable, Sendable, Equatable {
+    var ultima: MeusTreinamentos?
+    var atualizadaEm: Date?
+    var pendentes: [TentativaPendente]
+
+    init(ultima: MeusTreinamentos? = nil, atualizadaEm: Date? = nil, pendentes: [TentativaPendente] = []) {
+        self.ultima = ultima; self.atualizadaEm = atualizadaEm; self.pendentes = pendentes
+    }
+
+    func comPendente(_ tentativa: TentativaPendente) -> TreinamentosNoAparelho {
+        var novo = self
+        novo.pendentes = pendentes.filter { $0.id != tentativa.id } + [tentativa]
+        return novo
+    }
+
+    func semPendente(_ id: String) -> TreinamentosNoAparelho {
+        var novo = self
+        novo.pendentes = pendentes.filter { $0.id != id }
+        return novo
+    }
+}
+
+extension CopiaLocal where Dados == TreinamentosNoAparelho {
+    /// O que está guardado, ou o estado vazio.
+    func estado() -> TreinamentosNoAparelho { ler()?.dados ?? TreinamentosNoAparelho() }
 }
