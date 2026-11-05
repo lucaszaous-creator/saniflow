@@ -52,6 +52,6 @@ Bopra para América Latina está en acceso anticipado: la plataforma todavía es
 
 - O Bopra não imprime etiquetas nesta fase; registra lote, data de preparo, validade, conservação e responsável.
 - Não há geração de dossiê em PDF; estão disponíveis resumos e exportação em CSV.
-- Os aplicativos Android e iOS ainda não estão publicados na App Store nem no Google Play.
+- O aplicativo Android está disponível no Google Play; o aplicativo iOS ainda está em validação e não foi publicado na App Store.
 - A plataforma ainda não tem interface em espanhol; a versão para a América Latina está em acesso antecipado.
 - Os guias são informativos e não substituem a avaliação do responsável técnico nem a legislação vigente.

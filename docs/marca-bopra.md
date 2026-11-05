@@ -41,7 +41,8 @@ mutações sem Origin são recusados; CSRF segue obrigatório em mutações. Iss
 dispensa sessão nem autorização por empresa. As leituras não alteram registros
 operacionais; a sessão web pode renovar autenticação e emitir cookies/CSRF, como antes.
 
-A prévia iOS é um iframe HTML rotulado como ilustrativo. Somente
+A prévia HTML (`/mobile-preview.html`) não aparece mais na landing desde 05/11/2026:
+as telas de lá são capturas reais em WebP (`site/screens/`). Somente
 `/mobile-preview.html` permite incorporação da mesma origem
 (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`). As demais páginas mantêm
 `DENY`/`'none'`. A [documentação de headers do Caddy](https://caddyserver.com/docs/caddyfile/directives/header)

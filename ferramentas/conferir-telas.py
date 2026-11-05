@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Confere a captura Android e as prévias HTML contra telas nativas reais.
+"""Confere as telas que a landing mostra e as prévias HTML contra telas nativas reais.
+
+A landing (pt e es) mostra capturas reais do app iOS em modo de demonstração e
+do portal na demonstração, em WebP 1x/2x (site/screens/ios e site/screens/portal),
+nunca tela desenhada nem a prévia HTML em iframe. As prévias HTML
+(mobile-preview.html) continuam no site e precisam seguir as abas e os
+componentes nativos.
 
 É uma conferência de existência e composição, não uma captura de emulador.
 Verificação visual em dispositivos continua em docs/como-testar.md.
@@ -8,10 +14,18 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
 
 RAIZ = Path(__file__).resolve().parent.parent
 SITE = RAIZ / "site/index.html"
+SITE_ES = RAIZ / "site/es/index.html"
+TELAS_REAIS = RAIZ / "site/screens"
+# Captura real na landing → tela do app que ela mostra (None: tela do portal).
+CAPTURAS = {
+    "ios/inicio": "TelaInicio.swift",
+    "ios/etiquetar-revisao": "TelaEtiquetar.swift",
+    "ios/validades": "TelaValidades.swift",
+}
+CAPTURAS_DO_PORTAL = {SITE: "portal/painel-do-dia", SITE_ES: "portal/panel-del-dia"}
 PREVIA = RAIZ / "site/mobile-preview.js"
 PREVIA_HTML = RAIZ / "site/mobile-preview.html"
 ANDROID = RAIZ / "android/app/src/main/kotlin/br/com/saniflow/telas"
@@ -45,16 +59,6 @@ class Elementos(HTMLParser):
         self.tags.append((tag, dict(attrs)))
 
 
-def previa_url(value, plataforma, tela):
-    parts = urlsplit(value or '')
-    query = parse_qs(parts.query)
-    if query.get('embed') == ['1']:
-        query.pop('embed')
-    return (not parts.scheme and not parts.netloc and not parts.fragment
-            and parts.path == 'mobile-preview.html'
-            and query == {'platform': [plataforma], 'screen': [tela]})
-
-
 def bloco(texto: str, inicio: str) -> str:
     """O trecho de uma lista declarada, de `inicio` até o colchete ou parêntese que a fecha."""
     posicao = texto.find(inicio)
@@ -78,14 +82,54 @@ def bloco(texto: str, inicio: str) -> str:
     return ""
 
 
+def conferir_telas_reais() -> list[str]:
+    """As duas landings mostram as capturas reais em 1x/2x, com medida e alt, e nenhuma tela desenhada."""
+    erros = []
+    for pagina in (SITE, SITE_ES):
+        nome = pagina.relative_to(RAIZ)
+        prefixo = "../" if pagina == SITE_ES else ""
+        elementos = Elementos(pagina.read_text(encoding="utf-8")).tags
+        imagens = {attrs.get("src", ""): attrs for tag, attrs in elementos if tag == "img"}
+        if any(tag == "iframe" and "mobile-preview.html" in attrs.get("src", "") for tag, attrs in elementos):
+            erros.append(f"{nome}: a landing mostra telas reais, não a prévia HTML em iframe")
+        if any(tag == "div" and attrs.get("class", "").split()[:1] in (["laptop"], ["ios"], ["pixel"]) for tag, attrs in elementos):
+            erros.append(f"{nome}: sobrou aparelho desenhado (laptop, ios ou pixel) no lugar de captura real")
+        esperadas = [(c, 390, 846) for c in CAPTURAS] + [(CAPTURAS_DO_PORTAL[pagina], 1000, 625)]
+        for captura, largura, altura in esperadas:
+            src = f"{prefixo}screens/{captura}-{largura}.webp"
+            dobro = f"screens/{captura}-{largura * 2}.webp"
+            for arquivo in (f"{captura}-{largura}.webp", f"{captura}-{largura * 2}.webp"):
+                caminho = TELAS_REAIS / arquivo
+                if not caminho.exists() or not 5_000 < caminho.stat().st_size < 200_000:
+                    erros.append(f"{nome}: captura ausente ou fora do tamanho (5 a 200 KB): site/screens/{arquivo}")
+            attrs = imagens.get(src)
+            if attrs is None:
+                erros.append(f"{nome}: a captura {src} não aparece")
+                continue
+            if f"{prefixo}{dobro} {largura * 2}w" not in attrs.get("srcset", ""):
+                erros.append(f"{nome}: {src} sem a versão 2x no srcset")
+            if (attrs.get("width"), attrs.get("height")) != (str(largura), str(altura)):
+                erros.append(f"{nome}: {src} precisa de width={largura} e height={altura} (sem salto de layout)")
+            alt = attrs.get("alt", "").lower()
+            if not ("bopra" in alt and ("fictícios" in alt or "ficticios" in alt) and len(alt) > 60):
+                erros.append(f"{nome}: {src} precisa de alt que descreva a tela, com Bopra e dados fictícios")
+            no_topo = captura == "ios/inicio"
+            if no_topo == (attrs.get("loading") == "lazy"):
+                erros.append(f"{nome}: {src} {'carrega já (é o topo)' if no_topo else 'precisa de loading=lazy'}")
+    for captura, tela in CAPTURAS.items():
+        if not (IOS / tela).exists():
+            erros.append(f"{captura}: a tela iOS {tela} que a captura mostra não existe mais")
+    return erros
+
+
 def main() -> int:
     site = SITE.read_text(encoding="utf-8")
     previa = PREVIA.read_text(encoding="utf-8")
     html_previa = PREVIA_HTML.read_text(encoding="utf-8")
     erros = []
     elementos = Elementos(site).tags
-    if "Dados demonstrativos" not in site and "DADOS DEMONSTRATIVOS" not in site:
-        erros.append("o site precisa identificar os dados de demonstração")
+    if "modo de demonstração, com dados fictícios" not in site:
+        erros.append("o site precisa dizer que as telas reais estão em modo de demonstração, com dados fictícios")
     abas = re.findall(
         r'<button\b(?=[^>]*\bdata-screen="([^"]+)")(?=[^>]*\baria-label="([^"]+)")[^>]*>',
         html_previa,
@@ -114,21 +158,7 @@ def main() -> int:
         erros.append("as abas da cozinha precisam ser as da prévia sem Visitas e com Mais, nas duas plataformas")
     if "name==='checklist'" not in previa:
         erros.append("o checklist deve abrir em pilha, sem a barra de abas")
-    ios_frames = [attrs for tag, attrs in elementos if tag == 'iframe'
-                  and previa_url(attrs.get('src'), 'ios', 'visits')]
-    if len(ios_frames) != 1 or not all(word in ios_frames[0].get('title', '').lower()
-                                     for word in ('prévia', 'ios', 'bopra', 'fictícios')):
-        erros.append('visits: o site precisa incorporar uma prévia iOS real por iframe com título acessível')
-    # O início Android é a prévia HTML (a captura nativa antiga ficou de fora do
-    # design system e precisaria de emulador para ser refeita).
-    android_frames = [attrs for tag, attrs in elementos if tag == 'iframe'
-                      and previa_url(attrs.get('src'), 'android', 'home')]
-    if len(android_frames) != 1 or not all(word in android_frames[0].get('title', '').lower()
-                                         for word in ('prévia', 'android', 'bopra', 'fictícios')):
-        erros.append('home: o site precisa incorporar a prévia Android do início por iframe com título acessível')
-    if not any(tag == 'a' and previa_url(attrs.get('href'), 'android', 'checklist')
-               for tag, attrs in elementos):
-        erros.append('checklist: link navegável da prévia Android ausente no site')
+    erros += conferir_telas_reais()
     if ('Bopra' not in html_previa or 'ilustrativas' not in html_previa
             or 'não são gravadas' not in html_previa or 'fictícios' not in site):
         erros.append('as prévias precisam informar Bopra, dados fictícios/ilustrativos e ausência de gravação')
@@ -163,7 +193,7 @@ def main() -> int:
         for erro in erros:
             print(f"✗ {erro}")
         return 1
-    print("✓ Prévias Android e iOS incorporadas e quatro fluxos HTML navegáveis ligados às telas nativas.")
+    print("✓ Landing pt e es com capturas reais (iOS e portal) e quatro fluxos HTML navegáveis ligados às telas nativas.")
     return 0
 
 
