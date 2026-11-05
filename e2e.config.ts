@@ -13,6 +13,18 @@ import { createTypeSafeAi } from '@ai-sdk/typesafe-ai';
 const chaveJev = process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY || '';
 const jev = chaveJev ? createTypeSafeAi({ apiKey: chaveJev }).decisionModel('jev-1.14.0') : undefined;
 
+// Sem a chave, o agente é um executor que só recusa: a biblioteca exige um
+// modelo assim que o teste declara o `agent`, mesmo que ele só o use dentro de
+// `if (!semJev)`. Com este executor sem modelo, os testes mistos rodam os
+// passos exatos, e um passo do Jev que tenha escapado do `semJev` falha com
+// esta mensagem, em vez de derrubar a rodada inteira.
+const jevDesligado = {
+  name: 'jev-desligado',
+  async runStep(): Promise<never> {
+    throw new Error('O Jev está desligado (sem TYPESAFE_AI_API_KEY). Proteja este passo com `if (!semJev)` ou pule o teste com `skip` quando `semJev`.');
+  },
+};
+
 // O servidor local serve o site, o portal e a API com Auth, banco e cobrança
 // simulados (api/scripts/localhost-server.mjs). Ele usa portas fixas (4173,
 // 8080 e 8291) e um arquivo de estado próprio, apagado a cada execução, para
@@ -57,7 +69,7 @@ export default {
         },
         filters: [decisionFilter({ model: jev })],
       }
-    : {}),
+    : { agents: { default: { executor: jevDesligado } } }),
   credentials: {
     // Conta fictícia do ambiente local (api/scripts/localhost-app.mjs).
     rt: { username: 'teste@example.invalid', password: process.env.BOPRA_LOCAL_PASSWORD ?? 'LocalTeste123!' },

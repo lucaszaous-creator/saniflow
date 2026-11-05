@@ -15,6 +15,18 @@ const guiaDesligado =
   "Object.defineProperty(window, 'BopraGuiaAutomatico', { configurable: true, get: () => window.__e2eGuiaLigado === true });";
 const jev = chaveJev ? createTypeSafeAi({ apiKey: chaveJev }).decisionModel('jev-1.14.0') : undefined;
 
+// Sem a chave, o agente é um executor que só recusa: a biblioteca exige um
+// modelo assim que o teste declara o `agent`, mesmo que ele só o use dentro de
+// `if (!semJev)`. Com este executor sem modelo, os testes mistos rodam os
+// passos exatos, e um passo do Jev que tenha escapado do `semJev` falha com
+// esta mensagem, em vez de derrubar a rodada inteira.
+const jevDesligado = {
+  name: 'jev-desligado',
+  async runStep(): Promise<never> {
+    throw new Error('O Jev está desligado (sem TYPESAFE_AI_API_KEY). Proteja este passo com `if (!semJev)` ou pule o teste com `skip` quando `semJev`.');
+  },
+};
+
 export default {
   tests: 'tests-infra/**/*.e2e.ts',
   targets: [
@@ -32,5 +44,5 @@ export default {
           },
         },
       }
-    : {}),
+    : { agents: { default: { executor: jevDesligado } } }),
 } satisfies E2EConfig;

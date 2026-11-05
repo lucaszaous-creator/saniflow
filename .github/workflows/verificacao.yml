@@ -120,9 +120,10 @@ jobs:
         run: node --test ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
-  # servidor local (API real, Auth/banco/cobrança simulados). Com o segredo
-  # TYPESAFE_AI_API_KEY, o Jev roda a conferência visual; sem ele, só os passos
-  # exatos.
+  # servidor local (API real, Auth/banco/cobrança simulados). O Jev está fora
+  # do CI: o job não recebe TYPESAFE_AI_API_KEY, então rodam só os passos
+  # exatos e os testes que pedem o Jev se pulam com o motivo. Para religar,
+  # volte a passar o segredo no `env:` deste job e do instalacao-navegador.
   #
   # Em série a suíte passava de 50 minutos (dois alvos e `workers: 1`, porque o
   # servidor e o estado são um só). Cada fatia roda numa máquina própria, com
@@ -143,7 +144,6 @@ jobs:
         fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       E2E_TELEMETRY_DISABLED: '1'
-      TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -917,7 +917,6 @@ jobs:
     timeout-minutes: 10
     env:
       E2E_TELEMETRY_DISABLED: '1'
-      TYPESAFE_AI_API_KEY: ${{ secrets.TYPESAFE_AI_API_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
