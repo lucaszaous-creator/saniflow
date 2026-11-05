@@ -36,6 +36,12 @@ struct TelaTemperaturas: View {
         equipamentos.filter { ultimaLeitura(de: $0)?.pendente == true }.count
     }
 
+    /// Equipamentos que ainda não têm nenhuma leitura. Sem leitura não é "em
+    /// dia": ninguém sabe a temperatura deles.
+    private var semLeitura: Int {
+        equipamentos.filter { ultimaLeitura(de: $0) == nil }.count
+    }
+
     /// A ordem é a da urgência, e não a do cadastro.
     ///
     /// Quem abre a tela quer saber o que está fora da faixa e o que falta medir
@@ -57,10 +63,15 @@ struct TelaTemperaturas: View {
                 titulo: "Temperaturas",
                 subtitulo: "Turno da \(turno.rotulo.lowercased())"
             ) {
-                Selo(
-                    texto: desvios > 0 ? "\(desvios) desvio" : "em dia",
-                    tom: desvios > 0 ? .critico : .ok
-                )
+                if desvios > 0 {
+                    Selo(texto: desvios == 1 ? "1 desvio" : "\(desvios) desvios", tom: .critico,
+                         descricao: desvios == 1 ? "1 equipamento fora da faixa" : "\(desvios) equipamentos fora da faixa")
+                } else if semLeitura > 0 {
+                    Selo(texto: "\(semLeitura) sem leitura", tom: .neutro,
+                         descricao: semLeitura == 1 ? "1 equipamento sem leitura" : "\(semLeitura) equipamentos sem leitura")
+                } else if !equipamentos.isEmpty {
+                    Selo(texto: "em dia", tom: .ok, descricao: "Todos os equipamentos na faixa")
+                }
             }
 
             ScrollView {
@@ -131,6 +142,8 @@ struct TelaTemperaturas: View {
             Text(estado.rotuloDoRestante)
                 .font(Tipografia.monoForte)
                 .foregroundStyle(estado.situacao == .estourado ? cores.critico : cores.acento)
+                .lineLimit(1)
+                .fixedSize()
         }
         .padding(.horizontal, Medidas.espaco)
         .padding(.vertical, 10)
@@ -139,6 +152,7 @@ struct TelaTemperaturas: View {
         // brancas dos equipamentos, a pessoa o procurava duas vezes.
         .background(cores.infoFundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     /// Desvio manda; depois a pendência do turno; depois se já há leitura.
@@ -164,7 +178,7 @@ struct TelaTemperaturas: View {
                 LinhaDeEquipamento(
                     nome: equipamento.nome,
                     faixa: equipamento.faixa.rotulo,
-                    leitura: ultima.map { FormatoBr.temperatura($0.leitura) } ?? "—",
+                    leitura: ultima.map { FormatoBr.temperatura($0.leitura) } ?? "sem leitura",
                     tom: tomDaLinha(ultima: ultima, pendente: pendente),
                     barra: estadoDaBarra(faixa: equipamento.faixa, ultima: ultima),
                     preenchimento: ultima.map { Self.posicao(de: $0.leitura, em: equipamento.faixa) } ?? 0
@@ -172,6 +186,14 @@ struct TelaTemperaturas: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "\(equipamento.nome), faixa \(equipamento.faixa.rotulo), "
+                    + (ultima.map { "última leitura \(FormatoBr.temperatura($0.leitura))" } ?? "sem leitura")
+                    + (ultima?.desvio == true ? ", fora da faixa" : pendente ? ", leitura do turno pendente" : "")
+            )
+            .accessibilityHint(medindo == equipamento.id ? "Fecha o registro da leitura" : "Abre o registro da leitura")
+            .accessibilityAddTraits(.isButton)
 
             if medindo == equipamento.id {
                 VStack(spacing: Medidas.espacoCurto) {
@@ -391,6 +413,9 @@ struct TelaResfriamento: View {
                 Text(FormatoBr.temperatura(estado.temperaturaAtual))
                     .font(Tipografia.monoGrande)
                     .foregroundStyle(estado.alcancouAlvo ? cores.ok : cores.tinta)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .layoutPriority(1)
                 Text("alvo \(FormatoBr.temperatura(estado.temperaturaAlvo))")
                     .font(Tipografia.corpoMenor)
                     .foregroundStyle(cores.tinta3)
@@ -400,6 +425,9 @@ struct TelaResfriamento: View {
                 Text(estado.rotuloDoRestante)
                     .font(Tipografia.monoMedio)
                     .foregroundStyle(estado.situacao == .estourado ? cores.critico : cores.acento)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .layoutPriority(1)
                 Text("restantes · limite \(resfriamento.limiteEmHoras)h")
                     .font(Tipografia.miudo)
                     .foregroundStyle(cores.tinta3)

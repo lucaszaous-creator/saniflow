@@ -14,6 +14,7 @@ struct TelaEtiquetar: View {
     @Environment(\.modelContext) private var contexto
     @Environment(\.cores) private var cores
     @Environment(Sessao.self) private var sessao
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
 
     static let maisUsados = "Mais usados"
     static let todas = "Todas"
@@ -159,7 +160,8 @@ struct TelaEtiquetar: View {
                         .foregroundStyle(cores.tinta3)
                         .padding(Medidas.margem)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 10)], spacing: 10) {
+                // Uma coluna com letra grande: dois cartões estreitos cortariam o nome.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: tamanhoDoTexto.isAccessibilitySize ? 280 : 160), spacing: 10)], spacing: 10) {
                     ForEach(lista) { produto in
                         CartaoDeProdutoParaEtiquetar(
                             produto: produto,
@@ -176,21 +178,23 @@ struct TelaEtiquetar: View {
                     .padding(.vertical, Medidas.espaco)
                     .accessibilityIdentifier("etiquetar.passoAPasso")
             }
-            if total > 0 { barraDaLista }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if total > 0 { barraDaLista }
+            }
         }
     }
 
     /// O cartão escuro da tela: quantas etiquetas e o caminho para a revisão.
     private var barraDaLista: some View {
         CartaoNoite {
-            HStack(spacing: Medidas.espaco) {
+            LinhaAdaptavel {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(total == 1 ? "1 etiqueta" : "\(total) etiquetas")
                         .font(Tipografia.cabecalhoDeLinha).foregroundStyle(.white)
                     Text(escolhas.count == 1 ? "1 produto" : "\(escolhas.count) produtos")
                         .font(Tipografia.miudo).foregroundStyle(cores.noiteTexto)
                 }
-                Spacer()
+            } acessorio: {
                 BotaoPrimario(texto: "Revisar e imprimir") { erro = nil; revisando = true }
                     .frame(maxWidth: 220)
             }
@@ -200,41 +204,45 @@ struct TelaEtiquetar: View {
     }
 
     private var revisao: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 10) {
-                    ForEach(ordem.filter { escolhas[$0] != nil }, id: \.self) { id in
-                        if let produto = produtos.first(where: { $0.id == id }), let escolha = escolhas[id] {
-                            linhaDaRevisao(produto, escolha)
-                        }
+        ScrollView {
+            VStack(spacing: 10) {
+                ForEach(ordem.filter { escolhas[$0] != nil }, id: \.self) { id in
+                    if let produto = produtos.first(where: { $0.id == id }), let escolha = escolhas[id] {
+                        linhaDaRevisao(produto, escolha)
                     }
-                    Cartao {
-                        VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                            if let impressora {
-                                Text("Como imprimir").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
-                                SeletorDeOpcoes(opcoes: MeioDeImpressao.allCases, escolhida: meio, rotulo: \.rotulo) { meio = $0 }
-                                if meio == .termica {
-                                    Text("Na \(impressora.nome), em 60 × 40 mm.")
-                                        .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
-                                }
-                            }
-                            if meio == .pdf {
-                                Text("Tamanho da etiqueta").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
-                                SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
-                                Text("O PDF sai pelo AirPrint ou vai para o aplicativo da impressora de etiquetas.")
+                }
+                Cartao {
+                    VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                        if let impressora {
+                            Text("Como imprimir").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
+                            SeletorDeOpcoes(opcoes: MeioDeImpressao.allCases, escolhida: meio, rotulo: \.rotulo) { meio = $0 }
+                            if meio == .termica {
+                                Text("Na \(impressora.nome), em 60 × 40 mm.")
                                     .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
                             }
-                            NavigationLink(impressora == nil ? "Configurar impressora térmica" : "Trocar impressora") { TelaImpressoras() }
-                                .font(Tipografia.botao)
-                                .foregroundStyle(cores.acento)
-                                .frame(minHeight: 44)
                         }
+                        if meio == .pdf {
+                            Text("Tamanho da etiqueta").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
+                            SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
+                            Text("O PDF sai pelo AirPrint ou vai para o aplicativo da impressora de etiquetas.")
+                                .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        NavigationLink(impressora == nil ? "Configurar impressora térmica" : "Trocar impressora") { TelaImpressoras() }
+                            .font(Tipografia.botao)
+                            .foregroundStyle(cores.acento)
+                            .frame(minHeight: 44)
                     }
-                    if let erro { Nota(texto: erro, tom: .critico) }
                 }
-                .padding(.horizontal, Medidas.margem)
-                .padding(.vertical, Medidas.espacoCurto)
+                if let erro { Nota(texto: erro, tom: .critico) }
             }
+            .padding(.horizontal, Medidas.margem)
+            .padding(.top, Medidas.espacoCurto)
+            .padding(.bottom, Medidas.espacoLongo)
+        }
+        // O painel do botão reserva o próprio espaço: a última linha da
+        // revisão (a frase do PDF, o erro) rola até ficar acima dele.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 6) {
                 BotaoPrimario(
                     texto: enviando ? "Registrando…"
@@ -245,9 +253,13 @@ struct TelaEtiquetar: View {
                 .accessibilityIdentifier("etiquetar.emitir")
                 Text("Registra \(escolhas.count == 1 ? "1 lote" : "\(escolhas.count) lotes") e abre a impressão em seguida.")
                     .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(Medidas.margem)
+            .frame(maxWidth: .infinity)
             .background(cores.papel)
+            .overlay(alignment: .top) { Regua() }
         }
     }
 
@@ -256,9 +268,11 @@ struct TelaEtiquetar: View {
         let opcoes = Self.conservacoes(de: produto)
         return Cartao {
             VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                HStack {
-                    Text(produto.nome).font(Tipografia.cabecalhoDeLinha).foregroundStyle(cores.tinta).lineLimit(2)
-                    Spacer()
+                LinhaAdaptavel {
+                    Text(produto.nome).font(Tipografia.cabecalhoDeLinha).foregroundStyle(cores.tinta)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                } acessorio: {
                     ContadorDeEtiquetas(nome: produto.nome, quantidade: escolha.quantidade) { mudar(produto, $0) }
                 }
                 if opcoes.count > 1 {
@@ -269,7 +283,7 @@ struct TelaEtiquetar: View {
                 } else {
                     Text(escolha.conservacao.rotulo).font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
                 }
-                Text("Validade \(FormatoBr.curto(validade.venceEm, calendario: calendario(de: produto)))")
+                Text("Validade \(Self.rotuloDeValidade(validade.venceEm, calendario: calendario(de: produto)))")
                     .font(Tipografia.corpoMenor).foregroundStyle(cores.tinta)
                 if validade.regraSugerida {
                     Nota(texto: "Prazo sugerido. Revise a regra do produto com o responsável técnico.", tom: .atencao)
@@ -279,6 +293,15 @@ struct TelaEtiquetar: View {
     }
 
     // MARK: Ações
+
+    /// Como no Android: prazo que termina às 23:59 mostra só a data
+    /// (`02/02/2027`); prazo em horas mostra data e hora (`02/02/2027 · 14:20`).
+    static func rotuloDeValidade(_ venceEm: Date, calendario: Calendar) -> String {
+        let hora = calendario.dateComponents([.hour, .minute], from: venceEm)
+        return hora.hour == 23 && hora.minute == 59
+            ? FormatoBr.data(venceEm, calendario: calendario)
+            : FormatoBr.completo(venceEm, calendario: calendario)
+    }
 
     private func calendario(de produto: Produto) -> Calendar {
         repositorio.calendarioDoLote(produto.unidadeId, instante: .now)
@@ -399,6 +422,7 @@ struct TelaEtiquetar: View {
 
 private struct CartaoDeProdutoParaEtiquetar: View {
     @Environment(\.cores) private var cores
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
     let produto: Produto
     let quantidade: Int
     let aoMudar: (Int) -> Void
@@ -406,11 +430,16 @@ private struct CartaoDeProdutoParaEtiquetar: View {
     var body: some View {
         let escolhido = quantidade > 0
         VStack(alignment: .leading, spacing: 4) {
+            // O nome inteiro, quebrando a linha: "Frango desfiado cozido" e
+            // "Frango desfiado temperado" não podem virar o mesmo "Frango desf…".
             Text(produto.nome)
-                .font(Tipografia.cabecalhoDeLinha).foregroundStyle(cores.tinta).lineLimit(2)
+                .font(Tipografia.cabecalhoDeLinha).foregroundStyle(cores.tinta)
+                .lineLimit(tamanhoDoTexto.isAccessibilitySize ? nil : 3)
+                .fixedSize(horizontal: false, vertical: true)
             Text(([produto.categoria].compactMap { $0 }.filter { !$0.isEmpty }
                 + [TelaEtiquetar.conservacoes(de: produto).map(\.rotulo).joined(separator: " · ")]).joined(separator: " · "))
-                .font(Tipografia.miudo).foregroundStyle(cores.tinta3).lineLimit(2)
+                .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             if escolhido {
                 ContadorDeEtiquetas(nome: produto.nome, quantidade: quantidade, aoMudar: aoMudar)
@@ -430,7 +459,8 @@ private struct CartaoDeProdutoParaEtiquetar: View {
     }
 }
 
-/// −/+ com alvo de 48 pt e o nome do produto no rótulo de acessibilidade.
+/// −/+ com alvo de 48 pt (que cresce com o texto), borda visível nos dois
+/// botões e o nome do produto no rótulo de acessibilidade.
 private struct ContadorDeEtiquetas: View {
     @Environment(\.cores) private var cores
     let nome: String
@@ -438,30 +468,17 @@ private struct ContadorDeEtiquetas: View {
     let aoMudar: (Int) -> Void
 
     var body: some View {
+        let valor = quantidade == 1 ? "1 etiqueta" : "\(quantidade) etiquetas"
         HStack(spacing: 8) {
-            botao("minus", cheio: false, descricao: "Uma etiqueta a menos de \(nome)") { aoMudar(-1) }
+            BotaoDeContador(icone: "minus", descricao: "Menos uma etiqueta de \(nome)", valor: valor) { aoMudar(-1) }
             Text("\(quantidade)")
                 .font(Tipografia.monoForte).foregroundStyle(cores.tinta)
+                .lineLimit(1)
+                .fixedSize()
                 .frame(minWidth: 36)
-                .accessibilityLabel("\(quantidade) etiquetas de \(nome)")
-            botao("plus", cheio: true, descricao: "Mais uma etiqueta de \(nome)") { aoMudar(1) }
+                .accessibilityLabel("\(valor) de \(nome)")
+            BotaoDeContador(icone: "plus", cheio: true, descricao: "Mais uma etiqueta de \(nome)", valor: valor) { aoMudar(1) }
                 .disabled(quantidade >= TelaEtiquetar.maximoPorProduto)
         }
-    }
-
-    private func botao(_ icone: String, cheio: Bool, descricao: String, acao: @escaping () -> Void) -> some View {
-        Button(action: acao) {
-            Image(systemName: icone)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(cheio ? Color.white : cores.tinta)
-                .frame(width: 48, height: 48)
-                .background(cheio ? cores.acento : cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
-                        .stroke(cheio ? cores.acento : cores.linhaForte, lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(descricao)
     }
 }
