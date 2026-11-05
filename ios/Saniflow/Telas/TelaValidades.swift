@@ -179,6 +179,7 @@ struct TelaValidades: View {
                 .padding(.horizontal, Medidas.margem)
                 .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espacoLongo)
+                .larguraDeLeitura()
             }
             // A barra fina ocupa o pé da lista sem cobri-la: a lista rola
             // inteira acima dela enquanto a pessoa marca os lotes.
@@ -459,6 +460,7 @@ struct TelaRastreio: View {
 
                         acoes(lote)
                     }
+                    .larguraDeLeitura()
                 }
             }
         }

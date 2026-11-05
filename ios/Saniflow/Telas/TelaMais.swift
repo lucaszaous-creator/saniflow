@@ -192,6 +192,7 @@ struct TelaMais: View {
                 }
                 Spacer(minLength: 96)
             }
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)

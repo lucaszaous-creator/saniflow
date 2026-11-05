@@ -104,6 +104,7 @@ struct TelaItemDoRoteiro: View {
                         .padding(.horizontal, Medidas.margem)
                         .padding(.bottom, Medidas.espacoLongo)
                     }
+                    .larguraDeLeitura()
                 }
             }
         }
@@ -365,6 +366,7 @@ struct TelaApontamento: View {
                     secaoDeCampos
                     secaoDeAcoes
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)

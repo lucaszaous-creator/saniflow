@@ -88,6 +88,7 @@ struct TelaVisitas: View {
                 .padding(.horizontal, Medidas.margem)
                 .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espacoLongo)
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel2)
@@ -319,6 +320,7 @@ struct TelaChecklist: View {
                         }
                         .padding(Medidas.margem)
                     }
+                    .larguraDeLeitura()
                 }
             }
         }

@@ -118,6 +118,47 @@ extension ApiSaniflow {
         return try JSONDecoder().decode(RespostaDeLeitura.self, from: dados).leitura
     }
 
+    private struct RespostaDeTreinamentos: Decodable { let treinamentos: MeusTreinamentos }
+    private struct RespostaDaTentativa: Decodable { let resultado: ResultadoDaTentativa }
+    /// Só as respostas: a nota, a aprovação e a validade quem calcula é o servidor.
+    private struct PedidoDeTentativa: Encodable {
+        let id: String
+        let cursoId: String
+        let cursoVersao: Int
+        let respostas: [String: Int]
+    }
+
+    /// Situação dos cursos da própria pessoa (`GET /v1/treinamentos`, item 12).
+    func baixarTreinamentos() async throws -> MeusTreinamentos {
+        let pedido = try await pedidoAutenticado("v1/treinamentos")
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
+        try conferir(dados, resposta)
+        return try JSONDecoder().decode(RespostaDeTreinamentos.self, from: dados).treinamentos
+    }
+
+    /// Envia as respostas de um questionário. O id nasceu quando o questionário
+    /// abriu: reenviar a mesma tentativa devolve o que já foi registrado.
+    func enviarTentativa(_ tentativa: TentativaPendente) async throws -> ResultadoDaTentativa {
+        guard UUID(uuidString: tentativa.id) != nil else { throw FalhaDeArquivo.identificador }
+        var pedido = try await pedidoAutenticado("v1/treinamentos/tentativas", metodo: "POST")
+        pedido.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        pedido.httpBody = try JSONEncoder().encode(PedidoDeTentativa(id: tentativa.id, cursoId: tentativa.cursoId,
+                                                                     cursoVersao: tentativa.cursoVersao, respostas: tentativa.respostas))
+        let (dados, resposta) = try await sessaoDeRede.data(for: pedido)
+        try conferir(dados, resposta)
+        return try JSONDecoder().decode(RespostaDaTentativa.self, from: dados).resultado
+    }
+
+    /// Sem rede, servidor fora do ar ou sessão vencida: vale guardar a tentativa e
+    /// mandar depois. Recusa com frase (resposta incompleta, curso de outra
+    /// versão) não vale: a pessoa precisa refazer.
+    static func valeTentarDepois(_ erro: Error) -> Bool {
+        if erro is URLError { return true }
+        if let falha = erro as? FalhaComMensagem { return falha.status >= 500 }
+        if let api = erro as? ErroDaApi, case .sessaoExpirada = api { return true }
+        return false
+    }
+
     /// Cliente com o token da conta que está no aparelho; nulo em demonstração,
     /// sem servidor configurado ou com a credencial de outra pessoa.
     @MainActor

@@ -208,8 +208,9 @@ final class TelasDeGestaoTests: XCTestCase {
         XCTAssertEqual(gestao, Set(EntradaDeGestao.Destino.allCases))
         XCTAssertEqual(Set(EntradasDeGestao.para(.nutricionista).map(\.destino)), gestao)
         let cozinha = Set(EntradasDeGestao.para(.equipeCozinha).map(\.destino))
-        XCTAssertEqual(cozinha, [.equipamentos, .fornecedores, .alergenos, .mural, .legislacao])
-        XCTAssertEqual(Set(EntradasDeGestao.para(.cliente).map(\.destino)), cozinha)
+        XCTAssertEqual(cozinha, [.equipamentos, .fornecedores, .alergenos, .mural, .legislacao, .treinamentos])
+        // Plano APPCC e Manual e POPs são da gestão (docs/perfis.md); o cliente não faz curso.
+        XCTAssertEqual(Set(EntradasDeGestao.para(.cliente).map(\.destino)), cozinha.subtracting([.treinamentos]))
         for entrada in EntradasDeGestao.todas {
             XCTAssertFalse(entrada.titulo.isEmpty)
             XCTAssertFalse(entrada.subtitulo.isEmpty)
@@ -222,6 +223,80 @@ final class TelasDeGestaoTests: XCTestCase {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "legislacao", withExtension: "json"))
         let catalogo = try Legislacao.decodificar(Data(contentsOf: url))
         XCTAssertFalse(catalogo.normas.isEmpty)
+    }
+
+    // MARK: - Plano APPCC, Manual e POPs, Treinamentos
+
+    func testCatalogosDoPortalVemNoPacoteDoAplicativo() throws {
+        // project.yml empacota appcc.json, boas-praticas.json e treinamentos.json; sem eles as telas abrem em erro.
+        XCTAssertEqual(try CatalogosEmpacotados.appcc().etapas.count, 16)
+        XCTAssertEqual(try CatalogosEmpacotados.boasPraticas().pops.count, 4)
+        XCTAssertFalse(try CatalogosEmpacotados.treinamentos().cursos.isEmpty)
+    }
+
+    func testPlanoAppccDaDemonstracaoSaiDoCadastroLocal() throws {
+        let (contexto, sessao) = try preparar()
+        let plano = Repositorio(contexto: contexto, sessao: sessao)
+            .planoAppcc(daUnidade: Semente.unidade, nome: "Vila Nova", catalogo: try CatalogosEmpacotados.appcc())
+        XCTAssertEqual(plano.unidade.nome, "Vila Nova")
+        XCTAssertNotNil(plano.normaSp, "a unidade da demonstração é de São Paulo")
+        XCTAssertTrue(plano.produtos.contains { $0.nome == "Purê de batata rústico" })
+        XCTAssertFalse(plano.pccs.isEmpty)
+        XCTAssertFalse(plano.pendencias.contains { $0.codigo == "SEM_FICHAS" })
+        XCTAssertTrue(plano.etapas.contains { $0.monitoramento.noBopra.contains("Câmara fria") })
+        // Determinístico: abrir de novo dá o mesmo plano.
+        XCTAssertEqual(plano.impressao, Repositorio(contexto: contexto, sessao: sessao)
+            .planoAppcc(daUnidade: Semente.unidade, nome: "Vila Nova", catalogo: try CatalogosEmpacotados.appcc()).impressao)
+    }
+
+    func testManualDaDemonstracaoUsaCapitalPaulistaLaudosEFornecedores() throws {
+        let (contexto, sessao) = try preparar()
+        let fornecedores = [Fornecedor(id: "f1", nome: "Laticínios Serra Azul", categorias: ["Laticínios"],
+                                       documentos: [.init(tipo: "Licença sanitária", validade: "2020-01-01")])]
+        let manual = Repositorio(contexto: contexto, sessao: sessao).manualDeBoasPraticas(
+            daUnidade: Semente.unidade, nome: "Vila Nova", catalogo: try CatalogosEmpacotados.boasPraticas(),
+            fornecedores: fornecedores, responsavel: EntradaBoasPraticas.Responsavel(nome: "Ana Paula Ribeiro", registro: "CRN-3 12345"))
+        XCTAssertEqual(manual.documentos.count, 5)
+        XCTAssertEqual(manual.pops.map(\.numero), [1, 2, 3, 4])
+        XCTAssertTrue(manual.normas.contains { $0.id == "SMS2619" }, "a Vila Nova fica na capital")
+        XCTAssertTrue(manual.pendencias.contains { $0.codigo == "FORNECEDOR_DOCUMENTO_VENCIDO" && $0.alvoId == "f1" })
+        XCTAssertTrue(manual.pendencias.contains { $0.codigo == "SEM_PLANO_APPCC" })
+        XCTAssertFalse(manual.pendencias.contains { $0.codigo == "SEM_LAUDO_AGUA" }, "o laudo de água da demonstração está em Documentos")
+        XCTAssertFalse(manual.pendencias.contains { $0.codigo == "RT_SEM_NOME" })
+        let tabela = manual.manual?.secoes.flatMap { $0.tabela?.linhas ?? [] } ?? []
+        XCTAssertTrue(tabela.contains { $0.first == "Câmara fria" })
+    }
+
+    func testTentativaGuardadaSemRedeEntraUmaVezESaiDepoisDeEnviada() throws {
+        let raiz = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        var local = CopiasDeGestao.treinamentos(escopo: BancoLocal.escopo(daConta: "a")); local.raiz = raiz
+        XCTAssertEqual(local.estado(), TreinamentosNoAparelho())
+        let tentativa = TentativaPendente(id: UUID().uuidString.lowercased(), cursoId: "higiene-das-maos", cursoVersao: 1,
+                                          respostas: ["hm-q1": 1], respondidaEm: "2026-11-05T12:00:00Z")
+        try local.guardar(local.estado().comPendente(tentativa))
+        try local.guardar(local.estado().comPendente(tentativa))
+        XCTAssertEqual(local.estado().pendentes, [tentativa])
+        try local.guardar(local.estado().semPendente(tentativa.id))
+        XCTAssertTrue(local.estado().pendentes.isEmpty)
+
+        XCTAssertTrue(ApiSaniflow.valeTentarDepois(URLError(.notConnectedToInternet)))
+        XCTAssertTrue(ApiSaniflow.valeTentarDepois(ApiSaniflow.FalhaComMensagem(status: 503, mensagem: nil)))
+        XCTAssertFalse(ApiSaniflow.valeTentarDepois(ApiSaniflow.FalhaComMensagem(status: 400, mensagem: "Responda todas as perguntas antes de enviar.")))
+    }
+
+    func testSementeDeGestaoTrazASituacaoDosTreinamentos() throws {
+        let raiz = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        let (contexto, _) = try preparar()
+        SementeDeGestao.plantar(em: contexto, escopo: "demonstracao", raiz: raiz)
+        var local = CopiasDeGestao.treinamentos(escopo: "demonstracao"); local.raiz = raiz
+        let meus = try XCTUnwrap(local.estado().ultima)
+        let catalogo = try CatalogosEmpacotados.treinamentos()
+        for situacao in meus.situacoes {
+            XCTAssertNotNil(catalogo.curso(situacao.cursoId), "\(situacao.cursoId) não está no catálogo de cursos")
+        }
+        XCTAssertEqual(Treinamentos.pedemAcao(meus, hoje: DataCivil(.now)), 2)
     }
 
     func testNumeroDoFormularioAceitaVirgulaESinalTipografico() {

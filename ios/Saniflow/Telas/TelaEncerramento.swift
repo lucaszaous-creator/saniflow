@@ -57,6 +57,7 @@ struct TelaEncerramento: View {
                     secaoDeAssinatura
                     secaoDeAcoes
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)

@@ -49,6 +49,7 @@ struct TelaEquipamentos: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
@@ -114,8 +115,11 @@ private struct CartaoDoEquipamento: View {
                     Text(Turno.allCases.filter(equipamento.turnosObrigatorios.contains).map(\.rotulo).joined(separator: ", "))
                         .font(FonteDeGestao.miudo)
                         .foregroundStyle(cores.tinta3)
+                        .accessibilityLabel("Medição: " + Turno.allCases.filter(equipamento.turnosObrigatorios.contains)
+                            .map { $0.rotulo.lowercased() }.joined(separator: ", "))
                     FluxoDeChips(espaco: 6) {
-                        Selo(texto: equipamento.ativo ? "ativo" : "inativo", tom: equipamento.ativo ? .ok : .neutro)
+                        Selo(texto: equipamento.ativo ? "ativo" : "inativo", tom: equipamento.ativo ? .ok : .neutro,
+                             descricao: equipamento.ativo ? "em medição" : "inativo, sem novas medições")
                         if let primeira = pendencias.first {
                             Selo(texto: pendencias.count == 1 ? "1 pendência" : "\(pendencias.count) pendências",
                                  tom: primeira.critica ? .critico : .atencao)

@@ -213,6 +213,7 @@ struct TelaProduto: View {
                     }
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             }
             .background(cores.papel)
             .navigationTitle(rascunho.edicao ? "Editar produto" : "Novo produto")

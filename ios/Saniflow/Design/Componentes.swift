@@ -7,6 +7,36 @@ import SwiftUI
 /// quando ela diz alguma coisa. Concentrar isso aqui é o que impede que cada
 /// tela invente a própria borda e o produto vire uma colcha.
 
+/// Conteúdo de lista e formulário centrado e limitado a
+/// `Medidas.larguraDeLeitura` no iPad; no iPhone (classe compacta) não muda nada.
+///
+/// Vai no conteúdo de dentro da `ScrollView`, e não nela: a rolagem e o fundo
+/// continuam de ponta a ponta, só a coluna de cartões fica na largura de
+/// leitura. A árvore é a mesma nas duas classes (só o valor do `frame` muda),
+/// então girar o iPad ou abrir em Split View não perde a rolagem nem o estado.
+///
+///     ScrollView {
+///         LazyVStack { ... }
+///             .larguraDeLeitura()
+///     }
+struct LarguraDeLeitura: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var classe
+    var maxima: CGFloat = Medidas.larguraDeLeitura
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: classe == .regular ? maxima : .infinity)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    /// Ver `LarguraDeLeitura`.
+    func larguraDeLeitura(_ maxima: CGFloat = Medidas.larguraDeLeitura) -> some View {
+        modifier(LarguraDeLeitura(maxima: maxima))
+    }
+}
+
 /// Régua de um ponto — o único separador do produto.
 struct Regua: View {
     @Environment(\.cores) private var cores

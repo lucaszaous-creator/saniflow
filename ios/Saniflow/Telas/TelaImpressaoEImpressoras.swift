@@ -71,6 +71,7 @@ struct TelaFilaDeImpressao: View {
 
                         acoes(trabalho)
                     }
+                    .larguraDeLeitura()
                 }
             }
         }
@@ -325,6 +326,7 @@ struct TelaImpressoras: View {
                     }
                     .padding(Medidas.margem)
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)

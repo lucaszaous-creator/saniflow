@@ -6,8 +6,11 @@ import SaniflowKit
 ///
 /// Equipamentos, lotes, fichas e insumos da demonstração já vêm de `Semente`;
 /// aqui entra o que no aparelho real chega pela rede e fica guardado como
-/// cópia (`CopiaLocal`): a manutenção dos equipamentos, os fornecedores e o
-/// mural (visto pela gestão, como a Ana da demonstração). Sem
+/// cópia (`CopiaLocal`): a manutenção dos equipamentos, os fornecedores, o
+/// mural (visto pela gestão, como a Ana da demonstração) e a situação dos
+/// treinamentos. O Plano APPCC e o Manual de Boas Práticas saem do cadastro
+/// que `Semente` já planta (unidade em São Paulo, fichas, equipamentos,
+/// produtos e laudos) e dos fornecedores daqui. Sem
 /// isso, as telas de manutenção e de fornecedores abririam vazias na revisão da
 /// App Store, que avalia o aplicativo sem credencial de produção.
 ///
@@ -93,12 +96,31 @@ enum SementeDeGestao {
                                          lidoEm: iso.string(from: agora.addingTimeInterval(-2 * 86_400)))])
         ])
 
+        // Treinamentos: um curso atribuído com prazo, um em dia e um vencido, para
+        // a lista abrir com as três situações. Os cursos vêm do pacote.
+        let treinamentos = TreinamentosNoAparelho(
+            ultima: MeusTreinamentos(hoje: hoje.iso, situacoes: [
+                SituacaoDoTreinamento(cursoId: "higiene-das-maos", situacao: "pendente", atribuido: true,
+                                      prazo: hoje.somandoDias(5).iso),
+                SituacaoDoTreinamento(cursoId: "temperaturas-seguras", situacao: "em-dia", atribuido: true, nota: 90,
+                                      validoAte: hoje.somandoMeses(9).iso),
+                SituacaoDoTreinamento(cursoId: "validade-e-identificacao", situacao: "vencido", atribuido: true, nota: 80,
+                                      validoAte: hoje.somandoDias(-10).iso)
+            ]),
+            atualizadaEm: agora
+        )
+
         var copiaDaManutencao = CopiasDeGestao.manutencao(escopo: escopo)
         var copiaDosFornecedores = CopiasDeGestao.fornecedores(escopo: escopo)
         var copiaDoMural = CopiasDeGestao.mural(escopo: escopo)
-        if let raiz { copiaDaManutencao.raiz = raiz; copiaDosFornecedores.raiz = raiz; copiaDoMural.raiz = raiz }
+        var copiaDosTreinamentos = CopiasDeGestao.treinamentos(escopo: escopo)
+        if let raiz {
+            copiaDaManutencao.raiz = raiz; copiaDosFornecedores.raiz = raiz; copiaDoMural.raiz = raiz
+            copiaDosTreinamentos.raiz = raiz
+        }
         try? copiaDaManutencao.guardar(manutencao, em: agora)
         try? copiaDosFornecedores.guardar(fornecedores, em: agora)
         try? copiaDoMural.guardar(mural, em: agora)
+        try? copiaDosTreinamentos.guardar(treinamentos, em: agora)
     }
 }

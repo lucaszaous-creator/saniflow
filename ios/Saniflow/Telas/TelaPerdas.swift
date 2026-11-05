@@ -113,6 +113,7 @@ struct TelaPerdas: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Medidas.margem)
             }
+            .larguraDeLeitura()
         }
     }
 

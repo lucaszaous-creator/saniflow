@@ -1,5 +1,15 @@
 # Assinatura Bopra com Stripe
 
+> **Para ligar a cobrança real, siga [stripe-producao.md](stripe-producao.md).**
+> O catálogo comercial está definido (Essencial R$ 99, Profissional R$ 249 e
+> Rede R$ 599 por mês, [planos-e-precos.md](planos-e-precos.md)), e
+> `infra/deploy/configurar-pagamento.sh` (com `api/scripts/configurar-stripe.mjs`)
+> cria produtos, preços, webhook e portal de forma idempotente, só com chave
+> restrita `rk_live_` em produção. Os eventos do webhook saem da mesma lista que a
+> API trata (`STRIPE_EVENTS` em `api/src/stripe-billing.js`). A tolerância de 7
+> dias depois de um pagamento que falhou está nos termos de uso (§4). O resto
+> deste documento é o registro da homologação de outubro de 2026.
+
 ## Contexto e estado
 
 A Bopra cobra assinatura das empresas que usam o sistema. Um tenant corresponde a um Customer da conta Stripe do produto. Os planos e Prices são definidos pela operação, em BRL; o navegador envia apenas o identificador do plano permitido pelo servidor.
@@ -69,7 +79,7 @@ A migration `20261003010000_stripe_billing.sql` cria tabelas privadas e uma role
 
 A role executa apenas `app_private.billing_worker(text,jsonb)` e não recebe SELECT ou escrita direta nas tabelas. A API usa parâmetros SQL, nunca concatena entrada em consultas. A conexão tem limites de pool, conexão, consulta e statement; em produção verifica o certificado TLS. A chave pública Supabase e o JWT do usuário continuam sendo usados para os RPCs públicos de leitura.
 
-`public.billing_status(organization)` autoriza somente responsáveis técnicas e nutricionistas de um tenant ativo. `public.billing_entitled(organization)` autoriza membros ativos e devolve se a assinatura está `active` ou `trialing`, com período ainda válido. A decisão comercial sobre suspensão, tolerância a inadimplência e acesso aos dados armazenados precisa ser definida antes de ativar bloqueio por assinatura. Nenhum endpoint entrega IDs de Customers ou Subscriptions ao navegador.
+`public.billing_status(organization)` autoriza somente responsáveis técnicas e nutricionistas de um tenant ativo. `public.billing_entitled(organization)` autoriza membros ativos e devolve se a organização pode gravar: assinatura `active` ou `trialing` com período válido, ou dentro da tolerância. **Decisão de 05/11/2026 (suspensão e tolerância):** 7 dias de tolerância depois da recusa do pagamento (`past_due`, contados do primeiro evento com esse estado, guardado em `billing_accounts.past_due_since`) ou do fim de um período pago sem renovação confirmada; depois disso, novas gravações recebem `402 ASSINATURA_NECESSARIA`. Leitura, histórico, exportação e fila offline nunca são bloqueados. Durante a tolerância valem os limites do plano pago. `unpaid`, `canceled`, `paused`, `incomplete*`, o cancelamento agendado que chegou ao fim e a avaliação gratuita sem cartão não têm tolerância. `billing_status` devolve `tolerancia` e `toleranciaAte` para o portal. As novas tentativas de cobrança da Stripe precisam manter a assinatura em `past_due` por pelo menos 7 dias: se ela passar antes a `unpaid` ou `canceled`, a tolerância termina junto. Regra completa em [planos e preços](planos-e-precos.md); implementação em `app_private.subscription_entitlement` (migrations `20261105100000_tolerancia_da_assinatura*.sql`) e `api/src/subscription-access.js`. Nenhum endpoint entrega IDs de Customers ou Subscriptions ao navegador.
 
 ## Fluxos
 
@@ -158,14 +168,14 @@ O Jev sustentou os seis diagnósticos Stripe com confiança de 89–90%; o diagn
 
 ### O que ainda impede cobrança em produção
 
-1. Definir catálogo comercial, preços e regras de inadimplência, dunning, cancelamento/prorrateio e acesso ao histórico. O plano R$ 10 é de homologação.
+1. Definir catálogo comercial, preços, dunning (tentativas da Stripe) e cancelamento/prorrateio. A tolerância à inadimplência (7 dias) e o acesso ao histórico (sempre preservado) já estão decididos. O plano R$ 10 é de homologação.
 2. Prover chave restrita live, role de banco, CA/TLS, endpoint HTTPS com webhook snapshot endive, segredos e Portal/Prices do ambiente correto; repetir readiness, autorização real/cookies e isolamento nesse ambiente. Esta rodada não exercita GoTrue/cookies reais junto da Stripe real.
 3. Validar entrega e reentrega pelo endpoint implantado, monitorar falhas/leases e restaurar backup com rollback. Não basta o sandbox local.
 4. Executar roteiro real de disputa, reembolso e alerta de fraude com a rotina operacional correspondente. O contador atual foi exercitado por fixtures; não há ação automática por risco.
 5. Carregar o MCP/planner em uma sessão que disponibilize as ferramentas e comparar o plano. Nesta sessão o planner continua indisponível. A revisão Jev da rodada é registrada separadamente; sua confiança avalia diagnósticos específicos.
 6. Concluir os critérios gerais de produção do relatório da Bopra, incluindo SMTP, DNS/TLS, aparelhos/impressoras, privacidade e carga na VPS alvo.
 
-Nenhum recurso live foi provisionado, nenhuma migration foi enviada ao Supabase remoto e nenhum endpoint sanitário foi bloqueado pela assinatura. `billing_entitled` existe como decisão consultável; a política de bloqueio do produto continua pendente.
+Nenhum recurso live foi provisionado, nenhuma migration foi enviada ao Supabase remoto e nenhum endpoint sanitário foi bloqueado pela assinatura. `billing_entitled` existe como decisão consultável. A política de bloqueio foi decidida em 05/11/2026 (7 dias de tolerância, acima).
 
 Tax exige registro ativo, classificação do Product, tax behavior e configuração do endereço. A chave `automatic_tax` sozinha não garante cobrança de tributo. A [lista atual de países suportados](https://docs.stripe.com/tax/supported-countries) não inclui Brasil; o [guia de América Latina](https://docs.stripe.com/tax/supported-countries/latin-america-and-caribbean) limita operação doméstica nessa região ao México. Para o contexto aparente de empresa e clientes brasileiros, a automação fiscal doméstica via Stripe Tax continua pendente de uma solução compatível. Confirme o país da conta antes de habilitar Tax. Os registros e configurações de sandbox são separados do modo live. Connect exige uma decisão futura sobre contas, responsabilidades e fluxo de dinheiro antes de implementação.
 

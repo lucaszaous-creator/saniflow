@@ -1,15 +1,16 @@
 # Assinatura e acesso operacional em localhost
 
-Política comercial `2026-10-04`, aplicada no backend e no PostgreSQL. Os preços mensais propostos continuam Essencial R$ 99 (1 unidade / 3 membros), Profissional R$ 249 (5 / 15) e Rede R$ 599 (20 / 50). A avaliação dura 14 dias por organização; troca de plano e reinício do servidor não reiniciam a avaliação. A configuração de produção não é criada nem alterada por estes testes.
+Política comercial `2026-11-05` (tolerância de 7 dias, docs/planos-e-precos.md), aplicada no backend e no PostgreSQL. Os preços mensais propostos continuam Essencial R$ 99 (1 unidade / 3 membros), Profissional R$ 249 (5 / 15) e Rede R$ 599 (20 / 50). A avaliação dura 14 dias por organização; troca de plano e reinício do servidor não reiniciam a avaliação. A configuração de produção não é criada nem alterada por estes testes.
 
 | Estado | Login, histórico e arquivos autorizados | Novas operações, unidades, membros e ampliação de acessos |
 |---|---|---|
 | `trialing` ou `active`, dentro do período | Disponíveis conforme perfil e unidade | Permitidas dentro das permissões e quotas |
 | Cancelamento agendado com período vigente | Disponíveis | Permitidas até o limite do período |
-| `none`, avaliação/período vencido, `past_due`, `canceled`, `unpaid`, `paused`, `incomplete` | Disponíveis | Restritas |
+| Tolerância: `past_due` há menos de 7 dias, ou período pago vencido há menos de 7 dias sem renovação confirmada | Disponíveis | Permitidas, com os limites do plano pago; o portal avisa até quando |
+| `none`, avaliação gratuita vencida, tolerância encerrada, `canceled`, `unpaid`, `paused`, `incomplete` | Disponíveis | Restritas |
 | Falha ao verificar o estado comercial | Login e leituras não dependem desta consulta | Falha explícita; nenhuma operação é inventada como aceita |
 
-Os limites usam epoch UTC. O fim é exclusivo: `agora < periodEnd`. Não há tolerância automática de inadimplência. As regras de permissões e o limite do plano continuam independentes da assinatura: pagar um plano não transforma equipe em administradora nem concede acesso a outra empresa. Desativar membros e revogar acessos continua disponível, preservando a proteção do último administrador ativo.
+Os limites usam epoch UTC. O fim é exclusivo: `agora < periodEnd` (e `agora < toleranciaAte` na tolerância). A tolerância de 7 dias conta da recusa do pagamento (`past_due_since`) ou do fim do período pago; a avaliação gratuita sem cartão e o cancelamento agendado não têm tolerância. As regras de permissões e o limite do plano continuam independentes da assinatura: pagar um plano não transforma equipe em administradora nem concede acesso a outra empresa. Desativar membros e revogar acessos continua disponível, preservando a proteção do último administrador ativo.
 
 ## Pendências offline e reentrega
 

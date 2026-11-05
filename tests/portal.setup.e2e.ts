@@ -23,6 +23,19 @@ test.setup('entrar com a conta local', { sessions: ['rt'] }, async ({ app, scree
   await session.save('rt');
 });
 
+// Empresa local com a fatura recusada e acima do limite do plano
+// (contaEmTolerancia em api/scripts/localhost-server.mjs). A assinatura já
+// nasce no servidor: não há avaliação a ativar.
+test.setup('entrar com a conta local em tolerância', { sessions: ['tol'] }, async ({ app, screen, session }) => {
+  const tol = credentials.user('tol');
+  await app.open('/portal/');
+  await screen.getByRole('textbox', 'E-mail').fill(tol.username);
+  await screen.getByRole('textbox', 'Senha').fill(tol.password);
+  await screen.getByRole('button', 'Entrar na minha conta').tap();
+  await expect(screen.getByRole('navigation', 'Áreas do painel')).toBeVisible();
+  await session.save('tol');
+});
+
 // Empresa local no Chile, em espanhol (tests/idioma-e-pais.e2e.ts). A entrada
 // tem limite por conta: os testes usam esta sessão em vez de entrar de novo.
 test.setup('entrar com a conta local do Chile', { sessions: ['cl'] }, async ({ app, screen, session }) => {

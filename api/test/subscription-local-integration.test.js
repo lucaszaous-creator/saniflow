@@ -31,12 +31,20 @@ test('assinatura local: sem plano mantém autenticação/leitura, nega portal/fa
 
 test('assinatura local: pendência e recibo sobrevivem restart e invoice.paid fictício libera reentrega exata', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'saniflow-billing-integration-'));t.after(() => rm(directory, { recursive: true, force: true }));
-  const now = Date.now(), options = { statePath: join(directory, 'state.json'), allowBillingSimulation: true, now: () => now };
+  let now = Date.now();
+  const options = { statePath: join(directory, 'state.json'), allowBillingSimulation: true, now: () => now };
   let app = await buildLocalApp(options), headers = await login(app), native = await login(app, localCredentials, false);await trial(app, headers);
-  const accepted = change(), pending = change();
+  const accepted = change(), inGrace = change(), pending = change();
   assert.deepEqual((await post(app, '/v1/sincronizacao/alteracoes', native, [accepted])).json().aceitos, [accepted.id]);
   const created = Math.floor(now / 1000), failed = { id: 'evt_LocalFailed', type: 'invoice.payment_failed', created };
   assert.equal((await post(app, '/v1/local/assinatura/evento', headers, failed)).statusCode, 200);
+  // Pagamento recusado: 7 dias de tolerância, com o prazo no portal.
+  const tolerance = (await app.inject({ url: '/v1/portal/assinatura', headers })).json();
+  assert.deepEqual([tolerance.assinatura.status, tolerance.assinatura.tolerancia, tolerance.assinatura.toleranciaAte, tolerance.acesso.permiteOperacoes],
+    ['past_due', true, created + 7 * 86400, true]);
+  assert.deepEqual((await post(app, '/v1/sincronizacao/alteracoes', native, [inGrace])).json().aceitos, [inGrace.id]);
+  // No fim da tolerância a escrita para; o que já foi aceito continua reconhecido.
+  now += 7 * 86400 * 1000;headers = await login(app);native = await login(app, localCredentials, false);
   const denied = (await post(app, '/v1/sincronizacao/alteracoes', native, [accepted, pending])).json();
   assert.deepEqual(denied.aceitos, [accepted.id]);assert.deepEqual(denied.recusados, [{ id: pending.id, motivo: 'ASSINATURA_NECESSARIA' }]);
   let state = JSON.parse(await readFile(options.statePath, 'utf8'));
@@ -46,7 +54,7 @@ test('assinatura local: pendência e recibo sobrevivem restart e invoice.paid fi
   await app.close();app = await buildLocalApp(options);t.after(() => app.close());headers = await login(app);native = await login(app, localCredentials, false);
   assert.equal((await app.inject({ url: '/v1/portal/assinatura', headers })).json().acesso.permiteOperacoes, false);
   assert.equal((await post(app, '/v1/local/assinatura/evento', headers, failed)).json().repetido, true);
-  const paid = { id: 'evt_LocalPaid', type: 'invoice.paid', created, periodEnd: created + 30 * 86400 };
+  const paidAt = Math.floor(now / 1000), paid = { id: 'evt_LocalPaid', type: 'invoice.paid', created: paidAt, periodEnd: paidAt + 30 * 86400 };
   const event = await post(app, '/v1/local/assinatura/evento', headers, paid);assert.equal(event.statusCode, 200, event.body);assert.equal(event.json().simulado, true);
   assert.deepEqual((await post(app, '/v1/sincronizacao/alteracoes', native, [accepted, pending])).json().aceitos, [accepted.id, pending.id]);
   state = JSON.parse(await readFile(options.statePath, 'utf8'));
@@ -65,4 +73,22 @@ test('assinatura local: simulador é opt-in e exige CSRF, manager e isolamento d
   const second = await login(app, { email: other.email, senha: other.senha });
   const status = (await app.inject({ url: '/v1/portal/assinatura', headers: second })).json();assert.equal(status.assinatura.status, 'none');assert.equal(status.acesso.permiteOperacoes, false);
   assert.equal((await post(app, '/v1/local/assinatura/evento', second, event)).statusCode, 409);
+});
+
+test('assinatura local: plano menor que o uso não desativa ninguém e só recusa unidade nova; na tolerância vale o plano pago', async t => {
+  const seeded = { id: randomUUID(), userId: randomUUID(), email: 'tolerancia-local@example.invalid', senha: 'OutraSenha123!',
+    assinatura: { status: 'past_due', plano: 'essencial', pagamentoFalhouHaDias: 2 }, unidades: ['Cozinha central', 'Cozinha da filial'] };
+  const app = await buildLocalApp({ additionalOrganizations: [seeded] });t.after(() => app.close());
+  const headers = await login(app, { email: seeded.email, senha: seeded.senha });
+  const status = (await app.inject({ url: '/v1/portal/assinatura', headers })).json();
+  assert.equal(status.assinatura.status, 'past_due');assert.equal(status.assinatura.tolerancia, true);
+  assert.equal(status.assinatura.toleranciaAte, status.assinatura.past_due_since + 7 * 86400);
+  assert.equal(status.acesso.permiteOperacoes, true);
+  assert.deepEqual(status.uso, { unidades: 2, membros: 1 });
+  assert.deepEqual(status.limite, { plano: 'essencial', unidades: 1, membros: 3 });
+  const unit = { id: randomUUID(), operacaoId: randomUUID(), versaoBase: 0, dados: { nome: 'Terceira cozinha', segmento: 'restaurante', fuso: 'America/Sao_Paulo' } };
+  const refused = await post(app, '/v1/portal/unidades', headers, unit);
+  assert.equal(refused.statusCode, 409, refused.body);assert.match(refused.json().erro, /Limite de unidades/);
+  // Ninguém perde o acesso: as duas unidades seguem ativas e a gravação segue liberada.
+  assert.deepEqual((await app.inject({ url: '/v1/portal/assinatura', headers })).json().uso, { unidades: 2, membros: 1 });
 });

@@ -68,6 +68,7 @@ struct TelaFichaTecnica: View {
                             declaracaoDeAlergenicos(alergenicos)
                         }
                     }
+                    .larguraDeLeitura()
                 }
             }
         }

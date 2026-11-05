@@ -59,6 +59,7 @@ struct TelaEquipe: View {
                         }
                     }
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)

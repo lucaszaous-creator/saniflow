@@ -78,11 +78,25 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
     state.organizations=[{id:localIds.organization,name:'Empresa fictícia local',subscription:state.subscription,trialUsed:state.trialUsed}];
   }
   state.sessionMetadata??=[];state.memberOperations??={};state.invites??=[];
+  // Conta adicional que já nasce com assinatura (só fixtures do e2e): plano e
+  // datas relativas ao início do servidor. `pagamentoFalhouHaDias` simula a
+  // fatura recusada (past_due); `diasRestantes`, um período pago em curso.
+  const seededSubscription=seed=>{
+    if(!seed)return null;
+    const seconds=Math.floor(now()/1000),day=86400;
+    if(!localPlans.some(plan=>plan.id===seed.plano))throw failure('Plano da conta adicional local inválido.');
+    if(seed.status==='past_due'&&Number.isSafeInteger(seed.pagamentoFalhouHaDias))return {status:'past_due',plano:seed.plano,
+      current_period_end:seconds-seed.pagamentoFalhouHaDias*day,past_due_since:seconds-seed.pagamentoFalhouHaDias*day,cancel_at_period_end:false,trial_end:null};
+    if(seed.status==='active'&&Number.isSafeInteger(seed.diasRestantes))return {status:'active',plano:seed.plano,
+      current_period_end:seconds+seed.diasRestantes*day,cancel_at_period_end:false,trial_end:null};
+    throw failure('Assinatura da conta adicional local inválida.');
+  };
   for(const org of additionalOrganizations){
     if(state.organizations.some(item=>item.id===org.id))continue;
     if(!uuid.test(org.id)||!uuid.test(org.userId)||state.users.some(item=>item.email===org.email?.trim().toLowerCase()))throw failure('Conta adicional local inválida.');
-    state.organizations.push({id:org.id,name:org.nome||'Empresa fictícia adicional',subscription:null,trialUsed:false,
+    state.organizations.push({id:org.id,name:org.nome||'Empresa fictícia adicional',subscription:seededSubscription(org.assinatura),trialUsed:Boolean(org.assinatura),
       ...(org.pais?{country_code:org.pais}:{}),...(org.idioma?{default_locale:org.idioma}:{})});
+    for(const name of org.unidades||[])state.units.push({id:randomUUID(),organization_id:org.id,name,segment:'restaurante',time_zone:'America/Sao_Paulo',active:true,version:1});
     // senhaProvisoria: conta antiga, de antes do convite, ainda com a senha que o gestor definiu (A3).
     state.users.push({id:org.userId,email:org.email.trim().toLowerCase(),display_name:org.nomeAdmin||'Administrador local',professional_registration:null,password:await hashPassword(org.senha),...(org.senhaProvisoria===true?{mustChangePassword:true}:{})});
     state.memberships.push({organization_id:org.id,user_id:org.userId,role:'responsavelTecnica',status:'active',version:1});
@@ -175,16 +189,27 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
   });
   const organization=orgId=>state.organizations.find(item=>item.id===orgId);
   const usage=orgId=>({unidades:state.units.filter(unit=>unit.active&&unit.organization_id===orgId).length,membros:state.memberships.filter(member=>member.status==='active'&&member.organization_id===orgId).length});
+  // Na tolerância de 7 dias vale o plano pago, como app_private.organization_capacity.
   const currentPlan=orgId=>{
     const subscription=effectiveSubscription(orgId);
-    return ['active','trialing'].includes(subscription.status)?localPlans.find(plan=>plan.id===subscription.plano)||localPlans[0]:localPlans[0];
+    return subscriptionAccess(subscription,{nowMs:now()}).permiteOperacoes?localPlans.find(plan=>plan.id===subscription.plano)||localPlans[0]:localPlans[0];
   };
   const effectiveSubscription=orgId=>{
     const subscription=organization(orgId)?.subscription;
     if(!subscription)return {status:'none',plano:null,cancel_at_period_end:false};
-    // No payment is invented when a free trial expires.
-    if(subscription.current_period_end<=Math.floor(now()/1000))return {...subscription,status:subscription.cancel_at_period_end?'canceled':'expired'};
+    // No payment is invented when a free trial expires. Um período pago que
+    // terminou sem renovação continua `active` durante a tolerância de 7 dias
+    // (api/src/subscription-access.js); depois dela, ou no fim da avaliação
+    // gratuita, vira encerrado.
+    if(['active','trialing'].includes(subscription.status)&&subscription.current_period_end<=Math.floor(now()/1000)
+      &&!subscriptionAccess(subscription,{nowMs:now()}).tolerancia)return {...subscription,status:subscription.cancel_at_period_end?'canceled':'expired'};
     return {...subscription};
+  };
+  // O que o portal recebe: o estado efetivo, a tolerância e o limite do plano em vigor.
+  const portalSubscription=orgId=>{
+    const subscription=effectiveSubscription(orgId),access=subscriptionAccess(subscription,{nowMs:now()}),plan=currentPlan(orgId);
+    return {subscription:{...subscription,tolerancia:access.tolerancia,toleranciaAte:access.toleranciaAte},access,
+      limit:{plano:plan.id,unidades:plan.unidades,membros:plan.membros}};
   };
   // Campos que o servidor preenche não distinguem uma repetição (autoria; faixa
   // e avaliação da medição a partir do equipamento).
@@ -1388,7 +1413,8 @@ export async function buildLocalApp({globalRateLimitMax,loginRateLimitMax,passwo
       await persist();return {vencidos};
     }));
   app.get('/v1/portal/assinatura',async(request,reply)=>{
-    const account=await requireManager(request,reply),orgId=account.organizacao.id;return {modo:'local',simulado:true,tax:false,assinaturaOnline:account.regiao?.servicos?.includes('assinaturaOnline')!==false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:effectiveSubscription(orgId),acesso:subscriptionAccess(effectiveSubscription(orgId),{nowMs:now()}),uso:usage(orgId)};
+    const account=await requireManager(request,reply),orgId=account.organizacao.id,{subscription,access,limit}=portalSubscription(orgId);
+    return {modo:'local',simulado:true,tax:false,assinaturaOnline:account.regiao?.servicos?.includes('assinaturaOnline')!==false,planos:localPlans.map(plan=>plan.id),catalogo:localPlans,assinatura:subscription,acesso:access,uso:usage(orgId),limite:limit};
   });
   const empty={body:{type:'object',additionalProperties:false}};
   // Idempotency-Key, como na API real (stripe-billing.js): a repetição recebe a

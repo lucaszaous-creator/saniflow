@@ -25,6 +25,7 @@ struct TelaRecuperacao: View {
                     if enviado { confirmacao } else { pedido }
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             }
             .background(cores.papel2)
             .scrollDismissesKeyboard(.interactively)
@@ -60,6 +61,7 @@ struct TelaRecuperacao: View {
                         .font(FonteRelativa.corpoMenor)
                         .foregroundStyle(cores.critico)
                         .padding(.top, Medidas.espaco)
+                        .accessibilityLabel("Erro: \(geral)")
                 }
                 BotaoPrimario(texto: enviando ? "Enviando…" : "Enviar link", habilitado: !enviando) {
                     Task { await enviar() }
@@ -96,6 +98,8 @@ struct TelaRecuperacao: View {
             .foregroundStyle(cores.tinta)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+            // A quebra é de layout: o VoiceOver lê "Recuperar sua senha" sem pausa.
+            .accessibilityLabel(texto.replacingOccurrences(of: "\n", with: " "))
             .padding(.bottom, Medidas.espaco)
     }
 

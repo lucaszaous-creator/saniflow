@@ -44,25 +44,32 @@ struct TelaMinhaConta: View {
                         }
                     }
                 }
+                // "Ana Paula Ribeiro, Responsável técnica" numa leitura só.
+                .accessibilityElement(children: .combine)
 
                 secao("Seu acesso")
                 Cartao(preenchimento: 0) {
                     LinhaDeLista(titulo: "Perfil", detalhe: sessao.perfil.rotulo)
+                        .accessibilityElement(children: .combine)
                     if let registro = sessao.registroProfissional, !registro.isEmpty {
                         Regua()
                         LinhaDeLista(titulo: "Registro profissional", detalhe: registro)
+                            .accessibilityElement(children: .combine)
                     }
                 }
 
                 secao("Unidade ativa")
                 Cartao {
-                    Text(sessao.nomeDaUnidadeAtual.isEmpty ? "Nenhuma unidade selecionada" : sessao.nomeDaUnidadeAtual)
-                        .font(FonteRelativa.cabecalhoDeLinha)
-                        .foregroundStyle(cores.tinta)
-                    Text("Os registros e consultas usam esta unidade.")
-                        .font(FonteRelativa.miudo)
-                        .foregroundStyle(cores.tinta3)
-                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(sessao.nomeDaUnidadeAtual.isEmpty ? "Nenhuma unidade selecionada" : sessao.nomeDaUnidadeAtual)
+                            .font(FonteRelativa.cabecalhoDeLinha)
+                            .foregroundStyle(cores.tinta)
+                        Text("Os registros e consultas usam esta unidade.")
+                            .font(FonteRelativa.miudo)
+                            .foregroundStyle(cores.tinta3)
+                            .padding(.top, 2)
+                    }
+                    .accessibilityElement(children: .combine)
                     BotaoSecundario(texto: "Trocar estabelecimento") { sessao.trocarDeUnidade() }
                         .accessibilityIdentifier("conta.trocarUnidade")
                         .padding(.top, Medidas.espaco)
@@ -70,13 +77,16 @@ struct TelaMinhaConta: View {
 
                 secao("Dados e sincronização")
                 Cartao {
-                    Text(sessao.emDemonstracao ? "Somente local" : "Estado da conta")
-                        .font(FonteRelativa.cabecalhoDeLinha)
-                        .foregroundStyle(cores.tinta)
-                    Text(textoDaSincronizacao)
-                        .font(FonteRelativa.miudo)
-                        .foregroundStyle(cores.tinta3)
-                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(sessao.emDemonstracao ? "Somente local" : "Estado da conta")
+                            .font(FonteRelativa.cabecalhoDeLinha)
+                            .foregroundStyle(cores.tinta)
+                        Text(textoDaSincronizacao)
+                            .font(FonteRelativa.miudo)
+                            .foregroundStyle(cores.tinta3)
+                            .padding(.top, 2)
+                    }
+                    .accessibilityElement(children: .combine)
                     if sessao.emDemonstracao {
                         Text("Ao sair, as alterações e registros locais continuam salvos; a demonstração não usa uma conta de produção.")
                             .font(FonteRelativa.miudo)
@@ -112,6 +122,7 @@ struct TelaMinhaConta: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(atual)
+                            .accessibilityHint(atual ? "" : "Troca a demonstração para este perfil")
                             .accessibilityIdentifier("conta.demo.\(pessoa.perfil.rawValue)")
                         }
                     }
@@ -125,6 +136,7 @@ struct TelaMinhaConta: View {
                 Spacer(minLength: 96)
             }
             .padding(.horizontal, Medidas.margem)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .navigationBarTitleDisplayMode(.inline)

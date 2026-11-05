@@ -192,6 +192,12 @@ COMPOSE=(docker compose --env-file "$ETC/deploy.env" -f "$RAIZ/infra/deploy/comp
 
 passo "Site com o domínio $SITE (canônicas, sitemap, robots e Markdown para IAs)"
 INDEXAR="--indexar --indexnow-chave $INDEXNOW_KEY"; [ "$TESTE_LOCAL" = 1 ] && INDEXAR=""
+# Páginas legais: enquanto site/dados-da-empresa.json estiver incompleto, o
+# site sai com os marcadores "[a preencher]" à vista e um aviso no log, para
+# que nenhuma correção deixe de chegar à produção. A trava fica na cobrança:
+# configurar-pagamento.sh recusa o modo real enquanto houver marcador
+# publicado (docs/dados-da-empresa.md).
+if [ "$TESTE_LOCAL" != 1 ]; then INDEXAR="$INDEXAR --aceitar-dados-da-empresa-pendentes"; fi
 NOVO="$RAIZ/dist/site-novo"; rm -rf "$NOVO"
 # O site é público: sai com permissão de leitura (os segredos acima seguem 600).
 umask 022
@@ -262,6 +268,9 @@ if [ "$TESTE_LOCAL" != 1 ] && [ -d /etc/cron.d ]; then
   passo "Backup diário às 03:17 (/etc/cron.d/bopra-backup, arquivos em /var/backups/bopra)"
   printf 'SHELL=/bin/bash\n17 3 * * * root BOPRA_ETC=%s %s/infra/deploy/backup.sh >> /var/log/bopra-backup.log 2>&1\n' "$ETC" "$RAIZ" > /etc/cron.d/bopra-backup
   chmod 644 /etc/cron.d/bopra-backup
+  passo "Registros de acesso guardados por 6 meses, todo dia às 00:23 (/etc/cron.d/bopra-registros, arquivos em /var/log/bopra/acessos)"
+  printf 'SHELL=/bin/bash\n23 0 * * * root BOPRA_ETC=%s %s/infra/deploy/guardar-registros.sh >> /var/log/bopra-registros.log 2>&1\n' "$ETC" "$RAIZ" > /etc/cron.d/bopra-registros
+  chmod 644 /etc/cron.d/bopra-registros
 fi
 
 if [ -n "$CONTA_EMAIL" ]; then
@@ -298,7 +307,7 @@ Pronto.
   Portal:  https://$PORTAL/portal/
   API:     https://$API
 Próximos passos:
-  1. Pagamentos: infra/deploy/configurar-pagamento.sh --chave sk_live_... (cria planos, webhook e portal na Stripe).
+  1. Pagamentos: infra/deploy/configurar-pagamento.sh (pede a chave restrita rk_live_...; --teste para ensaiar). Roteiro: docs/stripe-producao.md.
   2. Buscadores: depois que o site abrir, rode
      docker run --rm -v "$RAIZ:/repo" -w /repo node:22-alpine node ferramentas/avisar-buscadores.mjs --chave \$INDEXNOW_KEY
      (a chave está em $SEGREDOS) e cadastre o domínio no Google Search Console e no Bing Webmaster Tools.

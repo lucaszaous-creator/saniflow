@@ -84,6 +84,7 @@ struct TelaDocumentos: View {
 
                     blocoDoDossie
                 }
+                .larguraDeLeitura()
             }
         }
         .background(cores.papel)

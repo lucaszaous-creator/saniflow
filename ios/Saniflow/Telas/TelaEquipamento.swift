@@ -35,6 +35,7 @@ struct TelaEquipamento: View {
                     Text("Turnos obrigatórios")
                         .font(FonteDeGestao.rotulo)
                         .foregroundStyle(cores.tinta2)
+                        .accessibilityAddTraits(.isHeader)
                     FluxoDeChips {
                         ForEach(Turno.allCases, id: \.self) { turno in
                             ChipDeGestao(texto: turno.rotulo, escolhido: turnos.contains(turno)) {
@@ -61,6 +62,7 @@ struct TelaEquipamento: View {
                         .padding(.top, Medidas.espacoCurto)
                 }
                 .padding(Medidas.margem)
+                .larguraDeLeitura()
             }
             .background(cores.papel2)
             .navigationTitle(equipamentoId == nil ? "Cadastrar equipamento" : "Editar equipamento")

@@ -35,6 +35,7 @@ struct TelaAlergenos: View {
             }
             .padding(.horizontal, Medidas.margem)
             .padding(.bottom, Medidas.espacoLongo)
+            .larguraDeLeitura()
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
@@ -59,6 +60,7 @@ struct TelaAlergenos: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .accessibilityElement(children: .combine)
 
         SecaoDeGestao(titulo: "Mostrar só preparações sem")
         FluxoDeChips {

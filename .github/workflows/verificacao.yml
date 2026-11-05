@@ -116,7 +116,7 @@ jobs:
 
       # O site como a VPS o publica (domínio, sitemap, referências locais e
       # dados estruturados) e a regra da nova tentativa do e2e.
-      - name: Testar a publicação do site e a nova tentativa do Jev
+      - name: Testar a publicação do site e a regra da nova tentativa do e2e
         run: node --test ferramentas/testar-publicacao.mjs ferramentas/testar-queda-do-jev.mjs
 
   # Site e portal num navegador de verdade, no desktop e no celular, contra o
@@ -157,7 +157,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm ci --ignore-scripts --prefix api
-          npx e2e-web install chromium --with-deps
+          ferramentas/instalar-navegador.sh
       # Uma execução por alvo, cada uma com o seu relatório; as duas rodam
       # mesmo se a primeira falhar. Se todas as falhas de um alvo forem queda
       # do serviço do Jev (MODEL_PROVIDER_FAILED, nenhuma asserção julgada), os
@@ -897,12 +897,31 @@ jobs:
           docker run -d --name stripemock --network bopra-stripe-teste stripe/stripe-mock:latest
           sleep 3
           echo sk_test_ci123 | BOPRA_ETC="$PWD/tmp/teste-local/etc" STRIPE_API_BASE=http://stripemock:12111 \
-            STRIPE_TESTE_REDE=bopra-stripe-teste STRIPE_WEBHOOK_SECRET_TESTE=whsec_ci123 infra/deploy/configurar-pagamento.sh
+            STRIPE_TESTE_REDE=bopra-stripe-teste STRIPE_WEBHOOK_SECRET_TESTE=whsec_ci123 infra/deploy/configurar-pagamento.sh --teste
       - name: Backup e restauração
         run: |
           export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_BACKUP_DIR="$PWD/tmp/teste-local/backups"
           infra/deploy/backup.sh
           BOPRA_RESTAURAR_SEM_PERGUNTA=1 infra/deploy/restaurar.sh "$(ls -t tmp/teste-local/backups/*.dump | head -1)"
+      # A conferência que a dona roda na VPS (docs/lancamento-na-vps.md, seção
+      # 10): serviços, HTTPS, API, backups e o ensaio de restauração num banco
+      # descartável. Depois, com o backup envelhecido, ela precisa reprovar.
+      - name: Conferência da produção e ensaio de restauração
+        run: |
+          export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_BACKUP_DIR="$PWD/tmp/teste-local/backups"
+          infra/deploy/conferir-producao.sh
+          touch -d '3 days ago' "$BOPRA_BACKUP_DIR"/*.dump
+          if infra/deploy/conferir-producao.sh --sem-ensaio > "$RUNNER_TEMP/conferencia.txt"; then
+            cat "$RUNNER_TEMP/conferencia.txt"; echo "A conferência aprovou um backup de 3 dias."; exit 1
+          fi
+          grep -q 'FALHA  o backup mais novo tem' "$RUNNER_TEMP/conferencia.txt"
+      # Registros de acesso por 6 meses (Marco Civil, art. 15; privacidade §6):
+      # o dia de hoje sai num arquivo comprimido com o IP de cada requisição.
+      - name: Guarda dos registros de acesso
+        run: |
+          export BOPRA_ETC="$PWD/tmp/teste-local/etc" BOPRA_REGISTROS_DIR="$PWD/tmp/teste-local/registros"
+          BOPRA_REGISTROS_DIA="$(date -u +%Y-%m-%d)" infra/deploy/guardar-registros.sh
+          zgrep -q '"remoteAddress"' "$BOPRA_REGISTROS_DIR/api-$(date -u +%Y-%m-%d).log.gz"
       - name: Registros da instalação em caso de falha
         if: failure()
         run: |
@@ -933,7 +952,7 @@ jobs:
             set -e
             etapa() { local t=$SECONDS; "$@"; echo "::notice::navegador: $1 $2 levou $((SECONDS - t)) s"; }
             etapa npm ci --ignore-scripts
-            etapa npx e2e-web install chromium --with-deps
+            etapa ferramentas/instalar-navegador.sh
             etapa sudo apt-get install -y -qq libnss3-tools
           ) > "$RUNNER_TEMP/navegador.log" 2>&1 &
           navegador=$!
@@ -948,7 +967,7 @@ jobs:
           mkdir -p "$HOME/.pki/nssdb"
           certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
           certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n "Bopra teste local" -i tmp/caddy-root.crt
-      - name: e2e + Jev contra a instalação
+      - name: e2e contra a instalação
         run: npx e2e run --config e2e.infra.config.ts
       - name: Registros da instalação em caso de falha
         if: failure()

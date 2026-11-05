@@ -1059,6 +1059,29 @@ test('PostgreSQL próprio: migração, autenticação, RLS, revogação e recupe
   const unit=(await admin.query('select id,version from public.units where organization_id=$1 limit 1',[orgs[0]])).rows[0];
   const denied=await client.rpc('save_portal_unit',{p_organization_id:orgs[0],p_id:unit.id,p_request_id:randomUUID(),p_base_version:Number(unit.version),p_body:{nome:'Outra cozinha',segmento:'restaurante',fuso:'America/Sao_Paulo'}});
   assert.equal(denied.error.code,'P4020');
+  // A avaliação gratuita sem cartão não tem os 7 dias de tolerância; o portal
+  // recebe a tolerância, o uso e o limite pelo billing_status nativo.
+  const status=(await client.rpc('billing_status',{p_organization_id:orgs[0]})).data;
+  assert.equal(status.nativeTrial,true);assert.equal(status.tolerancia,false);assert.equal(status.toleranciaAte,null);
+  assert.equal(status.limite.plano,'essencial');assert.equal(typeof status.uso.unidades,'number');assert.equal(typeof status.uso.membros,'number');
+ });
+ await t.test('pagamento recusado tem 7 dias de tolerância, inclusive para aceitar convite',async()=>{
+  const client=backend.createClient();assert.equal((await client.auth.signInWithPassword({email:'native0@example.invalid',password:nextPassword})).error,null);
+  await admin.query("update app_private.billing_accounts set status='past_due',subscription_id='sub_NativeGrace',period_end=extract(epoch from now()+interval '30 days')::bigint where organization_id=$1",[orgs[0]]);
+  try{
+   const access=(await client.rpc('subscription_access',{p_organization_id:orgs[0]})).data;
+   assert.equal(access.permiteOperacoes,true);assert.equal(access.tolerancia,true);assert.equal(access.politica,'2026-11-05');
+   const since=Number((await admin.query('select past_due_since from app_private.billing_accounts where organization_id=$1',[orgs[0]])).rows[0].past_due_since);
+   assert.equal(access.toleranciaAte,since+604800);
+   assert.equal((await admin.query('select app_private.organization_entitled($1) as value',[orgs[0]])).rows[0].value,true);
+   const status=(await client.rpc('billing_status',{p_organization_id:orgs[0]})).data;
+   assert.equal(status.tolerancia,true);assert.equal(status.toleranciaAte,since+604800);
+   await admin.query("update app_private.billing_accounts set past_due_since=floor(extract(epoch from now()-interval '7 days'))::bigint where organization_id=$1",[orgs[0]]);
+   assert.equal((await client.rpc('subscription_access',{p_organization_id:orgs[0]})).data.permiteOperacoes,false);
+   assert.equal((await admin.query('select app_private.organization_entitled($1) as value',[orgs[0]])).rows[0].value,false);
+  }finally{
+   await admin.query("update app_private.billing_accounts set status='trialing',subscription_id=null,period_end=extract(epoch from now())::bigint-1 where organization_id=$1",[orgs[0]]);
+  }
  });
  await t.test('fila SMTP cifra o link e entrega por transporte configurado',async()=>{
   const authPool=new pg.Pool({connectionString:env.AUTH_DATABASE_URL,ssl:false}),sent=[];

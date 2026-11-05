@@ -6,8 +6,9 @@ Os scripts desta pasta fazem tudo na VPS:
 | Script | O que faz |
 | --- | --- |
 | `instalar.sh` | Instala ou atualiza: segredos, site com domínio, PostgreSQL, migrações, API, Caddy com HTTPS, conferência e primeira conta. `--teste-local` roda o mesmo caminho nesta máquina, com `*.bopra.localhost`, certificados internos e SMTP de teste (Mailpit). |
-| `configurar-pagamento.sh` | Liga a Stripe a partir da chave secreta: planos, webhook e portal do cliente. |
-| `backup.sh` / `restaurar.sh` | Backup diário do banco, com retenção, e restauração. |
+| `configurar-pagamento.sh` | Liga a Stripe num passo: planos, webhook e portal do cliente, idempotente. Produção só com chave restrita `rk_live_` e páginas legais completas; `--teste` para ensaiar ([docs/stripe-producao.md](../../docs/stripe-producao.md)). |
+| `backup.sh` / `restaurar.sh` | Backup diário do banco, com retenção, e restauração. `restaurar.sh --ensaio ARQUIVO` restaura num banco descartável, confere e apaga, sem tocar na produção. |
+| `conferir-producao.sh` | Conferência para rodar na VPS: serviços, certificados, API, backups recentes e ensaio de restauração do mais novo ([docs/lancamento-na-vps.md](../../docs/lancamento-na-vps.md), seção 10). |
 | `compose.yaml` | Serviços de produção. `compose.teste.yaml` acrescenta o SMTP de teste. |
 
 Teste local completo, como no CI (jobs "Instalação na VPS" do workflow "Verificação"):

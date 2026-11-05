@@ -120,7 +120,10 @@ export async function registerStripe(app,{env,requireWebSession,requireWebOrigin
     const context=await contextFor(request,reply);
     const {data,error}=await context.supabase.rpc('billing_status',{p_organization_id:context.account.organizacao.id});
     if(error)throw fail(503,'Não foi possível consultar a assinatura.');
-    return {assinatura:data,planos:Object.keys(config.prices),tax:config.tax,modo:config.live?'live':'test',
+    // billing_status traz a tolerância de 7 dias (tolerancia, toleranciaAte) e,
+    // para o aviso do plano menor, o uso e o limite do plano em vigor, no mesmo
+    // formato do servidor local (api/scripts/localhost-app.mjs).
+    return {assinatura:data,uso:data?.uso??null,limite:data?.limite??null,planos:Object.keys(config.prices),tax:config.tax,modo:config.live?'live':'test',
       assinaturaOnline:!context.account.regiao||context.account.regiao.servicos.includes('assinaturaOnline')};
   });
   app.post('/v1/portal/assinatura/checkout',{schema:{body:{...body,required:['plano'],properties:{plano:{type:'string',pattern:'^[a-z0-9][a-z0-9_-]{0,49}$'}}}},config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async(request,reply)=>{

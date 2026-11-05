@@ -1,0 +1,8 @@
+{
+  "_como_preencher": "Opcional. As páginas legais (privacidade.html, termos.html, es/privacidad.html, es/terminos.html) já leem como texto definitivo sem estes dados. Se um dia quiser publicar razão social, CNPJ, sede, foro ou encarregado, coloque <span data-empresa=\"campo\"></span> no trecho da página e preencha aqui (docs/dados-da-empresa.md).",
+  "razao_social": "",
+  "cnpj": "",
+  "endereco": "",
+  "foro": "",
+  "encarregado": ""
+}

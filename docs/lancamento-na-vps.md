@@ -87,25 +87,30 @@ use **Equipe e membros → Convidar pessoa**: cada pessoa recebe o próprio link
 
 ## 6. Pagamentos (Stripe)
 
-1. Crie a conta em stripe.com e conclua a ativação (dados da empresa e conta
-   bancária). Até a ativação, só a chave de teste funciona.
-2. No painel da Stripe, abra **Desenvolvedores > Chaves de API** e copie a
-   **chave secreta** (`sk_live_...`). Para ensaiar antes, use a de teste (`sk_test_...`).
-3. Na VPS:
+O passo a passo completo, da ativação da conta à compra real de conferência, está
+em **[stripe-producao.md](stripe-producao.md)**. Em resumo:
+
+1. Ensaio com a chave de teste (`sk_test_...`), sem cobrança:
+
+   ```bash
+   sudo infra/deploy/configurar-pagamento.sh --teste
+   ```
+
+2. Produção, depois de ativar a conta, com uma **chave restrita**
+   (`rk_live_...`) que tenha as permissões listadas em `stripe-producao.md`:
 
    ```bash
    sudo infra/deploy/configurar-pagamento.sh
    ```
 
-   Cole a chave quando ele pedir. O script cria, na sua conta Stripe:
-   - os planos Essencial (R$ 99), Profissional (R$ 249) e Rede (R$ 599), mensais
-     e com opção em dólar;
-   - o webhook para `https://api.seudominio.com.br/v1/stripe/webhook`;
-   - o portal do cliente, para trocar de plano, atualizar o cartão e cancelar.
+O script cria ou reaproveita, na sua conta Stripe, os planos Essencial (R$ 99),
+Profissional (R$ 249) e Rede (R$ 599), mensais e com opção em dólar; o webhook
+para `https://api.seudominio.com.br/v1/stripe/webhook` com os eventos que a API
+trata; e o portal do cliente (troca de plano, cartão, faturas e cancelamento no
+fim do período). A chave e o segredo do webhook vão para `/etc/bopra/pagamento.env`
+sem aparecer na tela. Depois ele reinicia a API. Rodar de novo é seguro.
 
-   Depois ele reinicia a API. Pode rodar de novo quando quiser, por exemplo ao
-   trocar a chave de teste pela de produção.
-4. No portal, abra **Assinatura** e confira os três planos.
+No portal, abra **Assinatura** e confira os três planos.
 
 ## 7. Buscadores e assistentes de IA
 
@@ -125,7 +130,9 @@ Isso avisa o Bing e os parceiros do IndexNow; o ChatGPT e o Copilot buscam pelo
 | --- | --- |
 | Atualizar o sistema depois de um merge na main | Automático pelo workflow Deploy (seção 9). À mão: `cd ~/bopra && git pull && sudo infra/deploy/instalar.sh --dominio seudominio.com.br --email-operacao voce@seudominio.com.br` (mantém senhas, SMTP e Stripe) |
 | Backup manual | `sudo infra/deploy/backup.sh` (o diário roda sozinho às 03:17) |
-| Restaurar um backup | `sudo infra/deploy/restaurar.sh /var/backups/bopra/ARQUIVO.dump` |
+| Conferir a produção (serviços, HTTPS, API, backups e ensaio de restauração) | `sudo infra/deploy/conferir-producao.sh` (seção 10) |
+| Ensaiar a restauração de um backup sem tocar na produção | `sudo infra/deploy/restaurar.sh --ensaio /var/backups/bopra/ARQUIVO.dump` |
+| Restaurar um backup (substitui os dados atuais) | `sudo infra/deploy/restaurar.sh /var/backups/bopra/ARQUIVO.dump` |
 | Ver o que a API está fazendo | `sudo docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml logs -f api` |
 | Criar a conta de um cliente (organização + convite da primeira RT) | `sudo infra/deploy/instalar.sh --dominio ... --email-operacao ... --criar-conta email "Nome" "Empresa"` |
 | Criar a conta de um cliente de outro país | `... --criar-conta email "Nome" "Empresa" --pais CL` (idioma segue o país; `--idioma pt-BR` muda o padrão). Países: `api/src/paises.js` |
@@ -175,6 +182,44 @@ Para ligar, uma vez:
 O deploy só avança o repositório (`git merge --ff-only`): se alguém tiver
 mudado arquivos à mão na VPS, ele para com erro em vez de apagar a mudança.
 
+## 10. Conferência da produção
+
+Quem cuida do código não tem acesso à VPS. Esta conferência é o que você roda lá,
+uma vez por semana e depois de qualquer mudança grande, e manda o resultado:
+
+```bash
+cd ~/bopra
+sudo infra/deploy/conferir-producao.sh
+```
+
+Ela só lê: não reinicia nada, não muda configuração e não toca no banco de
+produção. Leva um ou dois minutos, a maior parte no ensaio de restauração. Cada
+linha sai como `ok`, `aviso` ou `FALHA`, e o comando termina com erro se alguma
+falhar.
+
+| Parte | O que confere | Falha quando |
+| --- | --- | --- |
+| 1. Serviços | `postgres`, `api` e `proxy` rodando e saudáveis; reinícios desde que subiram; espaço em disco | Serviço parado ou doente; disco a 95% (aviso a 85%) |
+| 2. HTTPS e certificados | O certificado do site, do portal e da API: nome, cadeia e validade; `https://api.../health`, `/ready`, o site e o portal | Certificado com menos de 14 dias (o Caddy renova a partir de 30; aviso abaixo de 25), que não confere ou ausente; API, site ou portal sem resposta |
+| 3. Backups | Backup diário agendado; o mais novo em `/var/backups/bopra` com menos de 26 horas e não vazio; quantos estão guardados; erro no log do backup; `segredos.env` presente | Sem backup, backup velho ou vazio, agendamento ausente, `segredos.env` ausente |
+| 4. Ensaio de restauração | Restaura o backup mais novo num banco descartável (`bopra_ensaio_<data>`) no mesmo PostgreSQL, compara tabelas, contas e organizações com o banco atual, mostra quanto tempo levou e apaga o banco de ensaio | O arquivo não restaura ou volta sem contas ou sem organizações |
+
+O ensaio é o `restaurar.sh --ensaio`, que dá para rodar sozinho com qualquer
+arquivo. Ele recusa se o disco não tiver espaço para uma cópia do banco. O tempo
+do ensaio é uma boa estimativa de quanto uma restauração de verdade deixaria o
+sistema fora do ar.
+
+Ajustes, se precisar: `--sem-ensaio` pula a parte 4; `BOPRA_BACKUP_MAX_HORAS`,
+`BOPRA_CERT_MIN_DIAS` e `BOPRA_BACKUP_DIR` mudam os limites e a pasta.
+
+O que a conferência não vê, e fica com você: a cópia dos backups e do
+`/etc/bopra/segredos.env` **fora** da VPS, a entrega real dos e-mails (veja se o
+convite e o "Validades do dia" chegam) e o painel da Stripe.
+
+O CI roda a mesma conferência a cada mudança na instalação (job "Instalação na
+VPS (pagamento, backup e restauração)"), inclusive provando que ela reprova um
+backup de 3 dias.
+
 ## O que os e-mails fazem
 
 | E-mail | Quando sai | Para quem |
@@ -189,11 +234,24 @@ e rode o instalador de novo.
 
 ## Antes de vender
 
-- **Privacidade e termos de uso:** as páginas já existem em português e espanhol (`site/privacidade.html`, `site/termos.html`, `site/es/privacidad.html`, `site/es/terminos.html`), sem nenhum dado pessoal seu. Faltam os dados **da empresa**, que só você tem:
-  - razão social, CNPJ e endereço da sede, e a cidade do foro;
-  - se haverá encarregado de dados (DPO) nomeado; hoje o canal é o e-mail de contato;
-  - os prazos que escrevi e você precisa aprovar ou trocar: aviso de 30 dias antes de reajuste, sem reembolso proporcional do mês corrente, responsabilidade limitada ao valor pago nos últimos 12 meses, resposta a pedidos de titulares em até 15 dias, registros de acesso guardados por 6 meses e backups por 14 dias.
+Cada item tem um roteiro curto. Na ordem:
 
-  Peça a revisão de um advogado antes de vender.
-- **Normas:** os textos e prazos da RDC 216 no sistema precisam da revisão de um profissional habilitado. A lista está em `docs/regras-de-dominio.md`.
-- **Aplicativos nas lojas:** dependem da conta Google Play e da conta Apple Developer. A conta Apple exige o número D-U-N-S, que leva de uma a duas semanas. O portal web funciona sem eles.
+1. **Termos das páginas legais** ([dados-da-empresa.md](dados-da-empresa.md)):
+   as quatro páginas estão completas, sem dado da empresa a preencher. Aprove ou
+   troque os prazos da tabela de lá: 30 dias de aviso antes de reajuste, sem
+   reembolso proporcional, limite de responsabilidade de 12 meses, 15 dias para
+   pedidos de titulares, registros de acesso por 6 meses, backups por 14 dias e a
+   tolerância de 7 dias depois de um pagamento que falhou. Peça a revisão de um
+   advogado.
+2. **Normas:** a RT confere e assina o formulário
+   [revisao-tecnica-rdc216.md](revisao-tecnica-rdc216.md), com cada regra, texto
+   e prazo sanitário que o sistema usa e onde aparece.
+3. **Impressora:** teste de campo com celular e impressora de verdade
+   ([teste-de-impressora.md](teste-de-impressora.md)).
+4. **Pagamentos em produção** ([stripe-producao.md](stripe-producao.md)): ativação
+   da conta, chave restrita, `configurar-pagamento.sh` e uma compra real com
+   reembolso.
+5. **Aplicativos nas lojas** ([lojas/](lojas/README.md)): dependem da conta Google
+   Play e da conta Apple Developer. A conta Apple exige o número D-U-N-S, que
+   leva de uma a duas semanas. O portal web funciona sem eles.
+6. **Conferência da produção** (seção 10) verde, com o ensaio de restauração.
