@@ -50,6 +50,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(registrar.waitForExistence(timeout: 10))
         revelar(registrar, em: app)
         XCTAssertTrue(registrar.isEnabled)
+        dispensarAvisoDeSenha(em: app)
         registrar.tap()
         XCTAssertTrue(app.staticTexts["Rastreio do lote"].waitForExistence(timeout: 20))
         let codigo = app.staticTexts["lot.code"]
@@ -428,7 +429,17 @@ final class FluxoDeProducaoTests: XCTestCase {
         return app.tabBars.buttons[nome]
     }
 
+    /// Depois do login com senha o iOS oferece guardar a senha numa folha do
+    /// sistema, às vezes vários segundos depois e já por cima da Produção. O
+    /// teste não é sobre isso: dispensa a folha onde ela aparecer.
+    private func dispensarAvisoDeSenha(em app: XCUIApplication) {
+        // Na máquina do CI a folha pode chegar depois dos 5 s que o login espera.
+        guard salvarSenha(em: app).exists else { return }
+        try? dispensarSalvarSenha(em: app)
+    }
+
     private func revelar(_ elemento: XCUIElement, em app: XCUIApplication) {
+        dispensarAvisoDeSenha(em: app)
         for _ in 0..<5 {
             if elemento.isHittable { return }
             app.swipeUp()
