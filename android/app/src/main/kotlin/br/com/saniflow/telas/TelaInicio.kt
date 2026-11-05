@@ -106,8 +106,10 @@ fun TelaInicio(acoes: AcoesDoInicio, somenteLeitura: Boolean = false) {
     var apresentar by remember { mutableStateOf(false) }
     val chaveDeApresentacao = sessao?.profissionalId?.valor?.let { "vista-$it" }
     LaunchedEffect(chaveDeApresentacao, sessao?.emDemonstracao) {
-        apresentar = chaveDeApresentacao != null && sessao?.emDemonstracao == false &&
-            !preferencias.getBoolean(chaveDeApresentacao, false)
+        // Só abre a apresentação da primeira vez; nunca fecha uma que a pessoa
+        // abriu em "Conhecer o app" quando a sessão é relida.
+        if (chaveDeApresentacao != null && sessao?.emDemonstracao == false &&
+            !preferencias.getBoolean(chaveDeApresentacao, false)) apresentar = true
     }
     if (apresentar) ApresentacaoDoApp {
         chaveDeApresentacao?.let { preferencias.edit().putBoolean(it, true).apply() }

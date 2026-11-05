@@ -32,6 +32,8 @@ class EntradaLocalhostNaTelaTest {
         }
     }
     @get:Rule(order = 1) val tela = createAndroidComposeRule<MainActivity>()
+    // Por dentro da tela: registra a causa antes de o fechamento da Activity encobri-la.
+    @get:Rule(order = 2) val primeiraFalha = PrimeiraFalha()
 
     @Test fun loginPelaTelaImportaCarteiraSemNovaTentativa() {
         val base = InstrumentationRegistry.getArguments().getString("localApi")
@@ -42,6 +44,11 @@ class EntradaLocalhostNaTelaTest {
             app.repositorioDeAcesso.sair()
             app.sessao.concluirPreparo()
         }
+        // A apresentação abre sozinha na primeira entrada de cada pessoa, um
+        // pouco depois do Início. Sem zerar a marca, ela aparecia ou não conforme
+        // a ordem dos testes, e o toque em "Conhecer o app" caía no fundo do
+        // diálogo aberto, que fechava (05/11/2026).
+        app.getSharedPreferences("apresentacao", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         try {
             tela.waitUntil(10_000) { tela.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
             tela.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextInput("teste@example.invalid")
@@ -49,10 +56,9 @@ class EntradaLocalhostNaTelaTest {
             tela.onNodeWithText("Entrar").performScrollTo().performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithText("Cozinha local de teste").fetchSemanticsNodes().isNotEmpty() }
             tela.naTela { tela.onNodeWithText("Cozinha local de teste") }.performClick()
-            tela.waitForIdle()
-            if (tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isNotEmpty()) {
-                tela.onNodeWithText("Agora não").performClick()
-            }
+            // A apresentação da primeira entrada abre sozinha: espera e dispensa.
+            tela.naTela(15_000) { tela.onNodeWithText("Agora não") }.performClick()
+            tela.waitUntil(10_000) { tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isEmpty() }
             // Depois da escolha da unidade o Início ainda assenta; espera o botão estar na tela.
             tela.waitUntil(15_000) {
                 runCatching { tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed() }.isSuccess
