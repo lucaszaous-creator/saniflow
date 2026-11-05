@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# Instala o Chromium do e2e com as dependências do sistema (apt) no runner.
-# Falha de rede se trata no download (CLAUDE.md): o apt desiste logo de um
-# espelho parado e tenta de novo, e cada tentativa da instalação tem limite de
-# tempo. Em 05/11/2026 um espelho do Ubuntu levou 10 min entregando fontes, e a
-# fatia estourou o limite do job sem rodar teste nenhum.
+# Instala o Chromium do e2e no runner, sem o apt.
+# O ubuntu-24.04 do GitHub já traz todas as bibliotecas de sistema do Chromium
+# ("already the newest version"); o --with-deps só acrescentava 21 MB de fontes
+# de fallback (CJK, tailandês, unifont) pelo espelho do Ubuntu. Em 05/11/2026 o
+# espelho entregou essas fontes a ~40 KB/s e duas fatias estouraram o limite do
+# job sem rodar teste. Nenhum teste compara captura de tela, então as fontes
+# não mudam o que se confere. Falta de biblioteca aparece como falha clara do
+# Chromium ao abrir, não como espera.
+# Falha de rede se trata no download (CLAUDE.md): o binário vem da CDN do
+# Playwright, com limite por tentativa e nova tentativa dentro do passo.
 set -euo pipefail
-printf 'Acquire::Retries "5";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' \
-  | sudo tee /etc/apt/apt.conf.d/80-bopra-rede > /dev/null
 for tentativa in 1 2 3; do
-  if timeout 150 npx e2e-web install chromium --with-deps; then exit 0; fi
-  echo "instalação do navegador falhou ou passou de 150 s (tentativa $tentativa de 3)" >&2
+  if timeout 120 npx e2e-web install chromium; then exit 0; fi
+  echo "download do navegador falhou ou passou de 120 s (tentativa $tentativa de 3)" >&2
   sleep 5
 done
 exit 1
