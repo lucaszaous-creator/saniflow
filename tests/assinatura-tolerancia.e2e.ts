@@ -25,20 +25,21 @@ describe('assinatura com pagamento pendente', { tags: ['portal', 'assinatura'], 
 
     // Faixa da conta, acima das áreas: o aviso calmo e o caminho para a assinatura.
     const faixa = screen.getByRole('status').filter({ hasText: 'Regularize até' }).first();
-    await expect(faixa.locator('p')).toHaveText(aviso);
+    await expect(faixa).toBeVisible();
+    await expect(browser.locator('#plan-banner p')).toHaveText(aviso);
     await faixa.getByRole('button', 'Ver assinatura').tap();
 
     const janela = screen.getByRole('dialog', 'Assinatura');
-    const tolerancia = janela.locator('[data-billing-grace]');
+    const tolerancia = browser.locator('dialog[open] [data-billing-grace]');
     await tolerancia.scrollIntoView();
     await expect(tolerancia).toHaveText(aviso);
     await expect(janela).toContainText('Pagamento pendente');
 
     // Plano menor que o uso: ninguém é desativado, só o que é novo fica bloqueado.
-    const limite = janela.locator('[data-billing-over-limit]');
+    const limite = browser.locator('dialog[open] [data-billing-over-limit]');
     await limite.scrollIntoView();
     await expect(limite).toHaveText('Sua equipe está acima do limite do plano. Ninguém perde o acesso, mas novos membros e unidades ficam bloqueados até caber no plano.');
-    await expect(janela.locator('[data-billing-usage]')).toHaveText('Uso atual: 2 unidades e 1 membros · limite 1 / 3.');
+    await expect(browser.locator('dialog[open] [data-billing-usage]')).toHaveText('Uso atual: 2 unidades e 1 membros · limite 1 / 3.');
 
     // Cores só dos tokens do design system: âmbar claro (atencaoFundo) no aviso
     // de pagamento e azul de informação (infoFundo) no de limite.
