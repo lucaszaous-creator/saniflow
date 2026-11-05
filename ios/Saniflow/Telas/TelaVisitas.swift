@@ -114,13 +114,13 @@ struct TelaVisitas: View {
     /// Cartão `noite` com `menta`, como a "Visita de hoje" do mockup aprovado.
     private func cartaoDaVisitaEmAndamento(_ visita: Visita) -> some View {
         CartaoNoite {
-            HStack(alignment: .center, spacing: Medidas.espaco) {
+            LinhaAdaptavel {
                 Text(visita.nomeDoRoteiro)
                     .font(Tipografia.secao)
                     .tracking(Tipografia.apertado(22))
                     .foregroundStyle(Color.white)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
+                    .fixedSize(horizontal: false, vertical: true)
+            } acessorio: {
                 SeloNoite(texto: visita.situacao.rotulo.lowercased())
             }
 
@@ -128,10 +128,10 @@ struct TelaVisitas: View {
                 Text("\(FormatoBr.data(visita.iniciadaEm)) · \(visita.respostas.count) itens respondidos")
                     .font(Tipografia.corpoMenor)
                     .foregroundStyle(cores.noiteTexto)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Tipografia.corpoMenor.weight(.semibold))
                     .foregroundStyle(cores.menta)
                     .accessibilityHidden(true)
             }
@@ -140,6 +140,7 @@ struct TelaVisitas: View {
         .frame(minHeight: Medidas.alvoDeToque)
         .contentShape(RoundedRectangle(cornerRadius: Medidas.raio3, style: .continuous))
         .accessibilityElement(children: .combine)
+        .accessibilityHint("Continua a visita de onde parou")
     }
 
     private func carregar() {
@@ -200,7 +201,8 @@ struct TelaChecklist: View {
         VStack(spacing: 0) {
             CabecalhoDeTela(titulo: "Visita técnica", subtitulo: visita?.nomeDaUnidade) {
                 if let score {
-                    Selo(texto: "\(score.respondidos)/\(score.total)", tom: .info)
+                    Selo(texto: "\(score.respondidos)/\(score.total)", tom: .info,
+                         descricao: "\(score.respondidos) de \(score.total) itens respondidos")
                 }
             }
 
@@ -229,9 +231,12 @@ struct TelaChecklist: View {
                                 Text("\(respondidos)/\(itens.count)")
                                     .font(Tipografia.monoMiudo)
                                     .foregroundStyle(cores.tinta3)
+                                    .accessibilityLabel("\(respondidos) de \(itens.count) respondidos")
                             }
                             .padding(.horizontal, Medidas.margem)
                             .padding(.vertical, Medidas.espaco)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
 
                             ForEach(itens) { item in
                                 NavigationLink {
@@ -244,7 +249,8 @@ struct TelaChecklist: View {
                                     ) {
                                         Selo(
                                             texto: rotulo(de: visita.respostas[item.id]?.resposta),
-                                            tom: tom(de: visita.respostas[item.id]?.resposta)
+                                            tom: tom(de: visita.respostas[item.id]?.resposta),
+                                            descricao: descricao(de: visita.respostas[item.id]?.resposta)
                                         )
                                     }
                                 }
@@ -275,7 +281,8 @@ struct TelaChecklist: View {
                                     ) {
                                         Selo(
                                             texto: rotulo(de: visita.respostas[item.id]?.resposta),
-                                            tom: tom(de: visita.respostas[item.id]?.resposta)
+                                            tom: tom(de: visita.respostas[item.id]?.resposta),
+                                            descricao: descricao(de: visita.respostas[item.id]?.resposta)
                                         )
                                     }
                                 }
@@ -291,8 +298,9 @@ struct TelaChecklist: View {
                                 Text("Encerrar visita")
                                     .font(Tipografia.botao)
                                     .foregroundStyle(score?.completo == true ? .white : cores.tinta4)
+                                    .padding(.vertical, 10)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: Medidas.alvoDeToque)
+                                    .frame(minHeight: Medidas.alvoDeToque)
                                     .background(
                                         score?.completo == true ? cores.acento : cores.papel3,
                                         in: RoundedRectangle(cornerRadius: Medidas.raio2)
@@ -334,6 +342,17 @@ struct TelaChecklist: View {
         case .naoSeAplica: "N/A"
         case .registrado: "registrado"
         case nil: "responder"
+        }
+    }
+
+    /// O que o VoiceOver lê no selo: "N/A" e "não conf." por extenso.
+    private func descricao(de resposta: RespostaDeItem?) -> String {
+        switch resposta {
+        case .conforme: "conforme"
+        case .naoConforme: "não conforme"
+        case .naoSeAplica: "não se aplica"
+        case .registrado: "registrado"
+        case nil: "ainda não respondido"
         }
     }
 
@@ -379,20 +398,16 @@ private struct BlocoDeComparativo: View {
             Text(comparativo.resumo())
                 .font(Tipografia.cabecalhoDeLinha)
                 .foregroundStyle(cor)
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             if serie.count > 1 {
                 SerieDeConformidade(serie: serie)
             }
 
-            HStack(spacing: Medidas.espacoLongo) {
-                CampoDeLeitura(
-                    rotulo: "Reincidentes", valor: "\(comparativo.reincidentes.count)", mono: true
-                )
-                CampoDeLeitura(
-                    rotulo: "Resolvidos", valor: "\(comparativo.resolvidos.count)", mono: true
-                )
-                CampoDeLeitura(rotulo: "Novos", valor: "\(comparativo.novos.count)", mono: true)
+            // Três números lado a lado; com letra grande, um embaixo do outro.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Medidas.espacoLongo) { contagens }
+                VStack(alignment: .leading, spacing: 0) { contagens }
             }
 
             if !comparativo.reincidentes.isEmpty {
@@ -426,6 +441,17 @@ private struct BlocoDeComparativo: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Medidas.margem)
+    }
+
+    @ViewBuilder
+    private var contagens: some View {
+        CampoDeLeitura(
+            rotulo: "Reincidentes", valor: "\(comparativo.reincidentes.count)", mono: true
+        )
+        CampoDeLeitura(
+            rotulo: "Resolvidos", valor: "\(comparativo.resolvidos.count)", mono: true
+        )
+        CampoDeLeitura(rotulo: "Novos", valor: "\(comparativo.novos.count)", mono: true)
     }
 
     private var tom: TomDeSelo {
@@ -474,6 +500,11 @@ private struct SerieDeConformidade: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        // O gráfico vira uma frase: as barras não dizem nada ao VoiceOver.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Conformidade das últimas visitas: " + serie.map { "\($0.percentual)%" }.joined(separator: ", ")
+        )
     }
 
     private func cor(_ ponto: PontoDeConformidade) -> Color {

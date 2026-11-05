@@ -126,5 +126,7 @@ struct FaixaDeUnidade: View {
             .overlay(alignment: .bottom) { Regua(forte: true) }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(nome.isEmpty ? "Nenhuma unidade selecionada" : "Unidade \(nome)")
+        .accessibilityHint("Troca de estabelecimento")
     }
 }

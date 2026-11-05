@@ -167,7 +167,13 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(lote.waitForExistence(timeout: 10))
         lote.tap()
         XCTAssertTrue(app.staticTexts["1 lote selecionado"].waitForExistence(timeout: 5))
+        // A barra fina não cobre a lista: o lote marcado continua à vista.
+        XCTAssertTrue(lote.isHittable)
+        let abrir = app.buttons["validades.abrirReimpressao"]
+        XCTAssertEqual(abrir.label, "Reimprimir 1 lote")
+        abrir.tap()
         let reimprimir = app.buttons["validades.reimprimir"]
+        XCTAssertTrue(reimprimir.waitForExistence(timeout: 5))
         XCTAssertEqual(reimprimir.label, "Reimprimir 1 etiqueta")
         revelar(reimprimir, em: app)
         reimprimir.tap()
