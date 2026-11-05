@@ -65,6 +65,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import br.com.saniflow.design.sobreAcento
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -193,15 +198,19 @@ internal fun LinkDaArea(texto: String, modifier: Modifier = Modifier, aoTocar: (
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = LocalCores.current.acento)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> ChipsDaArea(opcoes: List<T>, escolhida: T, rotulo: (T) -> String, aoEscolher: (T) -> Unit,
     modifier: Modifier = Modifier) {
     val cores = LocalCores.current
     // Pílulas: a escolhida em `acento` cheio com texto branco, as outras brancas
     // com a borda `linhaForte` — o menu e os filtros do padrão da landing.
-    val frenteEscolhida = if (cores.escuro) cores.papel else Color.White
-    LazyRow(modifier, contentPadding = PaddingValues(horizontal = PadraoVisual.margem), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(opcoes) { opcao ->
+    val frenteEscolhida = cores.sobreAcento
+    // Quebram em linhas em vez de sair pela borda: com letra grande, os prazos de
+    // Validades ficavam cortados no canto da tela.
+    FlowRow(modifier.fillMaxWidth().padding(horizontal = PadraoVisual.margem),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        opcoes.forEach { opcao ->
             val escolhidaAgora = opcao == escolhida
             FilterChip(selected = escolhidaAgora, onClick = { aoEscolher(opcao) },
                 label = { Text(rotulo(opcao), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)) },
@@ -233,10 +242,10 @@ internal fun IndicadoresDaArea(indicadores: List<Pair<String, String>>) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         indicadores.forEach { (valor, rotulo) ->
             Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(Medidas.raio3)).background(cores.papel)
-                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(16.dp),
+                .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
+                .semantics(mergeDescendants = true) { contentDescription = "$rotulo: $valor" }.padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween) {
-                Text(rotulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(rotulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta2)
                 Text(valor, style = MaterialTheme.typography.displayMedium.copy(fontSize = 36.sp, lineHeight = 38.sp), color = cores.tinta,
                     maxLines = 1)
             }
@@ -266,7 +275,8 @@ internal fun CartaoDeRegistro(
     val forma = RoundedCornerShape(PadraoVisual.raioDoCartao)
     Row(modifier.fillMaxWidth().then(if (agrupado) Modifier else Modifier.padding(horizontal = PadraoVisual.margem, vertical = 5.dp)
         .clip(forma).background(cores.papel).border(1.dp, cores.linha, forma))
-        .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar) else Modifier)
+        .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar)
+            else Modifier.semantics(mergeDescendants = true) { })
         .heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Quadro de ícone de 40dp com o fundo claro da cor do estado.
@@ -277,12 +287,13 @@ internal fun CartaoDeRegistro(
             // O selo divide a linha com o título, não com o bloco inteiro: o
             // detalhe e o rodapé usam a largura toda e não quebram por causa dele.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // O nome cresce em linhas, sem reticências: é por ele que se acha o registro.
                 Text(titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-                    color = cores.tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    color = cores.tinta)
                 if (statusNaDireita) selo?.invoke()
             }
             if (!detalhe.isNullOrBlank()) Text(detalhe, style = MaterialTheme.typography.bodySmall.copy(fontSize = PadraoVisual.textoPrincipal),
-                color = cores.tinta3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                color = cores.tinta3, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (!statusNaDireita) selo?.invoke()
             rodape?.invoke()
         }
@@ -324,7 +335,7 @@ internal fun BuscaDaArea(valor: String, dica: String, aoMudar: (String) -> Unit)
     OutlinedTextField(value = valor, onValueChange = aoMudar, singleLine = true,
         textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = PadraoVisual.textoPrincipal),
         placeholder = { Text(dica, style = MaterialTheme.typography.bodyMedium.copy(fontSize = PadraoVisual.textoPrincipal)) },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = "Buscar", modifier = Modifier.size(PadraoVisual.icone)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(PadraoVisual.icone)) },
         trailingIcon = if (valor.isNotEmpty()) { {
             IconButton(onClick = { aoMudar("") }) {
                 Icon(Icons.Outlined.Close, contentDescription = "Limpar busca", modifier = Modifier.size(PadraoVisual.icone))

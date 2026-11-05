@@ -1,5 +1,7 @@
 package br.com.saniflow.telas
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -136,7 +138,7 @@ fun TelaImpressoras(aoVoltar: () -> Unit) {
                         LinhaDeLista(
                             titulo = impressora.nome,
                             detalhe = "${runCatching { Transporte.valueOf(impressora.transporte).rotulo }.getOrDefault(impressora.transporte)} · ${impressora.endereco}",
-                            selo = { if (impressora.padrao) Selo("padrão", TomDeSelo.OK) }
+                            selo = { if (impressora.padrao) Selo("padrão", TomDeSelo.OK, Modifier.semantics { contentDescription = "Impressora padrão deste aparelho" }) }
                         )
                         Text("Linguagem", style = MaterialTheme.typography.bodyMedium, color = cores.tinta2)
                         val atual = runCatching { Dialeto.valueOf(impressora.dialeto) }.getOrDefault(Dialeto.ESC_POS)
@@ -170,8 +172,10 @@ fun TelaImpressoras(aoVoltar: () -> Unit) {
                             detalhe = pareada.modelo?.let { rotuloDaLinguagem(it.dialeto) } ?: "Linguagem a escolher",
                             selo = {
                                 when {
-                                    pareada.modelo?.homologado == true -> Selo("homologada", TomDeSelo.OK)
-                                    pareada.modelo != null -> Selo("não homologada", TomDeSelo.ATENCAO)
+                                    pareada.modelo?.homologado == true -> Selo("homologada", TomDeSelo.OK,
+                                        Modifier.semantics { contentDescription = "Modelo homologado pela Bopra" })
+                                    pareada.modelo != null -> Selo("não homologada", TomDeSelo.ATENCAO,
+                                        Modifier.semantics { contentDescription = "Modelo não homologado: imprima um teste antes de usar" })
                                 }
                             },
                             aoTocar = { escolhendoLinguagem = pareada }

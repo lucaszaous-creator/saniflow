@@ -1,5 +1,8 @@
 package br.com.saniflow.telas
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -377,7 +380,7 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                             // meio das linhas brancas dos equipamentos, a pessoa
                             // o procurava duas vezes.
                             .background(cores.infoFundo)
-                            .clickable { aoAbrirResfriamento(resfriamento.id) }
+                            .clickable(role = Role.Button, onClickLabel = "Abrir o resfriamento") { aoAbrirResfriamento(resfriamento.id) }
                             .padding(Medidas.margem, 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -432,10 +435,19 @@ fun TelaTemperaturas(aoAbrirResfriamento: (Id) -> Unit, aoGerenciarEquipamentos:
                             linha.pendenteNoTurno -> cores.atencao
                             else -> cores.acento
                         },
+                        // O selo diz o estado em palavras, não só pela cor.
                         selo = { Selo(linha.ultimaLeitura?.let { formatarTemperatura(it.leitura) } ?: "A medir", when {
                             linha.desvio -> TomDeSelo.CRITICO
                             linha.pendenteNoTurno -> TomDeSelo.ATENCAO
                             else -> TomDeSelo.OK
+                        }, Modifier.semantics {
+                            contentDescription = linha.ultimaLeitura?.let { ultima ->
+                                "Última leitura ${formatarTemperatura(ultima.leitura)}, " + when {
+                                    linha.desvio -> "fora da faixa"
+                                    linha.pendenteNoTurno -> "medição do turno pendente"
+                                    else -> "na faixa"
+                                }
+                            } ?: "Sem leitura no turno, a medir"
                         }) },
                         aoTocar = if (salvandoMedicoes.isNotEmpty() || salvandoAcoes.isNotEmpty()) null else ({
                             medindo = if (medindo == linha.equipamento.id) null else linha.equipamento.id

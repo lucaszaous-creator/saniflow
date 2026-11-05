@@ -1,6 +1,9 @@
 package br.com.saniflow.telas
 
 import br.com.saniflow.design.Medidas
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import br.com.saniflow.design.sobreAcento
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,7 +111,7 @@ internal fun CabecalhoDoInicio(
             ) {
                 Text(br.com.saniflow.core.painel.iniciais(nome.ifBlank { "Bopra" }),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (cores.escuro) cores.papel else Color.White)
+                    color = cores.sobreAcento, modifier = Modifier.clearAndSetSemantics { })
             }
             Row(
                 Modifier.weight(1f).padding(start = 10.dp).clip(RoundedCornerShape(Medidas.raio1))
@@ -118,7 +121,7 @@ internal fun CabecalhoDoInicio(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(linha, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = cores.tinta2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta3, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = aoConhecerApp) {
@@ -146,11 +149,11 @@ internal fun SecaoDoInicio(
     // Título de bloco em Bricolage Grotesque, como o `h2` dos mockups.
     Row(modifier.fillMaxWidth().padding(top = 10.dp, start = 2.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = cores.tinta,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(titulo, Modifier.weight(1f, fill = false).semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
         if (apoio != null) {
             Text(apoio, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = cores.tinta3,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         } else {
             Box(Modifier.weight(1f))
         }
@@ -177,7 +180,9 @@ internal fun CartaoDoInicio(
     Column(
         modifier.fillMaxWidth().clip(forma).background(cores.papel).border(1.dp, cores.linha, forma)
             .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar) else Modifier)
-            .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao } else Modifier)
+            // O cartão é lido de uma vez, como um item só.
+            .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao }
+                else Modifier.semantics(mergeDescendants = true) { })
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = conteudo
@@ -198,7 +203,7 @@ internal fun BotaoDaLinha(texto: String, primario: Boolean = false, aoTocar: () 
         contentAlignment = Alignment.Center
     ) {
         Text(texto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = if (primario) (if (cores.escuro) cores.papel else Color.White) else cores.tinta, maxLines = 1)
+            color = if (primario) cores.sobreAcento else cores.tinta, maxLines = 1)
     }
 }
 

@@ -1,6 +1,7 @@
 package br.com.saniflow.design
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -17,6 +18,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,7 +31,8 @@ import br.com.bopra.R
  *
  * O padrão da landing: fundo papel morno (`papel2`), cartões brancos com borda
  * `linha`, títulos grandes em Bricolage Grotesque e ação principal em `acento`.
- * A experiência padrão usa o tema claro em qualquer configuração do sistema.
+ * O tema segue o do sistema: claro por padrão e escuro quando o aparelho está
+ * no modo escuro, com as cores escuras de `design-system/tokens.json`.
  */
 @Immutable
 data class CoresSaniflow(
@@ -129,6 +133,13 @@ private val CoresEscuras = CoresSaniflow(
 
 val LocalCores = staticCompositionLocalOf { CoresClaras }
 
+/**
+ * Texto e ícone sobre `acento` cheio (botão primário, opção escolhida, selo
+ * crítico). No tema escuro o `acento` é claro, e o branco perderia o contraste
+ * de 4,5:1; a frente passa a ser o `papel` escuro.
+ */
+val CoresSaniflow.sobreAcento: Color get() = if (escuro) papel else Color.White
+
 /** Raios, espaçamentos e alturas mínimas de toque. */
 object Medidas {
     val raio1 = 10.dp
@@ -189,7 +200,7 @@ private val recorteDeLinha = LineHeightStyle(
     trim = LineHeightStyle.Trim.None
 )
 
-private val TipografiaSaniflow = Typography(
+private val TipografiaBase = Typography(
     // Título de tela e saudação: 34sp, a medida do celular no padrão da landing
     // (34 a 36 px). Bricolage Grotesque em 700 — o 800 da landing não vai no APK
     // — com o espaçamento negativo de −0,045 em.
@@ -251,9 +262,27 @@ private val TipografiaSaniflow = Typography(
     )
 )
 
+/**
+ * Quebra por palavra, nunca no meio dela, e sem hifenizar: com a letra do
+ * sistema em 1,5×, "Acompanhamento" saía partido em duas linhas. Títulos usam a
+ * quebra equilibrada de título; o resto, a de parágrafo.
+ */
+private fun TextStyle.porPalavra(titulo: Boolean = false) =
+    copy(lineBreak = if (titulo) LineBreak.Heading else LineBreak.Paragraph, hyphens = Hyphens.None)
+
+private val TipografiaSaniflow = with(TipografiaBase) {
+    copy(
+        displayMedium = displayMedium.porPalavra(true), displaySmall = displaySmall.porPalavra(true),
+        headlineMedium = headlineMedium.porPalavra(true), headlineSmall = headlineSmall.porPalavra(true),
+        titleLarge = titleLarge.porPalavra(true), titleMedium = titleMedium.porPalavra(), titleSmall = titleSmall.porPalavra(),
+        bodyLarge = bodyLarge.porPalavra(), bodyMedium = bodyMedium.porPalavra(), bodySmall = bodySmall.porPalavra(),
+        labelLarge = labelLarge.porPalavra(), labelMedium = labelMedium.porPalavra(), labelSmall = labelSmall.porPalavra()
+    )
+}
+
 @Composable
 fun TemaSaniflow(
-    escuro: Boolean = false,
+    escuro: Boolean = isSystemInDarkTheme(),
     conteudo: @Composable () -> Unit
 ) {
     val cores = if (escuro) CoresEscuras else CoresClaras

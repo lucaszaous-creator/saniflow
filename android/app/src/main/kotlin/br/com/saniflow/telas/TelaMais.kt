@@ -342,10 +342,9 @@ private fun LinhaDeMais(titulo: String, estado: String?, icone: ImageVector, aoT
     ) {
         IconeDaLinha(icone, cores.acento, cores.acentoFundo)
         Column(Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = cores.tinta,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = cores.tinta)
             estado?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cores.tinta4, modifier = Modifier.size(18.dp))
