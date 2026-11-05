@@ -77,44 +77,27 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-  // ---- Prévia ----
-  function exemplos(lotes, unidades) {
-    const agora = Date.now(), unidade = unidades[0]?.name || 'Cozinha Central', outra = unidades[1]?.name || unidade;
-    const lote = lotes.find(l => l.unit === unidade) || lotes[0];
-    return [
-      { id: 'demo-oc-1', _unitId: unidade, unit: unidade, categoria: 'CORPO_ESTRANHO', situacao: 'EM_INVESTIGACAO', descricao: 'Cliente encontrou um fio de cabelo no purê servido no almoço. Prato trocado na hora.',
-        ocorridoEmMillis: agora - 26 * 3600000, registradoEmMillis: agora - 25.5 * 3600000, autorNome: 'Rita Souza', lotesIds: lote ? [lote.id] : [],
-        lotes: lote ? [{ id: lote.id, codigo: lote.id, produto: lote.product }] : [], acaoCorretiva: 'Reforçar uso de touca na montagem dos pratos', acaoPrazoIso: hojeIso(),
-        notas: [{ id: 'n1', emMillis: agora - 20 * 3600000, autorNome: 'Ana Lima', situacao: 'EM_INVESTIGACAO', situacaoAnterior: 'ABERTA', texto: 'Separar o lote do purê e conversar com a equipe do turno.' }] },
-      { id: 'demo-oc-2', _unitId: outra, unit: outra, categoria: 'FALTA_ENERGIA_AGUA', situacao: 'ABERTA', descricao: 'Queda de energia das 14h às 15h20. Câmara fria ficou fechada o tempo todo.',
-        ocorridoEmMillis: agora - 5 * 3600000, registradoEmMillis: agora - 3.8 * 3600000, autorNome: 'Carlos Mendes', lotesIds: [], lotes: [], notas: [] },
-    ];
-  }
-
-  function create({ api, dialog, getAccount, getData, getUnits, getActiveUnit, pessoa, podeAbrir, abrirRecall, recarregar, toast, onChanged }) {
-    const demo = () => !getAccount();
-    let dono = null, selecionada = null, filtros = { unidade: 'all', categoria: 'all', situacao: 'abertas' }, previa = null, gravando = false, rascunho = null;
+  function create({ api, dialog, getAccount, getData, getUnits, getActiveUnit, podeAbrir, abrirRecall, recarregar, toast, onChanged }) {
+    let dono = null, selecionada = null, filtros = { unidade: 'all', categoria: 'all', situacao: 'abertas' }, gravando = false, rascunho = null;
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
-      dono = atual; selecionada = null; previa = null; rascunho = null;
+      dono = atual; selecionada = null; rascunho = null;
       filtros = { unidade: 'all', categoria: 'all', situacao: 'abertas' };
     }
-    const gestao = () => (demo() ? ['Responsável técnica', 'Nutricionista'].includes(pessoa()?.role) : getAccount()?.canManageUnits === true);
+    const gestao = () => getAccount()?.canManageUnits === true;
     const unidadesQueGravam = () => {
       const unidades = getUnits() || [];
-      if (demo()) return pessoa()?.role === 'Cliente' ? [] : unidades;
       const ids = getAccount()?.writeUnitsByModule?.ocorrencias || [];
       return unidades.filter(u => ids.includes(u.id));
     };
-    const podeGravar = unidadeId => unidadesQueGravam().some(u => (demo() ? u.name : u.id) === unidadeId);
-    const lotesDaUnidade = unidadeId => (getData().lots || []).filter(l => (demo() ? l.unit === unidadeId : l._unitId === unidadeId) && (demo() || l._recordId));
-    const chaveDoLote = l => (demo() ? l.id : l._recordId);
+    const podeGravar = unidadeId => unidadesQueGravam().some(u => u.id === unidadeId);
+    const lotesDaUnidade = unidadeId => (getData().lots || []).filter(l => l._unitId === unidadeId && l._recordId);
+    const chaveDoLote = l => l._recordId;
 
     function lista() {
       reiniciarSeTrocouConta();
-      if (demo()) { previa ??= exemplos(getData().lots || [], getUnits() || []); return previa; }
       return getData().ocorrencias || [];
     }
     const abertas = () => lista().filter(o => o.situacao !== 'ENCERRADA');
@@ -123,7 +106,7 @@
     function pendencias() {
       if (!gestao() || !podeAbrir('ocorrencias')) return [];
       const foco = getActiveUnit?.() || 'all';
-      return abertas().filter(o => demo() || foco === 'all' || o._unitId === foco).map(o => ({
+      return abertas().filter(o => foco === 'all' || o._unitId === foco).map(o => ({
         kind: 'Ocorrência', title: `${CATEGORIAS[o.categoria]?.rotulo || 'Ocorrência'} · ${o.descricao.slice(0, 60)}${o.descricao.length > 60 ? '…' : ''}`,
         sub: `registrada por ${o.autorNome} em ${dataHora(o.registradoEmMillis)}`, unit: o.unit, person: o.autorNome,
         status: o.situacao === 'ABERTA' ? (CATEGORIAS[o.categoria]?.grave ? 'Pendente: investigar hoje' : 'Aguardando investigação') : 'Em investigação',
@@ -134,7 +117,7 @@
     function abrir(id) { reiniciarSeTrocouConta(); selecionada = id; }
 
     function filtradas() {
-      const foco = !demo() && getActiveUnit?.() && getActiveUnit() !== 'all' ? getActiveUnit() : null;
+      const foco = getActiveUnit?.() && getActiveUnit() !== 'all' ? getActiveUnit() : null;
       return lista().filter(o => (!foco || o._unitId === foco)
         && (filtros.unidade === 'all' || o._unitId === filtros.unidade)
         && (filtros.categoria === 'all' || o.categoria === filtros.categoria)
@@ -148,7 +131,7 @@
       const podeRegistrar = unidadesQueGravam().length > 0;
       const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Ocorrências e reclamações</h1><p>Reclamações de clientes, suspeitas de DTA, corpo estranho e falta de energia ou água. A equipe registra; a responsável técnica investiga e encerra com a conclusão.</p></div><div class="page-header-actions">${podeRegistrar ? '<button class="button button-primary button-small" type="button" data-ocorrencia-nova>Registrar ocorrência</button>' : ''}</div></header>`;
       const resumo = `<div class="metrics-row ocorrencias-resumo">${['ABERTA', 'EM_INVESTIGACAO', 'ENCERRADA'].map(s => `<article class="card metric-card kpi${s === 'ABERTA' && conta(s) ? ' kpi-warn' : ''}"><div class="metric-top"><span>${SITUACOES[s].rotulo === 'Encerrada' ? 'Encerradas' : SITUACOES[s].rotulo === 'Aberta' ? 'Abertas' : 'Em investigação'}</span></div><strong class="metric-value">${conta(s)}</strong><div class="metric-foot">${s === 'ABERTA' ? 'esperam a investigação' : s === 'EM_INVESTIGACAO' ? 'com a responsável técnica' : 'com conclusão registrada'}</div></article>`).join('')}</div>`;
-      const opcoesUnidade = `<option value="all">Todas as unidades</option>${unidades.map(u => { const v = demo() ? u.name : u.id; return `<option value="${esc(v)}" ${filtros.unidade === v ? 'selected' : ''}>${esc(u.name)}</option>`; }).join('')}`;
+      const opcoesUnidade = `<option value="all">Todas as unidades</option>${unidades.map(u => { const v = u.id; return `<option value="${esc(v)}" ${filtros.unidade === v ? 'selected' : ''}>${esc(u.name)}</option>`; }).join('')}`;
       const filtrosHtml = `<section class="card card-pad ocorrencias-filtros" aria-label="Filtros das ocorrências"><div class="grid-three">
         <label class="field-label">Unidade<select data-ocorrencia-filtro="unidade">${opcoesUnidade}</select></label>
         <label class="field-label">Categoria<select data-ocorrencia-filtro="categoria"><option value="all">Todas as categorias</option>${Object.entries(CATEGORIAS).map(([k, c]) => `<option value="${k}" ${filtros.categoria === k ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select></label>
@@ -163,7 +146,7 @@
       const tabela = `<section class="card" aria-labelledby="ocorrencias-lista-titulo"><div class="card-heading card-heading-bar"><div><h2 id="ocorrencias-lista-titulo">Ocorrências</h2></div><div class="card-tags"><span class="status-pill">${plural(itens.length, 'ocorrência', 'ocorrências')}</span></div></div>
         ${itens.length ? `<div class="table-wrap"><table class="ocorrencias-tabela"><thead><tr><th>QUANDO</th><th>CATEGORIA</th><th>UNIDADE</th><th>REGISTRADA POR</th><th>SITUAÇÃO</th><th><span class="visually-hidden">Abrir</span></th></tr></thead><tbody>${linhas}</tbody></table></div>` : vazio}</section>`;
       const atual = selecionada ? todas.find(o => o.id === selecionada) : null;
-      return `${cabecalho}${resumo}${filtrosHtml}${atual ? detalhe(atual) : ''}${tabela}${demo() ? '<div class="callout"><b>Prévia.</b> As ocorrências são ilustrativas e nada é gravado no servidor.</div>' : ''}`;
+      return `${cabecalho}${resumo}${filtrosHtml}${atual ? detalhe(atual) : ''}${tabela}`;
     }
 
     function linhaDoTempo(o) {
@@ -240,23 +223,9 @@
       } finally { gravando = false; }
     }
 
-    // Prévia: o mesmo efeito, só na memória da página.
-    function naPrevia(o, mudanca) {
-      const quem = pessoa()?.name || 'Equipe', agora = Date.now(), nota = { id: uuid(), emMillis: agora, autorNome: quem };
-      if (mudanca.novaNota) nota.texto = mudanca.novaNota.trim();
-      if (mudanca.situacao && mudanca.situacao !== o.situacao) Object.assign(nota, { situacao: mudanca.situacao, situacaoAnterior: o.situacao });
-      if (mudanca.lotesIds) nota.lotesIds = mudanca.lotesIds;
-      if (Object.hasOwn(mudanca, 'acaoCorretiva')) Object.assign(nota, { acaoCorretiva: mudanca.acaoCorretiva, acaoPrazoIso: mudanca.acaoPrazoIso ?? null });
-      const { novaNota, ...resto } = mudanca;
-      Object.assign(o, resto, { notas: [...(o.notas || []), nota] });
-      if (mudanca.lotesIds) o.lotes = mudanca.lotesIds.map(id => { const l = (getData().lots || []).find(x => x.id === id); return { id, codigo: id, produto: l?.product || '' }; });
-      if (mudanca.situacao === 'ENCERRADA') Object.assign(o, { encerradaPorNome: quem, encerradaEmMillis: agora });
-    }
-
     /** No diálogo o erro aparece no próprio formulário (`lancar`); fora dele, num aviso. */
     async function atualizar(mudanca, sucesso, { lancar = false } = {}) {
       const o = atual(); if (!o) return false;
-      if (demo()) { naPrevia(o, mudanca); toast(`${sucesso} Na prévia nada é gravado no servidor.`); onChanged(); return true; }
       try { return await enviar({ registroId: o._recordId, tipo: 'atualizacao', corpo: { unidadeId: o._unitId, ...mudanca }, versaoBase: o._version, sucesso }); }
       catch (error) { if (lancar) throw error; toast(error.message, 'error'); onChanged(); return false; }
     }
@@ -297,10 +266,10 @@
       const unidades = unidadesQueGravam();
       if (!unidades.length) { toast('Seu perfil não registra ocorrências nesta conta.', 'error'); return; }
       // O id nasce agora e fica com o rascunho até o servidor aceitar (C1).
-      if (!rascunho || rascunho.dono !== dono) rascunho = { dono, id: uuid(), registradoEmMillis: Date.now(), unidade: (getActiveUnit?.() && getActiveUnit() !== 'all' && !demo() ? getActiveUnit() : (demo() ? unidades[0].name : unidades[0].id)), categoria: '', descricao: '', quando: paraCampoLocal(Date.now()), lotes: [] };
+      if (!rascunho || rascunho.dono !== dono) rascunho = { dono, id: uuid(), registradoEmMillis: Date.now(), unidade: (getActiveUnit?.() && getActiveUnit() !== 'all' ? getActiveUnit() : unidades[0].id), categoria: '', descricao: '', quando: paraCampoLocal(Date.now()), lotes: [] };
       const r = rascunho;
       const opcoesLotes = unidade => lotesDaUnidade(unidade).slice(0, 40).map(l => `<label class="check-row"><input type="checkbox" name="lotes" value="${esc(chaveDoLote(l))}" ${r.lotes.includes(chaveDoLote(l)) ? 'checked' : ''}> <span><b>${esc(l.id)}</b> · ${esc(l.product)} · produzido em ${esc(dataBr(l.prepared))}</span></label>`).join('') || '<p class="muted">Nenhum lote recente nesta unidade.</p>';
-      const corpo = `<label class="field-label">Unidade<select name="unidade" required>${unidades.map(u => { const v = demo() ? u.name : u.id; return `<option value="${esc(v)}" ${r.unidade === v ? 'selected' : ''}>${esc(u.name)}</option>`; }).join('')}</select></label>
+      const corpo = `<label class="field-label">Unidade<select name="unidade" required>${unidades.map(u => { const v = u.id; return `<option value="${esc(v)}" ${r.unidade === v ? 'selected' : ''}>${esc(u.name)}</option>`; }).join('')}</select></label>
         <fieldset class="ocorrencia-categorias"><legend>Categoria</legend>${Object.entries(CATEGORIAS).map(([k, c]) => `<label class="ocorrencia-categoria"><input type="radio" name="categoria" value="${k}" ${r.categoria === k ? 'checked' : ''}><span><b>${esc(c.rotulo)}</b><small>${esc(c.ajuda)}</small></span></label>`).join('')}</fieldset>
         <label class="field-label">Quando aconteceu<input type="datetime-local" name="quando" value="${esc(r.quando)}" max="${esc(paraCampoLocal(Date.now() + TOLERANCIA_DO_FUTURO_MS))}" required></label>
         <label class="field-label">O que aconteceu<textarea name="descricao" rows="4" maxlength="${MAXIMO_DE_TEXTO}" required placeholder="Ex.: cliente achou um fio de cabelo na salada do almoço; prato trocado na hora">${esc(r.descricao)}</textarea></label>
@@ -312,13 +281,7 @@
         const problema = erroNoRegistro(r.categoria || null, r.descricao, Number.isFinite(ocorridoEmMillis) ? ocorridoEmMillis : -1, Date.now(), r.lotes);
         if (problema) return mensagem(problema);
         const corpoDoRegistro = { id: r.id, unidadeId: r.unidade, categoria: r.categoria, descricao: r.descricao.trim(), ocorridoEmMillis, registradoEmMillis: r.registradoEmMillis,
-          situacao: 'ABERTA', lotesIds: r.lotes, autorId: getAccount()?.id || null, autorNome: getAccount()?.name || pessoa()?.name || null };
-        if (demo()) {
-          const unidade = (getUnits() || []).find(u => u.name === r.unidade);
-          previa.unshift({ ...corpoDoRegistro, id: r.id, _unitId: r.unidade, unit: unidade?.name || r.unidade, autorNome: pessoa()?.name || 'Equipe', notas: [],
-            lotes: r.lotes.map(id => { const l = (getData().lots || []).find(x => x.id === id); return { id, codigo: id, produto: l?.product || '' }; }) });
-          selecionada = r.id; rascunho = null; toast('Ocorrência registrada. Na prévia nada é gravado no servidor.'); onChanged(); return null;
-        }
+          situacao: 'ABERTA', lotesIds: r.lotes, autorId: getAccount()?.id || null, autorNome: getAccount()?.name || null };
         try {
           await enviar({ registroId: r.id, tipo: 'criacao', corpo: corpoDoRegistro, versaoBase: 0, sucesso: 'Ocorrência registrada. A gestão foi avisada pelas pendências.' });
         } catch (error) { return error.message; }

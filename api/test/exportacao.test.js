@@ -143,24 +143,6 @@ test('tudo do período sai em .zip com LEIA-ME e uma planilha por área visível
   for(const arquivo of ['temperaturas.csv','resfriamentos.csv','lotes-e-baixas.csv','visitas.csv','nao-conformidades.csv','documentos.csv','agenda.csv','LEIA-ME.txt'])assert.ok(texto.includes(arquivo),arquivo);
   assert.ok(texto.includes('- temperaturas.csv: Temperaturas, 2 registros'));
   assert.ok(texto.includes('Organização: Consultoria Teste'));
-  assert.ok(!texto.includes('DADOS ILUSTRATIVOS'));
-});
-
-test('na demonstração, perfil de uma unidade só exporta a própria unidade e o arquivo avisa que é ilustrativo',async()=>{
-  const dados={...dadosDaConta(),units:[{id:'CC',name:'Cozinha Central'},{id:'RS',name:'Restaurante Sabor'}],
-    temperatures:[{time:'09:20',equipment:'Câmara fria 01',unit:'Cozinha Central',value:3.2,person:'Ana',status:'Dentro da faixa'},{time:'Ontem · 15:05',equipment:'Balcão',unit:'Restaurante Sabor',value:7.1,person:'Marina',status:'Acompanhar'}]};
-  const e=exportador(await portal(),{conta:null,dados,unidades:[{id:'RS',name:'Restaurante Sabor'}]});
-  const {nome,planilhas}=e.montar(['temperaturas'],{unidade:'all',de:'',ate:''},false);
-  const linhas=linhasDoCsv(planilhas[0].texto);
-  assert.equal(linhas.length,2,'só a unidade do perfil');
-  assert.ok(linhas[1].includes('"Restaurante Sabor";"RS";"Balcão"'));
-  assert.equal(nome,'bopra-demonstracao-temperaturas-todas-as-unidades.csv');
-  await e.carregarResfriamentos();
-  const pacote=e.montar(e.areas(),{unidade:'all',de:'',ate:''},true);
-  const texto=new TextDecoder().decode(new Uint8Array(await pacote.blob.arrayBuffer()));
-  assert.ok(texto.includes('DADOS ILUSTRATIVOS DA DEMONSTRAÇÃO'));
-  assert.ok(texto.includes('Molho bechamel'),'resfriamento de exemplo da unidade do perfil');
-  assert.ok(!texto.includes('Arroz cozido'),'resfriamento de exemplo de outra unidade fica de fora');
 });
 
 // ---- Rota dos resfriamentos ----

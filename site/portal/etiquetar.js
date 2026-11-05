@@ -97,7 +97,6 @@
       const filtros = [['mais', 'Mais usados'], ['todas', 'Todas'], ...cats.map(c => [c, c])];
       const vis = visiveis(lista), n = total(), formatos = window.BopraEtiquetas?.regras?.FORMATOS || {};
       const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Etiquetar</h1><p>Escolha o que foi produzido. A validade sai da regra de cada produto, e todas as etiquetas saem de uma vez.</p></div></header>`;
-      if (!conta()) return `${cabecalho}<section class="card card-pad"><p class="empty-state"><b>Entre com a sua conta para etiquetar</b>Na demonstração não há produtos cadastrados para gerar lotes.</p></section>`;
       if (!lista.length) return `${cabecalho}<section class="card card-pad"><p class="empty-state"><b>Nenhum produto para etiquetar</b>Cadastre os produtos da unidade em Produtos, com a categoria e o prazo de cada conservação.</p></section>`;
       return `${cabecalho}<div class="et-layout">
         <section class="et-catalogo" aria-label="Produtos">

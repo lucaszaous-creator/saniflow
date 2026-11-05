@@ -11,7 +11,7 @@
     "test:api": "npm --prefix api test",
     "test:publicacao": "node --test ferramentas/testar-publicacao.mjs",
     "publicar:site": "node ferramentas/publicar-site.mjs",
-    "check:site": "python3 ferramentas/conferir-design.py && python3 ferramentas/conferir-telas.py && python3 ferramentas/conferir-espelho.py && python3 ferramentas/conferir-etiqueta.py && python3 ferramentas/conferir-kotlin.py && python3 ferramentas/conferir-swift.py && python3 ferramentas/conferir-promessas.py && python3 ferramentas/conferir-layout.py",
+    "check:site": "python3 ferramentas/conferir-design.py && python3 ferramentas/conferir-telas.py && python3 ferramentas/conferir-espelho.py && python3 ferramentas/conferir-etiqueta.py && python3 ferramentas/conferir-kotlin.py && python3 ferramentas/conferir-swift.py && python3 ferramentas/conferir-promessas.py && python3 ferramentas/conferir-layout.py && python3 ferramentas/conferir-sem-demonstracao.py",
     "design:sync": "python3 ferramentas/sincronizar-design.py",
     "test:e2e": "e2e run"
   },

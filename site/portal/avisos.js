@@ -10,41 +10,20 @@
     ['validades', 'Validades do dia', 'Todo dia às 7h, quando há lote vencido ou vencendo até amanhã.'],
     ['semanal', 'Resumo da semana', 'Segunda às 7h: visitas, não conformidades, temperaturas e onde agir primeiro.'],
   ];
-  // Números de exemplo da prévia comercial, no mesmo formato da API.
-  const EXEMPLO = {
-    visitas: { encerradas: 6, media: 84 }, naoConformidades: { abertas: 4, concluidas: 3, atrasadas: 1 },
-    temperaturas: { leituras: 212, foraDaFaixa: 3, semAcao: 1 }, descartes: 2,
-    atencao: [{ unidade: 'Restaurante Central', motivos: ['1 não conformidade atrasada', '1 leitura fora da faixa sem ação'] }],
-  };
-
   const dataCurta = iso => { const [, m, d] = String(iso || '').split('-'); return d && m ? `${d}/${m}` : ''; };
-  function semanaPassada() {
-    const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
-    const de = new Date(hoje); de.setDate(hoje.getDate() - ((hoje.getDay() + 6) % 7) - 7);
-    const ate = new Date(de); ate.setDate(de.getDate() + 6);
-    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { de: iso(de), ate: iso(ate) };
-  }
-
-  function create({ api, getAccount, demoName, toast, onChanged }) {
+  function create({ api, getAccount, toast, onChanged }) {
     let dono = null, avisos = null, previa = null, carregando = false, falha = '', salvando = '';
-    const demo = () => !getAccount();
-    const gestao = () => demo() || getAccount()?.canManageUnits === true;
+    const gestao = () => getAccount()?.canManageUnits === true;
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; avisos = null; previa = null; falha = ''; carregando = false; salvando = '';
-      if (demo()) {
-        avisos = { temperatura: true, validades: true, semanal: true, recebe: true };
-        const resumo = { ...semanaPassada(), ...EXEMPLO };
-        previa = { resumo, assunto: `Semana ${dataCurta(resumo.de)} a ${dataCurta(resumo.ate)} em ${demoName()}: 1 unidade pede atenção` };
-      }
     }
 
     async function carregar() {
       reiniciarSeTrocouConta();
-      if (demo() || avisos || carregando) return;
+      if (avisos || carregando) return;
       carregando = true; const pedido = dono;
       try {
         const lidos = await api.loadAlerts();
@@ -78,8 +57,7 @@
             <h3 class="digest-heading">Onde agir primeiro</h3>
             ${atencao}
           </div>
-          ${demo() ? '<p class="field-hint">Na prévia comercial os números são de exemplo.</p>'
-            : vazia ? '<p class="field-hint" data-digest-empty>Essa semana não teve registro nenhum, então o e-mail não seria enviado.</p>'
+          ${vazia ? '<p class="field-hint" data-digest-empty>Essa semana não teve registro nenhum, então o e-mail não seria enviado.</p>'
             : '<p class="field-hint">Mesmos números do e-mail de segunda.</p>'}
         </figure>`;
     }
@@ -113,7 +91,7 @@
         const rotulo = OPCOES.find(o => o[0] === chave)[1];
         salvando = chave; avisos = { ...avisos, ...proximo };
         try {
-          if (!demo()) avisos = await api.saveAlerts(proximo);
+          avisos = await api.saveAlerts(proximo);
           toast(`${rotulo}: ${proximo[chave] ? 'você vai receber' : 'você não vai mais receber'}.`);
         } catch (error) {
           avisos = anterior; salvando = ''; onChanged();

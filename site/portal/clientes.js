@@ -15,46 +15,26 @@
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const rotuloDoMes = ym => { const [a, m] = ym.split('-'); return `${MES[Number(m) - 1]}/${a.slice(2)}`; };
 
-  function exemplo(units) {
-    const c1 = uuid(), c2 = uuid(), mes = hojeIso().slice(0, 7), ano = hojeIso().slice(0, 4);
-    const u = units.map(x => x.id);
-    return {
-      clientes: [
-        { id: c1, nome: 'Rede Sabor Bom', documento: '12345678000190', contatoNome: 'Marta Lima', contatoEmail: 'compras@saborbom.example', contatoTelefone: '(11) 3000-1000', observacoes: '', ativo: true, versao: 1, unidades: u.slice(0, 2) },
-        { id: c2, nome: 'Hospital Vida', documento: '', contatoNome: 'Paulo Reis', contatoEmail: '', contatoTelefone: '', observacoes: '', ativo: true, versao: 1, unidades: u.slice(2, 3) },
-      ],
-      contratos: [
-        { id: uuid(), clienteId: c1, titulo: 'Assessoria mensal', inicio: `${ano}-01-01`, fim: `${ano}-12-31`, valorMensalCentavos: 420000, visitasPorMes: 4, horasPorMes: 16, renovacaoAutomatica: true, observacoes: '', ativo: true, versao: 1 },
-        { id: uuid(), clienteId: c2, titulo: 'Responsabilidade técnica', inicio: '2025-11-15', fim: null, valorMensalCentavos: 280000, visitasPorMes: 2, horasPorMes: 8, renovacaoAutomatica: false, observacoes: '', ativo: true, versao: 1 },
-      ],
-      horas: [{ id: uuid(), clienteId: c1, unidadeId: null, data: hojeIso(), minutos: 90, tipo: 'documentacao', descricao: 'Revisão do manual de boas práticas', versao: 1 }],
-      visitasPorMes: [{ clienteId: c1, mes, visitas: 3, minutos: 610 }, { clienteId: c2, mes, visitas: 1, minutos: 150 }],
-      fornecedores: [],
-    };
-  }
-
   function create({ api, dialog, getAccount, getUnits, toast, onChanged, paraRelatorio }) {
     let dono = null, g = null, carregando = false, falha = '', ultimoCliente = null, aba = 'clientes';
-    const demo = () => !getAccount();
     // CPF e CNPJ só existem para empresas no Brasil (api/src/paises.js).
     const temCnpj = () => { const r = getAccount()?.region; return !r || r.servicos?.includes('cnpj') === true; };
     const unidades = () => getUnits() || [];
     const nomeDaUnidade = id => unidades().find(u => u.id === id)?.name || 'Unidade';
     // Aba Financeiro (financeiro.js, varredura G13): cobranças, despesas, margem e proposta/contrato em PDF.
-    const financeiro = window.BopraFinanceiro?.create({ api, dialog, toast, onChanged, getAccount, demo, gestao: () => g, nomeDaUnidade,
-      paraRelatorio: paraRelatorio || (async () => ({})), organizacao: () => (getAccount() ? (getAccount().organization?.nome || getAccount().organization?.name || 'Consultoria') : 'Consultoria Nutri+ (prévia)') });
+    const financeiro = window.BopraFinanceiro?.create({ api, dialog, toast, onChanged, getAccount, gestao: () => g, nomeDaUnidade,
+      paraRelatorio: paraRelatorio || (async () => ({})), organizacao: () => getAccount()?.organization?.nome || getAccount()?.organization?.name || 'Consultoria' });
     const abas = () => (financeiro ? `<div class="client-tabs" role="tablist" aria-label="Clientes e contratos">${[['clientes', 'Clientes'], ['financeiro', 'Financeiro']].map(([v, r]) => `<button type="button" role="tab" class="client-tab" data-client-tab="${v}" aria-selected="${aba === v}" tabindex="${aba === v ? 0 : -1}">${r}</button>`).join('')}</div>` : '');
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; g = null; falha = ''; carregando = false;
-      if (demo()) g = { ...exemplo(unidades()), etapas: [] };
     }
 
     async function carregar(forcar = false) {
       reiniciarSeTrocouConta();
-      if (demo() || carregando || (g && !forcar)) return;
+      if (carregando || (g && !forcar)) return;
       carregando = true; const pedido = dono;
       try {
         const [lido, etapas] = await Promise.all([api.loadManagement(), api.loadImplementation().catch(() => [])]);
@@ -128,7 +108,7 @@
         <section class="card"><div class="table-wrap"><table class="client-table"><caption class="visually-hidden">Clientes e o mês atual</caption>
           <thead><tr><th>CLIENTE</th><th>CONTRATO</th><th>VISITAS NO MÊS</th><th>HORAS NO MÊS</th><th>VALOR POR HORA</th><th><span class="visually-hidden">Ação</span></th></tr></thead>
           <tbody>${linhas || vazio}</tbody></table></div></section>
-        <p class="field-hint client-foot">Horas no mês somam o tempo das visitas encerradas (do início ao encerramento) e os lançamentos manuais. Valor por hora é o valor do contrato dividido pelas horas do mês.${demo() ? ' Na prévia os números são de exemplo.' : ''}</p>`;
+        <p class="field-hint client-foot">Horas no mês somam o tempo das visitas encerradas (do início ao encerramento) e os lançamentos manuais. Valor por hora é o valor do contrato dividido pelas horas do mês.</p>`;
     }
 
     // ── Diálogos ───────────────────────────────────────────────────────────
@@ -156,12 +136,6 @@
     const campo = (rotulo, nome, valor = '', extra = '') => `<label class="field-label">${esc(rotulo)}<input name="${nome}" value="${esc(valor)}" ${extra}></label>`;
 
     async function gravar(tipo, registro, versao, dados) {
-      if (demo()) {
-        const lista = { clientes: g.clientes, contratos: g.contratos, horas: g.horas }[tipo];
-        const novo = { ...registro, ...dados, id: registro.id, versao: versao + 1 };
-        const i = lista.findIndex(r => r.id === registro.id); if (i >= 0) lista[i] = novo; else lista.push(novo);
-        return novo;
-      }
       const salvo = await api.saveManagement(tipo, registro.id, versao, dados);
       await carregar(true);
       return salvo;
@@ -186,7 +160,6 @@
         if (documento && ![11, 14].includes(documento.length)) throw new Error('CPF tem 11 dígitos e CNPJ, 14.');
         const dados = { nome, documento, contatoNome: f.get('contatoNome') || '', contatoEmail: f.get('contatoEmail') || '', contatoTelefone: f.get('contatoTelefone') || '',
           observacoes: f.get('observacoes') || '', ativo: cliente ? f.get('ativo') === 'on' : true, unidades: f.getAll('unidades').map(String) };
-        if (demo()) for (const x of g.clientes) if (x.id !== c.id) x.unidades = x.unidades.filter(u => !dados.unidades.includes(u));
         await gravar('clientes', c, c.versao, dados);
         ultimoCliente = c.id;
         toast(cliente ? 'Cliente atualizado.' : 'Cliente cadastrado.'); onChanged();
@@ -196,8 +169,7 @@
         const erro = dialog.querySelector('[data-client-error]');
         if (!window.confirm(`Excluir ${c.nome}? Só é possível quando o cliente não tem contrato nem horas.`)) return;
         try {
-          if (demo()) { if (g.contratos.some(k => k.clienteId === c.id) || g.horas.some(h => h.clienteId === c.id)) throw new Error('Este cliente tem contrato ou horas. Marque como inativo em vez de excluir.'); g.clientes = g.clientes.filter(x => x.id !== c.id); }
-          else { await api.deleteManagement('cliente', c.id, c.versao); await carregar(true); }
+          await api.deleteManagement('cliente', c.id, c.versao); await carregar(true);
           dialog.close(); toast('Cliente excluído.'); onChanged();
         } catch (error) { erro.textContent = error.message; erro.hidden = false; }
       });
@@ -310,11 +282,6 @@
     }
 
     async function gravarEtapa(id, versao, dados) {
-      if (demo()) {
-        const atual = g.etapas.find(e => e.id === id), concluida = 'concluida' in dados ? dados.concluida : Boolean(atual?.concluidaEmMillis);
-        const nova = { ...atual, ...dados, id, versao: versao + 1, concluidaEmMillis: concluida ? (atual?.concluidaEmMillis || Date.now()) : null, concluidaPorNome: concluida ? 'Você' : null, sugestao: null };
-        delete nova.concluida; g.etapas = [...g.etapas.filter(e => e.id !== id), nova]; return;
-      }
       await api.saveImplementation(id, versao, dados);
       g = { ...g, etapas: await api.loadImplementation() };
     }

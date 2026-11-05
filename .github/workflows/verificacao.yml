@@ -119,6 +119,11 @@ jobs:
       - name: Conferir que nada estoura no layout
         run: python3 ferramentas/conferir-layout.py
 
+      # O portal só abre com conta: nenhum ramo, texto ou dado da antiga
+      # demonstração volta ao JavaScript publicado.
+      - name: Conferir que o portal não tem sobra de demonstração
+        run: python3 ferramentas/conferir-sem-demonstracao.py
+
       # As regras do CI do CLAUDE.md: limite de 10 minutos, filtro por área no
       # `if:` de cada job, artefato curto e só em falha, nenhum --retries.
       - name: Conferir as regras do CI

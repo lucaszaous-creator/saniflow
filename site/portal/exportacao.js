@@ -116,18 +116,8 @@
   }
   const slug = texto => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'unidade';
 
-  // Resfriamentos de exemplo para a prévia comercial (horários relativos a agora).
-  function resfriamentosDeExemplo(agora = Date.now()) {
-    const h = 3600000;
-    return [
-      { id: 'demo-resfriamento-1', unitName: 'Cozinha Central', product: 'Arroz cozido', lotCode: 'SF-0925-02', lotId: '', startedAt: agora - 26 * h, initial: 68, target: 10, limitHours: 2, readings: [{ at: agora - 25.5 * h, temperature: 31.4 }, { at: agora - 25 * h, temperature: 9.6 }], concludedAt: agora - 25 * h, person: 'Ana Nogueira' },
-      { id: 'demo-resfriamento-2', unitName: 'Restaurante Sabor', product: 'Molho bechamel', lotCode: 'L-0924-07', lotId: '', startedAt: agora - 50 * h, initial: 72, target: 10, limitHours: 2, readings: [{ at: agora - 49 * h, temperature: 24.8 }, { at: agora - 47.5 * h, temperature: 9.8 }], concludedAt: agora - 47.5 * h, person: 'Marina Costa' },
-    ];
-  }
-
   function create({ api, dialog, toast, getAccount, getData, getUnits, getActiveUnit, podeVer, pessoa, organizacao }) {
     let resfriamentos = null, carregandoResfriamentos = null, falhaResfriamentos = '', dono = null;
-    const demo = () => !getAccount();
     // Só as áreas cujas telas a pessoa já abre; sem o plano de ação, a NC sai sem as colunas da ação.
     const areasVisiveis = () => AREAS.filter(([, , , tela]) => podeVer(tela))
       .map(area => (area[0] === 'naoConformidades' && !podeVer('actions') ? [area[0], area[1], 'Não conformidades', area[3], area[4]] : area));
@@ -135,13 +125,12 @@
     const veCusto = () => getAccount()?.canSeeCosts === true;
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; resfriamentos = null; carregandoResfriamentos = null; falhaResfriamentos = '';
     }
     function carregarResfriamentos() {
       reiniciarSeTrocouConta();
-      if (demo()) { resfriamentos = resfriamentosDeExemplo(); return Promise.resolve(resfriamentos); }
       if (resfriamentos) return Promise.resolve(resfriamentos);
       if (carregandoResfriamentos) return carregandoResfriamentos;
       const pedido = dono;
@@ -155,20 +144,18 @@
     // Unidades que a pessoa já vê no portal (a conta traz só as autorizadas).
     function unidades() { return (getUnits() || []).map(u => ({ id: String(u.id), nome: u.name })); }
     function idDaUnidade(item) {
-      if (!demo()) return String(item._unitId || item.unitId || '');
-      return unidades().find(u => u.nome === (item.unit || item.unitName))?.id || '';
+      return String(item._unitId || item.unitId || '');
     }
 
     // ---- Linhas por área: cada uma devolve {quando (ISO do período), ordem, celulas} ----
     function linhasDe(chave, agora) {
-      const data = getData(), conta = !demo(), hoje = isoDeMillis(agora), ontem = somarDias(hoje, -1);
+      const data = getData(), hoje = isoDeMillis(agora);
       const nomeDaUnidade = item => item.unit || item.unitName || '';
       if (chave === 'temperaturas') {
-        return (data.temperatures || []).map((t, i) => {
-          let dia = t.date, hora = t.time;
-          if (!conta) { const m = /(\d{2}:\d{2})/.exec(String(t.time || '')); hora = m ? m[1] : ''; dia = /^ontem/i.test(String(t.time || '')) ? ontem : hoje; }
+        return (data.temperatures || []).map(t => {
+          const dia = t.date, hora = t.time;
           const resultado = t.status === 'Acompanhar' ? 'Fora da faixa' : (t.status || 'Sem avaliação');
-          return { item: t, quando: dia, ordem: `${dia} ${hora}`, celulas: [t._recordId || `demo-temperatura-${i + 1}`, nomeDaUnidade(t), idDaUnidade(t), t.equipment, t._equipmentId || '', dataHoraDeTexto(dia, hora),
+          return { item: t, quando: dia, ordem: `${dia} ${hora}`, celulas: [t._recordId || '', nomeDaUnidade(t), idDaUnidade(t), t.equipment, t._equipmentId || '', dataHoraDeTexto(dia, hora),
             numero(t.value), numero(t.minimum), numero(t.maximum), resultado, t.person, t.correction || '', t.correctionBy || '', t.correctionAt ? dataHoraDeMillis(t.correctionAt) : ''] };
         });
       }
@@ -186,7 +173,7 @@
         const baixas = data.disposals || [];
         const custo = veCusto();
         return (data.lots || []).map(l => {
-          const b = conta ? baixas.find(d => d.id && d.id === l._recordId) : baixas.find(d => d.lot === l.id && d.unit === l.unit);
+          const b = baixas.find(d => d.id && d.id === l._recordId);
           const datas = [l.prepared, b?.date].filter(Boolean);
           const celulas = [l._recordId || l.id, l.id, nomeDaUnidade(l), idDaUnidade(l), l.product, dataDeIso(l.prepared), dataDeIso(l.expires), numero(l._quantidade, 2), l.owner || l.person || '', l.status || '',
             b ? dataDeIso(b.date) : '', b?.reason || '', b ? simOuNao(b.isLoss ?? /descarte|vencid|dano|contamina/i.test(b.reason || '')) : '', b ? numero(b.quantity, 2) : '', b?.measure || '', b?.person || '', b?.notes || ''];
@@ -195,32 +182,29 @@
         });
       }
       if (chave === 'visitas') {
-        return (data.routines || []).map((v, i) => {
-          const dia = conta ? v._date : hoje;
+        return (data.routines || []).map(v => {
+          const dia = v._date;
           const respostas = Array.isArray(v.answers) ? v.answers : [];
-          const naoConformes = conta ? respostas.filter(a => a.response === 'Não conforme').length : '';
-          return { item: v, quando: dia, ordem: `${dia} ${v.time || ''}`, celulas: [v._recordId || `demo-visita-${i + 1}`, nomeDaUnidade(v), idDaUnidade(v), v.name, dataHoraDeTexto(dia, v.time), v.person || '', v.status || '',
-            Number.isFinite(v.score) ? numero(v.score, 0) : '', numero(v.done || 0, 0), naoConformes === '' ? '' : numero(naoConformes, 0)] };
+          const naoConformes = respostas.filter(a => a.response === 'Não conforme').length;
+          return { item: v, quando: dia, ordem: `${dia} ${v.time || ''}`, celulas: [v._recordId || '', nomeDaUnidade(v), idDaUnidade(v), v.name, dataHoraDeTexto(dia, v.time), v.person || '', v.status || '',
+            Number.isFinite(v.score) ? numero(v.score, 0) : '', numero(v.done || 0, 0), numero(naoConformes, 0)] };
         });
       }
       if (chave === 'naoConformidades') {
-        const acoes = data.actions || [];
         const comAcao = veAcoes();
         return (data.issues || []).map(nc => {
-          const acao = conta ? null : acoes.find(a => a.source === `NC #${nc.id}`);
-          const celulas = [nc._recordId || nc.id, nomeDaUnidade(nc), idDaUnidade(nc), nc.title, nc.section || '', nc.severity || '', dataDeIso(nc.date), nc.person || '', dataDeIso(nc.due || acao?.due), nc.status || ''];
+          const celulas = [nc._recordId || nc.id, nomeDaUnidade(nc), idDaUnidade(nc), nc.title, nc.section || '', nc.severity || '', dataDeIso(nc.date), nc.person || '', dataDeIso(nc.due), nc.status || ''];
           if (comAcao) {
-            if (conta) celulas.push(nc._actionText || '', nc._execution || '', nc._executionAt ? dataHoraDeMillis(nc._executionAt) : '', ({ EFICAZ: 'Eficaz', NAO_EFICAZ: 'Não eficaz' })[nc._efficacy] || nc._efficacy || '', nc._verification || '', nc._verificationAt ? dataHoraDeMillis(nc._verificationAt) : '', nc._porQue || '', nc._onde || '', nc._como || '');
-            else celulas.push(acao?.title || '', '', '', '', '', '', '', '', '');
-            if (veCusto()) celulas.push(conta && Number.isInteger(nc._custoCentavos) ? numero(nc._custoCentavos / 100, 2) : '');
+            celulas.push(nc._actionText || '', nc._execution || '', nc._executionAt ? dataHoraDeMillis(nc._executionAt) : '', ({ EFICAZ: 'Eficaz', NAO_EFICAZ: 'Não eficaz' })[nc._efficacy] || nc._efficacy || '', nc._verification || '', nc._verificationAt ? dataHoraDeMillis(nc._verificationAt) : '', nc._porQue || '', nc._onde || '', nc._como || '');
+            if (veCusto()) celulas.push(Number.isInteger(nc._custoCentavos) ? numero(nc._custoCentavos / 100, 2) : '');
           }
           celulas.push(nc._visitId || '');
           return { item: nc, quando: nc.date, ordem: nc.date || '', celulas };
         });
       }
       if (chave === 'documentos') {
-        return (data.documents || []).map((d, i) => ({ item: d, quando: null, ordem: d.name || '', celulas: [d._recordId || `demo-documento-${i + 1}`, nomeDaUnidade(d), idDaUnidade(d), d.name, d.kind || '',
-          conta ? numero(d.documentVersion, 0) : String(d.version || '').replace(/^v\.\s*/, ''), dataDeIso(d.issued), dataDeIso(d.review), d.validity || '', d.replaces || '', conta ? (d.hasFile ? d.fileName : 'Sem arquivo') : 'Sem arquivo'] }));
+        return (data.documents || []).map(d => ({ item: d, quando: null, ordem: d.name || '', celulas: [d._recordId || '', nomeDaUnidade(d), idDaUnidade(d), d.name, d.kind || '',
+          numero(d.documentVersion, 0), dataDeIso(d.issued), dataDeIso(d.review), d.validity || '', d.replaces || '', d.hasFile ? d.fileName : 'Sem arquivo'] }));
       }
       if (chave === 'agenda') {
         return (data.appointments || []).map(a => ({ item: a, quando: a.date, ordem: `${a.date} ${a.time}`, celulas: [a._recordId || a.id, nomeDaUnidade(a), idDaUnidade(a), dataHoraDeTexto(a.date, a.time),
@@ -237,7 +221,7 @@
       return colunas;
     }
 
-    // Filtro de unidade e de período. Na prévia comercial não há período: saem todos os exemplos.
+    // Filtro de unidade e de período.
     function selecionar(chave, filtros, agora) {
       const area = AREAS.find(a => a[0] === chave);
       const autorizadas = new Set(unidades().map(u => u.id));
@@ -245,7 +229,7 @@
         // "Todas" quer dizer todas as unidades que a pessoa vê, nunca um registro de fora delas.
         const unidade = idDaUnidade(item);
         if (!autorizadas.has(unidade) || (filtros.unidade !== 'all' && unidade !== filtros.unidade)) return false;
-        if (demo() || !area[4]) return true;
+        if (!area[4]) return true;
         const dias = (Array.isArray(quando) ? quando : [quando]).filter(Boolean);
         return dias.some(dia => dia >= filtros.de && dia <= filtros.ate);
       }).sort((a, b) => String(a.ordem).localeCompare(String(b.ordem)));
@@ -258,7 +242,7 @@
       const nomes =areas.map(a => a[2].toLocaleLowerCase('pt-BR'));
       const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0];
       return `<section class="card card-pad export-card" aria-labelledby="export-card-title"><div><h2 id="export-card-title">Exportar todos os registros</h2>
-        <p>Planilhas CSV por período e unidade, com ${esc(lista)}. Abrem direto no Excel.${demo() ? ' Na demonstração, os dados são ilustrativos.' : ''}</p></div>
+        <p>Planilhas CSV por período e unidade, com ${esc(lista)}. Abrem direto no Excel.</p></div>
         <button class="button button-primary button-small" type="button" data-action="export-data">Exportar dados</button></section>`;
     }
 
@@ -268,12 +252,11 @@
       const areas = areasVisiveis();
       if (!areas.length) { toast('Seu perfil não tem registros para exportar.'); return; }
       const lista = unidades();
-      const ativa = demo() ? 'all' : getActiveUnit();
+      const ativa = getActiveUnit();
       const unidadeInicial = lista.some(u => u.id === ativa) ? ativa : 'all';
       dialog.innerHTML = `<div class="dialog-head"><div><h2 id="dialog-title">Exportar dados</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="Fechar">×</button></div>
         <form class="dialog-form export-form" data-export-form novalidate>
           <p class="export-intro">Escolha o que exportar. O arquivo é gerado neste navegador, só com os registros que você já vê no portal.</p>
-          ${demo() ? '<p class="callout export-demo"><b>Dados ilustrativos.</b> Na demonstração, o arquivo traz todos os registros de exemplo, sem filtro de período. Não são registros reais.</p>' : ''}
           <label class="field-label">O que exportar<select name="area" data-export-area>
             <option value="tudo">Tudo do período, em um .zip com uma planilha por área</option>
             ${areas.map(([chave, , nome]) => `<option value="${chave}" data-nome="${esc(nome)}">${esc(nome)}</option>`).join('')}
@@ -282,8 +265,8 @@
             <option value="all"${unidadeInicial === 'all' ? ' selected' : ''}>Todas as unidades autorizadas (${lista.length})</option>
             ${lista.map(u => `<option value="${esc(u.id)}"${u.id === unidadeInicial ? ' selected' : ''}>${esc(u.nome)}</option>`).join('')}
           </select></label>
-          ${demo() ? '' : `<label class="field-label">Período<select name="periodo" data-export-periodo>${PERIODOS.map(([v, r]) => `<option value="${v}"${v === '30' ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
-          <div class="export-dates" data-export-dates hidden><label class="field-label">De<input type="date" name="de"></label><label class="field-label">Até<input type="date" name="ate"></label></div>`}
+          <label class="field-label">Período<select name="periodo" data-export-periodo>${PERIODOS.map(([v, r]) => `<option value="${v}"${v === '30' ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+          <div class="export-dates" data-export-dates hidden><label class="field-label">De<input type="date" name="de"></label><label class="field-label">Até<input type="date" name="ate"></label></div>
           <p class="export-summary" data-export-summary aria-live="polite"></p>
           <p class="dialog-hint">Datas no horário de Brasília. Documentos saem todos, com emissão e validade; as outras áreas trazem os registros do período.</p>
           <p class="login-error" role="alert" data-export-error hidden></p>
@@ -297,7 +280,7 @@
       function filtros() {
         const f = form.elements;
         const escolha = f.periodo?.value || '30';
-        const p = demo() ? { de: '', ate: '' } : periodo(escolha, f.de?.value, f.ate?.value);
+        const p = periodo(escolha, f.de?.value, f.ate?.value);
         return { area: f.area.value, unidade: f.unidade.value, escolha, ...p };
       }
       function chavesDe(area) { return area === 'tudo' ? areas.map(a => a[0]) : [area]; }
@@ -313,8 +296,8 @@
           const total = contagens.get(option.value);
           option.textContent = `${option.dataset.nome} (${total == null ? (falhaResfriamentos ? 'indisponível agora' : 'carregando…') : total})`;
         }
-        const invalido = !demo() && (!f.de || !f.ate || f.de > f.ate);
-        const quando = demo() ? 'todos os registros de exemplo' : invalido ? 'escolha as duas datas, com a final igual ou depois da inicial' : `de ${dataDeIso(f.de)} a ${dataDeIso(f.ate)}`;
+        const invalido = (!f.de || !f.ate || f.de > f.ate);
+        const quando = invalido ? 'escolha as duas datas, com a final igual ou depois da inicial' : `de ${dataDeIso(f.de)} a ${dataDeIso(f.ate)}`;
         const chaves = chavesDe(f.area);
         const conhecidos = chaves.map(c => contagens.get(c)).filter(n => n != null);
         const total = conhecidos.reduce((s, n) => s + n, 0);
@@ -329,7 +312,7 @@
         event.preventDefault();
         erro.hidden = true;
         const f = filtros();
-        if (!demo() && (!f.de || !f.ate || f.de > f.ate)) { mostrarErro('Escolha as duas datas, com a final igual ou depois da inicial.'); return; }
+        if (!f.de || !f.ate || f.de > f.ate) { mostrarErro('Escolha as duas datas, com a final igual ou depois da inicial.'); return; }
         const botao = form.querySelector('[data-export-submit]');
         botao.disabled = true; botao.textContent = 'Preparando…';
         try {
@@ -361,17 +344,16 @@
       const nomeArea = chave => areasVisiveis().find(a => a[0] === chave)[2];
       if (!total) throw new Error(pacote ? 'Nenhum registro nessa unidade e nesse período.' : `Nenhum registro de ${nomeArea(chaves[0]).toLocaleLowerCase('pt-BR')} nessa unidade e nesse período.`);
       const unidade = f.unidade === 'all' ? null : unidades().find(u => u.id === f.unidade);
-      const sufixo = `${unidade ? slug(unidade.nome) : 'todas-as-unidades'}${demo() ? '' : `-${f.de}-a-${f.ate}`}`;
-      const prefixo = demo() ? 'bopra-demonstracao' : 'bopra';
+      const sufixo = `${unidade ? slug(unidade.nome) : 'todas-as-unidades'}-${f.de}-a-${f.ate}`;
       const utf8 = new TextEncoder();
       let blob, nome;
       if (pacote) {
         const leia = leiaMe({ unidade, f, planilhas, agora });
         blob = zip([...planilhas.map(p => ({ nome: AREAS.find(a => a[0] === p.chave)[1], bytes: utf8.encode(p.texto) })), { nome: 'LEIA-ME.txt', bytes: utf8.encode(leia) }]);
-        nome = `${prefixo}-registros-${sufixo}.zip`;
+        nome = `bopra-registros-${sufixo}.zip`;
       } else {
         blob = new Blob([planilhas[0].texto], { type: 'text/csv;charset=utf-8' });
-        nome = `${prefixo}-${AREAS.find(a => a[0] === chaves[0])[1].replace(/\.csv$/, '')}-${sufixo}.csv`;
+        nome = `bopra-${AREAS.find(a => a[0] === chaves[0])[1].replace(/\.csv$/, '')}-${sufixo}.csv`;
       }
       return { nome, blob, planilhas };
     }
@@ -388,9 +370,8 @@
     function leiaMe({ unidade, f, planilhas, agora }) {
       const fim = '\r\n';
       const linhas = ['Exportação de registros do Bopra'];
-      if (demo()) linhas.push('DADOS ILUSTRATIVOS DA DEMONSTRAÇÃO. Não são registros reais.');
       linhas.push('', `Organização: ${organizacao()}`, `Unidade: ${unidade ? unidade.nome : `Todas as unidades autorizadas (${unidades().length})`}`,
-        `Período: ${demo() ? 'todos os registros de exemplo' : `${dataDeIso(f.de)} a ${dataDeIso(f.ate)}`}`, `Gerado em: ${dataHoraDeMillis(agora)} por ${pessoa()?.name || 'Bopra'}`, '', 'Arquivos:');
+        `Período: ${dataDeIso(f.de)} a ${dataDeIso(f.ate)}`, `Gerado em: ${dataHoraDeMillis(agora)} por ${pessoa()?.name || 'Bopra'}`, '', 'Arquivos:');
       for (const p of planilhas) { const [, arquivo, titulo] = areasVisiveis().find(a => a[0] === p.chave); linhas.push(`- ${arquivo}: ${titulo}, ${p.linhas.length} ${p.linhas.length === 1 ? 'registro' : 'registros'}`); }
       linhas.push('', 'Como ler:',
         '- Separador ponto e vírgula e codificação UTF-8: abre direto no Excel e no Google Planilhas.',
@@ -419,7 +400,6 @@
       .export-form{display:grid;gap:12px}
       .export-form .field-label select,.export-form .field-label input{width:100%;min-width:0}
       .export-intro{margin:0;color:var(--sf-tinta2);font-size:12.5px;line-height:1.6}
-      .export-demo{margin:0}
       .export-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .export-dates[hidden]{display:none}
       .export-summary{margin:0;padding:10px 12px;border-radius:var(--sf-raio2);background:var(--sf-papel2);color:var(--sf-tinta);font-size:12.5px;font-weight:600;line-height:1.5}

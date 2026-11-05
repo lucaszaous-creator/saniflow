@@ -14,7 +14,6 @@
   const dataBr = iso => { const [a, m, d] = String(iso || '').slice(0, 10).split('-'); return d ? `${d}/${m}/${a}` : '—'; };
   const diasAte = (iso, hoje) => Math.round((Date.parse(iso + 'T12:00:00Z') - Date.parse(hoje + 'T12:00:00Z')) / 86_400_000);
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
-  const maisMeses = (iso, meses) => { const [a, m, d] = iso.split('-').map(Number); const alvo = new Date(Date.UTC(a, m - 1 + meses, 1)); const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate(); alvo.setUTCDate(Math.min(d, ultimo)); return alvo.toISOString().slice(0, 10); };
   const AVISO_DIAS = 30;
 
   /*
@@ -34,61 +33,16 @@
     return { texto: 'Pendente', curto: 'Pendente', tom: 'status-warn', apoio: s.prazo ? `prazo ${dataBr(s.prazo)}` : 'sem prazo' };
   }
 
-  // Prévia sem conta: pessoas e situações de exemplo, com o conteúdo de verdade.
-  function exemplo(units, conteudo) {
-    const hoje = hojeIso(), u = units.map(x => x.id);
-    const pessoas = [
-      { id: 'demo-julia', nome: 'Júlia Ramos', unidades: u.slice(0, 1) },
-      { id: 'demo-carlos', nome: 'Carlos Mendes', unidades: u.slice(0, 1) },
-      { id: 'demo-patricia', nome: 'Patrícia Alves', unidades: u.slice(1, 2) },
-    ];
-    const cursos = conteudo.cursos.map(c => ({ id: c.id, versao: c.versao, titulo: c.titulo, duracaoMinutos: c.duracaoMinutos, notaMinima: c.notaMinima, validadeMeses: c.validadeMeses, perguntas: c.questionario.perguntas.length }));
-    const conclusao = (pessoaId, cursoId, diasAtras, nota = 100) => {
-      const d = new Date(Date.parse(hoje + 'T12:00:00Z') - diasAtras * 86_400_000).toISOString().slice(0, 10);
-      return { id: uuid(), pessoaId, cursoId, cursoVersao: 1, acertos: Math.round(nota / 20), total: 5, nota, aprovado: nota >= 80, concluidoEm: d + 'T13:00:00Z', validoAte: nota >= 80 ? maisMeses(d, 12) : null };
-    };
-    const conclusoes = [
-      conclusao('demo-julia', 'higiene-das-maos', 40), conclusao('demo-julia', 'temperaturas-seguras', 350, 80),
-      conclusao('demo-carlos', 'higiene-das-maos', 400), conclusao('demo-carlos', 'temperaturas-seguras', 3, 60),
-      conclusao('demo-patricia', 'alergenicos', 10),
-    ];
-    const atribuicoes = [
-      { id: uuid(), cursoId: 'higiene-das-maos', cursoVersao: 1, pessoaId: null, unidadeId: u[0] || null, prazo: null, versao: 1 },
-      { id: uuid(), cursoId: 'temperaturas-seguras', cursoVersao: 1, pessoaId: null, unidadeId: u[0] || null, prazo: maisMeses(hoje, 1), versao: 1 },
-      { id: uuid(), cursoId: 'alergenicos', cursoVersao: 1, pessoaId: 'demo-patricia', unidadeId: null, prazo: null, versao: 1 },
-    ].filter(a => a.unidadeId || a.pessoaId);
-    const g = { hoje, podeAtribuir: true, cursos, unidades: units.map(x => ({ id: x.id, nome: x.name })), pessoas, atribuicoes, conclusoes, situacoes: [] };
-    g.situacoes = situacoesLocais(g, pessoas.map(p => p.id), false);
-    return g;
-  }
-
-  // Mesma regra do servidor (app_private.training_status), só para a prévia.
-  function situacoesLocais(g, pessoas, todos) {
-    const linhas = [];
-    for (const p of pessoas) for (const c of g.cursos) {
-      const pessoa = g.pessoas?.find(x => x.id === p);
-      const alvo = g.atribuicoes.filter(a => a.cursoId === c.id && (a.pessoaId === p || (a.unidadeId && pessoa?.unidades.includes(a.unidadeId))));
-      const minhas = g.conclusoes.filter(x => x.pessoaId === p && x.cursoId === c.id);
-      const ok = minhas.filter(x => x.aprovado).sort((a, b) => b.concluidoEm.localeCompare(a.concluidoEm))[0];
-      if (!todos && !alvo.length && !minhas.length) continue;
-      const prazos = alvo.map(a => a.prazo).filter(Boolean).sort();
-      linhas.push({ pessoaId: p, cursoId: c.id, situacao: ok ? (ok.validoAte >= g.hoje ? 'em-dia' : 'vencido') : alvo.length ? 'pendente' : 'disponivel', atribuido: alvo.length > 0,
-        prazo: prazos[0] || null, nota: ok?.nota ?? null, cursoVersao: ok?.cursoVersao ?? null, concluidoEm: ok?.concluidoEm ?? null, validoAte: ok?.validoAte ?? null });
-    }
-    return linhas;
-  }
-
-  function create({ api, dialog, getAccount, getUnits, getRole, paraRelatorio, toast, onChanged, tutoriais }) {
+  function create({ api, dialog, getAccount, getRole, paraRelatorio, toast, onChanged, tutoriais }) {
     let dono = null, conteudo = null, painel = null, meus = null, carregando = false, falha = '', filtroUnidade = 'all';
     // Abas da área: os cursos da equipe (registro de capacitação) e os vídeos
     // "Como usar o Bopra" (tutoriais.js), que ensinam a usar o portal.
     let aba = 'cursos';
-    const demo = () => !getAccount();
     const modo = () => { const r = getRole(); return r === 'Equipe da cozinha' ? 'equipe' : r === 'Cliente' ? 'cliente' : 'gestao'; };
     const doConteudo = id => conteudo?.cursos.find(c => c.id === id);
 
     function reiniciarSeTrocouConta() {
-      const atual = `${getAccount()?.id || 'demo'}:${getRole()}`;
+      const atual = `${getAccount()?.id || ''}:${getRole()}`;
       if (dono === atual) return;
       dono = atual; painel = null; meus = null; falha = ''; carregando = false;
     }
@@ -103,15 +57,7 @@
           if (!resposta.ok) throw new Error('Não foi possível carregar os cursos.');
           conteudo = await resposta.json();
         }
-        if (demo()) {
-          const g = exemplo(getUnits() || [], conteudo);
-          if (pedido === dono) {
-            painel = g;
-            // Na prévia, a "pessoa da cozinha" é a Júlia.
-            const minhas = situacoesLocais(g, ['demo-julia'], true);
-            meus = meus || { hoje: g.hoje, cursos: g.cursos, situacoes: minhas, conclusoes: g.conclusoes.filter(c => c.pessoaId === 'demo-julia') };
-          }
-        } else if (modo() === 'equipe') {
+        if (modo() === 'equipe') {
           const lido = await api.loadMyTrainings();
           if (pedido === dono) meus = lido;
         } else {
@@ -154,7 +100,7 @@
     }
 
     function rodape() {
-      return `<p class="field-hint training-foot">${esc(conteudo.requisitoLegal.texto)}${demo() ? ' Na prévia, pessoas e resultados são de exemplo.' : ''}</p>`;
+      return `<p class="field-hint training-foot">${esc(conteudo.requisitoLegal.texto)}</p>`;
     }
 
     // ── Equipe da cozinha ──────────────────────────────────────────────────
@@ -248,13 +194,6 @@
     }
 
     async function gravarAtribuicao(id, versao, dados) {
-      if (demo()) {
-        const atual = painel.atribuicoes.find(a => a.id === id);
-        if (!atual && painel.atribuicoes.some(a => a.cursoId === dados.cursoId && ((dados.pessoaId && a.pessoaId === dados.pessoaId) || (dados.unidadeId && a.unidadeId === dados.unidadeId)))) throw new Error('Este curso já está atribuído a esse destino.');
-        if (atual) { atual.prazo = dados.prazo; atual.versao += 1; } else painel.atribuicoes.push({ id, cursoVersao: 1, versao: 1, ...dados });
-        painel.situacoes = situacoesLocais(painel, painel.pessoas.map(p => p.id), false);
-        return;
-      }
       await api.saveTrainingAssignment(id, versao, dados);
       await carregar(true);
     }
@@ -294,8 +233,7 @@
       const curso = painel.cursos.find(c => c.id === a.cursoId)?.titulo || 'o curso';
       if (!window.confirm(`Remover a atribuição de ${curso}? As conclusões já registradas continuam valendo.`)) return;
       try {
-        if (demo()) { painel.atribuicoes = painel.atribuicoes.filter(x => x.id !== id); painel.situacoes = situacoesLocais(painel, painel.pessoas.map(p => p.id), false); }
-        else { await api.removeTrainingAssignment(a.id, a.versao); await carregar(true); }
+        await api.removeTrainingAssignment(a.id, a.versao); await carregar(true);
         toast('Atribuição removida.'); onChanged();
       } catch (error) { toast(error.message || 'Não foi possível remover.', 'error'); }
     }
@@ -350,9 +288,9 @@
           if (faltam.length) { erro.textContent = faltam.length === 1 ? 'Falta responder 1 pergunta.' : `Faltam ${faltam.length} perguntas.`; erro.hidden = false; erro.focus(); return; }
           erro.hidden = true; botao.disabled = true; botao.textContent = 'Enviando…';
           try {
-            const r = demo() ? corrigirNaPrevia(curso, tentativa, respostas) : await api.submitTraining({ id: tentativa, cursoId: curso.id, cursoVersao: curso.versao, respostas });
+            const r = await api.submitTraining({ id: tentativa, cursoId: curso.id, cursoVersao: curso.versao, respostas });
             resultado(r);
-            if (!demo()) void carregar(true); else onChanged();
+            void carregar(true);
           } catch (error) {
             erro.textContent = `${error.message || 'Não foi possível enviar.'} Suas respostas continuam aqui; tente enviar de novo.`; erro.hidden = false; erro.focus();
             botao.disabled = false; botao.textContent = 'Enviar de novo';
@@ -373,18 +311,6 @@
       dialog.showModal();
     }
 
-    // Prévia sem conta: corrige com o gabarito do arquivo, só para mostrar o fluxo.
-    function corrigirNaPrevia(curso, id, respostas) {
-      const erradas = curso.questionario.perguntas.filter(q => respostas[q.id] !== q.correta).map(q => q.id);
-      const total = curso.questionario.perguntas.length, acertos = total - erradas.length, nota = Math.round((100 * acertos) / total), aprovado = nota >= curso.notaMinima;
-      const hoje = hojeIso();
-      const x = { id, pessoaId: 'demo-julia', cursoId: curso.id, cursoVersao: curso.versao, acertos, total, nota, aprovado, notaMinima: curso.notaMinima, concluidoEm: new Date().toISOString(), validoAte: aprovado ? maisMeses(hoje, curso.validadeMeses) : null, erradas };
-      for (const g of [painel, meus]) if (g) g.conclusoes.unshift(x);
-      if (painel) painel.situacoes = situacoesLocais(painel, painel.pessoas.map(p => p.id), false);
-      if (meus) meus.situacoes = situacoesLocais({ ...meus, pessoas: painel?.pessoas || [], atribuicoes: painel?.atribuicoes || [] }, ['demo-julia'], true);
-      return x;
-    }
-
     // ── Registro em PDF ────────────────────────────────────────────────────
 
     async function registroEmPdf(pessoaId) {
@@ -394,8 +320,8 @@
       const nomeDaUnidade = id => painel.unidades.find(u => u.id === id)?.nome || 'Unidade';
       const tentativas = painel.conclusoes.filter(c => c.pessoaId === pessoaId);
       const aprovadas = painel.cursos.map(c => tentativas.filter(t => t.cursoId === c.id && t.aprovado).sort((a, b) => b.concluidoEm.localeCompare(a.concluidoEm))[0]).filter(Boolean);
-      const organizacao = conta ? (conta.organization?.nome || conta.organization?.name || 'Organização') : 'Consultoria Nutri+ (prévia)';
-      const assinante = conta ? { nome: conta.name, registro: conta.registration || '', papel: getRole() } : { nome: 'Ana Nogueira', registro: 'CRN-3 00000 (prévia)', papel: 'Responsável técnica' };
+      const organizacao = conta.organization?.nome || conta.organization?.name || 'Organização';
+      const assinante = { nome: conta.name, registro: conta.registration || '', papel: getRole() };
       const titulo = id => painel.cursos.find(c => c.id === id)?.titulo || id;
       const linhas = aprovadas.map(t => {
         const info = doConteudo(t.cursoId), vencido = t.validoAte < hoje;
