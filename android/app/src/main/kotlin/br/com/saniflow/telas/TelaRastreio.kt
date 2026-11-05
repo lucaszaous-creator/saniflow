@@ -269,33 +269,8 @@ class ModeloDeRastreio(
         }
     }
 
-    /** O que a etiqueta imprime; alérgicos só quando a ficha do produto os traz. */
-    private suspend fun dadosDaEtiqueta(lote: Lote): DadosDaEtiqueta {
-        val cadastro = aplicacao.banco.cadastroDao()
-        val produto = cadastro.produto(lote.produtoId.valor)
-        val fichas = cadastro.fichasDaUnidade(lote.unidadeId.valor).first().filter { !it.arquivado }.map { it.paraDominio() }
-            .filter { it.produtoId == lote.produtoId || it.id.valor == produto?.fichaTecnicaId }
-            .map { EtiquetaEmPdf.FichaDaEtiqueta(it.id.valor, it.substituiVersao?.valor, it.ingredientes.map { i -> i.insumoId.valor }) }
-        val insumos = cadastro.insumosAgora(lote.unidadeId.valor).map { it.paraDominio() }
-            .associate { it.id.valor to EtiquetaEmPdf.InsumoDaEtiqueta(it.alergenicos.map { a -> a.name }, it.podeConter.map { a -> a.name }) }
-        val (contem, podeConter) = EtiquetaEmPdf.alergicosDoProduto(fichas, insumos)
-        return DadosDaEtiqueta(
-            nomeDaUnidade = cadastro.unidade(lote.unidadeId.valor)?.nome ?: aplicacao.estadoDaSessao().nomeDaUnidadeAtual,
-            nomeDoProduto = lote.nomeDoProduto,
-            codigoDoLote = lote.codigo,
-            manipuladoEmIso = lote.validade.manipuladoEm.toString(),
-            venceEmIso = lote.validade.venceEm.toString(),
-            conservacao = lote.validade.conservacao.name,
-            responsavelNome = lote.autoria.nome,
-            responsavelRegistro = lote.autoria.registroProfissional,
-            alergenicos = contem,
-            podeConter = podeConter,
-            normas = aplicacao.repositorioDeLotes.normasDaUnidade(lote.unidadeId),
-            // Congelado: o prazo da regra de descongelamento do produto sai como "após descongelar".
-            aposDescongelar = produto?.paraDominio()?.regraPara(br.com.saniflow.core.modelo.Conservacao.DESCONGELAMENTO)
-                ?.let { br.com.saniflow.core.etiqueta.PrazoDaEtiqueta(it.quantidade, it.unidade.name) }
-        )
-    }
+    private suspend fun dadosDaEtiqueta(lote: Lote): DadosDaEtiqueta =
+        br.com.saniflow.pdf.dadosDaEtiqueta(aplicacao, lote)
 
     fun uriDe(arquivo: File) = FileProvider.getUriForFile(aplicacao, "${aplicacao.packageName}.arquivos", arquivo)
 

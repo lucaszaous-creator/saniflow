@@ -534,6 +534,19 @@ final class NaoConformidadeLocal {
     var abertaEm: Date
     var fechadaEm: Date?
     var visita: VisitaLocal?
+    // Ciclo da ação corretiva e 5W2H (plano de ação). Opcionais: o banco de quem
+    // atualiza o aplicativo migra sem perder apontamento.
+    var acaoCorretiva: String?
+    var situacaoAcao: String?
+    var execucaoDescricao: String?
+    var execucaoEm: Date?
+    var resultadoEficacia: String?
+    var verificacaoDescricao: String?
+    var verificacaoEm: Date?
+    var porQue: String?
+    var onde: String?
+    var como: String?
+    var custoEstimadoCentavos: Int?
 
     init(
         identificador: String, unidadeId: String, itemId: String? = nil, descricao: String,
@@ -561,6 +574,25 @@ final class NaoConformidadeLocal {
             abertaEm: abertaEm,
             fechadaEm: fechadaEm
         )
+        .comAcao(self)
+    }
+}
+
+private extension NaoConformidade {
+    func comAcao(_ linha: NaoConformidadeLocal) -> NaoConformidade {
+        var nc = self
+        nc.acaoCorretiva = linha.acaoCorretiva
+        nc.situacaoDaAcao = linha.situacaoAcao.flatMap(SituacaoDaAcaoCorretiva.init(rawValue:))
+        nc.execucaoDescricao = linha.execucaoDescricao
+        nc.execucaoEm = linha.execucaoEm
+        nc.resultadoEficacia = linha.resultadoEficacia.flatMap(ResultadoDaEficacia.init(rawValue:))
+        nc.verificacaoDescricao = linha.verificacaoDescricao
+        nc.verificacaoEm = linha.verificacaoEm
+        nc.porQue = linha.porQue
+        nc.onde = linha.onde
+        nc.como = linha.como
+        nc.custoEstimadoCentavos = linha.custoEstimadoCentavos.map(Int64.init)
+        return nc
     }
 }
 

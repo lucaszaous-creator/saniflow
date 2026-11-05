@@ -96,6 +96,37 @@ class EtiquetaEmPdfNoAparelho(private val contexto: Context) {
         }
     }
 
+    /**
+     * Etiquetas de vários lotes num PDF só, no tamanho do rolo: uma etiqueta por
+     * página, e cada lote com tantas páginas quantas cópias pediu (Etiquetar e
+     * reimpressão em lote, quando a cozinha não tem a térmica). As páginas saem
+     * de [PaginasDeEtiqueta.planejar], que o teste confere sem Android.
+     */
+    suspend fun gerarVarios(
+        itens: List<Pair<ConteudoDaEtiqueta, Int>>,
+        formato: FormatoDeEtiqueta,
+        nomeDoArquivo: String
+    ): File = withContext(Dispatchers.IO) {
+        val paginas = PaginasDeEtiqueta.planejar(itens.map { it.second }, formato)
+        val documento = PdfDocument()
+        try {
+            val w = formato.larguraMm.toFloat() * PT_POR_MM
+            val h = formato.alturaMm.toFloat() * PT_POR_MM
+            val larga = formato.limiteDaLinha > 30
+            paginas.forEachIndexed { i, plano ->
+                val pagina = documento.startPage(PdfDocument.PageInfo.Builder(plano.larguraPt, plano.alturaPt, i + 1).create())
+                desenhar(pagina.canvas, itens[plano.item].first, 0f, 0f, w, h, larga)
+                documento.finishPage(pagina)
+            }
+            val pasta = File(contexto.cacheDir, "compartilhar").apply { if (!exists()) mkdirs() }
+            val arquivo = File(pasta, nomeDoArquivo)
+            FileOutputStream(arquivo).use { documento.writeTo(it) }
+            arquivo
+        } finally {
+            documento.close()
+        }
+    }
+
     /** Uma etiqueta com o canto superior esquerdo em (x, y), em pontos. */
     private fun desenhar(tela: Canvas, c: ConteudoDaEtiqueta, x: Float, y: Float, largura: Float, altura: Float, larga: Boolean) {
         val pad = min(largura, altura) * 0.065f

@@ -40,7 +40,13 @@ import org.junit.runner.RunWith
 @SdkSuppress(maxSdkVersion = 36) // Espresso atual usa método removido no Android 17 preview.
 class ProducaoNaTelaTest {
     private val rolagemVertical = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-    @get:Rule val tela = createAndroidComposeRule<MainActivity>()
+    // Antes da regra da tela: a Activity abre já com as permissões concedidas.
+    @get:Rule(order = 0) val permissoes = org.junit.rules.TestRule { base, _ ->
+        object : org.junit.runners.model.Statement() {
+            override fun evaluate() { concederPermissoesDoApp(); base.evaluate() }
+        }
+    }
+    @get:Rule(order = 1) val tela = createAndroidComposeRule<MainActivity>()
 
     /** A demonstração entra como responsável técnica: Produção mora na aba Mais. */
     private fun entrar(): SaniflowApp {
@@ -70,7 +76,8 @@ class ProducaoNaTelaTest {
             }
             abrirNoMais("Produção e lotes")
             // Produção abre o Etiquetar; o registro de um lote com quantidade em kg segue no passo a passo.
-            tela.waitUntil(15_000) { tela.onAllNodesWithText("Escolha o que foi produzido").fetchSemanticsNodes().isNotEmpty() }
+            // O título aparece antes do catálogo: espera a grade dos produtos, que é o que rola.
+            tela.waitUntil(15_000) { tela.onAllNodes(rolagemVertical).fetchSemanticsNodes().isNotEmpty() }
             tela.onNode(rolagemVertical).performScrollToNode(hasText("Registrar lote passo a passo"))
             tela.onNodeWithText("Registrar lote passo a passo").performClick()
             tela.waitUntil(15_000) {
@@ -117,7 +124,8 @@ class ProducaoNaTelaTest {
     @Test fun navegaPelasAreasEVoltaParaInicio() {
         val app = entrar()
         try {
-            tela.onNodeWithText("Hoje").assertIsDisplayed()
+            // Os blocos do Início entram com uma animação curta (EntradaSuave): espera "Hoje" na tela.
+            tela.waitUntil(15_000) { runCatching { tela.onNodeWithText("Hoje").assertIsDisplayed() }.isSuccess }
             val mes = listOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
                 "Setembro", "Outubro", "Novembro", "Dezembro")[LocalDate.now().monthValue - 1]
             listOf(
@@ -137,7 +145,7 @@ class ProducaoNaTelaTest {
             }
             // Módulo → texto da tela aberta. «Plano de ação» é aba da responsável técnica e troca sem voltar.
             listOf(
-                Triple("Produção e lotes", "Registrar produção", false),
+                Triple("Produção e lotes", "Escolha o que foi produzido", false),
                 Triple("Validades", "Priorize os lotes e evite perdas", false),
                 Triple("Temperaturas", "Temperaturas", false),
                 Triple("Plano de ação", "Ações corretivas", true),

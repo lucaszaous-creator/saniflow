@@ -18,7 +18,9 @@ declare -A AREAS=(
   [android]='^(android|core)/'
   [nucleo]='^core/'
   # O app iOS faz login contra o servidor local de api/ e lê fixtures de lá.
-  [ios]='^(ios|api)/'
+  # O SaniflowKit confere as tabelas de casos do núcleo, e o app empacota o
+  # catálogo de legislação do portal.
+  [ios]='^(ios|api)/|^core/src/test/resources/|^site/portal/dados/'
   [api]='^api/'
   [banco]='^(api|infra)/|^ferramentas/testar-postgres-local\.py$'
   [e2e]='^(site|api|tests)/|^e2e\.config\.ts$|^package(-lock)?\.json$'

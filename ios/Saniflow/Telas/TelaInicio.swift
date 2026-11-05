@@ -14,6 +14,7 @@ struct TelaInicio: View {
     @Environment(Sessao.self) private var sessao
     @Environment(Rota.self) private var rota
     @Environment(BancoLocal.self) private var banco
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
 
     @State private var resumo: ResumoDaUnidade?
     @State private var estadoDaFila: EstadoDaSincronizacao?
@@ -68,19 +69,20 @@ struct TelaInicio: View {
                 .font(Tipografia.display)
                 .tracking(Tipografia.apertado(36))
                 .foregroundStyle(cores.tinta)
-                .lineLimit(2)
+                .lineLimit(3)
                 .minimumScaleFactor(0.75)
                 .accessibilityAddTraits(.isHeader)
 
             if let resumo {
-                HStack(alignment: .center, spacing: Medidas.espacoCurto) {
+                LinhaAdaptavel(espaco: Medidas.espacoCurto) {
                     Text(resumo.situacao.rotulo)
                         .font(Tipografia.corpo)
                         .foregroundStyle(cores.tinta2)
-                        .lineLimit(2)
-                    Spacer(minLength: 0)
+                        .fixedSize(horizontal: false, vertical: true)
+                } acessorio: {
                     Selo(texto: resumo.situacao.selo, tom: tomDe(resumo.situacao))
                 }
+                .accessibilityElement(children: .combine)
             }
 
             Button("Ver pendências de sincronização") { mostrandoPendencias = true }
@@ -121,30 +123,33 @@ struct TelaInicio: View {
                 saudacao
 
                 // Indicadores em grade de dois, como pede o design system para
-                // o celular: número grande em Bricolage e ícone em quadro.
-                VStack(spacing: Medidas.espaco) {
-                    HStack(spacing: Medidas.espaco) {
-                        CartaoDeMetrica(
-                            rotulo: "Lotes", valor: "\(resumo.lotesAtivos)",
-                            icone: "shippingbox"
-                        ) { rota.aba = .validades }
-                        CartaoDeMetrica(
-                            rotulo: "Críticas", valor: "\(resumo.criticas)",
-                            icone: "exclamationmark.triangle",
-                            tom: resumo.criticas > 0 ? .critico : .neutro
-                        ) { rota.aba = .validades }
-                    }
-                    HStack(spacing: Medidas.espaco) {
-                        CartaoDeMetrica(
-                            rotulo: "Checklist",
-                            valor: resumo.conformidade.map { "\($0)%" } ?? "—",
-                            icone: "checklist"
-                        ) { rota.aba = .visitas }
-                        CartaoDeMetrica(
-                            rotulo: "Câmaras", valor: "\(resumo.equipamentosAtivos)",
-                            icone: "thermometer.medium"
-                        ) { rota.aba = .temperaturas }
-                    }
+                // o celular: número grande em Bricolage e ícone em quadro. Com
+                // letra grande, um por linha, para o rótulo não sair cortado.
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.flexible(), spacing: Medidas.espaco),
+                        count: tamanhoDoTexto.isAccessibilitySize ? 1 : 2
+                    ),
+                    spacing: Medidas.espaco
+                ) {
+                    CartaoDeMetrica(
+                        rotulo: "Lotes", valor: "\(resumo.lotesAtivos)",
+                        icone: "shippingbox"
+                    ) { rota.aba = .validades }
+                    CartaoDeMetrica(
+                        rotulo: "Críticas", valor: "\(resumo.criticas)",
+                        icone: "exclamationmark.triangle",
+                        tom: resumo.criticas > 0 ? .critico : .neutro
+                    ) { rota.aba = .validades }
+                    CartaoDeMetrica(
+                        rotulo: "Checklist",
+                        valor: resumo.conformidade.map { "\($0)%" } ?? "—",
+                        icone: "checklist"
+                    ) { rota.aba = .visitas }
+                    CartaoDeMetrica(
+                        rotulo: "Câmaras", valor: "\(resumo.equipamentosAtivos)",
+                        icone: "thermometer.medium"
+                    ) { rota.aba = .temperaturas }
                 }
                 .padding(.horizontal, Medidas.margem)
 
@@ -175,7 +180,8 @@ struct TelaInicio: View {
                                 TituloDeSecao(titulo: horizonte.rotulo) {
                                     Selo(
                                         texto: "\(doGrupo.count)",
-                                        tom: doGrupo.contains(where: \.urgente) ? .critico : .atencao
+                                        tom: doGrupo.contains(where: \.urgente) ? .critico : .atencao,
+                                        descricao: doGrupo.count == 1 ? "1 pendência" : "\(doGrupo.count) pendências"
                                     )
                                 }
                                 .padding(.bottom, 14)
@@ -200,6 +206,7 @@ struct TelaInicio: View {
                                                             acao.urgente ? cores.critico : cores.tinta2
                                                         )
                                                         .lineLimit(1)
+                                                        .fixedSize()
                                                 }
                                             }
                                         }
@@ -344,6 +351,7 @@ struct LinhaDeModulo: Identifiable {
 
 private struct LinkDeModulo: View {
     @Environment(\.cores) private var cores
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
     let modulo: LinhaDeModulo
 
     var body: some View {
@@ -365,10 +373,14 @@ private struct LinkDeModulo: View {
 
     private var linha: some View {
         LinhaDeLista(titulo: modulo.rotulo, detalhe: modulo.detalhe) {
-            Image(systemName: "chevron.right")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(cores.tinta4)
-                .accessibilityHidden(true)
+            // Com letra grande a linha empilha, e a seta sozinha embaixo do
+            // texto não aponta para nada; o toque continua na linha inteira.
+            if !tamanhoDoTexto.isAccessibilitySize {
+                Image(systemName: "chevron.right")
+                    .font(Tipografia.rotulo.weight(.semibold))
+                    .foregroundStyle(cores.tinta4)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }

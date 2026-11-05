@@ -32,7 +32,7 @@ struct EtiquetaDesenhada: View {
                     .foregroundStyle(cores.tinta)
                 Spacer(minLength: 8)
                 Text(TextosDaEtiqueta.cabecalhoDaUnidade(etiqueta.nomeDaUnidade))
-                    .font(Tipografia.monoMiudo)
+                    .font(.custom("JetBrainsMono-Regular", fixedSize: 11))
                     .foregroundStyle(cores.tinta3)
                     .lineLimit(1)
             }
@@ -75,7 +75,7 @@ struct EtiquetaDesenhada: View {
 
             Regua(forte: true)
             Text(etiqueta.normas)
-                .font(Tipografia.monoMiudo)
+                .font(.custom("JetBrainsMono-Regular", fixedSize: 11))
                 .tracking(0.8)
                 .foregroundStyle(cores.tinta)
                 .lineLimit(1)
@@ -87,6 +87,11 @@ struct EtiquetaDesenhada: View {
         .background(cores.papel)
         .clipShape(RoundedRectangle(cornerRadius: Medidas.raio2))
         .overlay(RoundedRectangle(cornerRadius: Medidas.raio2).stroke(cores.linha, lineWidth: 1))
+        // Trava o ajuste de texto do iPhone também para quem vier de fora
+        // (fonte do sistema, `Tipografia`): a etiqueta é a mesma na tela, no PDF
+        // e no rolo, com qualquer tamanho de letra escolhido no aparelho.
+        .dynamicTypeSize(.large)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

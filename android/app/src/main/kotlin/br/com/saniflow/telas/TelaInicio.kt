@@ -1,5 +1,8 @@
 package br.com.saniflow.telas
 
+import br.com.saniflow.design.sobreAcento
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import br.com.saniflow.design.Medidas
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -274,10 +277,13 @@ private fun InicioCompacto(
                         .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3)).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Sua unidade", style = MaterialTheme.typography.headlineSmall, color = cores.tinta)
+                        // Com letra grande, dois atalhos por linha: quatro lado a lado partiam "Temperaturas" no meio.
+                        val porLinha = if (LocalDensity.current.fontScale >= 1.3f) 2 else 4
+                        atalhos.chunked(porLinha).forEach { linhaDeAtalhos ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            atalhos.forEach { atalho ->
+                            linhaDeAtalhos.forEach { atalho ->
                                 Column(Modifier.weight(1f).clip(RoundedCornerShape(Medidas.raio1)).clickable(role = Role.Button, onClick = atalho.aoTocar)
-                                    .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                    .heightIn(min = 56.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(Medidas.raio1)).background(cores.acentoFundo), contentAlignment = Alignment.Center) {
                                         Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(21.dp))
@@ -286,6 +292,8 @@ private fun InicioCompacto(
                                         color = cores.tinta2, textAlign = TextAlign.Center)
                                 }
                             }
+                            repeat(porLinha - linhaDeAtalhos.size) { Spacer(Modifier.weight(1f)) }
+                        }
                         }
                     }
                 }
@@ -321,17 +329,19 @@ private fun InicioAmplo(
                     }
                     Row(Modifier.clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel)
                         .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio2))
-                        .clickable(role = Role.Button, onClick = acoes.aoTrocarUnidade).padding(12.dp),
+                        .clickable(role = Role.Button, onClick = acoes.aoTrocarUnidade)
+                        .semantics(mergeDescendants = true) { contentDescription = "Trocar unidade: ${estado.nomeDaUnidade.ifBlank { "nenhuma escolhida" }}" }
+                        .heightIn(min = 48.dp).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MarcaSaniflow(tamanho = 22.dp)
                         Text(estado.nomeDaUnidade.ifBlank { "Selecionar unidade" }, style = MaterialTheme.typography.bodyMedium, color = cores.tinta)
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Trocar unidade", tint = cores.tinta3, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta3, modifier = Modifier.size(18.dp))
                     }
                     Box(Modifier.size(46.dp).clip(CircleShape).background(cores.acento)
                         .clickable(role = Role.Button, onClick = acoes.aoAbrirConta).semantics { contentDescription = "Minha conta" },
                         contentAlignment = Alignment.Center) {
                         Text(br.com.saniflow.core.painel.iniciais(nome.ifBlank { "Bopra" }), style = MaterialTheme.typography.titleMedium,
-                            color = if (cores.escuro) cores.papel else androidx.compose.ui.graphics.Color.White)
+                            color = cores.sobreAcento, modifier = Modifier.clearAndSetSemantics { })
                     }
                 }
             }
@@ -413,8 +423,8 @@ private fun CartaoDeAtalho(atalho: AtalhoDoInicio, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(atalho.icone, null, tint = cores.acento, modifier = Modifier.size(22.dp))
         Text(atalho.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-            color = cores.tinta, minLines = 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            color = cores.tinta)
         Text(atalho.apoio, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = cores.tinta3,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

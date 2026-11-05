@@ -20,6 +20,66 @@ struct Regua: View {
     }
 }
 
+/// Linha que vira pilha quando o texto cresce.
+///
+/// No tamanho de texto comum, conteúdo à esquerda e acessório (selo, prazo,
+/// leitura, botão) à direita. Nos tamanhos de acessibilidade a mesma linha lado
+/// a lado cortaria o nome do produto ou o número; o acessório desce para baixo
+/// do conteúdo e os dois ficam inteiros.
+struct LinhaAdaptavel<Principal: View, Acessorio: View>: View {
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
+    var espaco: CGFloat = Medidas.espaco
+    var alinhamento: VerticalAlignment = .center
+    @ViewBuilder var principal: () -> Principal
+    @ViewBuilder var acessorio: () -> Acessorio
+
+    var body: some View {
+        if tamanhoDoTexto.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
+                principal()
+                acessorio()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: alinhamento, spacing: espaco) {
+                principal()
+                Spacer(minLength: Medidas.espacoCurto)
+                acessorio()
+            }
+        }
+    }
+}
+
+/// Botão quadrado do contador (− e +): borda visível, alvo de 48pt que cresce
+/// com o texto e o rótulo de acessibilidade dizendo o que muda.
+struct BotaoDeContador: View {
+    @Environment(\.cores) private var cores
+    @Environment(\.isEnabled) private var habilitado
+    @ScaledMetric(relativeTo: .body) private var lado: CGFloat = 48
+    let icone: String
+    var cheio = false
+    let descricao: String
+    var valor: String?
+    let aoTocar: () -> Void
+
+    var body: some View {
+        let forma = RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
+        let ativo = cheio && habilitado
+        Button(action: aoTocar) {
+            Image(systemName: icone)
+                .font(Tipografia.botao.weight(.semibold))
+                .foregroundStyle(ativo ? Color.white : (habilitado ? cores.tinta : cores.tinta4))
+                .frame(width: lado, height: lado)
+                .background(ativo ? cores.acento : cores.papel, in: forma)
+                .overlay(forma.stroke(ativo ? cores.acento : cores.linhaForte, lineWidth: 1.5))
+                .contentShape(forma)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(descricao)
+        .accessibilityValue(valor ?? "")
+    }
+}
+
 /// Rótulo de seção e de campo.
 ///
 /// O nome ficou do tempo em que era mono em caixa alta, como o `01 O PROBLEMA`
@@ -53,14 +113,14 @@ struct TituloDeSecao<Acessorio: View>: View {
     @ViewBuilder var acessorio: () -> Acessorio
 
     var body: some View {
-        HStack(alignment: .center, spacing: Medidas.espaco) {
+        LinhaAdaptavel {
             Text(titulo)
                 .font(Tipografia.secao)
                 .tracking(Tipografia.apertado(22))
                 .foregroundStyle(cor ?? cores.tinta)
-                .lineLimit(2)
+                .lineLimit(3)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
+        } acessorio: {
             acessorio()
         }
     }
@@ -135,14 +195,16 @@ struct SeloNoite: View {
 /// Ícone de traço em quadro arredondado de 40pt, no fundo claro do estado.
 struct QuadroDeIcone: View {
     @Environment(\.cores) private var cores
+    @ScaledMetric(relativeTo: .body) private var lado: CGFloat = 40
+    @ScaledMetric(relativeTo: .body) private var tamanhoDoIcone: CGFloat = 18
     let icone: String
     var tom: TomDeSelo = .neutro
 
     var body: some View {
         Image(systemName: icone)
-            .font(.system(size: 18, weight: .medium))
+            .font(.system(size: tamanhoDoIcone, weight: .medium))
             .foregroundStyle(frente)
-            .frame(width: 40, height: 40)
+            .frame(width: lado, height: lado)
             .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio1, style: .continuous))
             .accessibilityHidden(true)
     }
@@ -181,6 +243,8 @@ struct Selo: View {
     @Environment(\.cores) private var cores
     let texto: String
     var tom: TomDeSelo = .neutro
+    /// O que o VoiceOver lê no lugar do texto curto: `−1d` vira "vencido há 1 dia".
+    var descricao: String?
 
     private var frente: Color {
         switch tom {
@@ -210,7 +274,23 @@ struct Selo: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(fundo, in: Capsule())
+            .accessibilityLabel(descricao ?? texto)
     }
+}
+
+/// O prazo curto da lista (`−2d`, `hoje`, `3d`) dito por extenso, para o
+/// VoiceOver não ler "menos dois dê".
+func descricaoDoPrazo(_ curto: String) -> String {
+    if curto == "hoje" { return "vence hoje" }
+    guard curto.hasSuffix("d") else { return curto }
+    let numero = curto.dropLast()
+    if numero.hasPrefix("−") || numero.hasPrefix("-"), let dias = Int(numero.dropFirst()) {
+        return dias == 1 ? "vencido há 1 dia" : "vencido há \(dias) dias"
+    }
+    if let dias = Int(numero) {
+        return dias == 1 ? "vence em 1 dia" : "vence em \(dias) dias"
+    }
+    return curto
 }
 
 /// Indicador — rótulo, ícone em quadro e número grande em Bricolage.
@@ -236,7 +316,7 @@ struct CartaoDeMetrica: View {
                 Text(rotulo)
                     .font(Tipografia.rotulo)
                     .foregroundStyle(critico ? cores.critico : cores.tinta2)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Spacer(minLength: 0)
                 if let icone {
                     QuadroDeIcone(icone: icone, tom: tom)
@@ -283,15 +363,18 @@ struct BotaoPrimario: View {
             HStack(spacing: Medidas.espacoCurto) {
                 if let icone {
                     Image(systemName: icone)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(Tipografia.botao.weight(.semibold))
                         .accessibilityHidden(true)
                 }
                 Text(texto)
                     .font(Tipografia.botao)
+                    .multilineTextAlignment(.center)
             }
             .foregroundStyle(habilitado ? Color.white : cores.tinta4)
+            .padding(.horizontal, Medidas.espaco)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            .frame(height: Medidas.alvoDeToque)
+            .frame(minHeight: Medidas.alvoDeToque)
             .background(
                 habilitado ? cores.acento : cores.papel3,
                 in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
@@ -318,8 +401,11 @@ struct BotaoSecundario: View {
             Text(texto)
                 .font(Tipografia.botao)
                 .foregroundStyle(habilitado ? cores.tinta : cores.tinta4)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Medidas.espaco)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
-                .frame(height: Medidas.alvoDeToque)
+                .frame(minHeight: Medidas.alvoDeToque)
                 .background(
                     cores.papel,
                     in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous)
@@ -343,27 +429,29 @@ struct LinhaDeLista<Acessorio: View>: View {
     @ViewBuilder var acessorio: () -> Acessorio
 
     var body: some View {
-        HStack(spacing: Medidas.espaco) {
-            if let marcador {
-                // Bolinha de estado de 10pt, como na linha de pendência.
-                Circle()
-                    .fill(marcador)
-                    .frame(width: 10, height: 10)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titulo)
-                    .font(Tipografia.cabecalhoDeLinha)
-                    .foregroundStyle(cores.tinta)
-                    .lineLimit(2)
-                if let detalhe {
-                    Text(detalhe)
-                        .font(Tipografia.miudo)
-                        .foregroundStyle(cores.tinta3)
-                        .lineLimit(1)
+        LinhaAdaptavel {
+            HStack(spacing: Medidas.espaco) {
+                if let marcador {
+                    // Bolinha de estado de 10pt, como na linha de pendência.
+                    Circle()
+                        .fill(marcador)
+                        .frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo)
+                        .font(Tipografia.cabecalhoDeLinha)
+                        .foregroundStyle(cores.tinta)
+                        .lineLimit(3)
+                    if let detalhe {
+                        Text(detalhe)
+                            .font(Tipografia.miudo)
+                            .foregroundStyle(cores.tinta3)
+                            .lineLimit(3)
+                    }
                 }
             }
-            Spacer(minLength: Medidas.espacoCurto)
+        } acessorio: {
             acessorio()
         }
         .padding(.horizontal, Medidas.margem)
@@ -519,24 +607,26 @@ struct LinhaDePendencia<Acessorio: View>: View {
     @ViewBuilder var acessorio: () -> Acessorio
 
     var body: some View {
-        HStack(spacing: Medidas.espaco) {
-            Circle()
-                .fill(marcador)
-                .frame(width: 10, height: 10)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titulo)
-                    .font(Tipografia.cabecalhoDeLinha)
-                    .foregroundStyle(cores.tinta)
-                    .lineLimit(2)
-                if let detalhe {
-                    Text(detalhe)
-                        .font(Tipografia.miudo)
-                        .foregroundStyle(destacada ? cores.critico : cores.tinta3)
-                        .lineLimit(2)
+        LinhaAdaptavel {
+            HStack(spacing: Medidas.espaco) {
+                Circle()
+                    .fill(marcador)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo)
+                        .font(Tipografia.cabecalhoDeLinha)
+                        .foregroundStyle(cores.tinta)
+                        .lineLimit(3)
+                    if let detalhe {
+                        Text(detalhe)
+                            .font(Tipografia.miudo)
+                            .foregroundStyle(destacada ? cores.critico : cores.tinta3)
+                            .lineLimit(3)
+                    }
                 }
             }
-            Spacer(minLength: Medidas.espacoCurto)
+        } acessorio: {
             acessorio()
         }
         .padding(.horizontal, Medidas.espaco)
@@ -605,6 +695,7 @@ struct FaixaDeSincronizacao: View {
     var body: some View {
         HStack(spacing: Medidas.espacoCurto) {
             Circle().fill(cores.ambarForte).frame(width: 10, height: 10)
+                .accessibilityHidden(true)
             Text(texto).font(Tipografia.miudo).foregroundStyle(cores.atencao)
             Spacer()
         }
@@ -661,8 +752,11 @@ struct BotaoDeEscolha: View {
                 .foregroundStyle(
                     habilitado ? (escolhido ? (cor ?? cores.acento) : cores.tinta) : cores.tinta4
                 )
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Medidas.espacoCurto)
+                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .frame(height: Medidas.alvoDeToque)
+                .frame(minHeight: Medidas.alvoDeToque)
                 .background(
                     escolhido ? (fundo ?? cores.acentoFundo) : cores.papel,
                     in: RoundedRectangle(cornerRadius: Medidas.raio2)
@@ -674,6 +768,7 @@ struct BotaoDeEscolha: View {
         }
         .buttonStyle(.plain)
         .disabled(!habilitado)
+        .accessibilityAddTraits(escolhido ? .isSelected : [])
     }
 }
 
@@ -689,23 +784,23 @@ struct CabecalhoDeTela<Acessorio: View>: View {
     /// Sem fundo próprio e sem régua: o cabeçalho é parte da página, que é
     /// `papel2` nas abas, e não uma barra em cima dela.
     var body: some View {
-        HStack(alignment: .center, spacing: Medidas.espaco) {
+        LinhaAdaptavel {
             VStack(alignment: .leading, spacing: 4) {
                 Text(titulo)
                     .font(Tipografia.display)
                     .tracking(Tipografia.apertado(34))
                     .foregroundStyle(cores.tinta)
-                    .lineLimit(2)
+                    .lineLimit(3)
                     .minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitulo {
                     Text(subtitulo)
                         .font(Tipografia.corpoMenor)
                         .foregroundStyle(cores.tinta3)
-                        .lineLimit(2)
+                        .lineLimit(3)
                 }
             }
-            Spacer(minLength: 0)
+        } acessorio: {
             acessorio()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -805,10 +900,19 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
     let aoEscolher: (Opcao) -> Void
 
     var body: some View {
+        // Lado a lado quando os rótulos cabem inteiros; com letra grande, uma
+        // opção por linha, em vez de cortar "60 × 40 mm" no meio.
+        ViewThatFits(in: .horizontal) {
+            trilho(HStackLayout(spacing: 2), larguraIdeal: true)
+            trilho(VStackLayout(spacing: 2), larguraIdeal: false)
+        }
+    }
+
+    private func trilho<L: Layout>(_ layout: L, larguraIdeal: Bool) -> some View {
         // `.sc-seg` do site: trilho em `--p3`, 2pt de folga, e o escolhido em
         // papel branco com sombra — não em acento sólido. A diferença importa: o
         // acento sólido pesa como botão de ação, e isto é escolha de leitura.
-        HStack(spacing: 2) {
+        layout {
             ForEach(opcoes, id: \.self) { opcao in
                 let ativa = opcao == escolhida
                 let podeEscolher = habilitada(opcao)
@@ -820,11 +924,13 @@ struct SeletorDeOpcoes<Opcao: Hashable>: View {
                         .foregroundStyle(
                             !podeEscolher ? cores.tinta4 : (ativa ? cores.tinta : cores.tinta3)
                         )
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                        .lineLimit(larguraIdeal ? 1 : nil)
+                        .fixedSize(horizontal: larguraIdeal, vertical: false)
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 6)
+                        .padding(.vertical, 6)
                         .frame(maxWidth: .infinity)
-                        .frame(height: Medidas.alvoDeToque - 4)
+                        .frame(minHeight: Medidas.alvoDeToque - 4)
                         .background(
                             ativa ? cores.papel : Color.clear,
                             in: RoundedRectangle(cornerRadius: Medidas.raio1)
@@ -862,35 +968,39 @@ struct LinhaDeValidade: View {
     let tom: TomDeSelo
 
     var body: some View {
-        HStack(spacing: Medidas.espaco) {
-            Circle()
-                .fill(marcador)
-                .frame(width: 10, height: 10)
-                .accessibilityHidden(true)
+        LinhaAdaptavel {
+            HStack(spacing: Medidas.espaco) {
+                Circle()
+                    .fill(marcador)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titulo)
-                    .font(Tipografia.cabecalhoDeLinha)
-                    .foregroundStyle(cores.tinta)
-                    .lineLimit(2)
-                Text(detalhe)
-                    .font(Tipografia.monoMiudo)
-                    .foregroundStyle(tom == .critico ? cores.critico : cores.tinta3)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo)
+                        .font(Tipografia.cabecalhoDeLinha)
+                        .foregroundStyle(cores.tinta)
+                        .lineLimit(3)
+                    Text(detalhe)
+                        .font(Tipografia.monoMiudo)
+                        .foregroundStyle(tom == .critico ? cores.critico : cores.tinta3)
+                        .lineLimit(2)
+                }
             }
-
-            Spacer(minLength: Medidas.espacoCurto)
-
+        } acessorio: {
             Text(prazo)
                 .font(Tipografia.monoForte)
                 .foregroundStyle(frente)
                 .lineLimit(1)
+                .fixedSize()
         }
         .padding(.horizontal, Medidas.espaco)
         .padding(.vertical, 10)
         .frame(minHeight: 64)
         .background(fundo, in: RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: Medidas.raio2, style: .continuous))
+        // Uma leitura só: "Frango desfiado, L-0412 · Freezer 1, vence em 2 dias".
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(titulo), \(detalhe), \(descricaoDoPrazo(prazo))")
     }
 
     private var marcador: Color {
@@ -934,21 +1044,36 @@ struct LinhaDeValor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Medidas.espaco) {
-                Text(rotulo)
-                    .font(Tipografia.corpoMenor)
-                    .foregroundStyle(cores.tinta3)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                Text(valor)
-                    .font(Tipografia.mono)
-                    .foregroundStyle(corDoValor ?? cores.tinta)
-                    .lineLimit(1)
-                    .multilineTextAlignment(.trailing)
+            // Rótulo e valor na mesma linha quando cabem; com letra grande o
+            // valor desce para baixo do rótulo, inteiro.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Medidas.espaco) {
+                    rotuloTexto.fixedSize()
+                    Spacer(minLength: 0)
+                    valorTexto.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    rotuloTexto
+                    valorTexto
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 7)
+            .accessibilityElement(children: .combine)
             Regua()
         }
+    }
+
+    private var rotuloTexto: some View {
+        Text(rotulo)
+            .font(Tipografia.corpoMenor)
+            .foregroundStyle(cores.tinta3)
+    }
+
+    private var valorTexto: some View {
+        Text(valor)
+            .font(Tipografia.mono)
+            .foregroundStyle(corDoValor ?? cores.tinta)
     }
 }
 
@@ -970,7 +1095,7 @@ struct Nota: View {
             Text(texto)
                 .font(Tipografia.corpoMenor)
                 .foregroundStyle(cores.tinta2)
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Medidas.espaco)
@@ -1006,7 +1131,7 @@ struct Destaque: View {
             Text(rotulo)
                 .font(Tipografia.corpoMenor)
                 .foregroundStyle(cores.tinta3)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
             HStack(alignment: .bottom, spacing: 0) {
                 Text(valor)
                     .font(Tipografia.numero)
@@ -1026,9 +1151,10 @@ struct Destaque: View {
                 Text(apoio)
                     .font(Tipografia.monoMiudo)
                     .foregroundStyle(cores.tinta3)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
             }
         }
+        .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Medidas.espaco)
         .padding(.vertical, 16)

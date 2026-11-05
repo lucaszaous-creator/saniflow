@@ -94,8 +94,9 @@ struct TelaItemDoRoteiro: View {
                                     Text("Próximo item")
                                         .font(Tipografia.botao)
                                         .foregroundStyle(.white)
+                                        .padding(.vertical, 10)
                                         .frame(maxWidth: .infinity)
-                                        .frame(height: Medidas.alvoDeToque)
+                                        .frame(minHeight: Medidas.alvoDeToque)
                                         .background(cores.acento, in: RoundedRectangle(cornerRadius: Medidas.raio2))
                                 }
                             }
@@ -123,12 +124,18 @@ struct TelaItemDoRoteiro: View {
 
         Button { responder(valor) } label: {
             VStack(spacing: 2) {
-                Text(marca).font(.system(size: 20, weight: .semibold))
+                // Ícone de traço do sistema, e não símbolo Unicode: cresce com
+                // o texto e não depende da fonte ter o glifo.
+                Image(systemName: marca)
+                    .font(Tipografia.secao.weight(.semibold))
+                    .accessibilityHidden(true)
                 Text(texto).font(Tipografia.miudo)
+                    .multilineTextAlignment(.center)
             }
             .foregroundStyle(escolhido ? cor : cores.tinta2)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .frame(height: Medidas.alvoDeToqueGrande)
+            .frame(minHeight: Medidas.alvoDeToqueGrande)
             .background(escolhido ? fundo : cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio2))
             .overlay(
                 RoundedRectangle(cornerRadius: Medidas.raio2)
@@ -137,6 +144,8 @@ struct TelaItemDoRoteiro: View {
         }
         .buttonStyle(.plain)
         .disabled(somenteLeitura)
+        .accessibilityLabel(valor == .naoConforme ? "Não conforme" : valor == .naoSeAplica ? "Não se aplica" : texto)
+        .accessibilityAddTraits(escolhido ? .isSelected : [])
     }
 
     /// Cada tipo de item tem o seu jeito de responder, mas todos terminam na
@@ -146,10 +155,10 @@ struct TelaItemDoRoteiro: View {
         switch item.tipo {
         case .conformidade:
             HStack(spacing: Medidas.espacoCurto) {
-                botao("Conforme", "✓", .conforme, cores.ok, cores.okFundo)
-                botao("Não conf.", "✕", .naoConforme, cores.critico, cores.criticoFundo)
+                botao("Conforme", "checkmark", .conforme, cores.ok, cores.okFundo)
+                botao("Não conf.", "xmark", .naoConforme, cores.critico, cores.criticoFundo)
                 if item.permiteNaoSeAplica {
-                    botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                    botao("N/A", "minus", .naoSeAplica, cores.tinta3, cores.papel3)
                 }
             }
 
@@ -158,7 +167,7 @@ struct TelaItemDoRoteiro: View {
                 botaoDeValor("Sim", RespostaTipada.sim, item)
                 botaoDeValor("Não", RespostaTipada.nao, item)
                 if item.permiteNaoSeAplica {
-                    botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                    botao("N/A", "minus", .naoSeAplica, cores.tinta3, cores.papel3)
                 }
             }
 
@@ -168,7 +177,7 @@ struct TelaItemDoRoteiro: View {
                     botaoDeValor(opcao.rotulo, opcao.rotulo, item)
                 }
                 if item.permiteNaoSeAplica {
-                    botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                    botao("N/A", "minus", .naoSeAplica, cores.tinta3, cores.papel3)
                 }
             }
 
@@ -197,7 +206,7 @@ struct TelaItemDoRoteiro: View {
                         registrarValor(item, valorDigitado)
                     }
                     if item.permiteNaoSeAplica {
-                        botao("N/A", "—", .naoSeAplica, cores.tinta3, cores.papel3)
+                        botao("N/A", "minus", .naoSeAplica, cores.tinta3, cores.papel3)
                     }
                 }
             }
@@ -225,8 +234,10 @@ struct TelaItemDoRoteiro: View {
             Text(texto)
                 .font(Tipografia.botao)
                 .foregroundStyle(escolhido ? cor : cores.tinta2)
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .frame(height: Medidas.alvoDeToque)
+                .frame(minHeight: Medidas.alvoDeToque)
                 .background(escolhido ? fundo : cores.papel, in: RoundedRectangle(cornerRadius: Medidas.raio2))
                 .overlay(
                     RoundedRectangle(cornerRadius: Medidas.raio2)

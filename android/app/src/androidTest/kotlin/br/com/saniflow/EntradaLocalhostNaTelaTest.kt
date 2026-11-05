@@ -25,7 +25,13 @@ import org.junit.Test
 /** Percorre a entrada real: trocar de tela não pode cancelar a importação inicial. */
 @SdkSuppress(maxSdkVersion = 36)
 class EntradaLocalhostNaTelaTest {
-    @get:Rule val tela = createAndroidComposeRule<MainActivity>()
+    // Antes da regra da tela: a Activity abre já com as permissões concedidas.
+    @get:Rule(order = 0) val permissoes = org.junit.rules.TestRule { base, _ ->
+        object : org.junit.runners.model.Statement() {
+            override fun evaluate() { concederPermissoesDoApp(); base.evaluate() }
+        }
+    }
+    @get:Rule(order = 1) val tela = createAndroidComposeRule<MainActivity>()
 
     @Test fun loginPelaTelaImportaCarteiraSemNovaTentativa() {
         val base = InstrumentationRegistry.getArguments().getString("localApi")
@@ -47,7 +53,10 @@ class EntradaLocalhostNaTelaTest {
             if (tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isNotEmpty()) {
                 tela.onNodeWithText("Agora não").performClick()
             }
-            tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed()
+            // Depois da escolha da unidade o Início ainda assenta; espera o botão estar na tela.
+            tela.waitUntil(15_000) {
+                runCatching { tela.onNodeWithContentDescription("Minha conta").assertIsDisplayed() }.isSuccess
+            }
             // A ajuda continua acessível após dispensar a apresentação inicial.
             tela.onNodeWithContentDescription("Conhecer o app").performClick()
             tela.onNodeWithText("1 de 3").assertIsDisplayed()

@@ -26,7 +26,7 @@ enum ImportadorDeSnapshot {
         let autorizadas = Set(try unidades.map { try exigir($0, "id") })
         let pendentes = try contexto.fetch(FetchDescriptor<AlteracaoPendenteLocal>())
         let chavesPendentes = Set(pendentes.map { chave(entidade: $0.entidade, id: $0.registroId, corpo: $0.corpo) })
-        let ordem = ["produto", "equipamento", "local", "insumo", "ficha_tecnica", "lote", "medicao", "resfriamento", "visita", "documento", "compromisso", "movimento_de_lote", "resposta_de_visita", "nao_conformidade", "anexo"]
+        let ordem = ["produto", "equipamento", "local", "insumo", "ficha_tecnica", "lote", "medicao", "resfriamento", "visita", "documento", "compromisso", "movimento_de_lote", "resposta_de_visita", "nao_conformidade", "ocorrencia", "anexo"]
         for tipo in tipos.keys where !ordem.contains(tipo) { throw Falha.entidade(tipo) }
         let autoSave = contexto.autosaveEnabled
         contexto.autosaveEnabled = false
@@ -50,6 +50,7 @@ enum ImportadorDeSnapshot {
                 contexto.insert(profissional)
             }
             try importarRoteiros(raiz["roteiros"] as? [[String: Any]], em: contexto, pendentes: chavesPendentes)
+            try registrarVersoesDosRoteiros(raiz["roteiros"] as? [[String: Any]], em: contexto, pendentes: chavesPendentes)
             // Removidos/revogados deixam de ser visíveis; pendências de campo continuam guardadas.
             let presentes = Set(tipos.flatMap { tipo, linhas in linhas.compactMap { linha -> String? in
                 guard let id = texto(linha, "id"), let corpo = linha["corpo"] as? [String: Any] else { return nil }
@@ -214,7 +215,7 @@ enum ImportadorDeSnapshot {
                 unidadeDeMedida: medida.sigla, nomeDoLocal: texto(b, "nomeDoLocal"),
                 autorId: autorConhecido ? autorId! : "sem-atribuicao", autorNome: autorConhecido ? autorNome! : "Atribuição indisponível", autorRegistro: autorConhecido ? texto(b, "autorRegistro") : nil,
                 criadoEm: criado, etiquetasImpressas: (b["etiquetasImpressas"] as? Int) ?? 0, pendente: false)
-            l.baixaMotivo = texto(b, "baixaMotivo").map(enumSwift); l.baixaQuantidade = numero(b, "baixaQuantidade")
+            l.baixaMotivo = texto(b, "baixaMotivo").map { MotivoDeBaixa(codigoDaApi: $0)?.rawValue ?? enumSwift($0) }; l.baixaQuantidade = numero(b, "baixaQuantidade")
             l.reservaId = texto(b, "reservaId")
             l.timeZone = fuso
             if let fuso = l.timeZone, TimeZone(identifier: fuso) == nil { throw Falha.campo("timeZone") }
@@ -266,9 +267,14 @@ enum ImportadorDeSnapshot {
             try excluir(NaoConformidadeLocal.self, #Predicate { $0.identificador == id })
             let visitaId = try exigir(b, "visitaId")
             guard let visita = try c.fetch(FetchDescriptor<VisitaLocal>(predicate: #Predicate { $0.identificador == visitaId })).first else { throw Falha.campo("visitaId") }
-            c.insert(NaoConformidadeLocal(identificador: id, unidadeId: r.unidade, itemId: texto(b, "itemId"), descricao: try exigir(b, "descricao"),
+            let apontamento = NaoConformidadeLocal(identificador: id, unidadeId: r.unidade, itemId: texto(b, "itemId"), descricao: try exigir(b, "descricao"),
                 gravidade: enumSwift(try exigir(b, "gravidade")), prazo: try data(b, "prazoIso"), responsavel: try exigir(b, "responsavel"),
-                anexos: lista(b, "anexos"), abertaEm: try data(b, "abertaEmMillis"), fechadaEm: try dataOpcional(b, "fechadaEmMillis"), visita: visita))
+                anexos: lista(b, "anexos"), abertaEm: try data(b, "abertaEmMillis"), fechadaEm: try dataOpcional(b, "fechadaEmMillis"), visita: visita)
+            try lerCicloDaAcao(b, em: apontamento)
+            c.insert(apontamento)
+        case "ocorrencia":
+            try excluir(OcorrenciaLocal.self, #Predicate { $0.identificador == id })
+            c.insert(try ocorrencia(id: id, unidade: r.unidade, b))
         case "documento":
             try excluir(DocumentoLocal.self, #Predicate { $0.identificador == id })
             let documento = DocumentoLocal(identificador: id, unidadeId: r.unidade, titulo: try exigir(b, "titulo"), tipo: enumSwift(try exigir(b, "tipo")),
@@ -331,6 +337,7 @@ enum ImportadorDeSnapshot {
         try remover(ResfriamentoLocal.self, entidade: "resfriamento", id: { $0.identificador })
         try remover(DocumentoLocal.self, entidade: "documento", id: { $0.identificador })
         try remover(CompromissoLocal.self, entidade: "compromisso", id: { $0.identificador })
+        try remover(OcorrenciaLocal.self, entidade: "ocorrencia", id: { $0.identificador })
         // Uma visita pendente protege também seus filhos da exclusão em cascata.
         let visitasComFilhos = Set(try c.fetch(FetchDescriptor<AlteracaoPendenteLocal>()).compactMap { linha -> String? in
             guard let objeto = (try? JSONSerialization.jsonObject(with: Data(linha.corpo.utf8))) as? [String: Any] else { return nil }

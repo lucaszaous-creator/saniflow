@@ -71,7 +71,14 @@ describe('prévia flutuante na demonstração', { tags: ['portal', 'previa'] }, 
     await gatilho.tap();
     const previa = screen.getByRole('dialog', 'Molho bechamel');
     await expect(previa).toBeVisible();
-    expect((await dadosDaPrevia(browser))['Código']).toBe('L-0923-04');
+    // A demonstração conta as datas a partir de hoje: o bechamel foi preparado
+    // há 4 dias e o código sai desse dia (L-DDMM-04).
+    const codigo = await browser.evaluate(() => {
+      const d = new Date();
+      d.setDate(d.getDate() - 4);
+      return `L-${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}-04`;
+    });
+    expect((await dadosDaPrevia(browser))['Código']).toBe(codigo);
     expect(await seloDaPrevia(browser)).toBe('Vencido');
     await previa.getByRole('button', 'Dar baixa').tap();
     const baixa = screen.getByRole('dialog', 'Registrar baixa de lote');

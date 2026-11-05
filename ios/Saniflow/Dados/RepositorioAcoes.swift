@@ -199,7 +199,7 @@ extension Repositorio {
             tipo: .atualizacao,
             acao: .baixa,
             descricao: "Baixa · \(linha.nomeDoProduto) · \(motivo.rotulo)",
-            corpo: Serializacao.texto(BaixaDeLoteParaSync(unidadeId: linha.unidadeId, baixaMotivo: motivo.rawValue.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1_$2", options: .regularExpression).uppercased(),
+            corpo: Serializacao.texto(BaixaDeLoteParaSync(unidadeId: linha.unidadeId, baixaMotivo: motivo.codigoDaApi,
                 baixaQuantidade: linha.quantidade, baixaObservacao: observacao, baixaCustoEstimado: linha.baixaCustoEstimado,
                 baixaEmMillis: Int(autoria.em.timeIntervalSince1970 * 1000), baixaAutorId: autoria.profissionalId.valor, baixaAutorNome: autoria.nome)),
             autoria: autoria,

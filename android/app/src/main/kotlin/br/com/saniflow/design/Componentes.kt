@@ -1,5 +1,6 @@
 package br.com.saniflow.design
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -139,11 +140,10 @@ fun CabecalhoDeTela(
                 Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     Text(
                         titulo,
+                        Modifier.semantics { heading() },
                         style = if (aoVoltar == null) MaterialTheme.typography.displayMedium
                             else MaterialTheme.typography.headlineMedium.copy(fontSize = PadraoVisual.tituloDeTela),
-                        color = cores.tinta,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        color = cores.tinta
                     )
                 }
                 if (subtitulo != null) {
@@ -340,7 +340,7 @@ fun BotaoPrimario(texto: String, modifier: Modifier = Modifier,
         interactionSource = interacao,
         shape = forma,
         colors = ButtonDefaults.buttonColors(containerColor = cores.acento,
-            contentColor = Color.White,
+            contentColor = cores.sobreAcento,
             disabledContainerColor = if (emAndamento) cores.acentoFundo else cores.papel3,
             disabledContentColor = if (emAndamento) cores.acentoForte else cores.tinta4),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
@@ -385,7 +385,8 @@ fun LinhaDeLista(
             .clip(RoundedCornerShape(Medidas.raio3))
             .background(cores.papel)
             .border(1.dp, cores.linha, RoundedCornerShape(Medidas.raio3))
-            .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
+            .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar)
+                else Modifier.semantics(mergeDescendants = true) { })
             .heightIn(min = 72.dp)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -399,9 +400,7 @@ fun LinhaDeLista(
             Text(
                 titulo,
                 style = MaterialTheme.typography.titleMedium,
-                color = cores.tinta,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = cores.tinta
             )
             if (detalhe != null) {
                 Text(
@@ -744,7 +743,8 @@ fun LinhaDeValidade(
             .clip(forma)
             .background(if (critica) cores.criticoFundo else cores.papel)
             .border(1.dp, if (critica) cores.criticoBorda else cores.linha, forma)
-            .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
+            .then(if (aoTocar != null) Modifier.clickable(role = Role.Button, onClick = aoTocar)
+                else Modifier.semantics(mergeDescendants = true) { })
             .heightIn(min = 76.dp)
             .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -758,15 +758,13 @@ fun LinhaDeValidade(
             Text(
                 titulo,
                 style = MaterialTheme.typography.titleMedium,
-                color = cores.tinta,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = cores.tinta
             )
             Text(
                 detalhe,
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.tinta3,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

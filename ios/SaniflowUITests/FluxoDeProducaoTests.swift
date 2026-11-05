@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import UIKit
 
 /// Exercita controles nativos, SwiftData e, quando ativado, a API em localhost.
 @MainActor
@@ -34,8 +35,14 @@ final class FluxoDeProducaoTests: XCTestCase {
             try dispensarSalvarSenha(em: app)
         }
         try escolherUnidade("00000000-0000-0000-0000-000000000011", em: app)
-        let producao = app.tabBars.buttons["Produção"]
+        // A conta local é de responsável técnica: Produção fica em Mais, não na barra.
+        let mais = aba("Mais", em: app)
+        XCTAssertTrue(mais.waitForExistence(timeout: 10))
+        XCTAssertFalse(aba("Produção", em: app).exists)
+        mais.tap()
+        let producao = app.buttons["mais.producao"]
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        revelar(producao, em: app)
         producao.tap()
         // Produção abre o Etiquetar; o registro de um lote avulso segue no passo a passo.
         try abrirPassoAPasso(em: app)
@@ -43,6 +50,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(registrar.waitForExistence(timeout: 10))
         revelar(registrar, em: app)
         XCTAssertTrue(registrar.isEnabled)
+        dispensarAvisoDeSenha(em: app)
         registrar.tap()
         XCTAssertTrue(app.staticTexts["Rastreio do lote"].waitForExistence(timeout: 20))
         let codigo = app.staticTexts["lot.code"]
@@ -87,6 +95,8 @@ final class FluxoDeProducaoTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        // A demonstração abre na responsável técnica; este fluxo é da cozinha.
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
         app.launch()
 
         let demo = app.buttons["login.demo"]
@@ -96,9 +106,9 @@ final class FluxoDeProducaoTests: XCTestCase {
 
         try escolherUnidade("unidade-vila-nova", em: app)
 
-        let producao = app.tabBars.buttons["Produção"]
+        let producao = aba("Produção", em: app)
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.tabBars.buttons["Etiquetar"].exists)
+        XCTAssertFalse(aba("Etiquetar", em: app).exists)
         producao.tap()
         try abrirPassoAPasso(em: app)
 
@@ -112,7 +122,7 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rastreio do lote"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Quantidade"].exists)
         XCTAssertFalse(app.buttons["Imprimir"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Validades"].isSelected)
+        XCTAssertTrue(aba("Validades", em: app).isSelected)
     }
 
     /// Etiquetar: dois toques num produto, a revisão mostra o botão com as duas etiquetas.
@@ -120,13 +130,15 @@ final class FluxoDeProducaoTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        // A demonstração abre na responsável técnica; este fluxo é da cozinha.
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
         app.launch()
         let demo = app.buttons["login.demo"]
         XCTAssertTrue(demo.waitForExistence(timeout: 10))
         revelar(demo, em: app)
         demo.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
-        let producao = app.tabBars.buttons["Produção"]
+        let producao = aba("Produção", em: app)
         XCTAssertTrue(producao.waitForExistence(timeout: 10))
         producao.tap()
         XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
@@ -151,13 +163,15 @@ final class FluxoDeProducaoTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        // A demonstração abre na responsável técnica; este fluxo é da cozinha.
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
         app.launch()
         let demo = app.buttons["login.demo"]
         XCTAssertTrue(demo.waitForExistence(timeout: 10))
         revelar(demo, em: app)
         demo.tap()
         try escolherUnidade("unidade-vila-nova", em: app)
-        let validades = app.tabBars.buttons["Validades"]
+        let validades = aba("Validades", em: app)
         XCTAssertTrue(validades.waitForExistence(timeout: 10))
         validades.tap()
         let selecionar = app.buttons["validades.selecionar"]
@@ -167,11 +181,171 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(lote.waitForExistence(timeout: 10))
         lote.tap()
         XCTAssertTrue(app.staticTexts["1 lote selecionado"].waitForExistence(timeout: 5))
+        // A barra fina não cobre a lista: o lote marcado continua à vista.
+        XCTAssertTrue(lote.isHittable)
+        let abrir = app.buttons["validades.abrirReimpressao"]
+        XCTAssertEqual(abrir.label, "Reimprimir 1 lote")
+        abrir.tap()
         let reimprimir = app.buttons["validades.reimprimir"]
+        XCTAssertTrue(reimprimir.waitForExistence(timeout: 5))
         XCTAssertEqual(reimprimir.label, "Reimprimir 1 etiqueta")
         revelar(reimprimir, em: app)
         reimprimir.tap()
         XCTAssertTrue(app.staticTexts["Escolha o motivo da reimpressão."].waitForExistence(timeout: 5))
+    }
+
+    /// Capturas das telas principais para avaliação visual (Jev). Só roda no
+    /// disparo manual do CI com `capturas_ios`, que passa SANIFLOW_CAPTURAS=1.
+    func testCapturasDasTelas() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SANIFLOW_CAPTURAS"] == "1", "Capturas só no disparo manual.")
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launchEnvironment["SANIFLOW_UI_PERFIL_DEMO"] = "EQUIPE_COZINHA"
+        app.launch()
+        func capturar(_ nome: String) {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            let anexo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            anexo.name = nome
+            anexo.lifetime = .keepAlways
+            add(anexo)
+        }
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        capturar("01-entrada")
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+        XCTAssertTrue(aba("Início", em: app).waitForExistence(timeout: 10))
+        capturar("02-inicio")
+        app.swipeUp()
+        capturar("03-inicio-rolado")
+
+        aba("Produção", em: app).tap()
+        XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
+        capturar("04-etiquetar-catalogo")
+        let todas = app.buttons["Todas"]
+        if todas.waitForExistence(timeout: 5) { todas.tap() }
+        let adicionar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Adicionar ")).firstMatch
+        if adicionar.waitForExistence(timeout: 5) {
+            let produto = String(adicionar.label.dropFirst("Adicionar ".count))
+            adicionar.tap()
+            let mais = app.buttons["Mais uma etiqueta de \(produto)"]
+            if mais.waitForExistence(timeout: 5) { mais.tap() }
+            let outro = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Adicionar ")).firstMatch
+            if outro.waitForExistence(timeout: 3) { outro.tap() }
+        }
+        capturar("05-etiquetar-lista")
+        let revisar = app.buttons["Revisar e imprimir"]
+        if revisar.waitForExistence(timeout: 5) {
+            revisar.tap()
+            capturar("06-etiquetar-revisao")
+            let configurar = app.buttons.matching(NSPredicate(format: "label IN %@", ["Configurar impressora térmica", "Trocar impressora"])).firstMatch
+            if configurar.waitForExistence(timeout: 3) {
+                revelar(configurar, em: app)
+                configurar.tap()
+                RunLoop.current.run(until: Date().addingTimeInterval(1))
+                capturar("07-impressoras")
+                app.swipeUp()
+                capturar("08-impressoras-rolado")
+            }
+        }
+
+        aba("Validades", em: app).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capturar("09-validades")
+        let selecionar = app.buttons["validades.selecionar"]
+        if selecionar.waitForExistence(timeout: 5) {
+            selecionar.tap()
+            let lote = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Selecionar o lote ")).firstMatch
+            if lote.waitForExistence(timeout: 5) { lote.tap() }
+            capturar("10-validades-reimpressao")
+            selecionar.tap()
+        }
+        let primeiraLinha = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "L-")).firstMatch
+        if primeiraLinha.waitForExistence(timeout: 3) {
+            primeiraLinha.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            capturar("11-rastreio")
+        }
+
+        aba("Temperaturas", em: app).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capturar("12-temperaturas")
+        // A demonstração das capturas entra como equipe da cozinha: Visitas
+        // não é aba dela, então a captura segue pela tela Mais.
+        aba("Mais", em: app).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capturar("13-mais")
+
+        // Dois toques na aba voltam a pilha da Produção (estava em Impressoras) à raiz.
+        aba("Produção", em: app).tap()
+        aba("Produção", em: app).tap()
+        let passoAPasso = app.buttons["etiquetar.passoAPasso"]
+        if passoAPasso.waitForExistence(timeout: 5) {
+            revelar(passoAPasso, em: app)
+            passoAPasso.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            capturar("14-registrar-lote")
+        }
+    }
+
+    /// A barra muda com o perfil: a responsável técnica navega por agenda,
+    /// visitas e ações; trocada para a equipe da cozinha na demonstração, a
+    /// barra volta a produção, validades e temperaturas, e o plano de ação e as
+    /// ocorrências ficam em Mais.
+    func testTrocaDePerfilMudaAsAbasEMaisAbrePlanoEOcorrencias() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+
+        let acoes = aba("Ações", em: app)
+        XCTAssertTrue(acoes.waitForExistence(timeout: 10))
+        XCTAssertTrue(aba("Agenda", em: app).exists)
+        XCTAssertFalse(aba("Produção", em: app).exists)
+        acoes.tap()
+        XCTAssertTrue(app.staticTexts["Ações corretivas"].waitForExistence(timeout: 10))
+
+        aba("Mais", em: app).tap()
+        // Minha conta fica no fim da tela Mais, numa lista preguiçosa: a linha só
+        // existe depois de rolar até ela.
+        XCTAssertTrue(app.buttons["mais.planoDeAcao"].waitForExistence(timeout: 10))
+        let conta = app.buttons["mais.minhaConta"]
+        for _ in 0..<8 where !(conta.exists && conta.isHittable) { app.swipeUp() }
+        revelar(conta, em: app)
+        conta.tap()
+        let cozinha = app.buttons["conta.demo.equipeCozinha"]
+        XCTAssertTrue(cozinha.waitForExistence(timeout: 10))
+        revelar(cozinha, em: app)
+        cozinha.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+
+        let producao = aba("Produção", em: app)
+        XCTAssertTrue(producao.waitForExistence(timeout: 10))
+        XCTAssertFalse(aba("Ações", em: app).exists)
+        XCTAssertFalse(aba("Visitas", em: app).exists)
+
+        aba("Mais", em: app).tap()
+        let plano = app.buttons["mais.planoDeAcao"]
+        XCTAssertTrue(plano.waitForExistence(timeout: 10))
+        revelar(plano, em: app)
+        plano.tap()
+        XCTAssertTrue(app.staticTexts["Ações corretivas"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["plano.filtro.atrasadas"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        let ocorrencias = app.buttons["mais.ocorrencias"]
+        XCTAssertTrue(ocorrencias.waitForExistence(timeout: 10))
+        revelar(ocorrencias, em: app)
+        ocorrencias.tap()
+        XCTAssertTrue(app.staticTexts["Ocorrências"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ocorrencias.registrar"].waitForExistence(timeout: 5))
     }
 
     private func abrirPassoAPasso(em app: XCUIApplication) throws {
@@ -247,7 +421,27 @@ final class FluxoDeProducaoTests: XCTestCase {
         agoraNao.tap()
     }
 
+    /// A aba pelo nome. No iPhone ela fica na barra de abas embaixo; no iPad
+    /// (iPadOS 18 em diante) a barra flutua no topo e não é exposta como
+    /// TabBar, então o botão é procurado pelo rótulo, e o primeiro é o da barra.
+    private func aba(_ nome: String, em app: XCUIApplication) -> XCUIElement {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return app.buttons.matching(NSPredicate(format: "label == %@", nome)).firstMatch
+        }
+        return app.tabBars.buttons[nome]
+    }
+
+    /// Depois do login com senha o iOS oferece guardar a senha numa folha do
+    /// sistema, às vezes vários segundos depois e já por cima da Produção. O
+    /// teste não é sobre isso: dispensa a folha onde ela aparecer.
+    private func dispensarAvisoDeSenha(em app: XCUIApplication) {
+        // Na máquina do CI a folha pode chegar depois dos 5 s que o login espera.
+        guard salvarSenha(em: app).exists else { return }
+        try? dispensarSalvarSenha(em: app)
+    }
+
     private func revelar(_ elemento: XCUIElement, em app: XCUIApplication) {
+        dispensarAvisoDeSenha(em: app)
         for _ in 0..<5 {
             if elemento.isHittable { return }
             app.swipeUp()

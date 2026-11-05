@@ -16,7 +16,7 @@
   const rotuloDoMes = ym => { const [a, m] = ym.split('-'); return `${MES[Number(m) - 1]}/${a.slice(2)}`; };
 
   function exemplo(units) {
-    const c1 = uuid(), c2 = uuid(), mes = hojeIso().slice(0, 7);
+    const c1 = uuid(), c2 = uuid(), mes = hojeIso().slice(0, 7), ano = hojeIso().slice(0, 4);
     const u = units.map(x => x.id);
     return {
       clientes: [
@@ -24,7 +24,7 @@
         { id: c2, nome: 'Hospital Vida', documento: '', contatoNome: 'Paulo Reis', contatoEmail: '', contatoTelefone: '', observacoes: '', ativo: true, versao: 1, unidades: u.slice(2, 3) },
       ],
       contratos: [
-        { id: uuid(), clienteId: c1, titulo: 'Assessoria mensal', inicio: '2026-01-01', fim: '2026-12-31', valorMensalCentavos: 420000, visitasPorMes: 4, horasPorMes: 16, renovacaoAutomatica: true, observacoes: '', ativo: true, versao: 1 },
+        { id: uuid(), clienteId: c1, titulo: 'Assessoria mensal', inicio: `${ano}-01-01`, fim: `${ano}-12-31`, valorMensalCentavos: 420000, visitasPorMes: 4, horasPorMes: 16, renovacaoAutomatica: true, observacoes: '', ativo: true, versao: 1 },
         { id: uuid(), clienteId: c2, titulo: 'Responsabilidade técnica', inicio: '2025-11-15', fim: null, valorMensalCentavos: 280000, visitasPorMes: 2, horasPorMes: 8, renovacaoAutomatica: false, observacoes: '', ativo: true, versao: 1 },
       ],
       horas: [{ id: uuid(), clienteId: c1, unidadeId: null, data: hojeIso(), minutos: 90, tipo: 'documentacao', descricao: 'Revisão do manual de boas práticas', versao: 1 }],

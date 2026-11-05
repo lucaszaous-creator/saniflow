@@ -40,6 +40,18 @@ PARES = [
     ("Resposta tipada",
      "core/src/main/kotlin/br/com/saniflow/core/checklist/RespostaTipada.kt",
      "ios/SaniflowKit/Sources/SaniflowKit/Checklist/RespostaTipada.swift"),
+    ("Ocorrências",
+     "core/src/main/kotlin/br/com/saniflow/core/ocorrencia/Ocorrencia.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Ocorrencia/Ocorrencia.swift"),
+    ("Recuperação de senha",
+     "core/src/main/kotlin/br/com/saniflow/core/acesso/Recuperacao.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Acesso/Recuperacao.swift"),
+    ("Plano de ação em 5W2H",
+     "core/src/main/kotlin/br/com/saniflow/core/relatorio/Acao5W2H.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Relatorio/Acao5W2H.swift"),
+    ("Manutenção e calibração",
+     "core/src/main/kotlin/br/com/saniflow/core/manutencao/RegraDeManutencao.kt",
+     "ios/SaniflowKit/Sources/SaniflowKit/Manutencao/RegraDeManutencao.swift"),
 ]
 
 # Frase voltada à pessoa: começa com maiúscula e termina em pontuação de frase.

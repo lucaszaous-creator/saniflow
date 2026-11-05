@@ -26,7 +26,8 @@ struct TelaFilaDeImpressao: View {
                 if let trabalho {
                     Selo(
                         texto: "\(trabalho.percentual)%",
-                        tom: trabalho.concluido ? .ok : .info
+                        tom: trabalho.concluido ? .ok : .info,
+                        descricao: trabalho.concluido ? "Impressão concluída" : "\(trabalho.percentual)% impresso"
                     )
                 }
             }
@@ -62,7 +63,9 @@ struct TelaFilaDeImpressao: View {
                                 Text("\(item.emitidas)/\(item.quantidade)")
                                     .font(Tipografia.monoMiudo)
                                     .foregroundStyle(cores.tinta3)
+                                    .accessibilityHidden(true)
                             }
+                            .accessibilityElement(children: .combine)
                             Regua()
                         }
 
@@ -194,6 +197,7 @@ struct TelaImpressoras: View {
             .font(Tipografia.cabecalhoDeLinha)
             .foregroundStyle(cores.tinta)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 
     var body: some View {
@@ -221,6 +225,7 @@ struct TelaImpressoras: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint(impressora.padrao ? "Impressora padrão" : "Usar como padrão")
+                            .accessibilityAddTraits(impressora.padrao ? .isSelected : [])
                             // Cada cozinha usa a impressora que tem: a linguagem vem do
                             // manual dela, e a mesma etiqueta é traduzida para ela.
                             Menu {
@@ -233,6 +238,7 @@ struct TelaImpressoras: View {
                                     .foregroundStyle(cores.acento)
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
+                            .accessibilityHint("Troca a linguagem da \(impressora.nome)")
                             .padding(.horizontal, Medidas.margem)
                             Regua()
                         }
@@ -298,6 +304,7 @@ struct TelaImpressoras: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityHint("Guarda esta impressora")
                             Regua()
                         }
                     }

@@ -55,6 +55,29 @@ def previa_url(value, plataforma, tela):
             and query == {'platform': [plataforma], 'screen': [tela]})
 
 
+def bloco(texto: str, inicio: str) -> str:
+    """O trecho de uma lista declarada, de `inicio` até o colchete ou parêntese que a fecha."""
+    posicao = texto.find(inicio)
+    if posicao < 0:
+        return ""
+    # Depois do `=`: o tipo declarado (`[ItemDeAba]`) não é a lista.
+    posicao = texto.find("=", posicao)
+    if posicao < 0:
+        return ""
+    abre = min((i for i in (texto.find("[", posicao), texto.find("(", posicao)) if i >= 0), default=-1)
+    if abre < 0:
+        return ""
+    profundidade = 0
+    for i in range(abre, len(texto)):
+        if texto[i] in "[(":
+            profundidade += 1
+        elif texto[i] in "])":
+            profundidade -= 1
+            if profundidade == 0:
+                return texto[abre:i + 1]
+    return ""
+
+
 def main() -> int:
     site = SITE.read_text(encoding="utf-8")
     previa = PREVIA.read_text(encoding="utf-8")
@@ -73,10 +96,22 @@ def main() -> int:
     if abas != esperadas:
         erros.append("a navegação da prévia deve refletir as cinco abas nativas, na mesma ordem")
     ordem = [nome for _, nome in esperadas]
-    android_abas = re.findall(r'Aba\([^,]+, "([^"]+)"\)', ROTAS_ANDROID.read_text(encoding="utf-8"))
-    ios_abas = re.findall(r'\.tabItem \{ Label\("([^"]+)"', ROTAS_IOS.read_text(encoding="utf-8"))
+    rotas_android = ROTAS_ANDROID.read_text(encoding="utf-8")
+    rotas_ios = ROTAS_IOS.read_text(encoding="utf-8")
+    android_abas = re.findall(r'Aba\([^,]+, "([^"]+)"\)', rotas_android)
+    ios_abas = re.findall(r'ItemDeAba\(\.\w+, "([^"]+)"', bloco(rotas_ios, "static let abasDaPrevia"))
     if android_abas != ordem or ios_abas != ordem:
         erros.append("Android e iOS precisam manter a mesma ordem de abas da prévia")
+    # As abas por perfil (abasDe no Android, Rota.abas(de:) no iOS) também batem.
+    android_campo = re.findall(r'titulo = "([^"]+)"', bloco(rotas_android, "val abasDeCampo"))
+    ios_campo = re.findall(r'ItemDeAba\(\.\w+, "([^"]+)"|(abaMais)', bloco(rotas_ios, "static let abasDeCampo"))
+    ios_campo = [titulo or "Mais" for titulo, mais in ios_campo]
+    if not android_campo or android_campo != ios_campo:
+        erros.append("as abas da responsável técnica precisam ser as mesmas no Android e no iOS")
+    if ('abas.filter { it.rota != VISITAS } + Aba(rota = MAIS, titulo = "Mais")' not in rotas_android
+            or 'abasDaPrevia.filter { $0.aba != .visitas } + [abaMais]' not in rotas_ios
+            or 'ItemDeAba(.mais, "Mais"' not in rotas_ios):
+        erros.append("as abas da cozinha precisam ser as da prévia sem Visitas e com Mais, nas duas plataformas")
     if "name==='checklist'" not in previa:
         erros.append("o checklist deve abrir em pilha, sem a barra de abas")
     ios_frames = [attrs for tag, attrs in elementos if tag == 'iframe'

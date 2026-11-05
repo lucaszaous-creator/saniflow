@@ -59,6 +59,10 @@ targets:
       # Manifesto de privacidade exigido pela Apple (UserDefaults, sem rastreamento).
       - path: Privacidade/App/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # Catálogo de legislação do portal, lido sem rede e sem segunda cópia,
+      # como os assets do Android (api/test/legislacao.test.js).
+      - path: ../site/portal/dados/legislacao.json
+        buildPhase: resources
     dependencies:
       - package: SaniflowKit
       - target: SaniflowWidgets
@@ -106,8 +110,13 @@ targets:
           UIImageName: BopraMark
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        # O app declara iPad (TARGETED_DEVICE_FAMILY 1,2) e aceita Split View e
+        # Slide Over: sem UIRequiresFullScreen, a validação do pacote exige as
+        # quatro orientações no iPad (ITMS-90474). O CI roda o fluxo da
+        # demonstração num simulador de iPad.
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         # Live Activity: resfriamento e sincronização de visita.

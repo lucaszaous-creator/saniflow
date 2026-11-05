@@ -279,7 +279,7 @@ private fun EscolhaDeModelo(modelos: List<Roteiro>, aoEscolher: (Roteiro) -> Uni
                 items(modelos, key = { it.id.valor }) { roteiro ->
                     Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.raio2)).background(cores.papel2)
-                            .clickable { aoEscolher(roteiro) }
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { aoEscolher(roteiro) }
                             .semantics { contentDescription = "Iniciar com ${roteiro.nome}" }
                             .padding(14.dp)
                     ) {

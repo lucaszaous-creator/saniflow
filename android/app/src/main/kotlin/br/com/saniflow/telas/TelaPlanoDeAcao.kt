@@ -230,13 +230,16 @@ fun TelaPlanoDeAcao(aoVoltar: (() -> Unit)? = null, soAtrasadas: Boolean = false
                                         append("${item.gravidade.rotulo} · prazo ")
                                         // O prazo é dado: sai em mono.
                                         withStyle(SpanStyle(fontFamily = Monoespacada)) { append(prazo) }
-                                        append(" · ${if (item.aberta) "aberta" else "encerrada"}")
+                                        append(" · ${if (!item.aberta) "encerrada" else if (item.atrasada(hoje)) "atrasada" else "aberta"}")
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cores.tinta3
                                 )
                             }
-                            Selo(
+                            // Prazo vencido vale mais que a etapa: o filtro e a tela Mais já a
+                            // contam como atrasada, e o selo diz o mesmo.
+                            if (item.atrasada(hoje)) Selo("Atrasada", tom = TomDeSelo.CRITICO)
+                            else Selo(
                                 situacao.rotulo,
                                 tom = when (situacao) {
                                     SituacaoDaAcaoCorretiva.PENDENTE -> TomDeSelo.ATENCAO

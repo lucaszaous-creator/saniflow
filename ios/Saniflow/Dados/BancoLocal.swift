@@ -18,7 +18,8 @@ final class BancoLocal {
         RoteiroLocal.self, VisitaLocal.self, RespostaLocal.self, NaoConformidadeLocal.self,
         DocumentoLocal.self, CompromissoLocal.self, InsumoLocal.self, FichaLocal.self,
         ImpressoraLocal.self, TrabalhoDeImpressaoLocal.self, AlteracaoPendenteLocal.self,
-        EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self, VersaoDeRegistroLocal.self, AnexoLocal.self
+        EventoDeTrilhaLocal.self, FaixaDeSequencialLocal.self, VersaoDeRegistroLocal.self, AnexoLocal.self,
+        OcorrenciaLocal.self
     ])
 
     init(sessao: Sessao, pasta: URL? = nil) {
