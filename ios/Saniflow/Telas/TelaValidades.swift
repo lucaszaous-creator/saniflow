@@ -32,6 +32,12 @@ struct TelaValidades: View {
     @State private var impressora: ImpressoraLocal?
     @State private var meio = MeioDeImpressao.pdf
     @State private var trabalhoParaImprimir: Id?
+    /// A folha com motivo, cópias, formato e confirmação. Fica fechada
+    /// enquanto a pessoa marca os lotes, para a lista continuar à vista.
+    @State private var detalhando = false
+    /// O que fazer quando a folha terminar de fechar: o AirPrint e a fila não
+    /// abrem por cima de uma folha que ainda está descendo.
+    @State private var aposFechar: (@MainActor () -> Void)?
 
     private static let todosOsLocais = "Todos"
     static let maximoDeCopias = 50
@@ -65,7 +71,8 @@ struct TelaValidades: View {
             ) {
                 HStack(spacing: Medidas.espacoCurto) {
                     if resumo.criticos > 0 && !selecionando {
-                        Selo(texto: "\(resumo.criticos) críticos", tom: .critico)
+                        Selo(texto: "\(resumo.criticos) críticos", tom: .critico,
+                             descricao: "\(resumo.criticos) lotes vencidos")
                     }
                     if !lotes.isEmpty && !sessao.perfil.somenteLeitura {
                         Button(selecionando ? "Cancelar" : "Selecionar") { alternarSelecao() }
@@ -150,13 +157,15 @@ struct TelaValidades: View {
                                         Button { alternar(lote.id) } label: {
                                             HStack(spacing: Medidas.espaco) {
                                                 Image(systemName: selecionados.contains(lote.id) ? "checkmark.circle.fill" : "circle")
-                                                    .font(.system(size: 22))
+                                                    .font(Tipografia.secao)
                                                     .foregroundStyle(selecionados.contains(lote.id) ? cores.acento : cores.tinta3)
+                                                    .accessibilityHidden(true)
                                                 linha(lote)
                                             }
                                         }
                                         .buttonStyle(.plain)
                                         .accessibilityLabel("Selecionar o lote \(lote.codigo)")
+                                        .accessibilityValue("\(lote.nomeDoProduto), \(descricaoDoPrazo(lote.rotuloDePrazo(agora: agora)))")
                                         .accessibilityAddTraits(selecionados.contains(lote.id) ? .isSelected : [])
                                     } else {
                                         NavigationLink(value: Rota.Destino.rastreio(lote.id)) { linha(lote) }
@@ -171,11 +180,24 @@ struct TelaValidades: View {
                 .padding(.top, Medidas.espacoCurto)
                 .padding(.bottom, Medidas.espacoLongo)
             }
-            if selecionando && !selecionados.isEmpty { barraDeReimpressao }
+            // A barra fina ocupa o pé da lista sem cobri-la: a lista rola
+            // inteira acima dela enquanto a pessoa marca os lotes.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if selecionando && !selecionados.isEmpty { barraDeReimpressao }
+            }
         }
         .background(cores.papel2)
         .navigationBarHidden(true)
         .navigationDestination(item: $trabalhoParaImprimir) { TelaFilaDeImpressao(trabalhoId: $0) }
+        .sheet(isPresented: $detalhando, onDismiss: {
+            let acao = aposFechar
+            aposFechar = nil
+            acao?()
+        }) {
+            folhaDeReimpressao
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .task { carregar() }
         .refreshable { carregar() }
     }
@@ -189,15 +211,41 @@ struct TelaValidades: View {
         )
     }
 
-    /// O cartão escuro da tela: quantos lotes, o motivo uma vez só, as cópias de cada lote e o botão.
+    /// O cartão escuro da tela, fino: quantos lotes e o botão que abre os
+    /// detalhes. Motivo, cópias e formato ficam na folha, e não aqui, para a
+    /// lista de lotes continuar visível enquanto a pessoa marca.
     private var barraDeReimpressao: some View {
         let n = selecionados.count
-        let total = n * copias
         return CartaoNoite {
-            VStack(alignment: .leading, spacing: Medidas.espaco) {
+            LinhaAdaptavel {
                 Text(n == 1 ? "1 lote selecionado" : "\(n) lotes selecionados")
                     .font(Tipografia.cabecalhoDeLinha).foregroundStyle(.white)
-                Text("Motivo da reimpressão").font(Tipografia.miudo).foregroundStyle(cores.noiteTexto)
+            } acessorio: {
+                BotaoPrimario(texto: "Reimprimir \(n)", icone: "printer") { erro = nil; detalhando = true }
+                    .frame(maxWidth: 200)
+                    .accessibilityLabel(n == 1 ? "Reimprimir 1 lote" : "Reimprimir \(n) lotes")
+                    .accessibilityHint("Abre o motivo, as cópias e o formato")
+                    .accessibilityIdentifier("validades.abrirReimpressao")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, Medidas.espacoCurto)
+    }
+
+    /// A folha da reimpressão: motivo uma vez só, cópias de cada lote, meio,
+    /// formato e o botão que confirma.
+    private var folhaDeReimpressao: some View {
+        let n = selecionados.count
+        let total = n * copias
+        return ScrollView {
+            VStack(alignment: .leading, spacing: Medidas.espaco) {
+                Text(n == 1 ? "Reimprimir 1 lote" : "Reimprimir \(n) lotes")
+                    .font(Tipografia.secao)
+                    .tracking(Tipografia.apertado(22))
+                    .foregroundStyle(cores.tinta)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text("Motivo da reimpressão").font(Tipografia.rotulo).foregroundStyle(cores.tinta2)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Medidas.espacoCurto) {
                         ForEach(MotivoDeReimpressao.allCases, id: \.self) { opcao in
@@ -205,36 +253,49 @@ struct TelaValidades: View {
                         }
                     }
                 }
-                HStack(spacing: Medidas.espacoCurto) {
-                    Text("Etiquetas por lote").font(Tipografia.corpoMenor).foregroundStyle(cores.noiteTexto)
-                    Spacer()
-                    Button { copias = max(1, copias - 1) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+
+                LinhaAdaptavel {
+                    Text("Etiquetas por lote").font(Tipografia.rotulo).foregroundStyle(cores.tinta2)
+                } acessorio: {
+                    HStack(spacing: Medidas.espacoCurto) {
+                        let valor = copias == 1 ? "1 etiqueta por lote" : "\(copias) etiquetas por lote"
+                        BotaoDeContador(icone: "minus", descricao: "Uma etiqueta a menos por lote", valor: valor) {
+                            copias = max(1, copias - 1)
+                        }
                         .disabled(copias <= 1)
-                        .accessibilityLabel("Uma etiqueta a menos por lote")
-                    Text("\(copias)").font(Tipografia.monoForte).foregroundStyle(.white).frame(minWidth: 28)
-                    Button { copias = min(Self.maximoDeCopias, copias + 1) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                        Text("\(copias)")
+                            .font(Tipografia.monoForte).foregroundStyle(cores.tinta)
+                            .lineLimit(1).fixedSize()
+                            .frame(minWidth: 28)
+                            .accessibilityHidden(true)
+                        BotaoDeContador(icone: "plus", cheio: true, descricao: "Mais uma etiqueta por lote", valor: valor) {
+                            copias = min(Self.maximoDeCopias, copias + 1)
+                        }
                         .disabled(copias >= Self.maximoDeCopias)
-                        .accessibilityLabel("Mais uma etiqueta por lote")
+                    }
                 }
-                .foregroundStyle(.white)
+
                 if impressora != nil {
+                    Text("Como imprimir").font(Tipografia.rotulo).foregroundStyle(cores.tinta2)
                     SeletorDeOpcoes(opcoes: MeioDeImpressao.allCases, escolhida: meio, rotulo: \.rotulo) { meio = $0 }
                 }
                 if meio == .pdf {
+                    Text("Tamanho da etiqueta").font(Tipografia.rotulo).foregroundStyle(cores.tinta2)
                     SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
                 }
-                if let erro { Text(erro).font(Tipografia.corpoMenor).foregroundStyle(cores.coral) }
+                if let erro { Nota(texto: erro, tom: .critico) }
                 BotaoPrimario(texto: total == 1 ? "Reimprimir 1 etiqueta" : "Reimprimir \(total) etiquetas") { reimprimir() }
                     .accessibilityIdentifier("validades.reimprimir")
+                BotaoSecundario(texto: "Voltar à lista") { detalhando = false }
             }
+            .padding(Medidas.margem)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, Medidas.espacoCurto)
+        .background(cores.papel2)
     }
 
     private func alternarSelecao() {
         selecionando.toggle()
-        selecionados = []; motivo = nil; copias = 1; erro = nil
+        selecionados = []; motivo = nil; copias = 1; erro = nil; detalhando = false
         if selecionando { aviso = nil; pdfGerado = nil }
     }
 
@@ -275,7 +336,8 @@ struct TelaValidades: View {
             case let .success(trabalho):
                 selecionando = false
                 selecionados = []; motivo = nil; copias = 1
-                trabalhoParaImprimir = trabalho.id
+                aposFechar = { trabalhoParaImprimir = trabalho.id }
+                detalhando = false
             case let .failure(falha):
                 erro = falha.localizedDescription
             }
@@ -310,13 +372,16 @@ struct TelaValidades: View {
             : "\(registrados.count) de \(escolhidos.count) lotes registrados; confira seu acesso aos que faltaram."
         selecionando = false
         selecionados = []; motivo = nil; copias = 1
-        let impressao = UIPrintInteractionController.shared
-        let info = UIPrintInfo(dictionary: nil)
-        info.outputType = .grayscale
-        info.jobName = "Reimpressão de etiquetas"
-        impressao.printInfo = info
-        impressao.printingItem = pdf
-        _ = impressao.present(animated: true, completionHandler: nil)
+        aposFechar = {
+            let impressao = UIPrintInteractionController.shared
+            let info = UIPrintInfo(dictionary: nil)
+            info.outputType = .grayscale
+            info.jobName = "Reimpressão de etiquetas"
+            impressao.printInfo = info
+            impressao.printingItem = pdf
+            _ = impressao.present(animated: true, completionHandler: nil)
+        }
+        detalhando = false
         carregar()
     }
 
@@ -366,7 +431,8 @@ struct TelaRastreio: View {
                 if let lote {
                     Selo(
                         texto: lote.ativo ? lote.rotuloDePrazo(agora: .now) : "baixado",
-                        tom: lote.ativo ? tomDoPrazo(lote) : .neutro
+                        tom: lote.ativo ? tomDoPrazo(lote) : .neutro,
+                        descricao: lote.ativo ? descricaoDoPrazo(lote.rotuloDePrazo(agora: .now)) : "lote baixado"
                     )
                 }
             }
@@ -413,6 +479,7 @@ struct TelaRastreio: View {
             Spacer()
             QrDeRastreio(conteudo: EtiquetaDeManipulado.baseDoQr + lote.id.valor)
                 .frame(width: 88, height: 88)
+                .accessibilityLabel("QR de rastreio do lote \(lote.codigo)")
         }
         .padding(Medidas.margem)
     }
@@ -462,6 +529,7 @@ struct TelaRastreio: View {
                 .fill(cores.acento)
                 .frame(width: 7, height: 7)
                 .padding(.top, 6)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(movimento.tipo == .etiquetaEmitida && lote?.etiquetasImpressas == 0
@@ -479,6 +547,7 @@ struct TelaRastreio: View {
         }
         .padding(.horizontal, Medidas.margem)
         .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 
     private func rodapeDo(_ movimento: MovimentoDeLote) -> String {
