@@ -16,18 +16,20 @@ final class FilaDeImpressao {
         let loteId: Id
         let etiqueta: EtiquetaDeManipulado
         let copias: Int
+        /// Obrigatório quando o lote já tem etiqueta, como no Android.
+        var motivo: MotivoDeReimpressao? = nil
     }
 
     private let repositorio: Repositorio
-    private let atividades: GerenteDeAtividades
 
     private(set) var trabalhoAtual: TrabalhoDeImpressao?
     private(set) var erro: String?
     private(set) var enviando = false
 
-    init(repositorio: Repositorio, atividades: GerenteDeAtividades = .compartilhado) {
+    // Sem Live Activity: no iPhone a impressão acontece com a tela da fila
+    // aberta, ao lado da impressora, e o progresso aparece nela.
+    init(repositorio: Repositorio) {
         self.repositorio = repositorio
-        self.atividades = atividades
     }
 
     /// Enfileira um lote de produção.
@@ -46,6 +48,10 @@ final class FilaDeImpressao {
             return .failure(ErroDeFila.nadaAImprimir)
         }
 
+        if let semMotivo = pedidos.first(where: { $0.motivo == nil && (repositorio.lote($0.loteId)?.etiquetasImpressas ?? 0) > 0 }) {
+            return .failure(ErroDeFila.semMotivo(semMotivo.etiqueta.codigoDoLote))
+        }
+
         let invalidos = pedidos.filter { !ConferenciaDeEtiqueta.podeImprimir($0.etiqueta) }
         if !invalidos.isEmpty {
             let motivos = Set(invalidos.flatMap { ConferenciaDeEtiqueta.faltas($0.etiqueta) }.map(\.motivo))
@@ -55,8 +61,9 @@ final class FilaDeImpressao {
         let itens = pedidos.map {
             ItemDeImpressao(
                 loteId: $0.loteId,
-                descricao: "\($0.etiqueta.nomeDoProduto) · \($0.copias) un.",
-                quantidade: $0.copias
+                descricao: "\($0.etiqueta.nomeDoProduto) · \($0.copias == 1 ? "1 etiqueta" : "\($0.copias) etiquetas")",
+                quantidade: $0.copias,
+                motivo: $0.motivo?.rawValue
             )
         }
 
@@ -73,7 +80,6 @@ final class FilaDeImpressao {
             criadoEm: em,
             itensJson: Serializacao.texto(itens)
         )
-        linha.atividadeAoVivo = atividades.iniciarImpressao(trabalho)
         repositorio.contexto.insert(linha)
         repositorio.salvar()
 
@@ -140,6 +146,14 @@ final class FilaDeImpressao {
                 try await canal.enviar(bytes)
                 itens[indice].emitidas = itens[indice].quantidade
                 itens[indice].erro = nil
+                // A reimpressão entra no histórico do lote com o motivo só depois
+                // que a etiqueta saiu, como o registrarEtiquetaImpressa do Android.
+                if let motivo = itens[indice].motivo.flatMap(MotivoDeReimpressao.init(rawValue:)) {
+                    repositorio.registrarReimpressao(
+                        loteId: itens[indice].loteId, copias: faltando,
+                        meio: "Impressora \(linha.impressora)", motivo: motivo, autoria: autoria
+                    )
+                }
                 repositorio.contarEtiquetasImpressas(
                     loteId: itens[indice].loteId, quantidade: faltando, autoria: autoria
                 )
@@ -152,7 +166,6 @@ final class FilaDeImpressao {
             linha.itensJson = Serializacao.texto(itens)
             repositorio.salvar()
             trabalhoAtual = linha.dominio
-            await atividades.atualizarImpressao(linha.dominio)
         }
 
         linha.itensJson = Serializacao.texto(itens)
@@ -160,7 +173,6 @@ final class FilaDeImpressao {
         repositorio.salvar()
 
         trabalhoAtual = linha.dominio
-        await atividades.atualizarImpressao(linha.dominio)
         canal.desconectar()
     }
 
@@ -195,12 +207,22 @@ final class FilaDeImpressao {
     enum ErroDeFila: LocalizedError {
         case nadaAImprimir
         case etiquetaIncompleta(String)
+        case semMotivo(String)
 
         var errorDescription: String? {
             switch self {
             case .nadaAImprimir: "Nada a imprimir."
             case let .etiquetaIncompleta(motivos): motivos
+            case let .semMotivo(codigo): "Escolha o motivo da reimpressão do lote \(codigo)."
             }
         }
     }
+}
+
+/// Como as etiquetas saem: direto na térmica padrão do aparelho ou num PDF
+/// (AirPrint, ou compartilhado com o aplicativo da impressora).
+enum MeioDeImpressao: String, CaseIterable, Hashable {
+    case termica, pdf
+
+    var rotulo: String { self == .termica ? "Impressora térmica" : "PDF (AirPrint)" }
 }

@@ -109,9 +109,19 @@ exige uma faixa reservada pelo servidor; os demais códigos da faixa podem ser
 usados offline. O limite é 999 códigos por unidade e dia. Depois de registrar, o
 app abre o rastreio e tenta sincronizar.
 
-A impressão direta na térmica (busca de impressoras, transporte Bluetooth/rede e
-o widget de impressão) continua fora desta versão. Links `saniflow://impressao/...`
-são ignorados. O schema, os contadores e históricos anteriores permanecem no
+**Impressão direta na térmica.** Com uma impressora padrão em Impressoras, o
+Etiquetar e a reimpressão em Validades oferecem "Impressora térmica" ao lado do PDF
+e mandam as etiquetas para a fila (`TelaFilaDeImpressao`), que imprime item a item,
+conta cada etiqueta no lote quando ela sai e registra a reimpressão com o motivo.
+No iPhone, a térmica chega por Bluetooth LE (sem MFi, o Bluetooth clássico não está
+disponível) ou pela rede Wi-Fi na porta 9100; cada impressora guarda a linguagem
+(ZPL, EPL/PPLB, ESC/POS ou CPCL), e a etiqueta de 60 × 40 mm cabe nas três que
+posicionam por ponto, como no Android. Links `saniflow://impressao/...` são ignorados.
+
+**Link universal.** O QR da etiqueta (`https://app.bopra.com.br/l/<lote>`) abre o
+rastreio no app (entitlement `applinks:app.bopra.com.br`). O servidor publica
+`/.well-known/apple-app-site-association` com `APPLE_APP_ID` (`<Team ID>.br.com.bopra`,
+em `infra/deploy`); sem ele, o QR abre a página web do lote. O schema, os contadores e históricos anteriores permanecem no
 banco, sem migração destrutiva. As Live Activities ativas acompanham resfriamento
 e visita; atividades antigas de impressão são encerradas na abertura.
 

@@ -375,3 +375,23 @@ final class ColunaDePrazoTests: XCTestCase {
         XCTAssertEqual(descartar.horizonte, .agora)
     }
 }
+
+/// O motivo da reimpressão entrou no item da fila em 05/11/2026: a fila gravada
+/// antes, sem o campo, continua sendo lida, e o motivo vai e volta pelo JSON.
+final class ItemDeImpressaoTests: XCTestCase {
+    func testFilaGravadaSemMotivoContinuaLegivel() throws {
+        let item = ItemDeImpressao(loteId: Id("lote-1"), descricao: "Molho · 2 etiquetas", quantidade: 2)
+        var objeto = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode([item])) as? [[String: Any]])
+        objeto[0].removeValue(forKey: "motivo")
+        let antigo = try JSONDecoder().decode([ItemDeImpressao].self, from: JSONSerialization.data(withJSONObject: objeto))
+        XCTAssertEqual(antigo.first?.motivo, nil)
+        XCTAssertEqual(antigo.first?.quantidade, 2)
+    }
+
+    func testMotivoDaReimpressaoVaiEVoltaPeloJson() throws {
+        let item = ItemDeImpressao(loteId: Id("lote-1"), descricao: "Molho", quantidade: 1,
+                                   motivo: MotivoDeReimpressao.etiquetaDanificada.rawValue)
+        let lido = try JSONDecoder().decode(ItemDeImpressao.self, from: JSONEncoder().encode(item))
+        XCTAssertEqual(lido.motivo.flatMap(MotivoDeReimpressao.init(rawValue:)), .etiquetaDanificada)
+    }
+}

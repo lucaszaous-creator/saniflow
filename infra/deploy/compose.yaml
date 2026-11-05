@@ -42,6 +42,8 @@ services:
       API_DOMAIN: ${API_DOMAIN:-api.bopra.example}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:-app.bopra.example}
       SITE_DOMAIN: ${SITE_DOMAIN:-bopra.example}
+      # Link universal do iOS ("<Team ID>.br.com.bopra"); vazio deixa o QR na página web.
+      APPLE_APP_ID: ${APPLE_APP_ID:-}
     ports: ['80:80', '443:443', '443:443/udp']
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

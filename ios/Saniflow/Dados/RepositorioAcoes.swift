@@ -238,6 +238,14 @@ extension Repositorio {
         )
     }
 
+    /// A reimpressão no histórico do lote, com o motivo, as cópias e o meio
+    /// (PDF ou a impressora). A contagem fica com quem emitiu as etiquetas.
+    func registrarReimpressao(loteId: Id, copias: Int, meio: String, motivo: MotivoDeReimpressao, autoria: Autoria) {
+        registrarMovimento(loteId: loteId, tipo: .reimpressao,
+            detalhe: [motivo.rotulo, copias == 1 ? "1 cópia" : "\(copias) cópias", meio].joined(separator: " · "),
+            autoria: autoria)
+    }
+
     /// Etiquetas que saíram no PDF (Etiquetar e reimpressão em lote).
     ///
     /// Como `registrarEtiquetaImpressa` do Android: lote que já tem etiqueta só
@@ -250,9 +258,7 @@ extension Repositorio {
         let reimpressao = lote.etiquetasImpressas > 0
         if reimpressao {
             guard let motivo else { return false }
-            registrarMovimento(loteId: loteId, tipo: .reimpressao,
-                detalhe: [motivo.rotulo, copias == 1 ? "1 cópia" : "\(copias) cópias", "PDF \(formato)"].joined(separator: " · "),
-                autoria: autoria)
+            registrarReimpressao(loteId: loteId, copias: copias, meio: "PDF \(formato)", motivo: motivo, autoria: autoria)
         }
         contarEtiquetasImpressas(loteId: loteId, quantidade: copias, autoria: autoria)
         salvar()

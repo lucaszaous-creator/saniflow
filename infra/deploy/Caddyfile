@@ -111,7 +111,7 @@
     # página pública de alérgenos, cujos QR impressos apontam para este host e
     # que lê /v1/publico/ na mesma origem. O mesmo vale para o QR da etiqueta do
     # lote (/l/<id>, site/l/), que usa os tokens e a fonte do site.
-    @fora_do_portal not path / /portal /portal/* /v1/* /redefinir-senha /redefinir-senha/* /alergenos /alergenos/* /l /l/* /design-tokens.css /fonts/* /brand/* /deployment.js /plans.js /favicon.ico /robots.txt /404.html
+    @fora_do_portal not path / /portal /portal/* /v1/* /redefinir-senha /redefinir-senha/* /alergenos /alergenos/* /l /l/* /design-tokens.css /fonts/* /brand/* /deployment.js /plans.js /favicon.ico /robots.txt /404.html /.well-known/apple-app-site-association
     redir @fora_do_portal https://{$SITE_DOMAIN}{uri} 308
     handle /v1/* {
         # Resposta da API com dados da conta: nunca em cache (se a própria API
@@ -120,6 +120,15 @@
         reverse_proxy api:8080 {
             import api_transport
         }
+    }
+    # Link universal do iOS: o QR da etiqueta (/l/<lote>) abre o rastreio no app
+    # de quem tem o Bopra instalado. APPLE_APP_ID é "<Team ID>.br.com.bopra";
+    # sem ele o arquivo sai sem app, e o QR continua abrindo a página do lote.
+    handle /.well-known/apple-app-site-association {
+        header Content-Type application/json
+        header Cache-Control "public, max-age=3600"
+        # As chaves do JSON vão escapadas (\{ \}) para o Caddy não as ler como marcadores.
+        respond `\{"applinks":\{"details":[\{"appIDs":["{$APPLE_APP_ID}"],"components":[\{"/":"/l/*","comment":"QR da etiqueta do lote"\}]\}]\}\}` 200
     }
     # robots.txt próprio: o do site fecha /portal/, e assim o buscador nunca lia o
     # noindex. Liberado, ele lê o X-Robots-Tag e tira o portal do índice.

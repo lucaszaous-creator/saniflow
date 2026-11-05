@@ -8,6 +8,10 @@ services:
       NODE_EXTRA_CA_CERTS: /run/bopra-teste/ca.pem
     volumes:
       - ${BOPRA_TESTE_TLS_DIR:?Informe o diretório da CA de teste}/ca.pem:/run/bopra-teste/ca.pem:ro
+  # Um ID de app de exemplo, para o teste conferir o link universal do iOS.
+  proxy:
+    environment:
+      APPLE_APP_ID: TESTE12345.br.com.bopra
   mailpit:
     image: axllent/mailpit:v1.27
     environment:

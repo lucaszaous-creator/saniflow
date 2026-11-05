@@ -98,9 +98,11 @@ def main() -> int:
     # na térmica, por Bluetooth já pareado ou Wi-Fi, sem varrer o ambiente (sem
     # BLUETOOTH_SCAN nem localização para imprimir). O iOS segue com a impressão
     # fora do target até ser compilada e testada num Mac.
-    print("\nImpressão direta: Android ligado, iOS fora do target")
+    print("\nImpressão direta: Android e iOS")
     grafo_android = texto(RAIZ / 'android/app/src/main/kotlin/br/com/saniflow/navegacao/NavegacaoSaniflow.kt')
     grafo_ios = texto(RAIZ / 'ios/Saniflow/Telas/TelaRaiz.swift')
+    etiquetar_ios = texto(RAIZ / 'ios/Saniflow/Telas/TelaEtiquetar.swift')
+    validades_ios = texto(RAIZ / 'ios/Saniflow/Telas/TelaValidades.swift')
     manifesto = texto(RAIZ / 'android/app/src/main/AndroidManifest.xml')
     projeto = texto(RAIZ / 'ios/project.yml')
     conferidos += 2
@@ -108,12 +110,12 @@ def main() -> int:
         achados.append('Android: navegação sem a tela de impressoras ou sem a produção')
     else:
         print('  ✓ Android: produção e tela de impressoras na navegação')
-    if not grafo_ios or any(alvo in grafo_ios for alvo in ['TelaFilaDeImpressao(', 'TelaPreviaDaEtiqueta(', 'TelaImpressoras(']):
-        achados.append('iOS: navegação expõe impressão que não está no target')
-    elif 'TelaEtiquetar(' not in grafo_ios or 'TelaNovoLote(' not in texto(RAIZ / 'ios/Saniflow/Telas/TelaEtiquetar.swift'):
+    if not grafo_ios or 'TelaEtiquetar(' not in grafo_ios or 'TelaNovoLote(' not in etiquetar_ios:
         achados.append('iOS: a aba Produção deve abrir o Etiquetar, com o registro passo a passo a um toque')
+    elif 'TelaImpressoras(' not in etiquetar_ios or 'TelaFilaDeImpressao(' not in etiquetar_ios or 'TelaFilaDeImpressao(' not in validades_ios:
+        achados.append('iOS: Etiquetar e Validades precisam chegar às impressoras e à fila de impressão')
     else:
-        print('  ✓ iOS: Etiquetar (PDF pelo AirPrint) na aba Produção, com o passo a passo')
+        print('  ✓ iOS: Etiquetar imprime na térmica (ou em PDF) e Validades reimprime pela fila')
     conferidos += 1
     if (not manifesto or 'br.com.saniflow.impressao.ServicoDeImpressao' not in manifesto
             or 'android.permission.BLUETOOTH_CONNECT' not in manifesto
@@ -121,8 +123,11 @@ def main() -> int:
         achados.append('Android: impressão direta precisa do serviço e só da permissão de conexão Bluetooth')
     else:
         print('  ✓ Android: serviço de impressão e só a permissão de conexão Bluetooth')
-    if not all(alvo in projeto for alvo in ['Impressao/**', 'Telas/TelaImpressaoEImpressoras.swift', 'Telas/TelaPreviaDaEtiqueta.swift']):
-        achados.append('iOS: implementação de impressão entrou no target sem ser compilada e testada')
+    conferidos += 1
+    if 'Impressao/**' in projeto or 'TelaImpressaoEImpressoras.swift' in projeto or 'NSBluetoothAlwaysUsageDescription' not in projeto:
+        achados.append('iOS: a impressão precisa estar no target, com o texto de permissão do Bluetooth')
+    else:
+        print('  ✓ iOS: impressão no target, com o texto de permissão do Bluetooth')
 
     print("\nRótulos históricos compartilhados")
     print("─" * 15)

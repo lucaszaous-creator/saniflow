@@ -43,6 +43,37 @@ enum Corpo {
     static let rodape = 2.0
     static let espaco = 1.0
     static let qrLado = 12.0
+
+    /// Respiro entre linhas na etiqueta compacta (rótulo e valor na mesma linha).
+    static let espacoDeLinha = 0.5
+    static let separador = 1.2
+
+    /// Abaixo disso a letra fica pequena demais para a térmica de 203 dpi.
+    static let menorEscala = 0.55
+
+    /// Linhas do título: uma se couber na largura do texto, duas se não couber.
+    static func linhasDoTitulo(_ texto: String, larguraDoTextoEmMm: Double) -> Int {
+        Double(texto.count) * titulo * 0.55 <= larguraDoTextoEmMm ? 1 : 2
+    }
+
+    /// Altura, em mm na escala 1, dos blocos que fluem de cima (o QR e o rodapé ficam presos embaixo).
+    static func alturaQueFlui(_ blocos: [BlocoDeEtiqueta], larguraDoTextoEmMm: Double) -> Double {
+        blocos.reduce(0) { soma, bloco in
+            switch bloco {
+            case .cabecalho: soma + cabecalho + espacoDeLinha
+            case let .titulo(texto): soma + titulo * Double(linhasDoTitulo(texto, larguraDoTextoEmMm: larguraDoTextoEmMm)) + espacoDeLinha
+            case .campo: soma + campoValor + espacoDeLinha
+            case .destaque: soma + destaqueValor + espacoDeLinha
+            case .separador: soma + separador
+            case .qr, .rodape: soma
+            }
+        }
+    }
+
+    /// Quanto a letra precisa diminuir para tudo caber: 1 quando já cabe.
+    static func escala(disponivelEmMm: Double, necessarioEmMm: Double) -> Double {
+        necessarioEmMm <= 0 ? 1 : min(max(disponivelEmMm / necessarioEmMm, menorEscala), 1)
+    }
 }
 
 /// Layout padrão do manipulado, o mesmo desenhado no site.
@@ -67,7 +98,7 @@ public enum LayoutPadrao {
         ]
         blocos.append(contentsOf: avisos(etiqueta))
         if let quantidade = etiqueta.quantidade {
-            blocos.append(.campo(rotulo: "QUANTIDADE", valor: quantidade))
+            blocos.append(.campo(rotulo: "QTD. DO LOTE", valor: quantidade))
         }
         blocos.append(.campo(rotulo: "LOTE", valor: etiqueta.codigoDoLote))
         blocos.append(.campo(rotulo: "RESPONSÁVEL", valor: etiqueta.responsavel))
@@ -235,7 +266,6 @@ public struct RenderizadorZpl: Renderizador {
 
         let margem = impressora.pontos(layout.margemEmMm)
         let larguraUtil = impressora.pontos(layout.larguraEmMm - 2 * layout.margemEmMm)
-        var y = margem
 
         var comandos = "^XA^CI28"
         comandos += "^PW\(impressora.pontos(layout.larguraEmMm))"
@@ -246,39 +276,48 @@ public struct RenderizadorZpl: Renderizador {
         let larguraDoTexto = temQr
             ? larguraUtil - impressora.pontos(Corpo.qrLado + 2)
             : larguraUtil
+        let temRodape = layout.blocos.contains { if case .rodape = $0 { return true } else { return false } }
+        let alturaDoRodape = temRodape ? Corpo.rodape + Corpo.espacoDeLinha : 0
+        let larguraDoTextoEmMm = Double(larguraDoTexto) / Double(impressora.pontosPorMilimetro)
+
+        // Cabe na etiqueta: rótulo e valor na mesma linha e, se ainda faltar
+        // altura, a letra inteira diminui junto (nunca abaixo de menorEscala).
+        // O que passava da altura não saía: a impressora corta o resto.
+        let disponivel = layout.alturaEmMm - 2 * layout.margemEmMm - alturaDoRodape
+        let escala = Corpo.escala(
+            disponivelEmMm: disponivel,
+            necessarioEmMm: Corpo.alturaQueFlui(layout.blocos, larguraDoTextoEmMm: larguraDoTextoEmMm)
+        )
+        let e = { (mm: Double) in impressora.pontos(mm * escala) }
+        var y = margem
 
         for bloco in layout.blocos {
             switch bloco {
             case let .cabecalho(marca, unidade):
-                let altura = impressora.pontos(Corpo.cabecalho)
+                let altura = e(Corpo.cabecalho)
                 comandos += texto(margem, y, altura, marca, larguraDoTexto, alinhamento: "L")
                 comandos += texto(margem, y, altura, unidade, larguraDoTexto, alinhamento: "R")
-                y += altura + impressora.pontos(Corpo.espaco)
+                y += altura + e(Corpo.espacoDeLinha)
 
             case let .titulo(conteudo):
-                let altura = impressora.pontos(Corpo.titulo)
-                comandos += texto(margem, y, altura, conteudo, larguraDoTexto, linhas: 2)
-                y += altura * 2 + impressora.pontos(Corpo.espaco)
+                let altura = e(Corpo.titulo)
+                let linhas = Corpo.linhasDoTitulo(conteudo, larguraDoTextoEmMm: larguraDoTextoEmMm)
+                comandos += texto(margem, y, altura, conteudo, larguraDoTexto, linhas: linhas)
+                y += altura * linhas + e(Corpo.espacoDeLinha)
 
             case let .campo(rotulo, valor):
-                let alturaRotulo = impressora.pontos(Corpo.campoRotulo)
-                let alturaValor = impressora.pontos(Corpo.campoValor)
-                comandos += texto(margem, y, alturaRotulo, rotulo, larguraDoTexto)
-                y += alturaRotulo
-                comandos += texto(margem, y, alturaValor, valor, larguraDoTexto)
-                y += alturaValor + impressora.pontos(Corpo.espaco)
+                let altura = e(Corpo.campoValor)
+                comandos += texto(margem, y, altura, "\(rotulo) \(valor)", larguraDoTexto)
+                y += altura + e(Corpo.espacoDeLinha)
 
             case let .destaque(rotulo, valor):
-                let alturaRotulo = impressora.pontos(Corpo.campoRotulo)
-                let alturaValor = impressora.pontos(Corpo.destaqueValor)
-                comandos += texto(margem, y, alturaRotulo, rotulo, larguraDoTexto)
-                y += alturaRotulo
-                comandos += texto(margem, y, alturaValor, valor, larguraDoTexto)
-                y += alturaValor + impressora.pontos(Corpo.espaco)
+                let altura = e(Corpo.destaqueValor)
+                comandos += texto(margem, y, altura, "\(rotulo) \(valor)", larguraDoTexto)
+                y += altura + e(Corpo.espacoDeLinha)
 
             case .separador:
                 comandos += "^FO\(margem),\(y)^GB\(larguraDoTexto),1,1^FS"
-                y += impressora.pontos(Corpo.espaco) * 2
+                y += e(Corpo.separador)
 
             case let .qr(conteudo, _):
                 let x = impressora.pontos(layout.larguraEmMm - layout.margemEmMm - Corpo.qrLado)
@@ -458,6 +497,11 @@ public struct RenderizadorEscPos: Renderizador {
 public struct RenderizadorCpcl: Renderizador {
     public let dialeto = Dialeto.cpcl
 
+    /// Altura de cada fonte residente, em pontos a 203 dpi, com folga: o manual
+    /// varia por modelo, e sobrar espaço é melhor que cortar a última linha.
+    static let alturaDaFonte = [0: 12, 4: 47, 5: 24, 7: 24]
+    private static let larguraDaFonte0 = 8
+
     public init() {}
 
     public func renderizar(
@@ -479,41 +523,79 @@ public struct RenderizadorCpcl: Renderizador {
         saida += "\(impressora.pontos(layout.alturaEmMm)) \(copias)\r\n"
         saida += "PAGE-WIDTH \(impressora.pontos(layout.larguraEmMm))\r\n"
 
+        // Fontes fixas: primeiro o tamanho normal; se passar da altura, a versão
+        // compacta (título e validade na fonte 7) e, por último, a mínima
+        // (valores na fonte 0, linhas juntas). O que passava da altura não saía:
+        // a impressora corta o resto da etiqueta.
+        let temRodape = layout.blocos.contains { if case .rodape = $0 { return true } else { return false } }
+        let limite = impressora.pontos(layout.alturaEmMm - layout.margemEmMm)
+            - (temRodape ? impressora.pontos(Corpo.rodape) + 4 : 0)
+        let escolhido = (0...2)
+            .map { corpo(layout, impressora: impressora, margem: margem, larguraDoTexto: larguraDoTexto, nivel: $0) }
+            .first { $0.fim <= limite }
+            ?? corpo(layout, impressora: impressora, margem: margem, larguraDoTexto: larguraDoTexto, nivel: 2)
+        saida += escolhido.texto
+
+        saida += "FORM\r\n"
+        saida += "PRINT\r\n"
+        // O texto de cada bloco já foi transliterado ao ser escrito. Transliterar
+        // a saída inteira aqui destruiria o `\r` do fim de linha do CPCL, que não
+        // é um caractere imprimível e viraria espaço.
+        return Data(saida.utf8)
+    }
+
+    /// Monta os blocos e devolve o texto e onde terminou o que flui de cima, em pontos.
+    private func corpo(
+        _ layout: LayoutDeEtiqueta,
+        impressora: ModeloDeImpressora,
+        margem: Int,
+        larguraDoTexto: Int,
+        nivel: Int
+    ) -> (texto: String, fim: Int) {
+        var saida = ""
+        let compacto = nivel >= 1
+        let fonteGrande = compacto ? 7 : 4
+        let fonteDoValor = nivel >= 2 ? 0 : 5
+        let folga = nivel >= 2 ? 2 : 4
+        let altura0 = Self.alturaDaFonte[0]!
         var y = margem
         for bloco in layout.blocos {
             switch bloco {
             case let .cabecalho(marca, unidade):
                 texto(&saida, fonte: 0, x: margem, y: y, conteudo: marca)
-                let larguraAproximada = unidade.count * 6
+                let larguraAproximada = unidade.count * Self.larguraDaFonte0
                 texto(
                     &saida, fonte: 0,
                     x: max(margem, margem + larguraDoTexto - larguraAproximada),
                     y: y, conteudo: unidade
                 )
-                y += impressora.pontos(Corpo.cabecalho) + impressora.pontos(Corpo.espaco)
+                y += altura0 + 4
 
             case let .titulo(conteudo):
-                for parte in QuebraDeTexto.quebrar(conteudo, colunas: 22) {
-                    texto(&saida, fonte: 4, x: margem, y: y, conteudo: parte)
-                    y += impressora.pontos(Corpo.titulo)
+                for parte in QuebraDeTexto.quebrar(conteudo, colunas: compacto ? 28 : 14).prefix(2) {
+                    texto(&saida, fonte: fonteGrande, x: margem, y: y, conteudo: parte)
+                    y += Self.alturaDaFonte[fonteGrande]!
                 }
-                y += impressora.pontos(Corpo.espaco)
+                y += 4
 
+            // Rótulo e valor na mesma linha: rótulo na fonte 0, valor na 5.
             case let .campo(rotulo, valor):
-                texto(&saida, fonte: 0, x: margem, y: y, conteudo: rotulo)
-                y += impressora.pontos(Corpo.campoRotulo)
-                texto(&saida, fonte: 5, x: margem, y: y, conteudo: valor)
-                y += impressora.pontos(Corpo.campoValor) + impressora.pontos(Corpo.espaco)
+                let alturaDoValor = Self.alturaDaFonte[fonteDoValor]!
+                texto(&saida, fonte: 0, x: margem, y: y + alturaDoValor - altura0, conteudo: rotulo)
+                let x = margem + (rotulo.count + 1) * Self.larguraDaFonte0
+                texto(&saida, fonte: fonteDoValor, x: x, y: y, conteudo: valor)
+                y += alturaDoValor + folga
 
             case let .destaque(rotulo, valor):
-                texto(&saida, fonte: 0, x: margem, y: y, conteudo: rotulo)
-                y += impressora.pontos(Corpo.campoRotulo)
-                texto(&saida, fonte: 4, x: margem, y: y, conteudo: valor)
-                y += impressora.pontos(Corpo.destaqueValor) + impressora.pontos(Corpo.espaco)
+                let altura = Self.alturaDaFonte[fonteGrande]!
+                texto(&saida, fonte: 0, x: margem, y: y + altura - altura0, conteudo: rotulo)
+                let x = margem + (rotulo.count + 1) * Self.larguraDaFonte0
+                texto(&saida, fonte: fonteGrande, x: x, y: y, conteudo: valor)
+                y += altura + 4
 
             case .separador:
                 saida += "LINE \(margem) \(y) \(margem + larguraDoTexto) \(y) 1\r\n"
-                y += impressora.pontos(Corpo.espaco) * 2
+                y += 8
 
             case let .qr(conteudo, _):
                 let x = impressora.pontos(layout.larguraEmMm - layout.margemEmMm - Corpo.qrLado)
@@ -531,13 +613,7 @@ public struct RenderizadorCpcl: Renderizador {
                 texto(&saida, fonte: 0, x: margem, y: yRodape, conteudo: conteudo)
             }
         }
-
-        saida += "FORM\r\n"
-        saida += "PRINT\r\n"
-        // O texto de cada bloco já foi transliterado ao ser escrito. Transliterar
-        // a saída inteira aqui destruiria o `\r` do fim de linha do CPCL, que não
-        // é um caractere imprimível e viraria espaço.
-        return Data(saida.utf8)
+        return (saida, y)
     }
 
     private func texto(_ saida: inout String, fonte: Int, x: Int, y: Int, conteudo: String) {
@@ -547,7 +623,7 @@ public struct RenderizadorCpcl: Renderizador {
 
 // MARK: - EPL
 
-/// EPL2 — Argox e modelos Zebra antigos.
+/// EPL2 — Argox, Elgin (PPLB) e modelos Zebra antigos.
 ///
 /// O mais limitado dos quatro: fontes fixas de 1 a 5, sem quebra automática de
 /// linha e sem UTF-8. Está aqui porque é o que existe instalado na cozinha de
@@ -556,9 +632,9 @@ public struct RenderizadorEpl: Renderizador {
     public let dialeto = Dialeto.epl
 
     /// Largura de caractere de cada fonte EPL em pontos, a 203 dpi.
-    private let larguraDaFonte = [1: 8, 2: 10, 3: 12, 4: 14, 5: 32]
+    static let larguraDaFonte = [1: 8, 2: 10, 3: 12, 4: 14, 5: 32]
     /// Altura de caractere de cada fonte EPL em pontos, a 203 dpi.
-    private let alturaDaFonte = [1: 12, 2: 16, 3: 20, 4: 24, 5: 48]
+    static let alturaDaFonte = [1: 12, 2: 16, 3: 20, 4: 24, 5: 48]
 
     public init() {}
 
@@ -580,37 +656,66 @@ public struct RenderizadorEpl: Renderizador {
         saida += "q\(impressora.pontos(layout.larguraEmMm))\n"
         saida += "Q\(impressora.pontos(layout.alturaEmMm)),24\n"
 
+        // Fontes fixas: primeiro o tamanho normal; se passar da altura, a versão
+        // compacta (título e validade sem o dobro de altura). O que passava da
+        // altura não saía: a impressora corta o resto da etiqueta.
+        let temRodape = layout.blocos.contains { if case .rodape = $0 { return true } else { return false } }
+        let limite = impressora.pontos(layout.alturaEmMm - layout.margemEmMm)
+            - (temRodape ? Self.alturaDaFonte[1]! + 4 : 0)
+        let normal = corpo(layout, impressora: impressora, margem: margem, larguraDoTexto: larguraDoTexto, compacto: false)
+        saida += normal.fim <= limite
+            ? normal.texto
+            : corpo(layout, impressora: impressora, margem: margem, larguraDoTexto: larguraDoTexto, compacto: true).texto
+
+        saida += "P\(copias)\n"
+        return Data(saida.utf8)
+    }
+
+    /// Monta os blocos e devolve o texto e onde terminou o que flui de cima, em pontos.
+    private func corpo(
+        _ layout: LayoutDeEtiqueta,
+        impressora: ModeloDeImpressora,
+        margem: Int,
+        larguraDoTexto: Int,
+        compacto: Bool
+    ) -> (texto: String, fim: Int) {
+        var saida = ""
+        let multiplicadorGrande = compacto ? 1 : 2
+        let largura1 = Self.larguraDaFonte[1]!
+        let altura1 = Self.alturaDaFonte[1]!
         var y = margem
         for bloco in layout.blocos {
             switch bloco {
             case let .cabecalho(marca, unidade):
                 texto(&saida, x: margem, y: y, fonte: 1, conteudo: marca)
-                let largura = unidade.count * larguraDaFonte[1]!
+                let largura = unidade.count * largura1
                 texto(
                     &saida, x: max(margem, margem + larguraDoTexto - largura),
                     y: y, fonte: 1, conteudo: unidade
                 )
-                y += alturaDaFonte[1]! + 4
+                y += altura1 + 4
 
             case let .titulo(conteudo):
-                let colunas = larguraDoTexto / (larguraDaFonte[3]! * 2)
-                for parte in QuebraDeTexto.quebrar(conteudo, colunas: colunas) {
-                    texto(&saida, x: margem, y: y, fonte: 3, conteudo: parte, multiplicador: 2)
-                    y += alturaDaFonte[3]! * 2
+                let colunas = larguraDoTexto / (Self.larguraDaFonte[3]! * multiplicadorGrande)
+                for parte in QuebraDeTexto.quebrar(conteudo, colunas: colunas).prefix(2) {
+                    texto(&saida, x: margem, y: y, fonte: 3, conteudo: parte, multiplicador: multiplicadorGrande)
+                    y += Self.alturaDaFonte[3]! * multiplicadorGrande
                 }
                 y += 4
 
+            // Rótulo e valor na mesma linha: rótulo na fonte 1, valor na 2.
             case let .campo(rotulo, valor):
-                texto(&saida, x: margem, y: y, fonte: 1, conteudo: rotulo)
-                y += alturaDaFonte[1]!
-                texto(&saida, x: margem, y: y, fonte: 2, conteudo: valor)
-                y += alturaDaFonte[2]! + 4
+                texto(&saida, x: margem, y: y + 3, fonte: 1, conteudo: rotulo)
+                let x = margem + (rotulo.count + 1) * largura1
+                texto(&saida, x: x, y: y, fonte: 2, conteudo: valor)
+                y += Self.alturaDaFonte[2]! + 4
 
             case let .destaque(rotulo, valor):
-                texto(&saida, x: margem, y: y, fonte: 1, conteudo: rotulo)
-                y += alturaDaFonte[1]!
-                texto(&saida, x: margem, y: y, fonte: 3, conteudo: valor, multiplicador: 2)
-                y += alturaDaFonte[3]! * 2 + 4
+                let altura = Self.alturaDaFonte[3]! * multiplicadorGrande
+                texto(&saida, x: margem, y: y + altura - altura1, fonte: 1, conteudo: rotulo)
+                let x = margem + (rotulo.count + 1) * largura1
+                texto(&saida, x: x, y: y, fonte: 3, conteudo: valor, multiplicador: multiplicadorGrande)
+                y += altura + 4
 
             case .separador:
                 saida += "LO\(margem),\(y),\(larguraDoTexto),2\n"
@@ -626,16 +731,11 @@ public struct RenderizadorEpl: Renderizador {
                 saida += "b\(x),\(yQr),Q,m\(magnificacao),\"\(escapa(TextoDeImpressora.transliterar(conteudo)))\"\n"
 
             case let .rodape(conteudo):
-                let yRodape = max(
-                    y,
-                    impressora.pontos(layout.alturaEmMm - layout.margemEmMm) - alturaDaFonte[1]!
-                )
+                let yRodape = impressora.pontos(layout.alturaEmMm - layout.margemEmMm) - altura1
                 texto(&saida, x: margem, y: yRodape, fonte: 1, conteudo: conteudo)
             }
         }
-
-        saida += "P\(copias)\n"
-        return Data(saida.utf8)
+        return (saida, y)
     }
 
     private func texto(

@@ -29,6 +29,9 @@ struct TelaValidades: View {
     @State private var aviso: String?
     @State private var erro: String?
     @State private var pdfGerado: URL?
+    @State private var impressora: ImpressoraLocal?
+    @State private var meio = MeioDeImpressao.pdf
+    @State private var trabalhoParaImprimir: Id?
 
     private static let todosOsLocais = "Todos"
     static let maximoDeCopias = 50
@@ -172,6 +175,7 @@ struct TelaValidades: View {
         }
         .background(cores.papel2)
         .navigationBarHidden(true)
+        .navigationDestination(item: $trabalhoParaImprimir) { TelaFilaDeImpressao(trabalhoId: $0) }
         .task { carregar() }
         .refreshable { carregar() }
     }
@@ -213,7 +217,12 @@ struct TelaValidades: View {
                         .accessibilityLabel("Mais uma etiqueta por lote")
                 }
                 .foregroundStyle(.white)
-                SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
+                if impressora != nil {
+                    SeletorDeOpcoes(opcoes: MeioDeImpressao.allCases, escolhida: meio, rotulo: \.rotulo) { meio = $0 }
+                }
+                if meio == .pdf {
+                    SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
+                }
                 if let erro { Text(erro).font(Tipografia.corpoMenor).foregroundStyle(cores.coral) }
                 BotaoPrimario(texto: total == 1 ? "Reimprimir 1 etiqueta" : "Reimprimir \(total) etiquetas") { reimprimir() }
                     .accessibilityIdentifier("validades.reimprimir")
@@ -243,6 +252,33 @@ struct TelaValidades: View {
         guard !escolhidos.isEmpty else { return }
         if escolhidos.contains(where: { $0.etiquetasImpressas > 0 }) && motivo == nil {
             erro = "Escolha o motivo da reimpressão."
+            return
+        }
+        if meio == .termica, let impressora, let unidade = sessao.unidadeAtual {
+            // A fila registra a reimpressão (com o motivo) e conta cada etiqueta quando ela sai.
+            let pedidos = escolhidos.map { lote in
+                FilaDeImpressao.Pedido(
+                    loteId: lote.id,
+                    etiqueta: EtiquetaDeManipulado(
+                        lote: lote, nomeDaUnidade: sessao.nomeDaUnidadeAtual,
+                        normas: NormasDaEtiqueta.para(uf: repositorio.unidade(lote.unidadeId)?.uf),
+                        timeZone: repositorio.fusoDoLoteImpresso(lote.id, unidade: lote.unidadeId)
+                    ),
+                    copias: copias,
+                    motivo: lote.etiquetasImpressas > 0 ? motivo : nil
+                )
+            }
+            switch FilaDeImpressao(repositorio: repositorio).enfileirar(
+                unidadeId: unidade, nome: escolhidos.count == 1 ? escolhidos[0].nomeDoProduto : "Reimpressão de \(escolhidos.count) lotes",
+                impressora: impressora, pedidos: pedidos
+            ) {
+            case let .success(trabalho):
+                selecionando = false
+                selecionados = []; motivo = nil; copias = 1
+                trabalhoParaImprimir = trabalho.id
+            case let .failure(falha):
+                erro = falha.localizedDescription
+            }
             return
         }
         let itens = escolhidos.map { lote in
@@ -285,6 +321,9 @@ struct TelaValidades: View {
     }
 
     private func carregar() {
+        let padrao = Repositorio(contexto: contexto).impressoras().first(where: \.padrao)
+        if padrao?.identificador != impressora?.identificador { meio = padrao == nil ? .pdf : .termica }
+        impressora = padrao
         guard let unidade = sessao.unidadeAtual else { return }
         agora = .now
         lotes = Repositorio(contexto: contexto).lotesAtivos(daUnidade: unidade)

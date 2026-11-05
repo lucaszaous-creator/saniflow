@@ -85,6 +85,16 @@ Google Search Console e no Bing Webmaster Tools e envie o `sitemap.xml`.
   serve o símbolo da marca (`brand/bopra-mark.png`).
 - Compressão e cache nos três hosts: veja "Desempenho e escala".
 
+### Link universal do iOS
+
+O domínio do portal publica `/.well-known/apple-app-site-association`, para o QR da
+etiqueta (`/l/<lote>`) abrir o rastreio no app do iPhone. O app é identificado por
+`APPLE_APP_ID`, no formato `<Team ID>.br.com.bopra` (Team ID da conta Apple Developer):
+
+    APPLE_APP_ID=ABCDE12345.br.com.bopra infra/deploy/instalar.sh --dominio bopra.com.br ...
+
+Sem ele o arquivo sai sem app, e o QR continua abrindo a página web do lote.
+
 ### HSTS
 
 O site, o portal e o www mandam `Strict-Transport-Security: max-age=31536000;

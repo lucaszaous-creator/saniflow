@@ -37,6 +37,9 @@ struct TelaEtiquetar: View {
     @State private var aviso: String?
     @State private var erro: String?
     @State private var pdfGerado: URL?
+    @State private var impressora: ImpressoraLocal?
+    @State private var meio = MeioDeImpressao.pdf
+    @State private var trabalhoParaImprimir: Id?
 
     private var repositorio: Repositorio { Repositorio(contexto: contexto, sessao: sessao) }
     private var total: Int { escolhas.values.reduce(0) { $0 + $1.quantidade } }
@@ -96,6 +99,7 @@ struct TelaEtiquetar: View {
         }
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $trabalhoParaImprimir) { TelaFilaDeImpressao(trabalhoId: $0) }
         .task { carregar() }
         .onChange(of: sessao.unidadeAtual) { escolhas = [:]; ordem = []; revisando = false; carregar() }
         .onChange(of: sessao.ultimaSincronizacao) { carregar() }
@@ -206,10 +210,24 @@ struct TelaEtiquetar: View {
                     }
                     Cartao {
                         VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
-                            Text("Tamanho da etiqueta").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
-                            SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
-                            Text("O PDF sai pelo AirPrint ou vai para o aplicativo da impressora de etiquetas.")
-                                .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                            if let impressora {
+                                Text("Como imprimir").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
+                                SeletorDeOpcoes(opcoes: MeioDeImpressao.allCases, escolhida: meio, rotulo: \.rotulo) { meio = $0 }
+                                if meio == .termica {
+                                    Text("Na \(impressora.nome), em 60 × 40 mm.")
+                                        .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                                }
+                            }
+                            if meio == .pdf {
+                                Text("Tamanho da etiqueta").font(Tipografia.corpoMenor).foregroundStyle(cores.tinta2)
+                                SeletorDeOpcoes(opcoes: EtiquetasEmPdf.Formato.allCases, escolhida: formato, rotulo: \.rotulo) { formato = $0 }
+                                Text("O PDF sai pelo AirPrint ou vai para o aplicativo da impressora de etiquetas.")
+                                    .font(Tipografia.miudo).foregroundStyle(cores.tinta3)
+                            }
+                            NavigationLink(impressora == nil ? "Configurar impressora térmica" : "Trocar impressora") { TelaImpressoras() }
+                                .font(Tipografia.botao)
+                                .foregroundStyle(cores.acento)
+                                .frame(minHeight: 44)
                         }
                     }
                     if let erro { Nota(texto: erro, tom: .critico) }
@@ -219,7 +237,9 @@ struct TelaEtiquetar: View {
             }
             VStack(spacing: 6) {
                 BotaoPrimario(
-                    texto: enviando ? "Registrando…" : (total == 1 ? "Gerar 1 etiqueta" : "Gerar \(total) etiquetas"),
+                    texto: enviando ? "Registrando…"
+                        : meio == .termica ? (total == 1 ? "Imprimir 1 etiqueta" : "Imprimir \(total) etiquetas")
+                        : (total == 1 ? "Gerar 1 etiqueta" : "Gerar \(total) etiquetas"),
                     habilitado: total > 0 && !enviando && !sessao.perfil.somenteLeitura
                 ) { Task { await emitir() } }
                 .accessibilityIdentifier("etiquetar.emitir")
@@ -265,6 +285,9 @@ struct TelaEtiquetar: View {
     }
 
     private func carregar() {
+        let padrao = repositorio.impressoras().first(where: \.padrao)
+        if padrao?.identificador != impressora?.identificador { meio = padrao == nil ? .pdf : .termica }
+        impressora = padrao
         guard let unidade = sessao.unidadeAtual else { produtos = []; return }
         produtos = repositorio.produtos(daUnidade: unidade).filter { $0.ativo && !Self.conservacoes(de: $0).isEmpty }
         usos = Dictionary(grouping: repositorio.lotesAtivos(daUnidade: unidade), by: \.produtoId).mapValues(\.count)
@@ -330,6 +353,23 @@ struct TelaEtiquetar: View {
         }
         guard !itens.isEmpty else { return }
         let n = lotes.reduce(0) { $0 + $1.copias }
+        let registrados = lotes.count == 1 ? "1 lote registrado" : "\(lotes.count) lotes registrados"
+        if meio == .termica, let impressora {
+            // A fila conta cada etiqueta no lote quando ela sai da impressora.
+            let pedidos = zip(lotes, itens).map { FilaDeImpressao.Pedido(loteId: $0.id, etiqueta: $1.etiqueta, copias: $0.copias) }
+            let nome = lotes.count == 1 ? (itens.first?.etiqueta.nomeDoProduto ?? "Etiqueta") : "\(lotes.count) lotes"
+            switch FilaDeImpressao(repositorio: repositorio).enfileirar(unidadeId: unidade, nome: nome, impressora: impressora, pedidos: pedidos) {
+            case let .success(trabalho):
+                aviso = "\(registrados). \(n == 1 ? "1 etiqueta" : "\(n) etiquetas") na fila da \(impressora.nome)."
+                trabalhoParaImprimir = trabalho.id
+            case let .failure(falha):
+                erro = "\(registrados), mas a impressão não começou: \(falha.localizedDescription) Reimprima em Validades."
+            }
+            revisando = !escolhas.isEmpty
+            carregar()
+            await Sincronizacao(repositorio: repositorio, sessao: sessao).enviarPendentes()
+            return
+        }
         guard let pdf = EtiquetasEmPdf.gerar(itens, formato: formato) else {
             erro = "Os lotes foram registrados, mas o PDF não foi gerado. Tente pelo rastreio do lote."
             revisando = !escolhas.isEmpty
