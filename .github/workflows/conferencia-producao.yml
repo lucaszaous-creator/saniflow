@@ -53,8 +53,16 @@ jobs:
           USUARIO: ${{ secrets.BOPRA_SSH_USUARIO }}
           PASTA: ${{ secrets.BOPRA_PASTA }}
         run: |
+          # Rede: a conexão SSH tenta de novo (até 3 vezes) antes do trabalho,
+          # que roda uma vez só. Em 05/11/2026 a conferência pegou um "Connection
+          # timed out" um minuto depois de um deploy que conectou normalmente.
+          for tentativa in 1 2 3; do
+            ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "$USUARIO@$HOST" true && break
+            [ "$tentativa" = 3 ] && { echo "::error::A VPS não respondeu ao SSH em 3 tentativas."; exit 255; }
+            echo "SSH sem resposta (tentativa $tentativa de 3)"; sleep 20
+          done
           set +e
-          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 \
             "$USUARIO@$HOST" bash -s -- "${PASTA:-bopra}" > conferencia.txt 2>&1 <<'REMOTO'
           set -euo pipefail
           cd ~ && cd "$1"
