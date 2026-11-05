@@ -449,6 +449,14 @@ jobs:
             echo $? > "$RUNNER_TEMP/compilacao.status"
           ) &
 
+      - name: Liberar disco para o emulador
+        # O emulador pede 7,2 GB livres para a partição de dados e o runner
+        # chega com uns 6 GB: saem ferramentas que este job não usa.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h "$HOME" | tail -n 1
+
       - name: Ligar o KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
