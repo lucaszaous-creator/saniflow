@@ -79,14 +79,6 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-  // ---- Prévia: fichas de exemplo ligadas aos lotes da demonstração ----
-  const FICHAS_DE_EXEMPLO = {
-    'Creme de baunilha': ['Leite integral', 'Ovos', 'Açúcar refinado'],
-    'Purê de batata': ['Batata inglesa', 'Leite integral', 'Manteiga'],
-    'Molho bechamel': ['Leite integral', 'Farinha de trigo', 'Manteiga'],
-    'Molho de tomate': ['Tomate', 'Cebola', 'Azeite de oliva'],
-  };
-
   const RECUSAS = {
     BAIXA_JA_REGISTRADA: 'o lote já tinha baixa', VERSAO_CONFLITANTE: 'o lote mudou enquanto você decidia; atualize e tente de novo',
     SEM_PERMISSAO: 'seu perfil não grava validades nesta unidade', BAIXA_INVALIDA: 'o servidor recusou a baixa',
@@ -94,36 +86,23 @@
   };
 
   function create({ api, dialog, getAccount, getData, pessoa, organizacao, paraRelatorio, recarregar, toast, onChanged }) {
-    const demo = () => !getAccount();
-    let dono = null, criterio, origem = null, desmarcados = new Set(), motivo = '', ultimo = null, fornecedores = null, gravando = false, recolhidosNaPrevia = new Set();
+    let dono = null, criterio, origem = null, desmarcados = new Set(), motivo = '', ultimo = null, fornecedores = null, gravando = false;
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
-      dono = atual; origem = null; desmarcados = new Set(); motivo = ''; ultimo = null; fornecedores = null; recolhidosNaPrevia = new Set();
-      criterio = { insumo: '', fornecedor: '', loteFornecedor: '', de: demo() ? '' : somarDias(hojeIso(), -30), ate: '' };
+      dono = atual; origem = null; desmarcados = new Set(); motivo = ''; ultimo = null; fornecedores = null;
+      criterio = { insumo: '', fornecedor: '', loteFornecedor: '', de: somarDias(hojeIso(), -30), ate: '' };
     }
 
     function podeRecolher() {
-      if (demo()) return true;
       const c = getAccount();
       return c.canManageUnits === true && c.writeModules?.validades === true;
     }
 
-    /** Lotes, fichas e insumos no formato da regra, a partir do snapshot (ou da prévia). */
+    /** Lotes, fichas e insumos no formato da regra, a partir do snapshot. */
     function registros() {
       const data = getData();
-      if (demo()) {
-        const insumos = [], fichas = [];
-        for (const lote of data.lots || []) {
-          const nomes = FICHAS_DE_EXEMPLO[lote.product]; if (!nomes || fichas.some(f => f.id === `${lote.unit}|${lote.product}`)) continue;
-          nomes.forEach(n => insumos.push({ id: `${lote.unit}|${n}`, unidadeId: lote.unit, nome: n }));
-          fichas.push({ id: `${lote.unit}|${lote.product}`, unidadeId: lote.unit, produtoId: lote.product, nome: lote.product, versao: 1, insumoIds: nomes.map(n => `${lote.unit}|${n}`) });
-        }
-        const lotes = (data.lots || []).map(l => ({ id: l.id, unidadeId: l.unit, nomeDaUnidade: l.unit, produtoId: l.product, nomeDoProduto: l.product, codigo: l.id,
-          manipuladoEm: l.prepared, venceEm: l.expires, baixaMotivo: recolhidosNaPrevia.has(l.id) ? MOTIVO : l.status === 'Baixado' ? 'BAIXA' : null, _lote: l }));
-        return { lotes, fichas, insumos };
-      }
       const produtoDaFicha = new Map((data.products || []).filter(p => p._fichaId && p._recordId).map(p => [p._fichaId, p._recordId]));
       const insumos = (data.insumos || []).map(i => ({ id: i._recordId || i.id, unidadeId: i._unitId || i.unitId, nome: i.name }));
       const fichas = (data.fichas || []).map(f => ({ id: f.id, unidadeId: f._unitId || f.unitId, produtoId: f._produtoId || produtoDaFicha.get(f.id) || null,
@@ -134,7 +113,7 @@
     }
 
     async function carregarFornecedores() {
-      if (fornecedores || demo()) return;
+      if (fornecedores) return;
       fornecedores = [];
       try { fornecedores = ((await api.loadSuppliers()) || []).filter(f => f.ativo !== false); } catch { fornecedores = []; }
       onChanged();
@@ -150,7 +129,7 @@
 
     function render() {
       reiniciarSeTrocouConta();
-      if (!fornecedores && !demo()) void carregarFornecedores();
+      if (!fornecedores) void carregarFornecedores();
       const hoje = hojeIso();
       const { lotes, fichas, insumos } = registros();
       const rastreaveis = insumosRastreaveis(fichas, insumos);
@@ -167,7 +146,7 @@
       }
 
       const opcoesInsumo = `<option value="">Escolha o insumo</option>${rastreaveis.map(n => `<option ${chave(n) === chave(criterio.insumo) ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
-      const listaFornecedores = demo() ? [{ id: 'ex-1', nome: 'Laticínios Serra Azul' }, { id: 'ex-2', nome: 'Hortifruti Vale Verde' }] : (fornecedores || []);
+      const listaFornecedores = fornecedores || [];
       const formulario = `<section class="card card-pad recall-form" aria-labelledby="recall-form-title"><h2 id="recall-form-title">O que está sendo recolhido</h2>
         ${rastreaveis.length ? '' : '<p class="callout">Nenhum insumo leva a lotes ainda: o recolhimento precisa de fichas técnicas com ingredientes ligadas aos produtos.</p>'}
         <div class="grid-two"><label class="field-label">Insumo<select data-recall-field="insumo">${opcoesInsumo}</select></label>
@@ -192,7 +171,7 @@
           <p class="recall-summary" role="status">${atingidos.length ? `${plural(atingidos.length, 'lote', 'lotes')} em ${plural(unidades, 'unidade', 'unidades')}; ${plural(selecionaveis.length, 'ainda sem baixa', 'ainda sem baixa')}.` : 'Nenhum lote produzido com este insumo no período.'}</p></div>
           ${atingidos.length ? `<div class="table-wrap"><table><thead><tr><th aria-label="Recolher"></th><th>LOTE</th><th>PRODUTO</th><th>UNIDADE</th><th>PRODUZIDO EM</th><th>VALIDADE</th><th>FICHA</th><th>SITUAÇÃO</th></tr></thead><tbody>${linhas}</tbody></table></div>` : ''}
           ${selecionaveis.length && podeRecolher() ? `<div class="card-pad recall-action"><label class="field-label">Motivo do recolhimento<textarea data-recall-motivo rows="2" maxlength="600" placeholder="Ex.: fabricante recolheu o lote 4471 do leite por contaminação">${esc(motivo)}</textarea></label>
-            <p class="field-hint">Cada lote marcado recebe baixa com motivo Recolhimento, sai das validades e entra no relatório de perdas. A baixa não se desfaz.${demo() ? ' Na prévia nada é gravado.' : ''}</p>
+            <p class="field-hint">Cada lote marcado recebe baixa com motivo Recolhimento, sai das validades e entra no relatório de perdas. A baixa não se desfaz.</p>
             <button class="button button-primary" type="button" data-recall-start ${marcados.length && !gravando ? '' : 'disabled'}>${gravando ? 'Registrando…' : `Iniciar recolhimento (${plural(marcados.length, 'lote', 'lotes')})`}</button></div>`
             : selecionaveis.length ? '<p class="card-pad field-hint">Só a responsável técnica ou a nutricionista com acesso a validades inicia o recolhimento.</p>' : ''}</section>`;
       } else if (!loteOrigem) {
@@ -266,7 +245,6 @@
       resultado.naoMarcados = todos.filter(a => SITUACOES[a.situacao].selecionavel && !idsMarcados.has(a.lote.id));
       try {
         for (const a of marcados) {
-          if (demo()) { recolhidosNaPrevia.add(a.lote.id); resultado.recolhidos.push(a); continue; }
           const l = a.lote._lote, conta = getAccount(), changeId = uuid();
           const corpo = { unidadeId: l._unitId, baixaMotivo: MOTIVO, baixaQuantidade: Number(l._quantidade) > 0 ? Number(l._quantidade) : 1, baixaObservacao: observacao,
             baixaEmMillis: em, autorId: conta.id, autorNome: conta.name };
@@ -278,7 +256,7 @@
         }
       } finally {
         gravando = false; ultimo = resultado; motivo = ''; desmarcados = new Set();
-        if (!demo()) { try { await recarregar(); } catch { /* a lista atualiza na próxima leitura */ } }
+        try { await recarregar(); } catch { /* a lista atualiza na próxima leitura */ }
         onChanged();
         const falhas = resultado.falhas.length;
         toast(falhas ? `${plural(resultado.recolhidos.length, 'lote recolhido', 'lotes recolhidos')}; ${plural(falhas, 'lote não foi gravado', 'lotes não foram gravados')}. Veja a lista.`

@@ -3,13 +3,13 @@
 // Cada vídeo tem cerca de 50 s: abertura, cenas e um resumo. Cada cena diz:
 // - fala: o que o locutor diz (frases curtas; cada frase vira uma legenda);
 // - capitulo: quando presente, a cena abre um capítulo clicável no player;
-// - preparar(page): o que fazer no portal de demonstração antes da captura;
+// - preparar(page): o que fazer no portal antes da captura;
 // - foco(page): o controle que a câmera aproxima, com o contorno e o cursor;
 // - balao: o texto curto que aparece ao lado do foco;
 // - clique: o cursor clica no foco (o clique em si acontece no preparar da cena seguinte).
 //
-// As telas vêm do portal de demonstração (portal/index.html?demo=1), com dados
-// fictícios, capturadas por capturar.mjs. Nada aqui é desenho: se a tela do
+// As telas vêm do portal com a conta local e os dados de exemplo de
+// tests/apoio/previa-dados.ts, capturadas por capturar.mjs. Nada aqui é desenho: se a tela do
 // portal mudar, basta rodar a produção de novo (README.md).
 
 const abrir = (hash) => async (page) => {

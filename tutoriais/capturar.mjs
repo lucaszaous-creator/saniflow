@@ -1,47 +1,89 @@
-// Captura as telas de cada vídeo no portal de demonstração.
+// Captura as telas de cada vídeo no portal, com a conta local.
 //
 //   node tutoriais/capturar.mjs [id-do-video ...]
 //
-// Sobe um servidor estático para site/, abre portal/index.html?demo=1 num
-// Chromium de 1600 × 900 com densidade 2 (a câmera do vídeo aproxima até 2x sem
-// borrar), roda o preparar de cada cena e grava em tutoriais/public/<id>/:
-// cena-N.png e roteiro.json (falas, balões e o retângulo do foco em pixels do
-// vídeo, 1920 × 1080).
-import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+// Sobe o servidor local (api/scripts/localhost-server.mjs: site, portal e API
+// com Auth, banco e cobrança simulados, num estado próprio apagado a cada
+// produção), entra com a conta local da responsável técnica, como o e2e, e
+// serve ao portal o snapshot da conta mais os dados de exemplo de
+// tests/apoio/previa-dados.ts (um lote vencido, uma leitura fora da faixa e uma
+// não conformidade), pela rota do snapshot interceptada no navegador. Nada é
+// gravado no servidor para os vídeos.
+//
+// Abre num Chromium de 1600 × 900 com densidade 2 (a câmera do vídeo aproxima
+// até 2x sem borrar), roda o preparar de cada cena e grava em
+// tutoriais/public/<id>/: cena-N.png e roteiro.json (falas, balões e o
+// retângulo do foco em pixels do vídeo, 1920 × 1080).
+//
+// O servidor local usa portas fixas (4173, 8080 e 8291): pare outro que esteja
+// rodando (pkill -f localhost-server.mjs) antes de produzir.
+import { spawn } from 'node:child_process';
+import { rm, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { extname, join, normalize, dirname } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VIDEOS } from './roteiros.mjs';
+import { comDadosDaPrevia, snapshotReal } from '../tests/apoio/previa-dados.ts';
+import { localCredentials } from '../api/scripts/localhost-app.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const SITE = join(aqui, '..', 'site');
+const RAIZ = join(aqui, '..');
+const PORTAL = 'http://localhost:4173';
+const ESTADO = 'tutoriais-state.json';
 const LARGURA = 1600, ALTURA = 900, ESCALA_VIDEO = 1920 / LARGURA;
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-
-function servidor() {
-  const s = createServer(async (req, res) => {
-    const caminho = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-    let arquivo = join(SITE, caminho);
-    if (!arquivo.startsWith(SITE)) { res.writeHead(403).end(); return; }
-    if (arquivo.endsWith('/') || !extname(arquivo)) arquivo = join(arquivo, 'index.html');
-    try { const corpo = await readFile(arquivo); res.writeHead(200, { 'content-type': TIPOS[extname(arquivo)] ?? 'application/octet-stream' }).end(corpo); }
-    catch { res.writeHead(404).end(); }
-  });
-  return new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s)));
-}
 
 function playwright() {
   const require = createRequire(import.meta.url);
   try { return require('playwright'); } catch { return require(join(process.env.NODE_PATH ?? '', 'playwright')); }
 }
 
+async function respondendo() {
+  try { return (await fetch(`${PORTAL}/portal/`)).ok; } catch { return false; }
+}
+
+/** Sobe o servidor local num estado novo e espera o portal responder. */
+async function servidorLocal() {
+  if (await respondendo()) throw new Error(`Já há um servidor em ${PORTAL}. Pare-o (pkill -f localhost-server.mjs) e rode de novo.`);
+  await rm(join(RAIZ, 'tmp', 'localhost', ESTADO), { force: true });
+  const filho = spawn(process.execPath, [join(RAIZ, 'api', 'scripts', 'localhost-server.mjs')], {
+    cwd: RAIZ, env: { ...process.env, BOPRA_LOCAL_STATE_PATH: ESTADO }, stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  let saiu = null;
+  filho.once('exit', (codigo) => { saiu = codigo ?? 1; });
+  for (const inicio = Date.now(); Date.now() - inicio < 60_000;) {
+    if (saiu !== null) throw new Error(`O servidor local saiu com o código ${saiu}.`);
+    if (await respondendo()) return filho;
+    await new Promise((ok) => setTimeout(ok, 300));
+  }
+  filho.kill();
+  throw new Error('O servidor local não respondeu em 60 s.');
+}
+
+/** Hoje às 9h40 em São Paulo: a saudação diz "Bom dia" e as datas de exemplo batem com o relógio da página. */
+function manhaDeHoje() {
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return new Date(`${hoje}T09:40:00-03:00`);
+}
+
+/** Entra com a conta local e passa a servir o snapshot com os dados de exemplo. */
+async function entrar(page) {
+  await page.goto(`${PORTAL}/portal/`, { waitUntil: 'networkidle' });
+  await page.locator('#login-email').fill(localCredentials.email);
+  await page.locator('#login-password').fill(localCredentials.senha);
+  await page.getByRole('button', { name: 'Entrar na minha conta' }).click();
+  await page.locator('#portal-screen:not([hidden])').waitFor({ timeout: 30_000 });
+  const { snap } = comDadosDaPrevia(await snapshotReal(page));
+  await page.route('**/v1/portal/snapshot**', (rota) => rota.fulfill({ json: snap }));
+  await page.goto(`${PORTAL}/portal/?r=${Date.now()}#dashboard`, { waitUntil: 'networkidle' });
+  await page.locator('#portal-screen:not([hidden])').waitFor({ timeout: 30_000 });
+  await page.getByRole('heading', { level: 1 }).first().waitFor();
+}
+
 const pedidos = process.argv.slice(2);
 const videos = pedidos.length ? VIDEOS.filter((v) => pedidos.includes(v.id)) : VIDEOS;
 if (!videos.length) { console.error(`Nenhum vídeo com esse id. Ids: ${VIDEOS.map((v) => v.id).join(', ')}`); process.exit(2); }
 
-const http = await servidor();
-const base = `http://127.0.0.1:${http.address().port}`;
+const servidor = await servidorLocal();
 const { chromium } = playwright();
 // --lang: campos de data e número no formato brasileiro (03/11/2026, 4,5).
 const navegador = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } });
@@ -49,11 +91,10 @@ try {
   for (const video of videos) {
     const contexto = await navegador.newContext({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce' });
     const page = await contexto.newPage();
-    // Manhã fixa: a saudação diz "Bom dia" em todas as produções.
-    await page.clock.setFixedTime(new Date('2026-11-03T09:40:00-03:00'));
+    await page.clock.setFixedTime(manhaDeHoje());
     await page.addInitScript(() => { window.BopraGuiaAutomatico = false; });
-    await page.goto(`${base}/portal/index.html?demo=1#dashboard`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    await entrar(page);
+    console.log(`${video.id}: portal aberto com a conta local`);
     await page.evaluate(() => document.fonts.ready);
     const pasta = join(aqui, 'public', video.id);
     await mkdir(pasta, { recursive: true });
@@ -78,5 +119,5 @@ try {
   }
 } finally {
   await navegador.close();
-  http.close();
+  servidor.kill();
 }

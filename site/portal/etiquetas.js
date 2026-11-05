@@ -346,13 +346,11 @@
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
   function create({ api, dialog, getAccount, getData, saveChange, toast }) {
-    const demo = () => !getAccount();
     const chaveDoLote = lote => lote._recordId || lote.id;
 
     /** Só lote ativo tem etiqueta; na conta, só quem grava validades na unidade. */
     function pode(lote) {
       if (!lote || lote.status === 'Baixado') return false;
-      if (demo()) return true;
       const conta = getAccount();
       return Boolean(lote._recordId && conta.writeModules?.validades === true
         && (!conta.writeUnitsByModule?.validades || conta.writeUnitsByModule.validades.includes(lote._unitId)));
@@ -405,7 +403,7 @@
           <label class="field-label" data-label-posicao hidden>Primeira posição livre na folha<input name="posicao" type="number" min="1" step="1" value="1"></label>
           ${reimpressao ? `<label class="field-label">Motivo da reimpressão<select name="motivo" required><option value="">Selecione o motivo</option>${MOTIVOS_DE_REIMPRESSAO.map(m => `<option value="${m.value}">${esc(m.label)}</option>`).join('')}</select></label>` : ''}
           <div class="label-dialog-preview" aria-label="Prévia da etiqueta"><div class="label-pdf" data-label-preview role="img"></div></div>
-          <p class="field-hint">${demo() ? 'Na prévia a emissão não é gravada.' : 'Cada PDF baixado ou impressão aberta fica no histórico do lote, com quem emitiu, quando e quantas cópias.'} A etiqueta sai em qualquer impressora que este computador já usa. O QR abre o lote no celular: sem login, o que a etiqueta imprime; com login da equipe, quem etiquetou.</p>
+          <p class="field-hint">Cada PDF baixado ou impressão aberta fica no histórico do lote, com quem emitiu, quando e quantas cópias. A etiqueta sai em qualquer impressora que este computador já usa. O QR abre o lote no celular: sem login, o que a etiqueta imprime; com login da equipe, quem etiquetou.</p>
           <p class="field-error" role="alert" tabindex="-1" data-label-error hidden></p>
           <div class="dialog-actions"><button type="button" class="button button-secondary" data-action="close-dialog">Cancelar</button><button type="button" class="button button-secondary" data-label-print>Imprimir</button><button type="submit" class="button button-primary">Baixar PDF</button></div>
         </form>`;
@@ -443,7 +441,6 @@
       }
 
       async function registrar({ f, copias, motivo }) {
-        if (demo()) return;
         const conta = getAccount();
         em ??= Date.now();
         const motivoTexto = MOTIVOS_DE_REIMPRESSAO.find(m => m.value === motivo)?.label;
@@ -477,7 +474,6 @@
           }
           await registrar(escolha);
           if (dialog.open) dialog.close();
-          if (demo()) toast(comoImpressao ? 'Impressão aberta. Na prévia a emissão não é gravada.' : 'PDF da etiqueta pronto. Na prévia a emissão não é gravada.');
         } catch (e) {
           if (!dialog.open) { toast(e.message || 'Não foi possível registrar a etiqueta.', 'error'); return; }
           mostrar(e.message || 'Não foi possível gerar a etiqueta.');

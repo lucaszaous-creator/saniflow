@@ -5,18 +5,7 @@
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ROTULO = { VERDE: 'Em dia', AMARELO: 'Atenção', VERMELHO: 'Crítica' };
-  const semaforo = valor => (valor < 70 ? 'VERMELHO' : valor < 85 ? 'AMARELO' : 'VERDE');
-
-  // Prévia comercial: série estável derivada do nome, para a tela não mudar a cada visita.
-  function exemplo(unit) {
-    let h = 0; for (const c of String(unit.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const base = Number.isFinite(unit.score) ? unit.score : 82;
-    const serie = Array.from({ length: 30 }, (_, i) => { h = (h * 1103515245 + 12345) >>> 0; return Math.max(40, Math.min(100, Math.round(base + ((h % 21) - 10) + (i - 15) / 5))); });
-    const valor = serie[29], media = Math.round(serie.slice(22, 29).reduce((s, v) => s + v, 0) / 7);
-    return { valor, semaforo: semaforo(valor), pior: valor < 100 ? 'Temperaturas' : null, variacao: valor - media, serie };
-  }
-
-  const dadosDe = (unit, demo) => unit.daily || (demo ? exemplo(unit) : null);
+  const dadosDe = unit => unit.daily || null;
 
   function linha(serie) {
     if (!Array.isArray(serie) || serie.length < 2) return '';
@@ -27,8 +16,8 @@
   }
 
   /** Célula da tabela "Situação por unidade". */
-  function celula(unit, demo) {
-    const d = dadosDe(unit, demo);
+  function celula(unit) {
+    const d = dadosDe(unit);
     if (!d) return '<span class="muted">—</span>';
     const variacao = d.variacao == null ? '' : d.variacao > 0 ? `+${d.variacao} na semana` : d.variacao < 0 ? `${d.variacao} na semana` : 'estável na semana';
     const detalhe = [d.pior && d.valor < 100 ? `pesa: ${d.pior.toLowerCase()}` : '', variacao].filter(Boolean).join(' · ');
@@ -36,9 +25,9 @@
   }
 
   /** Contagem do semáforo da carteira para o cabeçalho do cartão. */
-  function resumo(units, demo) {
+  function resumo(units) {
     const contagem = { VERMELHO: 0, AMARELO: 0, VERDE: 0 };
-    for (const u of units) { const d = dadosDe(u, demo); if (d) contagem[d.semaforo] += 1; }
+    for (const u of units) { const d = dadosDe(u); if (d) contagem[d.semaforo] += 1; }
     const total = contagem.VERMELHO + contagem.AMARELO + contagem.VERDE;
     if (!total) return '';
     const parte = (chave, classe) => contagem[chave] ? `<span class="status-pill ${classe}">${contagem[chave]} ${ROTULO[chave].toLowerCase()}</span>` : '';

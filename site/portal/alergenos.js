@@ -76,33 +76,18 @@
   const dataHoraBr = ms => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)).replace(',', ' às');
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
 
-  // ---- Prévia ----
-  const EXEMPLO = {
-    unidade: { id: 'exemplo-alergenos', name: 'Cozinha Central (prévia)' },
-    insumos: [
-      { id: 'farinha', alergenicos: ['TRIGO'], podeConter: ['SOJA'] }, { id: 'leite', alergenicos: ['LEITE'], podeConter: [] },
-      { id: 'ovo', alergenicos: ['OVOS'], podeConter: [] }, { id: 'tomate', alergenicos: [], podeConter: [] },
-      { id: 'arroz', alergenicos: [], podeConter: [] }, { id: 'granola', alergenicos: ['CASTANHA_DE_CAJU'], podeConter: ['AVEIA', 'AMENDOIM'] },
-    ],
-    fichas: [
-      { id: 'f1', nome: 'Molho bechamel', insumoIds: ['leite', 'farinha'] }, { id: 'f2', nome: 'Arroz branco', insumoIds: ['arroz'] },
-      { id: 'f3', nome: 'Molho de tomate', insumoIds: ['tomate'] }, { id: 'f4', nome: 'Panqueca', insumoIds: ['farinha', 'leite', 'ovo'] },
-      { id: 'f5', nome: 'Iogurte com granola', insumoIds: ['leite', 'granola'] },
-    ],
-  };
 
   function create({ api, dialog, getAccount, getData, getUnits, getActiveUnitId, organizacao, paraRelatorio, toast, onChanged }) {
-    const demo = () => !getAccount();
-    const gestao = () => !demo() && getAccount()?.canManageUnits === true;
+    const gestao = () => getAccount()?.canManageUnits === true;
     let dono = null, unidadeId = '', filtro = new Set(), links = null, carregandoLinks = false, falhaLinks = '', gravando = false;
     const criados = new Map(); // unidadeId → { url, link }: o endereço só existe nesta sessão do navegador.
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; unidadeId = ''; filtro = new Set(); links = null; falhaLinks = ''; criados.clear();
     }
-    function unidades() { return demo() ? [EXEMPLO.unidade] : (getUnits() || []).filter(u => u.id); }
+    function unidades() { return (getUnits() || []).filter(u => u.id); }
     function unidadeAtual() {
       const lista = unidades();
       if (!lista.some(u => u.id === unidadeId)) {
@@ -114,7 +99,6 @@
 
     /** Fichas e insumos da unidade no formato da regra, a partir do snapshot. */
     function registros(uid) {
-      if (demo()) return { fichas: EXEMPLO.fichas, insumos: EXEMPLO.insumos };
       const data = getData();
       const insumos = (data.insumos || []).filter(i => (i._unitId || i.unitId) === uid)
         .map(i => ({ id: i._recordId || i.id, alergenicos: i.allergens || [], podeConter: i.mayContain || [] }));
@@ -141,8 +125,6 @@
     }
 
     function blocoPublico(unidade) {
-      if (demo()) return `<section class="card card-pad allergen-public" aria-labelledby="allergen-public-title"><h2 id="allergen-public-title">Página pública por QR</h2>
-        <p>Com a conta, a gestão gera um QR por unidade para o salão consultar esta matriz no celular, sem login. Na prévia nada é publicado.</p></section>`;
       if (!gestao()) return '';
       if (!links && !falhaLinks) void carregarLinks();
       const ativo = (links || []).find(l => l.unidadeId === unidade.id);

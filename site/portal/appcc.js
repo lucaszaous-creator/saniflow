@@ -282,25 +282,6 @@
     return { unidade: { id: unit.id, nome: unit.name, uf: unit.stateCode || null, segmento: unit.segment || null }, fichas, insumos, equipamentos, produtos };
   }
 
-  // Prévia comercial (sem conta): uma cozinha de exemplo, para mostrar o plano.
-  const EXEMPLO = {
-    unidade: { id: 'exemplo', nome: 'Restaurante Sabor (exemplo)', uf: 'SP', segmento: 'restaurante' },
-    fichas: [
-      { id: 'f-arroz', nome: 'Arroz branco', conservacao: 'RESFRIADO', validadeEmDias: 3, passos: [{ descricao: 'Refogue o alho no óleo' }, { descricao: 'Cozinhe o arroz em fogo baixo' }, { descricao: 'Sirva quente no balcão térmico' }], ingredientes: [{ nome: 'Arroz', insumoId: 'i-arroz' }, { nome: 'Alho', insumoId: 'i-alho' }] },
-      { id: 'f-frango', nome: 'Frango assado', conservacao: 'RESFRIADO', validadeEmDias: 3, passos: [{ descricao: 'Tempere o frango' }, { descricao: 'Asse até o centro atingir 75 °C', critico: true }, { descricao: 'Mantenha aquecido no balcão térmico' }], ingredientes: [{ nome: 'Frango', insumoId: 'i-frango' }] },
-      { id: 'f-salada', nome: 'Salada verde', conservacao: 'RESFRIADO', validadeEmDias: 1, passos: [{ descricao: 'Higienize as folhas em solução clorada', critico: true }, { descricao: 'Sirva fria no balcão refrigerado' }], ingredientes: [{ nome: 'Alface', insumoId: 'i-alface' }, { nome: 'Tomate', insumoId: 'i-tomate' }] },
-      { id: 'f-mousse', nome: 'Mousse de maracujá', conservacao: 'RESFRIADO', validadeEmDias: 2, passos: [{ descricao: 'Bata o leite condensado com o suco' }, { descricao: 'Sirva gelada' }], ingredientes: [{ nome: 'Leite condensado', insumoId: 'i-leite' }, { nome: 'Suco de maracujá', insumoId: 'i-suco' }] }
-    ],
-    insumos: [{ id: 'i-arroz', nome: 'Arroz' }, { id: 'i-alho', nome: 'Alho' }, { id: 'i-frango', nome: 'Frango' }, { id: 'i-alface', nome: 'Alface' }, { id: 'i-tomate', nome: 'Tomate' }, { id: 'i-leite', nome: 'Leite condensado', alergenicos: ['LEITE'] }, { id: 'i-suco', nome: 'Suco de maracujá' }],
-    equipamentos: [
-      { id: 'e-camara', nome: 'Câmara fria', minimo: 0, maximo: 5, turnos: ['MANHA', 'TARDE'] },
-      { id: 'e-freezer', nome: 'Freezer', minimo: -22, maximo: -18, turnos: ['MANHA'] },
-      { id: 'e-balcao-q', nome: 'Balcão térmico', minimo: 65, maximo: 90, turnos: ['MANHA', 'TARDE'] },
-      { id: 'e-balcao-f', nome: 'Balcão refrigerado', minimo: 2, maximo: 8, turnos: ['MANHA', 'TARDE'] }
-    ],
-    produtos: []
-  };
-
   // ── Área do portal ─────────────────────────────────────────────────────
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -311,7 +292,6 @@
 
   function create({ api, getAccount, getData, getUnits, getActiveUnitId, getOrganization, paraRelatorio, saveChange, dialog, toast, onChanged }) {
     let catalogo = null, carregando = false, falha = '', unidadeEscolhida = null, ocupado = false;
-    const demo = () => !getAccount();
 
     async function carregar() {
       if (catalogo || carregando) return;
@@ -325,7 +305,7 @@
       finally { carregando = false; onChanged(); }
     }
 
-    function unidades() { return demo() ? [{ id: EXEMPLO.unidade.id, name: EXEMPLO.unidade.nome }] : (getUnits() || []).filter(u => u.id); }
+    function unidades() { return (getUnits() || []).filter(u => u.id); }
     function unidadeAtual() {
       const lista = unidades();
       const ativa = getActiveUnitId?.();
@@ -336,12 +316,11 @@
     function planoAtual() {
       const unidade = unidadeAtual();
       if (!catalogo || !unidade) return null;
-      const entrada = demo() ? EXEMPLO : entradaDoPortal(getData(), unidade.id);
+      const entrada = entradaDoPortal(getData(), unidade.id);
       return entrada ? gerar(catalogo, entrada, hojeIso()) : null;
     }
     // Último plano validado da unidade: o documento mais recente que não foi substituído.
     function validado(unidadeId) {
-      if (demo()) return null;
       const docs = (getData().documents || []).filter(d => d._unitId === unidadeId && d.kind === 'OUTRO' && String(d.name).startsWith(PREFIXO_DOC) && d.validity !== 'Versão anterior');
       return docs.sort((a, b) => (b.documentVersion || 0) - (a.documentVersion || 0))[0] || null;
     }
@@ -352,7 +331,6 @@
 
     function linkDaPendencia(p) {
       const conta = getAccount();
-      if (demo()) return '';
       if (p.alvoTipo === 'equipamento' && p.alvoId && conta?.canManageUnits) return `<button class="button button-secondary button-small" type="button" data-action="edit-equipment:${esc(p.alvoId)}">Editar equipamento</button>`;
       if (p.alvoTipo === 'equipamento') return '<button class="button button-secondary button-small" type="button" data-view="temperatures">Abrir Temperaturas</button>';
       if (p.alvoTipo === 'unidade' && p.alvoId && conta?.canManageUnits) return `<button class="button button-secondary button-small" type="button" data-action="edit-unit:${esc(p.alvoId)}">Editar unidade</button>`;
@@ -373,7 +351,7 @@
       const unidade = catalogo ? unidadeAtual() : null;
       const plano = catalogo ? planoAtual() : null;
       const validacao = unidade ? validado(unidade.id) : null;
-      const gestao = !demo() && unidade && podeValidar(unidade.id);
+      const gestao = unidade && podeValidar(unidade.id);
       const acoes = plano ? `<button class="button button-secondary button-small" type="button" data-appcc-pdf ${ocupado ? 'disabled' : ''}>Baixar PDF</button>${gestao ? `<button class="button button-primary button-small" type="button" data-appcc-validar ${ocupado ? 'disabled' : ''}>Validar e assinar</button>` : ''}` : '';
       const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Plano APPCC</h1><p>Montado a partir das fichas técnicas, dos equipamentos e dos produtos da unidade. A responsável técnica confere no local, valida e assina.</p></div><div class="page-header-actions">${acoes}</div></header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-appcc-retry>Tentar de novo</button></div>`;
@@ -381,11 +359,10 @@
       if (!unidade || !plano) return `${cabecalho}<p class="empty-state"><b>Nenhuma unidade disponível</b>Cadastre uma unidade para montar o plano APPCC.</p>`;
 
       const lista = unidades();
-      const seletor = !demo() && lista.length > 1 ? `<label class="field-label appcc-unit">Unidade do plano<select data-appcc-unidade>${lista.map(u => `<option value="${esc(u.id)}" ${u.id === unidade.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>` : '';
+      const seletor = lista.length > 1 ? `<label class="field-label appcc-unit">Unidade do plano<select data-appcc-unidade>${lista.map(u => `<option value="${esc(u.id)}" ${u.id === unidade.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>` : '';
       const marca = validacao?.fileName?.match(/-([0-9a-f]{8})\.pdf$/)?.[1] || null;
       let situacao;
-      if (demo()) situacao = '<div class="callout appcc-status" role="status"><b>Prévia com dados de exemplo.</b> Na conta, o plano sai das fichas, dos equipamentos e dos produtos de cada unidade, e a validação fica guardada em Documentos e POPs.</div>';
-      else if (validacao && validacao.hasFile) situacao = `<div class="callout appcc-status appcc-status-ok" role="status"><b>Validado em ${esc(dataBr(validacao.issued))}</b> · versão ${esc(validacao.documentVersion)} · ${validacao.review ? `vale até ${esc(dataBr(validacao.review))}` : 'sem vencimento'}. O PDF assinado está em Documentos e POPs. <button class="button button-secondary button-small" type="button" data-view="documents">Abrir Documentos</button>${marca && marca !== plano.impressao ? '<p class="appcc-changed"><b>O cadastro mudou depois da validação.</b> Confira o plano abaixo e valide de novo.</p>' : ''}</div>`;
+      if (validacao && validacao.hasFile) situacao = `<div class="callout appcc-status appcc-status-ok" role="status"><b>Validado em ${esc(dataBr(validacao.issued))}</b> · versão ${esc(validacao.documentVersion)} · ${validacao.review ? `vale até ${esc(dataBr(validacao.review))}` : 'sem vencimento'}. O PDF assinado está em Documentos e POPs. <button class="button button-secondary button-small" type="button" data-view="documents">Abrir Documentos</button>${marca && marca !== plano.impressao ? '<p class="appcc-changed"><b>O cadastro mudou depois da validação.</b> Confira o plano abaixo e valide de novo.</p>' : ''}</div>`;
       else if (validacao) situacao = `<div class="callout appcc-status" role="alert"><b>Validação sem o PDF.</b> O documento foi criado, mas o arquivo assinado não chegou. ${gestao ? 'Valide de novo para gerar e enviar o PDF.' : 'Peça à responsável técnica para validar de novo.'}</div>`;
       else situacao = '<div class="callout appcc-status appcc-status-pending" role="status"><b>Pendente de validação.</b> Este plano é uma proposta: só vale depois de conferido no local e assinado pela responsável técnica.</div>';
 

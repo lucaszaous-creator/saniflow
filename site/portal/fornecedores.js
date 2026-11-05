@@ -21,32 +21,21 @@
   }
   const piorDocumento = f => (f.documentos || []).map(situacao).sort((a, b) => a.ordem - b.ordem)[0] || null;
 
-  function exemplo() {
-    const daqui = n => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-    return [
-      { id: uuid(), nome: 'Laticínios Serra Azul', cnpj: '11222333000144', contato: '(11) 3000-2000 · pedidos@serraazul.example', categorias: ['Laticínios', 'Refrigerados'], documentos: [{ tipo: 'Licença sanitária', numero: 'LS-2231', validade: daqui(18) }, { tipo: 'Laudo de potabilidade da água', numero: '', validade: daqui(140) }], observacoes: '', ativo: true, versao: 1 },
-      { id: uuid(), nome: 'Hortifruti Vale Verde', cnpj: '', contato: '(11) 98888-0000', categorias: ['Hortifruti'], documentos: [{ tipo: 'Alvará de funcionamento', numero: '8812', validade: daqui(-4) }], observacoes: '', ativo: true, versao: 1 },
-      { id: uuid(), nome: 'Carnes Bom Corte', cnpj: '44555666000177', contato: 'vendas@bomcorte.example', categorias: ['Carnes', 'Congelados'], documentos: [{ tipo: 'Registro SIF', numero: 'SIF 1234', validade: null }], observacoes: '', ativo: true, versao: 1 },
-    ];
-  }
-
   function create({ api, dialog, getAccount, toast, onChanged }) {
     // CNPJ só existe para empresas no Brasil (api/src/paises.js).
     const temCnpj = () => { const r = getAccount()?.region; return !r || r.servicos?.includes('cnpj') === true; };
     let dono = null, lista = null, carregando = false, falha = '', busca = '', categoria = 'todas';
-    const demo = () => !getAccount();
-    const gestao = () => demo() || getAccount()?.canManageUnits === true;
+    const gestao = () => getAccount()?.canManageUnits === true;
 
     function reiniciarSeTrocouConta() {
-      const atual = getAccount()?.id || 'demo';
+      const atual = getAccount()?.id || '';
       if (dono === atual) return;
       dono = atual; lista = null; falha = ''; carregando = false;
-      if (demo()) lista = exemplo();
     }
 
     async function carregar(forcar = false) {
       reiniciarSeTrocouConta();
-      if (demo() || carregando || (lista && !forcar)) return;
+      if (carregando || (lista && !forcar)) return;
       carregando = true; const pedido = dono;
       try { const lido = gestao() ? (await api.loadManagement()).fornecedores : await api.loadSuppliers(); if (pedido === dono) { lista = lido; falha = ''; } }
       catch (error) { if (pedido === dono) falha = error.message || 'Não foi possível carregar os fornecedores.'; }
@@ -82,7 +71,7 @@
       const vazio = lista.length
         ? '<div class="empty-state"><b>Nenhum fornecedor com esse filtro</b>Limpe a busca ou escolha outra categoria.</div>'
         : `<div class="empty-state"><b>Nenhum fornecedor cadastrado</b>${gestao() ? 'Cadastre quem entrega para as unidades e os documentos com validade (licença sanitária, laudos, SIF). O Bopra avisa quando um vencer.' : 'A gestão da consultoria ainda não cadastrou fornecedores.'}</div>`;
-      return `${cabecalho}${resumo}${filtros}<div class="record-grid supplier-grid">${cartoes || vazio}</div>${demo() ? '<p class="field-hint">Na prévia os fornecedores são de exemplo.</p>' : ''}`;
+      return `${cabecalho}${resumo}${filtros}<div class="record-grid supplier-grid">${cartoes || vazio}</div>`;
     }
 
     function linhaDeDocumento(d = {}) {
@@ -130,8 +119,7 @@
         const dados = { nome, cnpj, contato: form.elements.contato.value, categorias, documentos, observacoes: form.elements.observacoes.value, ativo: fornecedor ? form.elements.ativo.checked : true };
         const botao = form.querySelector('[type=submit]'); botao.disabled = true;
         try {
-          if (demo()) { const novo = { ...f, ...dados, versao: f.versao + 1 }; const i = lista.findIndex(x => x.id === f.id); if (i >= 0) lista[i] = novo; else lista.push(novo); }
-          else { await api.saveManagement('fornecedores', f.id, f.versao, dados); await carregar(true); }
+          await api.saveManagement('fornecedores', f.id, f.versao, dados); await carregar(true);
           dialog.close(); toast(fornecedor ? 'Fornecedor atualizado.' : 'Fornecedor cadastrado.'); onChanged();
         } catch (error) { mostrar(error.message || 'Não foi possível salvar.'); }
         finally { botao.disabled = false; }
@@ -139,7 +127,7 @@
       dialog.querySelector('[data-supplier-delete]')?.addEventListener('click', async () => {
         if (!window.confirm(`Excluir ${f.nome}? Para manter o histórico, prefira marcar como inativo.`)) return;
         try {
-          if (demo()) lista = lista.filter(x => x.id !== f.id); else { await api.deleteManagement('fornecedor', f.id, f.versao); await carregar(true); }
+          await api.deleteManagement('fornecedor', f.id, f.versao); await carregar(true);
           dialog.close(); toast('Fornecedor excluído.'); onChanged();
         } catch (error) { mostrar(error.message); }
       });

@@ -212,28 +212,6 @@
     };
   }
 
-  // Prévia comercial (sem conta): uma cozinha de exemplo em São Paulo.
-  const EXEMPLO = {
-    unidade: { id: 'exemplo', nome: 'Restaurante Sabor (exemplo)', cnpj: '11222333000181', endereco: 'Rua das Flores, 120', municipio: 'Campinas', uf: 'SP', segmento: 'restaurante', responsavelLocal: 'Marcos Lima (gerente)' },
-    responsavelTecnica: { nome: 'Ana Souza', registro: 'CRN-3 00000' }, consultoria: 'Consultoria Nutri+ (prévia)',
-    equipamentos: [
-      { id: 'e-camara', nome: 'Câmara fria', minimo: 0, maximo: 5, turnos: ['MANHA', 'TARDE'] },
-      { id: 'e-freezer', nome: 'Freezer', minimo: -22, maximo: -18, turnos: ['MANHA'] },
-      { id: 'e-balcao', nome: 'Balcão térmico', minimo: 65, maximo: 90, turnos: ['MANHA', 'TARDE'] }
-    ],
-    fornecedores: [
-      { id: 'f-lat', nome: 'Laticínios Serra Azul', categorias: ['Laticínios'], documentos: [{ tipo: 'Licença sanitária', validade: '2027-06-30' }] },
-      { id: 'f-hort', nome: 'Hortifruti Vale Verde', categorias: ['Hortifruti'], documentos: [] }
-    ],
-    fichas: [
-      { id: 'f-frango', nome: 'Frango assado', conservacao: 'RESFRIADO', passosCriticos: ['Asse até o centro atingir 75 °C'] },
-      { id: 'f-salada', nome: 'Salada verde', conservacao: 'RESFRIADO', passosCriticos: ['Higienize as folhas em solução clorada'] }
-    ],
-    insumos: [{ id: 'i-leite', nome: 'Leite', alergenicos: ['LEITE'] }],
-    documentos: [{ id: 'd-caixa', titulo: 'Limpeza da caixa d’água', tipo: 'LAUDO_LIMPEZA_CAIXA', versao: 1, emitidoEm: '2026-08-10', venceEm: '2027-02-10' }],
-    turnos: [], complementos: {}
-  };
-
   // ── Área do portal ─────────────────────────────────────────────────────
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -246,8 +224,7 @@
     let catalogo = null, carregando = false, falha = '', unidadeEscolhida = null, docEscolhido = 'MANUAL', ocupado = false;
     let fornecedores = null, fornecedoresDe = null, identidade = null, identidadeDe = null;
     const rascunhos = new Map();
-    const demo = () => !getAccount();
-    const contaId = () => getAccount()?.id || 'demo';
+    const contaId = () => getAccount()?.id || '';
 
     async function carregar() {
       if (catalogo || carregando) return;
@@ -263,19 +240,19 @@
     // Fornecedores ativos e identidade da consultoria: lidos uma vez por conta; sem eles o manual sai com as pendências.
     function carregarApoio() {
       const dono = contaId();
-      if (!demo() && fornecedoresDe !== dono) {
+      if (fornecedoresDe !== dono) {
         fornecedoresDe = dono; fornecedores = null;
         Promise.resolve(api?.loadSuppliers?.()).then(lista => { if (fornecedoresDe === dono) { fornecedores = Array.isArray(lista) ? lista : []; onChanged(); } })
           .catch(() => { if (fornecedoresDe === dono) { fornecedores = []; onChanged(); } });
       }
-      if (!demo() && identidadeDe !== dono) {
+      if (identidadeDe !== dono) {
         identidadeDe = dono; identidade = null;
         Promise.resolve(paraRelatorio?.()).then(extra => { if (identidadeDe === dono) { identidade = extra?.identidade || {}; onChanged(); } })
           .catch(() => { if (identidadeDe === dono) { identidade = {}; onChanged(); } });
       }
     }
 
-    function unidades() { return demo() ? [{ id: EXEMPLO.unidade.id, name: EXEMPLO.unidade.nome }] : (getUnits() || []).filter(u => u.id); }
+    function unidades() { return (getUnits() || []).filter(u => u.id); }
     function unidadeAtual() {
       const lista = unidades();
       const ativa = getActiveUnitId?.();
@@ -286,7 +263,6 @@
 
     // Último documento validado: o mais recente do tipo e do título, que não foi substituído.
     function validado(unidadeId, doc, nomeDaUnidade) {
-      if (demo()) return null;
       // Pelo começo do título: a unidade renomeada continua a mesma série de versões.
       const prefixo = `${doc.titulo} · `;
       const docs = (getData().documents || []).filter(d => d._unitId === unidadeId && d.kind === doc.tipo && String(d.name || '').startsWith(prefixo) && d.validity !== 'Versão anterior');
@@ -296,7 +272,7 @@
       const conta = getAccount();
       return Boolean(conta?.canManageUnits && conta.writeModules?.documentos && conta.writeUnitsByModule?.documentos?.includes(unidadeId));
     }
-    const podeEditar = unidadeId => demo() || podeValidar(unidadeId);
+    const podeEditar = unidadeId => podeValidar(unidadeId);
 
     // Rascunho do texto da RT: no navegador (por conta e unidade); se não houver, parte do último documento validado.
     const chaveDoRascunho = unidadeId => `bopra.boas-praticas.${contaId()}.${unidadeId}`;
@@ -307,7 +283,7 @@
       try { lido = JSON.parse(localStorage.getItem(chaveDoRascunho(unidade.id)) || 'null'); } catch { lido = null; }
       if (!lido || typeof lido !== 'object') {
         lido = {};
-        if (!demo() && catalogo) for (const doc of [catalogo.manual, ...catalogo.pops]) {
+        if (catalogo) for (const doc of [catalogo.manual, ...catalogo.pops]) {
           const v = validado(unidade.id, doc, unidade.name);
           for (const [id, texto] of Object.entries(v?.complements || {})) if (typeof texto === 'string') lido[`${doc.id}.${id}`] = texto;
         }
@@ -321,7 +297,6 @@
     }
 
     function entradaAtual(unidade, assinatura) {
-      if (demo()) return { ...EXEMPLO, complementos: rascunho(unidade), ...(assinatura ? { responsavelTecnica: assinatura } : {}) };
       const conta = getAccount();
       const rt = assinatura || { nome: conta?.name || '', registro: conta?.registration || '' };
       return entradaDoPortal(getData(), unidade.id, { fornecedores: fornecedores || [], responsavelTecnica: rt, consultoria: identidade?.nomeDeExibicao || getOrganization?.() || '', complementos: rascunho(unidade) });
@@ -335,7 +310,6 @@
 
     function linkDaPendencia(p) {
       const conta = getAccount();
-      if (demo()) return '';
       const botao = (rotulo, atributo) => `<button class="button button-secondary button-small" type="button" ${atributo}>${esc(rotulo)}</button>`;
       if (p.alvoTipo === 'unidade' && p.alvoId && conta?.canManageUnits) return botao('Editar unidade', `data-action="edit-unit:${esc(p.alvoId)}"`);
       if (p.alvoTipo === 'equipamento' && p.alvoId && conta?.canManageUnits) return botao('Editar equipamento', `data-action="edit-equipment:${esc(p.alvoId)}"`);
@@ -351,7 +325,6 @@
 
     function situacaoDoDoc(doc, unidade) {
       const v = validado(unidade.id, doc, unidade.name);
-      if (demo()) return { tom: 'pending', texto: 'Prévia' };
       if (!v) return { tom: 'pending', texto: 'Pendente de validação' };
       if (!v.hasFile) return { tom: 'danger', texto: 'Validação sem o PDF', v };
       const marca = v.fileName?.match(/-([0-9a-f]{8})\.pdf$/)?.[1] || null;
@@ -376,7 +349,7 @@
       carregarApoio();
       const unidade = catalogo ? unidadeAtual() : null;
       const conjunto = catalogo ? conjuntoAtual() : null;
-      const gestao = !demo() && unidade && podeValidar(unidade.id);
+      const gestao = unidade && podeValidar(unidade.id);
       const acoes = conjunto ? `<button class="button button-secondary button-small" type="button" data-bp-pdf ${ocupado ? 'disabled' : ''}>Baixar PDF</button>${gestao ? `<button class="button button-primary button-small" type="button" data-bp-validar ${ocupado ? 'disabled' : ''}>Validar e assinar</button>` : ''}` : '';
       const cabecalho = `<header class="page-header"><div class="page-header-copy"><h1 tabindex="-1">Manual e POPs</h1><p>Manual de Boas Práticas e os 4 POPs obrigatórios da RDC 216/2004, montados com o cadastro da unidade. A responsável técnica completa, confere no local, valida e assina.</p></div><div class="page-header-actions">${acoes}</div></header>`;
       if (falha) return `${cabecalho}<div class="callout" role="alert">${esc(falha)} <button class="button button-secondary button-small" type="button" data-bp-retry>Tentar de novo</button></div>`;
@@ -384,9 +357,8 @@
       if (!unidade || !conjunto) return `${cabecalho}<p class="empty-state"><b>Nenhuma unidade disponível</b>Cadastre uma unidade para montar o manual e os POPs.</p>`;
 
       const lista = unidades();
-      const seletor = !demo() && lista.length > 1 ? `<label class="field-label bp-unit">Unidade<select data-bp-unidade>${lista.map(u => `<option value="${esc(u.id)}" ${u.id === unidade.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>` : '';
-      const aguardando = !demo() && (fornecedores === null || identidade === null);
-      const aviso = demo() ? '<div class="callout bp-status" role="status"><b>Prévia com dados de exemplo.</b> Na conta, o texto sai do cadastro de cada unidade, e cada documento validado fica em Documentos e POPs com o PDF assinado.</div>' : '';
+      const seletor = lista.length > 1 ? `<label class="field-label bp-unit">Unidade<select data-bp-unidade>${lista.map(u => `<option value="${esc(u.id)}" ${u.id === unidade.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>` : '';
+      const aguardando = (fornecedores === null || identidade === null);
       const resumo = `<p class="bp-summary">${esc(unidade.name)}: ${conjunto.documentos.length} documentos. Normas aplicadas: ${esc(conjunto.normas.map(n => n.situacao ? `${n.rotulo} ${n.situacao}` : n.rotulo).join('; '))}.${aguardando ? ' Carregando fornecedores e identidade da consultoria…' : ''}</p>`;
 
       const dados = conjunto.pendencias.filter(p => p.tipo === 'dado'), conferir = conjunto.pendencias.filter(p => p.tipo === 'conferir');
@@ -404,7 +376,7 @@
       if (s.tom === 'ok') estado = `<div class="callout bp-status bp-status-ok" role="status"><b>${esc(s.texto)}</b> · versão ${esc(s.v.documentVersion)} · ${s.v.review ? `vale até ${esc(dataBr(s.v.review))}` : 'sem vencimento'}. O PDF assinado está em Documentos e POPs. <button class="button button-secondary button-small" type="button" data-view="documents">Abrir Documentos</button></div>`;
       else if (s.tom === 'warn') estado = `<div class="callout bp-status bp-status-pending" role="status"><b>O cadastro mudou depois da validação de ${esc(dataBr(s.v.issued))}.</b> Confira o texto abaixo e valide de novo.</div>`;
       else if (s.tom === 'danger') estado = `<div class="callout bp-status" role="alert"><b>Validação sem o PDF.</b> O documento foi criado, mas o arquivo assinado não chegou. ${gestao ? 'Valide de novo para gerar e enviar o PDF.' : 'Peça à responsável técnica para validar de novo.'}</div>`;
-      else if (!demo()) estado = `<div class="callout bp-status bp-status-pending" role="status"><b>Pendente de validação.</b> Este texto é uma proposta: só vale depois de completado, conferido no local, datado e assinado.</div>`;
+      else estado = `<div class="callout bp-status bp-status-pending" role="status"><b>Pendente de validação.</b> Este texto é uma proposta: só vale depois de completado, conferido no local, datado e assinado.</div>`;
       const editavel = podeEditar(unidade.id);
       const previa = `<article class="card card-pad bp-preview" aria-labelledby="bp-doc-titulo" data-bp-preview="${esc(doc.id)}"><header class="bp-preview-head"><h2 id="bp-doc-titulo">${esc(doc.titulo)}</h2><p>${esc(unidade.name)} · ${esc(doc.base)}</p></header>${estado}
         ${editavel ? '<p class="bp-hint">Os campos de texto são da responsável técnica: o que você escrever entra no PDF, fica guardado neste navegador e, ao validar, no próprio documento em Documentos e POPs.</p>' : ''}
@@ -412,7 +384,7 @@
       const rodape = `<section class="card card-pad bp-block" aria-labelledby="bp-fontes"><h2 id="bp-fontes">Avisos e fontes</h2><ul class="bp-list">${conjunto.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
         <details class="bp-details"><summary>Pontos da norma a conferir</summary><ul class="bp-list">${conjunto.conferir.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>
         <details class="bp-details"><summary>Fontes</summary><ul class="bp-list">${conjunto.fontes.map(f => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.rotulo)}</a></li>`).join('')}</ul></details></section>`;
-      return `${cabecalho}${seletor}${aviso}${resumo}${pendencias}<div class="bp-layout">${indice}${previa}</div>${rodape}`;
+      return `${cabecalho}${seletor}${resumo}${pendencias}<div class="bp-layout">${indice}${previa}</div>${rodape}`;
     }
 
     // ── PDF ──────────────────────────────────────────────────────────────

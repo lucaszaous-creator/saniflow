@@ -45,10 +45,8 @@ window.BopraI18nEs = {
     'Pular para o conteúdo': 'Saltar al contenido',
     'Buscar unidades, registros…': 'Buscar unidades, registros…',
     'Buscar em todas as áreas': 'Buscar en todas las áreas',
-    'Alternar perfil demonstrativo': 'Cambiar perfil de demostración',
     'Informações do perfil': 'Información del perfil',
     'Sair da conta': 'Cerrar sesión',
-    'Sair da demonstração': 'Salir de la demostración',
     'Área de trabalho Bopra': 'Área de trabajo Bopra',
     'Bopra, voltar ao site': 'Bopra, volver al sitio',
     'Todas as unidades': 'Todas las unidades',
@@ -58,21 +56,12 @@ window.BopraI18nEs = {
     'Site institucional': 'Sitio institucional',
     'Guias': 'Guías',
     'Suporte': 'Soporte',
-    'Bopra · Prévia interativa': 'Bopra · Vista previa interactiva',
     'Responsável técnica': 'Responsable técnica',
     'Nutricionista': 'Nutricionista',
     'Equipe da cozinha': 'Equipo de cocina',
     'Cliente': 'Cliente',
     'Idioma': 'Idioma',
     'Idioma do portal': 'Idioma del portal',
-
-    // Demonstração
-    'Demonstração': 'Demostración',
-    'Dados de exemplo, salvos só neste navegador.': 'Datos de ejemplo, guardados solo en este navegador.',
-    'Encerrar prévia': 'Cerrar vista previa',
-    'Dados de exemplo.': 'Datos de ejemplo.',
-    'O que você registrar aqui fica só neste navegador.': 'Lo que registres aquí queda solo en este navegador.',
-    'Plano demonstrativo': 'Plan de demostración',
 
     // Visão geral
     // A saudação marca o nome à parte (destaque azul): o trecho antes do nome vem sozinho.
@@ -86,7 +75,6 @@ window.BopraI18nEs = {
     'Pedem atenção': 'Requieren atención',
     'lotes perto do prazo e ações em andamento': 'lotes cerca del vencimiento y acciones en curso',
     'Visitas concluídas': 'Visitas finalizadas',
-    'registradas na prévia de hoje': 'registradas hoy en la vista previa',
     'registros sincronizados': 'registros sincronizados',
     'NCs em aberto': 'NC abiertas',
     'NCs': 'NC',

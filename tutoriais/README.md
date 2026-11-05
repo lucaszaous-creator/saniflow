@@ -5,14 +5,10 @@ Vídeos de cerca de 50 s que ensinam a usar o portal, área por área. Eles apar
 capítulos clicáveis e o botão "Fazer agora", que abre a área do vídeo e o guia passo a
 passo dela (`site/portal/guia.js`).
 
-Nada aqui é desenhado à mão: as telas foram capturadas no portal com dados fictícios,
+Nada aqui é desenhado à mão: as telas são capturadas no portal, entrando com a conta
+do servidor local (`api/scripts/localhost-server.mjs`) e com os dados de exemplo de
+`tests/apoio/previa-dados.ts` servidos pela rota do snapshot,
 a narração é sintetizada e a montagem é uma composição do Remotion.
-
-**Pendente:** o portal não tem mais modo de demonstração (05/11/2026), e
-`capturar.mjs` ainda abre `portal/index.html?demo=1`. Antes de produzir de novo, ele
-precisa subir o servidor local (`api/scripts/localhost-server.mjs`), entrar com a conta
-local e servir os dados de exemplo pela rota do snapshot, como
-`tests/apoio/previa-dados.ts`. Os vídeos já publicados continuam valendo.
 
 ## Catálogo
 
@@ -28,7 +24,7 @@ local e servir os dados de exemplo pela rota do snapshot, como
 | Arquivo | Papel |
 | --- | --- |
 | `roteiros.mjs` | Um roteiro por vídeo: falas, capítulos, o que fazer no portal antes de cada captura, o controle em foco e o texto do balão. |
-| `capturar.mjs` | Abre o portal de demonstração num Chromium de 1600 × 900 (densidade 2, em pt-BR) e grava `public/<id>/cena-N.png` e `roteiro.json`. |
+| `capturar.mjs` | Sobe o servidor local (portas 4173, 8080 e 8291; pare outro antes com `pkill -f localhost-server.mjs`), entra com a conta local, serve o snapshot com os dados de exemplo e grava, num Chromium de 1600 × 900 (densidade 2, em pt-BR), `public/<id>/cena-N.png` e `roteiro.json`. |
 | `narrar.py` | Narra cada cena com o Kokoro (voz `pm_alex`), frase por frase, e grava `fala-N.wav` e `manifesto.json` com o tempo de cada frase. |
 | `src/` | A composição do Remotion: abertura, câmera que aproxima o foco, contorno, cursor, balão numerado e o resumo em cartão escuro. Cores e fontes do `design-system/`. |
 | `renderizar.mjs` | Renderiza o MP4 (H.264) e o WebM (VP9), a capa e as legendas (`.vtt`) em `site/portal/tutoriais/`, e atualiza `site/portal/dados/tutoriais.json` (duração e capítulos). |
