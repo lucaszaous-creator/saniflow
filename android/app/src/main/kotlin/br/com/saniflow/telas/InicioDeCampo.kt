@@ -1,6 +1,9 @@
 package br.com.saniflow.telas
 
 import br.com.saniflow.design.Medidas
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -112,6 +115,11 @@ internal fun InicioDeCampo(
     val cores = LocalCores.current
     val painel = estado.campo
     var mostrandoNovo by remember { mutableStateOf(false) }
+    // Espaço do botão Novo no fim da lista: medido, porque com letra grande ele
+    // cresce e cobria o último cartão (a temperatura da câmara).
+    val densidade = LocalDensity.current
+    var alturaDoNovo by remember { mutableStateOf(56.dp) }
+    val espacoDoNovo = if (painel != null && !estado.somenteLeitura) alturaDoNovo + 16.dp + 24.dp else 24.dp
     val linha = estado.nomeDaUnidade.ifBlank { "Selecionar unidade" } +
         (painel?.carteira?.size?.takeIf { it > 1 }?.let { " · carteira de $it" } ?: "")
 
@@ -132,12 +140,13 @@ internal fun InicioDeCampo(
                 )
             }
         } else if (amplo) {
-            InicioDeCampoAmplo(painel, estado, acoes, cabecalho, aoAbrirNaUnidade, aoContinuarVisita)
+            InicioDeCampoAmplo(painel, estado, acoes, cabecalho, aoAbrirNaUnidade, aoContinuarVisita, espacoDoNovo)
         } else {
-            InicioDeCampoCompacto(painel, estado, acoes, cabecalho, aoAbrirNaUnidade, aoContinuarVisita)
+            InicioDeCampoCompacto(painel, estado, acoes, cabecalho, aoAbrirNaUnidade, aoContinuarVisita, espacoDoNovo)
         }
         if (painel != null && !estado.somenteLeitura) {
-            BotaoNovo(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) { mostrandoNovo = true }
+            BotaoNovo(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+                .onSizeChanged { alturaDoNovo = with(densidade) { it.height.toDp() } }) { mostrandoNovo = true }
         }
     }
 }
@@ -149,13 +158,14 @@ private fun InicioDeCampoCompacto(
     acoes: AcoesDoInicio,
     cabecalho: @Composable () -> Unit,
     aoAbrirNaUnidade: (UnidadeNaCarteira) -> Unit,
-    aoContinuarVisita: (ItemDoDia) -> Unit
+    aoContinuarVisita: (ItemDoDia) -> Unit,
+    espacoInferior: Dp
 ) {
     val manutencao = lembrarPendenciasDeManutencao()
     val rotinas = lembrarRotinasPendentes()
     LazyColumn(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = espacoInferior),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { EntradaSuave(ordem = 0) { cabecalho() } }
@@ -187,14 +197,15 @@ private fun InicioDeCampoAmplo(
     acoes: AcoesDoInicio,
     cabecalho: @Composable () -> Unit,
     aoAbrirNaUnidade: (UnidadeNaCarteira) -> Unit,
-    aoContinuarVisita: (ItemDoDia) -> Unit
+    aoContinuarVisita: (ItemDoDia) -> Unit,
+    espacoInferior: Dp
 ) {
     val manutencao = lembrarPendenciasDeManutencao()
     val rotinas = lembrarRotinasPendentes()
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = 1360.dp).fillMaxSize(),
-            contentPadding = PaddingValues(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 32.dp, end = 32.dp, top = 24.dp, bottom = espacoInferior),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item { cabecalho() }
@@ -271,9 +282,9 @@ private fun LinhaDoDia(item: ItemDoDia, acoes: AcoesDoInicio, aoContinuarVisita:
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = cores.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = cores.tinta)
                 Text(item.detalhe, style = MaterialTheme.typography.bodySmall, color = cores.tinta3,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
                 item.progresso?.let { BarraDeProgresso(it, Modifier.padding(top = 4.dp)) }
             }
             BotaoDaLinha(
@@ -292,7 +303,7 @@ private fun LinhaDoDiaEmAndamento(item: ItemDoDia, aoTocar: () -> Unit) {
     CartaoNoite {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(item.titulo, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
-                color = TextoSobreNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                color = TextoSobreNoite)
             Text(item.rotuloDoMomento,
                 Modifier.clip(CircleShape).background(cores.menta.copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
@@ -323,7 +334,9 @@ private fun LinhaDoDiaEmAndamento(item: ItemDoDia, aoTocar: () -> Unit) {
 private fun BlocoDeAtencao(alertas: List<AlertaDoPainel>, acoes: AcoesDoInicio) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SecaoDoInicio("Precisa de atenção", apoio = if (alertas.size == 1) "1 ponto" else "${alertas.size} pontos")
-        alertas.chunked(2).forEach { par ->
+        // Com letra grande, um alerta por linha: dois lado a lado cortavam o rótulo.
+        val porLinha = if (LocalDensity.current.fontScale >= 1.3f) 1 else 2
+        alertas.chunked(porLinha).forEach { par ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 par.forEach { alerta ->
                     CartaoDeAlerta(alerta, Modifier.weight(1f)) {
@@ -336,7 +349,7 @@ private fun BlocoDeAtencao(alertas: List<AlertaDoPainel>, acoes: AcoesDoInicio) 
                         }
                     }
                 }
-                if (par.size == 1) Spacer(Modifier.weight(1f))
+                if (par.size < porLinha) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -374,7 +387,7 @@ internal fun CartaoDeAlerta(alerta: AlertaDoPainel, modifier: Modifier, aoTocar:
         Text(alerta.valor, style = MaterialTheme.typography.displayMedium,
             color = if (critica) cores.critico else cores.tinta, maxLines = 1)
         Text(alerta.rotulo, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            color = cores.tinta2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            color = cores.tinta2)
     }
 }
 
@@ -501,7 +514,7 @@ private fun BlocoDeConformidade(conformidade: ConformidadeDaUnidade?, nomeDaUnid
             Box(Modifier.fillMaxWidth().height(1.dp).background(cores.linha2))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(conformidade.rotuloDoPiorBloco() ?: "Todos os blocos conformes", Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
                 Text(conformidade.rotuloDeReincidentes(), style = MaterialTheme.typography.bodySmall,
                     color = if (conformidade.reincidentes > 0) cores.critico else cores.tinta3, maxLines = 1)
             }
@@ -580,9 +593,9 @@ private fun BlocoDaCarteira(carteira: List<UnidadeNaCarteira>, nomeDaUnidade: St
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(unidade.nome, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (atual) cores.acento else cores.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            color = if (atual) cores.acento else cores.tinta)
                         Text(unidade.detalhe(), style = MaterialTheme.typography.bodySmall, color = cores.tinta3,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(unidade.ultimoPercentual?.let { "$it%" } ?: "—",
@@ -623,7 +636,7 @@ private fun BlocoDaEquipe(equipe: EquipeDaSemana, aoAbrirAgenda: () -> Unit) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text(equipe.titulo(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = cores.tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        color = cores.tinta)
                     equipe.rotuloDeConfirmacao()?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = cores.atencao, maxLines = 1)
                     }
@@ -693,7 +706,7 @@ private fun OpcaoDoNovo(icone: ImageVector, titulo: String, apoio: String, aoToc
         IconeDaLinha(icone, cores.acento, cores.acentoFundo)
         Column(Modifier.weight(1f)) {
             Text(titulo, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cores.tinta)
-            Text(apoio, style = MaterialTheme.typography.bodySmall, color = cores.tinta3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(apoio, style = MaterialTheme.typography.bodySmall, color = cores.tinta3)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cores.tinta4, modifier = Modifier.size(18.dp))
     }

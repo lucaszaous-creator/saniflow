@@ -18,6 +18,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -198,7 +200,7 @@ private val recorteDeLinha = LineHeightStyle(
     trim = LineHeightStyle.Trim.None
 )
 
-private val TipografiaSaniflow = Typography(
+private val TipografiaBase = Typography(
     // Título de tela e saudação: 34sp, a medida do celular no padrão da landing
     // (34 a 36 px). Bricolage Grotesque em 700 — o 800 da landing não vai no APK
     // — com o espaçamento negativo de −0,045 em.
@@ -259,6 +261,24 @@ private val TipografiaSaniflow = Typography(
         fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp
     )
 )
+
+/**
+ * Quebra por palavra, nunca no meio dela, e sem hifenizar: com a letra do
+ * sistema em 1,5×, "Acompanhamento" saía partido em duas linhas. Títulos usam a
+ * quebra equilibrada de título; o resto, a de parágrafo.
+ */
+private fun TextStyle.porPalavra(titulo: Boolean = false) =
+    copy(lineBreak = if (titulo) LineBreak.Heading else LineBreak.Paragraph, hyphens = Hyphens.None)
+
+private val TipografiaSaniflow = with(TipografiaBase) {
+    copy(
+        displayMedium = displayMedium.porPalavra(true), displaySmall = displaySmall.porPalavra(true),
+        headlineMedium = headlineMedium.porPalavra(true), headlineSmall = headlineSmall.porPalavra(true),
+        titleLarge = titleLarge.porPalavra(true), titleMedium = titleMedium.porPalavra(), titleSmall = titleSmall.porPalavra(),
+        bodyLarge = bodyLarge.porPalavra(), bodyMedium = bodyMedium.porPalavra(), bodySmall = bodySmall.porPalavra(),
+        labelLarge = labelLarge.porPalavra(), labelMedium = labelMedium.porPalavra(), labelSmall = labelSmall.porPalavra()
+    )
+}
 
 @Composable
 fun TemaSaniflow(
