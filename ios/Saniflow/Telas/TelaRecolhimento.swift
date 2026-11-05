@@ -61,14 +61,28 @@ struct TelaRecolhimento: View {
         .background(cores.papel2)
         .toolbar(.hidden, for: .navigationBar)
         .task { carregar() }
-        .alert(marcados.count == 1 ? "Recolher 1 lote?" : "Recolher \(marcados.count) lotes?", isPresented: $confirmando) {
-            Button(marcados.count == 1 ? "Recolher 1 lote" : "Recolher \(marcados.count) lotes", role: .destructive) { recolher() }
+        .alert(tituloDaConfirmacao, isPresented: $confirmando) {
+            Button(botaoDaConfirmacao, role: .destructive) { recolher() }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text([insumo, fornecedor, loteDoFornecedor.isEmpty ? "" : "lote \(loteDoFornecedor)"].filter { !$0.isEmpty }.joined(separator: " · ")
-                 + "\n" + Set(marcados.map(\.lote.nomeDaUnidade)).sorted().joined(separator: ", ")
-                 + "\n\nCada lote recebe baixa com motivo Recolhimento, em seu nome e com a hora de agora. A baixa não se desfaz.")
+            Text(mensagemDaConfirmacao)
         }
+    }
+
+    private var tituloDaConfirmacao: String {
+        marcados.count == 1 ? "Recolher 1 lote?" : "Recolher \(marcados.count) lotes?"
+    }
+
+    private var botaoDaConfirmacao: String {
+        marcados.count == 1 ? "Recolher 1 lote" : "Recolher \(marcados.count) lotes"
+    }
+
+    private var mensagemDaConfirmacao: String {
+        let loteTexto = loteDoFornecedor.isEmpty ? "" : "lote \(loteDoFornecedor)"
+        let origem: [String] = [insumo, fornecedor, loteTexto].filter { !$0.isEmpty }
+        let unidades: [String] = Set(marcados.map { $0.lote.nomeDaUnidade }).sorted()
+        let aviso = "Cada lote recebe baixa com motivo Recolhimento, em seu nome e com a hora de agora. A baixa não se desfaz."
+        return origem.joined(separator: " · ") + "\n" + unidades.joined(separator: ", ") + "\n\n" + aviso
     }
 
     @ViewBuilder
