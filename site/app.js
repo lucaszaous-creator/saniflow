@@ -73,10 +73,10 @@
   // Revelação ao rolar: só marca os blocos quando há IntersectionObserver e o
   // usuário não pediu menos movimento; sem JS, tudo aparece normalmente.
   if(reducedMotion.matches||!('IntersectionObserver' in window))return;
-  // Animações contínuas (cartões flutuantes do topo e a faixa de segmentos) só andam enquanto o bloco aparece na tela.
+  // A animação contínua da faixa de segmentos só anda enquanto o bloco aparece na tela.
   const continuas=new IntersectionObserver(entries=>entries.forEach(entry=>entry.target.classList.toggle('fora-da-tela',!entry.isIntersecting)));
-  document.querySelectorAll('.stage,.context-strip').forEach(node=>continuas.observe(node));
-  const groups=['.section-heading','.trust-grid>*','.guide-grid>*','.contact-box>*','.mosaic>*','.workflow-list>*','.mobile-grid>*','.devs>*','.pricing-grid>*','.faq-list>*','.band .devices'];
+  document.querySelectorAll('.context-strip').forEach(node=>continuas.observe(node));
+  const groups=['.section-heading','.trust-grid>*','.guide-grid>*','.contact-box>*','.mosaic>*','.workflow-list>*','.mobile-grid>*','.devs>*','.pricing-grid>*','.faq-list>*','.band .portal-shot'];
   const targets=[];
   // Primeiro todas as leituras de posição, depois as escritas: intercalar as duas forçava um layout por bloco.
   const limite=window.innerHeight*.9;

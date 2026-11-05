@@ -16,10 +16,15 @@
 // cada <span data-empresa="campo">. Com --indexar (produção), campo vazio para a
 // publicação; --aceitar-dados-da-empresa-pendentes publica assim mesmo, com o
 // marcador "[a preencher: ...]" à vista (docs/dados-da-empresa.md).
+//
+// Os botões das lojas de aplicativo vêm de site/lojas.json (ferramentas/lojas.mjs):
+// só a loja com endereço ganha botão, e sem endereço nenhum o lugar some
+// (docs/lojas/README.md).
 import { cp, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { markdownDeHtml } from './markdown-de-html.mjs';
+import { LOJAS, lerLojas, preencherLojas, validarLojas } from './lojas.mjs';
 
 const PROVISORIO = 'https://bopra.example/';
 const CONTATO_PROVISORIO = 'contato@bopra.example';
@@ -33,7 +38,7 @@ const FECHADO = ['/portal/', '/demo.html', '/mobile-preview.html'];
 // Fora do índice: o portal, a demonstração e a prévia embutida do app.
 const PRIVADA = /^(portal\/|demo\.html$|mobile-preview\.html$)/;
 export const DADOS_DA_EMPRESA = 'dados-da-empresa.json';
-const LEGADO = new Set(['saniflow-mark.png', 'saniflow-comercial-30s.mp4', DADOS_DA_EMPRESA]);
+const LEGADO = new Set(['saniflow-mark.png', 'saniflow-comercial-30s.mp4', DADOS_DA_EMPRESA, LOJAS]);
 const CAMPO_DA_EMPRESA = /<span data-empresa="([a-z_]+)">([^<]*)<\/span>/g;
 export const CAMPOS_DA_EMPRESA = ['razao_social', 'cnpj', 'endereco', 'foro', 'encarregado'];
 // "dispensado": agente de tratamento de pequeno porte, sem encarregado nomeado
@@ -87,7 +92,7 @@ export function preencherDadosDaEmpresa(texto, empresa) {
   return { texto: preenchido, pendentes };
 }
 
-export async function publicarSite({ origem, destino, dominio, contato, indexar = false, chaveIndexNow, empresa, aceitarDadosPendentes = false, hoje = new Date().toISOString().slice(0, 10) }) {
+export async function publicarSite({ origem, destino, dominio, contato, indexar = false, chaveIndexNow, empresa, lojas, aceitarDadosPendentes = false, hoje = new Date().toISOString().slice(0, 10) }) {
   if (chaveIndexNow !== undefined && !/^[a-zA-Z0-9-]{8,128}$/.test(chaveIndexNow)) throw new Error('A chave do IndexNow precisa ter de 8 a 128 letras, números ou hífens.');
   const url = new URL(dominio);
   if (url.protocol !== 'https:' || url.hostname === 'bopra.example') throw new Error(`Domínio inválido: ${dominio}`);
@@ -99,6 +104,7 @@ export async function publicarSite({ origem, destino, dominio, contato, indexar 
     try { empresa = JSON.parse(await readFile(join(origem, DADOS_DA_EMPRESA), 'utf8')); }
     catch (erro) { if (erro.code !== 'ENOENT') throw new Error(`${DADOS_DA_EMPRESA} ilegível: ${erro.message}`); empresa = {}; }
   }
+  lojas = lojas === undefined ? await lerLojas(origem) : validarLojas(lojas);
   await rm(destino, { recursive: true, force: true });
   await mkdir(destino, { recursive: true });
   await cp(origem, destino, { recursive: true, filter: async caminho => {
@@ -117,7 +123,7 @@ export async function publicarSite({ origem, destino, dominio, contato, indexar 
     let texto = (await readFile(caminho, 'utf8')).replaceAll(PROVISORIO, base);
     if (contato) texto = texto.replaceAll(CONTATO_PROVISORIO, contato);
     if (arquivo.endsWith('.html')) {
-      const dados = preencherDadosDaEmpresa(texto, empresa);
+      const dados = preencherDadosDaEmpresa(preencherLojas(texto, lojas), empresa);
       texto = dados.texto;
       for (const campo of dados.pendentes) pendentes.set(campo, [...(pendentes.get(campo) ?? []), arquivo]);
       const privada = PRIVADA.test(arquivo);

@@ -17,6 +17,8 @@ DATE_BR = '27/10/2026'
 # Páginas criadas ou revistas depois de DATE declaram `published` e `modified`
 # próprios; o sitemap usa o dateModified de cada página como lastmod.
 REVISAO = '2026-11-03'
+# Revisão das frases sobre as lojas: o Android saiu no Google Play (site/lojas.json).
+REVISAO_LOJAS = '2026-11-05'
 e = html.escape
 
 # Autoria institucional: sem nome nem dados pessoais do dono do produto.
@@ -172,7 +174,7 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='planilha-temperatura-geladeira-rdc-216',
-    lang='pt', pair='registro-temperatura-refrigeradores-camaras', about=['rdc216'], modified=REVISAO,
+    lang='pt', pair='registro-temperatura-refrigeradores-camaras', about=['rdc216'], modified=REVISAO_LOJAS,
     title='Planilha de controle de temperatura de geladeira | Bopra',
     desc='Modelo de planilha de temperatura de geladeira e freezer: o que a RDC 216/2004 diz, campos, frequência, desvios e erros comuns.',
     h1='Planilha de temperatura da geladeira: como registrar conforme a RDC 216',
@@ -234,7 +236,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda no controle de temperatura</h2>
 <p>[[BOPRA]] No Bopra, a equipe registra as <strong>medições por equipamento e por unidade</strong>, com data, hora e autoria. O responsável técnico consulta o histórico e acompanha os desvios; quando necessário, um desvio pode ser tratado como <a href="glossario-boas-praticas-seguranca-alimentar.html#nao-conformidade">não conformidade</a>, com ação corretiva, responsável, prazo e verificação da eficácia. Os resumos disponíveis podem ser exportados em CSV.</p>
-<p>O portal web está disponível para avaliação; os aplicativos Android e iOS estão em desenvolvimento e ainda não estão publicados nas lojas. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>O portal web está disponível para avaliação, e o aplicativo Android está disponível no Google Play; o aplicativo iOS está em validação e ainda não foi publicado na App Store. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Qual a temperatura correta da geladeira em serviços de alimentação?',
@@ -246,7 +248,7 @@ GUIDES.append(dict(
         ('A planilha de temperatura pode ser digital?',
          'Sim, desde que o registro seja confiável, identifique quem mediu, quando e em qual equipamento, e fique disponível para consulta da equipe e da fiscalização. Confirme com a vigilância sanitária local se há exigências de formato. Registros digitais facilitam encontrar desvios e acompanhar as ações corretivas.'),
         ('Como o Bopra ajuda no controle de temperatura?',
-         'No Bopra, a equipe registra as medições por equipamento e unidade, com data, hora e autoria. O histórico fica disponível para o responsável técnico, e desvios podem virar não conformidades com ação corretiva e verificação da eficácia. Os aplicativos Android e iOS estão em desenvolvimento e ainda não estão nas lojas.'),
+         'No Bopra, a equipe registra as medições por equipamento e unidade, com data, hora e autoria. O histórico fica disponível para o responsável técnico, e desvios podem virar não conformidades com ação corretiva e verificação da eficácia. O aplicativo Android está disponível no Google Play; o iOS está em validação e ainda não foi publicado na App Store.'),
     ],
     sources=[S216, SCVS, SANV],
 ))
@@ -859,7 +861,7 @@ GUIDES.append(dict(
 
 GUIDES.append(dict(
     slug='como-escolher-software-boas-praticas',
-    lang='pt', pair='como-elegir-software-inocuidad-alimentaria', group='decisao', modified=REVISAO,
+    lang='pt', pair='como-elegir-software-inocuidad-alimentaria', group='decisao', modified=REVISAO_LOJAS,
     title='Software para nutricionista RT: como escolher | Bopra',
     desc='Software para nutricionista RT e consultorias: dez critérios de boas práticas, perguntas para o fornecedor, erros comuns e o que o Bopra cobre hoje.',
     h1='Como escolher um software de boas práticas e segurança alimentar',
@@ -926,7 +928,7 @@ GUIDES.append(dict(
 <h2>Onde o Bopra se encaixa</h2>
 <p>[[BOPRA]] É uma das opções para quem trabalha com boas práticas no Brasil e reúne visitas técnicas com checklists, não conformidades com ação corretiva, responsável, prazo e verificação da eficácia, temperaturas por equipamento e unidade, validades e lotes com motivo de baixa, fichas técnicas com custos, documentos e POPs, agenda, equipe e unidades. Cada registro guarda autoria, data e unidade, o acesso segue perfil e unidade e os resumos podem ser exportados em CSV.</p>
 <p>Os planos são mensais por organização: Essencial R$ 99 (1 unidade, 3 membros ativos), Profissional R$ 249 (5 unidades, 15 membros) e Rede R$ 599 (20 unidades, 50 membros), com 14 dias de avaliação por organização, sem cartão de crédito.</p>
-<div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; os aplicativos Android e iOS, pensados para registrar sem internet, ainda não estão publicados nas lojas. A interface está em português do Brasil.</p></div>
+<div class="callout callout-warning"><p><strong>Limites desta fase:</strong> o Bopra não imprime etiquetas e não gera dossiê em PDF (há resumos e exportação em CSV). O portal web precisa de conexão; o aplicativo Android, pensado para registrar sem internet, está disponível no Google Play, e o iOS ainda está em validação, fora da App Store. A interface está em português do Brasil.</p></div>
 <p><a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
@@ -939,14 +941,14 @@ GUIDES.append(dict(
         ('Quanto tempo deve durar o teste de um software?',
          'O suficiente para cobrir ao menos um ciclo de visita técnica e alguns desvios reais, o que costuma levar uma ou duas semanas. Teste com a equipe da cozinha registrando no turno, não só com a demonstração. No Bopra, cada organização tem 14 dias de avaliação, uma única vez, sem cartão de crédito.'),
         ('O que o Bopra ainda não faz?',
-         'Nesta fase, o Bopra não imprime etiquetas e não gera dossiê em PDF; há resumos e exportação em CSV. Os aplicativos Android e iOS ainda não estão publicados nas lojas, e o portal web precisa de conexão. A interface está em português, e a versão em espanhol está em acesso antecipado.'),
+         'Nesta fase, o Bopra não imprime etiquetas e não gera dossiê em PDF; há resumos e exportação em CSV. O aplicativo Android está disponível no Google Play, o iOS ainda não foi publicado na App Store, e o portal web precisa de conexão. A interface está em português, e a versão em espanhol está em acesso antecipado.'),
     ],
     sources=[S216, SANV],
 ))
 
 GUIDES.append(dict(
     slug='como-elegir-software-inocuidad-alimentaria',
-    lang='es', pair='como-escolher-software-boas-praticas', group='decisao',
+    lang='es', pair='como-escolher-software-boas-praticas', group='decisao', modified=REVISAO_LOJAS,
     title='Cómo elegir un software de inocuidad alimentaria | Bopra',
     desc='Diez criterios para elegir un software de buenas prácticas e inocuidad alimentaria, preguntas para el proveedor, errores comunes y el estado de Bopra.',
     h1='Cómo elegir un software de buenas prácticas e inocuidad alimentaria',
@@ -1013,7 +1015,7 @@ GUIDES.append(dict(
 <h2>Dónde encaja Bopra</h2>
 <p>[[BOPRA]] Es una de las opciones disponibles y reúne visitas con checklists, no conformidades con acción correctiva, responsable, plazo y verificación de eficacia, temperaturas por equipo y local, vencimientos y lotes con motivo de baja, fichas técnicas, documentos, agenda, equipo y locales. Cada registro guarda autor, fecha y local, el acceso depende del perfil y del local, y los resúmenes se exportan en CSV.</p>
 <p>Para Latinoamérica está en <strong>acceso anticipado</strong>, con precios de lanzamiento mensuales por organización: Esencial US$19 (1 unidad, 3 miembros activos), Profesional US$49 (5 unidades, 15 miembros) y Red US$119 (20 unidades, 50 miembros). Sumarse a la lista no tiene costo ni compromiso.</p>
-<div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no imprime etiquetas ni genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, todavía no están publicadas en las tiendas.</p></div>
+<div class="callout callout-warning"><p><strong>Límites de esta etapa:</strong> hoy la plataforma funciona en portugués y la versión en español está en preparación. Bopra no imprime etiquetas ni genera informes en PDF (hay resúmenes y exportación en CSV). El portal web necesita conexión; la app para Android, pensada para registrar sin conexión, está disponible en Google Play, y la de iOS todavía está en validación, fuera de App Store.</p></div>
 <p><a href="../index.html">Conozca el acceso anticipado de Bopra en español</a>.</p>
 ''',
     faq=[
@@ -1026,14 +1028,14 @@ GUIDES.append(dict(
         ('¿Cuánto debe durar la prueba de un software?',
          'Lo suficiente para cubrir al menos un ciclo de visita y algunos desvíos reales, lo que suele llevar una o dos semanas. Pruebe con el equipo de cocina registrando en su turno, no solo con la demostración del proveedor, y verifique que la interfaz y los checklists funcionen en el idioma y la norma de su país.'),
         ('¿Bopra ya está disponible en español?',
-         'Todavía no. Bopra está en acceso anticipado para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación. No imprime etiquetas ni genera informes en PDF, y las apps para Android e iOS aún no están publicadas en las tiendas. Sumarse a la lista no tiene costo.'),
+         'Todavía no. Bopra está en acceso anticipado para Latinoamérica hispanohablante: hoy la plataforma funciona en portugués y la versión en español está en preparación. No imprime etiquetas ni genera informes en PDF; la app para Android está en Google Play y la de iOS todavía no se publicó en App Store. Sumarse a la lista no tiene costo.'),
     ],
     sources=[CODEX, NOM251, R2674, CAA2],
 ))
 
 GUIDES.append(dict(
     slug='planilha-papel-ou-aplicativo-boas-praticas',
-    lang='pt', pair='planilla-papel-o-aplicacion-inocuidad', group='decisao',
+    lang='pt', pair='planilla-papel-o-aplicacion-inocuidad', group='decisao', modified=REVISAO_LOJAS,
     title='Planilha, papel ou aplicativo para boas práticas | Bopra',
     desc='Papel, planilha ou aplicativo para registros de boas práticas: comparação em custo, auditoria, alertas, autoria, perdas e várias unidades.',
     h1='Planilha, papel ou aplicativo: como registrar boas práticas',
@@ -1091,7 +1093,7 @@ GUIDES.append(dict(
 
 <h2>Como o Bopra ajuda</h2>
 <p>[[BOPRA]] É uma das opções de aplicativo para quem decide sair do papel ou da planilha e registra temperaturas por equipamento e unidade, validades e lotes, visitas com checklists e não conformidades com ação corretiva e verificação da eficácia, com autoria e horário em cada registro e exportação de resumos em CSV.</p>
-<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; os aplicativos Android e iOS, que registram sem internet, ainda não estão publicados nas lojas. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
+<p>Nesta fase, o portal web está disponível para avaliação e precisa de conexão; o aplicativo Android, que registra sem internet, está disponível no Google Play, e o iOS ainda está em validação, fora da App Store. O Bopra não imprime etiquetas nem gera dossiê em PDF. <a href="../portal/index.html?demo=1">Explore a demonstração</a> ou <a href="../index.html#planos">conheça os planos</a>.</p>
 ''',
     faq=[
         ('Registro de boas práticas em papel é aceito pela vigilância sanitária?',
@@ -1103,14 +1105,14 @@ GUIDES.append(dict(
         ('Posso usar papel e aplicativo ao mesmo tempo?',
          'Sim, e é comum durante a transição. Rodar os dois em paralelo por algumas semanas em uma unidade ajuda a validar o novo meio antes de expandir. Defina qual deles é o registro oficial em cada período e descreva isso no Manual de Boas Práticas, para evitar dados divergentes ou lacunas.'),
         ('O Bopra funciona sem internet?',
-         'O portal web do Bopra precisa de conexão. Os aplicativos Android e iOS foram pensados para registrar sem internet e sincronizar quando a conexão volta, mostrando o estado de cada envio, mas ainda estão em validação e não foram publicados nas lojas. Nesta fase, o Bopra também não imprime etiquetas.'),
+         'O portal web do Bopra precisa de conexão. Os aplicativos Android e iOS foram pensados para registrar sem internet e sincronizar quando a conexão volta, mostrando o estado de cada envio. O Android está disponível no Google Play; o iOS ainda está em validação e não foi publicado na App Store. Nesta fase, o Bopra também não imprime etiquetas.'),
     ],
     sources=[S216, SCVS, SANV],
 ))
 
 GUIDES.append(dict(
     slug='planilla-papel-o-aplicacion-inocuidad',
-    lang='es', pair='planilha-papel-ou-aplicativo-boas-praticas', group='decisao',
+    lang='es', pair='planilha-papel-ou-aplicativo-boas-praticas', group='decisao', modified=REVISAO_LOJAS,
     title='Planilla, papel o aplicación para inocuidad | Bopra',
     desc='Papel, planilla o aplicación para registros de buenas prácticas: comparación en costo, auditoría, alertas, autoría, pérdidas y varios locales.',
     h1='Planilla, papel o aplicación: cómo registrar las buenas prácticas',
@@ -1165,7 +1167,7 @@ GUIDES.append(dict(
 <li>Elegir una aplicación y no cargar todos los equipos y locales.</li>
 <li>Descartar el historial en papel apenas termina la migración.</li>
 </ul>
-''' + ES_BOPRA.format(texto='Es una de las opciones para quien decide dejar el papel o la planilla: registra temperaturas por equipo y local, vencimientos y lotes, visitas con checklists y no conformidades con acción correctiva, con autor y hora en cada registro y exportación de resúmenes en CSV. El portal web necesita conexión; las apps para Android e iOS, pensadas para registrar sin conexión, aún no están publicadas en las tiendas.'),
+''' + ES_BOPRA.format(texto='Es una de las opciones para quien decide dejar el papel o la planilla: registra temperaturas por equipo y local, vencimientos y lotes, visitas con checklists y no conformidades con acción correctiva, con autor y hora en cada registro y exportación de resúmenes en CSV. El portal web necesita conexión; la app para Android, pensada para registrar sin conexión, está disponible en Google Play, y la de iOS todavía no se publicó en App Store.'),
     faq=[
         ('¿Se acepta el registro de buenas prácticas en papel?',
          'En general, sí. Las normas citadas en estas guías exigen registros, no un medio determinado. El registro en papel debe ser legible, tener fecha, identificar a quien lo completó y estar disponible para la inspección. Confirme con la autoridad sanitaria de su país o jurisdicción si existe un formato obligatorio.'),
@@ -1176,7 +1178,7 @@ GUIDES.append(dict(
         ('¿Puedo usar papel y aplicación al mismo tiempo?',
          'Sí, y es habitual durante la transición. Usar ambos en paralelo algunas semanas en un local ayuda a validar el nuevo medio antes de extenderlo. Defina cuál es el registro oficial en cada período y descríbalo en el manual de buenas prácticas, para evitar datos contradictorios o vacíos en el historial.'),
         ('¿Bopra funciona sin conexión?',
-         'El portal web de Bopra necesita conexión. Las apps para Android e iOS están pensadas para registrar sin conexión y sincronizar cuando vuelve la señal, pero todavía no se publicaron en las tiendas. Además, hoy la plataforma funciona en portugués y la versión en español está en preparación, en acceso anticipado.'),
+         'El portal web de Bopra necesita conexión. Las apps están pensadas para registrar sin conexión y sincronizar cuando vuelve la señal: la de Android está en Google Play y la de iOS todavía está en validación. Además, hoy la plataforma funciona en portugués y la versión en español está en preparación, en acceso anticipado.'),
     ],
     sources=[CODEX, NOM251, R2674, CAA2],
 ))

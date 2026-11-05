@@ -20,10 +20,11 @@ declare -A AREAS=(
   # O app iOS faz login contra o servidor local de api/ e lê fixtures de lá.
   # O SaniflowKit confere as tabelas de casos do núcleo, e o app empacota o
   # catálogo de legislação do portal.
-  [ios]='^(ios|api)/|^core/src/test/resources/|^site/portal/dados/'
+  [ios]='^(ios|api)/|^core/src/test/resources/|^site/portal/dados/|^ferramentas/lojas\.mjs$'
   [api]='^api/'
   [banco]='^(api|infra)/|^ferramentas/testar-postgres-local\.py$'
-  [e2e]='^(site|api|tests)/|^e2e\.config\.ts$|^package(-lock)?\.json$'
+  # O servidor local do e2e (e o do iOS, acima) põe os botões das lojas com ferramentas/lojas.mjs.
+  [e2e]='^(site|api|tests)/|^e2e\.config\.ts$|^package(-lock)?\.json$|^ferramentas/lojas\.mjs$'
   [instalacao]='^(infra|api|site|tests-infra)/|^e2e\.infra\.config\.ts$|^package(-lock)?\.json$'
 )
 

@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { createLocalMailWeb } from './local-mail-web.mjs';
 import { resolve,extname,sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lerLojas, preencherLojas } from '../../ferramentas/lojas.mjs';
 
 // O caminho do projeto fica dois níveis acima de api/scripts.
 const root=resolve(fileURLToPath(new URL('../../',import.meta.url)),'site');
@@ -77,7 +78,8 @@ const server=createServer(async(req,res)=>{
     const path=resolve(root,'.'+(pagina.endsWith('/')?pagina+'index.html':pagina));
     if(!path.startsWith(root+sep)){res.writeHead(403);return res.end();}
     let content=await readFile(path);
-    if(path.endsWith('.html'))content=Buffer.from(content.toString()
+    // Os botões das lojas entram como na publicação (ferramentas/lojas.mjs), a partir de site/lojas.json.
+    if(path.endsWith('.html'))content=Buffer.from(preencherLojas(content.toString(),await lerLojas(root))
       .replace(/<link[^>]*https:\/\/fonts\.[^>]*>/g,'')
       .replace('<title>','<title>TESTE LOCAL — '));
     // Vídeo com Range, como o file_server do Caddy: sem ele o player não pula de capítulo.

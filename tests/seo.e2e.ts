@@ -90,15 +90,6 @@ describe('SEO das páginas públicas', { tags: ['seo', 'site'] }, () => {
     tags: ['jev'],
     ...(process.env.TYPESAFE_AI_API_KEY || process.env.TYPESAFE_API_KEY ? {} : { skip: 'sem TYPESAFE_AI_API_KEY' }),
   }, async ({ app, agent, browser, screen }) => {
-    // No celular a landing é longa e o iframe lazy da prévia do app nunca
-    // carrega: a captura de tela que o Jev usa para conferir espera por ele até
-    // estourar o tempo. Carregar os iframes em toda página aberta destrava a
-    // captura sem mudar o que aparece na janela.
-    await browser.addInitScript(() => {
-      document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll<HTMLIFrameElement>('iframe[loading="lazy"]').forEach((frame) => { frame.loading = 'eager'; });
-      });
-    });
     // No celular o seletor do cabeçalho some e o idioma fica no menu.
     const trocar = async (menu: string, navegacao: string, idioma: RegExp) => {
       const noCabecalho = screen.getByRole('banner').getByRole('link', { name: idioma });

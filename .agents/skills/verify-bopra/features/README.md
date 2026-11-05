@@ -2,7 +2,7 @@
 
 | Feature | Route | Test file | Status |
 | --- | --- | --- | --- |
-| [Landing](landing.md) | `/` | `tests/landing.e2e.ts` | tested |
+| [Landing](landing.md) | `/` | `tests/landing.e2e.ts`, `tests/landing-telas.e2e.ts` | tested |
 | [Pedido de acesso](pedido-de-acesso.md) | `/#contato` | `tests/landing.e2e.ts` | tested |
 | [Entrada no portal](entrada.md) | `/portal/` | `tests/portal.setup.e2e.ts`, `tests/smoke.e2e.ts` | tested |
 | [Painel do dia e áreas](painel.md) | `/portal/#dashboard` | `tests/portal.e2e.ts` | tested |

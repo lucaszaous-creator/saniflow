@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { CAMPOS_DA_EMPRESA, DADOS_DA_EMPRESA, cnpjDaEmpresa, preencherDadosDaEmpresa, publicarSite } from './publicar-site.mjs';
 import { avisarBuscadores } from './avisar-buscadores.mjs';
+import { LOJAS, preencherLojas, validarLojas } from './lojas.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NOINDEX = '<meta name="robots" content="noindex,follow">';
@@ -333,5 +334,81 @@ test('guias têm título, descrição, um h1, Article e BreadcrumbList; glossár
         assert.ok(term.description.split(/\s+/).length <= 50, `${page}: definição curta de ${term.name}`);
       }
     }
+  }
+});
+
+// Botões das lojas (ferramentas/lojas.mjs): só a loja com endereço ganha botão,
+// e sem endereço nenhum o lugar some, para o site não carregar link morto.
+const PLAY = 'https://play.google.com/store/apps/details?id=com.royalhoteis.manutencao';
+const APP_STORE = 'https://apps.apple.com/br/app/bopra/id6700000000';
+const LUGAR_DAS_LOJAS = '<div class="store-links" data-lojas></div>';
+const comLojas = (lingua, canonica) => pagina(lingua, canonica, pares, `<section id="app">${LUGAR_DAS_LOJAS}</section><footer>${LUGAR_DAS_LOJAS}</footer>`);
+const SITE_COM_LOJAS = { ...SITE, 'index.html': comLojas('pt-BR', 'https://bopra.example/'), 'es/index.html': comLojas('es', 'https://bopra.example/es/') };
+const botoes = (html) => [...html.matchAll(/<a class="store-link" href="([^"]+)" target="_blank" rel="noopener" data-loja="([a-z]+)">.*?<span>([^<]+)<\/span><\/a>/g)]
+  .map(([, href, loja, rotulo]) => ({ href, loja, rotulo }));
+
+test('sem endereço de loja, nenhum botão nem lugar vazio é publicado', async () => {
+  const pasta = await montar(SITE_COM_LOJAS);
+  try {
+    await publicarSite({ origem: join(pasta, 'site'), destino: join(pasta, 'saida'), dominio: 'https://bopra.com.br', lojas: { android: '', ios: '' } });
+    for (const arquivo of ['index.html', 'es/index.html', 'index.html.md']) {
+      const html = await readFile(join(pasta, 'saida', arquivo), 'utf8');
+      assert.doesNotMatch(html, /store-link|data-lojas|play\.google|apps\.apple/, arquivo);
+    }
+  } finally { await rm(pasta, { recursive: true, force: true }); }
+});
+
+test('só o Google Play preenchido: o botão dele aparece em pt e es, no #app e no rodapé, e o da App Store não', async () => {
+  const pasta = await montar({ ...SITE_COM_LOJAS, [LOJAS]: JSON.stringify({ android: `${PLAY}&utm_source=site&hl=pt_BR`, ios: '' }) });
+  try {
+    await publicarSite({ origem: join(pasta, 'site'), destino: join(pasta, 'saida'), dominio: 'https://bopra.com.br' });
+    const pt = await readFile(join(pasta, 'saida', 'index.html'), 'utf8');
+    const es = await readFile(join(pasta, 'saida', 'es/index.html'), 'utf8');
+    // O endereço sai sem parâmetro de rastreio.
+    assert.deepEqual(botoes(pt), [1, 2].map(() => ({ href: PLAY, loja: 'android', rotulo: 'Disponível no Google Play' })));
+    assert.deepEqual(botoes(es), [1, 2].map(() => ({ href: PLAY, loja: 'android', rotulo: 'Disponible en Google Play' })));
+    for (const html of [pt, es]) assert.doesNotMatch(html, /data-loja="ios"|apps\.apple|data-lojas/);
+    // O arquivo de configuração não vai para o servidor.
+    await assert.rejects(stat(join(pasta, 'saida', LOJAS)), { code: 'ENOENT' });
+  } finally { await rm(pasta, { recursive: true, force: true }); }
+});
+
+test('as duas lojas preenchidas: Google Play e App Store, nessa ordem', async () => {
+  const pasta = await montar(SITE_COM_LOJAS);
+  try {
+    await publicarSite({ origem: join(pasta, 'site'), destino: join(pasta, 'saida'), dominio: 'https://bopra.com.br', lojas: { android: PLAY, ios: `${APP_STORE}?pt=1&ct=site` } });
+    const pt = botoes(await readFile(join(pasta, 'saida', 'index.html'), 'utf8'));
+    assert.equal(pt.length, 4);
+    assert.deepEqual(pt.slice(0, 2), [{ href: PLAY, loja: 'android', rotulo: 'Disponível no Google Play' }, { href: APP_STORE, loja: 'ios', rotulo: 'Baixar na App Store' }]);
+    assert.equal(botoes(await readFile(join(pasta, 'saida', 'es/index.html'), 'utf8'))[1].rotulo, 'Descargar en App Store');
+  } finally { await rm(pasta, { recursive: true, force: true }); }
+});
+
+test('endereço fora da loja certa para a publicação', () => {
+  assert.throws(() => validarLojas({ android: 'http://play.google.com/store/apps/details?id=a.b' }), /precisa começar com https:\/\/play\.google\.com/);
+  assert.throws(() => validarLojas({ android: 'https://exemplo.com/?id=a.b' }), /play\.google\.com/);
+  assert.throws(() => validarLojas({ android: 'https://play.google.com/store/apps/details' }), /pacote em \?id=/);
+  assert.throws(() => validarLojas({ ios: 'https://play.google.com/store/apps/details?id=a.b' }), /apps\.apple\.com/);
+  assert.throws(() => validarLojas({ windows: 'https://example.com' }), /Loja desconhecida/);
+  assert.throws(() => preencherLojas(LUGAR_DAS_LOJAS, { android: 42 }), /precisa ser texto/);
+});
+
+test('site/lojas.json é válido e os textos do site dizem o mesmo que ele', async () => {
+  const lojas = validarLojas(JSON.parse(await readFile(join(raiz, 'site', LOJAS), 'utf8')));
+  const paginas = ['index.html', 'es/index.html', 'sobre.html', 'es/acerca.html', 'termos.html', 'es/terminos.html', 'llms.txt'];
+  for (const pasta of ['guias', 'es/guias']) {
+    for (const guia of await readdir(join(raiz, 'site', pasta))) if (guia.endsWith('.html')) paginas.push(`${pasta}/${guia}`);
+  }
+  // Frase que põe os dois aplicativos fora das lojas, em pt ou es.
+  const ambosFora = /aplicativos Android e iOS (?:ainda )?(?:não (?:estão|foram) publicados|estão em (?:validação|desenvolvimento) e ainda não)|apps para Android e iOS (?:están en desarrollo|aún no están|todavía no (?:están|se publicaron))|aplicaciones Android e iOS todavía están en validación y no|(?:não|todavía no|aún no|no se han)[^.<]{0,40}(?:nas lojas|en las tiendas)/;
+  for (const arquivo of paginas) {
+    const texto = await readFile(join(raiz, 'site', arquivo), 'utf8');
+    if (lojas.android || lojas.ios) assert.doesNotMatch(texto, ambosFora, `${arquivo}: diz que nenhum aplicativo está nas lojas`);
+    if (!lojas.android) assert.doesNotMatch(texto, /(?:está|disponível|disponible) (?:no|en) Google Play/, `${arquivo}: anuncia o Google Play sem endereço em ${LOJAS}`);
+    if (!lojas.ios) assert.doesNotMatch(texto, /(?:está|disponível|disponible) (?:na|en) App Store/, `${arquivo}: anuncia a App Store sem endereço em ${LOJAS}`);
+  }
+  for (const arquivo of ['index.html', 'es/index.html']) {
+    const texto = await readFile(join(raiz, 'site', arquivo), 'utf8');
+    assert.equal(texto.split(LUGAR_DAS_LOJAS).length - 1, 2, `${arquivo}: lugar dos botões no #app e no rodapé`);
   }
 });
