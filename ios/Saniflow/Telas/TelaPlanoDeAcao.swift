@@ -224,7 +224,12 @@ private struct ConteudoDoPlanoDeAcao: View {
                         .foregroundStyle(nc.atrasada(hoje: .now) ? cores.critico : cores.tinta3)
                 }
                 Spacer(minLength: 0)
-                Selo(texto: nc.situacaoAcao.rotulo, tom: tom(nc.situacaoAcao))
+                // Prazo vencido vale mais que a etapa, como no Android e no filtro.
+                if nc.atrasada(hoje: .now) {
+                    Selo(texto: "Atrasada", tom: .critico)
+                } else {
+                    Selo(texto: nc.situacaoAcao.rotulo, tom: tom(nc.situacaoAcao))
+                }
             }
             linhaDeDetalhe("Responsável", nc.responsavel)
                 .padding(.top, Medidas.espacoCurto)
