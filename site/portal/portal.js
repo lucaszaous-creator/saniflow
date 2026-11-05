@@ -100,12 +100,16 @@
   const umaCasa=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   const formatMoney = value => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
   const uuid = () => `SF-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+  // A demonstração nunca envelhece: as datas são contadas a partir de hoje, e o
+  // código do lote sai do dia de preparo no mesmo formato dos lotes novos (L-DDMM-NN).
+  const diaDaDemo = deslocamento => plusDays(today, deslocamento);
+  const codigoDaDemo = (deslocamento, sequencial) => { const iso=diaDaDemo(deslocamento);return `L-${iso.slice(8,10)}${iso.slice(5,7)}-${String(sequencial).padStart(2,'0')}`; };
   const defaultData = {
     units: [
       {id:'CC',name:'Cozinha Central',city:'São Paulo · SP',status:'Em dia',score:94,last:'Hoje · 09:42',routines:'12 / 12',issues:1},
       {id:'RS',name:'Restaurante Sabor',city:'Campinas · SP',status:'Atenção',score:76,last:'Ontem · 15:10',routines:'8 / 10',issues:1},
-      {id:'EP',name:'Escola Primavera',city:'Santos · SP',status:'Em revisão',score:88,last:'24 set · 11:30',routines:'9 / 10',issues:1},
-      {id:'HS',name:'Hospital São Lucas',city:'São Paulo · SP',status:'Em dia',score:96,last:'23 set · 08:55',routines:'11 / 11',issues:0}
+      {id:'EP',name:'Escola Primavera',city:'Santos · SP',status:'Em revisão',score:88,last:`${formatDate(diaDaDemo(-3))} · 11:30`,routines:'9 / 10',issues:1},
+      {id:'HS',name:'Hospital São Lucas',city:'São Paulo · SP',status:'Em dia',score:96,last:`${formatDate(diaDaDemo(-4))} · 08:55`,routines:'11 / 11',issues:0}
     ],
     routines: [
       {time:'08:00',name:'Checklist de abertura',unit:'Cozinha Central',person:'Ana Nogueira',done:6,total:6,status:'Concluído'},
@@ -114,26 +118,26 @@
       {time:'14:30',name:'Visita de boas práticas',unit:'Restaurante Sabor',person:'Ana Nogueira',done:0,total:48,status:'Programado'}
     ],
     issues: [
-      {id:'042',title:'Temperatura de recebimento acima do padrão',unit:'Restaurante Sabor',section:'Recebimento',person:'Marina Costa',date:'2026-09-24',status:'Pendente',severity:'Alta'},
-      {id:'038',title:'Completar identificação no armazenamento',unit:'Escola Primavera',section:'Armazenamento',person:'Júlia Ramos',date:'2026-09-23',status:'Em andamento',severity:'Média'},
-      {id:'031',title:'Validar o novo registro de higienização',unit:'Cozinha Central',section:'Higienização',person:'Ana Nogueira',date:'2026-09-21',status:'Em verificação',severity:'Baixa'}
+      {id:'042',title:'Temperatura de recebimento acima do padrão',unit:'Restaurante Sabor',section:'Recebimento',person:'Marina Costa',date:diaDaDemo(-3),status:'Pendente',severity:'Alta'},
+      {id:'038',title:'Completar identificação no armazenamento',unit:'Escola Primavera',section:'Armazenamento',person:'Júlia Ramos',date:diaDaDemo(-4),status:'Em andamento',severity:'Média'},
+      {id:'031',title:'Validar o novo registro de higienização',unit:'Cozinha Central',section:'Higienização',person:'Ana Nogueira',date:diaDaDemo(-6),status:'Em verificação',severity:'Baixa'}
     ],
     actions: [
       {id:'A-042',title:'Revisar temperatura de recebimento',unit:'Restaurante Sabor',person:'Marina Costa',due:isoToday,status:'Pendente',source:'NC #042'},
-      {id:'A-038',title:'Conferir identificação dos produtos',unit:'Escola Primavera',person:'Júlia Ramos',due:'2026-09-29',status:'Em andamento',source:'NC #038'},
-      {id:'A-031',title:'Confirmar eficácia da higienização',unit:'Cozinha Central',person:'Ana Nogueira',due:'2026-09-28',status:'Em verificação',source:'NC #031'}
+      {id:'A-038',title:'Conferir identificação dos produtos',unit:'Escola Primavera',person:'Júlia Ramos',due:diaDaDemo(2),status:'Em andamento',source:'NC #038'},
+      {id:'A-031',title:'Confirmar eficácia da higienização',unit:'Cozinha Central',person:'Ana Nogueira',due:diaDaDemo(1),status:'Em verificação',source:'NC #031'}
     ],
     appointments: [
       {id:'AG-14',date:isoToday,time:'09:00',title:'Checklist de abertura',unit:'Cozinha Central',person:'Ana Nogueira',type:'Rotina'},
       {id:'AG-15',date:isoToday,time:'14:30',title:'Visita de boas práticas',unit:'Restaurante Sabor',person:'Marina Costa',type:'Visita'},
-      {id:'AG-16',date:'2026-09-29',time:'10:00',title:'Verificação de armazenamento',unit:'Escola Primavera',person:'Júlia Ramos',type:'Retorno'},
-      {id:'AG-17',date:'2026-10-02',time:'13:00',title:'Revisão de documentos',unit:'Hospital São Lucas',person:'Ana Nogueira',type:'Revisão'}
+      {id:'AG-16',date:diaDaDemo(2),time:'10:00',title:'Verificação de armazenamento',unit:'Escola Primavera',person:'Júlia Ramos',type:'Retorno'},
+      {id:'AG-17',date:diaDaDemo(5),time:'13:00',title:'Revisão de documentos',unit:'Hospital São Lucas',person:'Ana Nogueira',type:'Revisão'}
     ],
     lots: [
-      {id:'SF-0925-02',product:'Molho de tomate',unit:'Cozinha Central',prepared:'2026-09-25',expires:'2026-09-28',owner:'Marina Costa',status:'Vence em 1 dia'},
-      {id:'L-0924-07',product:'Creme de baunilha',unit:'Restaurante Sabor',prepared:'2026-09-24',expires:'2026-09-27',owner:'Marina Costa',status:'Vence hoje'},
-      {id:'L-0924-02',product:'Purê de batata',unit:'Escola Primavera',prepared:'2026-09-24',expires:'2026-09-30',owner:'Júlia Ramos',status:'No prazo'},
-      {id:'L-0923-04',product:'Molho bechamel',unit:'Hospital São Lucas',prepared:'2026-09-23',expires:'2026-09-26',owner:'Ana Nogueira',status:'Vencido'}
+      {id:codigoDaDemo(-2,2),product:'Molho de tomate',unit:'Cozinha Central',prepared:diaDaDemo(-2),expires:diaDaDemo(1),owner:'Marina Costa',status:'Vence em 1 dia'},
+      {id:codigoDaDemo(-3,7),product:'Creme de baunilha',unit:'Restaurante Sabor',prepared:diaDaDemo(-3),expires:diaDaDemo(0),owner:'Marina Costa',status:'Vence hoje'},
+      {id:codigoDaDemo(-3,2),product:'Purê de batata',unit:'Escola Primavera',prepared:diaDaDemo(-3),expires:diaDaDemo(3),owner:'Júlia Ramos',status:'No prazo'},
+      {id:codigoDaDemo(-4,4),product:'Molho bechamel',unit:'Hospital São Lucas',prepared:diaDaDemo(-4),expires:diaDaDemo(-1),owner:'Ana Nogueira',status:'Vencido'}
     ],
     temperatures: [
       {time:'09:20',equipment:'Câmara fria 01',unit:'Cozinha Central',value:3.2,person:'Ana Nogueira',status:'Dentro da faixa'},
@@ -142,22 +146,22 @@
       {time:'Ontem · 11:30',equipment:'Câmara fria 02',unit:'Hospital São Lucas',value:2.8,person:'Ana Nogueira',status:'Dentro da faixa'}
     ],
     documents: [
-      {name:'Manual de boas práticas',kind:'Documento',unit:'Cozinha Central',version:'v. 03',validity:'Vigente',review:'2026-11-01'},
-      {name:'Laudo de potabilidade da água',kind:'Laudo',unit:'Restaurante Sabor',version:'2026 / 02',validity:'Renovar em 21 dias',review:'2026-10-18'},
-      {name:'Procedimento de higienização',kind:'POP',unit:'Escola Primavera',version:'v. 02',validity:'Vigente',review:'2026-10-01'},
-      {name:'Controle de pragas',kind:'Certificado',unit:'Hospital São Lucas',version:'2026 / 01',validity:'Renovar em 4 meses',review:'2027-01-22'}
+      {name:'Manual de boas práticas',kind:'Documento',unit:'Cozinha Central',version:'v. 03',validity:'Vigente',review:diaDaDemo(35)},
+      {name:'Laudo de potabilidade da água',kind:'Laudo',unit:'Restaurante Sabor',version:'2026 / 02',validity:'Renovar em 21 dias',review:diaDaDemo(21)},
+      {name:'Procedimento de higienização',kind:'POP',unit:'Escola Primavera',version:'v. 02',validity:'Vigente',review:diaDaDemo(4)},
+      {name:'Controle de pragas',kind:'Certificado',unit:'Hospital São Lucas',version:'2026 / 01',validity:'Renovar em 4 meses',review:diaDaDemo(117)}
     ],
     models: [
       {name:'Boas práticas de manipulação',items:48,ref:'RDC 216 · referência',status:'Publicado',type:'Checklist'},
       {name:'Abertura da cozinha',items:6,ref:'Rotina diária',status:'Publicado',type:'Checklist'},
       {name:'Recebimento de alimentos',items:16,ref:'Temperatura · integridade',status:'Em revisão',type:'Checklist'},
-      {name:'Higienização de superfícies',items:8,ref:'Próxima revisão em 01 out',status:'Versão 02',type:'POP'}
+      {name:'Higienização de superfícies',items:8,ref:`Próxima revisão em ${formatDate(diaDaDemo(4))}`,status:'Versão 02',type:'POP'}
     ],
     roteiros: [],
     products: [
-      {name:'Purê de batata rústico',category:'Acompanhamento',yield:'40 porções',cost:49.52,portion:1.24,price:4.13},
-      {name:'Molho de tomate',category:'Preparação base',yield:'22 porções',cost:36.30,portion:1.65,price:5.50},
-      {name:'Creme de baunilha',category:'Sobremesa',yield:'18 porções',cost:42.12,portion:2.34,price:7.80}
+      {name:'Purê de batata rústico',category:'Guarnições',yield:'40 porções',cost:49.52,portion:1.24,price:4.13},
+      {name:'Molho de tomate',category:'Molhos',yield:'22 porções',cost:36.30,portion:1.65,price:5.50},
+      {name:'Creme de baunilha',category:'Sobremesas',yield:'18 porções',cost:42.12,portion:2.34,price:7.80}
     ],
     insumos: [
       {name:'Batata inglesa',unit:'Cozinha Central',cost:5.49,purchaseQuantity:1,purchaseUnit:'QUILO',allergens:[],mayContain:[],source:'TABELA_PUBLICA',reference:'TBCA',transgenic:false},
@@ -195,7 +199,7 @@
   const ARQUIVOS_DE_AREA={
     relatorios:'relatorios-pdf.js?v=20261102-1',exportacao:'exportacao.js?v=20261030-3',appcc:'appcc.js?v=20261101-20',
     qr:'qr.js?v=20261030-10',alergenos:'alergenos.js?v=20261101-20',boasPraticas:'boas-praticas.js?v=20261101-20',
-    financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261101-20',fornecedores:'fornecedores.js?v=20261101-20',
+    financeiro:'financeiro.js?v=20261030-11',clientes:'clientes.js?v=20261105-1',fornecedores:'fornecedores.js?v=20261101-20',
     legislacao:'legislacao.js?v=20261101-20',mural:'mural.js?v=20261101-20',treinamentos:'treinamentos.js?v=20261102-1',tutoriais:'tutoriais.js?v=20261102-2',
     etiquetas:'etiquetas.js?v=20261104-4',etiquetar:'etiquetar.js?v=20261104-2',recall:'recall.js?v=20261101-20'
   };

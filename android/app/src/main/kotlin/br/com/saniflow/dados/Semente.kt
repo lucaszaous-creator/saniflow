@@ -38,7 +38,10 @@ import br.com.saniflow.dados.local.NaoConformidadeEntidade
 import br.com.saniflow.dados.local.RespostaEntidade
 import br.com.saniflow.dados.local.VisitaEntidade
 import br.com.saniflow.dados.local.paraEntidade
+import br.com.saniflow.core.lote.GeradorDeLote
 import br.com.saniflow.core.modelo.Lote
+import br.com.saniflow.core.modelo.MovimentoDeLote
+import br.com.saniflow.core.modelo.TipoDeMovimento
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -125,29 +128,7 @@ object Semente {
             ).map { it.paraEntidade(agora) }
         )
 
-        // ── Regras de validade ────────────────────────────────────────────
-        val congeladoNoventa = RegraDeValidade(
-            90, UnidadeDePrazo.DIAS,
-            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
-        )
-        val resfriadoTres = RegraDeValidade(
-            3, UnidadeDePrazo.DIAS,
-            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
-        )
-        val ambienteQuatroHoras = RegraDeValidade(
-            4, UnidadeDePrazo.HORAS,
-            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
-        )
-
-        val produtos = listOf(
-            produto("prod-frango", "Frango grelhado desfiado", "Proteína", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
-            produto("prod-arroz", "Arroz cozido", "Acompanhamento", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
-            produto("prod-feijao", "Feijão carioca", "Acompanhamento", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
-            produto("prod-pure", "Purê de batata rústico", "Acompanhamento", congeladoNoventa, resfriadoTres, ambienteQuatroHoras)
-                .copy(fichaTecnicaId = Id("ficha-pure")),
-            produto("prod-bechamel", "Molho bechamel", "Molho", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
-            produto("prod-carne", "Carne moída refogada", "Proteína", congeladoNoventa, resfriadoTres, ambienteQuatroHoras)
-        )
+        val produtos = produtos()
         cadastro.salvarProdutos(produtos.map { it.paraEntidade(agora) })
 
         // ── Equipamentos ──────────────────────────────────────────────────
@@ -224,19 +205,22 @@ object Semente {
         cadastro.salvarFichas(listOf(fichaDoPure().paraEntidade(agora)))
 
         // ── Lotes ─────────────────────────────────────────────────────────
-        val autoria = Autoria(PROFISSIONAL, "Ana Paula Ribeiro", "CRN-3 12345", agora)
+        //
+        // Cada lote nasce da regra do próprio produto: a manipulação fica no dia
+        // que, com o prazo da conservação, leva ao vencimento pedido. Assim o
+        // código (L-DDMM-NN, do dia da manipulação), a validade e a regra
+        // mostrada no rastreio contam a mesma história em qualquer dia em que a
+        // demonstração for aberta. Um vencido, um que vence hoje e um amanhã
+        // existem de propósito: são o que o controle de validade precisa mostrar.
+        val lotes = lotes(hoje, produtos)
         val loteDao = banco.loteDao()
+        loteDao.salvarTodos(lotes.map { it.paraEntidade(pendente = false) })
 
-        loteDao.salvarTodos(
-            listOf(
-                lote("lote-bechamel", "prod-bechamel", "Molho bechamel", "L-2408-02", -1, Conservacao.RESFRIADO, "Geladeira 2", autoria, 3),
-                lote("lote-carne", "prod-carne", "Carne moída refogada", "L-2508-11", 0, Conservacao.CONGELADO, "Freezer 1", autoria, 8),
-                lote("lote-pure", "prod-pure", "Purê de batata rústico", "L-2508-03", 1, Conservacao.RESFRIADO, "Geladeira 1", autoria, 12),
-                lote("lote-arroz", "prod-arroz", "Arroz cozido", "L-2608-01", 26, Conservacao.CONGELADO, "Freezer 2", autoria, 6),
-                lote("lote-feijao", "prod-feijao", "Feijão carioca", "L-2608-04", 31, Conservacao.CONGELADO, "Freezer 2", autoria, 7),
-                lote("lote-frango", "prod-frango", "Frango grelhado desfiado", "L-2608-07", 88, Conservacao.CONGELADO, "Freezer 1", autoria, 12)
-            ).map { it.paraEntidade(pendente = false) }
-        )
+        // O histórico do rastreio é o que o próprio app grava ao etiquetar:
+        // o registro do lote, a impressão das etiquetas que o lote conta e a
+        // guarda no local de armazenamento. Sem isso o rastreio diria «sem
+        // movimentos» ao lado de «Etiquetas emitidas: 3».
+        lotes.flatMap(::movimentosDoLote).forEach { loteDao.salvarMovimento(it.paraEntidade(pendente = false)) }
 
         // ── Duas visitas encerradas ───────────────────────────────────────
         //
@@ -264,7 +248,11 @@ object Semente {
         val hoje = LocalDate.now()
         val fuso = java.time.ZoneId.systemDefault()
         val roteiro = RoteiroRdc216.roteiro()
-        val inicio = hoje.atTime(11, 10).atZone(fuso).toInstant()
+        // O que já aconteceu hoje nunca fica no futuro: aberta de madrugada, a
+        // demonstração traz a leitura e a visita de pouco antes, no turno certo.
+        val agora = LocalDateTime.now()
+        fun jaAconteceu(hora: Int, minuto: Int): LocalDateTime = minOf(hoje.atTime(hora, minuto), agora.minusMinutes(15))
+        val inicio = jaAconteceu(11, 10).atZone(fuso).toInstant()
         val visitaDao = banco.visitaDao()
         visitaDao.salvar(
             VisitaEntidade(
@@ -315,19 +303,21 @@ object Semente {
         )
 
         val camara = FaixaTemperatura.CAMARA_FRIA
+        val leituraDaCamara = jaAconteceu(7, 5)
+        val leituraDaGeladeira = jaAconteceu(7, 2)
         banco.temperaturaDao().salvarTodas(
             listOf(
                 MedicaoEntidade(
                     id = "medicao-demo-camara", unidadeId = UNIDADE.valor, equipamentoId = "eq-camara",
                     nomeDoEquipamento = "Câmara fria", minimo = camara.minimo, maximo = camara.maximo, leitura = 7.4,
-                    turno = Turno.MANHA.name, autorId = "prof-cozinha", autorNome = "Equipe da cozinha", autorRegistro = null,
-                    em = hoje.atTime(7, 5).atZone(fuso).toInstant(), pendente = false
+                    turno = Turno.de(leituraDaCamara.hour).name, autorId = "prof-cozinha", autorNome = "Equipe da cozinha", autorRegistro = null,
+                    em = leituraDaCamara.atZone(fuso).toInstant(), pendente = false
                 ),
                 MedicaoEntidade(
                     id = "medicao-demo-geladeira", unidadeId = UNIDADE.valor, equipamentoId = "eq-geladeira-1",
                     nomeDoEquipamento = "Geladeira 01", minimo = 2.0, maximo = 6.0, leitura = 3.2,
-                    turno = Turno.MANHA.name, autorId = "prof-cozinha", autorNome = "Equipe da cozinha", autorRegistro = null,
-                    em = hoje.atTime(7, 2).atZone(fuso).toInstant(), pendente = false
+                    turno = Turno.de(leituraDaGeladeira.hour).name, autorId = "prof-cozinha", autorNome = "Equipe da cozinha", autorRegistro = null,
+                    em = leituraDaGeladeira.atZone(fuso).toInstant(), pendente = false
                 )
             )
         )
@@ -466,34 +456,103 @@ object Semente {
         atualizadoEm = Instant.now()
     )
 
-    private fun lote(
-        id: String,
-        produtoId: String,
-        nome: String,
-        codigo: String,
-        venceEmDias: Long,
-        conservacao: Conservacao,
-        local: String,
-        autoria: Autoria,
-        quantidade: Int
-    ): Lote {
-        val vence = LocalDate.now().plusDays(venceEmDias)
-        val regra = RegraDeValidade(1, UnidadeDePrazo.DIAS)
-        val validade = CalculadoraDeValidade
-            .calcular(vence.minusDays(1).atTime(14, 20), conservacao, regra)
+    /** Os produtos da demonstração, cada um numa categoria de [br.com.saniflow.core.cadastro.CategoriasDeProduto.PADRAO]. */
+    internal fun produtos(): List<Produto> {
+        // Regras de validade do manual da unidade.
+        val congeladoNoventa = RegraDeValidade(
+            90, UnidadeDePrazo.DIAS,
+            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
+        )
+        val resfriadoTres = RegraDeValidade(
+            3, UnidadeDePrazo.DIAS,
+            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
+        )
+        val ambienteQuatroHoras = RegraDeValidade(
+            4, UnidadeDePrazo.HORAS,
+            normaReferencia = "Manual de boas práticas da unidade · rev. 4"
+        )
 
+        return listOf(
+            produto("prod-frango", "Frango grelhado desfiado", "Aves", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-arroz", "Arroz cozido", "Guarnições", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-feijao", "Feijão carioca", "Guarnições", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-pure", "Purê de batata rústico", "Guarnições", congeladoNoventa, resfriadoTres, ambienteQuatroHoras)
+                .copy(fichaTecnicaId = Id("ficha-pure")),
+            produto("prod-bechamel", "Molho bechamel", "Molhos", congeladoNoventa, resfriadoTres, ambienteQuatroHoras),
+            produto("prod-carne", "Carne moída refogada", "Carnes", congeladoNoventa, resfriadoTres, ambienteQuatroHoras)
+        )
+    }
+
+    /** Os lotes da demonstração, sempre relativos a [hoje]. */
+    internal fun lotes(hoje: LocalDate, produtos: List<Produto> = produtos()): List<Lote> {
+        val regraDe = produtos.associate { it.id.valor to it.regras }
+        val planos = listOf(
+            PlanoDeLote("lote-bechamel", "prod-bechamel", "Molho bechamel", -1, Conservacao.RESFRIADO, "Geladeira 2", 3),
+            PlanoDeLote("lote-carne", "prod-carne", "Carne moída refogada", 0, Conservacao.CONGELADO, "Freezer 1", 8),
+            PlanoDeLote("lote-pure", "prod-pure", "Purê de batata rústico", 1, Conservacao.RESFRIADO, "Geladeira 1", 12),
+            PlanoDeLote("lote-arroz", "prod-arroz", "Arroz cozido", 26, Conservacao.CONGELADO, "Freezer 2", 6),
+            PlanoDeLote("lote-feijao", "prod-feijao", "Feijão carioca", 31, Conservacao.CONGELADO, "Freezer 2", 7),
+            PlanoDeLote("lote-frango", "prod-frango", "Frango grelhado desfiado", 88, Conservacao.CONGELADO, "Freezer 1", 12)
+        )
+        val sequencialDoDia = mutableMapOf<LocalDate, Int>()
+        return planos.map { plano ->
+            val regra = regraDe.getValue(plano.produtoId).getValue(plano.conservacao)
+            val manipulado = hoje.plusDays(plano.venceEmDias - regra.quantidade).atTime(14, 20)
+            val sequencial = sequencialDoDia.merge(manipulado.toLocalDate(), 1, Int::plus)!!
+            lote(plano, GeradorDeLote.gerar(manipulado.toLocalDate(), sequencial), manipulado, regra)
+        }
+    }
+
+    private data class PlanoDeLote(
+        val id: String,
+        val produtoId: String,
+        val nome: String,
+        val venceEmDias: Long,
+        val conservacao: Conservacao,
+        val local: String,
+        val quantidade: Int
+    )
+
+    private fun lote(plano: PlanoDeLote, codigo: String, manipulado: LocalDateTime, regra: RegraDeValidade): Lote {
+        val em = manipulado.atZone(java.time.ZoneId.systemDefault()).toInstant()
         return Lote(
-            id = Id(id),
+            id = Id(plano.id),
             unidadeId = UNIDADE,
-            produtoId = Id(produtoId),
-            nomeDoProduto = nome,
+            produtoId = Id(plano.produtoId),
+            nomeDoProduto = plano.nome,
             codigo = codigo,
-            validade = validade,
-            quantidade = quantidade.toDouble(),
+            validade = CalculadoraDeValidade.calcular(manipulado, plano.conservacao, regra),
+            quantidade = plano.quantidade.toDouble(),
             unidadeDeMedida = "un.",
-            nomeDoLocal = local,
-            autoria = autoria,
-            etiquetasImpressas = quantidade
+            nomeDoLocal = plano.local,
+            autoria = Autoria(PROFISSIONAL, "Ana Paula Ribeiro", "CRN-3 12345", em),
+            etiquetasImpressas = plano.quantidade
+        )
+    }
+
+    /**
+     * Os movimentos que o app grava quando o lote é etiquetado: o registro, a
+     * impressão (com as cópias que somam em «Etiquetas emitidas») e a guarda.
+     * Os ids são fixos para que plantar de novo não duplique o histórico.
+     */
+    internal fun movimentosDoLote(lote: Lote): List<MovimentoDeLote> {
+        val registro = lote.autoria
+        fun depois(minutos: Long) = registro.copy(em = registro.em.plusSeconds(minutos * 60))
+        val copias = lote.etiquetasImpressas
+        return listOf(
+            MovimentoDeLote(
+                Id("${lote.id.valor}-registro"), lote.id, TipoDeMovimento.ETIQUETA_EMITIDA,
+                detalhe = "${lote.codigo} · ${lote.nomeDoProduto}", autoria = registro
+            ),
+            MovimentoDeLote(
+                Id("${lote.id.valor}-impressao"), lote.id, TipoDeMovimento.ETIQUETA_EMITIDA,
+                detalhe = "Impressora da cozinha · ${if (copias == 1) "1 cópia" else "$copias cópias"} · Etiqueta 60 × 40 mm",
+                autoria = depois(2)
+            ),
+            MovimentoDeLote(
+                Id("${lote.id.valor}-armazenado"), lote.id, TipoDeMovimento.ARMAZENADO,
+                detalhe = lote.nomeDoLocal, autoria = depois(10)
+            )
         )
     }
 
@@ -552,7 +611,7 @@ object Semente {
         id = Id("ficha-pure"),
         unidadeId = UNIDADE,
         nome = "Purê de batata rústico",
-        tipo = "Acompanhamento",
+        tipo = "Guarnições",
         versao = 3,
         porcoes = 40,
         rendimento = Quantidade(8000.0, UnidadeDeMedida.GRAMA),

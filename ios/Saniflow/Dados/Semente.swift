@@ -63,12 +63,12 @@ enum Semente {
         ])
 
         let produtos: [(String, String, String, String?)] = [
-            ("prod-frango", "Frango grelhado desfiado", "Proteína", nil),
-            ("prod-arroz", "Arroz cozido", "Acompanhamento", nil),
-            ("prod-feijao", "Feijão carioca", "Acompanhamento", nil),
-            ("prod-pure", "Purê de batata rústico", "Acompanhamento", "ficha-pure"),
-            ("prod-bechamel", "Molho bechamel", "Molho", nil),
-            ("prod-carne", "Carne moída refogada", "Proteína", nil)
+            ("prod-frango", "Frango grelhado desfiado", "Aves", nil),
+            ("prod-arroz", "Arroz cozido", "Guarnições", nil),
+            ("prod-feijao", "Feijão carioca", "Guarnições", nil),
+            ("prod-pure", "Purê de batata rústico", "Guarnições", "ficha-pure"),
+            ("prod-bechamel", "Molho bechamel", "Molhos", nil),
+            ("prod-carne", "Carne moída refogada", "Carnes", nil)
         ]
         for (identificador, nome, categoria, ficha) in produtos {
             contexto.insert(ProdutoLocal(
@@ -153,23 +153,36 @@ enum Semente {
             registroProfissional: "CRN-3 12345", em: agora
         )
 
-        let lotes: [(String, String, String, String, Int, Conservacao, String, Double)] = [
-            ("lote-bechamel", "prod-bechamel", "Molho bechamel", "L-2408-02", -1, .resfriado, "Geladeira 2", 3),
-            ("lote-carne", "prod-carne", "Carne moída refogada", "L-2508-11", 0, .congelado, "Freezer 1", 8),
-            ("lote-pure", "prod-pure", "Purê de batata rústico", "L-2508-03", 1, .resfriado, "Geladeira 1", 12),
-            ("lote-arroz", "prod-arroz", "Arroz cozido", "L-2608-01", 26, .congelado, "Freezer 2", 6),
-            ("lote-feijao", "prod-feijao", "Feijão carioca", "L-2608-04", 31, .congelado, "Freezer 2", 7),
-            ("lote-frango", "prod-frango", "Frango grelhado desfiado", "L-2608-07", 88, .congelado, "Freezer 1", 12)
+        // Cada lote nasce da regra do próprio produto: a manipulação fica no dia
+        // que, com o prazo da conservação, leva ao vencimento pedido. Assim o
+        // código (L-DDMM-NN, do dia da manipulação), a validade e a regra do
+        // rastreio contam a mesma história em qualquer dia em que a demonstração
+        // for aberta. Um vencido, um que vence hoje e um amanhã existem de
+        // propósito: são o que o controle de validade precisa mostrar.
+        let lotes: [(String, String, String, Int, Conservacao, String, Double)] = [
+            ("lote-bechamel", "prod-bechamel", "Molho bechamel", -1, .resfriado, "Geladeira 2", 3),
+            ("lote-carne", "prod-carne", "Carne moída refogada", 0, .congelado, "Freezer 1", 8),
+            ("lote-pure", "prod-pure", "Purê de batata rústico", 1, .resfriado, "Geladeira 1", 12),
+            ("lote-arroz", "prod-arroz", "Arroz cozido", 26, .congelado, "Freezer 2", 6),
+            ("lote-feijao", "prod-feijao", "Feijão carioca", 31, .congelado, "Freezer 2", 7),
+            ("lote-frango", "prod-frango", "Frango grelhado desfiado", 88, .congelado, "Freezer 1", 12)
         ]
+        let regraDa: [Conservacao: RegraDeValidade] = [.congelado: congelado, .resfriado: resfriado]
+        var sequencialDoDia: [Date: Int] = [:]
 
-        for (identificador, produtoId, nome, codigo, venceEmDias, conservacao, local, quantidade) in lotes {
+        for (identificador, produtoId, nome, venceEmDias, conservacao, local, quantidade) in lotes {
+            guard let regra = regraDa[conservacao] else { continue }
+            let diaDaManipulacao = dia(venceEmDias - regra.quantidade)
+            let manipulado = calendario.date(
+                bySettingHour: 14, minute: 20, second: 0, of: diaDaManipulacao
+            ) ?? hoje
             let vence = calendario.date(
                 bySettingHour: 23, minute: 59, second: 0, of: dia(venceEmDias)
             ) ?? hoje
-            let manipulado = calendario.date(
-                bySettingHour: 14, minute: 20, second: 0, of: dia(venceEmDias - 1)
-            ) ?? hoje
-            let regra = RegraDeValidade(quantidade: 1, unidade: .dias)!
+            let sequencial = (sequencialDoDia[diaDaManipulacao] ?? 0) + 1
+            sequencialDoDia[diaDaManipulacao] = sequencial
+            let codigo = GeradorDeLote.gerar(data: manipulado, sequencial: sequencial, calendario: calendario)
+                ?? "L-0101-01"
 
             contexto.insert(LoteLocal(
                 identificador: identificador, unidadeId: unidade.valor, produtoId: produtoId,
@@ -179,6 +192,45 @@ enum Semente {
                 nomeDoLocal: local, autorId: autoria.profissionalId.valor,
                 autorNome: autoria.nome, autorRegistro: autoria.registroProfissional,
                 criadoEm: manipulado, etiquetasImpressas: Int(quantidade), pendente: false
+            ))
+
+            // O histórico do rastreio é o que o próprio app grava ao etiquetar:
+            // o registro do lote (que já conta a primeira emissão) e a guarda no
+            // local. Sem isso o rastreio ficaria vazio ao lado de «3 etiquetas».
+            // Ids fixos: plantar de novo não duplica o histórico.
+            contexto.insert(MovimentoLocal(
+                identificador: "\(identificador)-registro", loteId: identificador,
+                tipo: TipoDeMovimento.etiquetaEmitida.rawValue, detalhe: "\(codigo) · \(nome)",
+                autorId: autoria.profissionalId.valor, autorNome: autoria.nome, em: manipulado
+            ))
+            contexto.insert(MovimentoLocal(
+                identificador: "\(identificador)-armazenado", loteId: identificador,
+                tipo: TipoDeMovimento.armazenado.rawValue, detalhe: local,
+                autorId: autoria.profissionalId.valor, autorNome: autoria.nome,
+                em: manipulado.addingTimeInterval(10 * 60)
+            ))
+        }
+
+        // ── Temperaturas ──────────────────────────────────────────────────
+        //
+        // As leituras da manhã, como no Android: a câmara fria fora da faixa
+        // (o desvio que a tela precisa mostrar) e a geladeira 01 dentro dela.
+        // Sem leitura nenhuma a tela dizia «em dia» sobre equipamentos que
+        // ninguém mediu. O que já aconteceu hoje nunca fica no futuro: aberta
+        // de madrugada, a demonstração traz leituras de pouco antes.
+        func jaAconteceu(_ hora: Int, _ minuto: Int) -> Date {
+            min(horario(0, hora, minuto), agora.addingTimeInterval(-15 * 60))
+        }
+        let leituras: [(String, String, String, Double, Double, Double, Date)] = [
+            ("medicao-demo-camara", "eq-camara", "Câmara fria", 2, 6, 7.4, jaAconteceu(7, 5)),
+            ("medicao-demo-geladeira", "eq-geladeira-1", "Geladeira 01", 2, 6, 3.2, jaAconteceu(7, 2))
+        ]
+        for (identificador, equipamentoId, nome, minimo, maximo, leitura, em) in leituras {
+            contexto.insert(MedicaoLocal(
+                identificador: identificador, unidadeId: unidade.valor, equipamentoId: equipamentoId,
+                nomeDoEquipamento: nome, minimo: minimo, maximo: maximo, leitura: leitura,
+                turno: Turno.de(hora: calendario.component(.hour, from: em)).rawValue,
+                autorId: "prof-cozinha", autorNome: "Equipe da cozinha", em: em
             ))
         }
 
@@ -335,7 +387,7 @@ enum Semente {
 
         contexto.insert(FichaLocal(
             identificador: "ficha-pure", unidadeId: unidade.valor,
-            nome: "Purê de batata rústico", tipo: "Acompanhamento", versao: 3, porcoes: 40,
+            nome: "Purê de batata rústico", tipo: "Guarnições", versao: 3, porcoes: 40,
             rendimentoValor: 8000, rendimentoUnidade: UnidadeDeMedida.grama.rawValue,
             tempoDePreparoEmMinutos: 45, conservacao: Conservacao.resfriado.rawValue,
             validadeEmDias: 3,
