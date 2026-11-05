@@ -641,11 +641,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/capturas"
           "$adb" pull /data/local/tmp/bopra-capturas/. "$RUNNER_TEMP/capturas/" || true
           "$adb" logcat -d -s BopraCapturas:I > "$RUNNER_TEMP/capturas/diagnostico.txt" || true
+          # Se o processo cair antes dos testes, a causa fica no buffer de falhas;
+          # vai junto das capturas, que sobem mesmo quando o passo falha.
+          "$adb" logcat -d -b crash > "$RUNNER_TEMP/capturas/falhas.txt" || true
+          "$adb" logcat -d -v time AndroidRuntime:E TestRunner:* '*:F' > "$RUNNER_TEMP/capturas/execucao.txt" || true
           ls -l "$RUNNER_TEMP/capturas"
           exit $falhou
 
       - name: Guardar as capturas
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.capturas_android }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.capturas_android }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: bopra-android-capturas
