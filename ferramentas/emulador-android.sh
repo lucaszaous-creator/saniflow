@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Emulador Android dos testes instrumentados no CI (job `android-aparelho` de
+# .github/workflows/verificacao.yml). Roda no ubuntu do GitHub com KVM.
+#
+#   ferramentas/emulador-android.sh instalar   # emulador e imagem, com nova tentativa no download
+#   ferramentas/emulador-android.sh versao     # versão do emulador, para a chave do cache do AVD
+#   ferramentas/emulador-android.sh preparar   # sem AVD em cache: cria, liga a frio e grava o snapshot
+#   ferramentas/emulador-android.sh ligar      # liga do snapshot, sem gravar por cima, e espera o boot
+#   ferramentas/emulador-android.sh registros  # logcat e saída do emulador, para a falha
+#
+# O AVD fica em cache com o snapshot de boot rápido (~/.android/avd): sem
+# cache, o primeiro boot é a frio e o emulador grava o snapshot ao desligar, e
+# o cache é salvo antes dos testes; com cache, liga do snapshot em segundos e
+# não grava nada por cima. A chave leva a versão do emulador, porque snapshot
+# de outra versão não carrega. O app e os testes compilam em paralelo, então
+# o boot não entra no tempo da rodada.
+#
+# Falha de rede se trata aqui, no download (CLAUDE.md): o sdkmanager tenta de
+# novo dentro do passo, e o teste nunca roda duas vezes.
+set -euo pipefail
+
+API="${API_EMULADOR:-34}"
+IMAGEM="system-images;android-$API;google_apis;x86_64"
+AVD=bopra-ci
+SDK="${ANDROID_HOME:?ANDROID_HOME não definido}"
+FERRAMENTAS="$SDK/cmdline-tools/latest/bin"
+ADB="$SDK/platform-tools/adb"
+EMULADOR="$SDK/emulator/emulator"
+REGISTROS="${RUNNER_TEMP:-/tmp}/emulador"
+mkdir -p "$REGISTROS"
+
+instalar() {
+  local tentativa
+  for tentativa in 1 2 3; do
+    if "$FERRAMENTAS/sdkmanager" --install emulator platform-tools "$IMAGEM" \
+        < /dev/null > "$REGISTROS/sdkmanager.log" 2>&1; then
+      return 0
+    fi
+    echo "::warning::sdkmanager falhou na tentativa $tentativa; tentando de novo"
+    tail -n 5 "$REGISTROS/sdkmanager.log"
+    sleep $((tentativa * 10))
+  done
+  cat "$REGISTROS/sdkmanager.log"
+  return 1
+}
+
+versao() {
+  sed -n 's/^Pkg.Revision=//p' "$SDK/emulator/source.properties"
+}
+
+iniciar() {
+  nohup "$EMULADOR" -avd "$AVD" -no-window -gpu swiftshader_indirect -noaudio \
+    -no-boot-anim -camera-back none -camera-front none -memory 2048 -cores 2 \
+    -no-metrics "$@" > "$REGISTROS/emulador.log" 2>&1 &
+  echo $! > "$REGISTROS/emulador.pid"
+}
+
+esperar_boot() {
+  local limite=$((SECONDS + 240))
+  "$ADB" start-server > /dev/null
+  until [[ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+    if (( SECONDS > limite )) || ! kill -0 "$(cat "$REGISTROS/emulador.pid")" 2>/dev/null; then
+      echo "::error::O emulador não terminou o boot"
+      tail -n 40 "$REGISTROS/emulador.log"
+      return 1
+    fi
+    sleep 2
+  done
+}
+
+desligar() {
+  local pid
+  pid="$(cat "$REGISTROS/emulador.pid")"
+  "$ADB" emu kill > /dev/null 2>&1 || true
+  for _ in $(seq 1 60); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 1
+  done
+  echo "::warning::O emulador não desligou sozinho; o snapshot pode não ter sido gravado"
+  kill "$pid" 2>/dev/null || true
+}
+
+preparar() {
+  local inicio=$SECONDS
+  [[ -f "$HOME/.android/avd/$AVD.avd/config.ini" ]] && return 0
+  echo no | "$FERRAMENTAS/avdmanager" create avd --force -n "$AVD" -k "$IMAGEM" -d pixel_6 > /dev/null
+  # Boot a frio uma vez: ao desligar, o emulador grava o snapshot que o cache
+  # guarda para as próximas rodadas.
+  iniciar
+  esperar_boot
+  desligar
+  echo "::notice::AVD novo com snapshot em $((SECONDS - inicio)) s"
+}
+
+ligar() {
+  local inicio=$SECONDS
+  iniciar -no-snapshot-save
+  esperar_boot
+  "$ADB" shell settings put global window_animation_scale 0
+  "$ADB" shell settings put global transition_animation_scale 0
+  "$ADB" shell settings put global animator_duration_scale 0
+  "$ADB" shell input keyevent 82 || true
+  # O logcat inteiro vai para arquivo e só sobe se o teste falhar.
+  nohup "$ADB" logcat -v threadtime > "$REGISTROS/logcat.txt" 2>&1 &
+  echo "::notice::Emulador pronto em $((SECONDS - inicio)) s"
+}
+
+registros() {
+  echo "$REGISTROS"
+}
+
+case "${1:-}" in
+  instalar) instalar ;;
+  versao) versao ;;
+  preparar) preparar ;;
+  ligar) ligar ;;
+  registros) registros ;;
+  *) echo "uso: $0 instalar|versao|preparar|ligar|registros" >&2; exit 2 ;;
+esac
