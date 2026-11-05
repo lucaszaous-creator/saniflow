@@ -70,13 +70,15 @@ import kotlinx.coroutines.flow.onEach
 class ModeloDeFichas(aplicacao: SaniflowApp) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val fichas: StateFlow<List<FichaTecnica>> = aplicacao.sessao.estado
+    // Nulo até o banco responder: sem isso, "Nenhuma ficha nesta unidade"
+    // piscava antes da lista e o botão "Nova ficha técnica" trocava de lugar.
+    val fichas: StateFlow<List<FichaTecnica>?> = aplicacao.sessao.estado
         .flatMapLatest { sessao ->
             sessao.unidadeAtual
                 ?.let { aplicacao.repositorioDeCadastro.fichas(it) }
                 ?: flowOf(emptyList())
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val arquivadas: StateFlow<Set<Id>> = aplicacao.sessao.estado
@@ -94,7 +96,8 @@ fun TelaFichas(
     aoVoltar: () -> Unit
 ) {
     val modelo: ModeloDeFichas = lembrarModelo { ModeloDeFichas(it) }
-    val fichas by modelo.fichas.collectAsStateWithLifecycle()
+    val fichasCarregadas by modelo.fichas.collectAsStateWithLifecycle()
+    val fichas = fichasCarregadas.orEmpty()
     val arquivadas by modelo.arquivadas.collectAsStateWithLifecycle()
     val app = LocalContext.current.applicationContext as SaniflowApp
     val sessao by app.sessao.estado.collectAsStateWithLifecycle(initialValue = null)
@@ -111,7 +114,9 @@ fun TelaFichas(
             aoVoltar = aoVoltar
         )
 
-        if (fichas.isEmpty()) {
+        if (fichasCarregadas == null || sessao == null) {
+            // Só o cabeçalho enquanto a lista e o perfil carregam.
+        } else if (fichas.isEmpty()) {
             EstadoDaArea(
                 titulo = "Nenhuma ficha nesta unidade",
                 detalhe = "Crie uma ficha com os insumos da unidade para calcular custo, rendimento e informação nutricional.",

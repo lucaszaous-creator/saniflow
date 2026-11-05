@@ -1,6 +1,7 @@
 package br.com.saniflow
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasScrollAction
@@ -100,6 +101,8 @@ class RascunhosNaTelaTest {
             tela.onNodeWithContentDescription("Mais").performClick()
             tela.onNode(rolagem).performScrollToNode(hasText("Fichas técnicas"))
             tela.onNodeWithText("Fichas técnicas").performScrollTo().performClick()
+            // A lista entra com animação e só mostra o botão depois de carregar.
+            tela.waitUntil(15_000) { runCatching { tela.onNodeWithText("Nova ficha técnica").assertIsDisplayed() }.isSuccess }
             tela.onNodeWithText("Nova ficha técnica").performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithText("Identificação da receita").fetchSemanticsNodes().isNotEmpty() }
             val nome = "Receita recriada ${System.currentTimeMillis()}"

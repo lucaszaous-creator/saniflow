@@ -178,9 +178,12 @@ fun TelaNovaFicha(
     val formulario by modelo.estado.collectAsStateWithLifecycle()
     val sessao by app.sessao.estado.collectAsState(initial = null)
     val unidade = sessao?.unidadeAtual
-    val insumos by remember(unidade) {
+    // Nulo até o banco responder: sem isso, "Cadastre os insumos primeiro"
+    // piscava antes do formulário em toda abertura.
+    val insumosCarregados by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.insumosAtivos(it) } ?: flowOf(emptyList())
-    }.collectAsState(initial = emptyList())
+    }.collectAsState(initial = null)
+    val insumos = insumosCarregados.orEmpty()
     val produtos by remember(unidade) {
         unidade?.let { app.repositorioDeCadastro.produtos(it) } ?: flowOf(emptyList())
     }.collectAsState(initial = emptyList())
@@ -225,7 +228,7 @@ fun TelaNovaFicha(
             subtitulo = if (fichaOrigemId == null) "Crie uma receita versionada para a unidade" else "A versão anterior continua disponível para consulta",
             aoVoltar = aoVoltar
         )
-        if (atual == null) {
+        if (atual == null || (!falhaAoCarregarOrigem && (sessao == null || insumosCarregados == null))) {
             EstadoVazio(
                 titulo = if (falhaAoCarregarOrigem) "Ficha indisponível" else "Carregando",
                 detalhe = if (falhaAoCarregarOrigem) mensagem ?: "Atualize a lista de fichas e tente novamente." else "Preparando os dados da unidade."
