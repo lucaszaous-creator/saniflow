@@ -96,7 +96,7 @@ struct TelaManutencao: View {
     private func situacao(_ dados: ManutencaoRemota) -> some View {
         let pendencias = dados.pendencias(daUnidade: nil, hoje: hoje)
         let vigente = RegraDeManutencao.calibracaoVigente(dados.calibracoes.compactMap(\.dominio))
-        let proxima = dados.planos.compactMap(\.dominio).filter(\.ativo).map(RegraDeManutencao.proximaPreventiva).min()
+        let proxima = dados.planos.compactMap(\.dominio).filter(\.ativo).map { RegraDeManutencao.proximaPreventiva($0) }.min()
         return CartaoNoite {
             VStack(alignment: .leading, spacing: Medidas.espacoCurto) {
                 Text(pendencias.isEmpty ? "Manutenção em dia" : (pendencias.count == 1 ? "1 pendência" : "\(pendencias.count) pendências"))
