@@ -84,32 +84,32 @@ class ProducaoNaTelaTest {
                 tela.onAllNodes(hasText("Avançar") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
             }
             tela.onNodeWithText("Avançar").performClick()
-            tela.onNodeWithText("Conservação e validade").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Conservação e validade") }
             tela.waitUntil(15_000) {
                 tela.onAllNodes(hasText("Avançar") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
             }
             tela.onNodeWithText("Avançar").performClick()
-            tela.onNodeWithText("Quantidade e revisão").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Quantidade e revisão") }
             tela.onNode(hasSetTextAction()).performTextClearance()
             tela.onNode(hasSetTextAction()).performTextInput("2,5")
             tela.onNodeWithText("kg").performClick()
             Espresso.closeSoftKeyboard()
             Espresso.pressBack()
-            tela.onNodeWithText("Conservação e validade").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Conservação e validade") }
             tela.onNodeWithText("Avançar").performClick()
             tela.onNode(hasSetTextAction()).assertTextContains("2,5")
-            tela.onNodeWithText("Registrar lote").assertIsDisplayed().performClick()
+            tela.naTela { tela.onNodeWithText("Registrar lote") }.performClick()
             tela.waitUntil(15_000) {
                 tela.onAllNodesWithText("Produção registrada").fetchSemanticsNodes().isNotEmpty()
             }
-            tela.onNodeWithText("Produção registrada").assertIsDisplayed()
-            tela.onNodeWithText("Consultar lote").assertIsDisplayed().performClick()
-            tela.onNodeWithText("Rastreio do lote").assertIsDisplayed()
-            tela.onNodeWithText("2,5 kg").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Produção registrada") }
+            tela.naTela { tela.onNodeWithText("Consultar lote") }.performClick()
+            tela.naTela { tela.onNodeWithText("Rastreio do lote") }
+            tela.naTela { tela.onNodeWithText("2,5 kg") }
             tela.onNodeWithContentDescription("Voltar").performClick()
             // Do passo a passo volta ao Etiquetar; Produção não é aba da responsável técnica, então ele também tem voltar, e volta ao Mais.
             tela.onNodeWithContentDescription("Voltar").performClick()
-            tela.onNodeWithText("Escolha o que foi produzido").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Escolha o que foi produzido") }
             tela.onNodeWithContentDescription("Voltar").performClick()
             tela.onNodeWithContentDescription("Início").performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithContentDescription("Minha conta").fetchSemanticsNodes().isNotEmpty() }
@@ -140,7 +140,7 @@ class ProducaoNaTelaTest {
                     tela.onNode(rolagemVertical).performScrollToNode(hasText(conteudo))
                     tela.onNodeWithText(conteudo).performScrollTo()
                 }
-                tela.onNodeWithText(conteudo).assertIsDisplayed()
+                tela.naTela { tela.onNodeWithText(conteudo) }
                 tela.onNodeWithContentDescription("Início").performClick()
             }
             // Módulo → texto da tela aberta. «Plano de ação» é aba da responsável técnica e troca sem voltar.
@@ -160,12 +160,12 @@ class ProducaoNaTelaTest {
             ).forEach { (modulo, texto, aba) ->
                 abrirNoMais(modulo)
                 tela.waitUntil(15_000) { tela.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-                tela.onNodeWithText(texto).assertIsDisplayed()
+                tela.naTela { tela.onNodeWithText(texto) }
                 if (!aba) tela.onNodeWithContentDescription("Voltar").performClick()
             }
             tela.onNodeWithContentDescription("Início").performClick()
             tela.onNodeWithContentDescription("Minha conta").performClick()
-            tela.onNodeWithText("Acesso e dados neste aparelho").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Acesso e dados neste aparelho") }
             tela.onNodeWithContentDescription("Voltar").performClick()
         } finally { runBlocking { app.sessao.sair() } }
     }

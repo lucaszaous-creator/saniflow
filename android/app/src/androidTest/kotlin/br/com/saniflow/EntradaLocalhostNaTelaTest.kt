@@ -48,7 +48,7 @@ class EntradaLocalhostNaTelaTest {
             tela.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextInput("LocalTeste123!")
             tela.onNodeWithText("Entrar").performScrollTo().performClick()
             tela.waitUntil(15_000) { tela.onAllNodesWithText("Cozinha local de teste").fetchSemanticsNodes().isNotEmpty() }
-            tela.onNodeWithText("Cozinha local de teste").assertIsDisplayed().performClick()
+            tela.naTela { tela.onNodeWithText("Cozinha local de teste") }.performClick()
             tela.waitForIdle()
             if (tela.onAllNodesWithText("Agora não").fetchSemanticsNodes().isNotEmpty()) {
                 tela.onNodeWithText("Agora não").performClick()

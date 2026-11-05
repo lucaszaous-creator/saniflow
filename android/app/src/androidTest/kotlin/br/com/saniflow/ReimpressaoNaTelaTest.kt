@@ -65,14 +65,14 @@ class ReimpressaoNaTelaTest {
             tela.onNode(rolagemVertical).performScrollToNode(hasText(primeiro))
             tela.onAllNodesWithText(primeiro).onFirst().performClick()
             // A barra é fina: o próximo lote continua à vista e pode ser marcado.
-            tela.onNodeWithText("Reimprimir 1").assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Reimprimir 1") }
             tela.onNode(rolagemVertical).performScrollToNode(hasText(segundo))
-            tela.onAllNodesWithText(segundo).onFirst().assertIsDisplayed()
+            tela.naTela { tela.onAllNodesWithText(segundo).onFirst() }
 
             tela.onNodeWithText("Reimprimir 1").performClick()
             tela.waitUntil(5_000) { tela.onAllNodesWithText("Motivo da reimpressão").fetchSemanticsNodes().isNotEmpty() }
-            tela.onNodeWithText("Reimprimir 1 lote").assertIsDisplayed()
-            tela.onNodeWithText("Gerar PDF").performScrollTo().assertIsDisplayed()
+            tela.naTela { tela.onNodeWithText("Reimprimir 1 lote") }
+            tela.naTela { tela.onNodeWithText("Gerar PDF").performScrollTo() }
         } finally { runBlocking { app.sessao.sair() } }
     }
 }
