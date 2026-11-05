@@ -86,6 +86,10 @@ public struct LoteAtingido: Hashable, Sendable, Identifiable {
     /// `Molho branco · v2`: as fichas que ligam o lote ao insumo.
     public let fichas: [String]
     public var id: String { lote.id }
+
+    public init(lote: LoteNoRecall, situacao: SituacaoNoRecall, fichas: [String]) {
+        self.lote = lote; self.situacao = situacao; self.fichas = fichas
+    }
 }
 
 public struct ComposicaoDoLote: Hashable, Sendable {
