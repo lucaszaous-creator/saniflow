@@ -192,6 +192,14 @@ COMPOSE=(docker compose --env-file "$ETC/deploy.env" -f "$RAIZ/infra/deploy/comp
 
 passo "Site com o domínio $SITE (canônicas, sitemap, robots e Markdown para IAs)"
 INDEXAR="--indexar --indexnow-chave $INDEXNOW_KEY"; [ "$TESTE_LOCAL" = 1 ] && INDEXAR=""
+# Páginas legais: sem os dados da empresa em site/dados-da-empresa.json a
+# publicação para (docs/dados-da-empresa.md). O arquivo abaixo, criado à mão
+# na VPS, deixa publicar com os marcadores "[a preencher]" à vista enquanto os
+# dados não chegam; apague-o assim que preencher.
+if [ "$TESTE_LOCAL" != 1 ] && [ -f "$ETC/aceitar-dados-da-empresa-pendentes" ]; then
+  INDEXAR="$INDEXAR --aceitar-dados-da-empresa-pendentes"
+  echo "Aviso: publicando com dados da empresa pendentes ($ETC/aceitar-dados-da-empresa-pendentes existe). Não venda antes de preencher." >&2
+fi
 NOVO="$RAIZ/dist/site-novo"; rm -rf "$NOVO"
 # O site é público: sai com permissão de leitura (os segredos acima seguem 600).
 umask 022
