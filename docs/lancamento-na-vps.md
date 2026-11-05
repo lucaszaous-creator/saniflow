@@ -184,8 +184,13 @@ mudado arquivos à mão na VPS, ele para com erro em vez de apagar a mudança.
 
 ## 10. Conferência da produção
 
-Quem cuida do código não tem acesso à VPS. Esta conferência é o que você roda lá,
-uma vez por semana e depois de qualquer mudança grande, e manda o resultado:
+O workflow **Conferência da produção** (`.github/workflows/conferencia-producao.yml`)
+roda esta conferência na VPS sozinho, pelo mesmo SSH do Deploy: depois de cada
+deploy que deu certo, toda segunda-feira às 08:23 (Brasília) e com
+**Actions > Conferência da produção > Run workflow**. O resultado sai no resumo
+da execução, e o workflow fica vermelho se algum item falhar.
+
+Para rodar à mão, na VPS:
 
 ```bash
 cd ~/bopra
