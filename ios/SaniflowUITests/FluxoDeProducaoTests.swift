@@ -174,6 +174,99 @@ final class FluxoDeProducaoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Escolha o motivo da reimpressão."].waitForExistence(timeout: 5))
     }
 
+    /// Capturas das telas principais para avaliação visual (Jev). Só roda no
+    /// disparo manual do CI com `capturas_ios`, que passa SANIFLOW_CAPTURAS=1.
+    func testCapturasDasTelas() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SANIFLOW_CAPTURAS"] == "1", "Capturas só no disparo manual.")
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchEnvironment["SANIFLOW_UI_RESET_SESSION"] = "1"
+        app.launch()
+        func capturar(_ nome: String) {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            let anexo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            anexo.name = nome
+            anexo.lifetime = .keepAlways
+            add(anexo)
+        }
+        let demo = app.buttons["login.demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        capturar("01-entrada")
+        revelar(demo, em: app)
+        demo.tap()
+        try escolherUnidade("unidade-vila-nova", em: app)
+        XCTAssertTrue(app.tabBars.buttons["Início"].waitForExistence(timeout: 10))
+        capturar("02-inicio")
+        app.swipeUp()
+        capturar("03-inicio-rolado")
+
+        app.tabBars.buttons["Produção"].tap()
+        XCTAssertTrue(app.staticTexts["Escolha o que foi produzido"].waitForExistence(timeout: 10))
+        capturar("04-etiquetar-catalogo")
+        let todas = app.buttons["Todas"]
+        if todas.waitForExistence(timeout: 5) { todas.tap() }
+        let adicionar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Adicionar ")).firstMatch
+        if adicionar.waitForExistence(timeout: 5) {
+            let produto = String(adicionar.label.dropFirst("Adicionar ".count))
+            adicionar.tap()
+            let mais = app.buttons["Mais uma etiqueta de \(produto)"]
+            if mais.waitForExistence(timeout: 5) { mais.tap() }
+            let outro = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Adicionar ")).firstMatch
+            if outro.waitForExistence(timeout: 3) { outro.tap() }
+        }
+        capturar("05-etiquetar-lista")
+        let revisar = app.buttons["Revisar e imprimir"]
+        if revisar.waitForExistence(timeout: 5) {
+            revisar.tap()
+            capturar("06-etiquetar-revisao")
+            let configurar = app.buttons.matching(NSPredicate(format: "label IN %@", ["Configurar impressora térmica", "Trocar impressora"])).firstMatch
+            if configurar.waitForExistence(timeout: 3) {
+                revelar(configurar, em: app)
+                configurar.tap()
+                RunLoop.current.run(until: Date().addingTimeInterval(1))
+                capturar("07-impressoras")
+                app.swipeUp()
+                capturar("08-impressoras-rolado")
+            }
+        }
+
+        app.tabBars.buttons["Validades"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capturar("09-validades")
+        let selecionar = app.buttons["validades.selecionar"]
+        if selecionar.waitForExistence(timeout: 5) {
+            selecionar.tap()
+            let lote = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Selecionar o lote ")).firstMatch
+            if lote.waitForExistence(timeout: 5) { lote.tap() }
+            capturar("10-validades-reimpressao")
+            selecionar.tap()
+        }
+        let primeiraLinha = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "L-")).firstMatch
+        if primeiraLinha.waitForExistence(timeout: 3) {
+            primeiraLinha.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            capturar("11-rastreio")
+        }
+
+        app.tabBars.buttons["Temperaturas"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capturar("12-temperaturas")
+        app.tabBars.buttons["Visitas"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capturar("13-visitas")
+
+        // Dois toques na aba voltam a pilha da Produção (estava em Impressoras) à raiz.
+        app.tabBars.buttons["Produção"].tap()
+        app.tabBars.buttons["Produção"].tap()
+        let passoAPasso = app.buttons["etiquetar.passoAPasso"]
+        if passoAPasso.waitForExistence(timeout: 5) {
+            revelar(passoAPasso, em: app)
+            passoAPasso.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            capturar("14-registrar-lote")
+        }
+    }
+
     private func abrirPassoAPasso(em app: XCUIApplication) throws {
         let passoAPasso = app.buttons["etiquetar.passoAPasso"]
         guard passoAPasso.waitForExistence(timeout: 10) else {

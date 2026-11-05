@@ -17,6 +17,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      capturas_ios:
+        description: 'Só o iOS: fotografa as telas principais do app (demonstração) para avaliação visual'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,10 +49,17 @@ jobs:
           fetch-depth: 0
       # No PR, o checkout é o merge com a base, e HEAD^1 é a base; no push, a
       # base é o commit anterior. No workflow_dispatch não há base: tudo roda.
+      # Capturas do iOS sob demanda: só os dois jobs do iOS rodam.
       - id: areas
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
-        run: ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+          CAPTURAS_IOS: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios || false }}
+        run: |
+          if [ "$CAPTURAS_IOS" = "true" ]; then
+            printf '%s\n' android=false nucleo=false ios=true api=false banco=false e2e=false instalacao=false | tee -a "$GITHUB_OUTPUT"
+          else
+            ferramentas/mudancas-ci.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+          fi
 
   # Roda sempre e em segundos: se as duas implementações divergiram no texto,
   # não vale gastar as máquinas maiores para descobrir isso depois.
@@ -454,6 +466,7 @@ jobs:
       # virava dez anotações de erro numa execução verde. A falha de teste
       # continua derrubando a execução pelo `pipefail`.
       - name: Testar o alvo do aplicativo
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.capturas_ios) }}
         working-directory: ios
         run: |
           set -o pipefail
@@ -466,6 +479,34 @@ jobs:
             SANIFLOW_TEST_LOCALHOST=1 \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             | tee build/xcode-test.log | xcbeautify
+
+      # Disparo manual com capturas_ios: só o teste das capturas, e as imagens
+      # sobem como artefato curto (3 dias) para a avaliação visual.
+      - name: Fotografar as telas principais
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
+        working-directory: ios
+        run: |
+          set -o pipefail
+          TEST_RUNNER_SANIFLOW_CAPTURAS=1 xcodebuild test \
+            -project Bopra.xcodeproj \
+            -scheme Saniflow \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -derivedDataPath build \
+            -resultBundlePath build/Capturas.xcresult \
+            -only-testing:SaniflowUITests/FluxoDeProducaoTests/testCapturasDasTelas \
+            SANIFLOW_TEST_LOCALHOST=1 \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            | xcbeautify
+          xcrun xcresulttool export attachments --path build/Capturas.xcresult --output-path build/Capturas
+
+      - name: Guardar as capturas
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capturas_ios }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: bopra-ios-capturas
+          path: ios/build/Capturas
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Exportar resumo e anexos legíveis dos testes iOS
         if: failure()
