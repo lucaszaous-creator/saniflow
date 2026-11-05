@@ -56,7 +56,7 @@ versao() {
 iniciar() {
   nohup "$EMULADOR" -avd "$AVD" -no-window -gpu swiftshader_indirect -noaudio \
     -no-boot-anim -camera-back none -camera-front none -memory 2048 -cores 2 \
-    -no-metrics "$@" > "$REGISTROS/emulador.log" 2>&1 &
+    -partition-size 2048 -no-metrics "$@" > "$REGISTROS/emulador.log" 2>&1 &
   echo $! > "$REGISTROS/emulador.pid"
 }
 
@@ -89,6 +89,10 @@ preparar() {
   local inicio=$SECONDS
   [[ -f "$ANDROID_AVD_HOME/$AVD.avd/config.ini" && -f "$ANDROID_AVD_HOME/$AVD.ini" ]] && return 0
   echo no | "$FERRAMENTAS/avdmanager" create avd --force -n "$AVD" -k "$IMAGEM" -d pixel_6 -p "$ANDROID_AVD_HOME/$AVD.avd" > /dev/null
+  # O pixel_6 pede 6 GB de dados e o runner tem pouco disco livre: os testes
+  # cabem com folga em 2 GB, e o AVD menor também deixa o cache mais leve.
+  sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+  echo "disk.dataPartition.size=2G" >> "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
   "$EMULADOR" -list-avds
   # Boot a frio uma vez: ao desligar, o emulador grava o snapshot que o cache
   # guarda para as próximas rodadas.
