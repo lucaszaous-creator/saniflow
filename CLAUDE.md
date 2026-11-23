@@ -66,3 +66,5 @@ As lições que deram origem a várias destas regras estão em `docs/licoes-2026
   como em `docs/revisao-app-store-2026-11-04.md`. A skill não cobre o manifesto de
   privacidade: confira `ios/Privacidade/*/PrivacyInfo.xcprivacy` quando entrar API de
   motivo declarado (UserDefaults, data de arquivo, espaço em disco, tempo de boot).
+
+- **Vídeo de anúncio ou divulgação** segue `docs/padrao-de-video-anuncio.md`: legenda cinética presa à voz (ElevenLabs com tempos por palavra), rabiscos à mão, figurinhas, fundo claro, logotipo oficial, produção em código + ffmpeg (ou a composição Remotion de `commercial/`) e as regras de propaganda.
