@@ -87,8 +87,13 @@ PROXY="$(container_prod proxy)"
 docker exec "$PROXY" grep -q 'caddy-admin.sock' /etc/caddy/Caddyfile \
   && docker exec "$PROXY" grep -q 'import /etc/caddy/extra/' /etc/caddy/Caddyfile \
   || erro "o Caddy da produção ainda não aceita reload nem blocos extras. Atualize a produção (deploy da main) antes."
-GATEWAY="$(docker network inspect saniflow_front -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null || true)"
-[ -n "$GATEWAY" ] || erro "não achei a rede saniflow_front da produção."
+# O gateway da ponte da produção. Há versões do Docker que não informam o
+# Gateway de uma sub-rede declarada sem ele; aí vale o primeiro endereço da
+# sub-rede IPv4, que é o que o Docker dá à ponte.
+IPAM="$(docker network inspect saniflow_front -f '{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{"\n"}}{{end}}' 2>/dev/null || true)"
+[ -n "$IPAM" ] || erro "não achei a rede saniflow_front da produção."
+GATEWAY="$(awk '$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\// { if ($2 != "") print $2; else { split($1, p, "[./]"); print p[1] "." p[2] "." p[3] "." p[4] + 1 }; exit }' <<<"$IPAM")"
+[[ "$GATEWAY" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || erro "a rede saniflow_front não tem sub-rede IPv4 ($IPAM)."
 
 # O domínio fica guardado depois da primeira vez.
 mkdir -p "$ETC"; chmod 700 "$ETC"
