@@ -1,0 +1,76 @@
+# Caddy interno da homologação (infra/homologacao/README.md). Não é a borda:
+# escuta só HTTP na porta 8080 do container, publicada no IP da ponte da rede
+# da produção. O TLS e o certificado do subdomínio ficam com o Caddy da
+# produção, que repassa para cá. Site, portal e API num endereço só, como o
+# Caddy da produção faz com app.DOMINIO (o portal chama a API na mesma origem).
+{
+    admin off
+    auto_https off
+    persist_config off
+    servers {
+        # Quem chega aqui é sempre o Caddy da produção, pela ponte Docker:
+        # o IP real do visitante vem no X-Forwarded-For que ele manda.
+        trusted_proxies static private_ranges
+    }
+}
+
+(seguranca) {
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        X-Frame-Options DENY
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    }
+}
+
+:8080 {
+    # Homologação nunca entra em buscador.
+    header X-Robots-Tag "noindex, nofollow"
+    encode zstd gzip
+
+    handle /robots.txt {
+        header Content-Type "text/plain; charset=utf-8"
+        respond <<ROBOTS
+            User-agent: *
+            Disallow: /
+            ROBOTS 200
+    }
+
+    # Caixa de e-mail de teste (Mailpit): convites e avisos da homologação.
+    redir /caixa /caixa/ 308
+    handle /caixa/* {
+        basic_auth {
+            {$CAIXA_USUARIO} {$CAIXA_HASH}
+        }
+        reverse_proxy mailpit:8025
+    }
+
+    @interno path /internal/*
+    respond @interno 404
+
+    @api path /v1/* /health /ready
+    handle @api {
+        import seguranca
+        request_body {
+            max_size 16MB
+        }
+        header ?Cache-Control no-store
+        reverse_proxy api:8080 {
+            transport http {
+                keepalive 60s
+            }
+        }
+    }
+
+    handle {
+        import seguranca
+        header Cache-Control no-cache
+        rewrite /favicon.ico /brand/bopra-mark.png
+        @lote_do_qr path_regexp ^/l/[0-9a-fA-F-]{36}$
+        rewrite @lote_do_qr /l/index.html
+        root * /srv/site
+        file_server
+    }
+}

@@ -1,6 +1,10 @@
 {
     email {$ACME_EMAIL}
-    admin off
+    # Administração só por um socket dentro do container, sem porta de rede:
+    # permite `caddy reload` (troca a configuração sem derrubar conexões) por
+    # `docker exec`. A homologação usa isso para ligar o seu subdomínio sem
+    # reiniciar a produção (infra/homologacao/README.md).
+    admin unix//config/caddy-admin.sock
     # Vazio em produção (Let's Encrypt). O teste local usa `local_certs`.
     {$CADDY_GLOBAL_EXTRA}
 }
@@ -225,3 +229,8 @@ www.{$SITE_DOMAIN} {
     }
     redir https://{$SITE_DOMAIN}{uri} 308
 }
+
+# Blocos extras da própria VPS, fora do repositório: hoje só o subdomínio da
+# homologação (infra/homologacao/), escrito por homologacao.sh na pasta
+# /etc/bopra/caddy-extra. Pasta vazia não muda nada.
+import /etc/caddy/extra/*.caddy

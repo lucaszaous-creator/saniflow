@@ -1,0 +1,127 @@
+name: Homologação
+
+# Homologação na mesma VPS da produção, sem colidir com ela
+# (infra/homologacao/README.md). Só manual: "Run workflow", em Actions,
+# escolhendo a ação e a branch. Não usa o job `mudancas` (só manual, como o
+# apk-cliente.yml).
+#
+# Na VPS, a homologação tem checkout próprio (~/bopra-homolog, clonado do da
+# produção na primeira vez): trocar de branch aqui nunca mexe no ~/bopra.
+# Depois do `recriar`, o roteiro global roda daqui contra
+# https://homolog.DOMINIO, com os quatro perfis e dados fictícios.
+#
+# Segredos (ambiente producao): os mesmos do Deploy (BOPRA_SSH_*, BOPRA_DOMINIO,
+# BOPRA_PASTA) e BOPRA_HOMOLOG_CAIXA_SENHA, a senha da caixa de e-mail de teste
+# (https://homolog.DOMINIO/caixa/, usuário homologacao; 12 caracteres ou mais).
+# Antes da primeira vez: registro A/AAAA de homolog.DOMINIO apontando para a VPS.
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'recriar (zera e sobe do zero), atualizar (só código, com backup), conferir ou desligar'
+        type: choice
+        options: [atualizar, recriar, conferir, desligar]
+        default: atualizar
+      ref:
+        description: 'Branch, tag ou commit a homologar'
+        default: main
+      roteiro:
+        description: 'Depois de recriar, rodar o roteiro global dos quatro perfis'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# A mesma fila do Deploy e da Conferência: os três falam com a mesma VPS e com
+# o mesmo Caddy, e um deploy recria o proxy.
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  homologacao:
+    name: Homologação na VPS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: producao
+    env:
+      DOMINIO: ${{ secrets.BOPRA_DOMINIO }}
+      CAIXA_SENHA: ${{ secrets.BOPRA_HOMOLOG_CAIXA_SENHA }}
+      ACAO: ${{ inputs.acao }}
+      REF: ${{ inputs.ref }}
+    steps:
+      - name: Preparar o SSH
+        env:
+          CHAVE: ${{ secrets.BOPRA_SSH_CHAVE }}
+          KNOWN_HOSTS: ${{ secrets.BOPRA_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$CHAVE" ] || [ -z "$KNOWN_HOSTS" ] || [ -z "$DOMINIO" ]; then
+            echo "::error::Faltam segredos do deploy. Veja docs/lancamento-na-vps.md, seção Deploy automático."; exit 1
+          fi
+          if [ "${#CAIXA_SENHA}" -lt 12 ]; then
+            echo "::error::Falta o segredo BOPRA_HOMOLOG_CAIXA_SENHA (12 caracteres ou mais). Veja infra/homologacao/README.md."; exit 1
+          fi
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::ref inválida: $REF"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Homologação na VPS (${{ inputs.acao }} em ${{ inputs.ref }})
+        env:
+          HOST: ${{ secrets.BOPRA_SSH_HOST }}
+          USUARIO: ${{ secrets.BOPRA_SSH_USUARIO }}
+          PASTA: ${{ secrets.BOPRA_PASTA }}
+        run: |
+          for tentativa in 1 2 3; do
+            ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "$USUARIO@$HOST" true && break
+            [ "$tentativa" = 3 ] && { echo "::error::A VPS não respondeu ao SSH em 3 tentativas."; exit 255; }
+            echo "SSH sem resposta (tentativa $tentativa de 3)"; sleep 20
+          done
+          # Os valores vão como argumentos citados: nada do segredo vira comando.
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 \
+            "$USUARIO@$HOST" bash -s -- "${PASTA:-bopra}" "$REF" "$ACAO" "homolog.$DOMINIO" "$CAIXA_SENHA" <<'REMOTO'
+          set -euo pipefail
+          pasta="$1"; ref="$2"; acao="$3"; dominio="$4"; caixa="$5"
+          producao="$HOME/$pasta"; homolog="$HOME/bopra-homolog"
+          [ -d "$producao/.git" ] || { echo "Não achei o checkout da produção em $producao."; exit 1; }
+          if [ ! -d "$homolog/.git" ]; then
+            git clone --quiet --no-hardlinks "$producao" "$homolog"
+            git -C "$homolog" remote set-url origin "$(git -C "$producao" remote get-url origin)"
+          fi
+          cd "$homolog"
+          for tentativa in 1 2 3; do git fetch --quiet origin "$ref" && break; echo "git fetch falhou (tentativa $tentativa de 3)"; sleep 10; done
+          git checkout --quiet --detach FETCH_HEAD
+          echo "Homologação em $(git log -1 --format='%h %s')"
+          sudo env BOPRA_RAIZ_PRODUCAO="$producao" BOPRA_HOMOLOG_CAIXA_SENHA="$caixa" BOPRA_HOMOLOG_SEM_LINK=1 \
+            infra/homologacao/homologacao.sh "$acao" --dominio "$dominio"
+          REMOTO
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        if: inputs.acao == 'recriar' && inputs.roteiro
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        if: inputs.acao == 'recriar' && inputs.roteiro
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Roteiro global (gestora, nutricionista, cozinha e cliente)
+        if: inputs.acao == 'recriar' && inputs.roteiro
+        run: |
+          npm ci --ignore-scripts
+          ferramentas/instalar-navegador.sh
+          HOMOLOG_URL="https://homolog.$DOMINIO" HOMOLOG_CAIXA_SENHA="$CAIXA_SENHA" HOMOLOG_SAIDA="$RUNNER_TEMP/roteiro" \
+            node infra/homologacao/roteiro-global.cjs || falhou=1
+          [ -f "$RUNNER_TEMP/roteiro/relatorio.md" ] && cat "$RUNNER_TEMP/roteiro/relatorio.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "${falhou:-0}"
+      - name: Capturas do roteiro em caso de falha
+        if: failure() && inputs.acao == 'recriar' && inputs.roteiro
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: roteiro-homologacao
+          path: ${{ runner.temp }}/roteiro/
+          if-no-files-found: ignore
+          retention-days: 5
