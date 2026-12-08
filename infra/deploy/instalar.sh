@@ -184,8 +184,12 @@ SANIFLOW_API_ENV_FILE=$ETC/api.env
 BOPRA_POSTGRES_ENV_FILE=$ETC/postgres.env
 BOPRA_OPERATIONS_ENV_FILE=$ETC/operations.env
 BOPRA_TESTE_TLS_DIR=$TLS_DIR
+BOPRA_CADDY_EXTRA_DIR=$ETC/caddy-extra
 EOF
 chmod 600 "$ETC"/*.env
+# Blocos extras do Caddy (o subdomínio da homologação, infra/homologacao/).
+# Sem segredos: legíveis pelo proxy, gravados só pelo root.
+mkdir -p "$ETC/caddy-extra"; chmod 755 "$ETC/caddy-extra"
 
 COMPOSE=(docker compose --env-file "$ETC/deploy.env" -f "$RAIZ/infra/deploy/compose.yaml")
 [ "$TESTE_LOCAL" = 1 ] && COMPOSE+=(-f "$RAIZ/infra/deploy/compose.teste.yaml")

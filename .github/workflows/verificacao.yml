@@ -943,6 +943,16 @@ jobs:
             -e SITE_DOMAIN=bopra.example \
             -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             bopra-proxy-local caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          # Homologação (infra/homologacao/): o compose e o Caddy interno. O
+          # Compose tira as aspas do arquivo; o `docker run --env-file`, não.
+          HASH="$(docker run --rm --network none bopra-proxy-local caddy hash-password --plaintext caixa-do-ci)"
+          printf "CAIXA_USUARIO=homologacao\nCAIXA_HASH='%s'\n" "$HASH" > tmp/homolog-web.env
+          mkdir -p tmp/homolog-tls tmp/homolog-site && touch tmp/homolog-tls/ca.pem
+          HOMOLOG_API_ENV_FILE="$PWD/tmp/api-deploy.env" HOMOLOG_WEB_ENV_FILE="$PWD/tmp/homolog-web.env" HOMOLOG_POSTGRES_ENV_FILE="$PWD/tmp/api-deploy.env" \
+            HOMOLOG_OPERATIONS_ENV_FILE="$PWD/tmp/api-deploy.env" HOMOLOG_TLS_DIR="$PWD/tmp/homolog-tls" HOMOLOG_SITE_DIR="$PWD/tmp/homolog-site" \
+            docker compose -f infra/homologacao/compose.yaml --profile tools config --quiet
+          docker run --rm -e CAIXA_USUARIO=homologacao -e "CAIXA_HASH=$HASH" -v "$PWD/infra/homologacao/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            bopra-proxy-local caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Construir e iniciar API com as restrições de produção
         run: |
           docker build -t saniflow-api-local ./api
@@ -1125,5 +1135,59 @@ jobs:
           name: e2e-instalacao
           path: .e2e/
           include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 5
+
+  # Homologação ao lado da produção na mesma máquina (infra/homologacao/):
+  # instala a produção como numa VPS, sobe a homologação com nome, rede, banco
+  # e porta próprios, roda o roteiro global dos quatro perfis contra ela e
+  # confere que a produção seguiu igual (mesmos códigos, nenhum container
+  # reiniciado). Job próprio, em paralelo: a instalação leva ~4 minutos e a
+  # homologação com o roteiro, ~2.
+  instalacao-homologacao:
+    name: Instalação na VPS (homologação ao lado da produção)
+    needs: mudancas
+    if: github.event_name != 'push' && needs.mudancas.outputs.instalacao == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BOPRA_HOMOLOG_CAIXA_SENHA: caixa-de-teste-do-ci
+      BOPRA_HOMOLOG_SEM_LINK: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Instalar a produção como numa VPS (modo teste local)
+        run: |
+          ( set -e; npm ci --ignore-scripts; ferramentas/instalar-navegador.sh ) > "$RUNNER_TEMP/navegador.log" 2>&1 &
+          navegador=$!
+          infra/deploy/instalar.sh --teste-local
+          wait "$navegador" || { cat "$RUNNER_TEMP/navegador.log"; exit 1; }
+      - name: Homologação ao lado (recriar) e roteiro global
+        run: |
+          infra/homologacao/homologacao.sh recriar --teste-local
+          HOMOLOG_URL=https://homolog.bopra.localhost HOMOLOG_INSEGURO=1 HOMOLOG_CAIXA_SENHA="$BOPRA_HOMOLOG_CAIXA_SENHA" \
+            HOMOLOG_SAIDA="$RUNNER_TEMP/roteiro" node infra/homologacao/roteiro-global.cjs
+      # "Só código": backup do banco da homologação e os dados de teste mantidos;
+      # depois desliga e a produção continua igual.
+      - name: Atualizar (com backup) e desligar
+        run: |
+          infra/homologacao/homologacao.sh atualizar --teste-local
+          ls tmp/teste-local/homolog-backups/*.dump
+          infra/homologacao/homologacao.sh desligar --teste-local
+      - name: Registros em caso de falha
+        if: failure()
+        run: |
+          docker compose -p saniflow-homolog --env-file tmp/teste-local/homolog-etc/compose.env -f infra/homologacao/compose.yaml logs --tail 80 api web || true
+          docker compose --env-file tmp/teste-local/etc/deploy.env -f infra/deploy/compose.yaml -f infra/deploy/compose.teste.yaml logs --tail 40 proxy || true
+      - name: Guardar o relatório do roteiro
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: roteiro-homologacao-ci
+          path: ${{ runner.temp }}/roteiro/
           if-no-files-found: ignore
           retention-days: 5

@@ -6,6 +6,7 @@ Os scripts desta pasta fazem tudo na VPS:
 | Script | O que faz |
 | --- | --- |
 | `instalar.sh` | Instala ou atualiza: segredos, site com domínio, PostgreSQL, migrações, API, Caddy com HTTPS, conferência e primeira conta. `--teste-local` roda o mesmo caminho nesta máquina, com `*.bopra.localhost`, certificados internos e SMTP de teste (Mailpit). |
+| `../homologacao/homologacao.sh` | Homologação na mesma VPS, sem colidir com a produção: projeto, banco, rede e configuração próprios, subdomínio pelo Caddy da produção com `caddy reload` (nunca restart). Veja `infra/homologacao/README.md`. |
 | `configurar-pagamento.sh` | Liga a Stripe num passo: planos, webhook e portal do cliente, idempotente. Produção só com chave restrita `rk_live_` e páginas legais completas; `--teste` para ensaiar ([docs/stripe-producao.md](../../docs/stripe-producao.md)). |
 | `backup.sh` / `restaurar.sh` | Backup diário do banco, com retenção, e restauração. `restaurar.sh --ensaio ARQUIVO` restaura num banco descartável, confere e apaga, sem tocar na produção. |
 | `conferir-producao.sh` | Conferência para rodar na VPS: serviços, certificados, API, backups recentes e ensaio de restauração do mais novo ([docs/lancamento-na-vps.md](../../docs/lancamento-na-vps.md), seção 10). |
@@ -127,7 +128,7 @@ nos relatórios do `rua` que os envios do Bopra (recuperação de senha, alertas
 de acesso) passam. Com uns meses de `quarantine` sem falso positivo, dá para ir a
 `p=reject`. Confira com `dig +short TXT _dmarc.DOMINIO` e `dig +short TXT DOMINIO`.
 
-O proxy é construído por `caddy/Dockerfile`: a imagem oficial `caddy:2.11.7-alpine` (fixada por digest) com `apk upgrade` e o binário do Caddy 2.11.7 recompilado com Go 1.26.9 e `golang.org/x/net` 0.60.0, porque a imagem oficial saiu com versões reprovadas pelo Trivy. `docker compose ... build` monta API e proxy. Quando a imagem oficial trouxer as correções, volte a usá-la diretamente no compose.
+O proxy é construído por `caddy/Dockerfile`: a imagem oficial `caddy:2.11.7-alpine` (fixada por digest) com `apk upgrade` e o binário do Caddy 2.11.7 recompilado com Go 1.26.10 e `golang.org/x/net` 0.63.0, porque a imagem oficial saiu com versões reprovadas pelo Trivy. `docker compose ... build` monta API e proxy. Quando a imagem oficial trouxer as correções, volte a usá-la diretamente no compose.
 
 `172.31.50.10` é o único proxy confiável da API; a porta 8080 não está publicada.
 Se a rede conflitar com a VPS, alterar a subnet e o IP em ambos os serviços.

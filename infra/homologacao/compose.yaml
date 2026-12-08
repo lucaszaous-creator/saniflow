@@ -1,0 +1,142 @@
+# Homologação na mesma VPS da produção, sem colidir com ela
+# (infra/homologacao/README.md). Tudo aqui tem nome próprio: projeto
+# saniflow-homolog, rede, volume e banco bopra_homolog num PostgreSQL só dela.
+# Nada é publicado para fora: o único ponto de entrada é o `web`, que escuta
+# no IP da ponte da rede da produção (172.31.50.1, inalcançável pela internet)
+# para o Caddy da produção repassar o subdomínio da homologação.
+# Suba só com infra/homologacao/homologacao.sh, que confere os nomes antes.
+name: saniflow-homolog
+services:
+  api:
+    build:
+      context: ../../api
+    image: saniflow-homolog-api
+    env_file:
+      - path: ${HOMOLOG_API_ENV_FILE:?Informe o arquivo de ambiente da API da homologação}
+        required: true
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 8080
+      # Saltos confiáveis até o visitante: o `web` desta pilha (172.31.51.10),
+      # o encaminhador da porta publicada na ponte (172.31.51.1) e o Caddy da
+      # produção (172.31.50.10). O IP real vem no X-Forwarded-For que a borda
+      # escreve; sem esses saltos todo visitante pareceria 172.31.51.1 e o
+      # limite de login por IP valeria para todos juntos.
+      TRUSTED_PROXIES: 172.31.51.10,172.31.51.1,172.31.50.10
+      NODE_EXTRA_CA_CERTS: /run/bopra-homolog/ca.pem
+    volumes:
+      - ${HOMOLOG_TLS_DIR:?Informe a pasta da CA da caixa de teste}/ca.pem:/run/bopra-homolog/ca.pem:ro
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Divide a máquina com a produção: limites menores que os dela.
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: '2'}
+    networks: [front, database]
+    depends_on:
+      postgres: {condition: service_healthy}
+  # Site, portal e API num endereço só, como o Caddy da produção faz com
+  # app.DOMINIO. HTTP simples: o TLS do subdomínio é do Caddy da produção.
+  web:
+    # A imagem que o instalar.sh da produção já construiu; a homologação não a
+    # reconstrói nem a retagueia.
+    image: bopra-proxy:2.11.7
+    pull_policy: never
+    env_file:
+      - path: ${HOMOLOG_WEB_ENV_FILE:?Informe o arquivo de ambiente do web da homologação}
+        required: true
+    ports:
+      - '${HOMOLOG_BIND:-172.31.50.1}:${HOMOLOG_PORTA:-5299}:8080'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${HOMOLOG_SITE_DIR:?Informe a pasta do site publicado da homologação}:/srv/site:ro
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /data:size=8m
+      - /config:size=8m
+    cap_drop: [ALL]
+    # O binário do Caddy da imagem traz a capacidade de porta baixa (setcap):
+    # sem ela o exec é recusado, mesmo escutando na 8080.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: '2'}
+    networks:
+      front:
+        ipv4_address: 172.31.51.10
+    depends_on: [api, mailpit]
+  # Caixa de e-mail de teste: convites e avisos da homologação ficam aqui, nunca
+  # saem para a internet. Abre em https://SUBDOMINIO/caixa/ com usuário e senha.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_WEBROOT: caixa
+      MP_SMTP_TLS_CERT: /certs/mailpit.pem
+      MP_SMTP_TLS_KEY: /certs/mailpit-key.pem
+      MP_SMTP_REQUIRE_STARTTLS: 'true'
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_MAX_MESSAGES: '2000'
+    volumes:
+      - ${HOMOLOG_TLS_DIR}:/certs:ro
+    restart: unless-stopped
+    mem_limit: 96m
+    networks: [front]
+  postgres:
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    # Pequeno de propósito: a homologação divide a VPS com a produção.
+    command: [postgres, -c, shared_buffers=64MB, -c, effective_cache_size=192MB, -c, work_mem=4MB, -c, maintenance_work_mem=32MB, -c, max_connections=30]
+    mem_limit: 320m
+    env_file:
+      - path: ${HOMOLOG_POSTGRES_ENV_FILE:?Informe o arquivo do PostgreSQL da homologação}
+        required: true
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [database]
+  operations:
+    profiles: [tools]
+    build:
+      context: ../..
+      dockerfile: infra/postgres/Dockerfile
+    image: saniflow-homolog-operations
+    env_file:
+      - path: ${HOMOLOG_OPERATIONS_ENV_FILE:?Informe o arquivo de operações da homologação}
+        required: true
+    depends_on:
+      postgres: {condition: service_healthy}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    networks: [database]
+networks:
+  database:
+    internal: true
+  front:
+    ipam:
+      config: [{subnet: 172.31.51.0/24}]
+volumes:
+  postgres_data:

@@ -1,0 +1,2 @@
+# Pasta padrão (vazia) dos blocos extras do Caddy. Na VPS o instalar.sh usa
+# /etc/bopra/caddy-extra; veja infra/homologacao/README.md.

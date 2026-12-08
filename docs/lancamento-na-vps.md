@@ -136,6 +136,7 @@ Isso avisa o Bing e os parceiros do IndexNow; o ChatGPT e o Copilot buscam pelo
 | Ver o que a API está fazendo | `sudo docker compose --env-file /etc/bopra/deploy.env -f infra/deploy/compose.yaml logs -f api` |
 | Criar a conta de um cliente (organização + convite da primeira RT) | `sudo infra/deploy/instalar.sh --dominio ... --email-operacao ... --criar-conta email "Nome" "Empresa"` |
 | Criar a conta de um cliente de outro país | `... --criar-conta email "Nome" "Empresa" --pais CL` (idioma segue o país; `--idioma pt-BR` muda o padrão). Países: `api/src/paises.js` |
+| Homologação com dados fictícios (mesma VPS, banco e subdomínio próprios) | Actions → **Homologação** → Run workflow (`recriar`, `atualizar`, `conferir` ou `desligar`). Passo a passo: `infra/homologacao/README.md` |
 
 Copie a pasta `/var/backups/bopra` para fora da VPS com frequência, por exemplo
 no armazenamento de objetos do próprio provedor.

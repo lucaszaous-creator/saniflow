@@ -1,4 +1,11 @@
 FROM node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402
+# Correções de segurança do Alpine que saem antes de a imagem do Node ser
+# reconstruída (o Trivy do CI reprova HIGH/CRITICAL com correção). Tenta até 3
+# vezes, como o npm ci abaixo.
+RUN for tentativa in 1 2 3; do \
+      apk upgrade --no-cache && ok=1 && break; \
+      echo "apk upgrade falhou (tentativa $tentativa de 3)"; sleep 15; \
+    done; [ "$ok" = 1 ]
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./
