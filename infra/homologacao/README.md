@@ -58,7 +58,8 @@ em `127.0.0.1`.
    todo deploy já faz. Depois disso, a homologação não reinicia mais nada.
 2. DNS: registro A (e AAAA, se a VPS tiver IPv6) de `homolog.DOMINIO` para o IP
    da VPS. O certificado sai sozinho pelo Caddy da produção.
-3. GitHub, ambiente `producao`: o segredo `BOPRA_HOMOLOG_CAIXA_SENHA`, com 12
+3. GitHub, Settings → Secrets and variables → Actions → New repository secret
+   (ao lado dos segredos do deploy): `BOPRA_HOMOLOG_CAIXA_SENHA`, com 12
    caracteres ou mais. É a senha da caixa de teste (usuário `homologacao`).
 4. Actions → **Homologação** → Run workflow → `recriar`, com a branch.
    O workflow roda o script na VPS e depois o roteiro global daqui. O

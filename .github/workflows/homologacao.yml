@@ -10,7 +10,7 @@ name: Homologação
 # Depois do `recriar`, o roteiro global roda daqui contra
 # https://homolog.DOMINIO, com os quatro perfis e dados fictícios.
 #
-# Segredos (ambiente producao): os mesmos do Deploy (BOPRA_SSH_*, BOPRA_DOMINIO,
+# Segredos do repositório: os mesmos do Deploy (BOPRA_SSH_*, BOPRA_DOMINIO,
 # BOPRA_PASTA) e BOPRA_HOMOLOG_CAIXA_SENHA, a senha da caixa de e-mail de teste
 # (https://homolog.DOMINIO/caixa/, usuário homologacao; 12 caracteres ou mais).
 # Antes da primeira vez: registro A/AAAA de homolog.DOMINIO apontando para a VPS.
